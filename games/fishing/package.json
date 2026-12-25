@@ -2,14 +2,13 @@
   "name": "@hub/fishing",
   "private": true,
   "type": "module",
-  "scripts": { "typecheck": "tsc -p .", "test": "vitest run" },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
   "dependencies": {
     "@fontsource/baloo-2": "catalog:",
-    "@fontsource/be-vietnam-pro": "catalog:",
-    "@hub/assets": "workspace:*",
     "@hub/core": "workspace:*",
-    "meshoptimizer": "catalog:",
-    "n8ao": "catalog:",
     "postprocessing": "catalog:",
     "three": "catalog:"
   },

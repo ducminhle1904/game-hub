@@ -1,5 +1,6 @@
 // Kiểm tra và kẹp giá trị gói tin riêng của Prop Hunt (tin chung do core đọc). Không bao giờ ném lỗi.
-import { clamp, int, isObj, num, parseCommon } from '@hub/core/server/validate.ts';
+import { clamp } from '@hub/core/math.ts';
+import { int, isObj, num, parseCommon } from '@hub/core/server/validate.ts';
 import type { Obj } from '@hub/core/server/validate.ts';
 import { ABILITIES, DEFAULTS } from '../shared/config.ts';
 import type { Ability, Act, ClientMsg, Input, RoomSettings, V3 } from '../shared/types.ts';

@@ -1,13 +1,13 @@
 # Vịnh Hoàng Hôn: game câu cá góc nhìn thứ nhất
 
-TypeScript + Vite + three.js (WebGL2), không framework. Chữ trong game và chú thích code viết bằng tiếng Việt.
+Một người chơi, chạy hoàn toàn ở trình duyệt, không có phần server. Lệnh và quy ước chung ở `CLAUDE.md` gốc, đồ hoạ và toán dùng chung ở `packages/core`. Các lệnh dưới đây chạy từ `games/fishing`.
 
 ## Lệnh
-- `npm run dev`: chạy ở http://localhost:5200. `npx vitest run`, `npx tsc --noEmit`.
-- `npm run assets`: tải và gộp model CC0 theo `tools/asset-list.mjs` ra `public/models/`. Không sửa tay file GLB hay `CREDITS.md`.
+- `pnpm dev` ở gốc repo, mở http://localhost:5180/fishing/. `pnpm test`, `pnpm typecheck`.
+- Model: thêm vào `packages/assets/tools/polypizza-list.mjs` rồi chạy `pnpm --filter @hub/assets polypizza`.
 - Máy chơi thử bằng chuột và phím thật (Chrome, có GPU), ảnh ra `shots/play/`. Chạy server riêng không HMR để trang không tự tải lại giữa chừng:
-  `PORT=5201 NO_HMR=1 npx vite --bypass-lock` rồi `node tools/play.mjs <kịch bản>`. Chạy `perf` và `isles` một mình (có đo FPS), các kịch bản khác chạy song song được: `fish` (thêm `<cổng> <đảo> <giờ> <cần>`), `island`, `gear`, `sail`, `save`, `tutor` (người mới theo hướng dẫn), `legend <cổng> <đảo>` (trận huyền thoại tới đoạn kết).
-- Chụp một trang: `node tools/shot.mjs shots/x.png '/dev-world.html?v=dock'`. Trang xem thử: `gallery.html`, `dev-world.html`, `dev-rig.html`, `dev-ui.html`.
+  `PORT=5201 NO_HMR=1 pnpm exec vite --bypass-lock` (ở gốc repo) rồi `node tools/play.mjs <kịch bản>`. Chạy `perf` và `isles` một mình (có đo FPS), các kịch bản khác chạy song song được: `fish` (thêm `<cổng> <đảo> <giờ> <cần>`), `island`, `gear`, `sail`, `save`, `tutor` (người mới theo hướng dẫn), `legend <cổng> <đảo>` (trận huyền thoại tới đoạn kết).
+- Chụp một trang: `node tools/shot.mjs shots/x.png '/dev-world.html?v=dock'` (cần `pnpm dev` đang chạy). Trang xem thử: `gallery.html`, `dev-world.html`, `dev-rig.html`, `dev-ui.html`.
 
 ## Quy ước
 - Mét, giây; Y hướng lên, mặt nước y = 0, bắc = -Z.

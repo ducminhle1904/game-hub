@@ -1,0 +1,29 @@
+# Game Hub
+
+Các game low poly chơi ngay trên trình duyệt, dựng bằng Three.js và TypeScript.
+
+*Low-poly browser games built with Three.js and TypeScript, sharing one core and one Node server. The UI is in Vietnamese.*
+
+| | |
+|---|---|
+| ![Vịnh Hoàng Hôn](games/fishing/docs/images/bay.webp) | ![Prop Hunt](games/prop-hunt/docs/images/village.webp) |
+| [**Vịnh Hoàng Hôn**](games/fishing/README.md): câu cá góc nhìn thứ nhất, 1 người chơi | [**Prop Hunt**](games/prop-hunt/README.md): trốn tìm giả dạng đồ vật, tối đa 12 người trong mạng LAN |
+
+## Chơi
+
+Cần [Node.js](https://nodejs.org) 22.12 trở lên, [pnpm](https://pnpm.io) và trình duyệt có WebGL2.
+
+```bash
+pnpm install
+pnpm play
+```
+
+Mở http://localhost:5181 rồi chọn game.
+
+## Phát triển
+
+`pnpm dev` chạy ở http://localhost:5180 và tự nạp lại khi sửa code. Cấu trúc, quy ước và cách thêm game nằm trong [CLAUDE.md](CLAUDE.md).
+
+## Giấy phép
+
+Mã nguồn theo [giấy phép MIT](LICENSE). Model và mẫu âm thanh là CC0, nguồn ở [CREDITS.md](packages/assets/CREDITS.md) và README của từng game.

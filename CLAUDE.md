@@ -1,0 +1,38 @@
+# Game Hub
+
+Nhiều game low poly chạy trên trình duyệt, chung một site, một server và một bộ core. TypeScript ESM, three.js (WebGL2), Vite, không framework. Chữ trong game và chú thích code viết bằng tiếng Việt.
+
+## Bản đồ
+| Thư mục | Là gì |
+|---|---|
+| `games/<id>/` | Một game: luật, cảnh, UI, test. Có `CLAUDE.md` riêng, đọc trước khi sửa |
+| `packages/core/` | Thứ nhiều game cùng dùng: đồ hoạ, nạp model, âm thanh, UI, mạng, phòng. Có `CLAUDE.md` riêng |
+| `packages/assets/` | Model, âm thanh và script dựng chúng. Ra địa chỉ `/models/...`, `/sfx/...` |
+| `apps/hub/` | Trang chọn game, tự liệt kê `games/*/game.json` |
+| `apps/server/` | Một tiến trình: phục vụ `dist/` và WebSocket `/ws/<id>` |
+
+Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `games/`, game không import từ game khác.
+
+## Lệnh (ở gốc repo)
+- `pnpm dev`: Vite 5180 + server 5181, tự nạp lại. `pnpm play`: build rồi chơi ở 5181.
+- Kiểm tra đúng gói vừa sửa: `pnpm --filter @hub/<fishing|prop-hunt|core|server|hub> typecheck`, thêm `test` với ba gói đầu. Sửa core thì chạy cả hai game.
+- Chạy song song bản đang mở: đặt `PORT` và `SERVER_PORT` khác, `NO_HMR=1 pnpm exec vite --bypass-lock` nếu máy chơi thử. Tắt bằng đúng PID, đừng `pkill`: người dùng hoặc worker khác có thể đang chơi.
+- `pnpm build` ghi đè `dist/` mà server đang phục vụ. Có người đang chơi thì đừng build.
+
+## Quy ước
+- **Mỗi game một trang riêng.** Game chạy ngay khi import và không có đường dọn dẹp, nên chuyển game là tải trang mới, đừng gộp thành một trang.
+- HTML của game trỏ script bằng đường dẫn tuyệt đối `/games/<id>/...`; `vite.config.ts` đổi địa chỉ thành `/<id>/`.
+- Import core kèm đuôi file: `@hub/core/math.ts`. Core không cần build.
+- Phiên bản thư viện dùng chung ghi ở `catalog` trong `pnpm-workspace.yaml`, package ghi `"catalog:"`.
+- Khoá localStorage, sessionStorage phải có tên game: mọi game chung một origin.
+- GLB, mp3, `kaykit.json`, `polypizza.json`, `CREDITS.md` là file máy sinh, không sửa tay.
+
+## Thêm game
+1. `games/<id>/` có `package.json` (`@hub/<id>`), `tsconfig.json`, `index.html`, `game.json` (tên, mô tả, số người, ảnh bìa trong `docs/images/`), `CLAUDE.md`. Trang và thẻ ở hub tự có.
+2. Đồ hoạ: `createPipeline` của core, đưa preset và chỉnh màu riêng vào.
+3. Nhiều người chơi: xuất một `GameDef` (xem `games/prop-hunt/server/index.ts`) rồi thêm vào danh sách trong `apps/server/index.ts`.
+4. Có đoạn code giống game khác thì chuyển vào core, đừng chép.
+
+## Asset
+- `pnpm --filter @hub/assets polypizza`: tải và gộp model từ poly.pizza.
+- `pnpm --filter @hub/assets kaykit <thư mục pack>`, `... audio <kenney> <opengameart>`: dựng từ pack gốc, không nằm trong git. Trên máy này pack ở `~/git/game-assets-raw/`. KayKit tải lại được từ `github.com/KayKit-Game-Assets`.

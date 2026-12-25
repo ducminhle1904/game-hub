@@ -2,14 +2,18 @@
   "name": "@hub/prop-hunt",
   "private": true,
   "type": "module",
-  "exports": { "./server/*": "./server/*" },
-  "scripts": { "typecheck": "tsc -p .", "test": "vitest run" },
+  "exports": {
+    "./server/*": "./server/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
   "dependencies": {
     "@fontsource/baloo-2": "catalog:",
     "@fontsource/be-vietnam-pro": "catalog:",
     "@hub/assets": "workspace:*",
     "@hub/core": "workspace:*",
-    "n8ao": "catalog:",
     "postprocessing": "catalog:",
     "three": "catalog:",
     "ws": "catalog:"

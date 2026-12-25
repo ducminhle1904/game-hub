@@ -11,13 +11,12 @@ Game câu cá góc nhìn thứ nhất trên những hòn đảo low poly như m�
 Cần [Node.js](https://nodejs.org) 22.12 trở lên, chuột, bàn phím và trình duyệt có WebGL2. Game mới được thử trên Chrome máy tính.
 
 ```bash
-git clone https://github.com/ducminhle1904/fishing-diorama.git
-cd fishing-diorama
-npm install
-npm run dev
+# ở thư mục gốc của game-hub
+pnpm install
+pnpm play
 ```
 
-Mở http://localhost:5200 rồi bấm **Ra khơi**. Lần đầu chơi có thuyền trưởng chỉ từng bước. Tiến độ tự lưu trong trình duyệt.
+Mở http://localhost:5181/fishing/ rồi bấm **Ra khơi**. Lần đầu chơi có thuyền trưởng chỉ từng bước. Tiến độ tự lưu trong trình duyệt.
 
 ## Có gì trong game
 
@@ -56,14 +55,13 @@ Mở http://localhost:5200 rồi bấm **Ra khơi**. Lần đầu chơi có thuy
 ## Phát triển
 
 ```bash
-npm run dev
-npm test
-npm run typecheck
-npm run build
+pnpm dev          # ở thư mục gốc, mở http://localhost:5180/fishing/
+pnpm --filter @hub/fishing test
+pnpm --filter @hub/fishing typecheck
 ```
 
 Cấu trúc mã nguồn, quy ước khi sửa và cách cho máy tự chơi thử nằm trong [CLAUDE.md](CLAUDE.md).
 
 ## Giấy phép
 
-Mã nguồn theo [giấy phép MIT](LICENSE). Model 3D đều là CC0, lấy từ [poly.pizza](https://poly.pizza), danh sách đầy đủ ở [CREDITS.md](CREDITS.md). Nhạc và tiếng động do code tạo ra khi chạy.
+Mã nguồn theo [giấy phép MIT](../../LICENSE). Model 3D đều là CC0, lấy từ [poly.pizza](https://poly.pizza), danh sách đầy đủ ở [CREDITS.md](../../packages/assets/CREDITS.md). Nhạc và tiếng động do code tạo ra khi chạy.

@@ -1,10 +1,10 @@
 // Kiểm tra và kẹp giá trị gói tin từ client. Không bao giờ ném lỗi.
+import { clamp } from '../math.ts';
 import type { CommonClientMsg } from '../net/protocol.ts';
 
 export type Obj = Record<string, unknown>;
 export const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 export const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const int = (v: unknown, a: number, b: number): number | null => (num(v) ? clamp(Math.round(v), a, b) : null);
 
 export const cleanText = (v: unknown, max: number): string =>

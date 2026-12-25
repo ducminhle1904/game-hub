@@ -11,13 +11,12 @@ Game trốn tìm giả dạng đồ vật, chơi ngay trên trình duyệt với
 Cần [Node.js](https://nodejs.org) 22.12 trở lên và trình duyệt có WebGL2.
 
 ```bash
-git clone https://github.com/ducminhle1904/prop-hunt.git
-cd prop-hunt
-npm install
-npm run play
+# ở thư mục gốc của game-hub
+pnpm install
+pnpm play
 ```
 
-Mở http://localhost:5191 rồi bấm **Tạo phòng**. Sảnh chờ có sẵn địa chỉ kèm mã phòng, gửi cho bạn bè cùng Wi-Fi là vào thẳng. Phòng chứa tối đa 12 người, thiếu người thì thêm bot, nên chơi một mình cũng được.
+Mở http://localhost:5181/prop-hunt/ rồi bấm **Tạo phòng**. Sảnh chờ có sẵn địa chỉ kèm mã phòng, gửi cho bạn bè cùng Wi-Fi là vào thẳng. Phòng chứa tối đa 12 người, thiếu người thì thêm bot, nên chơi một mình cũng được.
 
 ## Có gì trong game
 
@@ -56,13 +55,13 @@ Thợ săn bắn nhầm đồ thật thì mất máu.
 ## Phát triển
 
 ```bash
-npm run dev        # Vite ở cổng 5190, server ở cổng 5191
-npm test
-npm run typecheck
+pnpm dev          # ở thư mục gốc, mở http://localhost:5180/prop-hunt/
+pnpm --filter @hub/prop-hunt test
+pnpm --filter @hub/prop-hunt typecheck
 ```
 
 Cấu trúc mã nguồn, quy tắc khi sửa và cách đo cân bằng nằm trong [CLAUDE.md](CLAUDE.md).
 
 ## Giấy phép
 
-Mã nguồn theo [giấy phép MIT](LICENSE). Model của [KayKit](https://kaylousberg.com) và mẫu âm thanh của [Kenney](https://kenney.nl) là CC0.
+Mã nguồn theo [giấy phép MIT](../../LICENSE). Model của [KayKit](https://kaylousberg.com) và mẫu âm thanh của [Kenney](https://kenney.nl) là CC0.
