@@ -122,7 +122,7 @@ if (mode === 'tutor') {
 }
 if (mode === 'legend') {
   // legend <cổng> <đảo>: đủ điều kiện → xoáy nước hiện → quăng đúng mồi từ thuyền → 3 hiệp → (đảo cuối) đoạn kết
-  const isle = process.argv[4] ?? 'bay', D = await G(async (i) => { const { SPECIES } = await import('/src/sim/data.ts'); const L = Object.values(SPECIES).find((s) => s.legend && s.isles[0] === i); return { id: L.id, when: L.when, sky: L.sky, bait: L.legend.bait, spot: L.legend.spot, log: Object.fromEntries(Object.values(SPECIES).filter((s) => !s.legend || s.id !== L.id).map((s) => [s.id, { n: 1, bestCm: s.cm[0] }])) }; }, isle);
+  const isle = process.argv[4] ?? 'bay', D = await G(async (i) => { const { SPECIES } = await import('/games/fishing/src/sim/data.ts'); const L = Object.values(SPECIES).find((s) => s.legend && s.isles[0] === i); return { id: L.id, when: L.when, sky: L.sky, bait: L.legend.bait, spot: L.legend.spot, log: Object.fromEntries(Object.values(SPECIES).filter((s) => !s.legend || s.id !== L.id).map((s) => [s.id, { n: 1, bestCm: s.cm[0] }])) }; }, isle);
   const hour = { any: 12, day: 12, night: 22, twilight: 18 }[D.when], weather = { any: 'clear', clear: 'clear', rain: 'rain', fog: 'fog' }[D.sky]; log(D.id, D.when, D.sky, D.bait);
   await G(([D, isle, hour, weather]) => localStorage.setItem('vinh-hoang-hon', JSON.stringify({ ...window.game.save, tutored: true, isle, boat: true, charts: ['bay', 'frost', 'ember', 'ruins'], hour, weather, rod: 'abyss', rods: ['bamboo', 'abyss'], bait: D.bait, baits: { worm: 0, shrimp: 9, lure: 9, spinner: 9, glow: 9 }, log: D.log })), [D, isle, hour, weather]);
   await p.reload(); await p.waitForFunction(() => document.title === 'ready'); await p.getByRole('button', { name: /Ra khơi|Tiếp tục/ }).first().click(); await wait(2900);

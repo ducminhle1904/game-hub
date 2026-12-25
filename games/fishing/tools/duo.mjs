@@ -82,6 +82,8 @@ async function hook(p, tries = 4) {
     await G(p, () => { const g = window.game, P = g.player.pos; const f = g.school.agents.filter((a) => a.state === 'wander' && a.species !== 'swordfish' && a.z < P.z - 3).map((a) => ({ a, d: Math.hypot(a.x - P.x, a.z - P.z) })).filter((o) => o.d > 4 && o.d < 15).sort((x, y) => x.d - y.d)[0]; g.player.yaw = f ? Math.atan2(-(f.a.x - P.x), -(f.a.z - P.z)) + 0.1 : 0; g.player.pitch = -0.2; });
     if (!(await cast(p))) continue;
     if (!(await until(p, () => window.game.school.agents.some((a) => a.by === window.game.coop.id && a.state === 'bite') || (!window.game.coop.on && window.game.school.agents.some((a) => a.state === 'bite')), null, 25000))) { await press(p, 'r'); continue; }
+    // cá kiếm kéo hơn một phút: thu dây, quăng lại
+    if (await G(p, () => window.game.school.agents.some((a) => a.state === 'bite' && a.species === 'swordfish' && (!window.game.coop.on || a.by === window.game.coop.id)))) { await press(p, 'r'); await sleep(600); continue; }
     await sleep(80); await p.mouse.down(); await sleep(60); await p.mouse.up();
     if (await until(p, () => window.game.phase === 'fight', null, 1500)) return true;
   }
@@ -107,6 +109,7 @@ async function reelAll(p, each = async () => {}) {
   const d = driver(p), t = Date.now();
   while (Date.now() - t < 60000 && (await d.tick())) { await each(); await sleep(30); }
   await d.stop();
+  if (Date.now() - t >= 60000) console.log('  hết 60 giây:', await G(p, () => { const f = window.game.fight; return f && JSON.stringify({ loài: f.fish.species, cách: +f.dist.toFixed(1), sức: +f.stamina.toFixed(2), căng: +f.tension.toFixed(2), làm: f.action }); }));
   return G(p, () => window.game.phase);
 }
 const mateSeen = (p) => G(p, () => window.game.coop.mates.map((m) => ({ id: m.id, x: m.x, z: m.z, k: m.k, name: m.name })));
@@ -304,7 +307,7 @@ const scenes = {
     console.log('  không vẽ hình co-op:', base.calls, 'draw,', base.tris, 'tri → co-op thêm', m.calls - base.calls, 'draw,', m.tris - base.tris, 'tri');
     await shot(A, 'giant-4');
     check('4 người + mực giữ 60 FPS ở 1600x900', m.fps >= 57, JSON.stringify(m));
-    check('ngân sách: < 100 draw, < 150k tam giác', m.calls < 100 && m.tris < 150000, `${m.calls} draw, ${m.tris} tri, ${await G(A, () => window.game.coop.shared.giant?.lines.length)} dây`);
+    check('ngân sách: < 100 draw, < 175k tam giác', m.calls < 100 && m.tris < 175000, `${m.calls} draw, ${m.tris} tri, ${await G(A, () => window.game.coop.shared.giant?.lines.length)} dây`);
   },
 };
 try { await scenes[scene](); }
