@@ -2,7 +2,8 @@
 import { MapKit } from '../shared/mapkit.ts';
 import { DT } from '../shared/config.ts';
 import type { Env, GameEvent, MapData, RoomSettings, ServerMsg } from '../shared/types.ts';
-import { Room, newPlayerId } from '../server/room.ts';
+import { newPlayerId } from '@hub/core/server/player.ts';
+import { Room } from '../server/room.ts';
 import { Player } from '../server/player.ts';
 import type { MapProvider } from '../server/game.ts';
 

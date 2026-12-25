@@ -21,7 +21,7 @@ async function until<T>(f: () => T, ms = 3000): Promise<NonNullable<T>> {
 let n = 0;
 const newToken = () => `token-${Date.now()}-${n++}-xxxxxxxx`;
 async function client(token = newToken(), autoPong = true) {
-  const ws = new WebSocket(`ws://localhost:${PORT}/ws`, { autoPong });
+  const ws = new WebSocket(`ws://localhost:${PORT}/ws/prop-hunt`, { autoPong });
   const log: ServerMsg[] = [];
   const c = {
     ws, log, token, code: 0,

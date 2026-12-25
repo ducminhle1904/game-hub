@@ -1,0 +1,14 @@
+{
+  "name": "@hub/hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  },
+  "dependencies": {
+    "@hub/core": "workspace:*"
+  }
+}

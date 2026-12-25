@@ -1,15 +1,8 @@
-// Kiểm tra và kẹp giá trị mọi gói tin từ client. Không bao giờ ném lỗi.
+// Kiểm tra và kẹp giá trị gói tin riêng của Prop Hunt (tin chung do core đọc). Không bao giờ ném lỗi.
+import { clamp, int, isObj, num, parseCommon } from '@hub/core/server/validate.ts';
+import type { Obj } from '@hub/core/server/validate.ts';
 import { ABILITIES, DEFAULTS } from '../shared/config.ts';
 import type { Ability, Act, ClientMsg, Input, RoomSettings, V3 } from '../shared/types.ts';
-
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
-const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const int = (v: unknown, a: number, b: number): number | null => (num(v) ? clamp(Math.round(v), a, b) : null);
-
-export const cleanText = (v: unknown, max: number): string =>
-  typeof v === 'string' ? [...v.replace(/[\p{Cc}\p{Cf}]/gu, '').trim()].slice(0, max).join('') : '';
 
 function v3(v: unknown): V3 | null {
   if (!isObj(v) || !num(v.x) || !num(v.y) || !num(v.z)) return null;
@@ -54,28 +47,20 @@ function act(a: unknown): Act | null {
     default: return null;
   }
 }
-export function parseMsg(m: unknown): ClientMsg | null {
-  if (!isObj(m)) return null;
+export function parseGame(m: Obj): ClientMsg | null {
   switch (m.t) {
-    case 'hello': case 'profile': {
-      const who = { name: cleanText(m.name, 16), skin: int(m.skin, 0, 15) ?? 0 };
-      const token = typeof m.token === 'string' && /^[\w-]{16,64}$/.test(m.token) ? m.token : undefined;
-      return m.t === 'hello' && token ? { t: m.t, ...who, token } : { t: m.t, ...who };
-    }
-    case 'rooms': case 'leave': case 'start': case 'stop': return { t: m.t };
-    case 'create': return { t: 'create', settings: isObj(m.settings) ? (m.settings as Partial<RoomSettings>) : {} };
-    case 'join': return typeof m.code === 'string' ? { t: 'join', code: m.code.slice(0, 8).toUpperCase() } : null;
-    case 'settings': return isObj(m.settings) ? { t: 'settings', settings: m.settings as Partial<RoomSettings> } : null;
-    case 'ready': return { t: 'ready', on: m.on === true };
-    case 'kick': { const id = int(m.id, 0, 1e9); return id === null ? null : { t: 'kick', id }; }
-    case 'chat': { const text = cleanText(m.text, 200); return text ? { t: 'chat', text } : null; }
     case 'loaded': return { t: 'loaded', round: int(m.round, 0, 1000) ?? 0 };
     case 'in': return Array.isArray(m.i) ? { t: 'in', i: m.i.slice(0, 32).map(input).filter((x): x is Input => !!x) } : null;
     case 'act': { const a = act(m.a); return a ? { t: 'act', a } : null; }
-    case 'ping': return num(m.c) ? { t: 'ping', c: m.c } : null;
     default: return null;
   }
 }
+/** Cả tin chung lẫn tin riêng, đúng thứ tự server đọc. */
 export function parseRaw(raw: string): ClientMsg | null {
-  try { return parseMsg(JSON.parse(raw)); } catch { return null; }
+  try {
+    const m: unknown = JSON.parse(raw);
+    if (!isObj(m)) return null;
+    const common = parseCommon(m);
+    return common !== undefined ? (common as ClientMsg | null) : parseGame(m);
+  } catch { return null; }
 }

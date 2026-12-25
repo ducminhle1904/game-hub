@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { hpOf } from '../shared/catalog.ts';
 import { DT, MATCH_END, ROUND_END, WEAPONS } from '../shared/config.ts';
 import { parseRaw, sanitizeSettings } from '../server/protocol.ts';
@@ -163,7 +163,8 @@ describe('kỹ năng', () => {
     expect(t.game.decoys[0].z).toBeCloseTo(-3);
     put(p, 15, 15); put(h, -12, 3);
     const score = p.score;
-    shoot(t.game, h, -12, 0.5, -3);
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.5); // đạn không tản, không thì thỉnh thoảng trượt mồi
+    shoot(t.game, h, -12, 0.5, -3); rnd.mockRestore();
     expect(t.game.decoys).toHaveLength(0);
     expect(p.score).toBe(score + 20);
     expect(h.hp).toBe(100);

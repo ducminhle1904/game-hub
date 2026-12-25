@@ -1,6 +1,7 @@
 import type { Fight, FightEvent, FightStyle, FishAction, FishAgent, Rod } from '../contracts.ts';
 import { SPECIES } from './data.ts';
 import { depthAt, DIORAMA_R, onDeck } from './island.ts';
+import { clamp, damp } from '@hub/core/math.ts';
 
 /** Thời lượng [min,max], lực kéo, tốc độ rút dây (m/s), lực cộng thêm khi vẫn cuốn. */
 interface Style { rest: [number, number]; warn: number; act: [number, number]; force: number; run: number; reelPenalty: number; jump: number }
@@ -141,7 +142,7 @@ export function createFight(fish: FishAgent, from: { x: number; z: number }, rod
       }
       // Lắc đầu: nhấp guồng giữ dây căng vừa
       if (thrash) target = i.reel ? 0.6 + force * pf * lateral : 0.06;
-      tension += (target - tension) * (1 - Math.exp(-dt * (target > tension ? 4 : 3)));
+      tension += (target - tension) * damp(target > tension ? 4 : 3, dt);
 
       if (action === 'jump' && !jumpChecked && timer <= JUMP_TIME - 0.3) {
         jumpChecked = true;
@@ -150,7 +151,7 @@ export function createFight(fish: FishAgent, from: { x: number; z: number }, rod
           if (!gentle && rng() < 0.12 * Math.min(2, pf)) end('escaped');
         }
       }
-      tension = Math.min(1, Math.max(0, tension));
+      tension = clamp(tension, 0, 1);
 
       // ── Khoảng cách, góc, thể lực ──
       let v = 0;

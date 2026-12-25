@@ -1,4 +1,5 @@
 // Bộ icon SVG 24x24: khối đặc + nét dày bo tròn, tô theo currentColor.
+import { el } from '@hub/core/ui/dom.ts';
 const F = (d: string) => `<path d="${d}" fill="currentColor" stroke="none"/>`;
 const L = (d: string) => `<path d="${d}"/>`;
 const C = (x: number, y: number, r: number, fill = true) => `<circle cx="${x}" cy="${y}" r="${r}"${fill ? ' fill="currentColor" stroke="none"' : ''}/>`;
@@ -86,6 +87,11 @@ export const iconSvg = (n: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] ?? ICONS.map}</svg>`;
 
 /** chân dung nhỏ cho 5 nhân vật (thợ săn) */
+export function icon(name: string, cls = ''): HTMLElement {
+  const s = el('i', `ic ${cls}`);
+  s.innerHTML = iconSvg(name); // chỉ SVG tĩnh trong code
+  return s;
+}
 export function portrait(i: number): string {
   const hat = [
     '<path d="M12 24C12 4 52 4 52 24v6H12z" fill="#9fb4c8"/><path d="M30 6h4V2h-4zM16 26h32v5H16z" fill="#2A1F3D"/>',

@@ -1,6 +1,5 @@
 /* Hộp đồ chơi: thẻ bìa và quân cờ sơn đặc, cạnh đáy dày. Thiết kế trên lưới ≈ 77em x 45em. */
-html, body { margin: 0; height: 100%; overflow: hidden; background: #6EC6FF; }
-#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+html, body { background: #6EC6FF; }
 body.team-hunter #view { cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none' stroke-linecap='round'><g stroke='%232A1F3D' stroke-width='5'><circle cx='16' cy='16' r='9'/><path d='M16 3v7M16 22v7M3 16h7M22 16h7'/></g><g stroke='%23FFF3DC' stroke-width='2'><circle cx='16' cy='16' r='9'/><path d='M16 3v7M16 22v7M3 16h7M22 16h7'/></g><circle cx='16' cy='16' r='2' fill='%23FF6A52'/></svg>") 16 16, crosshair; }
 body.team-prop #view { cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><path d='M5 4l21 9-9 3.500-4 9.500z' fill='%231FBFA2' stroke='%232A1F3D' stroke-width='3' stroke-linejoin='round'/></svg>") 5 4, pointer; }
 

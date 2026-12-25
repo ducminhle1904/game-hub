@@ -1,7 +1,7 @@
+import { smooth, wrap } from '@hub/core/math.ts';
 // Bố cục đảo + sóng: hàm thuần, dùng chung cho mô phỏng, dựng hình và va chạm.
 const gauss = (d: number, s: number) => Math.exp(-(d * d) / (2 * s * s));
-const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const angDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const angDiff = (a: number, b: number) => wrap(a - b);
 
 /** Bán kính sa bàn khi nhìn từ trên. Cá không ra ngoài vòng này. */
 export const DIORAMA_R = 52;

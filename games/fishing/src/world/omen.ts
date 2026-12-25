@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ATMOS } from './atmos.ts';
 import { buildGulls } from './fx.ts';
-import { merge } from './util.ts';
+import { merge } from '@hub/core/render/geometry.ts';
 import { WATER_COMMON, type Water } from './water.ts';
 
 export function buildOmen(water: Water, time: { value: number }) {

@@ -1,5 +1,4 @@
-// Tiện ích DOM. Chuỗi con luôn thành text node nên tên người chơi an toàn.
-import { iconSvg } from './icons.ts';
+// Tiện ích DOM dùng chung. Chuỗi con luôn thành text node nên tên người chơi an toàn.
 
 export type Kid = Node | string | number | null | false | undefined;
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...kids: Kid[]): HTMLElementTagNameMap[K] {
@@ -7,11 +6,6 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...k
   if (cls) e.className = cls;
   for (const k of kids) if (k !== null && k !== false && k !== undefined) e.append(typeof k === 'number' ? String(k) : k);
   return e;
-}
-export function icon(name: string, cls = ''): HTMLElement {
-  const s = el('i', `ic ${cls}`);
-  s.innerHTML = iconSvg(name); // chỉ SVG tĩnh trong code
-  return s;
 }
 export function button(cls: string, onClick: () => void, ...kids: Kid[]): HTMLButtonElement {
   const b = el('button', `btn ${cls}`, ...kids);

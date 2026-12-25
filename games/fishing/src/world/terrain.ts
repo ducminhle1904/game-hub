@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { DIORAMA_R, heightAt } from '../sim/island.ts';
 import { pathDistance, type Palette } from './kit.ts';
-import { rng, smooth } from './util.ts';
+import { rng, smooth } from '@hub/core/math.ts';
 
 const SEG = 128;
 function radii(): number[] {

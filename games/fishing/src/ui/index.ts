@@ -1,8 +1,7 @@
 // Lớp giao diện DOM/CSS. update() chạy mỗi khung nên chỉ chạm DOM khi giá trị đổi.
+import '@hub/core/ui/fonts.ts';
 import '@fontsource/baloo-2/700.css';
-import '@fontsource/baloo-2/800.css';
-import '@fontsource/be-vietnam-pro/400.css';
-import '@fontsource/be-vietnam-pro/600.css';
+import '@hub/core/ui/base.css';
 import './ui.css';
 import type { Ui, UiEvents, Fight, FishAction, Quality, SaveData, Catch, HudState, IsleId, Env, Quest, LegendId } from '../contracts.ts';
 import { SPECIES } from '../sim/data.ts';

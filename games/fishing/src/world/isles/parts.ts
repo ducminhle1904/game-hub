@@ -1,7 +1,8 @@
 // Đồ dùng chung cho các đảo mới: đổi màu model, cây khô, chóp nhọn, hạt bay (tuyết lấp lánh, tàn lửa, đom đóm).
 import * as THREE from 'three';
 import { V } from '../kit.ts';
-import { beam, merge, paint } from '../util.ts';
+import { beam, merge, paint } from '@hub/core/render/geometry.ts';
+import { clamp } from '@hub/core/math.ts';
 
 /** tô lại model sang một tông, giữ chênh sáng tối giữa các mảng (sửa trực tiếp) */
 export function tint(g: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
@@ -26,7 +27,7 @@ export function shard(r: number, h: number, seg: number, base: number, top: numb
   const out = paint(g, 0xffffff), a = new THREE.Color(base), b = new THREE.Color(top), c = out.attributes.color, q = out.attributes.position;
   const m = new THREE.Color();
   for (let i = 0; i < c.count; i += 3) {
-    const k = Math.min(1, Math.max(0, (q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3 / h));
+    const k = clamp((q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3 / h, 0, 1);
     m.copy(a).lerp(b, k).multiplyScalar(0.9 + rand() * 0.2);
     for (let v = i; v < i + 3; v++) c.setXYZ(v, m.r, m.g, m.b);
   }

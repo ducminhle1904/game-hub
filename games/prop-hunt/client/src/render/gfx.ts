@@ -1,11 +1,12 @@
-// Renderer, bầu trời, mặt trời + bóng đổ, hậu kỳ và camera isometric.
+// Bầu trời, mặt trời + bóng đổ, chỉnh màu và camera isometric. Phần renderer và hậu kỳ ở @hub/core.
 import * as THREE from 'three';
-import { BloomEffect, Effect, EffectComposer, EffectPass, KernelSize, RenderPass, SMAAEffect, TiltShiftEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
-import { N8AOPostPass } from 'n8ao';
+import { Effect } from 'postprocessing';
+import { createPipeline, type Preset as BasePreset } from '@hub/core/render/pipeline.ts';
+import { damp } from '@hub/core/math.ts';
 import type { Env } from '../../../shared/types.ts';
 import type { Quality } from '../contracts.ts';
 
-interface Preset { dpr: number; shadow: number; ao: 'Performance' | 'Low' | 'Medium' | null; bloom: boolean; tilt: boolean; msaa: number }
+type Preset = BasePreset & { shadow: number };
 const PRESETS: Record<Quality, Preset> = {
   low: { dpr: 1, shadow: 1024, ao: null, bloom: false, tilt: false, msaa: 0 },
   medium: { dpr: 1.25, shadow: 2048, ao: 'Performance', bloom: true, tilt: false, msaa: 0 },
@@ -34,16 +35,20 @@ export class Gfx {
   readonly sun = new THREE.DirectionalLight(0xffffff, 3);
   private hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1);
   private sky: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  private composer!: EffectComposer;
-  private preset: Preset = PRESETS.high;
+  private pipe: ReturnType<typeof createPipeline<Quality, Preset>>;
   private env: Env | null = null;
   private sunDir = new THREE.Vector3(0.5, 1, 0.3).normalize();
   w = 1; h = 1;
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' });
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.toneMapping = THREE.NoToneMapping;
-    this.renderer.info.autoReset = false;
+    this.pipe = createPipeline({
+      canvas, scene: this.scene, camera: this.camera, presets: PRESETS, level: 'high', cssSize: false,
+      size: () => [this.w, this.h],
+      ao: (p) => ({ color: 0x1b1230, aoRadius: 1.5, distanceFalloff: 1.1, intensity: 2.6, halfRes: p.ao === 'Performance' }),
+      bloom: { intensity: 0.75, luminanceThreshold: 0.95, luminanceSmoothing: 0.25, mipmapBlur: true, radius: 0.72 },
+      grade: () => { this.gradeFx = new GradeEffect(0, 0); this.grade(); return this.gradeFx; },
+      adapt: { minScale: 0.55, avg: 16, hold: 0 },
+    });
+    this.renderer = this.pipe.renderer;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
     this.sky = new THREE.Mesh(g, new THREE.ShaderMaterial({
@@ -70,55 +75,23 @@ export class Gfx {
     this.renderer.toneMappingExposure = this.env?.exposure ?? 1;
     this.gradeFx!.uniforms.get('sat')!.value = this.env?.saturation ?? 0.1; this.gradeFx!.uniforms.get('con')!.value = this.env?.contrast ?? 0.05;
   }
-  /** Độ phân giải động: tụt dưới ~52fps thì giảm dần, dư sức thì tăng lại. */
-  private scale = 1; private avg = 16; private hold = 0;
-  adapt(dt: number): void {
-    if (dt > 0.09) return;
-    this.avg += (dt * 1000 - this.avg) * 0.03; this.hold -= dt;
-    if (this.hold > 0) return;
-    const next = this.avg > 19.2 ? Math.max(0.55, this.scale * 0.88) : this.avg < 17.4 && this.scale < 1 ? Math.min(1, this.scale * 1.06) : this.scale;
-    if (next === this.scale) return;
-    this.hold = next > this.scale ? 6 : 1.5; this.scale = next; this.applyDpr();
-  }
-  private applyDpr(): void { this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.preset.dpr) * this.scale); this.composer.setSize(this.w, this.h); }
+  /** Độ phân giải động. */
+  adapt(dt: number): void { this.pipe.adapt(dt); }
   setQuality(q: Quality): void {
-    this.preset = PRESETS[q]; this.scale = 1;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.preset.dpr));
-    this.sun.shadow.mapSize.set(this.preset.shadow, this.preset.shadow);
+    const { shadow } = PRESETS[q];
+    this.sun.shadow.mapSize.set(shadow, shadow);
     this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
-    this.buildComposer(); this.resize();
-  }
-  private buildComposer(): void {
-    this.composer?.dispose();
-    const p = this.preset;
-    const c = (this.composer = new EffectComposer(this.renderer, { frameBufferType: THREE.HalfFloatType, multisampling: p.msaa }));
-    c.addPass(new RenderPass(this.scene, this.camera));
-    if (p.ao) {
-      const ao = new N8AOPostPass(this.scene, this.camera, this.w, this.h);
-      ao.setQualityMode(p.ao);
-      Object.assign(ao.configuration, { aoRadius: 1.5, distanceFalloff: 1.1, intensity: 2.6, halfRes: p.ao === 'Performance', gammaCorrection: false });
-      ao.configuration.color.set(0x1b1230);
-      c.addPass(ao);
-    }
-    const fx = [];
-    if (p.bloom) fx.push(new BloomEffect({ intensity: 0.75, luminanceThreshold: 0.95, luminanceSmoothing: 0.25, mipmapBlur: true, radius: 0.72 }));
-    fx.push(new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }));
-    fx.push((this.gradeFx = new GradeEffect(0, 0))); this.grade();
-    c.addPass(new EffectPass(this.camera, ...fx));
-    if (p.tilt) c.addPass(new EffectPass(this.camera, new TiltShiftEffect({ focusArea: 0.92, feather: 0.2, offset: 0, kernelSize: KernelSize.SMALL })));
-    if (!p.msaa) c.addPass(new EffectPass(this.camera, new SMAAEffect()));
-    c.setSize(this.w, this.h);
+    this.pipe.setQuality(q); this.resize();
   }
   resize(): void {
     this.w = window.innerWidth; this.h = window.innerHeight;
-    this.camera.aspect = this.w / this.h; this.camera.updateProjectionMatrix();
-    this.composer.setSize(this.w, this.h);
+    this.pipe.resize();
   }
   /** Bóng đổ bám theo tiêu điểm, khoá theo texel để không rung. */
   private followSun(f: THREE.Vector3, ext: number): void {
     const c = this.sun.shadow.camera;
     if (c.right !== ext) { c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 1; c.far = 130; c.updateProjectionMatrix(); }
-    const texel = (ext * 2) / this.preset.shadow;
+    const texel = (ext * 2) / this.pipe.preset.shadow;
     const r = new THREE.Vector3(0, 1, 0).cross(this.sunDir).normalize(), u = this.sunDir.clone().cross(r);
     const a = Math.round(f.dot(r) / texel) * texel, b = Math.round(f.dot(u) / texel) * texel, d = f.dot(this.sunDir);
     const t = this.sun.target.position.set(0, 0, 0).addScaledVector(r, a).addScaledVector(u, b).addScaledVector(this.sunDir, d);
@@ -127,8 +100,7 @@ export class Gfx {
   }
   render(dt: number, focus: THREE.Vector3, dist: number): void {
     this.followSun(focus, Math.min(46, 10 + dist * 0.6));
-    this.renderer.info.reset();
-    this.composer.render(dt);
+    this.pipe.render(dt);
   }
 }
 
@@ -141,8 +113,8 @@ export class IsoRig {
   shake(a: number): void { this.shakeA = Math.min(0.8, Math.max(this.shakeA * (this.shakeT > 0 ? 1 : 0), a)); this.shakeT = 0.35; }
   snap(p: THREE.Vector3): void { this.focus.copy(p); this.yaw = this.yawTo; this.dist = this.distTo; }
   update(cam: THREE.PerspectiveCamera, to: THREE.Vector3, dt: number, stiff = 10): void {
-    this.focus.lerp(to, 1 - Math.exp(-dt * stiff));
-    this.yaw += (this.yawTo - this.yaw) * (1 - Math.exp(-dt * 12)); this.dist += (this.distTo - this.dist) * (1 - Math.exp(-dt * 9));
+    this.focus.lerp(to, damp(stiff, dt));
+    this.yaw += (this.yawTo - this.yaw) * damp(12, dt); this.dist += (this.distTo - this.dist) * damp(9, dt);
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     cam.position.set(this.focus.x + Math.sin(this.yaw) * cp * this.dist, this.focus.y + sp * this.dist, this.focus.z + Math.cos(this.yaw) * cp * this.dist);
     cam.lookAt(this.focus);

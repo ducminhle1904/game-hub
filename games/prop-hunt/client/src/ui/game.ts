@@ -2,7 +2,8 @@
 import type { HudState, UIApi, UIHandlers } from '../contracts.ts';
 import type { RoomInfo, RoomPlayer, Team } from '../../../shared/types.ts';
 import { EMOTES, TAUNTS, WEAPONS } from '../../../shared/config.ts';
-import { el, icon, button, text, clock } from './dom.ts';
+import { el, button, text, clock } from '@hub/core/ui/dom.ts';
+import { icon } from './icons.ts';
 import { MODE, PHASE, TEAM, TIPS } from './text.ts';
 
 interface Deps {

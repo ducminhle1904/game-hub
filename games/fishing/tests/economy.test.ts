@@ -59,6 +59,15 @@ describe('kinh tế', () => {
       bucket: [{ species: 'tang', cm: 22, kg: 0.3, value: E.valueOf('tang', 22) }], log: { tang: { n: 4, bestCm: 27 } }, taught: ['cast'], settings: { sound: 0.2, music: 0.3, sens: 2, quality: 'low' } };
     expect(E.loadSave(JSON.stringify(v1))).toEqual({ ...v1, v: 3, tutored: true, ended: false, settings: { ...v1.settings, auto: false, shake: true }, baits: { ...v1.baits, spinner: 0, glow: 0 }, isle: 'bay', boat: false, charts: ['bay'], quests: [], questsDone: 0, hour: 17, weather: 'clear' });
   });
+  it('chuyển save qua #save=', () => {
+    const old = { ...E.newSave(), coins: 340 }, hash = `#save=${encodeURIComponent(JSON.stringify(old))}`;
+    const r = E.importSave(hash, null);
+    expect(E.loadSave(r.write).coins).toBe(340);
+    expect(r.clear).toBe(true);
+    expect(E.importSave(hash, '{"coins":1}')).toEqual({ write: null, clear: true });
+    for (const bad of ['#save=%E0%A4%A', '#save={', '#save=null', '#save=%7B%7D', '#save=']) expect(E.importSave(bad, null)).toEqual({ write: null, clear: true });
+    expect(E.importSave('', null)).toEqual({ write: null, clear: false });
+  });
   it('thuyền trước, hải đồ sau', () => {
     const s = E.newSave();
     s.coins = 5000;

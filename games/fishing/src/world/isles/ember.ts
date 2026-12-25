@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { ISLES, POI, heightAt } from '../../sim/island.ts';
 import { V, type IsleBuild, type Palette } from '../kit.ts';
-import { beam, blob, cyl, lod, merge, paint, place } from '../util.ts';
+import { beam, blob, cyl, lod, merge, paint, place } from '@hub/core/render/geometry.ts';
 import { tuft } from '../veg.ts';
 import { deadTree, particles, shard } from './parts.ts';
+import { wrap } from '@hub/core/math.ts';
 
 const CR = ISLES.ember.poi.crater;
 /** hướng các dòng dung nham, tính từ miệng núi */
@@ -28,7 +29,7 @@ export const palette: Palette = {
     if (d < 3.6 && y > 6) c.setHex(0x8a2f1c);
     else if (y > 7.5) c.setHex(0x5e3330);
     if (y > 0) for (const f of FLOWS) { // đá nung đỏ hai bên dòng chảy
-      const off = Math.abs(Math.atan2(Math.sin(a - f), Math.cos(a - f))) * d;
+      const off = Math.abs(wrap(a - f)) * d;
       if (off < 1.9 && d > 3) c.lerp(EMBER_TINT, 0.55 * (1 - off / 1.9));
     }
   },
@@ -85,7 +86,7 @@ export const build: IsleBuild = (assets, time, kit) => {
   // vành đá quanh miệng núi, chừa khe cho dòng chảy
   for (let i = 0; i < 20; i++) {
     const a = (i / 20) * 6.283, x = CR.x + Math.cos(a) * 3.55, z = CR.z + Math.sin(a) * 3.55;
-    if (FLOWS.some((f) => Math.abs(Math.atan2(Math.sin(a - f), Math.cos(a - f))) < 0.27)) continue;
+    if (FLOWS.some((f) => Math.abs(wrap(a - f)) < 0.27)) continue;
     add(place(shard(0.6 + rand() * 0.35, 0.8 + rand() * 1.3, 5, 0x3a2c32, 0x7a3a2c, rand), x, heightAt(x, z) - 0.4, z, rand() * 6, 1, (rand() - 0.5) * 0.3, (rand() - 0.5) * 0.3));
   }
   // vệt nứt cháy rải quanh chân núi

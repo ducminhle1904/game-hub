@@ -8,6 +8,7 @@ import { bone, merge, paint } from './geo.ts';
 import { armGeometry, handGeometry, WRIST } from './hands.ts';
 import { FishLine, SEG } from './line.ts';
 import { bobberGeometry, shrimpGeometry } from './tackle.ts';
+import { damp } from '@hub/core/math.ts';
 
 const ROD_MODEL: Record<RodId, string> = { bamboo: 'rod1', willow: 'rod4', carbon: 'rod2', captain: 'rod3', abyss: 'rod5' };
 const GRIPS: Record<RodId, number> = { bamboo: 0xd9b77c, willow: 0x8fae5a, carbon: 0x45b0c4, captain: 0xe8b64c, abyss: 0x7a5cd0 };
@@ -179,7 +180,7 @@ export function createRig(assets: Assets): RigView {
       camP.setFromMatrixPosition(cam.matrixWorld);
       if (first) prevP.copy(camP);
       const v = dt > 0 ? Math.hypot(camP.x - prevP.x, camP.z - prevP.z) / dt : boatV;
-      boatV += ((s.aboard && v < 30 ? v : 0) - boatV) * (1 - Math.exp(-6 * dt)); prevP.copy(camP);
+      boatV += ((s.aboard && v < 30 ? v : 0) - boatV) * damp(6, dt); prevP.copy(camP);
     }
     const stow = s.aboard && (s.phase === 'walk' || s.phase === 'sail') && boatV > 0.6;
     walkPh += dt * walk * 3.6;
@@ -189,7 +190,7 @@ export function createRig(assets: Assets): RigView {
     // vùng đỏ (> 0.72): cần run, tay siết
     const red = THREE.MathUtils.clamp((tension - 0.72) / 0.28, 0, 1);
     const shake = red * (Math.sin(t * 61) + Math.sin(t * 43)) * 0.006;
-    grip += (red - grip) * (1 - Math.exp(-12 * dt));
+    grip += (red - grip) * damp(12, dt);
     const steer = THREE.MathUtils.clamp(s.steer, -1, 1);
     const pitch = rx.step(c * 0.95 + tension * 0.1 - (s.lower ? 0.38 : 0) - (caught ? 0.9 : 0), dt);
     const yaw = ry.step(-steer * 0.14 - c * 0.4, dt);
@@ -202,7 +203,7 @@ export function createRig(assets: Assets): RigView {
     // guồng quay theo tốc độ cuốn; cá rút dây thì quay ngược
     if (fighting && s.lure && cam) {
       const d = camP.distanceTo(s.lure), v = lastDist < 0 || dt <= 0 ? 0 : THREE.MathUtils.clamp((d - lastDist) / dt, -8, 8);
-      payout += (v - payout) * (1 - Math.exp(-8 * dt)); lastDist = d;
+      payout += (v - payout) * damp(8, dt); lastDist = d;
     } else { lastDist = -1; payout = 0; }
     if (fighting && payout > 0.25) crankA -= dt * Math.min(26, 4 + payout * 9);
     else if (s.reeling) crankA += dt * reelSpeed * 7 * (1 - 0.35 * tension);

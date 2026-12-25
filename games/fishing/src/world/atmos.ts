@@ -1,7 +1,7 @@
 // Trời đất dùng chung: màu và hướng nắng/trăng theo giờ + thời tiết. Nước, trời, mây, đèn đều đọc ở đây.
 import * as THREE from 'three';
 import type { Env } from '../contracts.ts';
-import { smooth } from './util.ts';
+import { smooth } from '@hub/core/math.ts';
 
 const C = (h: number, k = 1) => new THREE.Color(h).multiplyScalar(k);
 const COLS = ['horizon', 'mid', 'top', 'sunColor', 'hemiSky', 'hemiGround', 'water', 'reflect', 'glint', 'cloudLit', 'cloudWarm', 'cloudShade', 'backA', 'backB'] as const;

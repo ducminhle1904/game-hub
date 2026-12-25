@@ -1,21 +1,11 @@
 // Nạp model: mỗi pack 1 GLB, mỗi model là 1 node; nhân vật và clip hoạt hình tách riêng.
 import * as THREE from 'three';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadGltf, type GLTF } from '@hub/core/assets/gltf.ts';
 import { packOf } from '../../../shared/catalog.ts';
 import { solidMaterial, type SurfaceMaterial } from './materials.ts';
 
 export interface Part { geo: THREE.BufferGeometry; mat: SurfaceMaterial; cut: SurfaceMaterial }
-const loader = new GLTFLoader();
-/** Mạng chập chờn thì thử lại, không để kẹt mãi ở màn hình tải. */
-async function retry<T>(f: () => Promise<T>): Promise<T> {
-  for (let i = 0; ; i++) try { return await f(); } catch (e) { if (i >= 5) throw e; await new Promise((r) => setTimeout(r, 400 * 2 ** i)); }
-}
-const files = new Map<string, Promise<GLTF>>();
-const file = (name: string): Promise<GLTF> => {
-  let p = files.get(name);
-  if (!p) files.set(name, (p = retry(() => loader.loadAsync(`/models/kaykit/${name}.glb`))));
-  return p;
-};
+const file = (name: string): Promise<GLTF> => loadGltf(`/models/kaykit/${name}.glb`);
 
 const parts = new Map<string, Part[]>();
 const packs = new Map<string, Promise<void>>();

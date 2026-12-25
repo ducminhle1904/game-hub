@@ -1,7 +1,7 @@
 // Mưa / tuyết (một draw call) và vòng gợn mưa trên nước (một draw call), tất cả chạy trong shader.
 import * as THREE from 'three';
 import { ATMOS } from './atmos.ts';
-import { rng } from './util.ts';
+import { rng } from '@hub/core/math.ts';
 import { WATER_COMMON, type Water } from './water.ts';
 
 const NDROP = 1100, NRING = 140;

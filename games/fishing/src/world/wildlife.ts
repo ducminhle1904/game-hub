@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Actor, Assets } from '../contracts.ts';
 import { makeActor } from './actors.ts';
+import { clamp } from '@hub/core/math.ts';
 
 export function buildWildlife(assets: Assets) {
   const dolphin = makeActor(assets, 'dolphin', 1.4, 0.7, 'Swimming_Normal'), whale = makeActor(assets, 'whale', 4.5, 0.6, 'Swimming_Normal');
@@ -32,7 +33,7 @@ export function buildWildlife(assets: Assets) {
         r.rotation.x = -Math.cos(Math.PI * k) * 0.9;
         if (k >= 1) stop();
       } else {
-        const up = Math.min(1, age / 2.5) * Math.min(1, Math.max(0, (9 - age) / 2.5));
+        const up = Math.min(1, age / 2.5) * clamp((9 - age) / 2.5, 0, 1);
         r.position.set(x + dir * age * 0.8, -5 + up * 4.3, z);
         const s = (age - 3) / 1.6;
         spout.visible = s > 0 && s < 1;

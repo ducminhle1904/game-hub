@@ -1,18 +1,16 @@
 // Trạng thái một người chơi (người thật hoặc bot) phía server.
+import { Player as BasePlayer } from '@hub/core/server/player.ts';
 import { newMove } from '../shared/world.ts';
 import type { Ability, Input, MoveState, RoomPlayer, Team } from '../shared/types.ts';
 
 export interface Snapshot { t: number; x: number; y: number; z: number; yaw: number; d: string | null }
 
-export class Player {
-  id: number; name: string; skin: number; bot: boolean;
-  /** Gửi chuỗi JSON xuống client; bot bỏ trống. */ out: ((s: string) => void) | null;
+export class Player extends BasePlayer {
   team: Team = 'spec';
-  ready = false; ping = 0; score = 0; kills = 0; finds = 0; survived = 0; alive = false;
-  /** giờ server lúc rớt mạng, 0 = đang nối */ awaySince = 0; hauntAt = 0;
+  score = 0; kills = 0; finds = 0; survived = 0; alive = false;
+  hauntAt = 0;
   /** màu và tính xuyên qua được của món đã biến theo */ tint: number | undefined = undefined; soft = false;
   /** số lần đã làm thợ săn (xoay vai) */ hunted = 0;
-  chats: number[] = [];
 
   m: MoveState = newMove({ x: 0, y: 0, z: 0 });
   queue: Input[] = [];
@@ -27,13 +25,11 @@ export class Player {
   history: Snapshot[] = [];
   found = new Set<number>(); damagers = new Set<number>();
 
-  constructor(id: number, name: string, skin: number, bot: boolean, out: ((s: string) => void) | null = null) {
-    this.id = id; this.name = name; this.skin = skin; this.bot = bot; this.out = out;
-  }
   info(): RoomPlayer {
-    const { id, name, team, skin, ready, bot, score, kills, finds, survived, alive, ping } = this;
-    return { id, name, team, skin, ready, bot, score, kills, finds, survived, alive, ping, away: this.awaySince > 0 };
+    const { team, score, kills, finds, survived, alive } = this;
+    return { ...super.info(), team, score, kills, finds, survived, alive };
   }
+  resumed(): void { this.queue = []; this.lastQ = 0; this.ack = 0; }
   /** Đang ở trên sân. */
   get active(): boolean { return this.alive && this.team !== 'spec'; }
 }

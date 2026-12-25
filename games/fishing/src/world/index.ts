@@ -18,6 +18,7 @@ import { WIND } from './veg.ts';
 import { buildWater } from './water.ts';
 import { buildWeather } from './weather.ts';
 import { buildWildlife } from './wildlife.ts';
+import { clamp } from '@hub/core/math.ts';
 
 interface IsleModule { palette: Palette; build: IsleBuild }
 // đảo nào chưa có file thì dùng cảnh tối giản
@@ -166,12 +167,12 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
       }
     },
     setDiorama(k: number) {
-      k = Math.min(1, Math.max(0, k));
+      k = clamp(k, 0, 1);
       if (k === diorama) return;
       diorama = k; applyDiorama();
     },
     setSwap(k: number) {
-      k = Math.min(1, Math.max(0, k));
+      k = clamp(k, 0, 1);
       if (k === swap) return;
       swap = k;
       // đảo chìm xuống và thu nhẹ vào giữa; độ sâu nước đi theo nên bọt và vùng nông tan cùng lúc

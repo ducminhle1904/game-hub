@@ -1,8 +1,7 @@
 // Nhạc soạn sẵn dạng dữ liệu. Giai điệu: mỗi ô 8 móc đơn, "-" ngân tiếp, "." lặng.
+import type { Drum, Inst } from '@hub/core/audio/synth.ts';
 import type { IsleId } from '../contracts.ts';
 
-export type Inst = 'uke' | 'marimba' | 'celesta' | 'hang' | 'flute' | 'brass' | 'bass' | 'pad';
-export type Drum = 'kick' | 'shaker' | 'rim' | 'tom' | 'taiko';
 export type SongId = IsleId | 'legend' | 'ending';
 export interface Song {
   bpm: number; chords: string[]; melody: string[];

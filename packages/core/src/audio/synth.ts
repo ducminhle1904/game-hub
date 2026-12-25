@@ -1,5 +1,7 @@
 // Nhạc cụ tổng hợp: mỗi nốt tính sẵn một lần thành buffer, lúc chơi chỉ còn source + gain.
-import type { Drum, Inst } from './songs.ts';
+
+export type Inst = 'uke' | 'marimba' | 'celesta' | 'hang' | 'flute' | 'brass' | 'bass' | 'pad';
+export type Drum = 'kick' | 'shaker' | 'rim' | 'tom' | 'taiko';
 
 export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 const TAU = Math.PI * 2;

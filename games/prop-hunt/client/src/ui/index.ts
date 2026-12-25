@@ -1,15 +1,14 @@
 // Giao diện DOM: menu, sảnh, tải, hộp thoại. Phần trong trận ở game.ts.
+import '@hub/core/ui/fonts.ts';
 import '@fontsource/baloo-2/600.css';
-import '@fontsource/baloo-2/800.css';
-import '@fontsource/be-vietnam-pro/400.css';
-import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
+import '@hub/core/ui/base.css';
 import './style.css';
 import type { Prefs, Quality, Screen, UIApi, UIHandlers } from '../contracts.ts';
 import type { RoomInfo, RoomPlayer, RoomSettings, Mode } from '../../../shared/types.ts';
 import { MAPS, mapById } from '../../../shared/maps/index.ts';
-import { el, icon, button, text } from './dom.ts';
-import { hasIcon, portrait } from './icons.ts';
+import { el, button, text } from '@hub/core/ui/dom.ts';
+import { hasIcon, icon, portrait } from './icons.ts';
 import { KEYS, COMMON_KEYS, abilityKeys, MODE, PHASE, SETTINGS, SKINS, TEAM, TIPS } from './text.ts';
 import { createGame } from './game.ts';
 import { sceneSvg } from './scenes.ts';

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { POI, coastR, heightAt } from '../../sim/island.ts';
 import { V, type IsleBuild, type Palette } from '../kit.ts';
-import { blob, box, cyl, merge, paint, place } from '../util.ts';
+import { blob, box, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
 import { bush, fern, flower, palm, tuft } from '../veg.ts';
 import { particles, shard, tint } from './parts.ts';
 

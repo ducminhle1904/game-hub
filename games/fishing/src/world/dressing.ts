@@ -4,7 +4,7 @@ import type { Assets, Env } from '../contracts.ts';
 import { POI, heightAt } from '../sim/island.ts';
 import { ATMOS } from './atmos.ts';
 import { STONE, WOOD_D, type Dressing, type IsleExtras, type Kit, type Palette } from './kit.ts';
-import { box, cyl, merge, paint, place } from './util.ts';
+import { box, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
 import { bush, fern, flower, tuft } from './veg.ts';
 
 export const palette: Palette = {

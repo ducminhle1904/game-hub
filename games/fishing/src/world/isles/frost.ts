@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OBSTACLES, POI, heightAt } from '../../sim/island.ts';
 import { makeActor } from '../actors.ts';
 import { V, type IsleBuild, type Palette } from '../kit.ts';
-import { blob, box, cyl, merge, paint, place } from '../util.ts';
+import { blob, box, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
 import { tuft } from '../veg.ts';
 import { particles, shard } from './parts.ts';
 

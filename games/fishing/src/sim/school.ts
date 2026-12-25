@@ -4,6 +4,7 @@ import { validWater } from './cast.ts';
 import { SPECIES } from './data.ts';
 import { kgOf } from './economy.ts';
 import { coastR, depthAt, ISLE } from './island.ts';
+import { clamp, wrap } from '@hub/core/math.ts';
 
 interface Fish extends FishAgent { tx: number; tz: number; timer: number; cool: number; nibbles: number; age: number; gone: boolean; orbit: number; /** giờ hẹn cắn (huyền thoại, hướng dẫn), 0 = không hẹn */ biteAt: number; /** mồi sai: lại gần rồi bỏ đi */ wrong: boolean }
 
@@ -14,10 +15,9 @@ const ALL = Object.values(SPECIES);
 /** Mồi rơi cách xoáy nước trong khoảng này thì huyền thoại để ý. */
 const OMEN_R = 5;
 const committed = (f: Fish) => f.state === 'approach' || f.state === 'nibble' || f.state === 'bite';
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const turnTo = (f: Fish, dx: number, dz: number, max: number) => {
   const d = wrap(Math.atan2(dx, -dz) - f.heading);
-  f.heading = wrap(f.heading + Math.min(max, Math.max(-max, d)));
+  f.heading = wrap(f.heading + clamp(d, -max, max));
 };
 function clearPath(ax: number, az: number, bx: number, bz: number): boolean {
   const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5);
@@ -204,7 +204,7 @@ export function createSchool(rng: () => number = Math.random): School {
     } else if (f.state === 'flee') {
       f.timer -= dt;
       turnTo(f, f.tx - f.x, f.tz - f.z, 6 * dt);
-      swim(f, sp.speed + 2.2 * Math.min(1, Math.max(0, f.timer / 2.5)), dt);
+      swim(f, sp.speed + 2.2 * clamp(f.timer / 2.5, 0, 1), dt);
       ty = f.gone ? -6 : -2;
       if (f.timer <= 0 && !f.gone) { f.state = 'wander'; f.timer = 0; }
     } else if (f.state === 'approach') {

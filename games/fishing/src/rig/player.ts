@@ -1,6 +1,7 @@
 // Điều khiển góc nhìn thứ nhất: đi, trượt theo vật cản và mép nước. yaw 0 = -Z, dương = quay trái.
 import * as THREE from 'three';
 import { groundAt, onDeck, OBSTACLES } from '../sim/island.ts';
+import { damp } from '@hub/core/math.ts';
 
 const EYE = 1.65, BODY = 0.3, STEP = 0.6;
 const DEG = [0, 0.5, -0.5, 1, -1, 1.35, -1.35];
@@ -56,7 +57,7 @@ export class Player {
     dt = Math.min(dt, 0.05);
     const len = Math.max(1, Math.hypot(move.x, move.y)), top = locked ? 0 : run ? 5.2 : 3.2;
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), mx = move.x / len, my = move.y / len;
-    const k = locked ? 1 : 1 - Math.exp(-10 * dt);
+    const k = locked ? 1 : damp(10, dt);
     this.vx += ((c * mx - s * my) * top - this.vx) * k;
     this.vz += ((-c * my - s * mx) * top - this.vz) * k;
     const ox = this.pos.x, oz = this.pos.z;
@@ -69,7 +70,7 @@ export class Player {
       }
     }
     this.speed = Math.hypot(this.pos.x - ox, this.pos.z - oz) / Math.max(dt, 1e-4);
-    this.pos.y += (walkY(this.pos.x, this.pos.z) - this.pos.y) * (1 - Math.exp(-14 * dt));
+    this.pos.y += (walkY(this.pos.x, this.pos.z) - this.pos.y) * damp(14, dt);
     this.phase += this.speed * dt * 3.6;
     const bob = Math.sin(this.phase) * 0.035 * Math.min(1, this.speed / 3.2);
     this.camera.position.set(this.pos.x, this.pos.y + EYE + bob, this.pos.z);

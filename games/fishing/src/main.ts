@@ -1,5 +1,6 @@
 // Vòng lặp chính: máy trạng thái câu cá, nối mô phỏng với hình, tiếng và giao diện.
 import * as THREE from 'three';
+import { clamp, damp, wrap } from '@hub/core/math.ts';
 import { loadAssets } from './assets.ts';
 import { createAudio } from './audio/index.ts';
 import { SEAT_EYE, createBoatView } from './boatview.ts';
@@ -12,7 +13,7 @@ import { atEdge, canLand, mooring, stepBoat } from './sim/boat.ts';
 import { castTarget, flight, flightTime, validWater } from './sim/cast.ts';
 import { createClock } from './sim/clock.ts';
 import { BAITS, RODS, SPECIES } from './sim/data.ts';
-import { BUCKET_MAX, addCatch, buyBait, buyBoat, buyChart, buyRod, loadSave, makeCatch, newSave, sell, spendBait, useBait, useRod } from './sim/economy.ts';
+import { BUCKET_MAX, addCatch, buyBait, buyBoat, buyChart, buyRod, importSave, loadSave, makeCatch, newSave, sell, spendBait, useBait, useRod } from './sim/economy.ts';
 import { createFight } from './sim/fight.ts';
 import { ISLES, POI, heightAt, onDeck, setIsle, waveY } from './sim/island.ts';
 import { activeLegend, allLegends } from './sim/legends.ts';
@@ -25,11 +26,11 @@ import { createWorld } from './world/index.ts';
 const KEY = 'vinh-hoang-hon', LUCK_SEC = 120, BAIT_KEYS: BaitId[] = ['worm', 'shrimp', 'lure', 'spinner', 'glow'];
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const loadEl = document.querySelector<HTMLElement>('#load')!;
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const damp = (k: number, dt: number) => 1 - Math.exp(-k * dt);
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 const assets = await loadAssets((k) => { loadEl.querySelector('b')!.style.width = `${k * 100}%`; });
+const moved = importSave(location.hash, localStorage.getItem(KEY));
+if (moved.write) localStorage.setItem(KEY, moved.write);
+if (moved.clear) history.replaceState(history.state, '', location.pathname + location.search);
 const raw = localStorage.getItem(KEY);
 let save = loadSave(raw);
 setIsle(save.isle); refillQuests(save, Math.random);

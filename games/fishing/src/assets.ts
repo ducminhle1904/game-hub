@@ -1,14 +1,12 @@
 // Nạp 2 file GLB đã gộp và phát hình học / nhân vật theo tên.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Actor, Assets } from './contracts.ts';
 
 export async function loadAssets(onProgress: (k: number) => void): Promise<Assets> {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const part = [0, 0];
-  const load = (f: string, i: number, bytes: number) => loader.loadAsync(`/models/polypizza/${f}.glb`, (e) => { part[i] = Math.min(1, e.loaded / bytes); onProgress((part[0] + part[1]) / 2); });
+  const load = (f: string, i: number, bytes: number) => loadGltf(`/models/polypizza/${f}.glb`, (loaded) => { part[i] = Math.min(1, loaded / bytes); onProgress((part[0] + part[1]) / 2); });
   const [props, actors] = await Promise.all([load('props', 0, 1.6e6), load('actors', 1, 8e5)]);
   const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
   const geos = new Map<string, THREE.BufferGeometry>();

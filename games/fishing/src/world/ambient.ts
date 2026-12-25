@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { heightAt, onDeck } from '../sim/island.ts';
 import { PUFF, type Bits } from './bits.ts';
-import { merge, paint, place } from './util.ts';
+import { merge, paint, place } from '@hub/core/render/geometry.ts';
 
 export function buildAmbient(bits: Bits, splash: (x: number, z: number, p: number) => void) {
   const fish = new THREE.Mesh(merge([

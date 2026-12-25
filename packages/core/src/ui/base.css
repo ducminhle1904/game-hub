@@ -1,0 +1,3 @@
+/* Nền chung của trang game toàn màn hình. Màu, chữ, nút là của từng game. */
+html, body { margin: 0; height: 100%; overflow: hidden; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }

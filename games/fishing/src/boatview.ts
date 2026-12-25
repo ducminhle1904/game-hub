@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Assets, Boat, BoatView } from './contracts.ts';
 import { bone, merge, paint } from './rig/geo.ts';
 import { POI, waveY } from './sim/island.ts';
+import { damp, wrap } from '@hub/core/math.ts';
 
 /** mắt người ngồi cao hơn mặt nước (m) */
 export const SEAT_EYE = 1.35;
@@ -106,8 +107,8 @@ export function createBoatView(assets: Assets): BoatView {
     group.visible = !!b;
     if (!b) { prevH = null; for (const h of hist) h.age = 9; return; }
     const fx = Math.sin(b.heading), fz = -Math.cos(b.heading), speed = Math.abs(b.speed);
-    const dh = prevH === null || dt === 0 ? 0 : Math.atan2(Math.sin(b.heading - prevH), Math.cos(b.heading - prevH)) / dt;
-    prevH = b.heading; turn += (THREE.MathUtils.clamp(dh, -2, 2) - turn) * (1 - Math.exp(-4 * dt));
+    const dh = prevH === null || dt === 0 ? 0 : wrap(b.heading - prevH) / dt;
+    prevH = b.heading; turn += (THREE.MathUtils.clamp(dh, -2, 2) - turn) * damp(4, dt);
     // nhấp nhô theo sóng ở mũi, đuôi và hai mạn
     const f = waveY(b.x + fx * 1.8, b.z + fz * 1.8, t), k = waveY(b.x - fx * 1.8, b.z - fz * 1.8, t);
     const l = waveY(b.x + fz * 0.9, b.z - fx * 0.9, t), r = waveY(b.x - fz * 0.9, b.z + fx * 0.9, t);
@@ -119,7 +120,7 @@ export function createBoatView(assets: Assets): BoatView {
     const rowing = aboard && Math.abs(throttle) > 0.05;
     row += dt * (rowing ? 3.6 * Math.sign(throttle) : 0);
     for (let i = 0; i < 2; i++) {
-      const sx = i ? 1 : -1, o = oars[i], ease = 1 - Math.exp(-6 * dt);
+      const sx = i ? 1 : -1, o = oars[i], ease = damp(6, dt);
       const swing = rowing ? Math.sin(row) * 0.45 : sx * 1.45, dip = rowing ? -0.22 - Math.max(0, Math.cos(row)) * 0.3 : 0.02;
       o.rotation.y += ((rowing ? sx * swing : swing) - o.rotation.y) * ease;
       o.rotation.z += (sx * dip - o.rotation.z) * ease;

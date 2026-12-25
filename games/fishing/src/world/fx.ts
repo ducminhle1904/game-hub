@@ -1,7 +1,8 @@
 // Toé nước, vòng gợn, tim, lửa trại, hải âu.
 import * as THREE from 'three';
 import { depthAt, waveY } from '../sim/island.ts';
-import { merge, paint, place, rng, smooth } from './util.ts';
+import { merge, paint, place } from '@hub/core/render/geometry.ts';
+import { clamp, rng, smooth } from '@hub/core/math.ts';
 
 const dummy = new THREE.Object3D();
 const instanced = (g: THREE.BufferGeometry, m: THREE.Material, n: number) => {
@@ -36,7 +37,7 @@ export function buildSplash() {
     r.set([x, z, -delay, 0.7 + size * 0.45, size], ri * 5); ri = (ri + 1) % NR;
   };
   const splash = (x: number, z: number, power: number) => {
-    const p = Math.min(1, Math.max(0, power)), n = Math.round(10 + p * 34);
+    const p = clamp(power, 0, 1), n = Math.round(10 + p * 34);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.283, out = (0.3 + Math.random()) * (0.6 + p * 1.3), crown = i < n * 0.3;
       d.set([x + Math.cos(a) * 0.08, surfaceY(x, z, now), z + Math.sin(a) * 0.08, Math.cos(a) * out * (crown ? 0.35 : 1), (crown ? 3 + p * 3 : 1.6 + p * 2) * (0.6 + Math.random() * 0.6), Math.sin(a) * out * (crown ? 0.35 : 1), 1, (0.025 + Math.random() * 0.05) * (0.7 + p)], di * 8);

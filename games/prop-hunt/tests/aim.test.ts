@@ -41,7 +41,7 @@ describe('ngắm bắn', () => {
     for (const real of [true, false]) {
       const t = scene(), [h, front, back] = t.players, x = real ? 4 : -14;
       setDisguise(t.game, back, LOW); put(back, x, BACK); put(h, x, -9);
-      if (!real) { setDisguise(t.game, front, CRATE); put(front, x, 0); }
+      if (!real) { setDisguise(t.game, front, CRATE); put(front, x, 0); front.m.yaw = 0; } // hướng lúc sinh là ngẫu nhiên: xoay 45° thì góc thùng đè lên điểm ngắm
       const hp = front.hp; h.w = w; h.nextFire = 0; h.reloadEnd = 0; h.ammo[w] = 4;
       fire(t.game, h, w, { x, y: sizeOf(LOW)[1], z: BACK }, t.clock.now); t.run(0.8);
       expect(t.events.some((e) => (e.e === 'shot' && e.via) || (e.e === 'proj' && e.turn)), `real ${real}`).toBe(true);

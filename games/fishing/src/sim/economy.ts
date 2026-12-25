@@ -70,6 +70,17 @@ export function loadSave(raw: string | null): SaveData {
   return s;
 }
 
+/** Save nằm theo origin: ai chơi ở địa chỉ cũ mang tiến độ sang bằng `#save=<JSON đã mã hoá>`. Đã có save ở đây thì giữ, dữ liệu hỏng thì bỏ. */
+export function importSave(hash: string, stored: string | null): { write: string | null; clear: boolean } {
+  if (!hash.startsWith('#save=')) return { write: null, clear: false };
+  if (stored !== null) return { write: null, clear: true };
+  try {
+    const raw = decodeURIComponent(hash.slice(6));
+    // loadSave nhận mọi thứ và trả save mới: phải tự loại rác, không thì save trắng chiếm chỗ lần chuyển sau
+    return { write: typeof obj(JSON.parse(raw)).coins === 'number' ? JSON.stringify(loadSave(raw)) : null, clear: true };
+  } catch { return { write: null, clear: true }; }
+}
+
 export const kgOf = (species: SpeciesId, cm: number): number => SPECIES[species].kgMax * (cm / SPECIES[species].cm[1]) ** 3;
 export function valueOf(species: SpeciesId, cm: number): number {
   const sp = SPECIES[species];

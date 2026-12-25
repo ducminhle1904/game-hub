@@ -4,7 +4,8 @@ import { DT } from '../shared/config.ts';
 import { MAPS, buildMap } from '../shared/maps/index.ts';
 import { F } from '../shared/types.ts';
 import type { ServerMsg, SnapPlayer } from '../shared/types.ts';
-import { Room, newPlayerId } from '../server/room.ts';
+import { newPlayerId } from '@hub/core/server/player.ts';
+import { Room } from '../server/room.ts';
 import { Player } from '../server/player.ts';
 
 const per = Number(process.argv[2] ?? 4), maps = { ids: MAPS.map((m) => m.id), build: buildMap };

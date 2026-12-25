@@ -1,9 +1,9 @@
 import type { Boat } from '../contracts.ts';
 import { DECKS, depthAt, DIORAMA_R, OBSTACLES, POI } from './island.ts';
+import { clamp, damp, wrap } from '@hub/core/math.ts';
 
 const MAX = 7, BACK = 2, PAD = 0.9;
 const TRY = [0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.5, -1.5];
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function blocked(x: number, z: number): boolean {
   if (depthAt(x, z) < 0.6 || Math.hypot(x, z) > DIORAMA_R + 4) return true;
@@ -16,12 +16,12 @@ function blocked(x: number, z: number): boolean {
 export function stepBoat(b: Boat, dt: number, throttle: number, steer: number, wind: number): void {
   const th = Math.min(1, Math.max(-1, throttle)), goal = th > 0 ? MAX * th : BACK * th;
   // Có quán tính; đạp ngược chiều thì hãm nhanh hơn
-  b.speed += (goal - b.speed) * (1 - Math.exp(-dt * (goal * b.speed < 0 ? 1.6 : th ? 0.7 : 0.45)));
+  b.speed += (goal - b.speed) * damp(goal * b.speed < 0 ? 1.6 : th ? 0.7 : 0.45, dt);
   if (Math.abs(b.speed) < 0.02 && !th) b.speed = 0;
   // Rẽ theo tốc độ; đang ga thì vẫn xoay nhẹ được để gỡ khỏi mép
   const turn = Math.max(-1, Math.min(1, b.speed / 3)) || (th ? Math.sign(th) * 0.25 : 0);
   const grip = th && Math.abs(turn) < 0.25 ? Math.sign(th) * 0.25 : turn;
-  b.heading = wrap(b.heading + Math.min(1, Math.max(-1, steer)) * grip * 1.2 * dt);
+  b.heading = wrap(b.heading + clamp(steer, -1, 1) * grip * 1.2 * dt);
 
   const vx = Math.sin(b.heading) * b.speed + (b.speed ? wind * 0.2 : 0), vz = -Math.cos(b.heading) * b.speed;
   const dx = vx * dt, dz = vz * dt;

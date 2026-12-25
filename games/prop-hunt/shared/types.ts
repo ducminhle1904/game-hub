@@ -1,4 +1,5 @@
-// Kiểu dữ liệu và giao thức mạng dùng chung cho server, client và map.
+// Kiểu dữ liệu và giao thức mạng dùng chung cho server, client và map. Tin chung (phòng, chat, ping) ở @hub/core/net/protocol.ts.
+import type { BaseRoomPlayer, CommonClientMsg, CommonServerMsg } from '@hub/core/net/protocol.ts';
 export interface V3 { x: number; y: number; z: number }
 
 export type Team = 'prop' | 'hunter' | 'spec';
@@ -141,7 +142,7 @@ export interface RoomSettings {
   /** thêm bot cho đủ số người này */ fill: number;
   botLevel: 0 | 1 | 2;
 }
-export interface RoomPlayer { id: number; name: string; team: Team; skin: number; ready: boolean; bot: boolean; score: number; kills: number; finds: number; survived: number; alive: boolean; ping: number; /** đang rớt mạng, còn giữ chỗ */ away: boolean }
+export interface RoomPlayer extends BaseRoomPlayer { team: Team; score: number; kills: number; finds: number; survived: number; alive: boolean }
 export interface RoomInfo {
   code: string; host: number; settings: RoomSettings; players: RoomPlayer[];
   phase: Phase; /** giờ server (giây) phase kết thúc, 0 = vô hạn */ ends: number;
@@ -194,30 +195,14 @@ export type Act =
   | { k: 'ability'; a: Ability; aim: V3 };
 
 export type ClientMsg =
-  | { t: 'hello'; name: string; skin: number; /** mã phiên của tab, để vào lại đúng chỗ sau khi rớt mạng hoặc tải lại trang */ token?: string }
-  | { t: 'rooms' }
-  | { t: 'create'; settings?: Partial<RoomSettings> }
-  | { t: 'join'; code: string }
-  | { t: 'leave' }
-  | { t: 'profile'; name: string; skin: number }
-  | { t: 'settings'; settings: Partial<RoomSettings> }
-  | { t: 'ready'; on: boolean }
-  | { t: 'start' } | { t: 'stop' }
-  | { t: 'kick'; id: number }
-  | { t: 'chat'; text: string }
+  | CommonClientMsg<RoomSettings>
   | { t: 'loaded'; round: number }
   | { t: 'in'; i: Input[] }
-  | { t: 'act'; a: Act }
-  | { t: 'ping'; c: number };
+  | { t: 'act'; a: Act };
 
 export type ServerMsg =
-  | { t: 'welcome'; id: number; lan: string[]; /** đã nối lại vào người chơi cũ, server gửi tiếp room và round */ resumed: boolean }
+  | CommonServerMsg<RoomInfo, RoomListing>
   | { t: 'deny'; /** lý do hành động bị từ chối, hiện thẳng cho người chơi */ why: string }
-  | { t: 'rooms'; list: RoomListing[] }
-  | { t: 'room'; room: RoomInfo | null }
   | { t: 'round'; map: string; seed: number; round: number; now: number; used: [number, 0 | 1][]; broken: number[]; decoys: Decoy[]; traps: Trap[]; pickups: Pickup[] }
   | { t: 's'; now: number; ack: number; me: SelfState | null; p: SnapPlayer[] }
-  | { t: 'ev'; l: GameEvent[] }
-  | { t: 'chat'; id: number; name: string; text: string }
-  | { t: 'pong'; c: number; now: number }
-  | { t: 'error'; msg: string };
+  | { t: 'ev'; l: GameEvent[] };

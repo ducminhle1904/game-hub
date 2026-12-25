@@ -1,6 +1,6 @@
 // Cây cỏ procedural (gộp một mesh, đung đưa trong vertex shader).
 import * as THREE from 'three';
-import { blob, cyl, merge, paint, place } from './util.ts';
+import { blob, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
 
 /** gắn trọng số đung đưa theo độ cao */
 export function sway(g: THREE.BufferGeometry, fn: (y: number, x: number, z: number) => number): THREE.BufferGeometry {

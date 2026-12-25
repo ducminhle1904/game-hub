@@ -1,10 +1,10 @@
 // Nối dây: mạng ↔ dự đoán ↔ cảnh 3D ↔ UI ↔ âm thanh.
 import * as THREE from 'three';
 import { BTN, F } from '../../shared/types.ts';
-import type { Ability, Act, Decoy, GameEvent, Input, RoomInfo, SelfState, ServerMsg, SnapPlayer, Team, V3 } from '../../shared/types.ts';
-import { ABILITIES, EMOTES, FX, HUMAN, HUNTER_ABILITIES, INTERP, PICKUPS, PROP_ABILITIES, TAUNTS, WEAPONS } from '../../shared/config.ts';
+import type { Ability, Act, ClientMsg, Decoy, GameEvent, Input, RoomInfo, SelfState, ServerMsg, SnapPlayer, Team, V3 } from '../../shared/types.ts';
+import { ABILITIES, DT, EMOTES, FX, HUMAN, HUNTER_ABILITIES, INTERP, PICKUPS, PROP_ABILITIES, TAUNTS, WEAPONS } from '../../shared/config.ts';
 import { bodyOf, isOccluder, labelOf, sizeOf } from '../../shared/catalog.ts';
-import { World, hitOf, hitSolid, rayBox, solidsOfModel } from '../../shared/world.ts';
+import { World, hitOf, hitSolid, newMove, rayBox, solidsOfModel, step } from '../../shared/world.ts';
 import { aimShot, inReach as canReach, onBox } from '../../shared/aim.ts';
 import type { Cast } from '../../shared/aim.ts';
 import type { Solid, StepOpts, StepOut } from '../../shared/world.ts';
@@ -12,8 +12,8 @@ import { buildMap, mapById } from '../../shared/maps/index.ts';
 import type { HudState, SoundKey, UIApi } from './contracts.ts';
 import { createUI } from './ui/index.ts';
 import { createAudio } from './audio/index.ts';
-import { Net } from './net.ts';
-import { Predictor, Remotes } from './predict.ts';
+import { Net } from '@hub/core/net/client.ts';
+import { Predictor, Remotes } from '@hub/core/net/predict.ts';
 import { Controls } from './controls.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
@@ -24,7 +24,7 @@ import { loadChar, loadModels, modelMesh } from './render/assets.ts';
 import { U } from './render/materials.ts';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), net = new Net(), pred = new Predictor(), remotes = new Remotes(), ctl = new Controls(canvas), audio = createAudio();
+const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), net = new Net<ClientMsg, ServerMsg>('prop-hunt'), pred = new Predictor({ step, dt: DT, snap: 3, start: newMove({ x: 0, y: 0, z: 0 }) }), remotes = new Remotes<SnapPlayer>({ interp: INTERP, snap: 3 }), ctl = new Controls(canvas), audio = createAudio();
 gfx.scene.add(fx.root);
 
 let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
@@ -103,6 +103,7 @@ function breakProp(i: number, silent: boolean): void {
 /** mã phòng đang thử vào lại; quit = đã bấm rời (có thể lúc đang mất mạng) */
 let rejoin = '', held = false, quit = false;
 net.onState = (up) => { ui.connected(up); if (up) { net.send({ t: 'hello', name: ui.prefs.name, skin: ui.prefs.skin, token: net.token }); net.send({ t: 'rooms' }); } };
+net.onTaken = () => dispatchEvent(new Event('ph:taken'));
 net.onMsg = (m) => {
   switch (m.t) {
     case 'welcome': {
@@ -397,7 +398,6 @@ function frame(t: number): void {
 void TEAM_COLOR; void HUMAN;
 addEventListener('resize', () => gfx.resize()); gfx.resize();
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
-setInterval(() => net.send({ t: 'ping', c: performance.now() }), 1000);
 toMenu(); net.connect(); requestAnimationFrame(frame);
 for (const s of ['Knight', 'Skeleton_Minion']) void loadChar(s);
 // Móc cho kiểm thử tự động

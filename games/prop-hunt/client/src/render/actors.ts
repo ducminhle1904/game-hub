@@ -7,6 +7,7 @@ import { HUNTER_SKINS, PROP_SKINS } from '../../../shared/config.ts';
 import { isOccluder, sizeOf } from '../../../shared/catalog.ts';
 import { loadChar, loadPack, modelMesh } from './assets.ts';
 import { packOf } from '../../../shared/catalog.ts';
+import { damp } from '@hub/core/math.ts';
 
 export interface ActorState { id: number; team: Team; skin: number; name: string; x: number; y: number; z: number; yaw: number; d: string | null; f: number; w: number; hp: number; mhp: number; tint?: number }
 export const TEAM_COLOR: Record<Team, number> = { prop: 0x2fe0bd, hunter: 0xff6a52, spec: 0xb8b2c8 };
@@ -151,7 +152,7 @@ export class Actor {
     if (!this.root.visible) { this.px = s.x; this.pz = s.z; return; }
     const ivx = (s.x - this.px) / Math.max(dt, 1e-3), ivz = (s.z - this.pz) / Math.max(dt, 1e-3);
     this.px = s.x; this.pz = s.z;
-    const k = 1 - Math.exp(-dt * 16);
+    const k = damp(16, dt);
     if (Math.hypot(ivx, ivz) < 40) { this.vx += (ivx - this.vx) * k; this.vz += (ivz - this.vz) * k; }
     this.sp = Math.hypot(this.vx, this.vz);
     this.root.position.set(s.x, s.y, s.z);

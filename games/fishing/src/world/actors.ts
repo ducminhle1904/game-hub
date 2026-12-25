@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Actor, Assets } from '../contracts.ts';
-import { lod } from './util.ts';
+import { lod } from '@hub/core/render/geometry.ts';
 
 function fuse(root: THREE.Object3D, keep: number): THREE.SkinnedMesh {
   const list: THREE.SkinnedMesh[] = [];

@@ -1,4 +1,5 @@
 import type { Clock, ClockEvent, Env, Weather } from '../contracts.ts';
+import { smooth } from '@hub/core/math.ts';
 
 /** Một ngày trong game dài bấy nhiêu giây thật. */
 export const DAY_SEC = 720;
@@ -20,7 +21,6 @@ const NEXT: Record<Weather, Weather[]> = {
   fog: ['clear', 'cloudy'],
 };
 const KEYS = ['cloud', 'rain', 'wind', 'fog'] as const;
-const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const nightAt = (h: number) => Math.max(smooth(18.5, 20, h), 1 - smooth(5, 6.5, h));
 
 export function createClock(rng: () => number = Math.random, start?: { hour: number; weather: Weather }): Clock {

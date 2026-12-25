@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import type { Assets, Env } from '../contracts.ts';
 import { DECKS, OBSTACLES, POI, coastR, heightAt, type Deck } from '../sim/island.ts';
-import { beam, blob, box, cyl, lod, merge, paint, place, rng } from './util.ts';
+import { beam, blob, box, cyl, lod, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { clamp, rng } from '@hub/core/math.ts';
 import { palm, sway, vegMaterial } from './veg.ts';
 
 export interface Palette {
@@ -183,7 +184,7 @@ export type Kit = ReturnType<typeof createKit>;
 export function pathDistance(paths: Palette['paths'], x: number, z: number): number {
   let m = 1e9;
   for (const [ax, az, bx, bz] of paths) {
-    const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
     m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t));
   }
   return m;

@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": { "dev": "tsx watch index.ts", "start": "tsx index.ts", "typecheck": "tsc -p ." },
-  "dependencies": { "@hub/prop-hunt": "workspace:*", "tsx": "catalog:" },
+  "dependencies": { "@hub/core": "workspace:*", "@hub/prop-hunt": "workspace:*", "tsx": "catalog:" },
   "devDependencies": { "typescript": "catalog:" }
 }

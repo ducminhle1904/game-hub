@@ -7,6 +7,7 @@ import { sizeOf } from '../../../shared/catalog.ts';
 import { moverAt } from '../../../shared/world.ts';
 import { loadModels, modelMesh, partsOf } from './assets.ts';
 import { blockMaterial } from './materials.ts';
+import { clamp } from '@hub/core/math.ts';
 
 const RAD = Math.PI / 180;
 interface Slot { mesh: THREE.BatchedMesh; id: number }
@@ -188,7 +189,7 @@ export class Stage {
     this.pool.forEach((p, i) => {
       const n = near[i];
       if (!n) { p.intensity = 0; return; }
-      const fade = Math.min(1, Math.max(0, (cutoff - n.r) / 3 + (near.length <= LIGHTS ? 1 : 0)));
+      const fade = clamp((cutoff - n.r) / 3 + (near.length <= LIGHTS ? 1 : 0), 0, 1);
       const fl = n.d.flicker ? 0.86 + 0.14 * Math.sin(now * 11 + n.l.i * 7) * Math.sin(now * 17.3 + n.l.i) : 1;
       p.position.set(n.d.x, n.d.y, n.d.z); p.color.set(n.d.color); p.distance = n.d.range; p.intensity = n.d.power * 3 * n.l.on * fade * fl;
     });

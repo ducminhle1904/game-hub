@@ -1,12 +1,14 @@
 // Âm thanh tổng hợp hoàn toàn bằng WebAudio: hiệu ứng, guồng, dây căng, sóng, hải âu và nhạc.
 import type { Env, GameAudio, IsleId, Sfx } from '../contracts.ts';
-import { SONGS, chord, parseBar, type Chord, type Drum, type Inst, type SongId } from './songs.ts';
-import { hz, impulse, renderDrum, renderNote, type Tuned } from './synth.ts';
+import { SONGS, chord, parseBar, type Chord, type SongId } from './songs.ts';
+import { hz, impulse, renderDrum, renderNote, type Drum, type Inst, type Tuned } from '@hub/core/audio/synth.ts';
+import { softLimit } from '@hub/core/audio/limit.ts';
+import { clamp } from '@hub/core/math.ts';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const DRUM_VEL: Record<Drum, number> = { kick: 0.24, shaker: 0.09, rim: 0.09, tom: 0.14, taiko: 0.3 };
 const MUSIC_LEVEL = 0.8;
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v || 0));
+const clamp01 = (v: number) => clamp(v || 0, 0, 1);
 
 export interface ProceduralAudio extends GameAudio {
   /** xếp lịch nhạc + hải âu tới thời điểm `until` (s); trang dev dùng để render offline */ schedule(until: number): void;
@@ -185,10 +187,7 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
     ac = c;
     // Nén rồi chặn mềm: đầu ra không bao giờ vượt 0,95
     const clip = c.createWaveShaper(), curve = new Float32Array(2049);
-    for (let i = 0; i < curve.length; i++) {
-      const x = i / 1024 - 1, a = Math.abs(x);
-      curve[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.25 * Math.tanh((a - 0.7) / 0.25));
-    }
+    for (let i = 0; i < curve.length; i++) curve[i] = softLimit(i / 1024 - 1, 0.7, 0.25);
     clip.curve = curve; clip.connect(c.destination);
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 8; comp.attack.value = 0.004; comp.release.value = 0.22;
@@ -317,7 +316,7 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
       if (c.state === 'suspended' && !document.hidden) void c.resume?.();
     },
     volume(sound, musicVol) {
-      volS = Math.min(1, Math.max(0, sound)); volM = Math.min(1, Math.max(0, musicVol));
+      volS = clamp(sound, 0, 1); volM = clamp(musicVol, 0, 1);
       if (!ac) return;
       sfx.gain.setTargetAtTime(volS, ac.currentTime, 0.05);
       music.gain.setTargetAtTime(volM, ac.currentTime, 0.05);
@@ -330,8 +329,8 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
     },
     update(_dt, s) {
       if (!ac) return;
-      const t = ac.currentTime, tension = Math.min(1, Math.max(0, s.tension)), reel = Math.min(1.5, Math.abs(s.reel));
-      mapMode = s.map; shoreAmt = Math.min(1, Math.max(0, s.shore));
+      const t = ac.currentTime, tension = clamp(s.tension, 0, 1), reel = Math.min(1.5, Math.abs(s.reel));
+      mapMode = s.map; shoreAmt = clamp(s.shore, 0, 1);
       // Sau khi bị treo lâu, không xếp bù dồn dập
       if (nextBar < t) nextBar = t + 0.05;
       if (nextGull < t) nextGull = t + rnd(2, 8);

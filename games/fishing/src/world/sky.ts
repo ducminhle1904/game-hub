@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { ATMOS } from './atmos.ts';
 import type { Palette } from './kit.ts';
-import { blob, cyl, merge, paint, place, rng } from './util.ts';
+import { blob, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { rng } from '@hub/core/math.ts';
 
 export function buildSky() {
   const u = {
