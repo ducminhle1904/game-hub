@@ -1,4 +1,4 @@
-// Trời, biển low poly (gợn sóng, bọt quanh bờ, đường trăng), mây và đá ngầm.
+// Trời, biển (sóng thoải, bọt quanh bờ, đường trăng), mây và đá ngầm.
 import * as THREE from 'three';
 import { blob, merge, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { rng } from '@hub/core/math.ts';
@@ -16,7 +16,7 @@ export function buildSea() {
   const c = (day: number, night: number) => `mix(vec3(${new THREE.Color(day).toArray().map((v) => v.toFixed(4))}), vec3(${new THREE.Color(night).toArray().map((v) => v.toFixed(4))}), uNight)`;
   const HORIZON = c(0xffc7a4, 0x3b2d66);
 
-  // lưới dày ở gần, thưa dần ra chân trời; đỉnh xô lệch để mặt tam giác không đều
+  // lưới dày ở gần, thưa dần ra chân trời; đỉnh xô lệch cho dáng sóng bớt đều
   const rand = rng(7), P: number[] = [], I: number[] = [], NX = 110, NZ = 96;
   for (let j = 0; j <= NZ; j++) {
     const k = j / NZ, z = 90 - 90 * k - 900 * k ** 3, w = 150 + 900 * k ** 2;
@@ -32,32 +32,53 @@ void main(){ vec3 p = position;
   p.y = .26 * sin(p.x * .21 + p.z * .13 + uT * 1.1) + .2 * sin(p.z * .34 - p.x * .09 + uT * .8) + .12 * sin(p.x * .55 + p.z * .47 + uT * 1.7) - .1;
   vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: `uniform float uT, uNight; uniform vec3 uMoon, uSun; uniform vec3 uIsle[${MAX_ISLES}]; varying vec3 vW;
+// vệt sáng mềm: mỗi ô một nét thoi ngắn; ô bé hơn vài điểm ảnh thì tắt để xa không lấp lánh nhiễu
+float dash(vec2 p, float rare, float speed){
+  vec2 cell = p; cell.x += floor(cell.y) * .37;
+  vec2 fw = fwidth(p);
+  float h = fract(sin(dot(floor(cell), vec2(12.9, 78.2))) * 43758.5);
+  vec2 lf = (fract(cell) - .5) / vec2(.42, .17);
+  float shape = 1. - smoothstep(.3, 1. + fw.y * 3., length(lf));
+  return shape * step(rare, h) * (.5 + .5 * sin(uT * speed + h * 40.)) * (1. - smoothstep(.12, .4, max(fw.x, fw.y)));
+}
 void main(){
-  vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); if (n.y < 0.) n = -n;
   vec3 toCam = cameraPosition - vW; float dist = length(toCam); vec3 V = toCam / dist;
+  vec2 p = vW.xz;
+  // pháp tuyến lấy từ đạo hàm công thức sóng (khớp vertex shader) nên mặt nước liền mạch, không lộ tam giác
+  vec2 w = p + 1.6 * vec2(sin(p.y * .31 + uT * .3), sin(p.x * .27 - uT * .25));
+  vec2 g = .26 * cos(p.x * .21 + p.y * .13 + uT * 1.1) * vec2(.21, .13) + .2 * cos(p.y * .34 - p.x * .09 + uT * .8) * vec2(-.09, .34)
+    + .09 * cos(w.x * .55 + w.y * .47 + uT * 1.7) * vec2(.55, .47);
+  // gợn nhỏ, uốn cong cho khỏi thành ô đều; nhạt dần khi một gợn chỉ còn vài điểm ảnh
+  float fine = 1. - smoothstep(.06, .24, max(fwidth(p.x), fwidth(p.y)));
+  g += fine * (.035 * cos(w.x * .9 + w.y * .55 + uT * 1.5) * vec2(.85, .52) + .028 * cos(w.y * 1.35 - w.x * .6 + uT * 1.9) * vec2(-.4, .92));
   float calm = 1. - smoothstep(120., 420., dist);
-  n = normalize(vec3(n.x * 2.6 * calm, n.y, n.z * 2.6 * calm));
+  vec3 n = normalize(vec3(-g.x * 1.6 * calm, 1., -g.y * 1.6 * calm));
   // d: khoảng cách tới mép bờ gần nhất, tính theo bán kính đảo
-  float d = 9., s = 1.;
-  for (int i = 0; i < ${MAX_ISLES}; i++) { vec3 q = uIsle[i]; if (q.z > 0.) { float k = length(vW.xz - q.xy) / q.z - 1.; if (k < d) { d = k; s = q.z; } } }
-  vec3 col = mix(${c(0x2fd0c4, 0x1d5a78)}, ${c(0x1596a6, 0x16305c)}, smoothstep(-.05, .45, d));
-  col = mix(col, ${c(0x14708e, 0x121f48)}, smoothstep(.3, 1.8, d));
+  float d = 9.;
+  for (int i = 0; i < ${MAX_ISLES}; i++) { vec3 q = uIsle[i]; if (q.z > 0.) d = min(d, length(p - q.xy) / q.z - 1.); }
+  vec3 col = mix(${c(0x3bdccb, 0x195270)}, ${c(0x1cacb0, 0x133458)}, smoothstep(-.05, .5, d));
+  col = mix(col, ${c(0x14788f, 0x0f1d44)}, smoothstep(.2, 2.2, d));
   col *= .74 + .48 * max(dot(n, uSun), 0.);
+  // ngọn sóng sáng hơn chân sóng một chút: khối tròn kiểu đồ chơi
+  col *= 1. + (vW.y + .1) * .16 * calm;
   float fres = pow(1. - max(dot(n, V), 0.), 4.);
-  col = mix(col, ${c(0xf7a9a0, 0x35306e)}, fres * .55);
-  // bọt: viền sát bờ cộng một vành loang ra rồi tan
-  float wob = .025 * sin(vW.x * 1.7 + uT * 1.3) + .025 * sin(vW.z * 2.1 - uT);
-  float ring = fract(uT * .16);
-  float foam = step(abs(d + wob - .015), .035) + step(abs(d + wob * 1.6 - .06 - ring * .26), .014 * (1. - ring)) * (1. - ring);
+  col = mix(col, ${c(0xf7a9a0, 0x35306e)}, fres * .48);
+  // bọt: viền sát bờ cộng một vành loang ra rồi tan; mép khử răng cưa theo điểm ảnh
+  float wob = .025 * sin(p.x * 1.7 + uT * 1.3) + .025 * sin(p.y * 2.1 - uT);
+  float ring = fract(uT * .16), aa = min(fwidth(d), .03) + 1e-4;
+  float foam = 1. - smoothstep(.035 - aa, .035 + aa, abs(d + wob - .015));
+  float rw = .014 * (1. - ring);
+  foam += (1. - smoothstep(rw - aa, rw + aa, abs(d + wob * 1.6 - .06 - ring * .26))) * (1. - ring);
+  // nắng chiều: vài nét sáng thưa trên lưng sóng
+  float crest = smoothstep(-.05, .25, vW.y);
+  col += vec3(1., .82, .68) * dash(w * vec2(.3, .95), .8, 1.3) * crest * .2 * (1. - uNight);
   col = mix(col, ${c(0xfff6ea, 0x8ea6d8)}, clamp(foam, 0., 1.) * .9);
-  // đường trăng và nắng: những vệt ngang lấp lánh theo mặt sóng, hẹp dần về phía trăng
+  // đường trăng: những vệt ngang lấp lánh, hẹp dần về phía trăng
   vec3 r = reflect(-V, n);
   vec2 md = normalize(uMoon.xz); float lane = pow(max(dot(normalize(-toCam.xz), md), 0.), 320.);
-  vec2 cell = vW.xz * vec2(.32, 1.1); cell.x += floor(cell.y) * .37;
-  float h = fract(sin(dot(floor(cell), vec2(12.9, 78.2))) * 43758.5);
-  vec2 lf = abs(fract(cell) - .5);
-  float glit = step(.62, h) * smoothstep(.5, .15, lf.x) * step(lf.y, .2) * (.55 + .45 * sin(uT * 2.5 + h * 40.));
-  col += vec3(.7, .8, 1.) * (glit * lane * 1.1 + lane * .05) * uNight;
+  // ô nhỏ cho gần, ô to cho xa: đường trăng kéo tới chân trời mà không lấp lánh nhiễu
+  float moonlit = dash(p * vec2(.32, 1.1), .55, 2.5) * 1.3 + dash(p * vec2(.11, .34), .5, 1.6) * smoothstep(60., 110., dist) * .7;
+  col += vec3(.7, .8, 1.) * (moonlit * lane + lane * .06) * uNight;
   col += vec3(1., .8, .55) * pow(max(dot(r, uSun), 0.), 40.) * .5 * (1. - uNight);
   col = mix(col, ${HORIZON}, smoothstep(mix(190., 80., uNight), mix(640., 300., uNight), dist));
   gl_FragColor = vec4(col, 1.);
