@@ -6,7 +6,7 @@ import { loadAssets } from './assets.ts';
 import { createAudio } from './audio/index.ts';
 import { EMOTES, GIANT, HELP_R, SCOOP_DIST, SCOOP_R, SCOOP_STAMINA, SEND } from '../shared/coop.ts';
 import type { CoopEvent, PState, Pose } from '../shared/coop.ts';
-import { SEAT_EYE, createBoatView } from './boatview.ts';
+import { SEAT_EYE, createBoatView, seatOf } from './boatview.ts';
 import type { Angler, BaitId, Boat, Catch, Clock, FishAgent, LegendId, TutorSignal, Fight, HudState, IsleId, Phase, RigState } from './contracts.ts';
 import { createFishView } from './fishview.ts';
 import { createGfx } from './gfx.ts';
@@ -64,11 +64,12 @@ const tutor = createTutor(save);
 const coop = createSession({ profile: loadProfile, bait: () => save.bait, joined, left, reconnected: () => dropAction(), events: onEvent, chat: onChat, room: onRoom });
 const crew = createCrewView(assets); let crewReady: Promise<void> | null = null;
 /** id người mình kéo cùng; id chủ thuyền mình đi nhờ; 0 = không */
-let helping = 0, ride = 0, lobby = false, sendT = 0, listT = 0, striking = 0, chumWait = 0, sailed = 0, giantT = 0, offIsle = 0;
+let helping = 0, ride = 0, lobby = false, sendT = 0, listT = 0, striking = 0, chumWait = 0, sailed = 0, giantT = 0, offIsle = 0, carry = 0;
 const rideBoat: Boat = { x: 0, z: 0, heading: 0, speed: 0 };
 const mateOf = (id: number) => coop.mates.find((o) => o.id === id);
 const nameOf = (id: number) => coop.room?.players.find((o) => o.id === id)?.name ?? 'Ai đó';
-const colorOf = (id: number) => MATE_COLORS[Math.max(0, coop.room?.players.findIndex((o) => o.id === id) ?? 0) % MATE_COLORS.length];
+const orderOf = (id: number) => Math.max(0, coop.room?.players.findIndex((o) => o.id === id) ?? 0);
+const colorOf = (id: number) => MATE_COLORS[orderOf(id) % MATE_COLORS.length];
 const myLine = () => coop.shared?.giant?.lines.find((l) => l.id === coop.id);
 const busyFish = (bite: boolean) => school.agents.some((a) => a.by === me.id && (a.state === 'approach' || a.state === 'nibble' || (bite && a.state === 'bite')));
 /** hãm hình: chạy chậm k lần trong sec giây thật */
@@ -143,6 +144,11 @@ function sailing(dt: number) {
 function board() { aboard = true; throttle = 0; player.yaw = -boat!.heading; player.pitch = -0.1; audio.play('board'); teach('boat'); }
 function land() { const p = canLand(boat!); if (!p) return; aboard = false; Object.assign(boat!, mooring()); player.pos.set(p.x, 1, p.z); audio.play('board'); }
 const inBoat = () => (aboard && boat ? boat : null);
+/** Ngồi vào thuyền `b`; sx, sz = chỗ ngồi theo thân thuyền, up = nhổm cao thêm. */
+function sitIn(b: Boat, sx: number, sz: number, up = 0) {
+  const s = Math.sin(b.heading), c = Math.cos(b.heading);
+  player.seat(b.x + s * sz - c * sx, waveY(b.x, b.z, time) + SEAT_EYE + up, b.z - c * sz - s * sx);
+}
 function teach(id: string) { if (save.taught.includes(id)) return; save.taught.push(id); store(); ui.hint(LESSONS[id]); hintT = 9; }
 function pickBait(id: BaitId) {
   if (phase !== 'walk' && phase !== 'shop') return;
@@ -591,8 +597,10 @@ function step(real: number) {
     if (b) {
       throttle = phase === 'walk' && iso < 0.4 ? move.y : 0; const h = b.heading;
       stepBoat(b, dt, throttle, throttle || Math.abs(b.speed) > 0.2 ? move.x : 0, env.wind);
-      player.yaw -= wrap(b.heading - h); player.seat(b.x, waveY(b.x, b.z, time) + SEAT_EYE, b.z);
-    } else if (ride) player.seat(rideBoat.x + Math.sin(rideBoat.heading) * 0.55, waveY(rideBoat.x, rideBoat.z, time) + SEAT_EYE, rideBoat.z - Math.cos(rideBoat.heading) * 0.55);
+      player.yaw -= wrap(b.heading - h);
+      // chở bạn thì lùi về ghế lái và nhổm lên, không thì bạn ngồi trước che hết tầm nhìn
+      carry += ((coop.mates.some((o) => o.aboard === coop.id) ? 1 : 0) - carry) * damp(5, dt); sitIn(b, 0, seatOf(0, 0)[1] * carry, 0.6 * carry);
+    } else if (ride) sitIn(rideBoat, ...seatOf(orderOf(coop.id), orderOf(ride)));
     else player.update(dt, move, keys.has('ShiftLeft'), !free || iso > 0.4);
     sailing(dt);
     if (!b && !ride) stepDist += player.speed * dt; if (stepDist > 1.9) { stepDist = 0; audio.play(onDeck(player.pos.x, player.pos.z) ? 'stepWood' : 'step', { gain: 0.5 }); }
@@ -633,7 +641,7 @@ function step(real: number) {
   rs.phase = mode === 'giant' ? 'fight' : mode; rs.charge = charge; rs.lure = lureOut ? lure : null; rs.tension = fight?.tension ?? line?.tension ?? 0; rs.reeling = (!!fight || mode === 'giant' || !!helping) && mouseL; rs.dip = dip; rs.walk = aboard ? 0 : player.speed; rs.aboard = aboard || !!ride;
   rig.update(playing ? dt : 0, time, rs);
   fishView.update(playing ? dt : 0, time, school.agents, fight, fight ? hooked : null);
-  if (coop.on) crew.update(playing ? dt : 0, time, { mates: coop.mates, me: coop.id, mine: rig.tip, chum: coop.shared!.chum, giant: coop.shared!.giant, camera: gfx.camera });
+  if (coop.on) crew.update(playing ? dt : 0, time, { mates: coop.mates, me: coop.id, order: orderOf(coop.id), boat: inBoat(), mine: rig.tip, chum: coop.shared!.chum, giant: coop.shared!.giant, camera: gfx.camera });
   gfx.setEnv(env); world.update(playing ? dt : 0, time, gfx.camera, env); boatView.update(playing ? dt : 0, time, boat, aboard, throttle);
   const rod = RODS[save.rod];
   hs.phase = phase === 'walk' && iso > 0.03 ? 'title' : phase; hs.coins = save.coins; hs.bucket = save.bucket.length; hs.rod = rod; hs.bait = BAITS[save.bait]; hs.baitLeft = save.bait === 'worm' ? Infinity : save.baits[save.bait];

@@ -43,7 +43,7 @@ if (scene === 'boat') {
   mates = [
     mate(2, 'Minh Anh', 1, { aboard: 2, boat, x: boat.x, z: boat.z }),
     mate(3, 'Bảo', 2, { aboard: 2, x: boat.x, z: boat.z }),
-    mate(4, 'Chị Cá', 3, { x: 0.8, z: -27.4, yaw: -1.3, k: 'busy' }),
+    mate(4, 'Chị Cá', 3, { aboard: 2, x: boat.x, z: boat.z }),
   ];
   view = [[7.6, 3.4, -36.2], [4, 1, -30.5], 48];
 }
@@ -76,7 +76,7 @@ addEventListener('resize', () => gfx.resize());
 
 // cá đang mắc câu của người khác: vẽ như cá đang bơi (fishview chỉ dành model 'hooked' cho trận của mình)
 const agents: FishAgent[] = mates.filter((m) => m.f).map((m) => ({ id: m.id, species: 'grouper', cm: 70, kg: 4, x: m.f!.x, y: m.f!.y, z: m.f!.z, heading: m.f!.h, speed: 3, state: 'wander', by: 0 }));
-const state = { mates, me: 1, mine: new THREE.Vector3(1.6, 3, -25), chum, giant, camera: cam };
+const state = { mates, me: 1, order: 0, boat: null, mine: new THREE.Vector3(1.6, 3, -25), chum, giant, camera: cam };
 const info = document.getElementById('info')!;
 let t = 0, last = performance.now(), frames = 0;
 const stats = () => new Promise<{ calls: number; tris: number }>((done) => {

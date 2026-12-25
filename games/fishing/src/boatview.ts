@@ -8,6 +8,10 @@ import { damp, wrap } from '@hub/core/math.ts';
 /** mắt người ngồi cao hơn mặt nước (m) */
 export const SEAT_EYE = 1.35;
 export const DRAFT = 0.24;
+/** Chỗ ngồi [x, z] theo thân thuyền (x dương = bên trái người ngồi): người lái, rồi ba người đi nhờ. Ngồi lệch hai bên để không che tầm nhìn người lái. */
+const SEATS = [[0, -0.75], [-0.36, 0.95], [0.4, -1.45], [0.36, 0.95]] as const;
+/** Ghế theo thứ tự trong phòng của người ngồi và chủ thuyền: mỗi người một ghế, máy nào cũng tính ra như nhau. */
+export const seatOf = (order: number, owner: number): readonly [number, number] => SEATS[(order - owner + 4) % 4];
 const FLOOR = 0.4, TRAIL = 28, SPRAY = 24;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const WOOD = 0x8a5a36, PALE = 0xb98654, ROPE = 0xd8c08a, IRON = 0x3b3f46;

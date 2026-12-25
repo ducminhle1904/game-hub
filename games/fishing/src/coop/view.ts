@@ -1,8 +1,8 @@
 // Hình của người chơi khác và các thứ chỉ có khi chơi chung.
 import * as THREE from 'three';
 import { CHUM, type GiantState, type Zone } from '../../shared/coop.ts';
-import type { Assets } from '../contracts.ts';
-import { DRAFT, createBoatShell } from '../boatview.ts';
+import type { Assets, Boat } from '../contracts.ts';
+import { DRAFT, createBoatShell, seatOf } from '../boatview.ts';
 import { bobberGeometry } from '../rig/tackle.ts';
 import { FishLine, SEG } from '../rig/line.ts';
 import { waveY } from '../sim/island.ts';
@@ -10,8 +10,8 @@ import { MATE_COLORS, type CrewView, type Mate } from './contracts.ts';
 import { MateRig, loadSkins } from './view-mate.ts';
 import { Squid } from './view-squid.ts';
 
-/** ghế sau (người lái), ghế trước (người đi nhờ) theo z thân thuyền; mặt ghế cao SEAT */
-const REAR = -0.75, FRONT = 0.55, SEAT = 0.63;
+/** mặt ghế trên thuyền */
+const SEAT = 0.63;
 const FOAM = 220, CRUMBS = 30, SHADES = 9, POINTS = 4, POINT_SEC = 6, MAX = 4;
 
 export function createCrewView(assets: Assets): CrewView {
@@ -71,7 +71,7 @@ export function createCrewView(assets: Assets): CrewView {
 
   const sweep = (rig: MateRig, id: number) => { if (rig.seen !== frame) drop(id); };
 
-  function updateMate(dt: number, t: number, m: Mate, mates: readonly Mate[], giant: GiantState | null): void {
+  function updateMate(dt: number, t: number, m: Mate, own: { me: number; order: number; boat: Boat | null }, mates: readonly Mate[], giant: GiantState | null): void {
     let rig = rigs.get(m.id);
     if (rig && rig.skinNo !== m.skin) { rig.dispose(); rig = undefined; }
     if (!rig) { rigs.set(m.id, (rig = new MateRig(assets, m.skin))); fx.add(rig.root, rig.line.mesh); }
@@ -87,14 +87,16 @@ export function createCrewView(assets: Assets): CrewView {
     } else if (boat) { boat.geometry.dispose(); (boat.material as THREE.Material).dispose(); boat.removeFromParent(); boats.delete(m.id); }
 
     const sit = m.aboard !== 0;
-    let ride: Mate['boat'] = null;
-    if (sit) for (let j = 0; j < mates.length; j++) if (mates[j].id === m.aboard) ride = mates[j].boat;
-    if (ride) {
-      const z = m.aboard === m.id ? REAR : FRONT;
-      rig.root.position.set(ride.x + Math.sin(ride.h) * z, waveY(ride.x, ride.z, t) - DRAFT + SEAT - 0.08, ride.z - Math.cos(ride.h) * z);
-      rig.root.rotation.y = Math.PI - ride.h;
+    // chủ thuyền có thể là mình: mình không nằm trong mates
+    let on = false, bx = 0, bz = 0, bh = 0, owner = 0;
+    if (sit && m.aboard === own.me && own.boat) { on = true; bx = own.boat.x; bz = own.boat.z; bh = own.boat.heading; owner = own.order; }
+    else if (sit) for (let j = 0; j < mates.length; j++) { const o = mates[j]; if (o.id === m.aboard && o.boat) { on = true; bx = o.boat.x; bz = o.boat.z; bh = o.boat.h; owner = o.order; } }
+    if (on) {
+      const [sx, sz] = seatOf(m.order, owner), s = Math.sin(bh), c = Math.cos(bh);
+      rig.root.position.set(bx + s * sz - c * sx, waveY(bx, bz, t) - DRAFT + SEAT - 0.08, bz - c * sz - s * sx);
+      rig.root.rotation.y = Math.PI - bh;
     } else {
-      // đi nhờ thuyền của mình: vị trí do máy người đó gửi, độ cao theo sóng
+      // chưa có dữ liệu thuyền: vị trí do máy người đó gửi, độ cao theo sóng
       rig.root.position.set(m.x, sit ? waveY(m.x, m.z, t) - DRAFT + SEAT - 0.08 : m.y, m.z);
       rig.root.rotation.y = m.yaw + Math.PI;
     }
@@ -166,7 +168,7 @@ export function createCrewView(assets: Assets): CrewView {
         squid.update(dt, t, giant, target, addFoam);
       } else if (squid) { squid.dispose(); squid = null; }
 
-      for (let i = 0; i < mates.length; i++) updateMate(dt, t, mates[i], mates, giant);
+      for (let i = 0; i < mates.length; i++) updateMate(dt, t, mates[i], s, mates, giant);
       rigs.forEach(sweep);
 
       let mine = false;

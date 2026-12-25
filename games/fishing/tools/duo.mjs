@@ -237,7 +237,7 @@ const scenes = {
     const b0 = await myPos(B);
     await A.keyboard.down('w'); await sleep(3500); await A.keyboard.up('w'); await sleep(2500);
     const [a, b] = await Promise.all([G(A, () => ({ x: window.game.boat.x, z: window.game.boat.z })), myPos(B)]);
-    check('B đi nhờ cùng thuyền', dist(b0, b) > 4 && dist(a, b) < 1.2, `đi ${dist(b0, b).toFixed(1)} m, cách tâm thuyền ${dist(a, b).toFixed(2)} m`);
+    check('B đi nhờ cùng thuyền', dist(b0, b) > 4 && dist(a, b) < 1.6, `đi ${dist(b0, b).toFixed(1)} m, cách tâm thuyền ${dist(a, b).toFixed(2)} m`);
     await G(B, () => { window.game.player.pitch = -0.25; }); await shot(B, 'ride-B'); await shot(A, 'drive-A');
     await G(A, () => { const b = window.game.boat; b.x = 0; b.z = -62; b.speed = 0; }); await sleep(600); await press(A, 'e');
     check('A mở hải đồ', (await G(A, () => window.game.phase)) === 'chart');
