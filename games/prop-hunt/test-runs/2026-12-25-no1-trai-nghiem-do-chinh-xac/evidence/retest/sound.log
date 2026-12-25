@@ -1,0 +1,4 @@
+✓ T11a mọi tiếng đều phát ra | 96 tiếng, câm: không
+✓ T11b nguồn bên phải nghe bên phải | sai: không; huýt sáo bên trái: trái/phải = 0.7
+✓ T11c 14 tiếng nổ chồng nhau không vỡ tiếng | đỉnh 0.99
+✗ T11d độ to cân bằng (lệch trung vị < 14 dB) | trung vị -22 dB; lệch: uiClick -27, hitmark -22, stepConcrete -21, stepGrass -21, uiBack -21, hitWorld -16, empty -15, breakGlass -15, uiHover -15

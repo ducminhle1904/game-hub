@@ -1,0 +1,49 @@
+import type { SaveData, Tutor, TutorSignal, TutorStep } from '../contracts.ts';
+
+const STEPS: Pick<TutorStep, 'id' | 'title' | 'text' | 'target'>[] = [
+  { id: 'look', title: 'Chào bạn mới', text: 'Rê chuột để nhìn quanh, W A S D để đi ra cầu.', target: null },
+  { id: 'cast', title: 'Quăng câu', text: 'Tìm bóng cá dưới nước. Giữ chuột trái lấy lực, thả ra để quăng gần nó.', target: 'fish' },
+  { id: 'wait', title: 'Chờ đã', text: 'Cá sẽ tới rỉa mồi. Ngồi yên, đừng vội giật.', target: 'lure' },
+  { id: 'strike', title: 'Giật cần', text: 'Phao nhấp nhẹ là nó đang nếm. Phao chìm hẳn thì bấm chuột trái!', target: 'lure' },
+  { id: 'fight', title: 'Kéo cá', text: 'Giữ chuột để cuốn, dây căng quá thì thả ra một chút.', target: null },
+  { id: 'keep', title: 'Cất cá', text: 'Đẹp đấy! Bấm E để cất vào xô.', target: null },
+  { id: 'shop', title: 'Ghé sạp', text: 'Đem cá tới sạp trên đảo, lại gần rồi bấm E.', target: 'shop' },
+  { id: 'sell', title: 'Bán cá', text: 'Bấm bán để đổi cá lấy xu.', target: 'shop' },
+];
+const AT = (id: string) => STEPS.findIndex((s) => s.id === id);
+/** Tín hiệu nào đưa thẳng tới bước nào (bỏ qua các bước đã thừa). */
+const GOTO: Partial<Record<TutorSignal, number>> = {
+  cast: AT('wait'), nibble: AT('strike'), hook: AT('fight'), land: AT('keep'), keep: AT('shop'), shop: AT('sell'), sell: STEPS.length,
+};
+
+export function createTutor(save: SaveData): Tutor {
+  let i = save.tutored ? STEPS.length : 0, step: TutorStep | null = null, looked = false, moved = false;
+  function set(to: number, text?: string) {
+    i = to;
+    step = i < STEPS.length ? { ...STEPS[i], ...(text ? { text } : null), n: i + 1, of: STEPS.length } : null;
+  }
+  set(i);
+  return {
+    get step() { return step; },
+    signal(s) {
+      if (!step) return false;
+      const was = i;
+      if (i === 0 && (s === 'look' || s === 'move')) {
+        if (s === 'look') looked = true; else moved = true;
+        if (looked && moved) set(1);
+      } else if (s === 'early') {
+        if (i === AT('wait') || i === AT('strike')) set(i, 'Sớm quá, cá chạy mất! Lần này đợi phao chìm hẳn và chữ GIẬT CẦN! rồi hẵng bấm.');
+      } else if (s === 'lose') {
+        if (i > AT('cast') && i <= AT('keep')) set(AT('cast'), 'Sổng rồi, chuyện thường. Quăng lại gần bóng cá nhé.');
+      } else if ((s === 'keep' || s === 'shop') && i >= AT('keep') && !save.bucket.length) {
+        // Thả cá hay cho mèo ăn hết thì không có gì để bán
+        set(AT('cast'), 'Xô còn trống. Câu thêm một con để đem bán nhé.');
+      } else {
+        const to = GOTO[s];
+        if (to !== undefined && to > i) set(to);
+      }
+      return i !== was;
+    },
+    skip() { set(STEPS.length); },
+  };
+}

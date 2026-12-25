@@ -1,0 +1,10 @@
+  apartment   heap 70MB geo 101 tex 150 dom 1077 fps 60.4  →  heap 79MB geo 183 tex 161 dom 1071 fps 60.1  →  heap 79MB geo 193 tex 159 dom 1061 fps 60.2
+  restaurant  heap 72MB geo 119 tex 152 dom 1068 fps 60.2  →  heap 79MB geo 199 tex 159 dom 1052 fps 60.2  →  heap 80MB geo 208 tex 157 dom 1054 fps 60.4
+  graveyard   heap 71MB geo 125 tex 137 dom 1069 fps 60.3  →  heap 78MB geo 185 tex 149 dom 1062 fps 60.4  →  heap 78MB geo 192 tex 149 dom 1063 fps 60.1
+  dungeon     heap 74MB geo 147 tex 145 dom 1063 fps 60.4  →  heap 79MB geo 200 tex 151 dom 1053 fps 60.4  →  heap 79MB geo 198 tex 153 dom 1065 fps 60.3
+  city        heap 75MB geo 174 tex 155 dom 1055 fps 60.3  →  heap 79MB geo 207 tex 159 dom 1055 fps 60.3  →  heap 79MB geo 217 tex 158 dom 1053 fps 60.2
+  village     heap 76MB geo 165 tex 159 dom 1063 fps 60  →  heap 80MB geo 205 tex 160 dom 1052 fps 60  →  heap 80MB geo 205 tex 163 dom 1063 fps 60.4
+  space       heap 78MB geo 171 tex 163 dom 1063 fps 60.4  →  heap 79MB geo 195 tex 160 dom 1066 fps 60.2  →  heap 79MB geo 207 tex 163 dom 1064 fps 60
+  warehouse   heap 79MB geo 196 tex 169 dom 1053 fps 60.4  →  heap 79MB geo 210 tex 168 dom 1053 fps 60.3  →  heap 79MB geo 209 tex 166 dom 1067 fps 60.3
+✓ T13 24 trận liên tục: bộ nhớ ổn định (vòng 3 so vòng 2) | heap 79→79MB, geometry 198→204, texture 158→159
+✓ T12 không lỗi trình duyệt | 

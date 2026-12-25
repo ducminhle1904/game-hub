@@ -1,0 +1,22 @@
+✓ T09a menu hiện nhanh | 138 ms
+✓ T09b mã phòng sai có báo lỗi | Không tìm thấy phòng
+✗ T09c bỏ trống mã có báo lỗi | không hiện gì, chỉ kêu tiếng
+✓ T18a bấm đúp Tạo phòng không sinh phòng thừa | 1 phòng, mã ECDD
+✓ T09d tên trống được đặt tên mặc định, vào bằng mã chữ thường | Đức <b>, Người chơi
+✗ T09e địa chỉ mời kèm sẵn mã phòng | http://192.168.x.x:5295
+✗ T16 nút + dừng đúng giới hạn | kẹt ở 10 vòng nhưng nút + vẫn bấm được, bấm không có tác dụng
+✗ T09f người chưa sẵn sàng: bấm Bắt đầu có cảnh báo hoặc bị chặn | nút vẫn bấm được dù chưa ai Sẵn sàng
+✗ T18b tải lại trang trong sảnh vẫn ở phòng cũ | văng ra menu, phải gõ lại mã
+✓ T18c tên và cài đặt còn sau khi tải lại | 
+✓ T09g link ?room= vào thẳng phòng | 
+✓ T09h từ Bắt đầu tới lúc chơi < 10 giây | 1672 ms
+✗ T09i vào trận (prop) có nói rõ phải làm gì | Trốn đi! Vòng 1/10 · Cổ điển 0:24 Đồ vật còn lại 2 0 ms Hình người Z Tự do 100/100 Shift Lướt Q 3 Mồi nhử R Ngẫu nhiên F 2 Bom choáng C Tàng hình X Hoán đổi V Hoá đá T Khiêu khích
+✓ T10 HUD prop 1280x720 | 28 chữ, <12px: 18 
+✓ T10 HUD prop 1280x720 | 30 chữ, <12px: 18 
+✓ T10 HUD prop 1440x900 | 28 chữ, <12px: 8 
+✓ T10 HUD prop 1440x900 | 30 chữ, <12px: 8 
+✓ T10 HUD prop 1920x1080 | 28 chữ, <12px: 0 
+✓ T10 HUD prop 1920x1080 | 28 chữ, <12px: 0 
+✓ T10 HUD prop 2560x1080 | 30 chữ, <12px: 0 
+✓ T10 HUD prop 2560x1080 | 30 chữ, <12px: 0 
+✓ T09z không lỗi trình duyệt | 

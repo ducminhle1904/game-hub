@@ -1,0 +1,19 @@
+level 0        n= 640  prop thắng  70.5%  bị phát hiện đầu  33s  prop còn 1.18/4.66  bắn 52  phạt 35.3
+level 2        n= 640  prop thắng  37.3%  bị phát hiện đầu  30s  prop còn 0.49/4.66  bắn 48  phạt 28.9
+apartment L0   n=  80  prop thắng  72.5%  bị phát hiện đầu  36s  prop còn 1.29/4.66  bắn 51  phạt 34.2
+apartment L2   n=  80  prop thắng  37.5%  bị phát hiện đầu  30s  prop còn 0.42/4.66  bắn 50  phạt 30.0
+restaurant L0  n=  80  prop thắng  81.3%  bị phát hiện đầu  33s  prop còn 1.25/4.66  bắn 50  phạt 36.9
+restaurant L2  n=  80  prop thắng  28.7%  bị phát hiện đầu  29s  prop còn 0.35/4.66  bắn 47  phạt 29.7
+graveyard L0   n=  80  prop thắng  72.5%  bị phát hiện đầu  30s  prop còn 1.20/4.66  bắn 54  phạt 35.5
+graveyard L2   n=  80  prop thắng  27.5%  bị phát hiện đầu  29s  prop còn 0.49/4.66  bắn 51  phạt 27.1
+dungeon L0     n=  80  prop thắng  61.3%  bị phát hiện đầu  32s  prop còn 0.95/4.66  bắn 51  phạt 36.7
+dungeon L2     n=  80  prop thắng  26.3%  bị phát hiện đầu  31s  prop còn 0.36/4.66  bắn 48  phạt 31.2
+city L0        n=  80  prop thắng  75.0%  bị phát hiện đầu  37s  prop còn 1.45/4.66  bắn 48  phạt 31.4
+city L2        n=  80  prop thắng  50.0%  bị phát hiện đầu  31s  prop còn 0.59/4.66  bắn 40  phạt 22.9
+village L0     n=  80  prop thắng  68.8%  bị phát hiện đầu  32s  prop còn 1.06/4.66  bắn 52  phạt 36.1
+village L2     n=  80  prop thắng  41.3%  bị phát hiện đầu  30s  prop còn 0.59/4.66  bắn 47  phạt 29.8
+space L0       n=  80  prop thắng  68.8%  bị phát hiện đầu  35s  prop còn 1.02/4.66  bắn 52  phạt 34.2
+space L2       n=  80  prop thắng  43.8%  bị phát hiện đầu  32s  prop còn 0.50/4.66  bắn 49  phạt 28.1
+warehouse L0   n=  80  prop thắng  63.7%  bị phát hiện đầu  32s  prop còn 1.20/4.66  bắn 57  phạt 37.3
+warehouse L2   n=  80  prop thắng  43.8%  bị phát hiện đầu  29s  prop còn 0.63/4.66  bắn 53  phạt 32.3
+71.1s, 9 tiến trình

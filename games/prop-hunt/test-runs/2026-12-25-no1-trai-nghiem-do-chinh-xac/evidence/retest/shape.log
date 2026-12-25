@@ -1,0 +1,7 @@
+model 379 lỗi 0
+trúng vào khoảng trống (trong tổng phát được tính trúng): giữa 18% | p90 34% | >50%: 7 model
+trượt dù ngắm vào phần thấy rõ: giữa 0% | p90 0% | >5%: 0 model
+đồ THẬT cho đạn xuyên qua phần thấy rõ (đồ giả thì chặn): >20%: 0 model
+tệ nhất (khoảng trống): gear/wand 59%, gear/sword_2handed 58%, gear/sword_2handed_color 58%, gear/staff 55%, bone/Skeleton_Staff 54%, gear/smokebomb 52%, city/trash_B 50%, gear/dagger 48%, gear/sword_1handed 47%, med/waterplant_C 45%, proto/Can_A 45%, proto/Can_B 45%
+trượt nhiều: gear/wand 0%, gear/sword_2handed 0%, gear/sword_2handed_color 0%, gear/staff 0%, bone/Skeleton_Staff 0%, gear/smokebomb 0%, city/trash_B 0%, gear/dagger 0%
+đồ thật xuyên đạn: gear/wand 0%, gear/sword_2handed 0%, gear/sword_2handed_color 0%, gear/staff 0%, bone/Skeleton_Staff 0%, gear/smokebomb 0%, city/trash_B 0%, gear/dagger 0%, gear/sword_1handed 0%, med/waterplant_C 0%, proto/Can_A 0%, proto/Can_B 0%, gear/arrow_bundle 0%, med/waterplant_A 0%

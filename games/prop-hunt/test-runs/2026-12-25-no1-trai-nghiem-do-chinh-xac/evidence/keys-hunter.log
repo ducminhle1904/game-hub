@@ -1,0 +1,12 @@
+✓ T05 KeyQ Sóng dò | scan:,ability:scan
+✓ T05 KeyG Lựu đạn | proj:,ability:grenade
+✓ T05 KeyC Bẫy | ability:trap
+✓ T05 KeyF Chim mồi | ability:drone
+✓ T05 KeyX Thần tốc | ability:rally
+✓ T05 KeyV Bổ rìu | swing:,penalty:,ability:hammer
+✓ T05 vũ khí 1 | shot:0
+✓ T05 vũ khí 2 | shot:1
+✓ T05 vũ khí 3 | shot:2
+✓ T05 vũ khí 4 | proj:
+✓ T12 phím → nhân vật nhúc nhích < 50 ms | giữa 15 ms, p90 19 ms, không phản hồi 0
+✓ T05 không lỗi trình duyệt | 

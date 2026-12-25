@@ -1,0 +1,37 @@
+// Danh sách model CC0 trên poly.pizza: tên -> [id, kích thước mét, trục đo ('h' cao | 'w' cạnh ngang dài nhất), khử màu 0..1]
+export const PROPS = {
+  palm1: ['A6cKJYFsIb', 6.5, 'h'], palm2: ['DsrrAYmucG', 7, 'h'], palm3: ['P0tgwyXBgr', 6, 'h'],
+  tree2: ['9nvGuZlbpE', 5.5, 'h'],
+  rock1: ['RtLRqYjfMs', 1.4, 'w'], rock2: ['4MUaQTcDdc', 1.6, 'w'], rock3: ['54jZKTAt5p', 3, 'w', 0.8], rock5: ['li0YBlBEMz', 3.4, 'w', 0.8], rock6: ['R2UjZAX3By', 1.2, 'w', 0.8],
+  dockLong: ['bN9Oz3niNm', 6, 'w'], dock: ['XViKoBh2UN', 4, 'w'],
+  boat: ['5UEl54KsuC', 4.2, 'w'], sailboat: ['BgSZXwmm7k', 7, 'w'],
+  tower: ['cMxuj2gt7D', 9, 'h'], hut1: ['4MJWbyd6vw', 4.2, 'h'], hut2: ['wxi3kAu5ey', 4.2, 'h'], house: ['g7eSJLFi4V', 5, 'h'],
+  stall1: ['DGIM5HGISb', 3, 'h'],
+  lantern: ['CtHBJ1ufeW', 0.45, 'h'], postLantern: ['ZSQ65S4lEu', 2.6, 'h'], hangLantern: ['3jzk3YShv1', 0.6, 'h'],
+  bonfire1: ['Azj9hJwwwG', 1.1, 'w'], bonfire2: ['k1e0cOzi8A', 1.1, 'w'],
+  barrel1: ['ONdghDBByN', 1, 'h'], barrel2: ['zjCQP1TAci', 1, 'h'], crate1: ['3VGWnZPXmG', 0.8, 'h'],
+  bucket: ['83obI9bNun', 0.42, 'h'], bucketFish: ['G61jVPof0G', 0.7, 'h'],
+  lilypad: ['TI6ukUlsLh', 0.8, 'w'], bush2: ['BVYSNurXMV', 1, 'h'],
+  grass2: ['vUJjrRsFp4', 0.45, 'h'], grass3: ['JSIYtscPmP', 0.8, 'h'],
+  mushroom: ['db1tjMhmiA', 0.35, 'h'], fern: ['jqcanvH7D6', 0.7, 'h'],
+  signArrow: ['dwmvPHHCdq', 1.6, 'h'], bench: ['jLxjFxFRpw', 1.7, 'w'],
+  log: ['L4E32Wee6C', 1.6, 'w'], logs: ['fei4I7FfrJ', 1.5, 'w'],
+  anchor: ['ejWQny9Gcz', 1.3, 'h'],
+  coinBag: ['iUpWtNWXI7', 0.4, 'h'], flag: ['FuOkF3WBrx', 2.4, 'h'],
+  rod1: ['0YAR0Lg58p', 2.2, 'h'], rod2: ['lDlWQjn9Zg', 2.2, 'h'], rod3: ['aOabqWh68m', 2.2, 'h'],
+  lure1: ['JknXyvHxtD', 0.12, 'w'], lure2: ['h6fXsojX9b', 0.12, 'w'], lure3: ['2dkfIrm95d', 0.12, 'w'], worm: ['KiNAaBa4cK', 0.1, 'w'], glove: ['l1zv4LaA4I', 0.25, 'h'],
+  rod4: ['skqPvEIpve', 2.2, 'h'], rod5: ['9AOHhRPHE7', 2.2, 'h'],
+  skull: ['YgmRBtFlcF', 0.9, 'h'], bone: ['A67un3x9nV', 3, 'h'], crystal1: ['pf5lzmgr2J', 1.6, 'h'], crystal2: ['nBlnK8G6xw', 1.2, 'h'], mineral: ['STixpWYaTd', 1.4, 'h'],
+  dead1: ['Mcd2zYqyww', 4, 'h'], dead2: ['MlmK5488ou', 4, 'h'], lavaTree1: ['9gRfmVKx9W', 4, 'h'], lavaTree2: ['sTYjmQObr1', 4, 'h'], deadSnow: ['PILl2nbDNz', 4, 'h'], bushSnow: ['H4IEAwYl1z', 1, 'h'], rockSnow: ['eZRzCg5BcR', 2, 'w'],
+  iceBlock: ['dEY0gPZNzG', 1, 'h'], wreck: ['4qia78IBmZ', 7, 'w'], tribal: ['t91lDHaqRW', 2.6, 'h'], statueFox: ['abxyXID5EA', 1.8, 'h'], temple: ['CE2Mn7lh6A', 5, 'h'], archRound: ['B9QABewqLv', 3.6, 'h'], column: ['wLubNpOTX4', 2.6, 'h'], columnBroken: ['6y1EFzpRI9', 2.2, 'h'],
+  tent: ['5Q7qIrfDxA', 2.2, 'h'], radio: ['TPqvwkyWdV', 0.35, 'h'], pot: ['jAUb3FoCN7', 0.5, 'h'], bottle: ['Pc8dM9Ja4V', 0.3, 'h'], raft: ['Hgf0R8s4Uo', 3.4, 'w'],
+};
+/** Model có xương + animation: tên -> [id, dài mét] (giữ nguyên skin). */
+export const ACTORS = {
+  clownfish: ['769fHo3eEB'], butterfly: ['s2MkBeSzGy'], tang: ['D36zsP5ESu'], snapper: ['BRKfDKwPTv'], puffer: ['UKHtgpxTOk'], swordfish: ['7hMOlBjln0'],
+  cat2: ['2f54vbV0In'], captain: ['sN18LyyHAU'], crab: ['Gs3yfsV5lB'],
+  // mốc 2
+  anglerfish: ['MRjSlwCjHM'], lionfish: ['czsz9Baw86'], goblinshark: ['JQrBevTzgD'], piranha: ['F7bCnF1BFf'], turbot: ['E8NjhhdvSU'], flatfish: ['X5EjEA6fMF'], sunfish: ['UpDxLf8yue'], tuna: ['1tycAcvSVW'], blobfish: ['7Jh8vsARfN'], shark: ['sZR8AMLMz5'],
+  fishA: ['BEcU9rjiAq'], fishB: ['XWl86YFtpF'], fishC: ['Ymu8ftrmuT'], shark2: ['AyHTK3zUSG'], dolphin: ['3LzFgI3GLO'], manta: ['yzD8b7ZHZm'], whale: ['JGFwp6xWgk'],
+  mackerel: ['uassUTYYae'], tuna2: ['kwhaORGzCC'], salmon: ['2BeZAlQ73h'], squid: ['gReSPnGdkr'], grouper: ['Q2GNw9TRzF'], yellowtang: ['CrDlkPLon0'], parrotfish: ['lj0WFfJkbb'], fox: ['Bc97C66HKi'],
+};

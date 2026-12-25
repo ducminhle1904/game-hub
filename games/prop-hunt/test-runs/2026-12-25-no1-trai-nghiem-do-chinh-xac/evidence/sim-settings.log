@@ -1,0 +1,21 @@
+✓ Số vòng giao diện 1 → server 1
+✗ Số vòng giao diện 12 → server 10
+✓ Thời gian trốn giao diện 10 → server 10
+✓ Thời gian trốn giao diện 60 → server 60
+✓ Thời gian săn giao diện 60 → server 60
+✓ Thời gian săn giao diện 420 → server 420
+✓ Huýt sáo mỗi giao diện 10 → server 10
+✓ Huýt sáo mỗi giao diện 60 → server 60
+✓ Lượt biến hình giao diện 0 → server 0
+✓ Lượt biến hình giao diện 20 → server 20
+✓ Phạt bắn nhầm giao diện 0 → server 0
+✓ Phạt bắn nhầm giao diện 30 → server 30
+✓ Số thợ săn giao diện 0 → server 0
+✓ Số thợ săn giao diện 6 → server 6
+✓ Thêm bot cho đủ giao diện 0 → server 0
+✓ Thêm bot cho đủ giao diện 12 → server 12
+✓ Trình độ bot giao diện 0 → server 0
+✓ Trình độ bot giao diện 3 → server 3
+✓ chơi hết {"fill":12,"hunters":6,"hideTime":10,"huntTime":60,"penalty":30,"whistle":10,"morphs":1,"botLevel":2} người 12, thợ săn 6, kết prop (Hết giờ)
+✓ chơi hết {"fill":2,"hunters":6,"hideTime":10,"huntTime":60,"penalty":0} người 2, thợ săn 1, kết prop (Hết giờ)
+✓ chơi hết {"fill":0,"hunters":0,"hideTime":10,"huntTime":60} người 2, thợ săn 1, kết hunter (Đã tóm hết đồ vật)

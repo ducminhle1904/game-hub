@@ -1,0 +1,7 @@
+model 379 lỗi 0
+trúng vào khoảng trống (trong tổng phát được tính trúng): giữa 42% | p90 62% | >50%: 109 model
+trượt dù ngắm vào phần thấy rõ: giữa 0% | p90 0% | >5%: 0 model
+đồ THẬT cho đạn xuyên qua phần thấy rõ (đồ giả thì chặn): >20%: 42 model
+tệ nhất (khoảng trống): space/lights 84%, bone/Skeleton_Staff 83%, gear/sword_2handed 79%, gear/sword_2handed_color 79%, med/waterplant_B 79%, gear/crossbow_2handed 78%, med/waterplant_C 78%, med/waterplant_A 77%, gear/crossbow_1handed 75%, gear/staff 75%, dun/torch_lit 74%, gear/wand 74%
+trượt nhiều: space/lights 0%, bone/Skeleton_Staff 0%, gear/sword_2handed 0%, gear/sword_2handed_color 0%, med/waterplant_B 0%, gear/crossbow_2handed 0%, med/waterplant_C 0%, med/waterplant_A 0%
+đồ thật xuyên đạn: dun/table_long_decorated_C 78%, dun/table_small_decorated_B 75%, dun/table_medium_tablecloth_decorated_B 64%, dun/table_medium_decorated_A 64%, dun/table_small_decorated_A 63%, rest/kitchentable_A_large_decorated 61%, dun/table_long_tablecloth_decorated_A 59%, rest/kitchentable_sink_large_decorated 59%, dun/table_medium_broken 57%, dun/table_long_decorated_A 56%, proto/table_medium_Decorated 54%, med/flag_blue 51%, med/flag_red 51%, rest/kitchentable_sink 50%

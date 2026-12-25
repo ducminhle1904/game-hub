@@ -1,0 +1,45 @@
+// Chữ tiếng Việt dùng chung.
+import { ABILITIES, HUNTER_ABILITIES, PROP_ABILITIES } from '../../../shared/config.ts';
+import type { Ability, Mode, Phase, RoomSettings, Team } from '../../../shared/types.ts';
+
+/** khớp với client/src/controls.ts và main.ts; phím kỹ năng lấy từ ABILITIES */
+const MOVE_KEYS: [string, string][] = [['W A S D', 'Di chuyển'], ['Shift', 'Bấm: lướt · giữ: chạy nhanh'], ['Space', 'Nhảy (nhảy đôi)'], ['E', 'Dùng cửa, đèn, công tắc…']];
+export const KEYS: Record<'prop' | 'hunter', [string, string][]> = {
+  prop: [...MOVE_KEYS, ['Z', 'Khoá hướng; lăn chuột để xoay']],
+  hunter: [...MOVE_KEYS, ['Chuột trái', 'Bắn'], ['R', 'Nạp đạn'], ['1 – 4', 'Đổi vũ khí']],
+};
+export const COMMON_KEYS = 'Giữ T bánh xe khiêu khích · Giữ chuột phải kéo để xoay camera · Lăn chuột phóng to/thu nhỏ · Enter trò chuyện · Tab bảng điểm · Esc tạm dừng';
+export const abilityKeys = (team: 'prop' | 'hunter'): [string, string][] => {
+  const list: Ability[] = team === 'prop' ? ['morph', ...PROP_ABILITIES] : HUNTER_ABILITIES;
+  return list.map((id) => [ABILITIES[id].key, `${ABILITIES[id].name}: ${ABILITIES[id].desc}`]);
+};
+export const TEAM: Record<Team, string> = { prop: 'Đồ vật', hunter: 'Thợ săn', spec: 'Khán giả' };
+export const PHASE: Record<Phase, string> = { lobby: 'Phòng chờ', hide: 'Trốn đi!', hunt: 'Truy lùng', roundEnd: 'Hết vòng', matchEnd: 'Kết thúc trận' };
+export const MODE: Record<Mode, [string, string]> = {
+  classic: ['Cổ điển', 'Đồ vật trốn, thợ săn tìm; mỗi vòng đổi vai.'],
+  infection: ['Lây nhiễm', 'Prop bị hạ sẽ gia nhập phe thợ săn.'],
+  chaos: ['Hỗn loạn', 'Đồ vật bị xáo hình bất ngờ giữa trận.'],
+};
+export const SKINS = ['Hiệp sĩ', 'Chiến binh', 'Pháp sư', 'Đạo tặc', 'Áo choàng'];
+export const TIPS = [
+  'Đứng cạnh đồ cùng loại thì khó bị phát hiện hơn.',
+  'Khoá tư thế để đứng im và khớp với đồ xung quanh.',
+  'Thợ săn bắn nhầm đồ thật sẽ mất máu.',
+  'Mồi nhử trông giống hệt bạn, đặt ở lối đi đông người.',
+  'Khiêu khích được thưởng điểm, nhưng cũng lộ vị trí.',
+  'Nghe tiếng huýt sáo để lần theo đồ vật đang trốn.',
+  'Lựu đạn không bị phạt máu, dùng cho đống đồ khả nghi.',
+];
+
+type NumKey = Exclude<keyof RoomSettings, 'map' | 'mode'>;
+export const SETTINGS: { k: NumKey; label: string; min: number; max: number; step: number; fmt: (v: number) => string }[] = [
+  { k: 'rounds', label: 'Số vòng', min: 1, max: 12, step: 1, fmt: (v) => `${v}` },
+  { k: 'hideTime', label: 'Thời gian trốn', min: 10, max: 60, step: 5, fmt: (v) => `${v} giây` },
+  { k: 'huntTime', label: 'Thời gian săn', min: 60, max: 420, step: 30, fmt: (v) => `${v} giây` },
+  { k: 'whistle', label: 'Huýt sáo mỗi', min: 10, max: 60, step: 5, fmt: (v) => `${v} giây` },
+  { k: 'morphs', label: 'Lượt biến hình', min: 0, max: 20, step: 1, fmt: (v) => (v ? `${v}` : 'Không hạn') },
+  { k: 'penalty', label: 'Phạt bắn nhầm', min: 0, max: 30, step: 2, fmt: (v) => `${v} máu` },
+  { k: 'hunters', label: 'Số thợ săn', min: 0, max: 6, step: 1, fmt: (v) => (v ? `${v}` : 'Tự động') },
+  { k: 'fill', label: 'Thêm bot cho đủ', min: 0, max: 12, step: 1, fmt: (v) => (v ? `${v} người` : 'Không') },
+  { k: 'botLevel', label: 'Trình độ bot', min: 0, max: 2, step: 1, fmt: (v) => ['Dễ', 'Vừa', 'Khó'][v] },
+];

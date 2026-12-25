@@ -1,0 +1,12 @@
+✓ T05 chuột trái biến hình | morph:
+✓ T05 KeyQ Mồi nhử | ability:decoy
+✓ T05 KeyC Tàng hình | ability:cloak
+✓ T05 KeyV Hoá đá | ability:shield
+✓ T05 KeyF Bom choáng | proj:,ability:flash
+✓ T05 KeyX Hoán đổi | warp:,ability:swap
+✓ T05 KeyR Ngẫu nhiên | morph:,ability:random
+✓ T05 giữ T chọn tiếng khiêu khích | emote:0
+✓ T05 Z khoá hướng | 
+✗ T05 bấm khi đang hồi chiêu có báo trên màn hình | chỉ kêu tiếng, sự kiện: không
+✓ T12 phím → nhân vật nhúc nhích < 50 ms | giữa 14 ms, p90 17 ms, không phản hồi 0
+✓ T05 không lỗi trình duyệt | 

@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.DS_Store
+# ảnh chụp khi test: nặng, chạy lại script là có
+test-runs/**/*.png

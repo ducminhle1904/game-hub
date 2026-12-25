@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import type { TutorSignal } from '../src/contracts.ts';
+import { loadSave, newSave } from '../src/sim/economy.ts';
+import { createTutor } from '../src/sim/tutor.ts';
+
+const make = () => { const save = newSave(); return { save, t: createTutor(save) }; };
+const send = (t: ReturnType<typeof createTutor>, ...s: TutorSignal[]) => s.map((x) => t.signal(x));
+
+describe('hướng dẫn', () => {
+  it('đi đủ các bước', () => {
+    const { save, t } = make(), ids = [t.step!.id];
+    for (const s of ['look', 'move', 'cast', 'nibble', 'hook', 'land', 'keep', 'shop', 'sell'] as TutorSignal[]) {
+      if (s === 'keep') save.bucket.push({ species: 'fishA', cm: 8, kg: 0.1, value: 10 });
+      if (t.signal(s)) ids.push(t.step?.id ?? 'xong');
+    }
+    expect(ids).toEqual(['look', 'cast', 'wait', 'strike', 'fight', 'keep', 'shop', 'sell', 'xong']);
+    expect(t.step).toBeNull();
+  });
+  it('giật sớm nhắc lại, sổng quay về quăng, tín hiệu sớm thì nhảy bước, xô trống thì câu lại', () => {
+    const { t } = make();
+    expect(send(t, 'cast')).toEqual([true]);
+    expect([t.step!.id, t.step!.n, t.step!.of, t.step!.target]).toEqual(['wait', 3, 8, 'lure']);
+    const text = t.step!.text;
+    expect(t.signal('early')).toBe(false);
+    expect([t.step!.id, t.step!.text !== text]).toEqual(['wait', true]);
+    send(t, 'nibble', 'hook', 'lose');
+    expect(t.step!.id).toBe('cast');
+    send(t, 'hook', 'land', 'keep');
+    expect(t.step!.id).toBe('cast'); // thả cá: xô trống
+    send(t, 'buy', 'sell');
+    expect(t.step).toBeNull();
+  });
+  it('bỏ qua, save đã xong', () => {
+    const { t } = make();
+    t.skip();
+    expect([t.step, t.signal('cast')]).toEqual([null, false]);
+    expect(createTutor({ ...newSave(), tutored: true }).step).toBeNull();
+  });
+  it('save cũ', () => {
+    expect(loadSave(JSON.stringify({ v: 2, log: { tang: { n: 1, bestCm: 20 } } })).tutored).toBe(true);
+    expect(loadSave(JSON.stringify({ v: 1, taught: ['jump'] })).tutored).toBe(true);
+    expect(loadSave(JSON.stringify({ v: 2, coins: 3 })).tutored).toBe(false);
+    expect(loadSave(JSON.stringify({ v: 2, settings: { quality: 'low' } })).settings).toMatchObject({ auto: false, shake: true });
+    expect(loadSave(JSON.stringify({ v: 2, settings: { quality: 'high' } })).settings.auto).toBe(true);
+    const s = { ...newSave(), tutored: true, ended: true, settings: { ...newSave().settings, quality: 'medium' as const, shake: false } };
+    expect(loadSave(JSON.stringify(s))).toEqual(s);
+  });
+});

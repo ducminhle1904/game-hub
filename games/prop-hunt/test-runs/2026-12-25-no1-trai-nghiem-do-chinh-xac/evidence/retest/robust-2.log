@@ -1,0 +1,8 @@
+✓ T15a người thứ 13 bị báo phòng đầy | 12 người, "Phòng đã đầy"
+✓ T15b 12 máy nhận đủ ~30 gói/giây | 30.0
+✓ T15c gói tin xấu không làm trận dừng | 30 gói/giây sau đó
+✓ T15d rớt mạng 1,3 giây rồi vào lại giữ được vai và máu | vào lại thành "prop", điểm 0
+✓ T15e chủ phòng thoát thì chuyển chủ, trận chạy tiếp | chủ mới 360
+✓ T15f chơi một mình với bot, chớp mạng một cái vẫn chơi tiếp | màn "game", còn nhận 45 gói, thông báo: 
+✓ T15g treo tab 6 giây rồi quay lại vẫn điều khiển được | đi 2.7 m, lệch 0.000
+✓ T15z không lỗi trình duyệt | 

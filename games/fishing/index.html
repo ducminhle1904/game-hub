@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vịnh Hoàng Hôn</title>
+<link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#17393F}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;background:#17393F;transition:opacity .6s}
+#load i{display:block;width:min(260px,60vw);height:6px;background:#0f2a2f}
+#load i b{display:block;height:100%;width:0;background:#FFB938;transition:width .2s}
+#load p{margin:0 0 14px;color:#FFF4DC;font:600 16px 'Be Vietnam Pro',system-ui,sans-serif}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="ui"></div>
+<div id="load"><p>Đang thả neo…</p><i><b></b></i></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
