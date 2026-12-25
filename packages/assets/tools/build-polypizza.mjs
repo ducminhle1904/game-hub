@@ -12,7 +12,8 @@ import { NodeIO, Document, Logger } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, dedup, resample, weld, unweld, meshopt, mergeDocuments, unpartition } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
-import { PROPS, ACTORS, SOFT } from './polypizza-list.mjs';
+import { PROPS, ACTORS, SOFT, LOD, RECOLOR } from './polypizza-list.mjs';
+import { coarser } from './lod.mjs';
 
 await MeshoptDecoder.ready; await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
@@ -43,8 +44,8 @@ const mulP = (m, [x, y, z]) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x
 
 // Bản cố định để dựng lại ra file giống hệt. BPY_PYTHON: python đã cài sẵn đúng các bản này.
 const BPY = ['bpy==4.5.18', 'numpy==1.26.4'];
-function soften(tmp) {
-  const script = fileURLToPath(new URL('./soften.py', import.meta.url));
+function blender(file, tmp) {
+  const script = fileURLToPath(new URL(file, import.meta.url));
   const uv = ['run', '--no-project', '--python', '3.11', ...BPY.flatMap((p) => ['--with', p]), '--extra-index-url', 'https://download.blender.org/pypi/', '--index-strategy', 'unsafe-best-match', 'python', script, tmp];
   const [cmd, args] = process.env.BPY_PYTHON ? [process.env.BPY_PYTHON, [script, tmp]] : ['uv', uv];
   execFileSync(cmd, args, { stdio: ['ignore', 'ignore', 'inherit'] });
@@ -142,7 +143,13 @@ async function props() {
     fs.writeFileSync(`${tmp}/${name}.in`, soup);
   }
   fs.writeFileSync(`${tmp}/job.json`, JSON.stringify(jobs));
-  soften(tmp);
+  blender('./soften.py', tmp);
+  blender('./run-heroes.py', tmp);
+  // model tự dựng đã bo và làm mượt sẵn trong Blender: không làm mềm, không co giãn lại
+  for (const name of JSON.parse(fs.readFileSync(`${tmp}/heroes.json`, 'utf8'))) {
+    if (PROPS[name] || models.some((m) => m.name === name)) throw new Error(`heroes trùng tên prop: ${name}`);
+    models.push({ name, job: { kieu: 'san' } });
+  }
 
   const catalog = {};
   const A = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buf);
@@ -154,19 +161,27 @@ async function props() {
     let v;
     if (job.kieu === 'sac') v = flat(P, C);
     else { const raw = fs.readFileSync(`${tmp}/${name}.out`); v = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)); }
+    const paint = RECOLOR[name];
+    if (paint) for (let i = 0; i < v.length; i += 9) v.set(paint([v[i + 6], v[i + 7], v[i + 8]]), i + 6);
     const full = index(v);
     // chỉ rút khối hữu cơ: rút khối đã bo thì mất chính mép bo
     const idx = job.kieu === 'mem' || (job.kieu === 'cong' && !job.mong) ? simplify(full, job.tris) : full.idx;
     const near = compact(full, idx);
     const packed = new Float32Array((near.P.length / 3) * 9);
     for (let i = 0; i < near.P.length / 3; i++) packed.set([...near.P.subarray(i * 3, i * 3 + 3), ...near.N.subarray(i * 3, i * 3 + 3), ...near.C.subarray(i * 3, i * 3 + 3)], i * 9);
-    if (job.kieu !== 'sac') fit(packed, box);
+    if (job.kieu !== 'sac' && job.kieu !== 'san') fit(packed, box);
     const mesh = { data: packed, idx: near.idx }, tris = near.idx.length / 3;
     add(name, compact(mesh, mesh.idx));
-    catalog[name] = { size: [0, 1, 2].map((k) => +(box.mx[k] - box.mn[k]).toFixed(2)), tris };
+    const b = box ?? bounds(mesh.data, 9);
+    catalog[name] = { size: [0, 1, 2].map((k) => +(b.mx[k] - b.mn[k]).toFixed(2)), tris };
     if (tris > 1500) {
       const far = compact(mesh, simplify(mesh, Math.round(tris * 0.35)));
       add(`${name}~far`, far); catalog[name].far = far.idx.length / 3;
+    }
+    for (const [i, level] of ['mid', 'low'].entries()) {
+      if (!LOD[name]) break;
+      const c = coarser(mesh, LOD[name][i]), m = compact(c, c.idx);
+      add(`${name}~${level}`, m); catalog[name][level] = m.idx.length / 3;
     }
   }
   fs.rmSync(tmp, { recursive: true });

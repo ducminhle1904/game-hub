@@ -1,8 +1,5 @@
-// Mực Khổng Lồ: thân là model mực phóng to và nhuộm lại, thêm mắt phát sáng và xúc tu tự uốn theo từng đòn.
+// Mực Khổng Lồ: thân và mắt là model tự dựng (heroes/squid.py), xúc tu kèm giác hút tự uốn theo từng đòn.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { round } from '@hub/core/render/round.ts';
 import { vivid } from '@hub/core/render/env.ts';
 import { damp, wrap } from '@hub/core/math.ts';
 import { type GiantAction, type GiantState } from '../../shared/coop.ts';
@@ -10,47 +7,57 @@ import type { Assets } from '../contracts.ts';
 import { waveY } from '../sim/island.ts';
 import { merge, paint } from '../rig/geo.ts';
 
-const BODY = 6, ARMS = 10, SEG = 14, SIDE = 8;
-const SKIN = new THREE.Color(0xb02a68), SKIN_DARK = 0x6a1444, BELLY = 0xf29ab0;
+const BODY = 6, ARMS = 10, SEG = 20, SIDE = 10;
+// màu da khớp với heroes/squid.py
+const SKIN = new THREE.Color(0xc2477f), SKIN_DARK = new THREE.Color(0x80235c), BELLY = new THREE.Color(0xf3a2b6);
 export const WARN_COLOR: Record<GiantAction, THREE.Color> = {
   roll: new THREE.Color(0), lunge: new THREE.Color(0xff2a1a), dive: new THREE.Color(0x2a9dff), heave: new THREE.Color(0xffb31a), tired: new THREE.Color(0),
 };
 
-/** dựng thân: nướng model tĩnh, mũi áo hướng lên, nhuộm đỏ tím (giữ sáng tối), ghép mắt */
-function bodyGeometry(assets: Assets): THREE.BufferGeometry {
-  const root = assets.actor('squid').root;
-  root.updateMatrixWorld(true);
-  const geos: THREE.BufferGeometry[] = [], v = new THREE.Vector3();
-  root.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
-    const src = o.geometry as THREE.BufferGeometry, n = src.getAttribute('position').count, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = src.getAttribute('color');
-    if (o instanceof THREE.SkinnedMesh) o.skeleton.update();
-    for (let i = 0; i < n; i++) {
-      o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).toArray(pos, i * 3);
-      const l = c.getX(i) * 0.3 + c.getY(i) * 0.6 + c.getZ(i) * 0.1, k = 0.55 + Math.min(1, l * 2) * 0.75;
-      col.set([SKIN.r * k, SKIN.g * k, SKIN.b * k], i * 3);
+// giác hút: hai hàng, mỗi hàng ROW cái; mỗi cái là một vành nổi 8 cạnh lõm giữa
+const ROW = 8, CUP = 8, CUP_V = CUP * 2 + 1;
+const ARM_V = (SEG + 1) * SIDE, SUCK_AT = ARMS * ARM_V;
+const LONG_AT = [0.2, 0.36, 0.52, 0.74, 0.79, 0.84, 0.89, 0.94]; // tay dài: phần lớn giác nằm trên lá mái chèo
+/** mỗi đốt nhớ: tâm, hai trục tiết diện, hai bán trục — để đặt giác hút lên đúng mặt ống */
+const RING = 11;
+
+/** màu và chỉ số của xúc tu + giác hút, không đổi theo khung */
+function armGeometry(): THREE.BufferGeometry {
+  const n = SUCK_AT + ARMS * 2 * ROW * CUP_V, col = new Float32Array(n * 3), idx: number[] = [], c = new THREE.Color();
+  for (let a = 0; a < ARMS; a++) for (let i = 0; i <= SEG; i++) for (let j = 0; j < SIDE; j++) {
+    const at = a * ARM_V + i * SIDE + j, belly = Math.max(0, Math.cos((j / SIDE) * Math.PI * 2));
+    c.copy(SKIN_DARK).lerp(SKIN, Math.min(1, (i / SEG) * 2.5)).lerp(BELLY, belly * belly * 0.9).toArray(col, at * 3);
+    if (i < SEG) { const b = a * ARM_V + i * SIDE + ((j + 1) % SIDE); idx.push(at, b, at + SIDE, b, b + SIDE, at + SIDE); }
+  }
+  const rim = new THREE.Color(0xffd3a0), hole = new THREE.Color(0xe98a7a);
+  for (let s = 0; s < ARMS * 2 * ROW; s++) {
+    const o = SUCK_AT + s * CUP_V;
+    for (let k = 0; k < CUP_V; k++) (k < CUP * 2 ? rim : hole).toArray(col, (o + k) * 3);
+    for (let k = 0; k < CUP; k++) {
+      const a = o + k, b = o + ((k + 1) % CUP);
+      idx.push(a, b, b + CUP, a, b + CUP, a + CUP, a + CUP, b + CUP, o + CUP * 2);
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(src.index);
-    geos.push(g);
-  });
-  const geo = mergeGeometries(geos)!.toNonIndexed();
-  geo.computeBoundingBox();
-  const size = geo.boundingBox!.getSize(new THREE.Vector3()), c = geo.boundingBox!.getCenter(new THREE.Vector3());
-  geo.translate(-c.x, -c.y, -c.z);
-  // trục dài nhất của model thành trục đứng
-  if (size.z > size.y && size.z > size.x) geo.rotateX(-Math.PI / 2);
-  else if (size.x > size.y) geo.rotateZ(Math.PI / 2);
-  const k = BODY / Math.max(size.x, size.y, size.z);
-  geo.scale(k, k, k); geo.translate(0, BODY / 2, 0);
-  return round(geo, { budget: 3000, crease: 105 }); // áo mực là chóp 4 mặt: nới góc sắc cho tròn; xúc tu đã đủ cạnh
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
+  return g;
 }
 
-/** nửa bề dày thân ở độ cao y (phía +Z), để gắn mắt đúng mặt */
-function frontAt(g: THREE.BufferGeometry, y: number, x: number): number {
-  const ray = new THREE.Raycaster(new THREE.Vector3(x, y, 20), new THREE.Vector3(0, 0, -1));
-  const hit = ray.intersectObject(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })))[0];
-  return hit ? hit.point.z : 0.8;
+/** Dạ quang: chỗ nào gần như không được chiếu (ban đêm) thì da tự ửng theo màu của nó, viền sáng hơn để đọc được dáng.
+ * Tự đo độ sáng nhận được nên ban ngày không đổi, khỏi cần biết giờ. */
+function nightGlow(m: THREE.MeshStandardMaterial, amount: { value: number }): void {
+  const patch = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    patch.call(m, s, r);
+    s.uniforms.uGlow = amount;
+    s.fragmentShader = 'uniform float uGlow;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `float lit = dot(outgoingLight - totalEmissiveRadiance, vec3(.3, .59, .11)) / max(dot(diffuseColor.rgb, vec3(.3, .59, .11)), .02);
+float rim = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+outgoingLight += diffuseColor.rgb * uGlow * (1.0 - smoothstep(.2, .55, lit)) * (.13 + .55 * rim * rim);
+#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => `${key}|glow`;
 }
 
 export class Squid {
@@ -59,6 +66,7 @@ export class Squid {
   private body = new THREE.Group();
   private eyes = new THREE.Group();
   private mat: THREE.MeshStandardMaterial;
+  /** 0 khi đang chớp màu báo đòn, để màu đó không bị pha */ private glow = { value: 1 };
   private eyeMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   private arms: THREE.Mesh;
   private ring: THREE.Mesh; private ringU = { color: { value: new THREE.Color() }, arc: { value: 1 }, alpha: { value: 0 } };
@@ -67,30 +75,11 @@ export class Squid {
 
   constructor(assets: Assets) {
     this.mat = vivid(assets.solid.clone()); this.mat.roughness = 0.55;
-    const geo = bodyGeometry(assets);
-    const body = new THREE.Mesh(geo, this.mat); this.body.add(body);
-    // hai mắt to vàng, đồng tử dọc, mí xếch giận dữ
-    const parts: THREE.BufferGeometry[] = [];
-    const y = BODY * 0.4;
-    for (const s of [-1, 1]) {
-      const x = s * 0.55, z = frontAt(geo, y, x);
-      parts.push(paint(new THREE.SphereGeometry(0.48, 20, 14).scale(1, 0.85, 0.5).translate(x, y, z), 0xffd21f));
-      parts.push(paint(new THREE.SphereGeometry(0.19, 12, 9).scale(0.55, 1.7, 0.5).translate(x - s * 0.06, y - 0.03, z + 0.23), 0x14060c));
-      parts.push(paint(new RoundedBoxGeometry(1.1, 0.24, 0.3, 2, 0.11).rotateZ(s * 0.42).translate(x, y + 0.42, z + 0.16), SKIN_DARK));
-    }
-    this.eyes.add(new THREE.Mesh(merge(parts), this.eyeMat)); this.body.add(this.eyes);
-
-    const n = ARMS * (SEG + 1) * SIDE, col = new Float32Array(n * 3), idx: number[] = [], c = new THREE.Color();
-    for (let a = 0; a < ARMS; a++) for (let i = 0; i <= SEG; i++) for (let j = 0; j < SIDE; j++) {
-      const at = a * (SEG + 1) * SIDE + i * SIDE + j;
-      c.set(j === 0 ? BELLY : i % 2 ? SKIN_DARK : SKIN.getHex()).toArray(col, at * 3);
-      if (i < SEG) { const b = a * (SEG + 1) * SIDE + i * SIDE + ((j + 1) % SIDE); idx.push(at, b, at + SIDE, b, b + SIDE, at + SIDE); }
-    }
-    const ag = new THREE.BufferGeometry();
-    ag.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    ag.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    ag.setAttribute('color', new THREE.BufferAttribute(col, 3)); ag.setIndex(idx);
-    this.arms = new THREE.Mesh(ag, this.mat); /* không đổ bóng, giữ ngân sách tam giác */ this.arms.frustumCulled = false;
+    nightGlow(this.mat, this.glow);
+    // clone: dispose() giải phóng mọi lưới trong group, không được đụng bản trong kho
+    this.body.add(new THREE.Mesh(assets.prop('giantSquid').clone(), this.mat));
+    this.eyes.add(new THREE.Mesh(assets.prop('giantSquidEyes').clone(), this.eyeMat)); this.body.add(this.eyes);
+    this.arms = new THREE.Mesh(armGeometry(), this.mat); /* không đổ bóng, giữ ngân sách tam giác */ this.arms.frustumCulled = false;
 
     // vòng báo đòn trên mặt nước; arc < 1 khi là thanh tiến độ cùng cuốn
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
@@ -114,6 +103,29 @@ export class Squid {
   private p0 = new THREE.Vector3(); private p1 = new THREE.Vector3(); private p2 = new THREE.Vector3(); private c = new THREE.Vector3();
   private tan = new THREE.Vector3(); private nx = new THREE.Vector3(); private ny = new THREE.Vector3(); private nv = new THREE.Vector3();
 
+  private rings = new Float32Array((SEG + 1) * RING); private e1 = new THREE.Vector3(); private e2 = new THREE.Vector3();
+
+  /** đặt một giác hút ở chỗ u dọc xúc tu, góc th tính từ giữa bụng */
+  private sucker(pos: THREE.BufferAttribute, nor: THREE.BufferAttribute, o: number, u: number, th: number, long: boolean): void {
+    const R = this.rings, i = Math.min(SEG - 1, Math.floor(u * SEG)), f = u * SEG - i, a = i * RING, b = a + RING;
+    const at = (k: number) => R[a + k] + (R[b + k] - R[a + k]) * f;
+    const rx = at(9), ry = at(10), co = Math.cos(th), si = Math.sin(th);
+    this.e1.set(at(3), at(4), at(5)); this.e2.set(at(6), at(7), at(8));
+    this.c.set(at(0), at(1), at(2)).addScaledVector(this.e1, co * ry).addScaledVector(this.e2, si * rx);
+    const n = this.ny.set(0, 0, 0).addScaledVector(this.e1, co / ry).addScaledVector(this.e2, si / rx).normalize();
+    const t = this.tan.set(R[b] - R[a], R[b + 1] - R[a + 1], R[b + 2] - R[a + 2]);
+    t.addScaledVector(n, -t.dot(n)).normalize();
+    const s = this.nx.crossVectors(n, t), size = long && u > 0.7 ? 0.17 * Math.min(1, (1.02 - u) * 6) : Math.min(0.2, ry * 0.52);
+    for (let k = 0; k < CUP_V; k++) {
+      const ang = (k % CUP) / CUP * Math.PI * 2, rad = k < CUP ? 1 : k < CUP * 2 ? 0.66 : 0, up = k < CUP ? -0.1 : k < CUP * 2 ? 0.5 : 0.22;
+      const ct = Math.cos(ang) * rad, st = Math.sin(ang) * rad;
+      pos.setXYZ(o + k, this.c.x + (t.x * ct + s.x * st + n.x * up) * size, this.c.y + (t.y * ct + s.y * st + n.y * up) * size, this.c.z + (t.z * ct + s.z * st + n.z * up) * size);
+      const out = k < CUP ? 0.8 : k < CUP * 2 ? 0.25 : 0;
+      this.nv.set(n.x + (t.x * Math.cos(ang) + s.x * Math.sin(ang)) * out, n.y + (t.y * Math.cos(ang) + s.y * Math.sin(ang)) * out, n.z + (t.z * Math.cos(ang) + s.z * Math.sin(ang)) * out).normalize();
+      nor.setXYZ(o + k, this.nv.x, this.nv.y, this.nv.z);
+    }
+  }
+
   /** foam(x, y, z, cỡ) để toé nước; target = chỗ người bị nhắm, null = không */
   update(dt: number, t: number, g: GiantState, target: THREE.Vector3 | null, foam: (x: number, y: number, z: number, s: number) => void): void {
     const act = g.warn?.action ?? g.action, warn = g.warn ? g.warn.k : 0, water = waveY(g.x, g.z, t), ease = damp(6, dt);
@@ -122,7 +134,7 @@ export class Squid {
     this.face += wrap(toT - this.face) * ease;
     const lunge = act === 'lunge', dive = act === 'dive', heave = act === 'heave', tired = act === 'tired';
     // thế: lunge ngả sau lấy đà rồi chúi tới; dive rụt xuống; heave vươn cao; tired gục
-    const wantTilt = lunge ? (g.warn ? -0.45 : 0.75) : tired ? 0.55 : heave ? -0.1 : 0;
+    const wantTilt = lunge ? (g.warn ? -0.45 : 0.06) : tired ? 0.55 : heave ? -0.1 : 0;
     const wantLift = lunge && g.warn ? 0.6 : heave ? 1.1 : tired ? -1.0 : 0;
     const wantSink = dive ? (g.warn ? warn * 0.8 : 3.6) : 0;
     this.tilt += (wantTilt - this.tilt) * ease; this.lift += (wantLift - this.lift) * ease; this.sink += (wantSink - this.sink) * damp(3, dt);
@@ -138,6 +150,7 @@ export class Squid {
     // chớp màu theo đòn sắp ra
     const flash = g.warn ? (0.35 + 0.65 * Math.abs(Math.sin(t * (6 + warn * 10)))) * (0.4 + warn * 0.6) : 0;
     this.mat.emissive.copy(WARN_COLOR[act]).multiplyScalar(flash).addScalar(0.015);
+    this.glow.value = g.warn ? Math.max(0, 1 - warn * 4) : 1;
     this.body.updateMatrix();
     this.anchor.set(0, BODY * 0.22, 0.75).applyMatrix4(this.body.matrix);
     this.anchor.y = Math.max(this.anchor.y, water + 0.15);
@@ -157,11 +170,12 @@ export class Squid {
       if (long && this.aim > 0.01) { // hai tua dài vươn về người bị nhắm
         const side = a === 8 ? -1 : 1, far = g.warn ? 2.2 : 5.5;
         ex = THREE.MathUtils.lerp(ex, g.x + fx * far - fz * side * 0.9, this.aim); ez = THREE.MathUtils.lerp(ez, g.z + fz * far + fx * side * 0.9, this.aim);
+        if (!g.warn) my = THREE.MathUtils.lerp(my, 0.7, this.aim); // lúc quật tới: cuống tua đi thấp, không vắt ngang mắt
         ey = THREE.MathUtils.lerp(ey, g.warn ? 4.8 + Math.sin(t * 15 + a) * 0.2 : 1.8, this.aim);
       }
       this.p2.set(ex, water + ey - rise - this.sink * 0.6, ez);
       this.p1.set(g.x + sx * out * mr, water + my - rise - this.sink * 0.4, g.z + sz * out * mr);
-      const r0 = long ? 0.34 : 0.46;
+      const r0 = long ? 0.34 : 0.48, ring = this.rings;
       for (let i = 0; i <= SEG; i++) {
         const u = i / SEG, v = 1 - u;
         this.c.set(0, 0, 0).addScaledVector(this.p0, v * v).addScaledVector(this.p1, 2 * v * u).addScaledVector(this.p2, u * u);
@@ -169,16 +183,24 @@ export class Squid {
         this.c.x += sz * curl; this.c.z -= sx * curl;
         this.tan.copy(this.p1).sub(this.p0).multiplyScalar(v).addScaledVector(this.nv.copy(this.p2).sub(this.p1), u).normalize();
         this.nx.set(sz, 0, -sx); this.ny.crossVectors(this.tan, this.nx).normalize(); this.nx.crossVectors(this.ny, this.tan);
-        // ngọn tua dài phình thành chuỳ giác
-        const r = long && i >= SEG - 2 ? (i === SEG ? 0.06 : 0.3) : r0 * (1 - u * 0.9);
+        // mặt bụng (e1) vặn dần về phía người chơi và lên trên để thấy giác hút; thêm chút nx cho khỏi lật khi hai hướng triệt nhau
+        this.e1.set(fx * 0.8, 0.6, fz * 0.8); this.e1.addScaledVector(this.tan, -this.e1.dot(this.tan)).addScaledVector(this.ny, -0.35).addScaledVector(this.nx, 0.2).normalize();
+        this.e2.crossVectors(this.tan, this.e1);
+        let rx = r0 * (0.1 + 0.9 * v ** 0.9), ry = rx;
+        if (long) { // tay dài: cuống thon rồi xoè thành lá mái chèo dẹt
+          const q = Math.max(0, (u - 0.66) / 0.34), leaf = Math.sin(Math.PI * q ** 0.75) ** 0.8;
+          ry = i === SEG ? 0.02 : r0 * (1 - 0.6 * u) * (1 - 0.5 * q); rx = i === SEG ? 0.02 : ry + 0.46 * (i === SEG ? 0 : leaf);
+        } else if (i === SEG) rx = ry = 0.015;
+        this.c.toArray(ring, i * RING); this.e1.toArray(ring, i * RING + 3); this.e2.toArray(ring, i * RING + 6); ring[i * RING + 9] = rx; ring[i * RING + 10] = ry;
         for (let j = 0; j < SIDE; j++) {
-          const th = (j / SIDE) * Math.PI * 2;
-          this.nv.set(0, 0, 0).addScaledVector(this.ny, -Math.cos(th)).addScaledVector(this.nx, Math.sin(th));
-          const at = a * (SEG + 1) * SIDE + i * SIDE + j;
+          const th = (j / SIDE) * Math.PI * 2, co = Math.cos(th), si = Math.sin(th), at = a * ARM_V + i * SIDE + j;
+          this.nv.set(0, 0, 0).addScaledVector(this.e1, co * ry).addScaledVector(this.e2, si * rx);
+          pos.setXYZ(at, this.c.x + this.nv.x, this.c.y + this.nv.y, this.c.z + this.nv.z);
+          this.nv.set(0, 0, 0).addScaledVector(this.e1, co / ry).addScaledVector(this.e2, si / rx).normalize();
           nor.setXYZ(at, this.nv.x, this.nv.y, this.nv.z);
-          pos.setXYZ(at, this.c.x + this.nv.x * r, this.c.y + this.nv.y * r, this.c.z + this.nv.z * r);
         }
       }
+      for (let s = 0; s < 2 * ROW; s++) this.sucker(pos, nor, SUCK_AT + (a * 2 * ROW + s) * CUP_V, long ? LONG_AT[s >> 1] : 0.13 + (s >> 1) * 0.102, s % 2 ? 0.55 : -0.55, long);
       // chỗ xúc tu xuyên mặt nước
       if (k > 0.05) for (let i = 0; i < 2; i++) {
         const life = (t * 1.4 + a * 0.37 + i * 0.5) % 1;

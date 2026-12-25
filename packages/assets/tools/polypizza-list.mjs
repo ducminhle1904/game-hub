@@ -25,7 +25,32 @@ export const PROPS = {
   dead1: ['Mcd2zYqyww', 4, 'h'], dead2: ['MlmK5488ou', 4, 'h'], lavaTree1: ['9gRfmVKx9W', 4, 'h'], lavaTree2: ['sTYjmQObr1', 4, 'h'], deadSnow: ['PILl2nbDNz', 4, 'h'], bushSnow: ['H4IEAwYl1z', 1, 'h'], rockSnow: ['eZRzCg5BcR', 2, 'w'],
   iceBlock: ['dEY0gPZNzG', 1, 'h'], wreck: ['4qia78IBmZ', 7, 'w'], tribal: ['t91lDHaqRW', 2.6, 'h'], statueFox: ['abxyXID5EA', 1.8, 'h'], temple: ['CE2Mn7lh6A', 5, 'h'], archRound: ['B9QABewqLv', 3.6, 'h'], column: ['wLubNpOTX4', 2.6, 'h'], columnBroken: ['6y1EFzpRI9', 2.2, 'h'],
   tent: ['5Q7qIrfDxA', 2.2, 'h'], radio: ['TPqvwkyWdV', 0.35, 'h'], pot: ['jAUb3FoCN7', 0.5, 'h'], bottle: ['Pc8dM9Ja4V', 0.3, 'h'], raft: ['Hgf0R8s4Uo', 3.4, 'w'],
+  chestGold: ['4jqKCGHpUO', 0.8, 'h'], chestClosed: ['AngpV0HxD8', 0.65, 'h'], coinPile: ['VaGFKE0n0F', 0.8, 'w'], cannon: ['J15vlPVvKK', 1.7, 'w'],
+  shipBig: ['mEQj2wZ3GC', 12, 'w'], skull2: ['DJT7N0HuVB', 0.9, 'h'], torch: ['Gq38E7hFZw', 1.3, 'h'], flowers: ['hfPzQAedOe', 0.45, 'h'],
 };
+/** Chỉnh màu (tuyến tính) cho model nướng ra lệch tông ảnh bìa Pirate Kit: tên -> hàm (màu cũ) -> màu mới. */
+const lin = (hex) => [16, 8, 0].map((s) => (((hex >> s) & 255) / 255)).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+const lum = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+/** giữ chuyển độ gốc sẫm ngọn sáng nhưng phần tối là xanh/cam ấm chứ không đen */
+const ramp = (lo, hi, top) => { const a = lin(lo), b = lin(hi); return (c) => { const t = Math.sqrt(Math.min(1, lum(c) / top)); return a.map((x, k) => x + (b[k] - x) * t); }; };
+const blade = ramp(0x3f7c30, 0xa6d63e, 0.3), stem = ramp(0x3f7c30, 0x8cc83a, 0.3), petal = ramp(0xe8741c, 0xffb232, 0.42);
+// gỗ nâu sẫm: sáng và ấm hơn một bậc; vàng, sắt, xương giữ nguyên
+const wood = (c) => (c[0] > c[1] && c[1] > c[2] && c[0] < 0.5 ? [c[0] * 2.1, c[1] * 1.85, c[2] * 1.3] : c);
+export const RECOLOR = {
+  fern: ramp(0x33703a, 0x7cbf3c, 0.2), grass2: blade, grass3: blade,
+  flowers: (c) => (c[0] > c[1] ? petal(c) : stem(c)),
+  bush2: (c) => [0.17, 0.4, 0.032].map((x) => (x * c[1]) / 0.45), // cùng họ với lá cọ
+  skull2: (c) => lin(0xf0e2c0).map((x) => Math.min(1, (x * lum(c)) / 0.39)),
+  chestGold: wood, chestClosed: wood,
+};
+
+/** Bậc chi tiết thấp hơn (tools/lod.mjs): tên -> [~mid, ~low]. Số = ngân sách tam giác; cọ dựng lại theo số cạnh thân và số đốt, bụi theo số cạnh mỗi lá. */
+const PALM = [{ sides: 9, rings: 18, steps: 8 }, { sides: 5, rings: 8, steps: 3 }];
+export const LOD = {
+  palm1: PALM, palm2: PALM, palm3: PALM, tree2: [900, 280], bush2: [{ sides: 10, back: true }, { sides: 5, core: 8 }], fern: [180, 70], grass2: [70, 36], grass3: [80, 44],
+  rock1: [220, 60], rock2: [220, 60], rock3: [220, 60], rock5: [220, 60], rock6: [220, 60],
+};
+
 /** Model có xương + animation: tên -> [id, dài mét] (giữ nguyên skin). */
 export const ACTORS = {
   clownfish: ['769fHo3eEB'], butterfly: ['s2MkBeSzGy'], tang: ['D36zsP5ESu'], snapper: ['BRKfDKwPTv'], puffer: ['UKHtgpxTOk'], swordfish: ['7hMOlBjln0'],

@@ -1,8 +1,8 @@
-// Tải model CC0 từ poly.pizza vào .assets-raw/ (bỏ qua file đã có) và ghi CREDITS.md.
+// Tải model CC0 từ poly.pizza vào .assets-raw/ (hoặc RAW_DIR) (bỏ qua file đã có) và ghi CREDITS.md.
 import fs from 'node:fs';
 import { PROPS, ACTORS } from './polypizza-list.mjs';
 
-const RAW = '.assets-raw';
+const RAW = process.env.RAW_DIR ?? '.assets-raw';
 fs.mkdirSync(RAW, { recursive: true });
 const metaFile = `${RAW}/meta.json`;
 const meta = fs.existsSync(metaFile) ? JSON.parse(fs.readFileSync(metaFile, 'utf8')) : {};

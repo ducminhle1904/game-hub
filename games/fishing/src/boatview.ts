@@ -14,7 +14,7 @@ export const DRAFT = 0.24;
 const SEATS = [[0, -0.75], [-0.36, 0.95], [0.4, -1.45], [0.36, 0.95]] as const;
 /** Ghế theo thứ tự trong phòng của người ngồi và chủ thuyền: mỗi người một ghế, máy nào cũng tính ra như nhau. */
 export const seatOf = (order: number, owner: number): readonly [number, number] => SEATS[(order - owner + 4) % 4];
-const FLOOR = 0.4, TRAIL = 28, SPRAY = 24;
+const TRAIL = 28, SPRAY = 24;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const WOOD = 0x8a5a36, PALE = 0xb98654, ROPE = 0xd8c08a, IRON = 0x3b3f46;
 
@@ -22,25 +22,7 @@ function box(w: number, h: number, d: number, x: number, y: number, z: number, h
   // mép bo thật: ghế và đèn ở sát mắt người ngồi
   return paint(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.45).translate(x, y, z), hex);
 }
-/** hộp bao trong lòng thuyền theo z: nửa bề rộng */
-const HALF: [number, number][] = [[-1.75, 0.66], [-1.0, 0.82], [-0.3, 0.9], [0.5, 0.82], [1.1, 0.56], [1.65, 0.14]];
-
 const LX = 0.5, LZ = 1.2; // vị trí đèn bão
-
-/** ván sàn kín, nằm cao hơn mặt nước nên không thấy nước trong lòng thuyền */
-function floorGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < HALF.length - 1; i++) {
-    const [z0, w0] = HALF[i], [z1, w1] = HALF[i + 1];
-    for (let j = 0; j < 4; j++) { // 4 tấm ván dọc, đổi tông xen kẽ
-      const a = -1 + j * 0.5, b = a + 0.5, g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute([a * w0, FLOOR, z0, a * w1, FLOOR, z1, b * w1, FLOOR, z1, a * w0, FLOOR, z0, b * w1, FLOOR, z1, b * w0, FLOOR, z0], 3));
-      g.computeVertexNormals();
-      parts.push(paint(g, j % 2 ? 0x7c5030 : 0x94633c));
-    }
-  }
-  return merge(parts);
-}
 
 function boatMaterial(assets: Assets): THREE.MeshStandardMaterial {
   const mat = assets.solid.clone();
@@ -49,22 +31,15 @@ function boatMaterial(assets: Assets): THREE.MeshStandardMaterial {
   mat.customProgramCacheKey = () => 'boat';
   return vivid(mat);
 }
+/** vỏ, sàn kín (cao hơn mặt nước nên không thấy nước trong lòng), ghế, mép mạn, cọc chèo đều nằm trong model `rowboat` */
 function hullParts(assets: Assets): THREE.BufferGeometry[] {
-  const rim = (z: number, w: number) => V(w, 0.74, z);
-  const prop = assets.prop('boat').clone().toNonIndexed(); prop.deleteAttribute('uv');
-  const parts = [prop, floorGeometry(),
-    // ghế sau (chỗ người ngồi) và ghế trước
-    box(1.75, 0.07, 0.34, 0, 0.6, -0.75, PALE), box(1.5, 0.07, 0.3, 0, 0.6, 0.85, PALE),
+  const parts = [assets.prop('rowboat').toNonIndexed(),
     // cột đèn thấp bên mạn trái mũi (x cục bộ dương = trái người ngồi), dưới đường chân trời
     bone(V(LX, 0.45, LZ - 0.2), V(LX, 1.02, LZ - 0.18), 0.028, WOOD), bone(V(LX, 1.02, LZ - 0.18), V(LX, 1.02, LZ), 0.016, IRON),
     // đèn bão: đế, nắp
     box(0.13, 0.03, 0.13, LX, 0.78, LZ, IRON), box(0.15, 0.035, 0.15, LX, 0.955, LZ, IRON), bone(V(LX, 0.97, LZ), V(LX, 1.02, LZ), 0.01, IRON),
-    // nẹp mạn
-    bone(rim(-1.7, 0.78), rim(-0.4, 1.0), 0.04, PALE), bone(rim(-0.4, 1.0), rim(0.9, 0.82), 0.04, PALE),
-    bone(rim(-1.7, -0.78), rim(-0.4, -1.0), 0.04, PALE), bone(rim(-0.4, -1.0), rim(0.9, -0.82), 0.04, PALE),
   ];
-  for (const [x, z, y, r] of [[-0.42, 1.2, 0.44, 0.17], [-0.42, 1.2, 0.49, 0.14]]) parts.push(paint(new THREE.TorusGeometry(r, 0.03, 10, 24).rotateX(Math.PI / 2).translate(x, y, z), ROPE));
-  for (const sx of [-1, 1]) for (const [dz, len] of [[0, 0.1]]) parts.push(bone(V(sx * 0.98, 0.72, -0.15 + dz), V(sx * 0.98, 0.72 + len, -0.15 + dz), 0.025, IRON));
+  for (const [x, z, y, r] of [[-0.42, 1.2, 0.44, 0.17], [-0.42, 1.2, 0.49, 0.14]]) parts.push(paint(new THREE.TorusGeometry(r, 0.03, 6, 14).rotateX(Math.PI / 2).translate(x, y, z), ROPE));
   return parts;
 }
 const oarParts = (sx: number) => [bone(V(-sx * 0.42, 0, 0), V(sx * 1.15, 0, 0), 0.028, PALE), box(0.46, 0.035, 0.17, sx * 1.36, 0, 0, WOOD)];
