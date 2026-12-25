@@ -64,17 +64,34 @@ uniform vec3 uSun, uHorizon, c0, c1, c2, c3, uSky, uFoam, uLight, uGlint; unifor
 varying vec3 vW;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+1.), f.x), f.y); }
+// độ dốc của một lớp sóng a * sin(p·k + pha); sóng ngắn hơn vài điểm ảnh thì tắt dần để xa không nhiễu
+vec2 slope(vec2 p, vec2 k, float a, float ph, float px){ float fade = clamp(1.47 - px * (abs(k.x) + abs(k.y)) * .55, 0., 1.); return fade > 0. ? k * a * cos(dot(p, k) + ph) * fade : vec2(0.); }
+// nét nắng mềm: mỗi ô một nét thoi, lúc tỏ lúc tắt; ô bé hơn vài điểm ảnh thì tắt
+float dash(vec2 p, vec2 fw, float rare){
+  vec2 cell = vec2(p.x + floor(p.y) * .37, p.y), id = floor(cell);
+  float h = hash(id);
+  float shape = 1. - smoothstep(.35, 1. + min(fw.y * 2., .22), length((fract(cell) - .5) / vec2(.4, .2)));
+  return shape * step(rare, h) * max(0., sin(uT * (1.5 + h * 2.5) + h * 40.)) * (1. - smoothstep(.25, .7, max(fw.x, fw.y)));
+}
 void main(){
-  vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); if (n.y < 0.) n = -n;
   vec3 toCam = cameraPosition - vW; float dist = length(toCam); vec3 V = toCam / dist;
   float far = smoothstep(60., 220., dist) * (1. - uK);
-  n = normalize(vec3(n.x * 3.2 * (1. - far), n.y, n.z * 3.2 * (1. - far)));
-  float d = depthAt(vW.xz);
+  // pháp tuyến lấy từ đạo hàm công thức sóng nên không lộ tam giác của lưới; sát bờ sóng hạ theo độ sâu như waveY
+  // fp: cỡ một điểm ảnh tính bằng mét; độ sâu chỉ đọc một lần
+  vec2 p = vW.xz, fp = fwidth(p); float px = max(fp.x, fp.y), d = depthAt(p);
+  vec2 g = (slope(p, vec2(${f(WAVES[0].ax)}, ${f(WAVES[0].az)}), ${f(WAVES[0].a)}, uT * ${f(WAVES[0].s)}, px) + slope(p, vec2(${f(WAVES[1].ax)}, ${f(WAVES[1].az)}), ${f(WAVES[1].a)}, uT * ${f(WAVES[1].s)}, px) + slope(p, vec2(${f(WAVES[2].ax)}, ${f(WAVES[2].az)}), ${f(WAVES[2].a)}, uT * ${f(WAVES[2].s)}, px));
+  // gợn nhỏ uốn cong cho khỏi thành sọc đều, gió to thì rõ hơn
+  vec2 w = p + 1.4 * sin(p.yx * vec2(.37, .31) + uT * vec2(.3, -.25));
+  g += (slope(w, vec2(.93, .61), .022, uT * 1.6, px) + slope(w, vec2(-.74, 1.27), .015, uT * 2.1, px)) * (.7 + uWind);
+  g *= smoothstep(0., 1.3, d);
+  vec3 n = normalize(vec3(-g.x * 3.2 * (1. - far), 1., -g.y * 3.2 * (1. - far)));
   vec3 col = mix(c0, c1, smoothstep(.2, 1.8, d)); col = mix(col, c2, smoothstep(1.5, 5., d)); col = mix(col, c3, smoothstep(4., 14., d));
   float r = length(vW.xz), graze = 1. - max(dot(n, V), 0.);
   // gần người chơi nước đủ trong để thấy bóng cá, kể cả chỗ sâu
   float a = mix(.16, .57, smoothstep(0., 2.6, d));
   a = mix(a, 1., smoothstep(16., 55., dist));
+  // nhìn xiên thì dải r 43..50 dẹt lại thành một đường cắt màu: ở xa mắt thì đục dần từ sớm hơn, gần vẫn trong để thấy bóng cá
+  a = mix(a, 1., smoothstep(12., 32., dist) * smoothstep(20., 50., r));
   a = max(a, smoothstep(43., 50.5, r));
   a = mix(a, max(a, .93), uK * smoothstep(2., 9., d));
   float lit = dot(n, uSun);
@@ -84,19 +101,24 @@ void main(){
   vec3 sky = mix(uSky, uHorizon, smoothstep(30., 160., dist));
   col = mix(col, sky, fres * .7); a = max(a, fres * .8);
 
-  // đường nắng lấp lánh hướng về mặt trời: hạt nhỏ hình thoi, tắt khi quá gần
+  // đường nắng lấp lánh hướng về mặt trời: nét mềm nằm ngang đường nắng; ô nhỏ cho gần, ô to cho xa
   vec2 sd = normalize(uSun.xz); float path = pow(max(dot(normalize(-toCam.xz), sd), 0.), 60.) * (1. - uK);
   col += uHorizon * path * .2 * uGlintK * smoothstep(12., 90., dist);
-  float cs = .34 + dist * .011;
-  vec2 gp = vW.xz / cs, cell = floor(gp), q = fract(gp) - .5;
-  float h = hash(cell), tw = max(0., sin(uT * (1.5 + h * 2.5) + h * 40.));
-  float size = tw * mix(.1, .42, smoothstep(5., 40., dist));
-  float glint = step(abs(q.x) * .8 + abs(q.y), size) * step(.8 - path * .3, h) * smoothstep(4., 9., dist);
-  float gm = glint * (path + uK * .02) * step(.6, d) * uGlintK;
+  float glint = 0.;
+  if ((path + uK) * uGlintK * step(.6, d) > .02) { // ngoài đường nắng thì khỏi tính
+    vec2 sp = vec2(dot(w, vec2(-sd.y, sd.x)), dot(w, sd)), sf = vec2(dot(fp, abs(sd.yx)), dot(fp, abs(sd)));
+    float rare = .72 - path * .3, k = smoothstep(14., 34., dist);
+    if (k < 1.) glint += dash(sp * vec2(1.6, 2.2), sf * vec2(1.6, 2.2), rare) * (1. - k);
+    if (k > 0.) glint += dash(sp * vec2(.65, .9), sf * vec2(.65, .9), rare) * k;
+    glint *= smoothstep(4., 9., dist);
+  }
+  float gm = glint * 1.9 * (path + uK * .02) * step(.6, d) * uGlintK;
   col += uGlint * gm; a = max(a, min(gm, 1.));
 
   // bọt: viền sát bờ + 2 dải tiến vào
-  float wob = noise(vW.xz * .9 + uT * .25) - .5, br = noise(vW.xz * 1.7 - uT * .15);
+  // nhiễu bọt chỉ dùng sát bờ và quanh cọc: nước sâu khỏi tính, bù lại phần pháp tuyến theo điểm ảnh
+  bool posts = vW.x > uBox.x && vW.x < uBox.z && vW.z > uBox.y && vW.z < uBox.w, surf = d < 1. || posts;
+  float wob = surf ? noise(vW.xz * .9 + uT * .25) - .5 : 0., br = surf ? noise(vW.xz * 1.7 - uT * .15) : 0.;
   float e = d + wob * .09;
   float foam = 1. - smoothstep(.045, .07, e);
   float band = fract(e * 3.4 + uT * .22);
@@ -105,7 +127,7 @@ void main(){
   float cap = smoothstep(.45, 1., uWind);
   if (cap > 0.) foam = max(foam, step(.9 - cap * .06, noise(vW.xz * vec2(1.1, 3.4) + uT * vec2(.7, 2.))) * step(.6, noise(vW.xz * .23 - uT * .3)) * step(1.5, d) * cap * .8 * smoothstep(7., 18., dist));
   // vòng bọt quanh cọc cầu
-  if (vW.x > uBox.x && vW.x < uBox.z && vW.z > uBox.y && vW.z < uBox.w) {
+  if (posts) {
     for (int i = 0; i < ${MAXP}; i++) {
       float pd = length(vW.xz - uPosts[i]) + wob * .12;
       float ring = step(pd, .27) + step(abs(pd - .42 - .06 * sin(uT * 1.6 + float(i))), .025) * step(.45, br);
