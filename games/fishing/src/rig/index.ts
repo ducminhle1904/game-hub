@@ -9,6 +9,7 @@ import { armGeometry, handGeometry, WRIST } from './hands.ts';
 import { FishLine, SEG } from './line.ts';
 import { bobberGeometry, shrimpGeometry } from './tackle.ts';
 import { damp } from '@hub/core/math.ts';
+import { vivid } from '@hub/core/render/env.ts';
 
 const ROD_MODEL: Record<RodId, string> = { bamboo: 'rod1', willow: 'rod4', carbon: 'rod2', captain: 'rod3', abyss: 'rod5' };
 const GRIPS: Record<RodId, number> = { bamboo: 0xd9b77c, willow: 0x8fae5a, carbon: 0x45b0c4, captain: 0xe8b64c, abyss: 0x7a5cd0 };
@@ -44,9 +45,10 @@ export function createRig(assets: Assets): RigView {
   // tự sáng nhẹ theo màu đỉnh: tay, cần, phao vẫn thấy được ban đêm
   const lit = (glow: number) => {
     const m = assets.solid.clone();
+    m.roughness = 0.55;
     m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${glow.toFixed(2)};`); };
     m.customProgramCacheKey = () => `rig-${glow}`;
-    return m;
+    return vivid(m); // clone() không chép độ tươi của assets.solid
   };
   const skin = lit(0.14), neon = lit(1.1);
   const mesh = (g: THREE.BufferGeometry, parent: THREE.Object3D) => {
@@ -73,10 +75,10 @@ export function createRig(assets: Assets): RigView {
       }
       geo.scale(0.8, LEN / 2.2, 0.8); geo.translate(0, -BUTT, 0);
       // cán bọc to để tay nắm khít
-      const cork = new THREE.CylinderGeometry(0.027, 0.031, 0.25, 8); cork.translate(0, -BUTT + 0.14, 0);
-      const cap = new THREE.CylinderGeometry(0.035, 0.035, 0.03, 8); cap.translate(0, -BUTT + 0.008, 0);
-      const ring = new THREE.CylinderGeometry(0.031, 0.031, 0.018, 8); ring.translate(0, -BUTT + 0.27, 0);
-      const tip = new THREE.IcosahedronGeometry(0.009); tip.translate(0, LEN - BUTT, 0);
+      const cork = new THREE.CylinderGeometry(0.027, 0.031, 0.25, 16); cork.translate(0, -BUTT + 0.14, 0);
+      const cap = new THREE.CylinderGeometry(0.035, 0.035, 0.03, 16); cap.translate(0, -BUTT + 0.008, 0);
+      const ring = new THREE.CylinderGeometry(0.031, 0.031, 0.018, 16); ring.translate(0, -BUTT + 0.27, 0);
+      const tip = new THREE.IcosahedronGeometry(0.009, 2); tip.translate(0, LEN - BUTT, 0);
       const col = GRIPS[id];
       const src = new TessellateModifier(0.13, 5).modify(geo.toNonIndexed()); // thân cần gốc là vài tam giác rất dài, phải chia nhỏ mới uốn được
       const all = merge([src, paint(cork, col), paint(cap, 0x3b2a22), paint(ring, col), paint(tip, 0xe8614f)]);
@@ -103,7 +105,7 @@ export function createRig(assets: Assets): RigView {
   // ── guồng ──
   const reelParts: THREE.BufferGeometry[] = [];
   const disc = (r: number, w: number, x: number, hex: number) => {
-    const g = new THREE.CylinderGeometry(r, r, w, 9); g.rotateZ(Math.PI / 2); g.translate(x, REEL - BUTT, -0.075); reelParts.push(paint(g, hex));
+    const g = new THREE.CylinderGeometry(r, r, w, 20); g.rotateZ(Math.PI / 2); g.translate(x, REEL - BUTT, -0.075); reelParts.push(paint(g, hex));
   };
   disc(0.056, 0.016, -0.025, 0x3d4652); disc(0.04, 0.05, 0, 0xf6e7c6); disc(0.056, 0.016, 0.027, 0x3d4652); disc(0.018, 0.012, -0.04, 0xe8b64c);
   reelParts.push(bone(V(0, REEL - BUTT, -0.07), V(0, REEL - BUTT, -0.012), 0.012, 0x3d4652));

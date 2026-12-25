@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { OBSTACLES, POI, heightAt } from '../../sim/island.ts';
 import { makeActor } from '../actors.ts';
-import { V, type IsleBuild, type Palette } from '../kit.ts';
-import { blob, box, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { V, bbox, scyl, soft, stone, type IsleBuild, type Palette } from '../kit.ts';
+import { cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
 import { tuft } from '../veg.ts';
 import { particles, shard } from './parts.ts';
 
@@ -52,25 +52,25 @@ export const build: IsleBuild = (assets, time, kit) => {
   const gx = Math.sin(G.ry), gz = Math.cos(G.ry);
   /** toạ độ theo lều: u sang phải, v ra cửa */
   const at = (u: number, y: number, v: number) => V(G.x + gz * u + gx * v, gy + y, G.z - gx * u + gz * v);
-  add(place(paint(new THREE.SphereGeometry(R - 0.14, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), 0x8fa8cc), G.x, gy, G.z));
+  add(place(soft(paint(new THREE.SphereGeometry(R - 0.14, 18, 7, 0, Math.PI * 2, 0, Math.PI / 2), 0x8fa8cc)), G.x, gy, G.z));
   for (let row = 0; row < 6; row++) {
     const e = ((row + 0.5) / 6.6) * (Math.PI / 2), r = Math.cos(e) * R, y = Math.sin(e) * R, n = Math.max(6, Math.round(r * 8.5));
     for (let i = 0; i < n; i++) {
       const a = ((i + (row % 2) * 0.5) / n) * Math.PI * 2, x = G.x + Math.sin(a) * r, z = G.z + Math.cos(a) * r;
       if (row < 3 && Math.cos(a - G.ry) > 0.86) continue;
-      add(place(box((r * 6.283) / n - 0.05, 0.54, 0.24, row % 2 ? 0xe9f1ff : 0xd6e4fa, 0.07), x, gy + y, z, a, 1, -e));
+      add(place(bbox((r * 6.283) / n - 0.05, 0.54, 0.24, row % 2 ? 0xe9f1ff : 0xd6e4fa, 0.07, 0.07), x, gy + y, z, a, 1, -e));
     }
   }
-  add(place(cyl(0.45, 0.62, 0.28, 8, SNOW), G.x, gy + R, G.z));
+  add(place(scyl(0.45, 0.62, 0.28, 12, SNOW), G.x, gy + R, G.z));
   // đường hầm cửa: các vòng cung khối tuyết
   for (let j = 0; j < 3; j++) for (let i = 0; i <= 6; i++) {
     const a = (i / 6) * Math.PI, p = at(Math.cos(a) * 0.86, Math.sin(a) * 0.95 + 0.08, R - 0.25 + j * 0.46);
-    add(place(box(0.5, 0.3, 0.44, (i + j) % 2 ? 0xe9f1ff : 0xc9dbf6, 0.06), p.x, p.y, p.z, G.ry, 1, 0, a - Math.PI / 2));
+    add(place(bbox(0.5, 0.3, 0.44, (i + j) % 2 ? 0xe9f1ff : 0xc9dbf6, 0.06, 0.07), p.x, p.y, p.z, G.ry, 1, 0, a - Math.PI / 2));
   }
   const door = at(0, 0.42, R - 0.05);
   kit.glow.push(place(paint(new THREE.CircleGeometry(0.68, 10, 0, Math.PI), 0xff9a3c), door.x, gy + 0.05, door.z, G.ry, [1, 1.15, 1]));
   const lp = at(1.25, 1.15, R + 0.7);
-  add(place(cyl(0.05, 0.06, 1.2, 5, 0x5a4256), lp.x, gy + 0.55, lp.z)); kit.lamp(lp.x, gy + 1.28, lp.z, 1.2);
+  add(place(scyl(0.05, 0.06, 1.2, 8, 0x5a4256), lp.x, gy + 0.55, lp.z)); kit.lamp(lp.x, gy + 1.28, lp.z, 1.2);
   for (const v of [2.4, 3]) { const p = at(0, 0, v); block(p.x, p.z, 0.8); }
   const warm = new THREE.PointLight(0xffa040, 6, 9, 1.8);
   warm.position.copy(at(0, 0.8, R + 1.1));
@@ -78,11 +78,11 @@ export const build: IsleBuild = (assets, time, kit) => {
   // ── thông phủ tuyết ──
   const pine = (x: number, z: number, h: number) => {
     const y = heightAt(x, z) - 0.1, hex = PINE[(rand() * 3) | 0], ry = rand() * 6;
-    add(place(cyl(h * 0.035, h * 0.05, h * 0.3, 5, 0x6b4a45), x, y + h * 0.15, z));
+    add(place(scyl(h * 0.035, h * 0.05, h * 0.3, 7, 0x6b4a45), x, y + h * 0.15, z));
     for (let i = 0; i < 3; i++) {
       const r = h * (0.27 - i * 0.055), th = h * 0.34, cy = y + h * (0.34 + i * 0.22);
-      add(place(paint(new THREE.ConeGeometry(r, th, 7), hex, 0.12, rand), x, cy, z, ry + i));
-      add(place(paint(new THREE.ConeGeometry(r * 0.66, th * 0.62, 7, 1, true), SNOW, 0.05, rand), x, cy + th * 0.215, z, ry + i));
+      add(place(soft(paint(new THREE.ConeGeometry(r, th, 7), hex, 0.04, rand)), x, cy, z, ry + i));
+      add(place(soft(paint(new THREE.ConeGeometry(r * 0.66, th * 0.62, 7, 1, true), SNOW, 0.03, rand)), x, cy + th * 0.215, z, ry + i));
     }
     block(x, z, h * 0.12);
   };
@@ -100,7 +100,7 @@ export const build: IsleBuild = (assets, time, kit) => {
   for (const [x, z] of [[-12.5, -4], [13.5, -1], [-4, 7]]) { prop('deadSnow', x, z, rand() * 6, 0.75, heightAt(x, z) - 0.1, 0, 0, true); block(x, z, 0.3); }
   scatter(90, 0.9, 5, 0.3, (x, y, z) => kit.veg.push(tuft(x, y, z, 0.6 + rand() * 0.4, [0x9aa9b0, 0xb6a98c][(rand() * 2) | 0], rand)));
   // ụ tuyết
-  scatter(34, 1.1, 7, 0.4, (x, y, z) => kit.small.push(place(blob(0.35 + rand() * 0.45, 0, SNOW, rand, 0.15, 0.04), x, y - 0.06, z, rand() * 6, [1.4, 0.4, 1.2])));
+  scatter(34, 1.1, 7, 0.4, (x, y, z) => kit.small.push(place(stone(0.35 + rand() * 0.45, SNOW, rand, 0.15, 0.02), x, y - 0.06, z, rand() * 6, [1.4, 0.4, 1.2])));
   // khối băng xếp ở bãi
   for (const [x, z, ry] of [[10.6, -7.2, 0.3], [11.6, -6.6, -0.4], [11, -6.9, 0.8]] as const) prop('iceBlock', x, z, ry, 0.8, heightAt(x, z) + (ry > 0.5 ? 0.75 : 0));
   block(11.1, -6.9, 1.2);

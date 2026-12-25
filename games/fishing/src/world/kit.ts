@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import type { Assets, Env } from '../contracts.ts';
 import { DECKS, OBSTACLES, POI, coastR, heightAt, type Deck } from '../sim/island.ts';
-import { beam, blob, box, cyl, lod, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
+import { beam, blob, box, cyl, lod, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { clamp, rng } from '@hub/core/math.ts';
 import { palm, sway, vegMaterial } from './veg.ts';
 
@@ -35,22 +36,68 @@ export type IsleBuild = (assets: Assets, time: { value: number }, kit: Kit) => D
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export const WOOD = 0xb9804f, WOOD_D = 0x7a4d36, ROPE = 0xe3c58c, STONE = 0xa8978f;
 
+/** mượt mặt cong (tới lục giác), mép đáy và nắp vẫn rõ */
+export const soft = (g: THREE.BufferGeometry, deg = 65) => smoothByAngle(g, deg);
+export const scyl = (r0: number, r1: number, h: number, seg: number, hex: number, jit = 0.04, open = false) => soft(cyl(r0, r1, h, seg, hex, Math.min(jit, 0.04), open));
+/** hộp vát mép: pháp tuyến theo mặt chính nên mặt vẫn phẳng, chỉ mép bắt sáng bo tròn */
+export function bbox(w: number, h: number, d: number, hex: number, jit = 0.08, r = Math.min(0.035, Math.min(w, h, d) * 0.25)): THREE.BufferGeometry {
+  const half = [w / 2, h / 2, d / 2], pts: THREE.Vector3[] = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) for (let axis = 0; axis < 3; axis++) {
+    const [x, y, z] = [sx, sy, sz].map((s, i) => s * (half[i] - (i === axis ? 0 : r)));
+    pts.push(V(x, y, z));
+  }
+  // chênh sáng theo cả khối: chênh theo tam giác sẽ lộ đường chéo
+  const g = paint(new ConvexGeometry(pts), new THREE.Color(hex).multiplyScalar(1 + (Math.random() - 0.5) * jit).getHex());
+  const p = g.attributes.position, n = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    const v = [p.getX(i), p.getY(i), p.getZ(i)], axis = v.findIndex((c, k) => Math.abs(c) > half[k] - r / 2);
+    n.setXYZ(i, ...([0, 1, 2].map((k) => (k === axis ? Math.sign(v[k]) : 0)) as [number, number, number]));
+  }
+  return g;
+}
+/** khối tiện tròn theo biên dạng [bán kính, cao] từ đáy lên */
+const turned = (profile: [number, number][], seg: number, hex: number, jit = 0.04) => soft(paint(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg), hex, jit), 50);
+/**
+ * Đá, ụ tuyết mượt. Khối từ 0,4 m chia mịn hơn nhưng vẫn rút đúng số ngẫu nhiên như blob thô,
+ * để vị trí và vật cản rải sau đó không xê dịch.
+ */
+export function stone(r: number, hex: number, rand: () => number, rough = 0.22, jit = 0.05): THREE.BufferGeometry {
+  if (r < 0.4 || r > 0.8) return soft(blob(r, r > 0.8 ? 1 : 0, hex, rand, rough, jit), 75);
+  const own = rng(Math.floor(rand() * 1e9));
+  for (let i = 0; i < 20; i++) rand();
+  return soft(blob(r, 1, hex, own, rough * 0.8, jit), 75);
+}
+
 /** thùng gỗ và hòm tự dựng, nhẹ hơn model rất nhiều */
 export const barrel = () => merge([
-  place(cyl(0.38, 0.3, 0.5, 9, 0xa4653f, 0.18, true), 0, 0.25, 0), place(cyl(0.3, 0.38, 0.5, 9, 0xa4653f, 0.18, true), 0, 0.75, 0),
-  place(cyl(0.28, 0.28, 0.04, 9, 0xc58a55), 0, 0.97, 0), place(cyl(0.355, 0.355, 0.07, 9, 0x5a5268, 0, true), 0, 0.18, 0), place(cyl(0.355, 0.355, 0.07, 9, 0x5a5268, 0, true), 0, 0.82, 0),
+  turned([[0.26, 0], [0.3, 0.02], [0.36, 0.25], [0.385, 0.5], [0.36, 0.75], [0.3, 0.98], [0.275, 1], [0.255, 0.97], [0, 0.97]], 16, 0xa4653f, 0.1),
+  place(scyl(0.358, 0.37, 0.08, 16, 0x5a5268, 0, true), 0, 0.22, 0), place(scyl(0.37, 0.358, 0.08, 16, 0x5a5268, 0, true), 0, 0.78, 0),
 ]);
 export const crate = () => {
-  const parts = [place(box(0.74, 0.74, 0.74, 0xb57a48), 0, 0.4, 0)];
-  for (const a of [-0.37, 0.37]) for (const b of [-0.37, 0.37]) parts.push(place(box(0.09, 0.8, 0.09, 0x7a4d36), a, 0.4, b), place(box(0.8, 0.09, 0.09, 0x7a4d36), 0, 0.4 + a, b), place(box(0.09, 0.09, 0.8, 0x7a4d36), a, 0.4 + b, 0));
+  const parts = [place(box(0.74, 0.74, 0.74, 0xb57a48, 0.04), 0, 0.4, 0)]; // mép nằm khuất sau nẹp
+  for (const a of [-0.37, 0.37]) for (const b of [-0.37, 0.37]) parts.push(place(bbox(0.09, 0.8, 0.09, 0x7a4d36), a, 0.4, b), place(bbox(0.8, 0.09, 0.09, 0x7a4d36), 0, 0.4 + a, b), place(bbox(0.09, 0.09, 0.8, 0x7a4d36), a, 0.4 + b, 0));
   return merge(parts);
 };
 
-const KEEP: Record<string, number> = { house: 0.3, bucketFish: 0.3, coinBag: 0.5, logs: 0.6, tree2: 0.5, hut2: 0.8, temple: 0.35, tribal: 0.35, statueFox: 0.5, dead1: 0.2, dead2: 0.2, wreck: 0.5, archRound: 0.5, bone: 0.6, lavaTree1: 0.6, lavaTree2: 0.6, deadSnow: 0.6 };
+/** model nặng hoặc chỉ nhìn từ xa: dùng bản ~far (đã giữ pháp tuyến mượt) */
+const FAR = new Set(['house', 'bucketFish', 'coinBag', 'logs', 'tree2', 'temple', 'tribal', 'statueFox', 'dead1', 'dead2', 'wreck', 'archRound', 'bone', 'lavaTree1', 'lavaTree2', 'deadSnow']);
 const BIG = new Set(['stall1', 'hut1', 'hut2']);
 const shapes = new Map<string, THREE.BufferGeometry>(); // rút gọn một lần, dùng lại giữa các lần đổi đảo
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 let leafMat: THREE.MeshStandardMaterial | null = null;
+/** bóng đổ vẽ bản rút gọn nối sau hình thật trong cùng geometry: đổi drawRange, không thêm draw call hay tam giác lượt chính */
+function cheapShadow(mesh: THREE.Mesh): void {
+  const full = mesh.geometry, n = full.attributes.position.count;
+  const bare = new THREE.BufferGeometry().setAttribute('position', full.attributes.position);
+  // sai số tính theo cỡ cả mesh (cả đảo ~70 m), nên phải rất nhỏ
+  const low = lod(bare, 0.3, false, 0.0012).toNonIndexed();
+  for (const [name, a] of Object.entries(full.attributes)) if (!low.attributes[name]) low.setAttribute(name, new THREE.BufferAttribute(new Float32Array(low.attributes.position.count * a.itemSize), a.itemSize));
+  mesh.geometry = merge([full, low]);
+  full.dispose(); bare.dispose(); low.dispose();
+  mesh.geometry.setDrawRange(0, n);
+  mesh.onBeforeShadow = () => mesh.geometry.setDrawRange(n, Infinity);
+  mesh.onAfterShadow = () => mesh.geometry.setDrawRange(0, n);
+}
 /** độ sáng đèn theo ngày/đêm (world/ chỉnh) */
 export const setGlow = (k: number) => glowMat.color.setScalar(k);
 
@@ -63,7 +110,9 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
   const add = (g: THREE.BufferGeometry) => { solid.push(g); };
   const shape = (name: string) => {
     let g = shapes.get(name);
-    if (!g) shapes.set(name, (g = name.startsWith('barrel') ? barrel() : name === 'crate1' ? crate() : KEEP[name] ? lod(assets.prop(name), KEEP[name]) : assets.prop(name)));
+    if (!g) shapes.set(name, (g = name.startsWith('barrel') ? barrel() : name === 'crate1' ? crate() 
+      // hut2~far hở khe ván khi nhìn gần nên rút gọn riêng rồi làm mượt lại
+      : name === 'hut2' ? soft(lod(assets.prop(name), 0.45), 55) : assets.prop(FAR.has(name) ? `${name}~far` : name)));
     return g.clone();
   };
   /** đặt model; cast: có đổ bóng không */
@@ -71,25 +120,25 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
   const block = (x: number, z: number, r: number) => { OBSTACLES.push({ x, z, r }); };
   const lamp = (x: number, y: number, z: number, s = 1) => {
     glow.push(place(box(0.17 * s, 0.22 * s, 0.17 * s, 0xffb14a, 0), x, y, z));
-    add(place(paint(new THREE.ConeGeometry(0.19 * s, 0.13 * s, 4), 0x45333f), x, y + 0.17 * s, z, Math.PI / 4));
+    add(place(soft(paint(new THREE.ConeGeometry(0.19 * s, 0.13 * s, 8), 0x45333f)), x, y + 0.17 * s, z, Math.PI / 4));
     add(place(box(0.21 * s, 0.04 * s, 0.21 * s, 0x45333f), x, y - 0.13 * s, z));
   };
   const lampPost = (x: number, z: number, base: number, dx: number) => {
-    add(place(cyl(0.07, 0.09, 2.3, 6, WOOD_D), x, base + 1.15, z));
-    add(beam(V(x, base + 2.2, z), V(x + dx * 0.45, base + 2.25, z), 0.045, WOOD_D, 4));
-    add(beam(V(x, base + 1.85, z), V(x + dx * 0.3, base + 2.22, z), 0.03, WOOD_D));
+    add(place(scyl(0.07, 0.09, 2.3, 10, WOOD_D), x, base + 1.15, z));
+    add(soft(beam(V(x, base + 2.2, z), V(x + dx * 0.45, base + 2.25, z), 0.045, WOOD_D, 8)));
+    add(soft(beam(V(x, base + 1.85, z), V(x + dx * 0.3, base + 2.22, z), 0.03, WOOD_D, 6)));
     lamp(x + dx * 0.42, base + 1.95, z, 1.1);
   };
   const post = (x: number, z: number, top: number) => {
     const bot = heightAt(x, z) - 0.4, h = top - bot;
-    add(place(cyl(0.13, 0.15, h, 7, WOOD_D, 0.18), x, bot + h / 2, z, rand() * 6));
-    add(place(cyl(0.11, 0.145, 0.08, 7, 0xd7a46c), x, top + 0.04, z));
-    add(place(cyl(0.165, 0.165, 0.11, 7, ROPE), x, top - 0.14, z));
+    add(place(scyl(0.13, 0.15, h, 12, WOOD_D), x, bot + h / 2, z, rand() * 6));
+    add(place(turned([[0.145, 0], [0.135, 0.05], [0.11, 0.08], [0, 0.085]], 12, 0xd7a46c), x, top, z));
+    add(place(turned([[0.14, -0.06], [0.17, -0.035], [0.17, 0.035], [0.14, 0.06]], 12, ROPE), x, top - 0.14, z));
     if (heightAt(x, z) < -0.1) posts.push([x, z]);
   };
   const rope = (a: THREE.Vector3, b: THREE.Vector3) => {
     let prev = a;
-    for (let i = 1; i <= 5; i++) { const t = i / 5, p = a.clone().lerp(b, t); p.y -= 0.22 * 4 * t * (1 - t); add(beam(prev, p, 0.028, ROPE)); prev = p; }
+    for (let i = 1; i <= 5; i++) { const t = i / 5, p = a.clone().lerp(b, t); p.y -= 0.22 * 4 * t * (1 - t); add(soft(beam(prev, p, 0.028, ROPE, 5), 80)); prev = p; }
   };
 
   /** cầu cảng: decks[0] là lối đi từ bờ, các sàn sau là đầu cầu */
@@ -98,9 +147,9 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
       const w = d.x1 - d.x0, len = d.z1 - d.z0, n = Math.round(len / 0.44);
       for (let i = 0; i < n; i++) {
         const z = d.z0 + ((i + 0.5) * len) / n;
-        add(place(box(w + (rand() - 0.5) * 0.16, 0.11, len / n - 0.045, rand() < 0.3 ? 0xa56d45 : WOOD, 0.14), (d.x0 + d.x1) / 2 + (rand() - 0.5) * 0.07, d.y - 0.058 - rand() * 0.012, z, (rand() - 0.5) * 0.02));
+        add(place(bbox(w + (rand() - 0.5) * 0.16, 0.11, len / n - 0.045, rand() < 0.3 ? 0xa56d45 : WOOD, 0.14), (d.x0 + d.x1) / 2 + (rand() - 0.5) * 0.07, d.y - 0.058 - rand() * 0.012, z, (rand() - 0.5) * 0.02));
       }
-      for (const x of [d.x0 + 0.2, d.x1 - 0.2]) add(place(box(0.16, 0.2, len, WOOD_D), x, d.y - 0.22, (d.z0 + d.z1) / 2));
+      for (const x of [d.x0 + 0.2, d.x1 - 0.2]) add(place(bbox(0.16, 0.2, len, WOOD_D), x, d.y - 0.22, (d.z0 + d.z1) / 2));
     }
     const [walk, ...heads] = decks;
     const shore = walk.z1 - 0.3, end = walk.z0 + 0.1, n = Math.max(1, Math.round((shore - end) / 3.3));
@@ -118,7 +167,7 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
       if (d.x1 > 2.5) lampPost(d.x1 - 0.2, d.z1 - 0.2, d.y, -1);
     }
     lampPost(walk.x0 - 0.45, walk.z1 - 0.1, heightAt(walk.x0 - 0.45, walk.z1 - 0.1), 1);
-    for (let i = 0; i < 3; i++) add(place(box(walk.x1 - walk.x0 - 0.1, 0.12, 0.42, WOOD, 0.14), (walk.x0 + walk.x1) / 2, walk.y - 0.18 - i * 0.22, walk.z1 + 0.25 + i * 0.42, (rand() - 0.5) * 0.04));
+    for (let i = 0; i < 3; i++) add(place(bbox(walk.x1 - walk.x0 - 0.1, 0.12, 0.42, WOOD, 0.14), (walk.x0 + walk.x1) / 2, walk.y - 0.18 - i * 0.22, walk.z1 + 0.25 + i * 0.42, (rand() - 0.5) * 0.04));
   };
 
   /** sạp của thuyền trưởng tại POI.shop */
@@ -158,7 +207,7 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
     }
   };
   const rock = (x: number, z: number, r: number, hex = STONE, y = heightAt(x, z)) => {
-    add(place(blob(r, r > 0.8 ? 1 : 0, hex, rand, 0.22, 0.14), x, y + r * 0.2, z, rand() * 6, [1.1, 0.72 + rand() * 0.35, 0.95]));
+    add(place(stone(r, hex, rand), x, y + r * 0.2, z, rand() * 6, [1.1, 0.72 + rand() * 0.35, 0.95]));
   };
   const palmAt = (x: number, z: number, h: number, dir: number, lean: number) => { trees.push(palm(x, heightAt(x, z), z, h, dir, lean, rand)); block(x, z, 0.35); };
 
@@ -170,7 +219,9 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
     };
     const leaf = (leafMat ??= vegMaterial(time));
     const g = glow.length ? new THREE.Mesh(merge(glow), glowMat) : null;
-    const meshes = [mk(solid, assets.solid, true), mk(small, assets.solid, false), mk(trees, leaf, true), mk(veg.map((v) => (v.attributes.sway ? v : sway(v, () => 0))), leaf, false), g, ...extra];
+    const main = mk(solid, assets.solid, true);
+    if (main) cheapShadow(main);
+    const meshes = [main, mk(small, assets.solid, false), mk(trees, leaf, true), mk(veg.map((v) => (v.attributes.sway ? v : sway(v, () => 0))), leaf, false), g, ...extra];
     for (const list of [solid, small, trees, veg, glow]) { for (const x of list) x.dispose(); list.length = 0; }
     posts.length = Math.min(posts.length, 20);
     return { meshes: meshes.filter((m): m is THREE.Object3D => !!m), posts, boats: [], shopLight, fire: null };

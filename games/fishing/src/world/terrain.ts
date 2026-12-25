@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { DIORAMA_R, heightAt } from '../sim/island.ts';
 import { pathDistance, type Palette } from './kit.ts';
+import { caustics } from './caustics.ts';
+import { smoothByAngle } from '@hub/core/render/geometry.ts';
+import { vivid } from '@hub/core/render/env.ts';
 import { rng, smooth } from '@hub/core/math.ts';
 
 const SEG = 128;
@@ -17,6 +20,7 @@ const C = (h: number) => new THREE.Color(h);
 // vật liệu giữ nguyên giữa các lần đổi đảo để không biên dịch lại shader
 const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 const floorMat = new THREE.MeshStandardMaterial({ roughness: 1 });
+caustics(mat); vivid(mat, 1.15); // thứ tự như assets.solid
 
 export function buildTerrain(pal: Palette): { land: THREE.Mesh; slab: THREE.Mesh; floor: THREE.Mesh } {
   const rand = rng(7), rr = radii();
@@ -30,7 +34,8 @@ export function buildTerrain(pal: Palette): { land: THREE.Mesh; slab: THREE.Mesh
       return new THREE.Vector3(x, heightAt(x, z), z);
     });
   });
-  const P: number[] = [], Cl: number[] = [];
+  const all = pts.flat(), idx: number[] = [];
+  const id = new Map(all.map((v, i) => [v, i]));
   const deep = C(pal.deep), mid = C(pal.mid), shoal = C(pal.shoal), wet = C(pal.wet), sand = C(pal.sand), sand2 = C(pal.sand2);
   const grass = pal.grass.map(C), rock = C(pal.rock), dirt = C(pal.dirt), path = C(pal.path);
   floorMat.color.copy(deep);
@@ -38,9 +43,22 @@ export function buildTerrain(pal: Palette): { land: THREE.Mesh; slab: THREE.Mesh
   const tri = (a: THREE.Vector3, b: THREE.Vector3, d: THREE.Vector3) => {
     e1.subVectors(b, a); e2.subVectors(d, a); e1.cross(e2);
     if (e1.lengthSq() < 1e-8) return;
-    const up = e1.y >= 0 ? 1 : -1, ny = Math.abs(e1.y) / e1.length();
-    const x = (a.x + b.x + d.x) / 3, y = (a.y + b.y + d.y) / 3, z = (a.z + b.z + d.z) / 3;
-    const n = Math.sin(x * 0.45 + Math.sin(z * 0.3) * 2) * Math.cos(z * 0.38 - x * 0.11);
+    if (e1.y >= 0) idx.push(id.get(a)!, id.get(b)!, id.get(d)!); else idx.push(id.get(a)!, id.get(d)!, id.get(b)!);
+  };
+  // khâu hai vòng khác số đỉnh: luôn tiến bên có góc nhỏ hơn
+  for (let i = 0; i < rr.length - 1; i++) {
+    const A = pts[i], B = pts[i + 1], n = A.length, m = B.length;
+    for (let a = 0, b = 0; a < n || b < m;) {
+      if (b >= m || (a < n && (a + 1) / n < (b + 1) / m)) { tri(A[a % n], A[(a + 1) % n], B[b % m]); a++; }
+      else { tri(A[a % n], B[(b + 1) % m], B[b % m]); b++; }
+    }
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(all);
+  geo.setIndex(idx); geo.computeVertexNormals();
+  // tô theo đỉnh: ranh cỏ, cát, vách chuyển trong một ô lưới thay vì răng cưa từng tam giác
+  const nor = geo.attributes.normal, Cl = new Float32Array(all.length * 3);
+  all.forEach(({ x, y, z }, i) => {
+    const ny = nor.getY(i), n = Math.sin(x * 0.45 + Math.sin(z * 0.3) * 2) * Math.cos(z * 0.38 - x * 0.11);
     if (y < -0.05) {
       if (y > -1.6) c.copy(shoal).lerp(mid, smooth(-0.6, -1.9, y));
       else c.copy(mid).lerp(deep, smooth(-2, -7, y));
@@ -51,24 +69,16 @@ export function buildTerrain(pal: Palette): { land: THREE.Mesh; slab: THREE.Mesh
     else c.copy(grass[n > 0.3 ? 2 : n < -0.25 ? 1 : 0]);
     if (y > 0.28 && ny > 0.8 && pathDistance(pal.paths, x, z) < 0.75 + n * 0.25) c.copy(path);
     pal.color?.(x, y, z, ny, c);
-    const k = 1 + (rand() - 0.5) * 0.11;
-    for (const v of up > 0 ? [a, b, d] : [a, d, b]) { P.push(v.x, v.y, v.z); Cl.push(c.r * k, c.g * k, c.b * k); }
-  };
-  // khâu hai vòng khác số đỉnh: luôn tiến bên có góc nhỏ hơn
-  for (let i = 0; i < rr.length - 1; i++) {
-    const A = pts[i], B = pts[i + 1], n = A.length, m = B.length;
-    for (let a = 0, b = 0; a < n || b < m;) {
-      if (b >= m || (a < n && (a + 1) / n < (b + 1) / m)) { tri(A[a % n], A[(a + 1) % n], B[b % m]); a++; }
-      else { tri(A[a % n], B[(b + 1) % m], B[b % m]); b++; }
-    }
-  }
+    c.multiplyScalar(1 + (rand() - 0.5) * 0.06).toArray(Cl, i * 3);
+  });
+  geo.setAttribute('color', new THREE.BufferAttribute(Cl, 3));
   const make = (p: number[], cl: number[]) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
     g.computeVertexNormals();
     return g;
   };
-  const land = new THREE.Mesh(make(P, Cl), mat);
+  const land = new THREE.Mesh(geo, mat);
   land.receiveShadow = true;
 
   // khối đất: các tầng cát → đất → đá, đáy lởm chởm thu nhỏ dần
@@ -77,7 +87,7 @@ export function buildTerrain(pal: Palette): { land: THREE.Mesh; slab: THREE.Mesh
   const rings = [edge.map((v) => new THREE.Vector3(v.x, -7, v.z))];
   for (const [y, s, j] of [[-10, 1, 0.7], [-13.5, 0.985, 1.4], [-18, 0.93, 2.6], [-22, 0.74, 3.8]]) rings.push(edge.map((v) => new THREE.Vector3(v.x * s, y + (rand() - 0.5) * j, v.z * s)));
   const face = (l: number, ...v: THREE.Vector3[]) => {
-    const k = 1 + (rand() - 0.5) * 0.22;
+    const k = 1 + (rand() - 0.5) * 0.08;
     for (const p of v) { S.push(p.x, p.y, p.z); SC.push(layers[l].r * k, layers[l].g * k, layers[l].b * k); }
   };
   const tip = new THREE.Vector3(0, -26, 0);
@@ -88,7 +98,7 @@ export function buildTerrain(pal: Palette): { land: THREE.Mesh; slab: THREE.Mesh
     // đáy phẳng trong khối: còn lại khi đảo chìm đi
     for (const p of [new THREE.Vector3(0, -11.1, 0), new THREE.Vector3(edge[n].x, -11.1, edge[n].z), new THREE.Vector3(edge[j].x, -11.1, edge[j].z)]) { S.push(p.x, p.y, p.z); SC.push(deep.r, deep.g, deep.b); }
   }
-  const slab = new THREE.Mesh(make(S, SC), mat);
+  const slab = new THREE.Mesh(smoothByAngle(make(S, SC), 55), mat);
   const floor = new THREE.Mesh(new THREE.RingGeometry(DIORAMA_R - 0.3, 560, SEG, 1).rotateX(-Math.PI / 2).translate(0, -11.05, 0), floorMat);
   return { land, slab, floor };
 }

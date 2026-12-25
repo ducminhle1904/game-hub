@@ -1,8 +1,8 @@
 // Đảo Hỏa Sơn: bazan tối, hồ dung nham và các dòng chảy xuống biển, khói, tàn lửa, tượng thổ dân lơ lửng.
 import * as THREE from 'three';
 import { ISLES, POI, heightAt } from '../../sim/island.ts';
-import { V, type IsleBuild, type Palette } from '../kit.ts';
-import { beam, blob, cyl, lod, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { V, scyl, stone, type IsleBuild, type Palette } from '../kit.ts';
+import { beam, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
 import { tuft } from '../veg.ts';
 import { deadTree, particles, shard } from './parts.ts';
 import { wrap } from '@hub/core/math.ts';
@@ -74,7 +74,7 @@ export const build: IsleBuild = (assets, time, kit) => {
       prev = row;
       if (heightAt(x, z) > 0.2 && d > 4) block(x, z, w);
       if (heightAt(x, z) < -0.25) { // đá nguội nơi dung nham chạm biển
-        for (let i = 0; i < 5; i++) { const px = x + (rand() - 0.5) * 3, pz = z + (rand() - 0.5) * 3; add(place(blob(0.3 + rand() * 0.35, 0, 0x2a252e, rand), px, -0.05, pz, rand() * 6)); }
+        for (let i = 0; i < 5; i++) { const px = x + (rand() - 0.5) * 3, pz = z + (rand() - 0.5) * 3; add(place(stone(0.3 + rand() * 0.35, 0x2a252e, rand), px, -0.05, pz, rand() * 6)); }
         break;
       }
     }
@@ -132,8 +132,8 @@ export const build: IsleBuild = (assets, time, kit) => {
 
   // ── đuốc ──
   const torch = (x: number, z: number, y = heightAt(x, z), h = 1.5) => {
-    add(place(cyl(0.05, 0.08, h, 5, 0x5a3d34), x, y + h / 2, z));
-    add(place(cyl(0.13, 0.07, 0.2, 6, 0x2a222c), x, y + h, z));
+    add(place(scyl(0.05, 0.08, h, 8, 0x5a3d34), x, y + h / 2, z));
+    add(place(scyl(0.13, 0.07, 0.2, 10, 0x2a222c), x, y + h, z));
     kit.glow.push(place(paint(new THREE.OctahedronGeometry(0.14), 0xff8a22), x, y + h + 0.25, z, rand() * 3, [0.8, 1.7, 0.8]));
   };
   for (const [x, z] of [[-1.9, -5], [2.2, -6.4], [-4.2, -6.4], [2.2, -0.6], [-9.2, -0.4]]) { torch(x, z); block(x, z, 0.18); }
@@ -141,11 +141,11 @@ export const build: IsleBuild = (assets, time, kit) => {
 
   // ── tượng thổ dân lơ lửng ──
   const T = POI.totem, ty = heightAt(T.x, T.z);
-  add(place(cyl(1.05, 1.25, 0.5, 8, 0x4a3d47, 0.15), T.x, ty + 0.1, T.z));
-  add(place(cyl(0.75, 0.9, 0.3, 8, 0x5c4a52, 0.15), T.x, ty + 0.45, T.z));
+  add(place(scyl(1.05, 1.25, 0.5, 14, 0x4a3d47), T.x, ty + 0.1, T.z));
+  add(place(scyl(0.75, 0.9, 0.3, 14, 0x5c4a52), T.x, ty + 0.45, T.z));
   kit.glow.push(place(paint(new THREE.TorusGeometry(0.62, 0.045, 4, 16).rotateX(Math.PI / 2), 0xff7a1a), T.x, ty + 0.63, T.z));
   for (let i = 0; i < 6; i++) { const a = i * 1.047; add(place(shard(0.22, 0.9, 5, 0x2c2430, 0x7a5044, rand), T.x + Math.cos(a) * 1.45, ty - 0.1, T.z + Math.sin(a) * 1.45, a)); }
-  const idol = new THREE.Mesh(lod(assets.prop('tribal'), 0.35).translate(0, -1.3, 0).scale(0.62, 0.62, 0.62), assets.solid);
+  const idol = new THREE.Mesh(assets.prop('tribal~far').clone().translate(0, -1.3, 0).scale(0.62, 0.62, 0.62), assets.solid);
   idol.castShadow = true; idol.position.set(T.x, ty + 1.9, T.z); idol.rotation.y = T.ry;
   kit.extra.push(idol);
 
@@ -155,7 +155,7 @@ export const build: IsleBuild = (assets, time, kit) => {
   // ── khói + tàn lửa ──
   const N = 24, top = lakeY + 1;
   const smokeMat = new THREE.MeshLambertMaterial({ color: 0x9a858a, emissive: 0x3a1c1c, transparent: true, opacity: 0.55, depthWrite: false });
-  const smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), smokeMat, N);
+  const smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), smokeMat, N);
   smoke.frustumCulled = false;
   kit.extra.push(smoke);
   const embers = particles(90, 0.17);

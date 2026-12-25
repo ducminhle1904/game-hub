@@ -4,6 +4,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadChar, type CharAsset } from '@hub/core/assets/character.ts';
 import { damp } from '@hub/core/math.ts';
+import { vivid } from '@hub/core/render/env.ts';
 import { SKINS } from '../../shared/coop.ts';
 import type { Assets, RodId } from '../contracts.ts';
 import { FishLine } from '../rig/line.ts';
@@ -76,9 +77,9 @@ function rodGeometry(id: RodId): THREE.BufferGeometry {
   let g = rodCache.get(id);
   if (g) return g;
   const parts = [
-    paint(new THREE.CylinderGeometry(0.009, 0.024, ROD_LEN, 5, 10, true).translate(0, ROD_LEN / 2, 0), BLANK[id]),
-    paint(new THREE.CylinderGeometry(0.032, 0.035, 0.42, 7).translate(0, 0.21, 0), GRIPS[id]),
-    paint(new THREE.CylinderGeometry(0.065, 0.065, 0.05, 8).rotateZ(Math.PI / 2).translate(0, 0.46, 0.06), 0xc9ced6),
+    paint(new THREE.CylinderGeometry(0.009, 0.024, ROD_LEN, 8, 10, true).translate(0, ROD_LEN / 2, 0), BLANK[id]),
+    paint(new THREE.CylinderGeometry(0.032, 0.035, 0.42, 12).translate(0, 0.21, 0), GRIPS[id]),
+    paint(new THREE.CylinderGeometry(0.065, 0.065, 0.05, 14).rotateZ(Math.PI / 2).translate(0, 0.46, 0.06), 0xc9ced6),
   ];
   rodCache.set(id, (g = merge(parts)));
   return g;
@@ -88,9 +89,9 @@ let netGeo: THREE.BufferGeometry | null = null;
 /** vợt: cán dọc +Y, vành ở ngọn */
 function netGeometry(): THREE.BufferGeometry {
   return (netGeo ??= merge([
-    bone(V(0, 0, 0), V(0, 1.25, 0), 0.028, 0x8a5a36),
-    paint(new THREE.TorusGeometry(0.26, 0.028, 5, 12).translate(0, 1.55, 0), 0xffe08a),
-    paint(new THREE.ConeGeometry(0.25, 0.3, 8, 2, true).rotateX(-Math.PI / 2).translate(0, 1.55, -0.17), 0xe8f4f0),
+    bone(V(0, 0, 0), V(0, 1.25, 0), 0.028, 0x8a5a36, 2, 8),
+    paint(new THREE.TorusGeometry(0.26, 0.028, 8, 20).translate(0, 1.55, 0), 0xffe08a),
+    paint(new THREE.ConeGeometry(0.25, 0.3, 14, 2, true).rotateX(-Math.PI / 2).translate(0, 1.55, -0.17), 0xe8f4f0),
   ]));
 }
 
@@ -151,12 +152,12 @@ export class MateRig {
     this.mat = null!;
     const find: Record<string, THREE.Object3D> = {};
     this.model.traverse((o) => {
-      if (o instanceof THREE.SkinnedMesh) { o.material = this.mat = (o.material as THREE.MeshStandardMaterial).clone(); }
+      if (o instanceof THREE.SkinnedMesh) { o.material = this.mat = vivid((o.material as THREE.MeshStandardMaterial).clone()); this.mat.roughness = 0.55; }
       if ((o as THREE.Bone).isBone) { this.bones.push(o); this.rest.push(o.quaternion.clone()); find[o.name.replace(/[._]/g, '')] = o; }
     });
     this.arms = ['r', 'l'].map((s) => ({ up: find[`upperarm${s}`], low: find[`lowerarm${s}`], hand: find[`handslot${s}`] }));
     this.mixer = new THREE.AnimationMixer(this.model);
-    this.rodMat = assets.solid.clone();
+    this.rodMat = vivid(assets.solid.clone());
     this.rod = new THREE.Mesh(new THREE.BufferGeometry(), this.rodMat); this.rod.castShadow = false; this.rod.frustumCulled = false;
     this.net = new THREE.Mesh(netGeometry(), this.rodMat); this.net.visible = false;
     this.root.add(this.model, this.rod, this.net);

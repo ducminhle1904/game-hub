@@ -12,6 +12,8 @@ import { Squid } from './view-squid.ts';
 
 /** mặt ghế trên thuyền */
 const SEAT = 0.63;
+/** camera lọt vào đầu người khác thì ẩn người đó; hai ngưỡng để khỏi nhấp nháy */
+const HIDE = 0.75, SHOW = 0.85;
 const FOAM = 220, CRUMBS = 30, SHADES = 9, POINTS = 4, POINT_SEC = 6, MAX = 4;
 
 export function createCrewView(assets: Assets): CrewView {
@@ -71,7 +73,7 @@ export function createCrewView(assets: Assets): CrewView {
 
   const sweep = (rig: MateRig, id: number) => { if (rig.seen !== frame) drop(id); };
 
-  function updateMate(dt: number, t: number, m: Mate, own: { me: number; order: number; boat: Boat | null }, mates: readonly Mate[], giant: GiantState | null): void {
+  function updateMate(dt: number, t: number, m: Mate, own: { me: number; order: number; boat: Boat | null; camera: THREE.Camera }, mates: readonly Mate[], giant: GiantState | null): void {
     let rig = rigs.get(m.id);
     if (rig && rig.skinNo !== m.skin) { rig.dispose(); rig = undefined; }
     if (!rig) { rigs.set(m.id, (rig = new MateRig(assets, m.skin))); fx.add(rig.root, rig.line.mesh); }
@@ -102,9 +104,13 @@ export function createCrewView(assets: Assets): CrewView {
     }
     rig.update(dt, t, m, hex, sit);
 
-    const n = rings.count++;
-    rings.setMatrixAt(n, m4.compose(p.copy(rig.root.position).setY(rig.root.position.y + (sit ? 0.1 : 0.04)), q.identity(), sc.setScalar(m.away ? 0.6 : 1)));
-    rings.setColorAt(n, color.set(hex));
+    const near = Math.hypot(own.camera.position.x - rig.root.position.x, own.camera.position.z - rig.root.position.z);
+    rig.root.visible = near > (rig.root.visible ? HIDE : SHOW);
+    if (rig.root.visible) {
+      const n = rings.count++;
+      rings.setMatrixAt(n, m4.compose(p.copy(rig.root.position).setY(rig.root.position.y + (sit ? 0.1 : 0.04)), q.identity(), sc.setScalar(m.away ? 0.6 : 1)));
+      rings.setColorAt(n, color.set(hex));
+    }
 
     const f = m.f, line = rig.line.mesh;
     line.visible = false;
@@ -124,6 +130,7 @@ export function createCrewView(assets: Assets): CrewView {
       strand(rig.line, rig.tip, end.set(l.x, y + 0.1, l.z), 0.6); line.visible = true;
       bobbers.setMatrixAt(bobbers.count++, m4.compose(p.set(l.x, y, l.z), q.identity(), sc.setScalar(1.5)));
     }
+    line.visible &&= rig.root.visible; // cần đã ẩn thì dây không treo lơ lửng
   }
 
   function updateChum(t: number, chum: Zone | null): void {

@@ -7,27 +7,48 @@ export interface SkyLight {
 }
 export interface EnvMap { texture: THREE.Texture; dispose(): void }
 
+export interface SkyProbe {
+  /** dựng lại PMREM theo màu trời mới; texture trả về lần trước bị huỷ */
+  update(o: SkyLight): THREE.Texture;
+  /** trả generator và cảnh trời, giữ texture cuối */
+  release(): void;
+  dispose(): void;
+}
+
 /**
  * PMREM từ quả cầu tô chuyển màu, có một quầng sáng phía nắng để mép bo bắt sáng.
- * Gán vào `scene.environment` hoặc `material.envMap`; đổi cảnh thì `dispose()` bản cũ.
+ * Giữ generator và shader giữa các lần dựng: trời đổi ngay lúc chơi mà biên dịch lại thì khựng khoảng 40 ms.
  */
-export function createEnvMap(renderer: THREE.WebGLRenderer, o: SkyLight): EnvMap {
+export function skyProbe(renderer: THREE.WebGLRenderer): SkyProbe {
+  const u = { sky: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, ground: { value: new THREE.Color() }, sun: { value: new THREE.Color() }, dir: { value: new THREE.Vector3() } };
   const geo = new THREE.SphereGeometry(10, 32, 16);
   const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    uniforms: {
-      sky: { value: new THREE.Color(o.sky) }, horizon: { value: new THREE.Color(o.horizon) }, ground: { value: new THREE.Color(o.ground) },
-      sun: { value: new THREE.Color(o.sunColor) }, dir: { value: new THREE.Vector3(...o.sunDir).normalize() },
-    },
+    side: THREE.BackSide, uniforms: u,
     vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec3 p; uniform vec3 sky, horizon, ground, sun, dir;
 void main(){ vec3 d = normalize(p); vec3 c = mix(horizon, sky, smoothstep(0., .7, d.y)); c = mix(c, ground, smoothstep(0., -.25, d.y));
   c += sun * 2. * smoothstep(.8, .98, dot(d, dir)); gl_FragColor = vec4(c, 1.); }`,
   });
   const scene = new THREE.Scene(); scene.add(new THREE.Mesh(geo, mat));
-  const gen = new THREE.PMREMGenerator(renderer), rt = gen.fromScene(scene, 0.03);
-  gen.dispose(); geo.dispose(); mat.dispose();
-  return { texture: rt.texture, dispose: () => rt.dispose() };
+  const gen = new THREE.PMREMGenerator(renderer);
+  let rt: THREE.WebGLRenderTarget | null = null;
+  const release = () => { gen.dispose(); geo.dispose(); mat.dispose(); };
+  return {
+    update(o) {
+      u.sky.value.set(o.sky); u.horizon.value.set(o.horizon); u.ground.value.set(o.ground); u.sun.value.set(o.sunColor); u.dir.value.set(...o.sunDir).normalize();
+      const old = rt; rt = gen.fromScene(scene, 0.03); old?.dispose();
+      return rt.texture;
+    },
+    release,
+    dispose() { release(); rt?.dispose(); rt = null; },
+  };
+}
+
+/** Dựng một lần. Gán vào `scene.environment` hoặc `material.envMap`; đổi cảnh thì `dispose()` bản cũ. */
+export function createEnvMap(renderer: THREE.WebGLRenderer, o: SkyLight): EnvMap {
+  const probe = skyProbe(renderer), texture = probe.update(o);
+  probe.release();
+  return { texture, dispose: probe.dispose };
 }
 
 /**

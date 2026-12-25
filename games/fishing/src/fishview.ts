@@ -5,8 +5,13 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Actor, Assets, Catch, Fight, FishAgent, FishView, LegendId, SpeciesId } from './contracts.ts';
 import { heightAt, waveY } from './sim/island.ts';
 import { ATMOS } from './world/atmos.ts';
+import { lod, smoothByAngle } from '@hub/core/render/geometry.ts';
+import { vivid } from '@hub/core/render/env.ts';
+import { round } from '@hub/core/render/round.ts';
 
 const MAX = 32, SPARKS = 16, FOAM = 16;
+/** tam giác được thêm để làm tròn con đang khoe hoặc đang mắc câu */
+const ROUND = 6000;
 const lengthOf = (cm: number) => (cm / 100) * 1.7;
 
 interface Conf {
@@ -38,6 +43,7 @@ interface Kind {
   solo: THREE.InstancedMesh | null; lamp: THREE.Vector3 | null;
   inst: THREE.InstancedMesh; wig: THREE.InstancedBufferAttribute; n: number;
   legend: LegendLook | null;
+  /** holder đã được làm tròn */ fine: boolean;
 }
 
 /** gộp các mảnh cùng khung xương để mỗi con chỉ tốn 1 draw call */
@@ -86,10 +92,20 @@ function bake(root: THREE.Object3D, fix: THREE.Euler) {
   });
   const geo = mergeGeometries(geos)!.toNonIndexed();
   geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(fix));
-  geo.computeVertexNormals(); geo.computeBoundingBox();
+  geo.computeBoundingBox();
   const size = geo.boundingBox!.getSize(new THREE.Vector3()), c = geo.boundingBox!.getCenter(new THREE.Vector3()), k = 1 / size.z;
   geo.translate(-c.x, -c.y, -c.z); geo.scale(k, k, k); size.multiplyScalar(k);
+  // mượt theo góc (vây, mỏ vẫn sắc). Phóng to 100 lần khi tính: toCreasedNormals hàn đỉnh theo ô 1 cm, cá dài 1 sẽ bị hàn nhầm
+  geo.scale(100, 100, 100); smoothByAngle(geo, 65); geo.scale(0.01, 0.01, 0.01);
   return { geo, size, center: c, k };
+}
+
+/** bản rút gọn cho cá đang bơi */
+function swimLod(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const bare = new THREE.BufferGeometry().setAttribute('position', geo.getAttribute('position')).setAttribute('color', geo.getAttribute('color'));
+  const g = lod(bare, 0.55, true, 0.02);
+  g.scale(100, 100, 100); smoothByAngle(g, 65); g.scale(0.01, 0.01, 0.01); // phóng to: xem bake
+  return g;
 }
 
 /** đèn cần câu của cá lồng đèn: các đỉnh màu lơ nhạt phía trước */
@@ -102,7 +118,7 @@ function findLamp(geo: THREE.BufferGeometry, size: THREE.Vector3): THREE.Vector3
 
 /** vật liệu màu đỉnh có uốn thân (wig = pha, biên độ, vỗ cánh) và tự sáng */
 function fishMaterial(wiggle: boolean, glow: number): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
   m.onBeforeCompile = (s) => {
     if (wiggle) s.vertexShader = 'attribute vec3 wig;\n' + s.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>
@@ -112,7 +128,7 @@ function fishMaterial(wiggle: boolean, glow: number): THREE.MeshStandardMaterial
     if (glow) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${glow.toFixed(2)};`);
   };
   m.customProgramCacheKey = () => `fish-${wiggle}-${glow}`;
-  return m;
+  return vivid(m); // legendMaterial bọc tiếp bên ngoài nên vẫn giữ độ tươi
 }
 
 /** quầng sáng luôn quay về camera; mỗi bản có màu riêng (tint) */
@@ -197,11 +213,11 @@ function tintColors(g: THREE.BufferGeometry, tint: THREE.Color): void {
 
 /** vương miện vàng nhỏ, đáy ở gốc */
 function crownGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.036, 0.03, 0.024, 10, 1, true).translate(0, 0.012, 0)];
+  const parts: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.036, 0.03, 0.024, 16, 1, true).translate(0, 0.012, 0)];
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
-    parts.push(new THREE.ConeGeometry(0.012, 0.042, 4).translate(Math.sin(a) * 0.033, 0.045, Math.cos(a) * 0.033));
-    parts.push(new THREE.OctahedronGeometry(0.008).translate(Math.sin(a) * 0.033, 0.07, Math.cos(a) * 0.033));
+    parts.push(new THREE.ConeGeometry(0.012, 0.042, 8).translate(Math.sin(a) * 0.033, 0.045, Math.cos(a) * 0.033));
+    parts.push(new THREE.IcosahedronGeometry(0.008, 1).translate(Math.sin(a) * 0.033, 0.07, Math.cos(a) * 0.033));
   }
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)))!;
   g.deleteAttribute('uv');
@@ -218,6 +234,8 @@ export function createFishView(assets: Assets): FishViewX {
   const swim = fishMaterial(true, 0), swimHero = fishMaterial(true, 0.55);
   // cá có xương khi khoe: tự sáng nhẹ theo màu đỉnh, đẹp cả ban đêm
   const hero = fishMaterial(false, 0.55);
+  // nhìn sát mặt: nhám hơn một chút để nắng xiên không thành vệt trắng trên đầu cá
+  hero.roughness = swimHero.roughness = 0.68;
   const dress = (k: Kind, show: boolean) => {
     const lamp = k.holder.getObjectByName('lamp'); if (lamp) lamp.visible = show;
     const L = k.legend;
@@ -262,7 +280,7 @@ export function createFishView(assets: Assets): FishViewX {
         let top = 0;
         for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getZ(i) - 0.17) < 0.05 && Math.abs(pos.getX(i)) < 0.05) top = Math.max(top, pos.getY(i));
         deco = crownGeometry();
-        deco.scale(1.35, 1.35, 1.35).translate(0, top - 0.03, 0.14); deco.computeVertexNormals();
+        deco.scale(1.35, 1.35, 1.35).translate(0, top - 0.03, 0.14);
         const u = new Float32Array(deco.getAttribute('position').count * 3); // unit = 0: không bị tô nét riêng
         deco.setAttribute('unit', new THREE.BufferAttribute(u, 3));
         geo = mergeGeometries([geo, deco])!;
@@ -270,7 +288,8 @@ export function createFishView(assets: Assets): FishViewX {
       }
     }
     geo.setAttribute('wig', wig);
-    const inst = new THREE.InstancedMesh(geo, legend?.swim ?? swim, MAX); inst.renderOrder = 0; inst.frustumCulled = false; inst.count = 0; inst.visible = false;
+    // dưới nước chỉ thấy mờ: bơi bằng bản rút gọn, huyền thoại giữ nguyên vì shader nét riêng bám theo đỉnh
+    const inst = new THREE.InstancedMesh(legend ? geo : swimLod(geo).setAttribute('wig', wig), legend?.swim ?? swim, MAX); inst.renderOrder = 0; inst.frustumCulled = false; inst.count = 0; inst.visible = false;
     group.add(inst);
     const holder = new THREE.Group();
     let solo: THREE.InstancedMesh | null = null;
@@ -291,11 +310,28 @@ export function createFishView(assets: Assets): FishViewX {
     }
     if (deco) holder.add(new THREE.Mesh(deco, legend!.skin));
     const mul = conf.span ? conf.span / b.size.x : 1;
-    k = { id, conf, holder, size: b.size, mul, actor, roots, solo, lamp: lamp ?? (base === 'anglerfish' ? findLamp(b.geo, b.size) : null), inst, wig, n: 0, legend };
+    k = { id, conf, holder, size: b.size, mul, actor, roots, solo, lamp: lamp ?? (base === 'anglerfish' ? findLamp(b.geo, b.size) : null), inst, wig, n: 0, legend, fine: false };
     if (k.lamp) { const g = glowMesh(1); put(g, 0, k.lamp, legend ? 0.36 : 0.3, legend ? FIRE : TEAL); commit(g, 1); g.name = 'lamp'; holder.add(g); }
     dress(k, false);
     kinds.set(id, k); list.push(k);
     return k;
+  }
+
+  /** làm tròn con sắp nhìn gần (khoe, mắc câu), một lần rồi giữ; đàn đang bơi vẫn dùng bản nhẹ */
+  function refine(k: Kind): void {
+    if (k.fine) return;
+    k.fine = true;
+    if (k.solo) {
+      const src = new THREE.BufferGeometry(), wig = k.solo.geometry.getAttribute('wig');
+      for (const [name, a] of Object.entries(k.solo.geometry.attributes)) if (name !== 'wig') src.setAttribute(name, a);
+      k.solo.geometry = round(src, { budget: ROUND }).setAttribute('wig', wig);
+      return;
+    }
+    const meshes: THREE.SkinnedMesh[] = [];
+    k.actor!.root.traverse((o) => { if (o instanceof THREE.SkinnedMesh) meshes.push(o); });
+    const tris = (m: THREE.Mesh) => (m.geometry.index?.count ?? m.geometry.getAttribute('position').count) / 3;
+    const total = meshes.reduce((s, m) => s + tris(m), 0);
+    for (const m of meshes) m.geometry = round(m.geometry, { budget: Math.floor((ROUND * tris(m)) / total) });
   }
 
   function play(actor: Actor, conf: Conf, c: Clip, fade: number): void {
@@ -451,7 +487,7 @@ export function createFishView(assets: Assets): FishViewX {
     if (k === hook) return;
     if (hook) group.remove(hook.holder);
     hook = k; jumpT = -1; bout = 0; flash = 0;
-    if (k) { group.add(k.holder); act(k, 'fast', 0); }
+    if (k) { refine(k); group.add(k.holder); act(k, 'fast', 0); }
   }
 
   // ── khoe cá ──
@@ -491,6 +527,7 @@ export function createFishView(assets: Assets): FishViewX {
     if (shown) { spin.remove(shown.holder); dress(shown, false); }
     setHook(null);
     const k = build(c.species);
+    refine(k);
     shown = k; leaving = false; age = 0;
     const cam = camera as THREE.PerspectiveCamera;
     frameH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
@@ -630,6 +667,9 @@ export function createFishView(assets: Assets): FishViewX {
   return {
     group, update, present,
     jump() { if (hook) { jumpT = 0; act(hook, 'out', 0.1); } },
-    prepare(ids) { for (const id of ids) build(id); },
+    prepare(ids) {
+      // làm tròn luôn ở đây, sau màn tải: để tới lúc cá cắn câu thì khựng một khung (tới 16 ms)
+      for (const id of ids) refine(build(id));
+    },
   };
 }

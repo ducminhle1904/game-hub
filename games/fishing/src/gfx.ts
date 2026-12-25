@@ -1,6 +1,7 @@
 // Mặt trời + bóng đổ, chỉnh màu, đo khung hình để đề nghị mức. Phần renderer và hậu kỳ ở @hub/core.
 import * as THREE from 'three';
 import { Effect, SMAAPreset } from 'postprocessing';
+import { skyProbe, type SkyLight } from '@hub/core/render/env.ts';
 import { createPipeline, type Preset } from '@hub/core/render/pipeline.ts';
 import type { Env, Gfx, Quality } from './contracts.ts';
 import { ATMOS, applyEnv } from './world/atmos.ts';
@@ -11,6 +12,9 @@ const PRESETS: Record<Quality, Preset & { shadow: number; every: number }> = {
   high: { dpr: 1.5, ao: 'Medium', bloom: true, msaa: 4, shadow: 2048, every: 0.125 },
 };
 const ORDER: Quality[] = ['low', 'medium', 'high'], MIN_SCALE = 0.6;
+
+/** phần đèn bán cầu giữ lại và cường độ ánh sáng trời, tính theo hemiPower của giờ đó */
+const HEMI_K = 0.35, ENV_K = 0.18;
 
 /** Chỉnh màu + tối góc nhẹ (tính trên sRGB). */
 class GradeEffect extends Effect {
@@ -53,6 +57,26 @@ export function createGfx(canvas: HTMLCanvasElement): Gfx {
   const renderer = pipe.renderer;
   renderer.shadowMap.autoUpdate = false;
 
+  // ── ánh sáng trời: PMREM chỉ dựng lại khi màu trời hay hướng nắng đổi đủ nhiều ──
+  let probe = skyProbe(renderer), skyAt = 0, skyOn = false;
+  const horizon = new THREE.Color(), glow = new THREE.Color(), sunDir: [number, number, number] = [0, 1, 0];
+  const light: SkyLight = { sky: ATMOS.hemiSky, horizon, ground: ATMOS.hemiGround, sunColor: glow, sunDir };
+  const skyNow = new Float32Array(15), skyBuilt = new Float32Array(15);
+  const dropSky = () => { probe.dispose(); probe = skyProbe(renderer); skyOn = false; scene.environment = null; };
+  const updateSky = () => {
+    horizon.copy(ATMOS.hemiSky).lerp(ATMOS.horizon, 0.4);
+    glow.copy(ATMOS.sunColor).multiplyScalar(0.6 * Math.min(1, ATMOS.sunPower / 2.9));
+    ATMOS.light.toArray(sunDir);
+    ATMOS.hemiSky.toArray(skyNow, 0); ATMOS.hemiGround.toArray(skyNow, 3); horizon.toArray(skyNow, 6); glow.toArray(skyNow, 9); ATMOS.light.toArray(skyNow, 12);
+    let d = 0;
+    for (let i = 0; i < 15; i++) d += Math.abs(skyNow[i] - skyBuilt[i]);
+    const now = performance.now();
+    // đổi nhỏ: bỏ qua; đổi vừa: giãn ít nhất 1 giây; nhảy giờ hay đổi đảo: dựng ngay
+    if (skyOn && (d < 0.2 || (d < 1 && now - skyAt < 1000))) return;
+    skyBuilt.set(skyNow); skyAt = now; skyOn = true;
+    scene.environment = probe.update(light);
+  };
+
   // ── đo khung hình thật để đề nghị mức chất lượng ──
   const frames = new Float32Array(300), cpu = new Float32Array(300);
   let fi = 0, filled = 0, prev = 0, warm = 90, calm = 0;
@@ -80,7 +104,7 @@ export function createGfx(canvas: HTMLCanvasElement): Gfx {
   };
 
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
-  canvas.addEventListener('webglcontextrestored', () => { lost = false; pipe.rebuild(); renderer.shadowMap.needsUpdate = true; restart(); });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; dropSky(); pipe.rebuild(); renderer.shadowMap.needsUpdate = true; restart(); });
 
   pipe.rebuild(); pipe.resize();
   return {
@@ -88,6 +112,7 @@ export function createGfx(canvas: HTMLCanvasElement): Gfx {
     setQuality(q) {
       const preset = PRESETS[q]; ATMOS.lowFx = q === 'low';
       if (sun.shadow.mapSize.x !== preset.shadow) { sun.shadow.mapSize.setScalar(preset.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+      if (q === 'low') dropSky();
       pipe.setQuality(q); renderer.shadowMap.needsUpdate = true; restart();
     },
     render(dt) {
@@ -109,7 +134,11 @@ export function createGfx(canvas: HTMLCanvasElement): Gfx {
         if (jump) renderer.shadowMap.needsUpdate = true;
       }
       sun.color.copy(ATMOS.sunColor); sun.intensity = ATMOS.sunPower;
-      hemi.color.copy(ATMOS.hemiSky); hemi.groundColor.copy(ATMOS.hemiGround); hemi.intensity = ATMOS.hemiPower + ATMOS.burstK * 1.6;
+      hemi.color.copy(ATMOS.hemiSky); hemi.groundColor.copy(ATMOS.hemiGround); // mức thấp không có ánh sáng trời: đèn bán cầu gánh hết như cũ
+      const lit = pipe.level !== 'low';
+      if (lit && (e.flash === 0 || !skyOn)) updateSky();
+      scene.environmentIntensity = ATMOS.hemiPower * ENV_K;
+      hemi.intensity = ATMOS.hemiPower * (lit ? HEMI_K : 1) + ATMOS.burstK * 1.6;
       if (ATMOS.burstK > 0) hemi.color.lerp(ATMOS.burst, ATMOS.burstK * 0.7);
       (scene.fog as THREE.Fog).color.copy(ATMOS.fogColor);
     },

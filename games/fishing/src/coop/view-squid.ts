@@ -1,13 +1,16 @@
 // Mực Khổng Lồ: thân là model mực phóng to và nhuộm lại, thêm mắt phát sáng và xúc tu tự uốn theo từng đòn.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { round } from '@hub/core/render/round.ts';
+import { vivid } from '@hub/core/render/env.ts';
 import { damp, wrap } from '@hub/core/math.ts';
 import { type GiantAction, type GiantState } from '../../shared/coop.ts';
 import type { Assets } from '../contracts.ts';
 import { waveY } from '../sim/island.ts';
 import { merge, paint } from '../rig/geo.ts';
 
-const BODY = 6, ARMS = 10, SEG = 11, SIDE = 5;
+const BODY = 6, ARMS = 10, SEG = 14, SIDE = 8;
 const SKIN = new THREE.Color(0xb02a68), SKIN_DARK = 0x6a1444, BELLY = 0xf29ab0;
 export const WARN_COLOR: Record<GiantAction, THREE.Color> = {
   roll: new THREE.Color(0), lunge: new THREE.Color(0xff2a1a), dive: new THREE.Color(0x2a9dff), heave: new THREE.Color(0xffb31a), tired: new THREE.Color(0),
@@ -39,8 +42,8 @@ function bodyGeometry(assets: Assets): THREE.BufferGeometry {
   if (size.z > size.y && size.z > size.x) geo.rotateX(-Math.PI / 2);
   else if (size.x > size.y) geo.rotateZ(Math.PI / 2);
   const k = BODY / Math.max(size.x, size.y, size.z);
-  geo.scale(k, k, k); geo.translate(0, BODY / 2, 0); geo.computeVertexNormals();
-  return geo;
+  geo.scale(k, k, k); geo.translate(0, BODY / 2, 0);
+  return round(geo, { budget: 3000, crease: 105 }); // áo mực là chóp 4 mặt: nới góc sắc cho tròn; xúc tu đã đủ cạnh
 }
 
 /** nửa bề dày thân ở độ cao y (phía +Z), để gắn mắt đúng mặt */
@@ -63,7 +66,7 @@ export class Squid {
   private aim = 0; private sink = 0; private lift = 0; private tilt = 0; private face = 0; private first = true;
 
   constructor(assets: Assets) {
-    this.mat = assets.solid.clone(); this.mat.roughness = 0.55; this.mat.flatShading = true;
+    this.mat = vivid(assets.solid.clone()); this.mat.roughness = 0.55;
     const geo = bodyGeometry(assets);
     const body = new THREE.Mesh(geo, this.mat); this.body.add(body);
     // hai mắt to vàng, đồng tử dọc, mí xếch giận dữ
@@ -71,9 +74,9 @@ export class Squid {
     const y = BODY * 0.4;
     for (const s of [-1, 1]) {
       const x = s * 0.55, z = frontAt(geo, y, x);
-      parts.push(paint(new THREE.SphereGeometry(0.48, 10, 7).scale(1, 0.85, 0.5).translate(x, y, z), 0xffd21f));
-      parts.push(paint(new THREE.SphereGeometry(0.19, 8, 6).scale(0.55, 1.7, 0.5).translate(x - s * 0.06, y - 0.03, z + 0.23), 0x14060c));
-      parts.push(paint(new THREE.BoxGeometry(1.1, 0.24, 0.3).rotateZ(s * 0.42).translate(x, y + 0.42, z + 0.16), SKIN_DARK));
+      parts.push(paint(new THREE.SphereGeometry(0.48, 20, 14).scale(1, 0.85, 0.5).translate(x, y, z), 0xffd21f));
+      parts.push(paint(new THREE.SphereGeometry(0.19, 12, 9).scale(0.55, 1.7, 0.5).translate(x - s * 0.06, y - 0.03, z + 0.23), 0x14060c));
+      parts.push(paint(new RoundedBoxGeometry(1.1, 0.24, 0.3, 2, 0.11).rotateZ(s * 0.42).translate(x, y + 0.42, z + 0.16), SKIN_DARK));
     }
     this.eyes.add(new THREE.Mesh(merge(parts), this.eyeMat)); this.body.add(this.eyes);
 

@@ -2,13 +2,17 @@
 import * as THREE from 'three';
 import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { vivid } from '@hub/core/render/env.ts';
 import type { Actor, Assets } from './contracts.ts';
+import { caustics } from './world/caustics.ts';
 
 export async function loadAssets(onProgress: (k: number) => void): Promise<Assets> {
   const part = [0, 0];
   const load = (f: string, i: number, bytes: number) => loadGltf(`/models/polypizza/${f}.glb`, (loaded) => { part[i] = Math.min(1, loaded / bytes); onProgress((part[0] + part[1]) / 2); });
   const [props, actors] = await Promise.all([load('props', 0, 1.6e6), load('actors', 1, 8e5)]);
-  const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+  const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
+  // caustics gán đè onBeforeCompile nên phải vá trước rồi mới bọc vivid; bản clone() phải tự gọi lại vivid
+  caustics(solid); vivid(solid);
   const geos = new Map<string, THREE.BufferGeometry>();
   props.scene.updateMatrixWorld(true);
   props.scene.traverse((o) => {

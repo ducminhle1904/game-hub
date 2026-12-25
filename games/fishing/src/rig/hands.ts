@@ -12,9 +12,9 @@ export function handGeometry(mirror: boolean, grip = 0.043): THREE.BufferGeometr
     const y = -0.048 + f * 0.031, R = grip - (f === 0 ? 0.002 : 0);
     const at = (deg: number) => V(Math.cos((deg * Math.PI) / 180) * R, y, -Math.sin((deg * Math.PI) / 180) * R);
     const a = grip < 0.035 ? [15, 85, 155, 225, 295] : [15, 70, 125, 180, 232]; // nắm nhỏ thì cuộn ngón kín hơn
-    for (let s = 0; s < 4; s++) parts.push(bone(at(a[s]), at(a[s + 1]), 0.0158 - s * 0.0006, f % 2 ? SKIN2 : SKIN));
+    for (let s = 0; s < 4; s++) parts.push(bone(at(a[s]), at(a[s + 1]), 0.0158 - s * 0.0006, f % 2 ? SKIN2 : SKIN, 3, 8));
   }
-  const palm = new THREE.IcosahedronGeometry(1, 1);
+  const palm = new THREE.IcosahedronGeometry(1, 3);
   palm.scale(0.033, 0.066, 0.046); palm.translate(grip + 0.007, -0.006, 0.006);
   parts.push(paint(palm, SKIN));
   const d = grip - 0.043; // ngón cái + cổ tay đi theo lòng bàn tay
@@ -25,13 +25,12 @@ export function handGeometry(mirror: boolean, grip = 0.043): THREE.BufferGeometr
   if (mirror) {
     g.scale(-1, 1, 1);
     // lật gương đảo chiều tam giác, đổi lại
-    for (const k of ['position', 'color']) {
+    for (const k of ['position', 'normal', 'color']) {
       const a = g.getAttribute(k) as THREE.BufferAttribute;
       for (let i = 0; i < a.count; i += 3) for (let j = 0; j < 3; j++) {
         const p = a.getComponent(i + 1, j); a.setComponent(i + 1, j, a.getComponent(i + 2, j)); a.setComponent(i + 2, j, p);
       }
     }
-    g.computeVertexNormals();
   }
   return g;
 }
@@ -41,7 +40,7 @@ export const WRIST = V(0.078, -0.052, 0.02);
 export function armGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const tube = (y0: number, y1: number, r0: number, r1: number, hex: number) => {
-    const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, 8, 1, false); g.translate(0, (y0 + y1) / 2, 0); parts.push(paint(g, hex));
+    const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, 16, 1, false); g.translate(0, (y0 + y1) / 2, 0); parts.push(paint(g, hex));
   };
   tube(-0.012, 0.11, 0.033, 0.044, SKIN);
   tube(0.095, 0.125, 0.056, 0.059, CREAM); // gấu tay áo xắn

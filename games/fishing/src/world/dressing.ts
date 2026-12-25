@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import type { Assets, Env } from '../contracts.ts';
 import { POI, heightAt } from '../sim/island.ts';
 import { ATMOS } from './atmos.ts';
-import { STONE, WOOD_D, type Dressing, type IsleExtras, type Kit, type Palette } from './kit.ts';
-import { box, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { STONE, WOOD_D, bbox, scyl, soft, type Dressing, type IsleExtras, type Kit, type Palette } from './kit.ts';
+import { box, merge, paint, place } from '@hub/core/render/geometry.ts';
 import { bush, fern, flower, tuft } from './veg.ts';
 
 export const palette: Palette = {
@@ -51,20 +51,20 @@ export function build(_assets: Assets, _time: { value: number }, kit: Kit): Dres
   {
     const L = POI.light, base = low(L.x, L.z, 1.8) - 0.2, top = heightAt(L.x, L.z);
     const at2 = (g: THREE.BufferGeometry, y: number, ry = 0) => add(place(g, L.x, y, L.z, ry));
-    at2(cyl(2.1, 2.45, top - base + 0.7, 10, STONE, 0.22), (top + 0.7 + base) / 2);
+    at2(scyl(2.1, 2.45, top - base + 0.7, 18, STONE), (top + 0.7 + base) / 2);
     let y = top + 0.7;
-    for (let i = 0; i < 5; i++) { const r0 = 1.55 - i * 0.14, r1 = r0 - 0.14; at2(cyl(r1, r0, 1.35, 10, i % 2 ? 0xfff0e0 : 0xe4503f, 0.06), y + 0.675); y += 1.35; }
-    at2(cyl(1.3, 1.1, 0.25, 10, 0x5a4256), y + 0.12);
+    for (let i = 0; i < 5; i++) { const r0 = 1.55 - i * 0.14, r1 = r0 - 0.14; at2(scyl(r1, r0, 1.35, 18, i % 2 ? 0xfff0e0 : 0xe4503f, 0.06), y + 0.675); y += 1.35; }
+    at2(scyl(1.3, 1.1, 0.25, 18, 0x5a4256), y + 0.12);
     for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283; add(place(box(0.07, 0.5, 0.07, 0x5a4256), L.x + Math.cos(a) * 1.2, y + 0.5, L.z + Math.sin(a) * 1.2)); }
     at2(paint(new THREE.TorusGeometry(1.2, 0.04, 3, 20).rotateX(Math.PI / 2), 0x5a4256), y + 0.75);
-    glow.push(place(cyl(0.62, 0.62, 0.95, 8, 0xffc862, 0.1), L.x, y + 0.72, L.z));
+    glow.push(place(scyl(0.62, 0.62, 0.95, 14, 0xffc862), L.x, y + 0.72, L.z));
     for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; add(place(box(0.08, 1, 0.08, 0x5a4256), L.x + Math.cos(a) * 0.64, y + 0.74, L.z + Math.sin(a) * 0.64)); }
-    at2(cyl(0.85, 0.85, 0.14, 8, 0x5a4256), y + 1.27);
-    at2(paint(new THREE.ConeGeometry(1.05, 1.05, 8), 0xd9443a, 0.1, rand), y + 1.85);
+    at2(scyl(0.85, 0.85, 0.14, 16, 0x5a4256), y + 1.27);
+    at2(soft(paint(new THREE.ConeGeometry(1.05, 1.05, 8), 0xd9443a, 0.03, rand)), y + 1.85);
     at2(paint(new THREE.OctahedronGeometry(0.17), 0xffd76a), y + 2.5);
     const dz = -1.55;
-    add(place(box(0.8, 1.35, 0.2, WOOD_D), L.x, top + 1.35, L.z + dz));
-    for (const [wy, wz] of [[3.4, -1.33], [6, -1.06]]) add(place(box(0.34, 0.46, 0.16, 0x4a3a55), L.x, top + wy, L.z + wz));
+    add(place(bbox(0.8, 1.35, 0.2, WOOD_D), L.x, top + 1.35, L.z + dz));
+    for (const [wy, wz] of [[3.4, -1.33], [6, -1.06]]) add(place(bbox(0.34, 0.46, 0.16, 0x4a3a55), L.x, top + wy, L.z + wz));
   }
 
   // ── cây, bụi, đá, cỏ, hoa ──

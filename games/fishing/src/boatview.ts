@@ -1,5 +1,7 @@
 // Thuyền gỗ: thân + đồ trên thuyền, mái chèo, đèn bão, vệt bọt, tia nước mũi, dây neo.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { vivid } from '@hub/core/render/env.ts';
 import type { Assets, Boat, BoatView } from './contracts.ts';
 import { bone, merge, paint } from './rig/geo.ts';
 import { POI, waveY } from './sim/island.ts';
@@ -17,7 +19,8 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const WOOD = 0x8a5a36, PALE = 0xb98654, ROPE = 0xd8c08a, IRON = 0x3b3f46;
 
 function box(w: number, h: number, d: number, x: number, y: number, z: number, hex: number): THREE.BufferGeometry {
-  return paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
+  // mép bo thật: ghế và đèn ở sát mắt người ngồi
+  return paint(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.45).translate(x, y, z), hex);
 }
 /** hộp bao trong lòng thuyền theo z: nửa bề rộng */
 const HALF: [number, number][] = [[-1.75, 0.66], [-1.0, 0.82], [-0.3, 0.9], [0.5, 0.82], [1.1, 0.56], [1.65, 0.14]];
@@ -32,6 +35,7 @@ function floorGeometry(): THREE.BufferGeometry {
     for (let j = 0; j < 4; j++) { // 4 tấm ván dọc, đổi tông xen kẽ
       const a = -1 + j * 0.5, b = a + 0.5, g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute([a * w0, FLOOR, z0, a * w1, FLOOR, z1, b * w1, FLOOR, z1, a * w0, FLOOR, z0, b * w1, FLOOR, z1, b * w0, FLOOR, z0], 3));
+      g.computeVertexNormals();
       parts.push(paint(g, j % 2 ? 0x7c5030 : 0x94633c));
     }
   }
@@ -40,9 +44,10 @@ function floorGeometry(): THREE.BufferGeometry {
 
 function boatMaterial(assets: Assets): THREE.MeshStandardMaterial {
   const mat = assets.solid.clone();
+  mat.roughness = 0.55;
   mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.12;'); };
   mat.customProgramCacheKey = () => 'boat';
-  return mat;
+  return vivid(mat);
 }
 function hullParts(assets: Assets): THREE.BufferGeometry[] {
   const rim = (z: number, w: number) => V(w, 0.74, z);
@@ -58,7 +63,7 @@ function hullParts(assets: Assets): THREE.BufferGeometry[] {
     bone(rim(-1.7, 0.78), rim(-0.4, 1.0), 0.04, PALE), bone(rim(-0.4, 1.0), rim(0.9, 0.82), 0.04, PALE),
     bone(rim(-1.7, -0.78), rim(-0.4, -1.0), 0.04, PALE), bone(rim(-0.4, -1.0), rim(0.9, -0.82), 0.04, PALE),
   ];
-  for (const [x, z, y, r] of [[-0.42, 1.2, 0.44, 0.17], [-0.42, 1.2, 0.49, 0.14]]) parts.push(paint(new THREE.TorusGeometry(r, 0.03, 5, 12).rotateX(Math.PI / 2).translate(x, y, z), ROPE));
+  for (const [x, z, y, r] of [[-0.42, 1.2, 0.44, 0.17], [-0.42, 1.2, 0.49, 0.14]]) parts.push(paint(new THREE.TorusGeometry(r, 0.03, 10, 24).rotateX(Math.PI / 2).translate(x, y, z), ROPE));
   for (const sx of [-1, 1]) for (const [dz, len] of [[0, 0.1]]) parts.push(bone(V(sx * 0.98, 0.72, -0.15 + dz), V(sx * 0.98, 0.72 + len, -0.15 + dz), 0.025, IRON));
   return parts;
 }
@@ -78,7 +83,7 @@ export function createBoatView(assets: Assets): BoatView {
   const body = new THREE.Mesh(merge(hullParts(assets)), mat); hull.add(body);
 
   // kính đèn + quầng sáng
-  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.15, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false }));
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.15, 16), new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false }));
   glass.position.set(LX, 0.865, LZ); hull.add(glass);
   const haloMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,

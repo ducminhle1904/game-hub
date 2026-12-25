@@ -5,10 +5,10 @@ import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/examples
 
 await MeshoptSimplifier.ready;
 /** giảm tam giác model nặng: hàn đỉnh trùng (bỏ pháp tuyến để cạnh cứng không chặn) rồi rút gọn */
-export function lod(src: THREE.BufferGeometry, keep: number, flat = true): THREE.BufferGeometry {
+export function lod(src: THREE.BufferGeometry, keep: number, flat = true, error = 0.08): THREE.BufferGeometry {
   const bare = src.clone(); bare.deleteAttribute('normal');
   const g = mergeVertices(bare), idx = Uint32Array.from(g.index!.array), pos = g.attributes.position.array as Float32Array;
-  const [out] = MeshoptSimplifier.simplify(idx, pos, 3, Math.floor((idx.length * keep) / 3) * 3, 0.08, ['Prune']);
+  const [out] = MeshoptSimplifier.simplify(idx, pos, 3, Math.floor((idx.length * keep) / 3) * 3, error, ['Prune']);
   g.setIndex(new THREE.BufferAttribute(out, 1));
   const res = flat ? g.toNonIndexed() : g;
   res.computeVertexNormals();

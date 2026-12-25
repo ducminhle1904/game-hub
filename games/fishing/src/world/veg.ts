@@ -1,6 +1,7 @@
 // Cây cỏ procedural (gộp một mesh, đung đưa trong vertex shader).
 import * as THREE from 'three';
-import { blob, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { vivid } from '@hub/core/render/env.ts';
+import { blob, cyl, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 
 /** gắn trọng số đung đưa theo độ cao */
 export function sway(g: THREE.BufferGeometry, fn: (y: number, x: number, z: number) => number): THREE.BufferGeometry {
@@ -12,7 +13,7 @@ export function sway(g: THREE.BufferGeometry, fn: (y: number, x: number, z: numb
 /** biên độ lay, world/ chỉnh theo gió */
 export const WIND = { value: 1 };
 export function vegMaterial(time: { value: number }): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, flatShading: true });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     s.uniforms.uT = time; s.uniforms.uW = WIND;
     s.vertexShader = 'attribute float sway; uniform float uT, uW;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -21,7 +22,7 @@ transformed.x += (sin(uT * 1.25 + ph) + .35 * sin(uT * 2.9 + ph * 3.)) * sw * .1
 transformed.z += cos(uT * 1.05 + ph * 1.4) * sw * .09;
 transformed.y += sin(uT * 2.2 + ph * 4. + position.x * 2.) * sw * .045;`);
   };
-  return m;
+  return vivid(m, 1.1);
 }
 /** lá: dải gập chữ V dọc sống lá, cong rủ xuống */
 function frond(len: number, wid: number, lift: number, droop: number, hex: number, rand: () => number, seg = 5): THREE.BufferGeometry {
@@ -36,7 +37,7 @@ function frond(len: number, wid: number, lift: number, droop: number, hex: numbe
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  return paint(g, hex, 0.14, rand);
+  return smoothByAngle(paint(g, hex, 0.08, rand), 65);
 }
 const LEAF = [0x4fae3c, 0x6cbf3a, 0x3d9a44, 0x86c93e];
 
@@ -46,10 +47,10 @@ export function palm(x: number, y: number, z: number, h: number, leanDir: number
   const at = (t: number) => new THREE.Vector3(x + dx * lean * t * t, y - 0.2 + (h + 0.2) * t, z + dz * lean * t * t);
   for (let i = 0; i < SEG; i++) {
     const a = at(i / SEG), b = at((i + 1) / SEG), d = b.clone().sub(a), r = 0.26 - 0.13 * (i / SEG);
-    const g = cyl(r * 0.82, r * 1.12, d.length() * 1.04, 6, i % 2 ? 0xa8714a : 0x8f5c3f, 0.14, true);
+    const g = cyl(r * 0.82, r * 1.12, d.length() * 1.04, 6, i % 2 ? 0xa8714a : 0x8f5c3f, 0.04, true);
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
     g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-    parts.push(sway(g, (py) => Math.max(0, (py - y) / h) ** 2 * 0.7));
+    parts.push(sway(smoothByAngle(g, 65), (py) => Math.max(0, (py - y) / h) ** 2 * 0.7));
   }
   const top = at(1), n = 9, spin = rand() * 6, k = 0.75 + h * 0.06;
   for (let i = 0; i < n; i++) {
@@ -58,12 +59,12 @@ export function palm(x: number, y: number, z: number, h: number, leanDir: number
     sway(g, (_, px, pz) => 0.7 + Math.hypot(px, pz) * 0.28);
     parts.push(place(g, top.x, top.y, top.z, spin + (i / n) * Math.PI * 2 + rand() * 0.3));
   }
-  for (let i = 0; i < 3; i++) parts.push(sway(place(blob(0.17, 0, 0x8a5a2c, rand, 0.08), top.x + Math.cos(i * 2.1) * 0.19, top.y - 0.2, top.z + Math.sin(i * 2.1) * 0.19), () => 0.7));
+  for (let i = 0; i < 3; i++) parts.push(sway(place(smoothByAngle(blob(0.17, 0, 0x8a5a2c, rand, 0.08, 0.03), 75), top.x + Math.cos(i * 2.1) * 0.19, top.y - 0.2, top.z + Math.sin(i * 2.1) * 0.19), () => 0.7));
   return merge(parts);
 }
 export function bush(x: number, y: number, z: number, s: number, rand: () => number): THREE.BufferGeometry {
   const hex = [0x4f9e3e, 0x6db640, 0x3c8a4a][(rand() * 3) | 0], parts: THREE.BufferGeometry[] = [];
-  for (const [dx, dy, dz, r] of [[0, 0.28, 0, 0.55], [0.45, 0.15, 0.15, 0.38], [-0.4, 0.17, -0.2, 0.42]]) parts.push(place(blob(r * s, 0, hex, rand, 0.18, 0.2), x + dx * s, y + dy * s, z + dz * s, rand() * 6));
+  for (const [dx, dy, dz, r] of [[0, 0.28, 0, 0.55], [0.45, 0.15, 0.15, 0.38], [-0.4, 0.17, -0.2, 0.42]]) parts.push(place(smoothByAngle(blob(r * s, 0, hex, rand, 0.18, 0.05), 75), x + dx * s, y + dy * s, z + dz * s, rand() * 6));
   return sway(merge(parts), (py) => Math.max(0, py - y) * 0.12);
 }
 export function fern(x: number, y: number, z: number, s: number, rand: () => number): THREE.BufferGeometry {

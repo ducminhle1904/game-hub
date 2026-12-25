@@ -30,7 +30,7 @@ Chơi một mình chạy hoàn toàn ở trình duyệt, không cần server. Ch
 - Mất server 10 giây thì tự về chơi một mình.
 
 ## Ngân sách
-60 FPS ở 1080p, dưới 100 draw call và 150 nghìn tam giác mỗi khung (tính cả bóng đổ), tải lần đầu dưới 10 MB.
+60 FPS ở 1080p, dưới 100 draw call, tải lần đầu dưới 10 MB. Tam giác mỗi khung (tính cả bóng đổ): chơi một mình dưới 170 nghìn, 4 người cộng mực dưới 175 nghìn.
 
 ## Lưu ý
 - `window.game` và tín hiệu `document.title === 'ready'` (`?test`) chỉ có ở bản dev. Thử bản build thì thao tác qua giao diện.

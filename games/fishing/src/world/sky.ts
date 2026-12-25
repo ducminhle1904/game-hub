@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ATMOS } from './atmos.ts';
 import type { Palette } from './kit.ts';
-import { blob, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { blob, cyl, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { rng } from '@hub/core/math.ts';
 
 export function buildSky() {
@@ -50,12 +50,12 @@ void main(){
   const rand = rng(31);
   const puffs: THREE.BufferGeometry[] = [];
   for (const [dx, dy, r] of [[0, 0.35, 1], [-1.05, 0.05, 0.68], [1.05, 0.1, 0.76], [-1.85, -0.12, 0.4], [1.9, -0.1, 0.45], [0.2, 0.65, 0.66]]) {
-    const g = blob(r, 1, 0xffffff, rand, 0.09, 0), p = g.attributes.position;
+    const g = blob(r, r > 0.7 ? 2 : 1, 0xffffff, rand, 0.04, 0), p = g.attributes.position;
     g.translate(dx, dy * 0.75, (rand() - 0.5) * 0.5);
     for (let v = 0; v < p.count; v++) if (p.getY(v) < -0.12) p.setY(v, -0.12 + (p.getY(v) + 0.12) * 0.12);
-    puffs.push(g);
+    puffs.push(smoothByAngle(g, 80));
   }
-  const cg = merge(puffs); cg.computeVertexNormals();
+  const cg = merge(puffs);
   const n = cg.attributes.normal, col = cg.attributes.color;
   for (let i = 0; i < n.count; i++) col.setXYZ(i, n.getX(i) * 0.3 + n.getY(i) * 0.8 + n.getZ(i) * 0.5, 0, 0);
   const N = 26, BASE = 10;
@@ -103,13 +103,13 @@ void main(){ float k = color.r; vCol = mix(mix(shade, warm, smoothstep(-.5, .25,
   const buildIslets = (pal: Palette) => {
     const r2 = rng(57), far: THREE.BufferGeometry[] = [], [rock, top, base] = pal.islet;
     const stack = (x: number, z: number, r: number, h: number) => {
-      far.push(place(blob(r, 1, rock, r2, 0.22), x, h * 0.12, z, r2() * 6, [1, h / r, 1]));
-      far.push(place(blob(r * 0.72, 1, top, r2, 0.2), x, h * 1.05, z, r2() * 6, [1, 0.42, 1]));
-      far.push(place(blob(r * 1.5, 0, base, r2, 0.2), x, -0.3, z, 0, [1, 0.16, 1]));
+      far.push(place(smoothByAngle(blob(r, 1, rock, r2, 0.22, 0.04), 75), x, h * 0.12, z, r2() * 6, [1, h / r, 1]));
+      far.push(place(smoothByAngle(blob(r * 0.72, 1, top, r2, 0.2, 0.04), 75), x, h * 1.05, z, r2() * 6, [1, 0.42, 1]));
+      far.push(place(smoothByAngle(blob(r * 1.5, 0, base, r2, 0.2, 0.04), 75), x, -0.3, z, 0, [1, 0.16, 1]));
       if (pal.isletTrees) for (let i = 0; i < 3; i++) {
         const px = x + (r2() - 0.5) * r, pz = z + (r2() - 0.5) * r, h2 = h * 1.2 + 2 + r2() * 2;
-        far.push(place(cyl(0.18, 0.3, 4, 5, 0x6a4a44), px, h2 - 2, pz));
-        far.push(place(paint(new THREE.ConeGeometry(2.2, 1.1, 7), 0x3f8550, 0.15, r2), px, h2 + 0.2, pz));
+        far.push(place(smoothByAngle(cyl(0.18, 0.3, 4, 6, 0x6a4a44, 0.03), 65), px, h2 - 2, pz));
+        far.push(place(smoothByAngle(paint(new THREE.ConeGeometry(2.2, 1.1, 7), 0x3f8550, 0.05, r2), 65), px, h2 + 0.2, pz));
       }
     };
     stack(-42, -105, 7, 9); stack(-31, -112, 4, 4); stack(34, -135, 10, 12); stack(48, -126, 4.5, 5); stack(8, -175, 6, 6);
