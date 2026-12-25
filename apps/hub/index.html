@@ -3,14 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Game Hub</title>
+  <title>Vịnh Trò Chơi</title>
+  <meta name="description" content="Sảnh game low poly cho nhóm bạn: câu cá, trốn tìm giả dạng đồ vật.">
   <link rel="icon" href="data:,">
 </head>
 <body>
+  <header class="hero">
+    <picture class="sea" aria-hidden="true"><source media="(max-width: 767px)"><img alt="" hidden></picture>
+    <canvas aria-hidden="true"></canvas>
+    <nav class="top">
+      <span class="brand">Vịnh Trò Chơi</span>
+      <button type="button" class="chip" id="who" aria-haspopup="dialog"></button>
+      <button type="button" class="chip square" id="theme"></button>
+    </nav>
+    <div class="intro">
+      <h1>Tối nay ra đảo nào?</h1>
+      <p>Mỗi hòn đảo là một trò. Chọn đảo, rủ bạn, chơi ngay.</p>
+      <div class="actions">
+        <a class="btn primary" id="resume">Chơi ngay</a>
+        <a class="btn" href="#phong" id="by-code">Vào bằng mã</a>
+      </div>
+    </div>
+    <ul class="isles"></ul>
+  </header>
   <main>
-    <h1>Chơi gì hôm nay?</h1>
-    <ul id="games"></ul>
+    <section id="phong" class="lobby" aria-labelledby="h-rooms">
+      <div class="card open">
+        <h2 id="h-rooms">Phòng đang mở</h2>
+        <div id="rooms" aria-live="polite"></div>
+      </div>
+      <div class="card side">
+        <form class="code" id="code" novalidate>
+          <label for="code-in">Vào bằng mã</label>
+          <div class="row">
+            <input id="code-in" maxlength="4" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-describedby="code-msg">
+            <button class="btn">Vào</button>
+          </div>
+          <p id="code-msg" role="alert"></p>
+          <div id="code-pick" class="row"></div>
+        </form>
+        <div class="invite" id="invite" hidden>
+          <h3>Rủ bạn cùng Wi-Fi</h3>
+          <p class="link"></p>
+          <button type="button" class="btn small"></button>
+        </div>
+      </div>
+    </section>
+    <div id="games"></div>
+    <section class="feats" aria-labelledby="h-feats">
+      <h2 id="h-feats">Thành tích của bạn</h2>
+      <div id="feats"></div>
+    </section>
   </main>
+  <footer></footer>
+  <dialog id="profile" aria-labelledby="h-profile">
+    <form method="dialog">
+      <h2 id="h-profile">Hồ sơ</h2>
+      <label for="name">Tên của bạn</label>
+      <input id="name" maxlength="16" autocomplete="off" spellcheck="false">
+      <fieldset><legend>Nhân vật</legend><div class="skins"></div></fieldset>
+      <p class="hint">Tự lưu, dùng chung cho mọi game.</p>
+      <button class="btn primary">Xong</button>
+    </form>
+  </dialog>
   <script type="module" src="/apps/hub/main.ts"></script>
 </body>
 </html>

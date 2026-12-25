@@ -32,7 +32,7 @@ export default defineConfig({
   root, appType: 'mpa', publicDir: 'packages/assets/public', plugins: [pages],
   // NO_HMR=1 PORT=5182: bản chạy ổn định cho máy chơi thử, không tự tải lại khi file đổi
   cacheDir: process.env.NO_HMR ? 'node_modules/.vite-play' : undefined,
-  server: { host: true, port, strictPort: true, proxy: { '/ws': { target: `ws://localhost:${server}`, ws: true } }, ...(process.env.NO_HMR ? { hmr: false } : {}) },
+  server: { host: true, port, strictPort: true, proxy: { '/api': `http://localhost:${server}`, '/ws': { target: `ws://localhost:${server}`, ws: true } }, ...(process.env.NO_HMR ? { hmr: false } : {}) },
   build: {
     target: 'es2022', outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 2000,
     rollupOptions: { input: [HUB, ...games.map((g) => `games/${g}/index.html`)].map((f) => root + f) },

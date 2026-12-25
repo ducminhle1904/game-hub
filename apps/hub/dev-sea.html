@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xem thử cảnh biển</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #14708e; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .tag, #hud { position: fixed; font: 600 13px/1.3 system-ui, sans-serif; background: #FFF3DC; color: #2A1F3D; border: 2px solid #2A1F3D; border-radius: .5rem; padding: .15rem .5rem; white-space: nowrap; }
+    .tag { top: 0; left: 0; pointer-events: none; }
+    #hud { left: .5rem; bottom: .5rem; }
+  </style>
+</head>
+<body>
+  <canvas></canvas>
+  <div id="hud"></div>
+  <script type="module" src="/apps/hub/scene/dev.ts"></script>
+</body>
+</html>

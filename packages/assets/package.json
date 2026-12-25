@@ -6,7 +6,8 @@
   "scripts": {
     "polypizza": "node tools/fetch-polypizza.mjs && node tools/build-polypizza.mjs",
     "kaykit": "node tools/build-kaykit.mjs",
-    "audio": "node tools/build-audio.mjs"
+    "audio": "node tools/build-audio.mjs",
+    "hub": "node tools/build-hub.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

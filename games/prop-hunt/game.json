@@ -1,1 +1,9 @@
-{ "title": "Prop Hunt", "tagline": "Giả làm đồ vật mà trốn, hoặc cầm nỏ đi lùng.", "players": "Tối đa 12 người trong mạng LAN", "cover": "docs/images/village.webp" }
+{
+  "title": "Prop Hunt",
+  "tagline": "Giả làm đồ vật mà trốn, hoặc cầm nỏ đi lùng.",
+  "players": "1 đến 12 người",
+  "cover": "docs/images/village.webp",
+  "shots": [{"src": "docs/images/village.webp", "name": "Làng cổ"}, {"src": "docs/images/apartment.webp", "name": "Căn hộ"}, {"src": "docs/images/city.webp", "name": "Góc phố"}, {"src": "docs/images/graveyard.webp", "name": "Nghĩa địa"}, {"src": "docs/images/space.webp", "name": "Trạm vũ trụ"}, {"src": "docs/images/restaurant.webp", "name": "Nhà hàng"}, {"src": "docs/images/dungeon.webp", "name": "Hầm ngục"}, {"src": "docs/images/warehouse.webp", "name": "Nhà kho"}],
+  "how": ["Một phe giả làm đồ vật, phe kia cầm nỏ đi tìm.", "Đồ vật biến hình rồi nấp yên giữa đồ thật.", "Thợ săn bắn nhầm đồ thật thì mất máu.", "Mỗi vòng đổi vai, thiếu người thì có bot."],
+  "keys": [["WASD", "Di chuyển"], ["Space, Shift", "Nhảy, lướt và chạy nhanh"], ["E", "Tương tác"], ["Kéo chuột phải", "Xoay camera"], ["Chuột trái", "Biến hình hoặc bắn"], ["Z", "Đồ vật khoá hướng"], ["Q", "Mồi nhử hoặc sóng dò"], ["1 đến 4", "Thợ săn đổi vũ khí"]]
+}

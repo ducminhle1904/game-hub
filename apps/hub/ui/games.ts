@@ -1,0 +1,34 @@
+// Mọi thứ hub biết về các game đều lấy từ thư mục games/: thêm game là tự hiện.
+import type { Progress } from '../contracts.ts';
+
+export interface Shot { src: string; name: string }
+export interface Game {
+  id: string; title: string; tagline: string; players: string; cover: string;
+  shots: Shot[]; how: string[]; keys: [string, string][];
+  progress: () => Progress | null;
+}
+
+type Json = Pick<Game, 'title' | 'tagline' | 'players' | 'cover'> & Partial<Pick<Game, 'shots' | 'how' | 'keys'>>;
+const jsons = import.meta.glob<Json>('../../../games/*/game.json', { eager: true, import: 'default' });
+const images = import.meta.glob<string>('../../../games/*/docs/images/*', { eager: true, query: '?url', import: 'default' });
+const progresses = import.meta.glob<() => Progress | null>('../../../games/*/hub/progress.ts', { eager: true, import: 'progress' });
+
+export const games: Game[] = Object.entries(jsons).map(([path, g]) => {
+  const dir = path.slice(0, path.lastIndexOf('/')), id = dir.slice(dir.lastIndexOf('/') + 1);
+  const url = (src: string) => images[`${dir}/${src}`] ?? '';
+  return {
+    id, title: g.title, tagline: g.tagline, players: g.players, cover: url(g.cover),
+    shots: (g.shots ?? [{ src: g.cover, name: g.title }]).map((s) => ({ src: url(s.src), name: s.name })),
+    how: g.how ?? [], keys: g.keys ?? [],
+    progress: () => {
+      try {
+        const p = progresses[`${dir}/hub/progress.ts`]?.() ?? null;
+        return p && { ...p, badges: p.badges.map((b) => ({ ...b, image: b.image && url(b.image) })) };
+      } catch (e) { console.error(id, e); return null; }
+    },
+  };
+});
+
+/** tên đảo hay map trong phòng, tra theo tên file ảnh: `village` → "Làng cổ" */
+const names = new Map(Object.entries(jsons).flatMap(([path, g]) => (g.shots ?? []).map((s) => [`${path.split('/').at(-2)}/${s.src.split('/').pop()!.split('.')[0]}`, s.name] as const)));
+export const placeName = (game: string, place: unknown): string => names.get(`${game}/${String(place)}`) ?? '';

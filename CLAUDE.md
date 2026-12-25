@@ -8,7 +8,7 @@ Nhiều game low poly chạy trên trình duyệt, chung một site, một serve
 | `games/<id>/` | Một game: luật, cảnh, UI, test. Có `CLAUDE.md` riêng, đọc trước khi sửa |
 | `packages/core/` | Thứ nhiều game cùng dùng: đồ hoạ, nạp model, âm thanh, UI, mạng, phòng. Có `CLAUDE.md` riêng |
 | `packages/assets/` | Model, âm thanh và script dựng chúng. Ra địa chỉ `/models/...`, `/sfx/...` |
-| `apps/hub/` | Trang chọn game, tự liệt kê `games/*/game.json` |
+| `apps/hub/` | Trang sảnh: biển 3D mỗi game một đảo, phòng đang mở, hồ sơ, thành tích. Tự liệt kê `games/*/game.json` |
 | `apps/server/` | Một tiến trình: phục vụ `dist/` và WebSocket `/ws/<id>` |
 
 Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `games/`, game không import từ game khác.
@@ -31,7 +31,9 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 1. `games/<id>/` có `package.json` (`@hub/<id>`), `tsconfig.json`, `index.html`, `game.json` (tên, mô tả, số người, ảnh bìa trong `docs/images/`), `CLAUDE.md`. Trang và thẻ ở hub tự có.
 2. Đồ hoạ: `createPipeline` của core, đưa preset và chỉnh màu riêng vào.
 3. Nhiều người chơi: xuất một `GameDef` (xem `games/prop-hunt/server/index.ts`) rồi thêm vào danh sách trong `apps/server/index.ts`.
-4. Có đoạn code giống game khác thì chuyển vào core, đừng chép.
+4. Ở sảnh (không bắt buộc): `hub/isle.ts` dựng đảo của game, thiếu thì hiện đảo cát cắm cờ; `hub/progress.ts` trả số liệu và thành tích; model của đảo thêm vào `packages/assets/tools/build-hub.mjs`. Đổi cảnh biển thì chụp lại ảnh tĩnh bằng `apps/hub/scene/capture.mjs`.
+5. Tên và nhân vật đọc từ `@hub/core/profile.ts`, gọi `visit('<id>')` khi vào trang. Vào thẳng phòng bằng `/<id>/?room=MÃ`.
+6. Có đoạn code giống game khác thì chuyển vào core, đừng chép.
 
 ## Asset
 - `pnpm --filter @hub/assets polypizza`: tải và gộp model từ poly.pizza.
