@@ -1,7 +1,7 @@
 // Tiện ích dựng hình low-poly: tô màu đỉnh, biến đổi, gộp.
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 await MeshoptSimplifier.ready;
 /** giảm tam giác model nặng: hàn đỉnh trùng (bỏ pháp tuyến để cạnh cứng không chặn) rồi rút gọn */
@@ -58,3 +58,8 @@ export function blob(r: number, detail: number, hex: number, rand: () => number,
   }
   return paint(g, hex, jit, rand);
 }
+/**
+ * Pháp tuyến mượt theo góc cho hình dựng bằng code: đỉnh trùng vị trí được hàn pháp tuyến nếu hai mặt gập nhau dưới `deg` độ.
+ * Màu vẫn theo từng mặt. Trả hình không chỉ số; hình đưa vào nếu không chỉ số sẽ bị sửa trực tiếp.
+ */
+export const smoothByAngle = (g: THREE.BufferGeometry, deg = 60): THREE.BufferGeometry => toCreasedNormals(g, THREE.MathUtils.degToRad(deg));

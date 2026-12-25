@@ -1,5 +1,6 @@
 // Vật liệu low poly dùng chung + khoét mờ (dither) vật che người chơi.
 import * as THREE from 'three';
+import { vivid } from '@hub/core/render/env.ts';
 
 export type SurfaceMaterial = THREE.MeshStandardMaterial;
 /** Uniform toàn cục, view.ts cập nhật mỗi khung. */
@@ -22,6 +23,8 @@ if (uCut.w > 0.0) {
     if (keep < cutBayer(gl_FragCoord.xy)) discard;
   }
 }`;
+/** Bù độ tươi: model đậm hơn khối nền, không thì sàn gỗ ngả cam. */
+export const VIVID = { model: 1.2, block: 1.1 };
 /** Thêm viền sáng nhẹ kiểu đồ chơi; cut = có khoét mờ. */
 export function patchSurface(m: THREE.MeshStandardMaterial, cut: boolean, extra?: { pars?: string; color?: string; vert?: string }): void {
   m.onBeforeCompile = (s) => {
@@ -49,9 +52,9 @@ outgoingLight += uRim * rimK * 0.10 * (0.35 + diffuseColor.rgb);
   m.customProgramCacheKey = () => `surf${cut ? 1 : 0}${extra?.color ?? ''}${extra?.vert ?? ''}`;
 }
 export function solidMaterial(map: THREE.Texture | null, color: THREE.Color, cut: boolean): SurfaceMaterial {
-  const m = new THREE.MeshStandardMaterial({ map, color, roughness: 0.82, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ map, color, roughness: 0.55, metalness: 0 });
   patchSurface(m, cut);
-  return m;
+  return vivid(m, VIVID.model);
 }
 
 const NOISE = /* glsl */ `
@@ -79,14 +82,14 @@ export function blockMaterial(mat: string, cut: boolean): THREE.Material {
   if (mat === 'water' || mat === 'lava' || mat === 'slime') m = liquid(mat);
   else if (mat === 'glass') m = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.32, roughness: 0.1, depthWrite: false });
   else {
-    const s = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: mat === 'metal' || mat === 'tile' ? 0.55 : 0.92, metalness: 0 });
+    const s = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: mat === 'metal' || mat === 'tile' ? 0.45 : 0.75, metalness: 0 });
     if (mat === 'glow') { s.emissive.set(0xffffff); s.emissiveIntensity = 0.7; }
     patchSurface(s, cut, { pars: NOISE, color: LOOK[mat] ?? '' });
     if (mat === 'glow') {
       const base = s.onBeforeCompile;
       s.onBeforeCompile = (sh, r) => { base.call(s, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb * (1. + .35*sin(uTime*3.));'); };
     }
-    m = s;
+    m = mat === 'glow' ? s : vivid(s, VIVID.block);
   }
   blockMats.set(k, m);
   return m;
@@ -107,5 +110,5 @@ diffuseColor.rgb = mix(diffuseColor.rgb * mix(.82, 1.08, w1), ${kind === 'lava' 
     m.onBeforeCompile = (sh, r) => { base.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;'); };
     m.customProgramCacheKey = () => 'liq' + kind;
   }
-  return m;
+  return kind === 'water' ? vivid(m, VIVID.block) : m;
 }

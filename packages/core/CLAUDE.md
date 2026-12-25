@@ -6,7 +6,8 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 |---|---|
 | `math.ts` | `clamp, damp, wrap, smooth, rng`. Thuần, dùng được ở server |
 | `render/pipeline.ts` | Renderer, hậu kỳ, mức chất lượng, độ phân giải động |
-| `render/geometry.ts` | Dựng hình low poly tô màu đỉnh |
+| `render/geometry.ts` | Dựng hình low poly tô màu đỉnh, pháp tuyến mượt theo góc |
+| `render/env.ts` | Ánh sáng môi trường từ màu trời (`createEnvMap`), bù độ tươi (`vivid`) |
 | `assets/gltf.ts` | Nạp GLB: meshopt, thử lại, nhớ theo URL |
 | `audio/` | Nhạc cụ tổng hợp, chặn đỉnh |
 | `ui/` | Tạo phần tử DOM, font, nền trang |

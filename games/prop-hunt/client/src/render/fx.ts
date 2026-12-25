@@ -44,7 +44,7 @@ interface Proj { o: THREE.Object3D; kind: string; x: number; y: number; z: numbe
 
 export class Fx {
   readonly root = new THREE.Group();
-  private puffs = new Pool(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshLambertMaterial({ flatShading: true }), 420, true);
+  private puffs = new Pool(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshLambertMaterial(), 420, true);
   private sparks = new Pool(new THREE.OctahedronGeometry(0.5, 0), new THREE.MeshBasicMaterial({ toneMapped: false }), 520, false);
   private bits = new Pool(new THREE.BoxGeometry(1, 0.6, 0.8), new THREE.MeshLambertMaterial(), 320, true);
   private rings: Timed[] = []; private beams: { o: THREE.Mesh; t: number; life: number; a: THREE.Vector3; b: THREE.Vector3 }[] = [];

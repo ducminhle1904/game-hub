@@ -3,10 +3,13 @@ import * as THREE from 'three';
 import { Effect } from 'postprocessing';
 import { createPipeline, type Preset as BasePreset } from '@hub/core/render/pipeline.ts';
 import { damp } from '@hub/core/math.ts';
+import { createEnvMap, type EnvMap } from '@hub/core/render/env.ts';
 import type { Env } from '../../../shared/types.ts';
 import type { Quality } from '../contracts.ts';
 
 type Preset = BasePreset & { shadow: number };
+/** Chia phần sáng gián tiếp giữa đèn bán cầu và ánh sáng bầu trời, sao cho độ sáng chung như trước. Cả hai tỉ lệ theo `hemi.power` để map tối vẫn tối. */
+const HEMI_KEEP = 0.25, SKY_LIGHT = 0.18;
 const PRESETS: Record<Quality, Preset> = {
   low: { dpr: 1, shadow: 1024, ao: null, bloom: false, tilt: false, msaa: 0 },
   medium: { dpr: 1.25, shadow: 2048, ao: 'Performance', bloom: true, tilt: false, msaa: 0 },
@@ -37,6 +40,7 @@ export class Gfx {
   private sky: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private pipe: ReturnType<typeof createPipeline<Quality, Preset>>;
   private env: Env | null = null;
+  private sky2: EnvMap | null = null;
   private sunDir = new THREE.Vector3(0.5, 1, 0.3).normalize();
   w = 1; h = 1;
   constructor(canvas: HTMLCanvasElement) {
@@ -67,8 +71,21 @@ export class Gfx {
     this.sky.material.uniforms.a.value.set(e.skyTop); this.sky.material.uniforms.b.value.set(e.skyBottom);
     this.scene.fog = new THREE.Fog(e.fog.color, e.fog.near, e.fog.far);
     this.sun.color.set(e.sun.color); this.sun.intensity = e.sun.power; this.sunDir.set(...e.sun.dir).normalize();
-    this.hemi.color.set(e.hemi.sky); this.hemi.groundColor.set(e.hemi.ground); this.hemi.intensity = e.hemi.power;
+    this.hemi.color.set(e.hemi.sky); this.hemi.groundColor.set(e.hemi.ground);
+    this.sky2?.dispose();
+    this.sky2 = createEnvMap(this.renderer, {
+      sky: e.hemi.sky, horizon: new THREE.Color(e.skyBottom).lerp(new THREE.Color(e.hemi.sky), 0.8), ground: e.hemi.ground,
+      sunColor: e.sun.color, sunDir: e.sun.dir,
+    });
+    this.skyLight();
     this.grade(); // không dựng lại composer mỗi map: dispose() của các pass không trả hết render target
+  }
+  /** Mức `low` bỏ ánh sáng môi trường cho nhẹ, đèn bán cầu gánh đủ phần sáng như cũ. */
+  private skyLight(): void {
+    const on = this.pipe.level !== 'low', power = this.env?.hemi.power ?? 1;
+    this.hemi.intensity = power * (on ? HEMI_KEEP : 1);
+    this.scene.environment = on ? this.sky2?.texture ?? null : null;
+    this.scene.environmentIntensity = power * SKY_LIGHT;
   }
   private gradeFx: GradeEffect | null = null;
   private grade(): void {
@@ -81,7 +98,7 @@ export class Gfx {
     const { shadow } = PRESETS[q];
     this.sun.shadow.mapSize.set(shadow, shadow);
     this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
-    this.pipe.setQuality(q); this.resize();
+    this.pipe.setQuality(q); this.skyLight(); this.resize();
   }
   resize(): void {
     this.w = window.innerWidth; this.h = window.innerHeight;

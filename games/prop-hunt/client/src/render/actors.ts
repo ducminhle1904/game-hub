@@ -8,6 +8,8 @@ import { isOccluder, sizeOf } from '../../../shared/catalog.ts';
 import { loadChar, loadPack, modelMesh } from './assets.ts';
 import { packOf } from '../../../shared/catalog.ts';
 import { damp } from '@hub/core/math.ts';
+import { vivid } from '@hub/core/render/env.ts';
+import { VIVID } from './materials.ts';
 
 export interface ActorState { id: number; team: Team; skin: number; name: string; x: number; y: number; z: number; yaw: number; d: string | null; f: number; w: number; hp: number; mhp: number; tint?: number }
 export const TEAM_COLOR: Record<Team, number> = { prop: 0x2fe0bd, hunter: 0xff6a52, spec: 0xb8b2c8 };
@@ -28,6 +30,12 @@ const GUNS: { char: string; node: string; scale: number }[] = [
 const revealMat = new THREE.MeshBasicMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false, fog: false });
 const allyMat = new THREE.MeshBasicMaterial({ color: 0x2fe0bd, transparent: true, opacity: 0.28, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false });
 
+/** Cùng chất với đồ vật. Vật phát sáng (mắt xương, `Glow`) giữ nguyên. */
+function soften(m: THREE.Material): void {
+  const s = m as THREE.MeshStandardMaterial;
+  if (s.name === 'Glow' || s.userData.soft) return;
+  s.userData.soft = true; s.roughness = 0.55; vivid(s, VIVID.model);
+}
 const tinted = new Map<string, THREE.Material>();
 /** Mesh đồ giả dạng/mồi nhử giống hệt đồ thật: cùng màu nhuộm, vật cao cũng khoét mờ. Vật liệu nhuộm tạo một lần rồi dùng lại. */
 export function propMesh(id: string, tint?: number): THREE.Group {
@@ -99,12 +107,12 @@ export class Actor {
       if (/handslot.?r$/.test(o.name)) this.hand = o;
       if (o instanceof THREE.Mesh) {
         if (!(o instanceof THREE.SkinnedMesh) && !/Cape|Hat|Helmet|Hood|Cloak|Eyes|Jaw|Head|Skull/.test(o.name)) o.visible = false; // giấu đồ cầm tay mặc định
-        o.material = (o.material as THREE.Material).clone(); this.bodyMats.push(o.material);
+        o.material = (o.material as THREE.Material).clone(); delete o.material.userData.soft; soften(o.material); this.bodyMats.push(o.material);
       }
     });
     if (this.hand && s.team === 'hunter') src.forEach((c, i) => {
       const g = c.scene.getObjectByName(GUNS[i].node)?.clone(); if (!g) return;
-      g.scale.setScalar(GUNS[i].scale); g.visible = false; g.traverse((o) => { o.castShadow = true; }); this.hand!.add(g); this.guns[i] = g;
+      g.scale.setScalar(GUNS[i].scale); g.visible = false; g.traverse((o) => { o.castShadow = true; if (o instanceof THREE.Mesh) soften(o.material as THREE.Material); }); this.hand!.add(g); this.guns[i] = g;
     });
     this.body.add(m);
     this.mixer = new THREE.AnimationMixer(m);
