@@ -62,7 +62,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
 
   const drop = (o: THREE.Object3D) => {
     o.removeFromParent();
-    o.traverse((c) => { if (c instanceof THREE.Mesh || c instanceof THREE.Points || c instanceof THREE.Line) c.geometry.dispose(); if (c instanceof THREE.InstancedMesh) c.dispose(); if (c instanceof THREE.SkinnedMesh) c.skeleton.dispose(); });
+    o.traverse((c) => { if (c instanceof THREE.Mesh || c instanceof THREE.Points || c instanceof THREE.Line) c.geometry.dispose(); if (c instanceof THREE.InstancedMesh || c instanceof THREE.BatchedMesh) c.dispose(); if (c instanceof THREE.SkinnedMesh) c.skeleton.dispose(); });
   };
 
   function rebuild() {
@@ -132,6 +132,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
       gulls.mesh.visible = night < 0.6 && env.rain < 0.3;
       if (gulls.mesh.visible) gulls.update(time.value);
       d.update?.(dt, now, env);
+      d.flora?.update(eye);
       fireLight.intensity = d.fire ? (13 + Math.sin(now * 11) * 1.6 + Math.sin(now * 17.3) * 1.2) * (1 + night * 1.1) : 0;
       shopLight.intensity = 7 * (1 + night * 1.6);
       for (let i = 0; i < spare.length; i++) {

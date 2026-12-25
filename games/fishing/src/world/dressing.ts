@@ -5,7 +5,7 @@ import { POI, heightAt } from '../sim/island.ts';
 import { ATMOS } from './atmos.ts';
 import { STONE, WOOD_D, bbox, scyl, soft, type Dressing, type IsleExtras, type Kit, type Palette } from './kit.ts';
 import { box, merge, paint, place } from '@hub/core/render/geometry.ts';
-import { bush, fern, flower, tuft } from './veg.ts';
+import { flower } from './veg.ts';
 
 export const palette: Palette = {
   grass: [0x86c440, 0x66ad3a, 0x9ed04a], sand: 0xf6d48d, sand2: 0xeac47c, wet: 0xcf9a62, rock: 0x9d8276, dirt: 0xd39a62, path: 0xdcab6e,
@@ -82,10 +82,14 @@ export function build(_assets: Assets, _time: { value: number }, kit: Kit): Dres
   // khóm đá trên sườn đồi hải đăng
   for (let i = 0; i < 14; i++) { const a = rand() * 6.28, d = 3 + rand() * 4, x = POI.light.x + Math.cos(a) * d, z = POI.light.z + Math.sin(a) * d; if (free(x, z, 0.5)) rock(x, z, 0.3 + rand() * 0.6); }
 
-  scatter(30, 1.15, 6, 0.9, (x, y, z) => { if (Math.hypot(x - POI.fire.x, z - POI.fire.z) > 4) veg.push(bush(x, y, z, 0.6 + rand() * 0.55, rand)); });
-  scatter(34, 0.9, 5, 0.5, (x, y, z) => veg.push(fern(x, y, z, 0.8 + rand() * 0.6, rand)));
-  scatter(320, 1.1, 8, 0.1, (x, y, z) => veg.push(tuft(x, y, z, 0.8 + rand() * 0.7, [0x6fb63c, 0x8cc944, 0x57a23a][(rand() * 3) | 0], rand)));
-  scatter(70, 0.35, 1.05, 0.2, (x, y, z) => veg.push(tuft(x, y, z, 0.7, 0xb9b255, rand)));
+  const LEAF = [0x4f9e3e, 0x6db640, 0x3c8a4a], GRASS = [0x6fb63c, 0x8cc944, 0x57a23a];
+  scatter(30, 1.15, 6, 0.9, (x, y, z) => { if (Math.hypot(x - POI.fire.x, z - POI.fire.z) > 4) kit.bush(x, y, z, 0.6 + rand() * 0.55, LEAF); });
+  scatter(34, 0.9, 5, 0.5, (x, y, z) => kit.fern(x, y, z, 0.8 + rand() * 0.6, [0x4fae3c, 0x6cbf3a, 0x3d9a44]));
+  // bãi cỏ: chỉ một phần điểm rải thành khóm, còn lại cỏ dồn quanh đá, gốc cây, mép đường
+  let tufts = 0;
+  scatter(320, 1.1, 8, 0.1, (x, _y, z) => { rand(); rand(); kit.burn(20); if (tufts++ % 12 === 0) kit.clump(x, z, 3, 0.45, GRASS); });
+  scatter(70, 0.35, 1.05, 0.2, (x, y, z) => { kit.burn(20); if (tufts++ % 3 === 0) kit.clump(x, z, 2, 0.3, [0xb9b255], 0.75, 0); });
+  kit.meadow(GRASS);
   // hoa mọc thành khóm
   const petal = [0xff6f91, 0xffe066, 0xffffff, 0xc792ff, 0xff8a4c];
   let patch = 0;

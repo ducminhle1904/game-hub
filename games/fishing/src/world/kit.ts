@@ -7,7 +7,8 @@ import { DECKS, OBSTACLES, POI, coastR, heightAt, type Deck } from '../sim/islan
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { beam, blob, box, cyl, lod, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { clamp, rng } from '@hub/core/math.ts';
-import { palm, sway, vegMaterial } from './veg.ts';
+import { createFlora, floraMaterial, type Flora } from './flora.ts';
+import { sway } from './veg.ts';
 
 export interface Palette {
   /** 3 sắc "cỏ" (đảo băng: tuyết…) */ grass: [number, number, number];
@@ -25,6 +26,7 @@ export interface Palette {
 export interface Dressing {
   meshes: THREE.Object3D[]; /** chân cọc dưới nước, để vẽ bọt (tối đa 20) */ posts: [number, number][];
   /** thuyền trang trí, world/ cho nhấp nhô */ boats: THREE.Mesh[];
+  /** cây, cỏ, đá: world/ gọi update theo camera để đổi bậc chi tiết */ flora?: Flora;
   /** vị trí đèn sạp */ shopLight: THREE.Vector3; /** lửa trại: world/ vẽ lửa + đèn; null = không có */ fire: THREE.Vector3 | null;
 }
 export interface IsleExtras {
@@ -84,13 +86,14 @@ const FAR = new Set(['house', 'bucketFish', 'coinBag', 'logs', 'tree2', 'temple'
 const BIG = new Set(['stall1', 'hut1', 'hut2']);
 const shapes = new Map<string, THREE.BufferGeometry>(); // rút gọn một lần, dùng lại giữa các lần đổi đảo
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-let leafMat: THREE.MeshStandardMaterial | null = null;
 /** bóng đổ vẽ bản rút gọn nối sau hình thật trong cùng geometry: đổi drawRange, không thêm draw call hay tam giác lượt chính */
 function cheapShadow(mesh: THREE.Mesh): void {
   const full = mesh.geometry, n = full.attributes.position.count;
   const bare = new THREE.BufferGeometry().setAttribute('position', full.attributes.position);
-  // sai số tính theo cỡ cả mesh (cả đảo ~70 m), nên phải rất nhỏ
-  const low = lod(bare, 0.3, false, 0.0012).toNonIndexed();
+  // sai số tính theo cỡ cả mesh: giữ khoảng 8 cm dù ô to hay nhỏ
+  full.computeBoundingBox();
+  const size = full.boundingBox!.getSize(new THREE.Vector3());
+  const low = lod(bare, 0.3, false, 0.084 / Math.max(size.x, size.y, size.z)).toNonIndexed();
   for (const [name, a] of Object.entries(full.attributes)) if (!low.attributes[name]) low.setAttribute(name, new THREE.BufferAttribute(new Float32Array(low.attributes.position.count * a.itemSize), a.itemSize));
   mesh.geometry = merge([full, low]);
   full.dispose(); bare.dispose(); low.dispose();
@@ -103,9 +106,17 @@ export const setGlow = (k: number) => glowMat.color.setScalar(k);
 
 export function createKit(assets: Assets, time: { value: number }, palette: Palette, seed = 1234) {
   const rand = rng(seed);
-  const solid: THREE.BufferGeometry[] = [], small: THREE.BufferGeometry[] = [], trees: THREE.BufferGeometry[] = [], veg: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [];
+  const solid: THREE.BufferGeometry[] = [], small: THREE.BufferGeometry[] = [], veg: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [];
   const posts: [number, number][] = [], extra: THREE.Object3D[] = [];
   const shopLight = V(0, 0, 0);
+  const flora = createFlora(assets, time);
+  // nguồn riêng cho màu, dáng, khóm cỏ: không đụng thứ tự rút của `rand` (vị trí và vật cản giữ nguyên)
+  const deco = rng(seed + 77);
+  /** rút bỏ đúng số lần mà hình dựng bằng code trước đây đã rút */
+  const burn = (n: number) => { for (let i = 0; i < n; i++) rand(); };
+  const pick = <T,>(list: readonly T[]) => list[(deco() * list.length) | 0];
+  /** chỗ cỏ nên mọc quanh: gốc cây, chân đá [x, z, bán kính] */
+  const bases: [number, number, number][] = [];
   /** khối đổ bóng, đá, công trình lớn */
   const add = (g: THREE.BufferGeometry) => { solid.push(g); };
   const shape = (name: string) => {
@@ -207,9 +218,71 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
     }
   };
   const rock = (x: number, z: number, r: number, hex = STONE, y = heightAt(x, z)) => {
-    add(place(stone(r, hex, rand), x, y + r * 0.2, z, rand() * 6, [1.1, 0.72 + rand() * 0.35, 0.95]));
+    burn(r > 0.8 ? 81 : 21);
+    const ry = rand() * 6, sy = 0.72 + rand() * 0.35;
+    const name = r >= 1.2 ? pick(['rock5', 'rock1'] as const) : r >= 0.65 ? pick(['rock3', 'rock5', 'rock1'] as const) : pick(['rock3', 'rock2'] as const);
+    const m = flora.model(name), tall = name === 'rock5' || name === 'rock2' ? 1.45 : 1.15;
+    flora.put(name, x, y - r * 0.15, z, ry, (r * 2.2) / m.w, (r * (sy + 0.35) * tall) / m.h, (r * 2) / m.d, hex, 1.12);
+    if (r >= 0.5 && y > 0.9) bases.push([x, z, r * 1.05]);
   };
-  const palmAt = (x: number, z: number, h: number, dir: number, lean: number) => { trees.push(palm(x, heightAt(x, z), z, h, dir, lean, rand)); block(x, z, 0.35); };
+  /** cọ: h là chiều cao thân, dir/lean là hướng và độ nghiêng của tán */
+  const palm = (x: number, z: number, h: number, dir: number, lean: number, tone = 0xffffff) => {
+    burn(253);
+    const name = pick(['palm1', 'palm2', 'palm3'] as const), m = flora.model(name), s = (h + 0.9) / m.h;
+    // lean của model là góc trong mặt phẳng XZ; quay quanh Y làm góc đó giảm đi
+    const ry = Number.isNaN(m.lean) || lean < 0.3 ? deco() * 6.283 : m.lean - dir;
+    flora.put(name, x, heightAt(x, z) - 0.15, z, ry, s * 0.95, s, s * 0.95, tone, 0.94 + deco() * 0.12);
+    bases.push([x, z, 0.45]);
+  };
+  const palmAt = (x: number, z: number, h: number, dir: number, lean: number, tone?: number) => { palm(x, z, h, dir, lean, tone); block(x, z, 0.35); };
+  /** cây tán tròn cao `h` mét */
+  const tree = (x: number, z: number, y: number, h: number, tone: number) => {
+    const s = h / flora.model('tree2').h;
+    flora.put('tree2', x, y - 0.1, z, deco() * 6.283, s * 1.15, s, s * 1.15, tone);
+    bases.push([x, z, 0.5]);
+  };
+  const bush = (x: number, y: number, z: number, s: number, hexes: readonly number[]) => {
+    burn(67);
+    const k = s * 1.05;
+    flora.put('bush2', x, y - 0.1 * s, z, deco() * 6.283, k, k * (0.8 + deco() * 0.3), k, pick(hexes), 1.05);
+  };
+  const fern = (x: number, y: number, z: number, s: number, hexes: readonly number[]) => {
+    burn(108);
+    flora.put('fern', x, y - 0.05, z, deco() * 6.283, s * 0.8, s, s * 0.8, pick(hexes), 1.05);
+  };
+  /** một khóm n bụi cỏ quanh (x, z), bán kính r; tall: tỉ lệ bụi cỏ cao */
+  const clump = (x: number, z: number, n: number, r: number, hexes: readonly number[], size = 1, tall = 0.3) => {
+    const hex = pick(hexes);
+    for (let i = 0; i < n; i++) {
+      const a = deco() * 6.283, d = Math.sqrt(deco()) * r, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, y = heightAt(px, pz);
+      if (y < 0.55 || pathDist(px, pz) < 0.7 || (Math.abs(px) < 1.8 && pz < -7)) continue;
+      const high = deco() < tall, k = size * (0.75 + deco() * 0.55) * (high ? 0.85 : 1.15);
+      flora.put(high ? 'grass3' : 'grass2', px, y - 0.04, pz, deco() * 6.283, k * (high ? 1.5 : 1.7), k, k * (high ? 1.5 : 1.7), hex, 1.3 + deco() * 0.25);
+    }
+  };
+  /** khóm cỏ có chủ ý: quanh gốc cây và đá, dọc mép đường, và viền thấp che ranh cỏ với cát */
+  const meadow = (hexes: readonly number[]) => {
+    for (const [x, z, r] of bases) {
+      // một phía rậm, phía kia trống: không thành vòng tròn đều
+      const a0 = deco() * 6.283;
+      for (let i = 0; i < (r > 0.7 ? 3 : 2); i++) { const a = a0 + i * 1.1; clump(x + Math.cos(a) * (r + 0.15), z + Math.sin(a) * (r + 0.15), i ? 1 : 2, 0.2, hexes, 1.05); }
+    }
+    for (const [ax, az, bx, bz] of palette.paths) {
+      const len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len;
+      for (let d = 0.8; d < len; d += 2.4 + deco() * 2) {
+        const side = deco() < 0.5 ? -1.05 : 1.05, x = ax + ((bx - ax) * d) / len + nx * side, z = az + ((bz - az) * d) / len + nz * side;
+        if (heightAt(x, z) > 1.1) clump(x, z, 2, 0.25, hexes, 0.75, 0.1);
+      }
+    }
+    // ranh cát/cỏ ở cao độ 1,12 (terrain.ts)
+    for (let a = 0; a < 6.283; ) {
+      let r = coastR(a);
+      while (r > 4 && heightAt(Math.cos(a) * r, Math.sin(a) * r) < 1.14) r -= 0.2;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (!OBSTACLES.some((o) => Math.hypot(o.x - x, o.z - z) < o.r)) clump(x, z, deco() < 0.8 ? 3 : 2, 0.4, hexes, 0.72, 0);
+      a += (0.8 + deco() * 0.7) / Math.max(4, r);
+    }
+  };
 
   /** gộp mọi thứ thành vài mesh */
   const finish = (): Dressing => {
@@ -217,17 +290,28 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
       if (!list.length) return null;
       const mesh = new THREE.Mesh(merge(list), m); mesh.castShadow = cast; mesh.receiveShadow = true; return mesh;
     };
-    const leaf = (leafMat ??= vegMaterial(time));
+    // chia đồ tĩnh theo ô (cầu cảng, rồi bốn góc đảo) để phần sau lưng không vẽ; lượt bóng tự xét theo camera của đèn
+    const mid = new THREE.Vector3();
+    const cells = (list: THREE.BufferGeometry[], m: THREE.Material, cast: boolean) => {
+      const by: THREE.BufferGeometry[][] = [[], [], [], [], []];
+      for (const g of list) {
+        g.computeBoundingBox(); g.boundingBox!.getCenter(mid);
+        by[mid.z < -9 ? 0 : 1 + (mid.x < 0 ? 0 : 1) + (mid.z < 5 ? 0 : 2)].push(g);
+      }
+      return by.map((l) => mk(l, m, cast));
+    };
+    const leaf = floraMaterial(time);
     const g = glow.length ? new THREE.Mesh(merge(glow), glowMat) : null;
-    const main = mk(solid, assets.solid, true);
-    if (main) cheapShadow(main);
-    const meshes = [main, mk(small, assets.solid, false), mk(trees, leaf, true), mk(veg.map((v) => (v.attributes.sway ? v : sway(v, () => 0))), leaf, false), g, ...extra];
-    for (const list of [solid, small, trees, veg, glow]) { for (const x of list) x.dispose(); list.length = 0; }
+    const main = cells(solid, assets.solid, true);
+    for (const m of main) if (m) cheapShadow(m);
+    const plants = flora.finish();
+    const meshes = [...main, ...cells(small, assets.solid, false), mk(veg.map((v) => (v.attributes.sway ? v : sway(v, () => 0))), leaf, false), plants.group, g, ...extra];
+    for (const list of [solid, small, veg, glow]) { for (const x of list) x.dispose(); list.length = 0; }
     posts.length = Math.min(posts.length, 20);
-    return { meshes: meshes.filter((m): m is THREE.Object3D => !!m), posts, boats: [], shopLight, fire: null };
+    return { meshes: meshes.filter((m): m is THREE.Mesh => !!m), posts, boats: [], flora: plants, shopLight, fire: null };
   };
 
-  return { rand, assets, time, solid, small, trees, veg, glow, posts, extra, add, shape, prop, block, lamp, lampPost, post, rope, dock, shop, campfire, low, coast, pathDist, free, scatter, rock, palmAt, finish };
+  return { rand, burn, assets, time, solid, small, veg, glow, posts, extra, add, shape, prop, block, lamp, lampPost, post, rope, dock, shop, campfire, low, coast, pathDist, free, scatter, rock, palm, palmAt, tree, bush, fern, clump, meadow, finish };
 }
 export type Kit = ReturnType<typeof createKit>;
 

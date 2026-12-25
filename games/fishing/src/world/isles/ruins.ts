@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { POI, coastR, heightAt } from '../../sim/island.ts';
 import { V, bbox, scyl, soft, type IsleBuild, type Palette } from '../kit.ts';
 import { blob, merge, paint, place } from '@hub/core/render/geometry.ts';
-import { bush, fern, flower, palm, tuft } from '../veg.ts';
+import { flower } from '../veg.ts';
 import { particles, shard, tint } from './parts.ts';
 
 export const palette: Palette = {
@@ -123,19 +123,23 @@ export const build: IsleBuild = (assets, time, kit) => {
   // ── cây, đá, bụi, hoa ──
   for (const [a, inset, h] of [[-2.55, 3, 5], [-2.3, 4.5, 4], [-0.6, 2.5, 5.6], [-0.4, 4, 4.4], [0.35, 3, 5.8], [0.85, 4, 4.6], [1.35, 3, 6], [1.85, 4.5, 4.8], [2.35, 3.2, 5.4], [-2.95, 4.5, 4.2]] as const) {
     const [x, z] = coast(a, inset);
-    kit.trees.push(palm(x, heightAt(x, z), z, h, a + rand() - 0.5, 0.8 + rand(), rand)); block(x, z, 0.35);
+    kit.palmAt(x, z, h, a + rand() - 0.5, 0.8 + rand(), 0xc4f4f0);
   }
   for (const [x, z, s] of [[-15, 5, 1.1], [14, 12, 1.2], [-6, 18, 1], [6, 19, 0.9], [-12.5, 15, 0.9]]) { // cây cổ thụ tán tròn
     const y = low(x, z, 0.6);
-    add(place(scyl(0.22 * s, 0.4 * s, 2.6 * s, 10, 0x6e5340), x, y + 1.3 * s, z));
-    for (const [dx, dy, dz, r] of [[0, 3.3, 0, 1.6], [1, 2.7, 0.3, 1], [-0.9, 2.8, -0.4, 1.1]]) add(place(soft(blob(r * s, 1, 0x2f8a68, rand, 0.2, 0.05), 75), x + dx * s, y + dy * s, z + dz * s));
+    kit.burn(243);
+    kit.tree(x, z, y, 5 * s, 0x86dcd0);
     block(x, z, 0.6 * s);
   }
-  for (const [a, inset, r] of [[-2.4, -0.3, 1.3], [-0.6, -0.4, 1.4], [0.5, 0, 1], [1.6, -0.5, 1.2], [2.5, -0.2, 0.9]]) { const [x, z] = coast(a, inset); kit.rock(x, z, r, 0x7f8d82); moss(x, heightAt(x, z) + r, z, r * 0.6); block(x, z, r); }
+  for (const [a, inset, r] of [[-2.4, -0.3, 1.3], [-0.6, -0.4, 1.4], [0.5, 0, 1], [1.6, -0.5, 1.2], [2.5, -0.2, 0.9]]) { const [x, z] = coast(a, inset); kit.rock(x, z, r, 0x7f8d82); moss(x, heightAt(x, z) + r * 1.15, z, r * 0.6); block(x, z, r); }
   const onStone = (x: number, z: number) => Math.abs(x - T.x) < 4.4 && Math.abs(z - T.z) < 3.6;
-  scatter(40, 1.15, 7, 0.8, (x, y, z) => { if (!onStone(x, z)) kit.veg.push(bush(x, y, z, 0.5 + rand() * 0.6, rand)); });
-  scatter(40, 0.9, 6, 0.5, (x, y, z) => { if (!onStone(x, z)) kit.veg.push(fern(x, y, z, 0.7 + rand() * 0.7, rand)); });
-  scatter(260, 1.1, 8, 0.1, (x, y, z) => { if (!onStone(x, z)) kit.veg.push(tuft(x, y, z, 0.7 + rand() * 0.7, [0x5fbf7a, 0x7fd08a, 0x3f9a68][(rand() * 3) | 0], rand)); });
+  const LEAF = [0x3f9a68, 0x55b87a, 0x2f8a68], GRASS = [0x5fbf7a, 0x7fd08a, 0x3f9a68];
+  scatter(40, 1.15, 7, 0.8, (x, y, z) => { if (!onStone(x, z)) kit.bush(x, y, z, 0.5 + rand() * 0.6, LEAF); });
+  scatter(40, 0.9, 6, 0.5, (x, y, z) => { if (!onStone(x, z)) kit.fern(x, y, z, 0.7 + rand() * 0.7, LEAF); });
+  // chỉ một phần điểm rải thành khóm, còn lại cỏ dồn quanh đá, gốc cây, mép đường
+  let tufts = 0;
+  scatter(260, 1.1, 8, 0.1, (x, _y, z) => { if (onStone(x, z)) return; rand(); rand(); kit.burn(20); if (tufts++ % 12 === 0) kit.clump(x, z, 3, 0.45, GRASS); });
+  kit.meadow(GRASS);
   let patch = 0;
   scatter(22, 1.1, 5, 0.3, (x, _y, z) => {
     const hex = [0xc48bff, 0xffffff, 0x8fe8ff, 0xff9ad0][patch++ % 4];

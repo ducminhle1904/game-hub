@@ -4,7 +4,6 @@ import { OBSTACLES, POI, heightAt } from '../../sim/island.ts';
 import { makeActor } from '../actors.ts';
 import { V, bbox, scyl, soft, stone, type IsleBuild, type Palette } from '../kit.ts';
 import { cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
-import { tuft } from '../veg.ts';
 import { particles, shard } from './parts.ts';
 
 export const palette: Palette = {
@@ -98,7 +97,9 @@ export const build: IsleBuild = (assets, time, kit) => {
   scatter(12, 1.2, 8, 0.8, (x, y, z) => { prop('rockSnow', x, z, rand() * 6, 0.35 + rand() * 0.45, y - 0.1); block(x, z, 0.5); });
   scatter(16, 1.1, 6, 0.7, (x, y, z) => prop('bushSnow', x, z, rand() * 6, 0.55 + rand() * 0.5, y - 0.08));
   for (const [x, z] of [[-12.5, -4], [13.5, -1], [-4, 7]]) { prop('deadSnow', x, z, rand() * 6, 0.75, heightAt(x, z) - 0.1, 0, 0, true); block(x, z, 0.3); }
-  scatter(90, 0.9, 5, 0.3, (x, y, z) => kit.veg.push(tuft(x, y, z, 0.6 + rand() * 0.4, [0x9aa9b0, 0xb6a98c][(rand() * 2) | 0], rand)));
+  // cỏ khô ló khỏi tuyết thành khóm
+  let tufts = 0;
+  scatter(90, 0.9, 5, 0.3, (x, _y, z) => { rand(); rand(); kit.burn(20); if (tufts++ % 3 === 0) kit.clump(x, z, 3, 0.35, [0x9aa9b0, 0xb6a98c], 0.7, 0.15); });
   // ụ tuyết
   scatter(34, 1.1, 7, 0.4, (x, y, z) => kit.small.push(place(stone(0.35 + rand() * 0.45, SNOW, rand, 0.15, 0.02), x, y - 0.06, z, rand() * 6, [1.4, 0.4, 1.2])));
   // khối băng xếp ở bãi

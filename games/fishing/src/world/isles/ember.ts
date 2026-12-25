@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { ISLES, POI, heightAt } from '../../sim/island.ts';
 import { V, scyl, stone, type IsleBuild, type Palette } from '../kit.ts';
 import { beam, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
-import { tuft } from '../veg.ts';
 import { deadTree, particles, shard } from './parts.ts';
 import { wrap } from '@hub/core/math.ts';
 
@@ -150,7 +149,8 @@ export const build: IsleBuild = (assets, time, kit) => {
   kit.extra.push(idol);
 
   // ── cỏ cháy ──
-  scatter(60, 1, 5, 0.3, (x, y, z) => kit.veg.push(tuft(x, y, z, 0.6 + rand() * 0.5, [0x8a5a3c, 0x6d4a44, 0xa8672e][(rand() * 3) | 0], rand)));
+  let tufts = 0;
+  scatter(60, 1, 5, 0.3, (x, _y, z) => { rand(); rand(); kit.burn(20); if (tufts++ % 2 === 0) kit.clump(x, z, 3, 0.35, [0x8a5a3c, 0x6d4a44, 0xa8672e], 0.75, 0.15); });
 
   // ── khói + tàn lửa ──
   const N = 24, top = lakeY + 1;
