@@ -10,7 +10,8 @@ import { prune, dedup, weld, meshopt } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 
 const PICK = {
-  'polypizza/props': 'palm1 palm2 palm3 rock1 rock3 rock5 dockLong boat sailboat stall1 hut1 bush2 grass3 barrel1 crate1 bucketFish postLantern bonfire2 flag log bench',
+  'polypizza/props': 'palm1 palm2 palm3 rock1 rock3 rock5 rowboat sailboat stall1 hut1 bush2 grass3 barrel3 crate2 bucketFish bonfire2 flag log bench '
+    + 'lighthouse lighthouseGlow plankA plankB plankC dockPost lampPost lampPostGlow lampHang lampHangGlow chestGold~far',
   'kaykit/med': 'building_home_A_blue building_home_B_red building_well_blue building_market_blue barrel crate_A_big crate_A_small sack resource_lumber wheelbarrow fence_wood_straight',
   'kaykit/hall': 'tree_pine_orange_medium tree_pine_orange_small tree_pine_yellow_medium pumpkin_orange pumpkin_yellow',
 };
@@ -57,7 +58,8 @@ for (const [file, names] of Object.entries(PICK)) {
     }
     const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
     for (let i = 0; i < P.length; i++) { mn[i % 3] = Math.min(mn[i % 3], P[i]); mx[i % 3] = Math.max(mx[i % 3], P[i]); }
-    const o = [(mn[0] + mx[0]) / 2, mn[1], (mn[2] + mx[2]) / 2];
+    // props.glb đã đặt gốc đúng chỗ; căn lại thì kính đèn (…Glow) rời khỏi buồng đèn, đèn treo mất tâm
+    const o = file === 'polypizza/props' ? [0, 0, 0] : [(mn[0] + mx[0]) / 2, mn[1], (mn[2] + mx[2]) / 2];
     for (let i = 0; i < P.length; i++) P[i] -= o[i % 3];
     const A = (arr) => out.createAccessor().setType('VEC3').setArray(arr).setBuffer(buf);
     const prim = out.createPrimitive().setMaterial(solid).setAttribute('POSITION', A(new Float32Array(P))).setAttribute('NORMAL', A(new Float32Array(N))).setAttribute('COLOR_0', A(new Float32Array(C)));

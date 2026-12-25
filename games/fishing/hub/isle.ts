@@ -1,6 +1,6 @@
 // Đảo câu cá ở sảnh game: cầu gỗ, hải đăng trên mỏm đá, cọ, sạp, chòi, thuyền buộc, cá nhảy.
 import * as THREE from 'three';
-import { box, cyl, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
+import { beam as rod, box, cyl, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import type { IsleBuilder } from '../../../apps/hub/contracts.ts';
 
 // hình dựng bằng code: mượt mặt cong, cạnh gập hơn 65 độ (trụ 6 mặt trở lên vẫn mượt) giữ nét
@@ -30,33 +30,59 @@ export const isle: IsleBuilder = ({ prop, solid, rand }) => {
   mound(0, -1.2, [[9.3, -1.6, 0], [8.4, 0.05, 0xd99a5e], [7.2, 0.6, 0xf8d48a], [6.4, 1.15, 0xc98a52], [5.6, 1.4, 0x86c440], [2.5, 1.5, 0x79ba3c]]);
   mound(3.4, -3.8, [[5, 1, 0], [4.1, 2.4, 0xb08a78], [3.3, 3.3, 0x9d8276], [2.5, 3.6, 0x8cc944]], 11);
 
-  // ── hải đăng ──
-  const L = { x: 3.6, z: -4.1 }, BASE = 3.6;
-  const at = (g: THREE.BufferGeometry, y: number) => place(soft(g), L.x, y, L.z);
-  parts.push(at(cyl(1.75, 2.05, 0.8, 10, 0xb9a296, 0.2), BASE + 0.4));
-  let y = BASE + 0.8;
-  for (let i = 0; i < 5; i++) { const r = 1.45 - i * 0.13; parts.push(at(cyl(r - 0.13, r, 1.2, 10, i % 2 ? 0xfff0e0 : 0xe4503f, 0.06), y + 0.6)); y += 1.2; }
-  parts.push(at(cyl(1.2, 0.95, 0.25, 10, 0x5a4256), y + 0.12));
-  glow.push(at(cyl(0.6, 0.6, 0.95, 8, 0xffc862, 0.1), y + 0.72));
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; parts.push(place(box(0.09, 1, 0.09, 0x5a4256), L.x + Math.cos(a) * 0.63, y + 0.73, L.z + Math.sin(a) * 0.63)); }
-  parts.push(at(paint(new THREE.ConeGeometry(1.05, 1.1, 8), 0xd9443a, 0.1, rand), y + 1.75), at(paint(new THREE.OctahedronGeometry(0.2), 0xffd76a), y + 2.45));
-  parts.push(place(box(0.75, 1.3, 0.2, 0x6a3f2c), L.x, BASE + 1.45, L.z + 1.42));
-  glow.push(place(box(0.36, 0.48, 0.14, 0xffc862), L.x, BASE + 4, L.z + 1.14));
-  const lampY = y + 0.72;
+  // ── hải đăng ── model của game, co cho cao bằng tháp cũ để bố cục đầu trang giữ nguyên
+  const L = { x: 3.6, z: -4.1 }, BASE = 3.6, K = 9.45 / 10.33;
+  parts.push(place(prop('lighthouse'), L.x, BASE, L.z, 0, K));
+  glow.push(place(prop('lighthouseGlow'), L.x, BASE, L.z, 0, K));
+  // ô cửa dưới sáng đèn: đặt sát kính tối của model (mặt trước nhìn về +Z)
+  glow.push(place(box(0.28, 0.4, 0.03, 0xffc862, 0), L.x, BASE + 3.62 * K, L.z + 1.375 * K));
+  // chóp nón dựng bằng code trước đây rút 16 số: rút bù để mọi thứ phía sau đứng nguyên chỗ
+  for (let i = 0; i < 16; i++) rand();
+  const lampY = BASE + 8.21 * K; // tim buồng đèn của model
 
-  // ── cầu gỗ, thuyền ──
-  add('dockLong', -0.4, -0.75, 7.8);
-  // thân thuyền hở đáy: lát ván cao hơn mặt nước để không thấy nước, bọt trong lòng thuyền
-  for (const [x, z, ry, s] of [[-3.1, 8.3, 0.3, 0.95], [2.4, 9, -0.5, 0.8]] as const) { add('boat', x, -0.1, z, ry, s); parts.push(place(boatFloor(), x, -0.1, z, ry, s)); }
-  add('bucketFish', 0.3, 0.75, 8.4, 0.6, 0.8); add('crate1', -1.2, 0.75, 6.2, 0.3, 0.9);
-  add('postLantern', 0.75, 0.9, 5.4, Math.PI, 0.9); glow.push(place(box(0.28, 0.34, 0.28, 0xffc862), 0.75, 2.6, 4.9));
+  // ── cầu gỗ ── ghép như trong game: ván rời, tấm lót sẫm che khe, cọc quấn dây, dây võng
+  const deck = { x0: -1.45, x1: 0.65, z0: 4.8, z1: 10.6, y: 0.75 }, mid = (deck.x0 + deck.x1) / 2, w = deck.x1 - deck.x0, len = deck.z1 - deck.z0;
+  for (let i = 0, n = Math.round(len / 0.44); i < n; i++) {
+    const g = prop((['plankA', 'plankB', 'plankC'] as const)[(i * 2) % 3]), c = g.attributes.color, tone = i % 4 === 1 ? 0.78 : 1;
+    for (let v = 0; v < c.count; v++) c.setXYZ(v, c.getX(v) * tone, c.getY(v) * tone, c.getZ(v) * tone);
+    parts.push(place(g, mid + Math.sin(i * 2.3) * 0.035, deck.y - 0.11, deck.z0 + ((i + 0.5) * len) / n, i % 2 ? Math.PI : 0, [w + Math.sin(i * 1.7) * 0.08, 0.11 / 0.12, (len / n - 0.045) / 0.4]));
+  }
+  parts.push(place(box(w - 0.14, 0.04, len - 0.1, 0x4f3128, 0), mid, deck.y - 0.14, (deck.z0 + deck.z1) / 2));
+  for (const x of [deck.x0 + 0.2, deck.x1 - 0.2]) parts.push(place(box(0.16, 0.2, len, 0x7a4d36, 0), x, deck.y - 0.22, (deck.z0 + deck.z1) / 2));
+  const TOP = deck.y + 0.5, BOTTOM = -0.45;
+  /** cọc: kéo dài phần thân, dây và đầu cọc (0,35 m trên cùng) giữ nguyên tỉ lệ */
+  const post = (x: number, z: number, ry: number) => {
+    const g = prop('dockPost'), p = g.attributes.position, h = TOP - BOTTOM;
+    for (let v = 0; v < p.count; v++) { const y = p.getY(v); p.setY(v, y < 0.65 ? (y * (h - 0.35)) / 0.65 : y + h - 1); }
+    parts.push(place(g, x, BOTTOM, z, ry));
+  };
+  for (const x of [deck.x0 - 0.08, deck.x1 + 0.08]) {
+    const zs = [deck.z0 + 0.6, (deck.z0 + deck.z1) / 2 + 0.3, deck.z1 - 0.12];
+    zs.forEach((z, i) => {
+      post(x, z, i * 2.1 + x);
+      if (!i) return;
+      let prev = new THREE.Vector3(x, TOP - 0.12, zs[i - 1]);
+      for (let k = 1; k <= 4; k++) { const t = k / 4, next = new THREE.Vector3(x, TOP - 0.12 - 0.72 * t * (1 - t), zs[i - 1] + (z - zs[i - 1]) * t); parts.push(soft(rod(prev, next, 0.028, 0xe3c58c, 5))); prev = next; }
+    });
+  }
+  // đèn bão trên cọc đầu cầu (gốc model ở tâm đèn)
+  const hang = [deck.x0 - 0.08, TOP + 0.2, deck.z1 - 0.12] as const;
+  parts.push(place(prop('lampHang'), ...hang, 0, 1.4));
+  glow.push(place(prop('lampHangGlow'), ...hang, 0, 1.4));
+
+  // ── thuyền buộc ── model kín đáy nên không thấy nước trong lòng
+  for (const [x, z, ry, s] of [[-3.1, 8.3, 0.3, 0.95], [2.4, 9, -0.5, 0.8]] as const) add('rowboat', x, -0.1, z, ry, s);
+  add('bucketFish', 0.3, 0.75, 8.4, 0.6, 0.8); add('crate2', -1.0, 0.75, 6.2, 0.3, 0.9);
+  add('lampPost', 0.98, 0.8, 5.3, Math.PI); glow.push(place(prop('lampPostGlow'), 0.98, 0.8, 5.3, Math.PI));
 
   // ── sạp, chòi, lửa trại ──
   add('hut1', -4.1, 1.35, -3.4, 0.55, 0.95); add('stall1', -2.2, 1.4, 1.5, Math.PI / 2 + 0.25, 1.05);
-  add('barrel1', -4.4, 1.3, 1.6, 0.4, 1.3); add('barrel1', -4.9, 1.2, 0.5, 2, 1.1); add('crate1', -0.3, 1.45, 1.1, 0.5, 1.1); add('crate1', -0.2, 2.33, 1.1, 0.9, 0.75);
+  add('barrel3', -4.4, 1.3, 1.6, 0.4, 1.3); add('barrel3', -4.9, 1.2, 0.5, 2, 1.1); add('crate2', -0.3, 1.45, 1.1, 0.5, 1.1); add('crate2', -0.2, 2.33, 1.1, 0.9, 0.75);
   add('bonfire2', 2.4, 1.45, 1.9, 0, 1.25); glow.push(place(paint(new THREE.ConeGeometry(0.32, 0.8, 6), 0xff9a3c), 2.4, 2.2, 1.9));
+  add('chestGold~far', 3.5, 1.05, 4.3, 0.25, 1.15); // bản rút gọn: nhỏ trên màn hình
   add('log', 3.9, 1.45, 1.6, 1.3, 1.3); add('bench', 2.1, 1.45, 3.5, Math.PI - 0.15, 1.15); add('flag', 0.9, 1.45, -2.2, -0.2, 1.3);
-  glow.push(place(box(0.55, 0.6, 0.12, 0xffc862), -2.75, 2.6, -1.35, 0.55));
+  // chòi trống mặt trước: đèn treo dưới xà ngang (xà cách tâm chòi 2,3 m, đáy xà cao 3,02)
+  for (const [name, to] of [['lampHang', parts], ['lampHangGlow', glow]] as const) to.push(place(prop(name), -2.9, 2.6, -1.44, 0.55, 2.2));
 
   // ── cọ, đá, bụi ──
   for (const [name, x, z, ry, s] of [['palm1', -6.9, -1.6, 0.4, 1.1], ['palm2', -1, -6.2, 2, 1.2], ['palm3', 6.2, 1.2, 4, 1], ['palm2', -6.8, 2.6, 5.2, 0.62]] as const) add(name, x, 1.1, z, ry, s);
@@ -104,20 +130,6 @@ export const isle: IsleBuilder = ({ prop, solid, rand }) => {
 function round(k: number[]) {
   const n = k.length;
   return k.flatMap((v, i) => [v, (9 * (v + k[(i + 1) % n]) - k[(i + n - 1) % n] - k[(i + 2) % n]) / 16]);
-}
-
-/** ván sàn kín trong lòng thuyền: [z, nửa bề ngang] theo model, bốn tấm dọc đổi tông xen kẽ */
-function boatFloor() {
-  const HALF = [[-1.75, 0.7], [-1, 0.88], [-0.3, 0.96], [0.5, 0.86], [1.1, 0.62], [1.75, 0.1]], Y = 0.56, planks: THREE.BufferGeometry[] = [];
-  for (let i = 1; i < HALF.length; i++) {
-    const [z0, w0] = HALF[i - 1], [z1, w1] = HALF[i];
-    for (let j = 0; j < 4; j++) {
-      const a = j / 2 - 1, b = a + 0.5;
-      const g = new THREE.BufferGeometry().setFromPoints([[a * w0, z0], [a * w1, z1], [b * w1, z1], [a * w0, z0], [b * w1, z1], [b * w0, z0]].map(([x, z]) => new THREE.Vector3(x, Y, z)));
-      planks.push(paint(g, j % 2 ? 0x7c5030 : 0x94633c));
-    }
-  }
-  return merge(planks);
 }
 
 /** đĩa sáng: tâm ấm, mép tắt dần về đen (cộng màu nên đen là không thấy) */
