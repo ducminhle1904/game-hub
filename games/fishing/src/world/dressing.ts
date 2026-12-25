@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Assets, Env } from '../contracts.ts';
 import { POI, heightAt } from '../sim/island.ts';
 import { ATMOS } from './atmos.ts';
-import { STONE, WOOD_D, bbox, scyl, soft, type Dressing, type IsleExtras, type Kit, type Palette } from './kit.ts';
+import { STONE, scyl, type Dressing, type IsleExtras, type Kit, type Palette } from './kit.ts';
 import { box, merge, paint, place } from '@hub/core/render/geometry.ts';
 import { flower } from './veg.ts';
 
@@ -48,23 +48,14 @@ export function build(_assets: Assets, _time: { value: number }, kit: Kit): Dres
   prop('anchor', -4.6, -8.3, 0.7, 0.11, heightAt(-4.6, -8.3) + 0.3, -0.35);
 
   // ── hải đăng ──
+  const L = POI.light, lightBase = heightAt(L.x, L.z) - 0.35;
   {
-    const L = POI.light, base = low(L.x, L.z, 1.8) - 0.2, top = heightAt(L.x, L.z);
-    const at2 = (g: THREE.BufferGeometry, y: number, ry = 0) => add(place(g, L.x, y, L.z, ry));
-    at2(scyl(2.1, 2.45, top - base + 0.7, 18, STONE), (top + 0.7 + base) / 2);
-    let y = top + 0.7;
-    for (let i = 0; i < 5; i++) { const r0 = 1.55 - i * 0.14, r1 = r0 - 0.14; at2(scyl(r1, r0, 1.35, 18, i % 2 ? 0xfff0e0 : 0xe4503f, 0.06), y + 0.675); y += 1.35; }
-    at2(scyl(1.3, 1.1, 0.25, 18, 0x5a4256), y + 0.12);
-    for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283; add(place(box(0.07, 0.5, 0.07, 0x5a4256), L.x + Math.cos(a) * 1.2, y + 0.5, L.z + Math.sin(a) * 1.2)); }
-    at2(paint(new THREE.TorusGeometry(1.2, 0.04, 3, 20).rotateX(Math.PI / 2), 0x5a4256), y + 0.75);
-    glow.push(place(scyl(0.62, 0.62, 0.95, 14, 0xffc862), L.x, y + 0.72, L.z));
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; add(place(box(0.08, 1, 0.08, 0x5a4256), L.x + Math.cos(a) * 0.64, y + 0.74, L.z + Math.sin(a) * 0.64)); }
-    at2(scyl(0.85, 0.85, 0.14, 16, 0x5a4256), y + 1.27);
-    at2(soft(paint(new THREE.ConeGeometry(1.05, 1.05, 8), 0xd9443a, 0.03, rand)), y + 1.85);
-    at2(paint(new THREE.OctahedronGeometry(0.17), 0xffd76a), y + 2.5);
-    const dz = -1.55;
-    add(place(bbox(0.8, 1.35, 0.2, WOOD_D), L.x, top + 1.35, L.z + dz));
-    for (const [wy, wz] of [[3.4, -1.33], [6, -1.06]]) add(place(bbox(0.34, 0.46, 0.16, 0x4a3a55), L.x, top + wy, L.z + wz));
+    // bệ đá đắp từ chỗ đất thấp nhất lên chân tháp cho ôm sườn đồi; cửa (+Z của model) quay về bến
+    const foot = low(L.x, L.z, 2.6) - 0.3, ry = Math.atan2(-L.x, -10 - L.z);
+    add(place(scyl(2.38, 2.6, lightBase + 0.12 - foot, 18, STONE), L.x, (lightBase + 0.12 + foot) / 2, L.z));
+    add(place(shape('lighthouse'), L.x, lightBase, L.z, ry));
+    glow.push(place(shape('lighthouseGlow'), L.x, lightBase, L.z, ry));
+    kit.burn(16); // chóp nón dựng bằng code trước đây rút 16 số
   }
 
   // ── cây, bụi, đá, cỏ, hoa ──
@@ -101,7 +92,15 @@ export function build(_assets: Assets, _time: { value: number }, kit: Kit): Dres
   // vỏ sò, sao biển trên cát
   scatter(30, 0.25, 0.9, 0.1, (x, y, z) => small.push(place(paint(new THREE.ConeGeometry(0.13, 0.05, 5), rand() < 0.4 ? 0xff8a66 : 0xfff0dc), x, y + 0.03, z, rand() * 6)));
 
-  const lightY = heightAt(POI.light.x, POI.light.z) + 0.7 + 6.75 + 0.72;
+  // ── kho báu ở bãi vắng phía nam, đại bác trên mỏm đông bắc: chỉ để ngắm, không cản đường ──
+  /** điểm trên bãi cát theo góc bờ */
+  const sand = (a: number, h: number): [number, number] => { let inset = 0.5; while (inset < 8 && heightAt(...coast(a, inset)) < h) inset += 0.25; return coast(a, inset); };
+  { const [x, z] = sand(1.68, 0.75), face = Math.atan2(x, z) + Math.PI;
+    prop('chestGold', x, z, face, 1.1, heightAt(x, z) - 0.05, 0, 0.06);
+    prop('coinPile', x + 0.95, z - 0.2, 1.2, 1.25); prop('skull2', x - 1.5, z + 0.35, face + 0.7, 0.6, heightAt(x - 1.5, z + 0.35) - 0.08); }
+  { const [x, z] = coast(-0.74, 1.3); prop('cannon', x, z, Math.atan2(x, z), 1, heightAt(x, z) - 0.05, 0, 0, true); }
+
+  const lightY = lightBase + 8.21;
   const beamGeo = merge([-1, 1].map((d) => paint(new THREE.ConeGeometry(2.6, 26, 12, 1, true).rotateZ((d * Math.PI) / 2).translate(d * 13, 0, 0), 0xffffff)));
   const sweep = new THREE.Mesh(beamGeo, beamMat);
   sweep.position.set(POI.light.x, lightY, POI.light.z); sweep.renderOrder = 4;

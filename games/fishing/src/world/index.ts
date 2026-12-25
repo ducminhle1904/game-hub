@@ -11,6 +11,7 @@ import { buildOmen } from './omen.ts';
 import { buildParty } from './party.ts';
 import * as bay from './dressing.ts';
 import { buildFire, buildGulls, buildHearts, buildSplash, surfaceY } from './fx.ts';
+import { setLampK, setLamps } from './lamps.ts';
 import { createKit, setGlow, type Dressing, type IsleBuild, type IsleExtras, type Palette } from './kit.ts';
 import { buildSky } from './sky.ts';
 import { buildTerrain } from './terrain.ts';
@@ -32,7 +33,7 @@ const CALM: Env = { hour: 17.5, weather: 'clear', night: 0, cloud: 0.2, rain: 0,
 
 export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 'dolphin' | 'whale'): void } {
   const group = new THREE.Group(), isle = new THREE.Group(), time = { value: 0 };
-  const water = buildWater(), sky = buildSky(), splash = buildSplash(), gulls = buildGulls(time), weather = buildWeather(water), wildlife = buildWildlife(assets);
+  const water = buildWater(), sky = buildSky(assets), splash = buildSplash(), gulls = buildGulls(time), weather = buildWeather(water), wildlife = buildWildlife(assets);
   const bits = buildBits(), party = buildParty(bits), omen = buildOmen(water, time), ambient = buildAmbient(bits, splash.splash);
   const eye = new THREE.Vector3();
   caustics(assets.solid);
@@ -53,7 +54,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
     return { actor, home: 0, a: 0, to: 0, wait: i * 1.3, walking: false, inset: 0.9 + i * 0.25 };
   });
   isle.add(captain.root, cat.root, flames, fireLight, shopLight, ...spare, ...crabs.map((c) => c.actor.root));
-  group.add(sky.dome, sky.clouds, sky.islets, isle, water.sea, water.wall, ...splash.meshes, ...weather.meshes, gulls.mesh, hearts.mesh, wildlife.group, bits.mesh, omen.group, ambient.fish);
+  group.add(sky.dome, sky.clouds, sky.islets, sky.ship, isle, water.sea, water.wall, ...splash.meshes, ...weather.meshes, gulls.mesh, hearts.mesh, wildlife.group, bits.mesh, omen.group, ambient.fish);
 
   let terrain: ReturnType<typeof buildTerrain> | null = null;
   let dress: (Dressing & Partial<IsleExtras>) | null = null;
@@ -79,7 +80,8 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
     isle.add(terrain.land, ...dress.meshes, ...dress.boats);
     group.add(terrain.slab, terrain.floor);
     water.rebuild(pal.water, dress.posts);
-    sky.buildIslets(pal);
+    setLamps(dress.lamps ?? []);
+    sky.buildIslets(pal, ISLE === 'bay');
     ATMOS.tint.set(pal.tint); ATMOS.tintK = pal.tintK;
 
     const S = POI.shop;
@@ -123,6 +125,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
       fog.near = ATMOS.fogNear + far * (1 - haze) + diorama * haze * 65; fog.far = ATMOS.fogFar + far * 1.5 * (1 - haze) + diorama * haze * 170;
       WIND.value = 0.6 + env.wind * 2.4;
       setGlow(2.2 + night * 1.6);
+      setLampK(night * 1.65);
       water.update(now); sky.update(dt, now, ISLE === 'frost' ? night * (1 - ATMOS.overcast) : 0);
       weather.update(now, camera, ISLE === 'frost', diorama); wildlife.update(dt, diorama);
       splash.update(dt, now); hearts.update(dt, camera);
@@ -134,7 +137,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
       d.update?.(dt, now, env);
       d.flora?.update(eye);
       fireLight.intensity = d.fire ? (13 + Math.sin(now * 11) * 1.6 + Math.sin(now * 17.3) * 1.2) * (1 + night * 1.1) : 0;
-      shopLight.intensity = 7 * (1 + night * 1.6);
+      shopLight.intensity = 7 * (1 + night * 0.7);
       for (let i = 0; i < spare.length; i++) {
         const src = d.lights?.[i];
         if (!src) continue;

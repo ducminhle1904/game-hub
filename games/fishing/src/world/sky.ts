@@ -1,11 +1,12 @@
 // Bầu trời (sao, trăng, cực quang), mây khối, đảo đá xa.
 import * as THREE from 'three';
+import type { Assets } from '../contracts.ts';
 import { ATMOS } from './atmos.ts';
 import type { Palette } from './kit.ts';
-import { blob, cyl, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
+import { blob, lod, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { rng } from '@hub/core/math.ts';
 
-export function buildSky() {
+export function buildSky(assets: Assets) {
   const u = {
     uK: { value: 0 }, uT: { value: 0 }, uSun: { value: ATMOS.sun }, uMoon: { value: ATMOS.moon }, a: { value: ATMOS.horizon }, b: { value: ATMOS.mid }, c: { value: ATMOS.top },
     da: { value: ATMOS.backA }, db: { value: ATMOS.backB }, uSunC: { value: ATMOS.sunColor }, uFogC: { value: ATMOS.fogColor },
@@ -100,19 +101,50 @@ void main(){ float k = color.r; vCol = mix(mix(shade, warm, smoothstep(-.5, .25,
     s.fragmentShader = 'uniform vec3 uHaze;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, uHaze, .28);\n#include <opaque_fragment>');
   };
   const islets = new THREE.Mesh(new THREE.BufferGeometry(), isletMat);
-  const buildIslets = (pal: Palette) => {
-    const r2 = rng(57), far: THREE.BufferGeometry[] = [], [rock, top, base] = pal.islet;
-    const stack = (x: number, z: number, r: number, h: number) => {
-      far.push(place(smoothByAngle(blob(r, 1, rock, r2, 0.22, 0.04), 75), x, h * 0.12, z, r2() * 6, [1, h / r, 1]));
-      far.push(place(smoothByAngle(blob(r * 0.72, 1, top, r2, 0.2, 0.04), 75), x, h * 1.05, z, r2() * 6, [1, 0.42, 1]));
-      far.push(place(smoothByAngle(blob(r * 1.5, 0, base, r2, 0.2, 0.04), 75), x, -0.3, z, 0, [1, 0.16, 1]));
-      if (pal.isletTrees) for (let i = 0; i < 3; i++) {
-        const px = x + (r2() - 0.5) * r, pz = z + (r2() - 0.5) * r, h2 = h * 1.2 + 2 + r2() * 2;
-        far.push(place(smoothByAngle(cyl(0.18, 0.3, 4, 6, 0x6a4a44, 0.03), 65), px, h2 - 2, pz));
-        far.push(place(smoothByAngle(paint(new THREE.ConeGeometry(2.2, 1.1, 7), 0x3f8550, 0.05, r2), 65), px, h2 + 0.2, pz));
+  // tàu lớn neo ngoài vùng thuyền người chơi đi tới được, lệch khỏi hướng quăng câu chính; chỉ ở vịnh
+  const hull = merge([lod(assets.prop('shipBig~far'), 0.35), assets.prop('shipSails').clone()]);
+  // hai ô cửa đuôi tàu: hộp xuyên ngang thân, lộ ra hai bên; màu > 1 là dấu để vật liệu biết chỗ phát sáng đêm
+  const probe = new THREE.Mesh(hull), ray = new THREE.Raycaster(), windows = [3.4, 4.4].map((x) => {
+    ray.set(new THREE.Vector3(x, 2.1, 10), new THREE.Vector3(0, 0, -1));
+    const z = ray.intersectObject(probe)[0]?.point.z ?? 1.5;
+    return place(paint(new THREE.BoxGeometry(0.34, 0.34, z * 2 + 0.08), 0xffffff), x, 2.1, 0);
+  });
+  for (const w of windows) { const c = w.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, 3, 1.9, 0.7); }
+  // cùng shader với đồ tĩnh, thêm phần cửa sáng; vẫn là một draw
+  const shipMat = (assets.solid as THREE.MeshStandardMaterial).clone();
+  shipMat.onBeforeCompile = (s, r) => {
+    assets.solid.onBeforeCompile(s, r);
+    s.uniforms.uDusk = u.uNight;
+    s.fragmentShader = 'uniform float uDusk;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if (vColor.r > 1.5) { diffuseColor.rgb = vec3(.05, .03, .02); totalEmissiveRadiance += vColor.rgb * uDusk * .8; }`);
+  };
+  shipMat.customProgramCacheKey = () => 'ship';
+  const ship = new THREE.Mesh(merge([hull, ...windows]), shipMat);
+  ship.position.set(36, 0, -68); ship.scale.setScalar(1.25);
+  ship.rotation.order = 'YXZ'; ship.rotation.y = -1.43;
+  let moored = false;
+  const buildIslets = (pal: Palette, bay: boolean) => {
+    moored = bay;
+    const far: THREE.BufferGeometry[] = [], tint = pal.islet.map((h) => new THREE.Color(h));
+    /** đảo đá: model tô ba vùng đỏ = đá, lục = cỏ, lam = cát, nhuộm lại theo đảo */
+    const stack = (name: string, x: number, z: number, r: number, h: number, ry: number, palms: number) => {
+      const g = assets.prop(name).clone(), c = g.attributes.color;
+      g.computeBoundingBox();
+      const top = g.boundingBox!.max.y, s = r / 4.6, sy = (h * 1.2) / top;
+      for (let i = 0; i < c.count; i++) {
+        const R = c.getX(i), G = c.getY(i), B = c.getZ(i);
+        c.setXYZ(i, tint[0].r * R + tint[1].r * G + tint[2].r * B, tint[0].g * R + tint[1].g * G + tint[2].g * B, tint[0].b * R + tint[1].b * G + tint[2].b * B);
       }
+      far.push(place(g, x, -0.15, z, ry, [s, sy, s]));
+      if (!pal.isletTrees) return;
+      // cọ đứng trên đỉnh cao nhất
+      const p = g.attributes.position;
+      let at = 0;
+      for (let i = 1; i < p.count; i++) if (p.getY(i) > p.getY(at)) at = i;
+      for (let i = 0; i < palms; i++) far.push(place(assets.prop('palm1~low').clone(), p.getX(at) + (i - (palms - 1) / 2) * 2.2, p.getY(at) - 0.7, p.getZ(at) + (i % 2) * 1.2, i * 2.4, 0.75 - i * 0.09));
     };
-    stack(-42, -105, 7, 9); stack(-31, -112, 4, 4); stack(34, -135, 10, 12); stack(48, -126, 4.5, 5); stack(8, -175, 6, 6);
+    stack('isletA', -42, -105, 7, 9, 0.4, 2); stack('isletB', -31, -112, 4, 4, 2, 0); stack('isletC', 34, -135, 10, 12, 1, 1);
+    stack('isletB', 48, -126, 4.5, 5, 4, 0); stack('isletA', 8, -175, 6, 6, 3, 0);
     const ig = merge(far), p = ig.attributes.position, nn = ig.attributes.normal, c = ig.attributes.color;
     for (let i = 0; i < nn.count; i++) {
       if (p.getY(i) < -0.15) p.setY(i, -0.15); // không lộ chân đảo qua nước
@@ -123,17 +155,20 @@ void main(){ float k = color.r; vCol = mix(mix(shade, warm, smoothstep(-.5, .25,
   };
 
   return {
-    dome, clouds, islets, buildIslets,
+    dome, clouds, islets, ship, buildIslets,
     update(dt: number, t: number, aurora: number) {
       spin += dt * (0.0035 + ATMOS.wind * 0.012);
       u.uT.value = t % 3600; u.uNight.value = ATMOS.night; u.uClear.value = 1 - ATMOS.overcast; u.uFog.value = ATMOS.fog; u.uAurora.value = aurora;
       cover = ATMOS.overcast; clouds.count = cover > 0.01 ? N : BASE; layout();
       isletMat.color.copy(ATMOS.water);
+      ship.position.y = -0.5 + Math.sin(t * 0.55) * 0.14;
+      ship.rotation.z = Math.sin(t * 0.4) * 0.025; ship.rotation.x = Math.sin(t * 0.33 + 1) * 0.015;
     },
     set(k: number) {
       u.uK.value = k;
       mix = k; layout();
       islets.visible = k < 0.6; islets.position.y = -30 * k;
+      ship.visible = moored && k < 0.6;
     },
   };
 }

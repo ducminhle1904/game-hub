@@ -129,11 +129,14 @@ export const build: IsleBuild = (assets, time, kit) => {
     kit.small.push(beam(V(x, y, z), V(x + Math.cos(a) * 0.55, y + 0.03, z + Math.sin(a) * 0.55), 0.045, 0xd9c7a8, 4));
   }
 
+  prop('skull2', -12.2, 3.4, 2.4, 0.9);
+
   // ── đuốc ──
   const torch = (x: number, z: number, y = heightAt(x, z), h = 1.5) => {
     add(place(scyl(0.05, 0.08, h, 8, 0x5a3d34), x, y + h / 2, z));
     add(place(scyl(0.13, 0.07, 0.2, 10, 0x2a222c), x, y + h, z));
     kit.glow.push(place(paint(new THREE.OctahedronGeometry(0.14), 0xff8a22), x, y + h + 0.25, z, rand() * 3, [0.8, 1.7, 0.8]));
+    kit.lamps.push([x, y + h + 0.3, z, 4.6]);
   };
   for (const [x, z] of [[-1.9, -5], [2.2, -6.4], [-4.2, -6.4], [2.2, -0.6], [-9.2, -0.4]]) { torch(x, z); block(x, z, 0.18); }
   torch(-1.6, -14, 1); torch(1.6, -19, 1);

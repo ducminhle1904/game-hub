@@ -6,7 +6,7 @@ import { vegMaterial } from './veg.ts';
 
 type Family = 'palm' | 'tree' | 'bush' | 'fern' | 'grass' | 'rock';
 /** [xa hơn mốc này dùng ~mid, xa hơn mốc này dùng ~low] (mét) */
-const RANGE: Record<Family, [number, number]> = { palm: [14, 32], tree: [14, 32], bush: [8, 22], fern: [7, 18], grass: [8, 20], rock: [9, 24] };
+const RANGE: Record<Family, [number, number]> = { palm: [13, 29], tree: [13, 29], bush: [7, 19], fern: [7, 18], grass: [7, 17], rock: [8, 21] };
 /** khoảng trễ để bậc không nhấp nháy khi đứng ngay mốc */
 const HYST = 1.5;
 const family = (name: string): Family => name.replace(/\d+$/, '') as Family;

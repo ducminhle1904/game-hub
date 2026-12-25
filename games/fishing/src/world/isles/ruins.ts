@@ -103,6 +103,9 @@ export const build: IsleBuild = (assets, time, kit) => {
   add(place(scyl(0.8, 0.95, 0.35, 14, stone()), F.x, heightAt(F.x, F.z) + 0.05, F.z));
   relic('statueFox', F.x, F.z, F.ry, 1.25, heightAt(F.x, F.z) + 0.18);
 
+  // rương và đầu lâu cạnh thềm đền
+  prop('chestClosed', T.x + 4.5, T.z - 2.3, Math.PI + 0.5); prop('skull2', T.x - 4.4, T.z - 2.6, Math.PI - 0.5, 0.65);
+
   // ── tinh thể tím ──
   const gems: THREE.BufferGeometry[] = [];
   const gem = (name: string, x: number, z: number, s: number, rz = 0) => { gems.push(place(kit.shape(name), x, heightAt(x, z) - 0.15, z, rand() * 6, s, 0, rz)); };

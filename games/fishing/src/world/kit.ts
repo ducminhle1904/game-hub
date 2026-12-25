@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { Assets, Env } from '../contracts.ts';
 import { DECKS, OBSTACLES, POI, coastR, heightAt, type Deck } from '../sim/island.ts';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
-import { beam, blob, box, cyl, lod, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
+import { beam, blob, cyl, lod, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { clamp, rng } from '@hub/core/math.ts';
 import { createFlora, floraMaterial, type Flora } from './flora.ts';
 import { sway } from './veg.ts';
@@ -27,6 +27,7 @@ export interface Dressing {
   meshes: THREE.Object3D[]; /** chân cọc dưới nước, để vẽ bọt (tối đa 20) */ posts: [number, number][];
   /** thuyền trang trí, world/ cho nhấp nhô */ boats: THREE.Mesh[];
   /** cây, cỏ, đá: world/ gọi update theo camera để đổi bậc chi tiết */ flora?: Flora;
+  /** đèn lồng, đuốc: [x, y, z, bán kính sáng] cho ánh ấm ban đêm */ lamps?: [number, number, number, number][];
   /** vị trí đèn sạp */ shopLight: THREE.Vector3; /** lửa trại: world/ vẽ lửa + đèn; null = không có */ fire: THREE.Vector3 | null;
 }
 export interface IsleExtras {
@@ -57,8 +58,6 @@ export function bbox(w: number, h: number, d: number, hex: number, jit = 0.08, r
   }
   return g;
 }
-/** khối tiện tròn theo biên dạng [bán kính, cao] từ đáy lên */
-const turned = (profile: [number, number][], seg: number, hex: number, jit = 0.04) => soft(paint(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg), hex, jit), 50);
 /**
  * Đá, ụ tuyết mượt. Khối từ 0,4 m chia mịn hơn nhưng vẫn rút đúng số ngẫu nhiên như blob thô,
  * để vị trí và vật cản rải sau đó không xê dịch.
@@ -70,19 +69,29 @@ export function stone(r: number, hex: number, rand: () => number, rough = 0.22, 
   return soft(blob(r, 1, hex, own, rough * 0.8, jit), 75);
 }
 
-/** thùng gỗ và hòm tự dựng, nhẹ hơn model rất nhiều */
-export const barrel = () => merge([
-  turned([[0.26, 0], [0.3, 0.02], [0.36, 0.25], [0.385, 0.5], [0.36, 0.75], [0.3, 0.98], [0.275, 1], [0.255, 0.97], [0, 0.97]], 16, 0xa4653f, 0.1),
-  place(scyl(0.358, 0.37, 0.08, 16, 0x5a5268, 0, true), 0, 0.22, 0), place(scyl(0.37, 0.358, 0.08, 16, 0x5a5268, 0, true), 0, 0.78, 0),
-]);
-export const crate = () => {
-  const parts = [place(box(0.74, 0.74, 0.74, 0xb57a48, 0.04), 0, 0.4, 0)]; // mép nằm khuất sau nẹp
-  for (const a of [-0.37, 0.37]) for (const b of [-0.37, 0.37]) parts.push(place(bbox(0.09, 0.8, 0.09, 0x7a4d36), a, 0.4, b), place(bbox(0.8, 0.09, 0.09, 0x7a4d36), 0, 0.4 + a, b), place(bbox(0.09, 0.09, 0.8, 0x7a4d36), a, 0.4 + b, 0));
-  return merge(parts);
-};
-
 /** model nặng hoặc chỉ nhìn từ xa: dùng bản ~far (đã giữ pháp tuyến mượt) */
-const FAR = new Set(['house', 'bucketFish', 'coinBag', 'logs', 'tree2', 'temple', 'tribal', 'statueFox', 'dead1', 'dead2', 'wreck', 'archRound', 'bone', 'lavaTree1', 'lavaTree2', 'deadSnow']);
+/** tên cũ trỏ sang model mới */
+const SWAP: Record<string, string> = { barrel1: 'barrel3', barrel2: 'barrel3', crate1: 'crate2' };
+const SLIM: Record<string, number> = { mushroom: 0.45, bucket: 0.4, bonfire1: 0.6, bench: 0.65, log: 0.65, flag: 0.7, lampHang: 0.35, lampHangGlow: 0.4, lampPost: 0.7, chestClosed: 0.35, skull2: 0.4, chestGold: 0.4, coinPile: 0.45, cannon: 0.6, lighthouse: 0.75 };
+const FAR = new Set(['chestGold', 'coinPile', 'cannon', 'house', 'bucketFish', 'coinBag', 'logs', 'tree2', 'temple', 'tribal', 'statueFox', 'dead1', 'dead2', 'wreck', 'archRound', 'bone', 'lavaTree1', 'lavaTree2', 'deadSnow']);
+/** ván: bỏ mọi mặt ngửa xuống (đã có tấm lót che); cọc: chỉ bỏ nắp đáy chìm dưới nước */
+function noUnder(src: THREE.BufferGeometry, onlyBase = false): THREE.BufferGeometry {
+  const g = src.index ? src.toNonIndexed() : src.clone(), p = g.attributes.position;
+  g.computeBoundingBox();
+  const floor = g.boundingBox!.min.y + 0.02, a = V(0, 0, 0), b = V(0, 0, 0), c = V(0, 0, 0), keep: number[] = [];
+  const tri = new THREE.Triangle(a, b, c), n = V(0, 0, 0);
+  for (let i = 0; i < p.count; i += 3) {
+    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+    if (tri.getNormal(n).y < -0.6 && (!onlyBase || Math.max(a.y, b.y, c.y) < floor)) continue;
+    keep.push(i, i + 1, i + 2);
+  }
+  for (const [name, at] of Object.entries(g.attributes)) {
+    const out = new THREE.BufferAttribute(new Float32Array(keep.length * at.itemSize), at.itemSize);
+    keep.forEach((v, i) => { for (let k = 0; k < at.itemSize; k++) out.setComponent(i, k, at.getComponent(v, k)); });
+    g.setAttribute(name, out);
+  }
+  return g;
+}
 const BIG = new Set(['stall1', 'hut1', 'hut2']);
 const shapes = new Map<string, THREE.BufferGeometry>(); // rút gọn một lần, dùng lại giữa các lần đổi đảo
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -93,7 +102,7 @@ function cheapShadow(mesh: THREE.Mesh): void {
   // sai số tính theo cỡ cả mesh: giữ khoảng 8 cm dù ô to hay nhỏ
   full.computeBoundingBox();
   const size = full.boundingBox!.getSize(new THREE.Vector3());
-  const low = lod(bare, 0.3, false, 0.084 / Math.max(size.x, size.y, size.z)).toNonIndexed();
+  const low = lod(bare, 0.22, false, 0.084 / Math.max(size.x, size.y, size.z)).toNonIndexed();
   for (const [name, a] of Object.entries(full.attributes)) if (!low.attributes[name]) low.setAttribute(name, new THREE.BufferAttribute(new Float32Array(low.attributes.position.count * a.itemSize), a.itemSize));
   mesh.geometry = merge([full, low]);
   full.dispose(); bare.dispose(); low.dispose();
@@ -121,30 +130,39 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
   const add = (g: THREE.BufferGeometry) => { solid.push(g); };
   const shape = (name: string) => {
     let g = shapes.get(name);
-    if (!g) shapes.set(name, (g = name.startsWith('barrel') ? barrel() : name === 'crate1' ? crate() 
+    if (!g) shapes.set(name, (g = SWAP[name] ? assets.prop(SWAP[name])
+      : name.startsWith('plank') ? noUnder(assets.prop(name)) : name === 'dockPost' ? noUnder(assets.prop(name), true)
       // hut2~far hở khe ván khi nhìn gần nên rút gọn riêng rồi làm mượt lại
-      : name === 'hut2' ? soft(lod(assets.prop(name), 0.45), 55) : assets.prop(FAR.has(name) ? `${name}~far` : name)));
-    return g.clone();
+      : name === 'hut2' ? soft(lod(assets.prop(name), 0.45), 55)
+      // đồ nhỏ trên màn hình: rút bớt tam giác cho vừa ngân sách
+      : SLIM[name] ? soft(lod(assets.prop(FAR.has(name) ? `${name}~far` : name), SLIM[name]), 55)
+      : assets.prop(FAR.has(name) ? `${name}~far` : name)));
+    // đáy áp đất không bao giờ thấy (đèn treo thì có)
+    if (!g && !name.startsWith('lamp') && !/^(plank|dockPost)/.test(name)) { g = shapes.get(name)!; shapes.set(name, noUnder(g, true)); }
+    return shapes.get(name)!.clone();
   };
   /** đặt model; cast: có đổ bóng không */
   const prop = (name: string, x: number, z: number, ry = 0, s = 1, y = heightAt(x, z), rx = 0, rz = 0, cast = BIG.has(name)) => { (cast ? solid : small).push(place(shape(name), x, y, z, ry, s, rx, rz)); };
   const block = (x: number, z: number, r: number) => { OBSTACLES.push({ x, z, r }); };
+  const lamps: [number, number, number, number][] = [];
+  /** đèn bão, tâm tại (x, y, z) */
   const lamp = (x: number, y: number, z: number, s = 1) => {
-    glow.push(place(box(0.17 * s, 0.22 * s, 0.17 * s, 0xffb14a, 0), x, y, z));
-    add(place(soft(paint(new THREE.ConeGeometry(0.19 * s, 0.13 * s, 8), 0x45333f)), x, y + 0.17 * s, z, Math.PI / 4));
-    add(place(box(0.21 * s, 0.04 * s, 0.21 * s, 0x45333f), x, y - 0.13 * s, z));
+    add(place(shape('lampHang'), x, y, z, 0, s * 0.85));
+    glow.push(place(shape('lampHangGlow'), x, y, z, 0, s * 0.85));
+    lamps.push([x, y, z, 4.4]);
   };
+  /** cột đèn: tay đòn chìa về phía dx (±1) */
   const lampPost = (x: number, z: number, base: number, dx: number) => {
-    add(place(scyl(0.07, 0.09, 2.3, 10, WOOD_D), x, base + 1.15, z));
-    add(soft(beam(V(x, base + 2.2, z), V(x + dx * 0.45, base + 2.25, z), 0.045, WOOD_D, 8)));
-    add(soft(beam(V(x, base + 1.85, z), V(x + dx * 0.3, base + 2.22, z), 0.03, WOOD_D, 6)));
-    lamp(x + dx * 0.42, base + 1.95, z, 1.1);
+    const ry = dx > 0 ? 0 : Math.PI;
+    add(place(shape('lampPost'), x, base, z, ry));
+    glow.push(place(shape('lampPostGlow'), x, base, z, ry));
+    lamps.push([x + dx * 0.415, base + 1.9, z, 6]);
   };
   const post = (x: number, z: number, top: number) => {
-    const bot = heightAt(x, z) - 0.4, h = top - bot;
-    add(place(scyl(0.13, 0.15, h, 12, WOOD_D), x, bot + h / 2, z, rand() * 6));
-    add(place(turned([[0.145, 0], [0.135, 0.05], [0.11, 0.08], [0, 0.085]], 12, 0xd7a46c), x, top, z));
-    add(place(turned([[0.14, -0.06], [0.17, -0.035], [0.17, 0.035], [0.14, 0.06]], 12, ROPE), x, top - 0.14, z));
+    const bot = heightAt(x, z) - 0.4, h = top + 0.085 - bot, g = shape('dockPost'), p = g.attributes.position;
+    // kéo dài phần thân; dây và đầu cọc (0,35 m trên cùng) giữ nguyên tỉ lệ
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setY(i, y < 0.65 ? (y * (h - 0.35)) / 0.65 : y + h - 1); }
+    add(place(g, x, bot, z, rand() * 6));
     if (heightAt(x, z) < -0.1) posts.push([x, z]);
   };
   const rope = (a: THREE.Vector3, b: THREE.Vector3) => {
@@ -152,14 +170,30 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
     for (let i = 1; i <= 5; i++) { const t = i / 5, p = a.clone().lerp(b, t); p.y -= 0.22 * 4 * t * (1 - t); add(soft(beam(prev, p, 0.028, ROPE, 5), 80)); prev = p; }
   };
 
+  /** một tấm ván rộng w (co theo X), mặt trên ở `top` */
+  const plank = (w: number, depth: number, x: number, top: number, z: number, ry: number, tone: number) => {
+    const g = shape(pick(['plankA', 'plankB', 'plankC'] as const)), c = g.attributes.color;
+    for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * tone, c.getY(i) * tone, c.getZ(i) * tone);
+    add(place(g, x, top - 0.11, z, ry + (deco() < 0.5 ? Math.PI : 0), [w, 0.11 / 0.12, depth / 0.4]));
+  };
   /** cầu cảng: decks[0] là lối đi từ bờ, các sàn sau là đầu cầu */
   const dock = (decks: readonly Deck[] = DECKS) => {
     for (const d of decks) {
       const w = d.x1 - d.x0, len = d.z1 - d.z0, n = Math.round(len / 0.44);
       for (let i = 0; i < n; i++) {
         const z = d.z0 + ((i + 0.5) * len) / n;
-        add(place(bbox(w + (rand() - 0.5) * 0.16, 0.11, len / n - 0.045, rand() < 0.3 ? 0xa56d45 : WOOD, 0.14), (d.x0 + d.x1) / 2 + (rand() - 0.5) * 0.07, d.y - 0.058 - rand() * 0.012, z, (rand() - 0.5) * 0.02));
+        const wide = w + (rand() - 0.5) * 0.16, tone = rand() < 0.3 ? 0.78 : 1, x = (d.x0 + d.x1) / 2 + (rand() - 0.5) * 0.07, top = d.y - 0.003 - rand() * 0.012, ry = (rand() - 0.5) * 0.02;
+        // sàn rộng ghép nhiều tấm cho đầu ván và đinh không bị kéo dẹt, mối nối so le
+        const k = Math.max(1, Math.round(w / 2.7)), cut = [0];
+        for (let j = 1; j < k; j++) cut.push((j + (deco() - 0.5) * 0.45) / k);
+        cut.push(1);
+        for (let j = 0; j < k; j++) {
+          const a = cut[j] * wide, b = cut[j + 1] * wide;
+          plank(b - a, len / n - 0.045, x - wide / 2 + (a + b) / 2, top, z, k > 1 ? 0 : ry, tone);
+        }
       }
+      // tấm lót sẫm ngay dưới ván: khe giữa các tấm không nhìn xuyên xuống nước
+      add(place(bbox(w - 0.14, 0.04, len - 0.1, 0x4f3128, 0), (d.x0 + d.x1) / 2, d.y - 0.14, (d.z0 + d.z1) / 2));
       for (const x of [d.x0 + 0.2, d.x1 - 0.2]) add(place(bbox(0.16, 0.2, len, WOOD_D), x, d.y - 0.22, (d.z0 + d.z1) / 2));
     }
     const [walk, ...heads] = decks;
@@ -178,7 +212,7 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
       if (d.x1 > 2.5) lampPost(d.x1 - 0.2, d.z1 - 0.2, d.y, -1);
     }
     lampPost(walk.x0 - 0.45, walk.z1 - 0.1, heightAt(walk.x0 - 0.45, walk.z1 - 0.1), 1);
-    for (let i = 0; i < 3; i++) add(place(bbox(walk.x1 - walk.x0 - 0.1, 0.12, 0.42, WOOD, 0.14), (walk.x0 + walk.x1) / 2, walk.y - 0.18 - i * 0.22, walk.z1 + 0.25 + i * 0.42, (rand() - 0.5) * 0.04));
+    for (let i = 0; i < 3; i++) plank(walk.x1 - walk.x0 - 0.1, 0.42, (walk.x0 + walk.x1) / 2, walk.y - 0.12 - i * 0.22, walk.z1 + 0.25 + i * 0.42, (rand() - 0.5) * 0.04, 1);
   };
 
   /** sạp của thuyền trưởng tại POI.shop */
@@ -308,10 +342,10 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
     const meshes = [...main, ...cells(small, assets.solid, false), mk(veg.map((v) => (v.attributes.sway ? v : sway(v, () => 0))), leaf, false), plants.group, g, ...extra];
     for (const list of [solid, small, veg, glow]) { for (const x of list) x.dispose(); list.length = 0; }
     posts.length = Math.min(posts.length, 20);
-    return { meshes: meshes.filter((m): m is THREE.Mesh => !!m), posts, boats: [], flora: plants, shopLight, fire: null };
+    return { meshes: meshes.filter((m): m is THREE.Mesh => !!m), posts, boats: [], flora: plants, lamps, shopLight, fire: null };
   };
 
-  return { rand, burn, assets, time, solid, small, veg, glow, posts, extra, add, shape, prop, block, lamp, lampPost, post, rope, dock, shop, campfire, low, coast, pathDist, free, scatter, rock, palm, palmAt, tree, bush, fern, clump, meadow, finish };
+  return { rand, burn, lamps, assets, time, solid, small, veg, glow, posts, extra, add, shape, prop, block, lamp, lampPost, post, rope, dock, shop, campfire, low, coast, pathDist, free, scatter, rock, palm, palmAt, tree, bush, fern, clump, meadow, finish };
 }
 export type Kit = ReturnType<typeof createKit>;
 

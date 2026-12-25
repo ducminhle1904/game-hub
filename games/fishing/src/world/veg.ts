@@ -1,6 +1,7 @@
 // Vật liệu cây cỏ (đung đưa trong vertex shader) và hoa dựng bằng code. Cây, bụi, cỏ, đá ở flora.ts.
 import * as THREE from 'three';
 import { vivid } from '@hub/core/render/env.ts';
+import { lampLit } from './lamps.ts';
 import { merge, paint, place } from '@hub/core/render/geometry.ts';
 
 /** gắn trọng số đung đưa theo độ cao */
@@ -16,6 +17,7 @@ export function vegMaterial(time: { value: number }): THREE.MeshStandardMaterial
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     s.uniforms.uT = time; s.uniforms.uW = WIND;
+    lampLit(s);
     s.vertexShader = 'attribute float sway; uniform float uT, uW;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 // bản instance: pha theo gốc bản trong thế giới, gió đẩy theo hướng thế giới dù bản xoay
 #ifdef USE_BATCHING
