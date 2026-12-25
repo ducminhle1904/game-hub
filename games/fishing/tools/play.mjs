@@ -28,7 +28,7 @@ async function playFight(name, shots, max) {
   if (key) await p.keyboard.up(key); await p.mouse.up();
 }
 
-await p.goto(`http://localhost:${port}/?test`); await p.waitForFunction(() => document.title === 'ready', null, { timeout: 30000 });
+await p.goto(`http://localhost:${port}/fishing/?test`); await p.waitForFunction(() => document.title === 'ready', null, { timeout: 30000 });
 // fish <cổng> <đảo> <giờ> [cần]: câu ở đảo và giờ bất kỳ
 if (mode === 'fish' && process.argv[4]) { await G(([isle, hour, rod]) => localStorage.setItem('vinh-hoang-hon', JSON.stringify({ ...window.game.save, isle, boat: true, charts: ['bay', isle], hour: +hour, weather: 'clear', rod, rods: ['bamboo', rod] })), [process.argv[4], process.argv[5] ?? 12, process.argv[6] ?? 'carbon']); await p.reload(); await p.waitForFunction(() => document.title === 'ready'); }
 const tag = mode === 'fish' && process.argv[4] ? `-${process.argv[4]}` : '';
@@ -140,7 +140,7 @@ if (mode === 'legend') {
 if (mode === 'save') {
   // file lưu mốc 1 còn nguyên, nhận thưởng việc ở sạp, cho mèo ăn, mở sổ bằng phím B
   const v1 = { v: 1, coins: 321, rod: 'carbon', rods: ['bamboo', 'carbon'], bait: 'shrimp', baits: { worm: 0, shrimp: 5, lure: 2 }, bucket: [{ species: 'tang', cm: 24, kg: 0.4, value: 22 }], log: { tang: { n: 3, bestCm: 28 } }, taught: ['walk'], settings: { sound: 0.5, music: 0.5, sens: 1, quality: 'high' } };
-  await p.goto('about:blank'); await p.goto(`http://localhost:${port}/?test`); await p.waitForFunction(() => document.title === 'ready'); await G((s) => { window.game.save.coins = 0; Object.defineProperty(Storage.prototype, 'setItem', { value() {} }); localStorage['vinh-hoang-hon'] = JSON.stringify(s); }, v1);
+  await p.goto('about:blank'); await p.goto(`http://localhost:${port}/fishing/?test`); await p.waitForFunction(() => document.title === 'ready'); await G((s) => { window.game.save.coins = 0; Object.defineProperty(Storage.prototype, 'setItem', { value() {} }); localStorage['vinh-hoang-hon'] = JSON.stringify(s); }, v1);
   await p.reload(); await p.waitForFunction(() => document.title === 'ready'); log('đọc save v1', JSON.stringify(await G(() => { const { v, coins, rods, rod, baits, bait, bucket, log, isle, quests } = window.game.save; return { v, coins, rods, rod, baits, bait, xo: bucket.length, log, isle, viec: quests.length }; })));
   await p.getByRole('button', { name: /Ra khơi|Tiếp tục/ }).first().click(); await wait(2900);
   await G(() => { const g = window.game; g.save.quests[0].have = g.save.quests[0].goal; g.player.pos.set(4.4, 1.4, -7.6); g.player.yaw = Math.atan2(-1.8, -3); }); await wait(300); await p.keyboard.press('e'); await wait(400);

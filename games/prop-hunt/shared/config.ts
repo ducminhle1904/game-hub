@@ -1,7 +1,6 @@
 // Mọi con số cân bằng game nằm ở đây.
 import type { Ability, PickupKind, RoomSettings } from './types.ts';
 
-export const PORT = 5191;
 export const TICK = 60;                  // Hz mô phỏng (client dự đoán cùng nhịp)
 export const DT = 1 / TICK;
 export const SNAP_EVERY = 2;             // gửi snapshot mỗi n tick → 30Hz

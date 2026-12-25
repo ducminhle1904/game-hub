@@ -1,16 +1,16 @@
-// Gộp model thô thành: public/models/props.glb (mỗi prop = 1 node, 1 primitive, màu nằm ở đỉnh, gốc ở tâm đáy, đơn vị mét)
-// và public/models/actors.glb (giữ xương + animation, màu cũng ở đỉnh). Nén meshopt.
+// Gộp model thô thành: public/models/polypizza/props.glb (mỗi prop = 1 node, 1 primitive, màu nằm ở đỉnh, gốc ở tâm đáy, đơn vị mét)
+// và public/models/polypizza/actors.glb (giữ xương + animation, màu cũng ở đỉnh). Nén meshopt.
 import fs from 'node:fs';
 import sharp from 'sharp';
 import { NodeIO, Document, Logger } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, dedup, resample, weld, meshopt, mergeDocuments, unpartition } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
-import { PROPS, ACTORS } from './asset-list.mjs';
+import { PROPS, ACTORS } from './polypizza-list.mjs';
 
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-fs.mkdirSync('public/models', { recursive: true });
+fs.mkdirSync('public/models/polypizza', { recursive: true });
 const toLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
 async function sampler(mat) {
@@ -70,8 +70,8 @@ async function props() {
   }
   await doc.transform(weld(), dedup(), prune({  keepAttributes: true }));
   await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14 }));
-  await io.write('public/models/props.glb', doc);
-  fs.writeFileSync('public/models/props.json', JSON.stringify(catalog));
+  await io.write('public/models/polypizza/props.glb', doc);
+  fs.writeFileSync('polypizza.json', JSON.stringify(catalog));
 }
 
 async function actors() {
@@ -98,7 +98,7 @@ async function actors() {
   for (const s of rest) { for (const c of s.listChildren()) first.addChild(c); s.dispose(); }
   root.setDefaultScene(first);
   await doc.transform(unpartition(), dedup(), prune({  keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
-  await io.write('public/models/actors.glb', doc);
+  await io.write('public/models/polypizza/actors.glb', doc);
 }
 await Promise.all([props(), actors()]);
-for (const f of fs.readdirSync('public/models')) console.log(f, (fs.statSync(`public/models/${f}`).size / 1024).toFixed(0), 'KB');
+for (const f of fs.readdirSync('public/models/polypizza')) console.log(f, (fs.statSync(`public/models/polypizza/${f}`).size / 1024).toFixed(0), 'KB');

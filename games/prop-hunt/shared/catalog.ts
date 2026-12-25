@@ -1,5 +1,5 @@
 // Tra cứu 801 model: kích thước, hình va chạm, có được giả dạng không, máu.
-import raw from './catalog.json' with { type: 'json' };
+import raw from '@hub/assets/kaykit.json' with { type: 'json' };
 import hits from './hitboxes.json' with { type: 'json' };
 import { HUMAN } from './config.ts';
 import { viName } from './labels.ts';

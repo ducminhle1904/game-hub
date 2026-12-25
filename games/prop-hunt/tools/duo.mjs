@@ -11,7 +11,7 @@ const pipe = (a, b) => {
 const proxy = net.createServer({ allowHalfOpen: true }, (c) => { const s = net.connect({ port: +port, host: 'localhost', allowHalfOpen: true }); c.setNoDelay(); s.setNoDelay(); pipe(c, s); pipe(s, c); }).listen(0);
 await new Promise((r) => proxy.once('listening', r));
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
-const errs = [], open = async (p) => { const c = await b.newContext({ viewport: { width: 960, height: 600 } }), g = await c.newPage(); g.on('pageerror', (e) => errs.push(e.message)); g.on('console', (m) => m.type() === 'error' && errs.push(m.text())); await g.goto(`http://localhost:${p}/`); await g.waitForFunction(() => window.__game?.me, null, { timeout: 15000 }); return g; };
+const errs = [], open = async (p) => { const c = await b.newContext({ viewport: { width: 960, height: 600 } }), g = await c.newPage(); g.on('pageerror', (e) => errs.push(e.message)); g.on('console', (m) => m.type() === 'error' && errs.push(m.text())); await g.goto(`http://localhost:${p}/prop-hunt/`); await g.waitForFunction(() => window.__game?.me, null, { timeout: 15000 }); return g; };
 const [A, B] = await Promise.all([open(port), open(proxy.address().port)]);
 let fail = 0; const check = (n, ok, v) => { console.log(ok ? '✓' : '✗', n, v); if (!ok) fail++; };
 await A.evaluate(() => __game.net.send({ t: 'create' })); await A.waitForFunction(() => __game.room); const code = await A.evaluate(() => __game.room.code);

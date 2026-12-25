@@ -1,5 +1,5 @@
-// Gộp các pack KayKit thành: mỗi pack 1 GLB (mỗi model = 1 node, gốc toạ độ ở tâm đáy, đã nhân scale) + catalog.json.
-// Dùng: node tools/build-assets.mjs <thư mục chứa các repo KayKit>
+// Gộp các pack KayKit thành: mỗi pack 1 GLB (mỗi model = 1 node, gốc toạ độ ở tâm đáy, đã nhân scale) + kaykit.json.
+// Dùng: node tools/build-kaykit.mjs <thư mục chứa các repo KayKit>
 import fs from 'node:fs';
 import path from 'node:path';
 import { NodeIO, Document } from '@gltf-transform/core';
@@ -8,7 +8,7 @@ import { prune, dedup, resample } from '@gltf-transform/functions';
 
 const src = process.argv[2];
 if (!src) throw new Error('Thiếu đường dẫn tới các pack KayKit');
-const out = path.resolve('client/public/models');
+const out = path.resolve('public/models/kaykit');
 fs.mkdirSync(out, { recursive: true });
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 
@@ -126,7 +126,7 @@ async function buildCharacter(f) {
 }
 
 await Promise.all(Object.entries(PACKS).map(([k, v]) => buildPack(k, v)));
-fs.writeFileSync('shared/catalog.json', JSON.stringify(Object.fromEntries(Object.entries(catalog).sort()), null, 0).replace(/\},/g, '},\n'));
+fs.writeFileSync('kaykit.json', JSON.stringify(Object.fromEntries(Object.entries(catalog).sort()), null, 0).replace(/\},/g, '},\n'));
 console.log('catalog', Object.keys(catalog).length);
 const sets = [];
 for (const f of [...walk(path.join(src, PACKS.gear.dir)), ...walk(path.join(src, PACKS.bone.dir))].filter((f) => /Characters\/gltf\/.*\.glb$/.test(f))) sets.push([path.basename(f), await buildCharacter(f)]);

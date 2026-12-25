@@ -1,0 +1,24 @@
+{
+  "name": "@hub/core",
+  "private": true,
+  "type": "module",
+  "exports": { "./*": "./src/*" },
+  "scripts": { "typecheck": "tsc -p .", "test": "vitest run --passWithNoTests" },
+  "dependencies": {
+    "@fontsource/baloo-2": "catalog:",
+    "@fontsource/be-vietnam-pro": "catalog:",
+    "meshoptimizer": "catalog:",
+    "n8ao": "catalog:",
+    "postprocessing": "catalog:",
+    "three": "catalog:",
+    "ws": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/three": "catalog:",
+    "@types/ws": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

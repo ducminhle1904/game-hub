@@ -5,7 +5,7 @@ const [dir, maps, mode = 'classic', port = 5192] = process.argv.slice(2); fs.mkd
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 1728, height: 1000 }, deviceScaleFactor: 2 }), errs = [];
 p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-await p.goto(`http://localhost:${port}/`); await p.waitForFunction(() => window.__game?.me); await p.evaluate(() => __game.net.send({ t: 'create' })); await p.waitForFunction(() => __game.room);
+await p.goto(`http://localhost:${port}/prop-hunt/`); await p.waitForFunction(() => window.__game?.me); await p.evaluate(() => __game.net.send({ t: 'create' })); await p.waitForFunction(() => __game.room);
 for (const map of maps.split(',')) {
   await p.evaluate((o) => { const s = (m) => __game.net.send(m); s({ t: 'settings', settings: { map: o.map, mode: o.mode, hideTime: 10, huntTime: 60, rounds: 1, fill: 8, hunters: 2 } }); s({ t: 'ready', on: true }); s({ t: 'start' }); }, { map, mode });
   const t0 = Date.now(); await p.waitForFunction((m) => __game.playing && __game.self && __game.stage?.map.id === m, map, { timeout: 20000 }); const load = Date.now() - t0;

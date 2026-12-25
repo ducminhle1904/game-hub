@@ -1,0 +1,18 @@
+{
+  "name": "@hub/assets",
+  "private": true,
+  "type": "module",
+  "exports": { "./*.json": "./*.json" },
+  "scripts": {
+    "polypizza": "node tools/fetch-polypizza.mjs && node tools/build-polypizza.mjs",
+    "kaykit": "node tools/build-kaykit.mjs",
+    "audio": "node tools/build-audio.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "catalog:",
+    "sharp": "^0.35.6"
+  }
+}

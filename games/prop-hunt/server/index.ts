@@ -3,19 +3,19 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { DT, PORT } from '../shared/config.ts';
+import { DT } from '../shared/config.ts';
 import type { ClientMsg, ServerMsg } from '../shared/types.ts';
 import type { MapProvider } from './game.ts';
 import { Player } from './player.ts';
 import { Room, newPlayerId } from './room.ts';
 import { parseRaw } from './protocol.ts';
 
-const DIST = fileURLToPath(new URL('../dist', import.meta.url));
+const DIST = fileURLToPath(new URL('../../../dist', import.meta.url));
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.wasm': 'application/wasm',
@@ -69,7 +69,7 @@ export async function loadMaps(): Promise<MapProvider> {
     return { ids: [], build: () => { throw new Error('chưa có map'); } };
   }
 }
-const lanUrls = (port: number): string[] =>
+export const lanUrls = (port: number): string[] =>
   Object.values(networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => `http://${i!.address}:${port}`);
 
 const CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -194,15 +194,4 @@ export async function startServer(opts: { port: number; maps?: MapProvider }): P
     }
   }, 8);
   return { rooms, close: () => { clearInterval(loop); for (const c of wss.clients) c.terminate(); wss.close(); server.close(); } };
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const port = Number(process.env.PORT) || PORT;
-  startServer({ port }).then(() => {
-    console.log(`Prop Hunt server:\n  http://localhost:${port}`);
-    for (const u of lanUrls(port)) console.log(`  ${u}`);
-  }).catch((e: NodeJS.ErrnoException) => {
-    console.error(e.code === 'EADDRINUSE' ? `Cổng ${port} đang được dùng. Đặt PORT=<cổng khác> rồi chạy lại.` : e);
-    process.exit(1);
-  });
 }

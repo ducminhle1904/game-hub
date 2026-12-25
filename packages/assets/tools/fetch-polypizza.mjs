@@ -1,6 +1,6 @@
 // Tải model CC0 từ poly.pizza vào .assets-raw/ (bỏ qua file đã có) và ghi CREDITS.md.
 import fs from 'node:fs';
-import { PROPS, ACTORS } from './asset-list.mjs';
+import { PROPS, ACTORS } from './polypizza-list.mjs';
 
 const RAW = '.assets-raw';
 fs.mkdirSync(RAW, { recursive: true });

@@ -13,7 +13,7 @@ async function retry<T>(f: () => Promise<T>): Promise<T> {
 const files = new Map<string, Promise<GLTF>>();
 const file = (name: string): Promise<GLTF> => {
   let p = files.get(name);
-  if (!p) files.set(name, (p = retry(() => loader.loadAsync(`/models/${name}.glb`))));
+  if (!p) files.set(name, (p = retry(() => loader.loadAsync(`/models/kaykit/${name}.glb`))));
   return p;
 };
 

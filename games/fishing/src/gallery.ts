@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 const f = new URLSearchParams(location.search).get('f') ?? 'props';
 const W = innerWidth, H = innerHeight, cols = f === 'props' ? 13 : 8;
 const r = new THREE.WebGLRenderer({ canvas: document.querySelector('canvas')!, antialias: true }); r.setSize(W, H); r.setClearColor(0x8fb8c4);
-const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/models/${f}.glb`);
+const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/models/polypizza/${f}.glb`);
 const items = [...g.scene.children], rows = Math.ceil(items.length / cols), s = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(0, cols, 0, -rows, -50, 50);
 s.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6)); const d = new THREE.DirectionalLight(0xfff0dd, 2.5); d.position.set(2, 4, 5); s.add(d);

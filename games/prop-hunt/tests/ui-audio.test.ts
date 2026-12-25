@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
-const sfx = join(root, 'client/public/sfx');
+const sfx = join(root, '../../packages/assets/public/sfx');
 const src = readFileSync(join(root, 'client/src/contracts.ts'), 'utf8');
 const keys = [...src.split('export type SoundKey =')[1].split(';')[0].matchAll(/'(\w+)'/g)].map((m) => m[1]);
 const manifest: Record<string, string[]> = JSON.parse(readFileSync(join(sfx, 'manifest.json'), 'utf8'));

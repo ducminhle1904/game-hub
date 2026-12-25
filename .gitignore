@@ -1,5 +1,7 @@
 node_modules/
 dist/
 .DS_Store
+.assets-raw/
+shots/
 # ảnh chụp khi test: nặng, chạy lại script là có
-test-runs/**/*.png
+games/*/test-runs/**/*.png

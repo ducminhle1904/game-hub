@@ -1,0 +1,21 @@
+{
+  "name": "game-hub",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "build": "vite build",
+    "start": "pnpm --filter @hub/server start",
+    "play": "pnpm build && pnpm start",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "pnpm -r --parallel test"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "playwright-core": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

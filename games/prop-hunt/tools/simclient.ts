@@ -12,7 +12,7 @@ import type { ClientMsg, Decoy, Input, MoveState, ServerMsg, SnapPlayer } from '
 const arg = (k: string, d: string) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const port = +arg('port', '5293'), map = arg('map', 'apartment'), fill = +arg('fill', '12'), huntTime = +arg('hunt', '20'), level = +arg('level', '1');
 
-const server = spawn(process.execPath, ['--import', 'tsx', fileURLToPath(new URL('../server/index.ts', import.meta.url))], { env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+const server = spawn(process.execPath, ['--import', 'tsx', fileURLToPath(new URL('../server/main.ts', import.meta.url))], { env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
 let serverErr = '';
 server.stderr.on('data', (d) => (serverErr += d));
 process.on('exit', () => server.kill());

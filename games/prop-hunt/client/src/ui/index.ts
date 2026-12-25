@@ -177,7 +177,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
     const r = room!;
     const host = r.host === me;
     text(codeText, r.code);
-    text(lanText, `${lanUrls[0] ?? location.origin}/?room=${r.code}`);
+    text(lanText, `${lanUrls[0] ?? location.origin}/prop-hunt/?room=${r.code}`);
     text(playerCount, `${r.players.length}/12`);
     playerList.replaceChildren(...r.players.map(playerRow));
     MAPS.forEach((m, i) => { mapCards[i].classList.toggle('on', m.id === r.settings.map); mapCards[i].disabled = !host; });

@@ -1,5 +1,5 @@
 // Chia ô model, đánh dấu ô có tam giác đi qua, gộp thành ≤24 hộp trúng đạn → shared/hitboxes.json.
-// Dùng: npx tsx tools/build-hitboxes.mjs   (chạy lại khi đổi model trong client/public/models)
+// Dùng: npx tsx tools/build-hitboxes.mjs   (chạy lại khi đổi model trong packages/assets/public/models/kaykit)
 import fs from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -14,7 +14,7 @@ export async function triangles(ids) {
   for (const id of ids) {
     const [pack, name] = [id.slice(0, id.indexOf('/')), id.slice(id.indexOf('/') + 1)];
     let doc = docs.get(pack);
-    if (!doc) docs.set(pack, (doc = await io.read(`client/public/models/${pack}.glb`)));
+    if (!doc) docs.set(pack, (doc = await io.read(`../../packages/assets/public/models/kaykit/${pack}.glb`)));
     const tris = [];
     for (const p of doc.getRoot().listNodes().find((n) => n.getName() === name).getMesh().listPrimitives()) {
       const P = p.getAttribute('POSITION'), I = p.getIndices(), n = I ? I.getCount() : P.getCount();

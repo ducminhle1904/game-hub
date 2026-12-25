@@ -1,4 +1,4 @@
-// Dựng âm thanh: mẫu CC0 của Kenney + vài tiếng tự tổng hợp -> client/public/sfx/*.mp3 (mono) + manifest.json
+// Dựng âm thanh: mẫu CC0 của Kenney + vài tiếng tự tổng hợp -> public/sfx/*.mp3 (mono) + manifest.json
 // Chạy: node tools/build-audio.mjs <thư mục zip đã giải nén> <thư mục opengameart>
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 
 const [KEN, OGA] = process.argv.slice(2).map((p) => resolve(p));
 if (!KEN || !OGA || !existsSync(KEN) || !existsSync(OGA)) throw new Error('Cách dùng: node tools/build-audio.mjs <kenneyDir> <opengameartDir>');
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '../client/public/sfx');
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '../public/sfx');
 const SR = 44100;
 
 const index = new Map();
