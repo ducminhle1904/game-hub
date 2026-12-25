@@ -70,6 +70,9 @@ const mateOf = (id: number) => coop.mates.find((o) => o.id === id);
 const nameOf = (id: number) => coop.room?.players.find((o) => o.id === id)?.name ?? 'Ai đó';
 const orderOf = (id: number) => Math.max(0, coop.room?.players.findIndex((o) => o.id === id) ?? 0);
 const colorOf = (id: number) => MATE_COLORS[orderOf(id) % MATE_COLORS.length];
+/** Về đầu cầu. Chơi chung thì mỗi người một chỗ, không thì hiện ra ngay trong đầu bạn mình. */
+const SPOTS = [[0, 0], [0.9, 1.3], [-0.9, 1.3], [0, 2.6]] as const;
+function toSpawn() { const [x, z] = SPOTS[coop.on ? orderOf(coop.id) % 4 : 0]; player.pos.set(POI.spawn.x + x, 1, POI.spawn.z + z); }
 const myLine = () => coop.shared?.giant?.lines.find((l) => l.id === coop.id);
 const busyFish = (bite: boolean) => school.agents.some((a) => a.by === me.id && (a.state === 'approach' || a.state === 'nibble' || (bite && a.state === 'bite')));
 /** hãm hình: chạy chậm k lần trong sec giây thật */
@@ -128,7 +131,7 @@ function setSail(id: IsleId) { ui.showChart(null); sailTo = id; sailT = 0; swapp
 function arrive(id: IsleId) {
   isle = id; if (save.charts.includes(id)) save.isle = id;
   setIsle(id); world.rebuild(); prepare(); school = coop.on ? coop.school : createSchool(); boat = save.boat ? mooring() : null; aboard = false; ride = 0; throttle = 0;
-  player.pos.set(POI.spawn.x, 1, POI.spawn.z); player.yaw = 0; player.pitch = -0.12; store();
+  toSpawn(); player.yaw = 0; player.pitch = -0.12; store();
 }
 /** Đổi đảo khi sa bàn đang che: chìm đảo cũ, dựng đảo mới, nổi lên. */
 function sailing(dt: number) {
@@ -204,7 +207,7 @@ function finishCatch(keep: boolean) {
   endingDue ||= !save.ended && allLegends(save);
   if (endingDue) { endingDue = false; ending(); } else lock();
 }
-function ending() { aboard = false; ride = 0; if (boat) boat = mooring(); player.pos.set(POI.spawn.x, 1, POI.spawn.z); save.ended = true; store(); isoTo = 1; go('ending'); ui.showEnding(save); world.celebrate(0, -34, true); }
+function ending() { aboard = false; ride = 0; if (boat) boat = mooring(); toSpawn(); save.ended = true; store(); isoTo = 1; go('ending'); ui.showEnding(save); world.celebrate(0, -34, true); }
 
 // ─── tương tác ───
 const near = (p: { x: number; z: number }, r: number) => Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < r;
@@ -323,7 +326,7 @@ function joined(mine: PState | null) {
   dropAction(); closeScreens(); if (sailTo) { sailTo = null; world.setSwap(0); isoTo = 0; go('walk'); }
   clock = coop.clock; env = hs.env = clock.env; me.id = coop.id;
   school = coop.school;
-  if (coop.shared!.isle !== isle) arrive(coop.shared!.isle); else { aboard = false; ride = 0; if (boat) boat = mooring(); player.pos.set(POI.spawn.x, 1, POI.spawn.z); }
+  if (coop.shared!.isle !== isle) arrive(coop.shared!.isle); else { aboard = false; ride = 0; if (boat) boat = mooring(); toSpawn(); }
   // Tải lại trang: về đúng chỗ đang đứng
   if (mine) {
     player.pos.set(mine.x, mine.y, mine.z); player.yaw = mine.yaw; player.pitch = mine.pitch;
@@ -453,7 +456,7 @@ function coopStep(dt: number) {
   if (helping) { const o = mateOf(helping); if (!o || o.away || o.k !== 'fight' || Math.hypot(o.x - player.pos.x, o.z - player.pos.z) > HELP_R + 0.4) helping = 0; }
   if (ride) {
     const o = mateOf(ride);
-    if (!o?.boat || o.aboard !== o.id) { ride = 0; player.pos.set(POI.spawn.x, 1, POI.spawn.z); player.yaw = 0; ui.toast('Thuyền đã cập bến, bạn về lại đầu cầu', 'info'); }
+    if (!o?.boat || o.aboard !== o.id) { ride = 0; toSpawn(); player.yaw = 0; ui.toast('Thuyền đã cập bến, bạn về lại đầu cầu', 'info'); }
     else {
       const k = damp(10, dt), turn = wrap(o.boat.h - rideBoat.heading) * k;
       rideBoat.x += (o.boat.x - rideBoat.x) * k; rideBoat.z += (o.boat.z - rideBoat.z) * k; rideBoat.heading += turn; rideBoat.speed = o.boat.v; player.yaw -= turn;
