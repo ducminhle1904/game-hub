@@ -35,3 +35,20 @@ export const ACTORS = {
   fishA: ['BEcU9rjiAq'], fishB: ['XWl86YFtpF'], fishC: ['Ymu8ftrmuT'], shark2: ['AyHTK3zUSG'], dolphin: ['3LzFgI3GLO'], manta: ['yzD8b7ZHZm'], whale: ['JGFwp6xWgk'],
   mackerel: ['uassUTYYae'], tuna2: ['kwhaORGzCC'], salmon: ['2BeZAlQ73h'], squid: ['gReSPnGdkr'], grouper: ['Q2GNw9TRzF'], yellowtang: ['CrDlkPLon0'], parrotfish: ['lj0WFfJkbb'], fox: ['Bc97C66HKi'],
 };
+
+/** Cách làm mềm từng prop (tools/soften.py). Không khai báo = `bo`.
+ *  mem: khối hữu cơ, chia mịn | bo: khối cứng, bo cạnh (bevel: 0 = chỉ làm mượt pháp tuyến)
+ *  cong: chia nhỏ theo đường cong, không co (thùng, thuyền) | sac: giữ nguyên, pháp tuyến phẳng (pha lê, băng, khoáng)
+ *  mong: vỏ mỏng hai mặt, không qua bước hàn của Blender
+ *  tris: ngân sách tam giác (mặc định 2 lần model gốc, tối đa 8000) */
+const mem = (o) => ({ kieu: 'mem', ...o }), cong = (o) => ({ kieu: 'cong', ...o }), bo = (o) => ({ kieu: 'bo', ...o }), sac = { kieu: 'sac' };
+export const SOFT = {
+  palm1: mem({ tris: 4400 }), palm2: mem({ tris: 4400 }), palm3: mem({ tris: 4200 }), tree2: mem({ tris: 3600 }),
+  rock1: mem({ tris: 1100 }), rock2: mem({ tris: 500 }), rock3: mem({ tris: 700 }), rock5: mem({ tris: 1100 }), rock6: mem({ tris: 900 }), rockSnow: mem({ tris: 360 }),
+  bush2: mem({ tris: 2600 }), bushSnow: mem({ tris: 700 }), grass2: mem({ tris: 260 }), grass3: mem({ tris: 520 }), fern: mem(), lilypad: mem(),
+  mushroom: mem({ tris: 320 }), worm: mem(), coinBag: mem(), bone: mem(), skull: mem({ tris: 900 }), dead1: mem(), dead2: mem(), deadSnow: mem(),
+  lavaTree1: mem(), lavaTree2: mem(), bucketFish: mem({ tris: 5400 }), glove: mem(), logs: bo(), log: mem(), bonfire1: mem(), bonfire2: cong(),
+  barrel1: cong({ tris: 4200 }), barrel2: cong({ tris: 4200 }), boat: cong({ tris: 1400 }), sailboat: cong({ tris: 3000 }), raft: cong({ tris: 2800 }), wreck: cong({ tris: 6300, mong: true }),
+  column: bo({ tris: 900 }), house: bo({ tris: 11878 }),
+  crystal1: sac, crystal2: sac, mineral: sac, iceBlock: sac,
+};
