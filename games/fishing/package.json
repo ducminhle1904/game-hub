@@ -2,6 +2,9 @@
   "name": "@hub/fishing",
   "private": true,
   "type": "module",
+  "exports": {
+    "./server/*": "./server/*"
+  },
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run"

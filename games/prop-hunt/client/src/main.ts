@@ -15,6 +15,8 @@ import { createAudio } from './audio/index.ts';
 import { Net } from '@hub/core/net/client.ts';
 import { Predictor, Remotes } from '@hub/core/net/predict.ts';
 import { Controls } from './controls.ts';
+import { visit } from '@hub/core/profile.ts';
+import { recordMatch } from '../../hub/progress.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
 import { AmbientFx } from './render/ambient.ts';
@@ -122,6 +124,8 @@ net.onMsg = (m) => {
       if (!m.room) { if (room) toMenu(); break; }
       const was = room; room = m.room; ui.room(room, me);
       if (rejoin === room.code) rejoin = '';
+      // ends đứng yên suốt lúc tổng kết: cùng mã + mốc = cùng một trận, nối lại hay F5 không cộng hai lần
+      if (room.phase === 'matchEnd') recordMatch(`${room.code}:${Math.round(room.ends)}`, me, room.players);
       history.replaceState(null, '', `?room=${room.code}`);
       if (room.phase === 'lobby') { if (!was || was.phase !== 'lobby') { playing = false; lastRound = null; clearWorld(); ui.screen('lobby'); audio.music('menu'); audio.intensity(0); } void showStage(room.settings.map, 1); }
       if (was?.phase === 'hide' && room.phase === 'hunt') whistleAt = net.time + room.settings.whistle;
@@ -398,6 +402,7 @@ function frame(t: number): void {
 void TEAM_COLOR; void HUMAN;
 addEventListener('resize', () => gfx.resize()); gfx.resize();
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
+visit('prop-hunt');
 toMenu(); net.connect(); requestAnimationFrame(frame);
 for (const s of ['Knight', 'Skeleton_Minion']) void loadChar(s);
 // Móc cho kiểm thử tự động

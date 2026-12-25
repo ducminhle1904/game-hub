@@ -77,7 +77,7 @@ async function main() {
   const say = (name: string) => (...a: unknown[]) => { log.push(`${name} ${JSON.stringify(a)}`); };
   Object.assign(window, { uiLog: log });
   const ui = createUi(document.querySelector<HTMLElement>('#ui')!, {
-    play: say('play'), resume: say('resume'), keep: say('keep'), free: say('free'), close: say('close'), reset: say('reset'), settings: say('settings'),
+    play: say('play'), resume: say('resume'), keep: say('keep'), free: say('free'), close: say('close'), coop: say('coop'), reset: say('reset'), settings: say('settings'),
     sell: (i) => { say('sell')(i); save.coins += (i === 'all' ? save.bucket.splice(0) : save.bucket.splice(i, 1)).reduce((s, c) => s + c.value, 0); ui.showShop(save); },
     buyBoat: () => { say('buyBoat')(); save.coins -= BOAT_PRICE; save.boat = true; ui.showShop(save); },
     buyChart: (id) => { say('buyChart')(id); save.coins -= CHART_PRICE[id]; save.charts.push(id); ui.showShop(save); },

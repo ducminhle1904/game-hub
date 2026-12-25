@@ -49,7 +49,7 @@ export function runFight(species: SpeciesId, rodId: RodId, kind: BotKind, seed: 
   const rng = mulberry32(seed), sp = SPECIES[species];
   const cm = sp.cm[0] + (sp.cm[1] - sp.cm[0]) * rng() ** 1.6;
   // Đứng cuối cầu, cá ở ngoài khơi 12 m
-  const fish: FishAgent = { id: 1, species, cm, kg: kgOf(species, cm), x: 0, z: -40, y: -1, heading: 0, speed: 0, state: 'hooked' };
+  const fish: FishAgent = { id: 1, species, cm, kg: kgOf(species, cm), x: 0, z: -40, y: -1, heading: 0, speed: 0, state: 'hooked', by: 1 };
   const fight = createFight(fish, { x: 0, z: -28 }, RODS[rodId], rng);
   const bot = makeBot(kind, mulberry32(seed + 7));
   let t = 0;

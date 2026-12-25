@@ -1,13 +1,14 @@
 # Vịnh Hoàng Hôn: game câu cá góc nhìn thứ nhất
 
-Một người chơi, chạy hoàn toàn ở trình duyệt, không có phần server. Lệnh và quy ước chung ở `CLAUDE.md` gốc, đồ hoạ và toán dùng chung ở `packages/core`. Các lệnh dưới đây chạy từ `games/fishing`.
+Chơi một mình chạy hoàn toàn ở trình duyệt, không cần server. Chơi chung 2 đến 4 người trên một đảo thì qua server của `server/`. Lệnh và quy ước chung ở `CLAUDE.md` gốc, đồ hoạ và toán dùng chung ở `packages/core`. Các lệnh dưới đây chạy từ `games/fishing`.
 
 ## Lệnh
 - `pnpm dev` ở gốc repo, mở http://localhost:5180/fishing/. `pnpm test`, `pnpm typecheck`.
 - Model: thêm vào `packages/assets/tools/polypizza-list.mjs` rồi chạy `pnpm --filter @hub/assets polypizza`.
 - Máy chơi thử bằng chuột và phím thật (Chrome, có GPU), ảnh ra `shots/play/`. Chạy server riêng không HMR để trang không tự tải lại giữa chừng:
   `PORT=5201 NO_HMR=1 pnpm exec vite --bypass-lock` (ở gốc repo) rồi `node tools/play.mjs <kịch bản>`. Chạy `perf` và `isles` một mình (có đo FPS), các kịch bản khác chạy song song được: `fish` (thêm `<cổng> <đảo> <giờ> <cần>`), `island`, `gear`, `sail`, `save`, `tutor` (người mới theo hướng dẫn), `legend <cổng> <đảo>` (trận huyền thoại tới đoạn kết).
-- Chụp một trang: `node tools/shot.mjs shots/x.png '/dev-world.html?v=dock'` (cần `pnpm dev` đang chạy). Trang xem thử: `gallery.html`, `dev-world.html`, `dev-rig.html`, `dev-ui.html`.
+- Máy chơi chung: 2 đến 4 trình duyệt, máy khách qua proxy trễ. `COOP_DEV=1 PORT=5202 pnpm --filter @hub/server start` và `PORT=5201 SERVER_PORT=5202 NO_HMR=1 pnpm exec vite --bypass-lock` (ở gốc repo), rồi `node tools/duo.mjs 5201 60 [see share scoop chum giant boat net solo]`. `perf` chạy một mình. `COOP_DEV` bật lệnh chat `/muc` để gọi mực ngay.
+- Chụp một trang: `node tools/shot.mjs shots/x.png '/dev-world.html?v=dock'` (cần `pnpm dev` đang chạy). Trang xem thử: `gallery.html`, `dev-world.html`, `dev-rig.html`, `dev-ui.html`, `dev-coop-ui.html`, `dev-crew.html`.
 
 ## Quy ước
 - Mét, giây; Y hướng lên, mặt nước y = 0, bắc = -Z.
@@ -18,6 +19,15 @@ Một người chơi, chạy hoàn toàn ở trình duyệt, không có phần s
 - Đổi `SaveData` thì `loadSave` phải đọc được mọi bản cũ, kèm test.
 - `src/sim/` là logic thuần: không three.js, không DOM, ngẫu nhiên qua `rng` truyền vào.
 - `update()` không cấp phát mỗi khung; mọi thứ phải đúng với dt từ 1/144 đến 1/20.
+
+## Chơi chung
+- `shared/coop.ts` là hợp đồng tin nhắn và số cân bằng, `src/coop/contracts.ts` là hợp đồng giữa các phần ở trình duyệt.
+- Server giữ đảo, giờ, đàn cá, chuỗi cá, mực và phiếu đi đảo. Máy người chơi giữ vị trí, trận kéo cá, thuyền và save của mình, để không trễ và để tiến độ không phụ thuộc server.
+- `main.ts` dùng một đường code cho cả hai chế độ: `coop.school` có cùng giao diện `School` với `createSchool()`. Chỗ khác nhau thì hỏi `coop.on`.
+- `isle` là đảo đang đứng, `save.isle` là đảo để quay về khi chơi một mình. Khách chưa có hải đồ vẫn theo phòng nhưng `save.isle` không đổi.
+- Một server chạy nhiều phòng ở các đảo khác nhau trong khi `setIsle` là biến toàn cục: mọi lời gọi mô phỏng ở `server/room.ts` phải nằm trong `withIsle`.
+- Trong phòng thì tạm dừng không dừng thế giới và không làm chậm thời gian.
+- Mất server 10 giây thì tự về chơi một mình.
 
 ## Ngân sách
 60 FPS ở 1080p, dưới 100 draw call và 150 nghìn tam giác mỗi khung (tính cả bóng đổ), tải lần đầu dưới 10 MB.

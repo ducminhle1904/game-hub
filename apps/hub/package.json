@@ -5,10 +5,16 @@
   "scripts": {
     "typecheck": "tsc -p ."
   },
-  "devDependencies": {
-    "typescript": "catalog:"
-  },
   "dependencies": {
-    "@hub/core": "workspace:*"
+    "@hub/assets": "workspace:*",
+    "@hub/core": "workspace:*",
+    "@phosphor-icons/core": "^2.1.1",
+    "postprocessing": "catalog:",
+    "three": "catalog:"
+  },
+  "devDependencies": {
+    "@types/three": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }

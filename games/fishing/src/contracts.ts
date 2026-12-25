@@ -48,24 +48,27 @@ export interface FishAgent {
   id: number; species: SpeciesId; cm: number; kg: number;
   x: number; z: number; /** y thân cá, âm */ y: number; /** hướng bơi rad: tiến theo (sin h, -cos h) trên (x, z) */ heading: number; speed: number;
   state: 'wander' | 'approach' | 'nibble' | 'bite' | 'hooked' | 'flee';
+  /** người mà cá đang để ý hoặc mắc câu, 0 = không ai */ by: number;
 }
+/** Một người câu trong đàn cá; chơi một mình là id 1. */
+export interface Angler { id: number; x: number; z: number; lure: Lure | null; /** 0..1 bùa may mắn từ mèo, tăng cơ hội cá hiếm bị thu hút */ luck: number }
 export interface Lure { x: number; z: number; bait: BaitId }
-export type SchoolEvent = { type: 'interest' | 'nibble' | 'bite' | 'missed' | 'spook'; fish: FishAgent };
+export type SchoolEvent = { type: 'interest' | 'nibble' | 'bite' | 'missed' | 'spook'; fish: FishAgent; by: number };
 
 export interface School {
   readonly agents: readonly FishAgent[];
-  /** luck 0..1: bùa may mắn từ mèo, tăng cơ hội cá hiếm bị thu hút */
-  update(dt: number, lure: Lure | null, luck: number, env: Env, /** vị trí người chơi: cá chỉ sống quanh đây */ focus: { x: number; z: number },
+  update(dt: number, /** ai đang câu: cá chỉ sống quanh họ */ anglers: readonly Angler[], env: Env,
     /** huyền thoại đang đủ điều kiện, từ activeLegend() */ legend: LegendId | null, /** đang hướng dẫn: chỉ cá bậc 1 để ý mồi */ gentle: boolean): SchoolEvent[];
   /** xoáy nước báo có huyền thoại; k 0..1 hiện dần; null = không có. Cùng một object, cập nhật tại chỗ */ readonly omen: { id: LegendId; x: number; z: number; k: number } | null;
   /** Giật nhẹ mồi: kích thích cá gần đó; giật dồn dập làm cá bỏ chạy. */
-  twitch(): SchoolEvent[];
+  twitch(id: number): SchoolEvent[];
   /** Mồi rơi xuống nước: cá quá gần điểm rơi giật mình. */
   splash(x: number, z: number): void;
-  /** Người chơi giật cần. Trả cá nếu đang 'bite' (chuyển sang 'hooked'), ngược lại doạ cá đang rỉa và trả null. */
-  strike(): FishAgent | null;
+  /** Người chơi giật cần. Trả cá nếu đang 'bite' (chuyển sang 'hooked'), ngược lại doạ cá đang rỉa và trả null. grace: con vừa nhả mồi chưa quá ngần ấy giây vẫn tính trúng. */
+  strike(id: number, grace?: number): FishAgent | null;
   /** Bắt được / sổng: bỏ con cá, loài đó sẽ sinh con khác ở xa sau ít giây. escaped = cá bơi trốn thay vì biến mất. */
   release(id: number, escaped: boolean): void;
+  /** vùng thả mồi chung; null = hết */ setChum(z: { x: number; z: number; r: number } | null): void;
 }
 
 export interface FightInput { reel: boolean; /** lái cần: -1 trái … 1 phải */ steer: number; /** hạ cần xuống */ lower: boolean }
@@ -81,7 +84,8 @@ export interface Fight {
   /** 0..1 dây mòn vì nằm lâu trong vùng đỏ (> 0.72); 1 = đứt */ readonly wear: number;
   /** hiệp hiện tại, từ 0 */ readonly phase: number; /** tổng số hiệp; cá thường = 1 */ readonly phases: number;
   readonly result: null | 'landed' | 'snapped' | 'escaped';
-  step(dt: number, i: FightInput): FightEvent[];
+  /** crew: số người đang kéo cùng và trong đó mấy người đang cuốn */ step(dt: number, i: FightInput, crew?: { n: number; reel: number }): FightEvent[];
+  /** vợt: cá gần, đuối và đang nghỉ thì bắt luôn ('landed'); hụt thì cá tỉnh lại */ scoop(): boolean;
 }
 export type FightEvent = 'warn' | 'pull' | 'dive' | 'puff' | 'jump' | 'anchor' | 'thrash' | 'tired' | 'recover' | /** sang hiệp mới */ 'phase' | 'landed' | 'snapped' | 'escaped';
 
@@ -98,14 +102,14 @@ export type TutorSignal = 'look' | 'move' | 'cast' | 'nibble' | 'early' | 'hook'
 export interface TutorStep { id: string; title: string; text: string; /** thứ cần chỉ mũi tên tới */ target: 'fish' | 'lure' | 'shop' | null; /** bước hiện tại, tổng số */ n: number; of: number }
 export interface Tutor { /** null = đã xong hoặc bỏ qua */ readonly step: TutorStep | null; /** true nếu bước vừa đổi */ signal(s: TutorSignal): boolean; skip(): void }
 export interface SaveData {
-  v: 3; /** đã xong hướng dẫn */ tutored: boolean; /** đã xem đoạn kết */ ended: boolean; isle: IsleId; boat: boolean; /** đảo đã mua hải đồ, luôn có 'bay' */ charts: IsleId[]; quests: Quest[]; /** số việc đã trả */ questsDone: number; hour: number; weather: Weather;
+  v: 3; /** đã xong hướng dẫn */ tutored: boolean; /** đã xem đoạn kết */ ended: boolean; isle: IsleId; boat: boolean; /** đảo đã mua hải đồ, luôn có 'bay' */ charts: IsleId[]; quests: Quest[]; /** số việc đã trả */ questsDone: number; hour: number; weather: Weather; /** số lần cùng hạ mực khổng lồ */ giants: number;
   coins: number; rod: RodId; rods: RodId[]; bait: BaitId; baits: Record<BaitId, number>;
   /** cá trong xô, chưa bán */ bucket: Catch[]; /** kỷ lục + số con từng loài */ log: Partial<Record<SpeciesId, { n: number; bestCm: number }>>;
   /** đã xem hướng dẫn */ taught: string[]; settings: { sound: number; music: number; sens: number; quality: Quality; /** tự hạ/nâng chất lượng theo máy; người chơi tự chọn thì tắt */ auto: boolean; /** rung màn hình */ shake: boolean };
 }
 export type Quality = 'low' | 'medium' | 'high';
 
-export type Phase = 'title' | 'walk' | 'charge' | 'flight' | 'wait' | 'fight' | 'caught' | 'shop' | 'map' | 'chart' | 'book' | 'sail' | 'ending' | 'pause';
+export type Phase = 'title' | 'walk' | 'charge' | 'flight' | 'wait' | 'fight' | 'caught' | 'shop' | 'map' | 'chart' | 'book' | 'sail' | 'ending' | 'pause' | /** đang mắc dây vào mực khổng lồ (chơi chung) */ 'giant';
 
 // ─── Hình ảnh ───
 export interface Assets { /** hình học tĩnh của prop, đã ở đơn vị mét, có màu đỉnh, gốc ở tâm đáy */ prop(name: string): THREE.BufferGeometry; actor(name: string): Actor; /** vật liệu dùng chung màu đỉnh */ solid: THREE.MeshStandardMaterial }
@@ -166,7 +170,7 @@ export interface HudState {
 }
 export interface UiEvents {
   play(): void; resume(): void; buyRod(id: RodId): void; useRod(id: RodId): void; buyBait(id: BaitId, n: number): void; useBait(id: BaitId): void;
-  sell(index: number | 'all'): void; /** đóng thẻ cá: giữ vào xô hoặc thả */ keep(): void; free(): void; close(): void;
+  sell(index: number | 'all'): void; /** mở sảnh chơi chung */ coop(): void; /** đóng thẻ cá: giữ vào xô hoặc thả */ keep(): void; free(): void; close(): void;
   buyBoat(): void; buyChart(id: IsleId): void; /** nhận thưởng việc đã xong */ claim(index: number): void; /** chọn đảo trên hải đồ */ sail(id: IsleId): void;
   settings(s: SaveData['settings']): void; reset(): void; skipTutor(): void;
 }

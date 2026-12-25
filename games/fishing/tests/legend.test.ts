@@ -26,11 +26,11 @@ function arrive(id: LegendId, seed = 1) {
   const sp = SPECIES[id], { spot } = sp.legend!;
   setIsle(sp.isles[0]);
   const focus = { x: spot.x, z: spot.z + 10 }, s = createSchool(mulberry32(seed));
-  for (let i = 0; i < 100; i++) s.update(DT, null, 0, GOOD[id], focus, id, false);
+  for (let i = 0; i < 100; i++) s.update(DT, [{ id: 1, ...focus, lure: null, luck: 0 }], GOOD[id], id, false);
   return { s, focus, spot, boss: s.agents.find((f) => f.species === id)! };
 }
 function wait(s: School, id: LegendId, focus: { x: number; z: number }, lure: Lure, max = 20) {
-  for (let t = 0; t < max; t += DT) for (const e of s.update(DT, lure, 0, GOOD[id], focus, id, false)) {
+  for (let t = 0; t < max; t += DT) for (const e of s.update(DT, [{ id: 1, ...focus, lure: lure, luck: 0 }], GOOD[id], id, false)) {
     if (e.type === 'bite' || (e.type === 'spook' && e.fish.species === id)) return { t, type: e.type, fish: e.fish };
   }
   return null;
@@ -119,13 +119,13 @@ describe('xoáy nước và cá', () => {
   it('omen hiện dần trong ~4 s, hết điều kiện thì tan và cá đi', () => {
     setIsle('bay');
     const s = createSchool(mulberry32(3)), focus = { x: -20, z: -24 }, e = GOOD.kingSword;
-    s.update(2, null, 0, e, focus, 'kingSword', false);
+    s.update(2, [{ id: 1, ...focus, lure: null, luck: 0 }], e, 'kingSword', false);
     expect(s.omen!.k).toBeCloseTo(0.5);
     const o = s.omen;
-    s.update(2.1, null, 0, e, focus, 'kingSword', false);
+    s.update(2.1, [{ id: 1, ...focus, lure: null, luck: 0 }], e, 'kingSword', false);
     expect(s.omen).toBe(o);
     expect(s.omen!.k).toBe(1);
-    for (let i = 0; i < 400; i++) s.update(DT, null, 0, e, focus, null, false);
+    for (let i = 0; i < 400; i++) s.update(DT, [{ id: 1, ...focus, lure: null, luck: 0 }], e, null, false);
     expect(s.omen).toBeNull();
     expect(s.agents.some((f) => f.species === 'kingSword')).toBe(false);
   });
@@ -138,9 +138,9 @@ describe('xoáy nước và cá', () => {
       expect([r.type, r.fish.species], `${id} ${seed}`).toEqual(['bite', id]);
       expect(r.t).toBeGreaterThanOrEqual(6);
       expect(r.t).toBeLessThanOrEqual(14);
-      s.update(DT, lure, 0, env(9, 'storm'), focus, null, false);
-      expect(s.strike()!.species).toBe(id);
-      for (let i = 0; i < 200; i++) s.update(DT, null, 0, env(9, 'storm'), focus, null, false);
+      s.update(DT, [{ id: 1, ...focus, lure: lure, luck: 0 }], env(9, 'storm'), null, false);
+      expect(s.strike(1)!.species).toBe(id);
+      for (let i = 0; i < 200; i++) s.update(DT, [{ id: 1, ...focus, lure: null, luck: 0 }], env(9, 'storm'), null, false);
       expect(s.agents.some((f) => f.species === id && f.state === 'hooked')).toBe(true);
       expect(s.omen).not.toBeNull();
     }
@@ -155,7 +155,7 @@ describe('xoáy nước và cá', () => {
   it('sổng 60 s hiện lại, bắt được nghỉ 6 phút', () => {
     for (const [escaped, sec] of [[true, 60], [false, 360]] as const) {
       const { s, focus, boss } = arrive('kingSword');
-      const run = (t: number) => { for (let i = 0; i < t / 0.05; i++) s.update(DT, null, 0, GOOD.kingSword, focus, 'kingSword', false); };
+      const run = (t: number) => { for (let i = 0; i < t / 0.05; i++) s.update(DT, [{ id: 1, ...focus, lure: null, luck: 0 }], GOOD.kingSword, 'kingSword', false); };
       s.release(boss.id, escaped);
       run(sec - 5);
       expect(s.agents.some((f) => f.species === 'kingSword')).toBe(false);
@@ -169,14 +169,14 @@ describe('xoáy nước và cá', () => {
     const times: number[] = [];
     for (let seed = 1; seed <= 40; seed++) {
       const s = createSchool(mulberry32(seed)), focus = { x: 0, z: -27 }, e = env(17, 'clear'), lure = { x: seed % 2 ? -9 : 9, z: -21, bait: 'worm' as const };
-      s.update(DT, null, 0, e, focus, null, true);
+      s.update(DT, [{ id: 1, ...focus, lure: null, luck: 0 }], e, null, true);
       s.splash(lure.x, lure.z);
       let t = 0, bit = null;
-      for (; !bit && t < 12; t += DT) bit = s.update(DT, lure, 0, e, focus, null, true).find((v) => v.type === 'bite');
+      for (; !bit && t < 12; t += DT) bit = s.update(DT, [{ id: 1, ...focus, lure: lure, luck: 0 }], e, null, true).find((v) => v.type === 'bite');
       expect(SPECIES[bit!.fish.species].rarity).toBe(1);
       times.push(t);
       let open = 0;
-      for (; open < 3 && !s.update(DT, lure, 0, e, focus, null, true).some((v) => v.type === 'missed'); open += DT);
+      for (; open < 3 && !s.update(DT, [{ id: 1, ...focus, lure: lure, luck: 0 }], e, null, true).some((v) => v.type === 'missed'); open += DT);
       expect(open).toBeGreaterThan(1.8);
     }
     expect(Math.min(...times)).toBeGreaterThanOrEqual(4);
@@ -197,7 +197,7 @@ describe('trận 3 hiệp', () => {
       for (const x of [k, c]) { expect(x.median, id).toBeGreaterThanOrEqual(45); expect(x.median, id).toBeLessThanOrEqual(100); }
     }
   });
-  const hooked = (species: LegendId | 'tang') => ({ id: 1, species, cm: SPECIES[species].cm[0], kg: 1, x: 0, z: -48, y: -1, heading: 0, speed: 0, state: 'hooked' as const });
+  const hooked = (species: LegendId | 'tang') => ({ id: 1, species, cm: SPECIES[species].cm[0], kg: 1, x: 0, z: -48, y: -1, heading: 0, speed: 0, state: 'hooked' as const, by: 1 });
   it('sang hiệp phát phase, nghỉ, không landed trước hiệp cuối', () => {
     const f = createFight(hooked('ghostShark'), { x: 0, z: -40 }, { id: 'abyss', name: '', note: '', price: 0, cast: 34, strength: 30, reel: 9, model: '' }, mulberry32(4));
     const bot = makeBot('skilled', mulberry32(5)), seen: number[] = [];

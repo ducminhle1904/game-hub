@@ -1,0 +1,218 @@
+// Giao diện chơi chung: sảnh, HUD phòng, kéo cùng, mực khổng lồ, bỏ phiếu, chat, thẻ cá. update() chỉ chạm DOM khi giá trị đổi.
+import './coop.css';
+import type { CoopUi, CoopUiEvents, CoopHud, Mate } from './contracts.ts';
+import { MATE_COLORS } from './contracts.ts';
+import type { GiantAction } from '../../shared/coop.ts';
+import { STREAK } from '../../shared/coop.ts';
+import type { FishAction } from '../contracts.ts';
+import { SPECIES } from '../sim/data.ts';
+import { ISLES } from '../sim/island.ts';
+import { ICON, fishSvg } from '../ui/icons.ts';
+import { el, num, kbd } from '../ui/util.ts';
+import { createLobby, renderInvite } from './ui-lobby.ts';
+
+/** Dây bắt đầu mòn, khớp với sim/fight.ts. */
+const RED = 0.72;
+const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+const DOING = { walk: 'đang dạo', charge: 'đang quăng', wait: 'chờ cá cắn', fight: 'đang kéo cá!', help: 'đang kéo cùng', giant: 'đấu mực', busy: 'đang bận' } as const;
+type Tone = 'go' | 'stop' | 'idle';
+type Cue = [text: string, tone: Tone];
+const doing = (m: Mate) => (m.away ? 'mất kết nối' : m.aboard && m.k === 'walk' ? 'đi thuyền' : DOING[m.k]);
+
+function helpCue(action: FishAction, warn: FishAction | null, tension: number): Cue {
+  if (tension > RED) return ['THẢ!', 'stop'];
+  const wild = (a: FishAction) => a === 'pull' || a === 'dive' || a === 'puff' || a === 'jump' || a === 'thrash';
+  if (wild(action)) return ['THẢ!', 'stop'];
+  if (warn && wild(warn)) return ['SẮP VÙNG!', 'idle'];
+  return ['CUỐN!', 'go'];
+}
+
+const SOON: Record<GiantAction, string> = { roll: 'Nó sắp nằm yên', lunge: 'Nó sắp lao tới!', dive: 'Nó sắp lặn!', heave: 'Sắp phải cùng kéo!', tired: 'Nó sắp đuối' };
+function giantCue(action: GiantAction, target: number, me: number, victim: string, tension: number): Cue {
+  if (action === 'lunge') return target === me ? ['NÓ LAO VÀO BẠN, THẢ RA!', 'stop'] : [target ? `NÓ LAO VÀO ${victim.toLocaleUpperCase('vi')}, KÉO MẠNH!` : 'NÓ LAO TỚI!', 'go'];
+  if (action === 'dive') return ['NÓ LẶN, CẢ NHÓM THẢ!', 'stop'];
+  if (action === 'heave') return ['CẢ NHÓM CÙNG KÉO!', 'go'];
+  if (tension > RED) return ['DÂY CĂNG, THẢ!', 'stop'];
+  return action === 'tired' ? ['NÓ ĐUỐI, KÉO MẠNH!', 'go'] : ['CUỐN DÂY', 'idle'];
+}
+
+export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
+  const ui = el(root, 'div', 'ui coop');
+  const hud = el(ui, 'div', 'co-hud off');
+
+  // ─── Cột trái: người trong phòng, chuỗi cá, thanh gọi mực ───
+  const left = el(hud, 'div', 'co-left', `<div class="co-box"><div class="co-rhead"><b class="co-code"></b><span class="co-ping off"></span></div><ul class="co-roster" aria-label="Người trong phòng"></ul></div>
+    <p class="co-down off" role="alert">${ICON.warn}<span>Mất máy chủ, đang nối lại…</span></p>
+    <div class="co-box co-streak off"><div class="co-rhead"><b></b><span>mỗi bậc +${Math.round(STREAK.bonus * 100)}% xu</span></div><i class="co-bar"><em></em></i></div>
+    <div class="co-box co-meter off"><span>Gọi mực</span><i class="co-bar" role="meter" aria-label="Thanh gọi mực" aria-valuemin="0" aria-valuemax="100"><em></em></i></div>`);
+  const q = <T extends Element = HTMLElement>(p: Element, s: string) => p.querySelector<T>(s)!;
+  const codeEl = q(left, '.co-code'), pingEl = q(left, '.co-ping'), roster = q(left, '.co-roster'), downEl = q(left, '.co-down');
+  const streakEl = q(left, '.co-streak'), streakN = q(streakEl, 'b'), streakBar = q(streakEl, 'em');
+  const meterEl = q(left, '.co-meter'), meterBar = q(meterEl, 'em'), meterRole = q(meterEl, '.co-bar');
+
+  // ─── Kéo cùng ───
+  const help = el(hud, 'div', 'co-action co-help off', `<p class="co-cue" role="status" aria-live="assertive"></p>
+    <div class="co-box"><b class="co-who"></b><div class="co-gauge"><span>Sức căng</span><i class="co-bar co-tension"><em></em><u></u></i><span>Sức cá</span><i class="co-bar co-stam"><em></em></i></div>
+    <small>Giữ ${ICON.mouse} để cuốn, nhả để thả</small></div>`);
+  const helpCueEl = q(help, '.co-cue'), helpWho = q(help, '.co-who'), helpTension = q(help, '.co-tension em'), helpStam = q(help, '.co-stam em');
+
+  // ─── Mực khổng lồ ───
+  const giant = el(hud, 'div', 'co-giant off', `<div class="co-hp"><div class="co-rhead"><b>Mực Khổng Lồ</b><span class="co-phase"></span><span class="co-time"></span></div><i class="co-bar" role="meter" aria-label="Máu mực"><em></em></i></div>
+    <p class="co-cue" role="status" aria-live="assertive"><i class="co-fill off"></i><span></span></p>
+    <i class="co-bar co-heave off" aria-label="Tiến độ cùng kéo"><em></em></i>`);
+  const phaseEl = q(giant, '.co-phase'), timeEl = q(giant, '.co-time'), hpBar = q(giant, '.co-hp em'), gCue = q(giant, '.co-cue'), gFill = q(gCue, '.co-fill'), gText = q(gCue, 'span'), heave = q(giant, '.co-heave'), heaveBar = q(heave, 'em');
+  const line = el(hud, 'div', 'co-action co-line off', `<div class="co-box"><b>Dây của bạn</b><div class="co-gauge"><span>Sức căng</span><i class="co-bar co-tension"><em></em><u></u></i><span>Độ mòn</span><i class="co-bar co-wear"><em></em></i></div></div>`);
+  const lineTension = q(line, '.co-tension em'), lineWear = q(line, '.co-wear em');
+
+  // ─── Phiếu đi đảo ───
+  const vote = el(hud, 'div', 'co-box co-vote off', `<p class="co-ask"></p><div class="co-rhead"><span class="co-yes"></span><b class="co-left-s"></b></div><p class="co-keys"></p>`);
+  vote.setAttribute('role', 'status');
+  const askEl = q(vote, '.co-ask'), yesEl = q(vote, '.co-yes'), secEl = q(vote, '.co-left-s'), keysEl = q(vote, '.co-keys');
+
+  // ─── Chat, thẻ cá ───
+  const chat = el(ui, 'div', 'co-chat', `<ul aria-live="polite"></ul><input type="text" class="off" maxlength="120" autocomplete="off" aria-label="Chat" placeholder="Nhắn gì đó…  Enter gửi, Esc đóng">`);
+  const log = q(chat, 'ul'), input = q<HTMLInputElement>(chat, 'input');
+  const cards = el(ui, 'div', 'co-cards');
+  const lobby = createLobby(ui, ev);
+
+  const closeChat = () => { input.value = ''; input.classList.add('off'); chat.classList.remove('typing'); input.blur(); };
+  input.onblur = () => { input.classList.add('off'); chat.classList.remove('typing'); };
+  input.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.isComposing) return; // bộ gõ tiếng Việt đang ghép chữ
+    if (e.key === 'Enter') { const t = input.value.trim(); closeChat(); if (t) ev.chat(t); }
+    else if (e.key === 'Escape') closeChat();
+  };
+
+  const last: Record<string, unknown> = {};
+  const changed = (k: string, v: unknown) => { if (last[k] === v) return false; last[k] = v; return true; };
+  const show = (k: string, e: Element, on: boolean) => { if (changed(k, on)) e.classList.toggle('off', !on); };
+  const bar = (k: string, e: HTMLElement, v: number) => { const p = Math.round(Math.min(1, Math.max(0, v)) * 200); if (changed(k, p)) e.style.transform = `scaleX(${p / 200})`; };
+  const txt = (k: string, e: Element, v: string) => { if (changed(k, v)) e.textContent = v; };
+  let rows: { dot: HTMLElement; name: HTMLElement; what: HTMLElement }[] = [];
+  let inRoom = false;
+
+  function update(s: CoopHud) {
+    txt('code', codeEl, `Phòng ${s.room.code}`);
+    show('ping', pingEl, s.up && s.ping > 150);
+    if (s.up && s.ping > 150) txt('pingV', pingEl, `chậm ${Math.round(s.ping / 10) * 10} ms`);
+    show('down', downEl, !s.up);
+
+    const players = s.room.players;
+    if (changed('rows', players.length)) {
+      roster.textContent = '';
+      rows = players.map(() => {
+        const li = el(roster, 'li', '', '<i></i><b></b><small></small>');
+        return { dot: q(li, 'i'), name: q(li, 'b'), what: q(li, 'small') };
+      });
+      for (const k in last) if (k.startsWith('r:')) delete last[k];
+    }
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i], r = rows[i];
+      let m: Mate | undefined;
+      for (const x of s.mates) if (x.id === p.id) m = x;
+      const what = p.id === s.me ? 'bạn' : p.away ? 'mất kết nối' : m ? doing(m) : '';
+      if (changed(`r:c${i}`, i)) r.dot.style.background = hex(MATE_COLORS[i % MATE_COLORS.length]);
+      txt(`r:n${i}`, r.name, p.name);
+      txt(`r:w${i}`, r.what, what);
+      if (changed(`r:a${i}`, p.away)) r.name.parentElement!.classList.toggle('away', p.away);
+    }
+
+    const streakLeft = s.streakEnds - s.now, streaking = s.streak > 0 && streakLeft > 0;
+    show('streak', streakEl, streaking);
+    if (streaking) { txt('streakN', streakN, `Chuỗi cá ×${s.streak}`); bar('streakT', streakBar, streakLeft / STREAK.sec); }
+    // thanh chỉ đầy khi có từ 2 người
+    show('meter', meterEl, players.length > 1 && !s.giant);
+    bar('meterV', meterBar, s.meter);
+    if (changed('meterA', Math.round(s.meter * 100))) meterRole.setAttribute('aria-valuenow', String(Math.round(s.meter * 100)));
+
+    const h = s.helping;
+    show('help', help, !!h && !s.giant);
+    if (h) {
+      txt('who', helpWho, `Kéo cùng ${h.name}`);
+      bar('ht', helpTension, h.f.tension); bar('hs', helpStam, h.f.stamina);
+      const [t, tone] = helpCue(h.f.action, h.f.warn, h.f.tension);
+      txt('hc', helpCueEl, t);
+      if (changed('htone', tone)) helpCueEl.dataset.tone = tone;
+    }
+
+    const g = s.giant;
+    show('giant', giant, !!g);
+    if (changed('giantOn', !!g)) ui.classList.toggle('giant', !!g);
+    show('line', line, !!g && !!s.line);
+    if (!g) return vote_(s);
+    txt('phase', phaseEl, `Hiệp ${g.phase + 1}`);
+    const sec = Math.max(0, Math.ceil(g.left));
+    txt('time', timeEl, `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
+    bar('hp', hpBar, g.hp);
+    let victim = '';
+    for (const p of players) if (p.id === g.target) victim = p.name;
+    const warn = s.line ? g.warn : null;
+    const [t, tone]: Cue = !s.line ? ['Quăng vào vòng để mắc dây!', 'idle'] : warn ? [SOON[warn.action], 'idle'] : giantCue(g.action, g.target, s.me, victim, s.line.tension);
+    txt('gc', gText, t);
+    if (changed('gtone', tone)) gCue.dataset.tone = tone;
+    show('gwarn', gFill, !!warn);
+    if (changed('gwarnC', !!warn)) gCue.classList.toggle('warn', !!warn);
+    if (warn) bar('gk', gFill, warn.k);
+    show('heave', heave, g.action === 'heave');
+    bar('heaveV', heaveBar, g.heave);
+    if (s.line) { bar('lt', lineTension, s.line.tension); bar('lw', lineWear, s.line.wear); }
+    vote_(s);
+  }
+  function vote_(s: CoopHud) {
+    const v = s.voyage;
+    show('vote', vote, !!v);
+    if (!v) return;
+    txt('ask', askEl, v.mine ? `Bạn rủ cả nhóm sang ${ISLES[v.isle].name}` : `${v.name} rủ sang ${ISLES[v.isle].name}`);
+    txt('yes', yesEl, `${v.yes}/${v.all} đồng ý`);
+    txt('sec', secEl, `${Math.max(0, Math.ceil(v.left))} s`);
+    const done = v.mine || v.voted;
+    if (changed('keys', done)) keysEl.innerHTML = done ? 'Đang chờ mọi người…' : `${kbd('Y')} Đồng ý &nbsp; ${kbd('N')} Từ chối`;
+  }
+
+  return {
+    showLobby(s) { lobby.show(s); ui.classList.toggle('lobbying', !!s); },
+    update(_dt, s) {
+      if (changed('room', !!s)) {
+        inRoom = !!s;
+        hud.classList.toggle('off', !s);
+        if (!s) { closeChat(); log.textContent = ''; cards.textContent = ''; ui.classList.remove('giant'); for (const k in last) if (k !== 'room') delete last[k]; }
+      }
+      if (s) update(s);
+    },
+    line(name, text, color) {
+      const li = el(log, 'li', color === null ? 'sys' : '');
+      if (name !== null) {
+        const b = el(li, 'b', '');
+        b.textContent = name;
+        if (color !== null) b.style.setProperty('--c', hex(color));
+      }
+      li.append(text);
+      while (log.childElementCount > 6) log.firstElementChild!.remove();
+      setTimeout(() => li.classList.add('old'), 9000);
+    },
+    openChat() {
+      if (!inRoom || lobby.isOpen() || root.querySelector('.ui.menu')) return false;
+      input.classList.remove('off'); chat.classList.add('typing'); input.focus({ preventScroll: true });
+      return true;
+    },
+    get typing() { return !input.classList.contains('off'); },
+    catchCard(name, c, info) {
+      const card = el(cards, 'div', 'co-box co-card', `${fishSvg(c.species)}<div><small></small><b></b><span></span></div>`);
+      card.setAttribute('role', 'status');
+      q(card, 'small').textContent = info.shared ? `Bạn được chia từ ${name}` : `${name} vừa câu được`;
+      q(card, 'b').textContent = SPECIES[c.species].name;
+      const extra = [`${num(c.cm)} cm`, `${num(c.kg, c.kg < 1 ? 2 : 1)} kg`];
+      if (info.bonus > 0) extra.push(`thưởng +${num(info.bonus)} xu`);
+      if (info.streak > 1) extra.push(`chuỗi ×${info.streak}`);
+      if (info.net) extra.push(`${info.net} vợt`);
+      q(card, 'span').textContent = extra.join(' · ');
+      while (cards.childElementCount > 2) cards.firstElementChild!.remove();
+      setTimeout(() => card.remove(), 6000);
+    },
+    showInvite(room, lan) {
+      const slot = root.querySelector<HTMLElement>('.invite-slot');
+      if (slot) renderInvite(slot, room, lan, ev);
+    },
+  };
+}

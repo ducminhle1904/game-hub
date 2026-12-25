@@ -1,0 +1,212 @@
+// Hình của người chơi khác và các thứ chỉ có khi chơi chung.
+import * as THREE from 'three';
+import { CHUM, type GiantState, type Zone } from '../../shared/coop.ts';
+import type { Assets } from '../contracts.ts';
+import { DRAFT, createBoatShell } from '../boatview.ts';
+import { bobberGeometry } from '../rig/tackle.ts';
+import { FishLine, SEG } from '../rig/line.ts';
+import { waveY } from '../sim/island.ts';
+import { MATE_COLORS, type CrewView, type Mate } from './contracts.ts';
+import { MateRig, loadSkins } from './view-mate.ts';
+import { Squid } from './view-squid.ts';
+
+/** ghế sau (người lái), ghế trước (người đi nhờ) theo z thân thuyền; mặt ghế cao SEAT */
+const REAR = -0.75, FRONT = 0.55, SEAT = 0.63;
+const FOAM = 220, CRUMBS = 30, SHADES = 9, POINTS = 4, POINT_SEC = 6, MAX = 4;
+
+export function createCrewView(assets: Assets): CrewView {
+  const group = new THREE.Group(), fx = new THREE.Group();
+  const rigs = new Map<number, MateRig>(), boats = new Map<number, THREE.Mesh>();
+  let ready = false, frame = 0, squid: Squid | null = null, now = 0;
+
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  const end = new THREE.Vector3(), aimAt = new THREE.Vector3(), color = new THREE.Color();
+  const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; fx.add(m); return m; };
+  const rings = inst(new THREE.RingGeometry(0.36, 0.5, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), MAX);
+  rings.setColorAt(0, color); rings.renderOrder = 3;
+  const bobbers = inst(bobberGeometry(), assets.solid, MAX);
+  const foam = inst(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xeefcff, transparent: true, opacity: 0.85, depthWrite: false }), FOAM);
+  foam.renderOrder = 3;
+  const crumbs = inst(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ color: 0xc58a4a }), CRUMBS);
+  // bóng cá tụ: hình thoi dẹt có đuôi
+  const shadeGeo = new THREE.BufferGeometry();
+  shadeGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.5, -0.17, 0, 0.1, 0.17, 0, 0.1, -0.17, 0, 0.1, 0, 0, -0.3, 0.17, 0, 0.1, 0, 0, -0.26, -0.18, 0, -0.5, 0.18, 0, -0.5], 3));
+  const shades = inst(shadeGeo, new THREE.MeshBasicMaterial({ color: 0x06202e, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), SHADES);
+  shades.renderOrder = 2;
+  const zone = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff2c4, transparent: true, opacity: 0.55, depthWrite: false }));
+  zone.renderOrder = 3; zone.visible = false; fx.add(zone);
+
+  // cột sáng đánh dấu
+  const beamGeo = new THREE.CylinderGeometry(0.28, 0.5, 7, 10, 1, true).translate(0, 3.5, 0);
+  const points = Array.from({ length: POINTS }, () => {
+    const m = new THREE.Mesh(beamGeo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { color: { value: new THREE.Color() }, alpha: { value: 0 }, time: { value: 0 } },
+      vertexShader: `varying float h; void main(){ h = position.y / 7.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `varying float h; uniform vec3 color; uniform float alpha, time;
+        void main(){ float band = 0.75 + 0.25 * sin(h * 30.0 - time * 7.0); gl_FragColor = vec4(color * 1.2, pow(max(0.0, 1.0 - h), 1.4) * band * alpha);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    m.visible = false; m.renderOrder = 4; fx.add(m);
+    return { mesh: m, left: 0 };
+  });
+
+  let foamN = 0;
+  const addFoam = (x: number, y: number, z: number, s: number) => {
+    if (foamN < FOAM) foam.setMatrixAt(foamN++, m4.compose(p.set(x, y, z), q.identity(), sc.setScalar(s)));
+  };
+
+  /** dây từ a tới b, võng theo độ chùng */
+  function strand(l: FishLine, a: THREE.Vector3, b: THREE.Vector3, sag: number): void {
+    for (let i = 0; i <= SEG; i++) { const k = i / SEG, v = l.points[i].lerpVectors(a, b, k); v.y -= Math.sin(k * Math.PI) * sag; }
+    l.commit();
+  }
+  let own: FishLine | null = null; // dây của mình tới mực
+
+  function drop(id: number): void {
+    rigs.get(id)?.dispose(); rigs.delete(id);
+    const b = boats.get(id);
+    if (b) { b.geometry.dispose(); (b.material as THREE.Material).dispose(); b.removeFromParent(); boats.delete(id); }
+  }
+
+  const sweep = (rig: MateRig, id: number) => { if (rig.seen !== frame) drop(id); };
+
+  function updateMate(dt: number, t: number, m: Mate, mates: readonly Mate[], giant: GiantState | null): void {
+    let rig = rigs.get(m.id);
+    if (rig && rig.skinNo !== m.skin) { rig.dispose(); rig = undefined; }
+    if (!rig) { rigs.set(m.id, (rig = new MateRig(assets, m.skin))); fx.add(rig.root, rig.line.mesh); }
+    rig.seen = frame;
+    const hex = MATE_COLORS[m.order % MATE_COLORS.length];
+
+    let boat = boats.get(m.id);
+    // thuyền đậu ở bến trùng chỗ nhau: chỉ vẽ khi chủ đang ngồi lái, đỡ tam giác và khỏi chồng hình
+    if (m.boat && m.aboard === m.id) {
+      if (!boat) { boats.set(m.id, (boat = createBoatShell(assets))); fx.add(boat); }
+      const b = m.boat;
+      boat.position.set(b.x, waveY(b.x, b.z, t) - DRAFT, b.z); boat.rotation.set(0, Math.PI - b.h, Math.sin(t * 1.3 + m.id) * 0.03, 'YXZ');
+    } else if (boat) { boat.geometry.dispose(); (boat.material as THREE.Material).dispose(); boat.removeFromParent(); boats.delete(m.id); }
+
+    const sit = m.aboard !== 0;
+    let ride: Mate['boat'] = null;
+    if (sit) for (let j = 0; j < mates.length; j++) if (mates[j].id === m.aboard) ride = mates[j].boat;
+    if (ride) {
+      const z = m.aboard === m.id ? REAR : FRONT;
+      rig.root.position.set(ride.x + Math.sin(ride.h) * z, waveY(ride.x, ride.z, t) - DRAFT + SEAT - 0.08, ride.z - Math.cos(ride.h) * z);
+      rig.root.rotation.y = Math.PI - ride.h;
+    } else {
+      // đi nhờ thuyền của mình: vị trí do máy người đó gửi, độ cao theo sóng
+      rig.root.position.set(m.x, sit ? waveY(m.x, m.z, t) - DRAFT + SEAT - 0.08 : m.y, m.z);
+      rig.root.rotation.y = m.yaw + Math.PI;
+    }
+    rig.update(dt, t, m, hex, sit);
+
+    const n = rings.count++;
+    rings.setMatrixAt(n, m4.compose(p.copy(rig.root.position).setY(rig.root.position.y + (sit ? 0.1 : 0.04)), q.identity(), sc.setScalar(m.away ? 0.6 : 1)));
+    rings.setColorAt(n, color.set(hex));
+
+    const f = m.f, line = rig.line.mesh;
+    line.visible = false;
+    if (f && m.k === 'fight') {
+      strand(rig.line, rig.tip, end.set(f.x, Math.max(f.y, waveY(f.x, f.z, t) - 0.3), f.z), (1 - Math.min(1, f.tension * 1.4)) * 0.5);
+      line.visible = true;
+      // toé nước quanh cá; nhảy hoặc quẫy thì mạnh hơn
+      const wild = f.action === 'jump' || f.action === 'thrash', y = waveY(f.x, f.z, t);
+      for (let j = 0; j < (wild ? 18 : 8); j++) {
+        const life = (t * 2.2 + j * 0.618) % 1, a = j * 2.4 + m.id, r = 0.15 + life * (wild ? 0.9 : 0.5);
+        addFoam(f.x + Math.cos(a) * r, y + Math.sin(life * Math.PI) * (wild ? 0.55 : 0.16), f.z + Math.sin(a) * r, (wild ? 0.1 : 0.065) * (1 - life * 0.7));
+      }
+    } else if (m.k === 'giant' && giant && squid) {
+      strand(rig.line, rig.tip, squid.anchor, 0.05); line.visible = true;
+    } else if (m.lure && (m.k === 'wait' || m.k === 'charge' || m.k === 'walk')) {
+      const l = m.lure, y = Math.max(l.y, waveY(l.x, l.z, t));
+      strand(rig.line, rig.tip, end.set(l.x, y + 0.1, l.z), 0.6); line.visible = true;
+      bobbers.setMatrixAt(bobbers.count++, m4.compose(p.set(l.x, y, l.z), q.identity(), sc.setScalar(1.5)));
+    }
+  }
+
+  function updateChum(t: number, chum: Zone | null): void {
+    zone.visible = !!chum;
+    crumbs.visible = shades.visible = !!chum;
+    if (!chum) return;
+    const { x, z } = chum, fade = Math.min(1, chum.left / 4), y = waveY(x, z, t);
+    zone.position.set(x, y + 0.08, z); zone.scale.setScalar(CHUM.r * (1 + Math.sin(t * 2) * 0.015));
+    (zone.material as THREE.MeshBasicMaterial).opacity = 0.55 * fade;
+    for (let i = 0; i < 40; i++) { // vòng bọt
+      const a = (i / 40) * Math.PI * 2 + t * 0.15, life = (t * 0.8 + i * 0.618) % 1, r = CHUM.r * (0.95 + Math.sin(i * 3.1) * 0.03);
+      addFoam(x + Math.cos(a) * r, waveY(x, z, t) + 0.04 + life * 0.14, z + Math.sin(a) * r, 0.11 * Math.sin(life * Math.PI) * fade);
+    }
+    for (let i = 0; i < CRUMBS; i++) {
+      const r = CHUM.r * 0.6 * Math.sqrt((i * 0.618) % 1), a = i * 2.4, cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r;
+      crumbs.setMatrixAt(i, m4.compose(p.set(cx, waveY(cx, cz, t) + 0.03, cz), q.setFromEuler(e.set(i, t * 0.6 + i, 0)), sc.setScalar(0.11 * fade)));
+    }
+    for (let i = 0; i < SHADES; i++) {
+      const dirn = i % 3 ? 1 : -1, a = i * 0.7 + t * (0.5 + (i % 4) * 0.12) * dirn, r = 1.2 + (i % 5) * 0.75;
+      const cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r;
+      shades.setMatrixAt(i, m4.compose(p.set(cx, waveY(cx, cz, t) + 0.02, cz), q.setFromEuler(e.set(0, -a + (dirn > 0 ? 0 : Math.PI) + Math.sin(t * 7 + i) * 0.15, 0)), sc.setScalar((0.8 + (i % 3) * 0.35) * fade)));
+    }
+    crumbs.count = CRUMBS; shades.count = SHADES; crumbs.instanceMatrix.needsUpdate = shades.instanceMatrix.needsUpdate = true;
+  }
+
+  return {
+    group,
+    async load() { await loadSkins(); ready = true; },
+    update(dt, t, s) {
+      if (!ready) return;
+      dt = THREE.MathUtils.clamp(dt, 0, 0.05); now = t; frame++;
+      if (!fx.parent) group.add(fx);
+      const { mates, giant } = s;
+      rings.count = bobbers.count = 0; foamN = 0;
+
+      // mực trước: dây của mọi người cần điểm cắm của khung này
+      if (giant && giant.k > 0) {
+        if (!squid) { squid = new Squid(assets); fx.add(squid.group); }
+        let target: THREE.Vector3 | null = null;
+        if (giant.target === s.me) target = aimAt.copy(s.camera.position).setY(s.camera.position.y - 1.65);
+        else for (let i = 0; i < mates.length; i++) if (mates[i].id === giant.target) target = aimAt.set(mates[i].x, mates[i].y, mates[i].z);
+        squid.update(dt, t, giant, target, addFoam);
+      } else if (squid) { squid.dispose(); squid = null; }
+
+      for (let i = 0; i < mates.length; i++) updateMate(dt, t, mates[i], mates, giant);
+      rigs.forEach(sweep);
+
+      let mine = false;
+      if (giant && squid) for (let i = 0; i < giant.lines.length; i++) if (giant.lines[i].id === s.me) mine = true;
+      if (mine) {
+        if (!own) { own = new FishLine(); fx.add(own.mesh); }
+        strand(own, s.mine, squid!.anchor, 0.05);
+      }
+      if (own) own.mesh.visible = mine;
+
+      updateChum(t, s.chum);
+      for (let i = 0; i < POINTS; i++) {
+        const m = points[i];
+        m.left = Math.max(0, m.left - dt); m.mesh.visible = m.left > 0;
+        if (!m.mesh.visible) continue;
+        const u = (m.mesh.material as THREE.ShaderMaterial).uniforms, { x, z } = m.mesh.position;
+        m.mesh.position.y = waveY(x, z, t);
+        u.alpha.value = Math.min(1, m.left) * 0.85; u.time.value = t;
+        for (let j = 0; j < 14; j++) { const a = (j / 14) * Math.PI * 2, r = 0.5 + ((t * 0.9) % 1) * 1.3; addFoam(x + Math.cos(a) * r, m.mesh.position.y + 0.05, z + Math.sin(a) * r, 0.08 * (1 - ((t * 0.9) % 1))); }
+      }
+
+      foam.count = foamN; foam.visible = foamN > 0;
+      rings.visible = rings.count > 0; bobbers.visible = bobbers.count > 0;
+      foam.instanceMatrix.needsUpdate = rings.instanceMatrix.needsUpdate = bobbers.instanceMatrix.needsUpdate = true;
+      if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
+    },
+    point(x, z, hex) {
+      let m = points[0];
+      for (let i = 1; i < POINTS; i++) if (points[i].left < m.left) m = points[i];
+      m.left = POINT_SEC; m.mesh.position.set(x, waveY(x, z, now), z);
+      (m.mesh.material as THREE.ShaderMaterial).uniforms.color.value.set(hex);
+    },
+    emote(id, n) { rigs.get(id)?.emote(n); },
+    scoop(id) { rigs.get(id)?.scoop(); },
+    clear() {
+      for (const id of [...rigs.keys()]) drop(id);
+      if (own) { own.mesh.removeFromParent(); own.mesh.geometry.dispose(); (own.mesh.material as THREE.Material).dispose(); own = null; } squid?.dispose(); squid = null;
+      for (const m of points) { m.left = 0; m.mesh.visible = false; }
+      zone.visible = false; foam.count = rings.count = bobbers.count = crumbs.count = shades.count = 0;
+      group.remove(fx);
+    },
+  };
+}

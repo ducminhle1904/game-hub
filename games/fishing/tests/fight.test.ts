@@ -44,7 +44,7 @@ describe('cân bằng (200 trận mỗi ô)', () => {
 
 describe('luật đấu cá', () => {
   const make = (species: SpeciesId, z = -40, seed = 3) => {
-    const fish = { id: 1, species, cm: SPECIES[species].cm[0], kg: 1, x: 0, z, y: -1, heading: 0, speed: 0, state: 'hooked' as const };
+    const fish = { id: 1, species, cm: SPECIES[species].cm[0], kg: 1, x: 0, z, y: -1, heading: 0, speed: 0, state: 'hooked' as const, by: 1 };
     return createFight(fish, { x: 0, z: -28 }, RODS.bamboo, mulberry32(seed));
   };
   it('mọi hành động đều báo trước 0.45–0.8 s, gồm đủ kiểu', () => {
@@ -103,7 +103,7 @@ describe('luật đấu cá', () => {
       for (let a = 0; a < 6.2; a += 0.8) {
         const fx = x + Math.cos(a) * 12, fz = z + Math.sin(a) * 12;
         if (!validWater(fx, fz)) continue;
-        const f = createFight({ id: 1, species: 'fishA', cm: 8, kg: 0.1, x: fx, z: fz, y: -1, heading: 0, speed: 0, state: 'hooked' }, { x, z }, RODS.bamboo, mulberry32(4));
+        const f = createFight({ id: 1, species: 'fishA', cm: 8, kg: 0.1, x: fx, z: fz, y: -1, heading: 0, speed: 0, state: 'hooked', by: 1 }, { x, z }, RODS.bamboo, mulberry32(4));
         const bot = makeBot('skilled', mulberry32(5));
         for (let i = 0; i < 3600 && !f.result; i++) {
           f.step(1 / 60, bot(f, 1 / 60));

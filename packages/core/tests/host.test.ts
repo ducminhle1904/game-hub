@@ -74,3 +74,18 @@ it('đường dẫn ws lạ bị từ chối', async () => {
     expect(ok, path).toBe(false);
   }
 });
+
+it('/api/rooms chỉ liệt kê phòng còn người đang nối', async () => {
+  const url = `http://localhost:${PORT}/api/rooms`;
+  const list = async () => ((await (await fetch(url)).json()) as { rooms: any[] }).rooms;
+  const a = await client('b', 'token-cccccccccccccccc');
+  a.send({ t: 'create' });
+  const code: string = (await until(() => a.last('room'))).room.code;
+  const res = await fetch(url);
+  expect(res.headers.get('cache-control')).toBe('no-store');
+  expect((await list()).find((r) => r.code === code)).toEqual({ game: 'b', code, host: 'token-cccccccccc', players: 1, max: 4, info: {} });
+  expect((await fetch(url, { method: 'POST' })).status).toBe(405);
+  a.ws.terminate(); // còn giữ chỗ nhưng không ai đang nối
+  await until(() => [...host.rooms.b.get(code)!.players.values()][0].awaySince);
+  expect((await list()).some((r) => r.code === code)).toBe(false);
+});

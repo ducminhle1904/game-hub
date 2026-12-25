@@ -1,4 +1,5 @@
 import type { Fight, FightEvent, FightStyle, FishAction, FishAgent, Rod } from '../contracts.ts';
+import { SCOOP_DIST, SCOOP_STAMINA } from '../../shared/coop.ts';
 import { SPECIES } from './data.ts';
 import { depthAt, DIORAMA_R, onDeck } from './island.ts';
 import { clamp, damp } from '@hub/core/math.ts';
@@ -19,6 +20,8 @@ export const STYLES: Record<FightStyle, Style> = {
 /** Trong trận không giới hạn bán kính như lúc quăng: người câu có thể ngồi thuyền ngoài khơi. */
 const swimmable = (x: number, z: number) => depthAt(x, z) > 0.35 && !onDeck(x, z) && Math.hypot(x, z) <= DIORAMA_R + 10;
 const RED = 0.72, WEAR = 1.2;
+/** Mỗi người cuốn cùng: lúc cá nghỉ kéo nhanh và làm cá mệt thêm, lúc cá vùng làm căng thêm; mỗi người đứng cùng ghì bớt lực cá. */
+const CREW_REEL = 0.25, CREW_TIRE = 0.2, CREW_STRAIN = 0.08, CREW_HOLD = 0.06, SCOOP_HEAL = 0.15;
 const JUMP_TIME = 0.9, TIRED_TIME = 3.5, LAND = 2.2;
 
 export function createFight(fish: FishAgent, from: { x: number; z: number }, rod: Rod, rng: () => number = Math.random, gentle = false): Fight {
@@ -81,7 +84,13 @@ export function createFight(fish: FishAgent, from: { x: number; z: number }, rod
     get action() { return action; }, get warn() { return warn; }, get pull() { return pull; },
     get slack() { return Math.min(1, slackT / 1.6); }, get wear() { return Math.min(1, fray); }, get result() { return result; },
     get phase() { return phase; }, phases: styles.length,
-    step(dt, i) {
+    scoop() {
+      if (result) return false;
+      if (dist <= SCOOP_DIST && stamina < SCOOP_STAMINA && (action === 'rest' || action === 'tired')) { end('landed'); return true; }
+      stamina = Math.min(1, stamina + SCOOP_HEAL);
+      return false;
+    },
+    step(dt, i, crew) {
       events.length = 0;
       if (result) return events;
       const steer = Math.min(1, Math.max(-1, i.steer));
@@ -124,6 +133,8 @@ export function createFight(fish: FishAgent, from: { x: number; z: number }, rod
       const tired = action === 'tired';
       let force = tired ? 0.02 : active ? (action === 'jump' ? 0.2 : st.force) : 0.07;
       if (action === 'dive' && i.lower) force += 0.12;
+      const mates = crew?.n ?? 0, helping = crew?.reel ?? 0;
+      force *= 1 - CREW_HOLD * mates;
       let target = active || tired || i.reel ? force * pf * lateral : 0;
       if (i.reel) {
         const extra = active && action !== 'jump' ? st.reelPenalty * (0.45 + 0.55 * pf) * (1 - 0.3 * against) : 0;
@@ -142,6 +153,7 @@ export function createFight(fish: FishAgent, from: { x: number; z: number }, rod
       }
       // Lắc đầu: nhấp guồng giữ dây căng vừa
       if (thrash) target = i.reel ? 0.6 + force * pf * lateral : 0.06;
+      if (active) target += CREW_STRAIN * helping;
       tension += (target - tension) * damp(target > tension ? 4 : 3, dt);
 
       if (action === 'jump' && !jumpChecked && timer <= JUMP_TIME - 0.3) {
@@ -155,7 +167,8 @@ export function createFight(fish: FishAgent, from: { x: number; z: number }, rod
 
       // ── Khoảng cách, góc, thể lực ──
       let v = 0;
-      if (i.reel) v -= rod.reel * (tired ? 1.25 : action === 'puff' || anchor ? 0 : action === 'dive' ? 0.15 : active ? 0.3 : 1) / Math.sqrt(Math.max(1, sp.power * 0.8)) * (sp.rarity === 5 ? 0.65 : 1);
+      const hands = (i.reel ? 1 : 0) + (active ? 0 : CREW_REEL * helping);
+      if (hands) v -= hands * rod.reel * (tired ? 1.25 : action === 'puff' || anchor ? 0 : action === 'dive' ? 0.15 : active ? 0.3 : 1) / Math.sqrt(Math.max(1, sp.power * 0.8)) * (sp.rarity === 5 ? 0.65 : 1);
       if (active) v += st.run * (i.reel ? 0.45 : 1) * (1 - 0.35 * against);
       const pulled = Math.min(yank, 3 * dt);
       yank -= pulled;
@@ -167,7 +180,7 @@ export function createFight(fish: FishAgent, from: { x: number; z: number }, rod
       if (wet(dist, na) || !wet(dist, angle)) angle = na;
       if (!tired) {
         // Chỉ mệt khi dây có lực
-        const press = Math.min(1, tension / 0.45);
+        const press = Math.min(1, tension / 0.45) * (active ? 1 : 1 + CREW_TIRE * helping);
         const sweet = thrash && tension >= 0.25 && tension <= 0.6 ? 3 : 1;
         stamina = Math.max(0, stamina - (sweet * dt * press * (active ? 1.5 : 0.8) * (1 + against) * (1 - 0.5 * along) * Math.sqrt(rod.strength)) / (sp.stamina * 9));
       }

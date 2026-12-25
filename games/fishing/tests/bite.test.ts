@@ -48,7 +48,7 @@ describe('đảo nào, giờ nào, trời nào', () => {
         s.splash(x, z);
         let t = 0, bit = false;
         for (; t < 20 && !bit; t += DT) {
-          bit = s.update(DT, lure, 0, e, focus, null, false).some((v) => v.type === 'bite');
+          bit = s.update(DT, [{ id: 1, ...focus, lure, luck: 0 }], e, null, false).some((v) => v.type === 'bite');
           let busy = 0;
           for (const f of s.agents) if (f.state === 'approach' || f.state === 'nibble' || f.state === 'bite') busy++;
           if (busy > 1 || s.agents.length > 26) throw new Error(`${busy} con cam kết, ${s.agents.length} con`);

@@ -71,19 +71,40 @@ importers:
 
   apps/hub:
     dependencies:
+      '@hub/assets':
+        specifier: workspace:*
+        version: link:../../packages/assets
       '@hub/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@phosphor-icons/core':
+        specifier: ^2.1.1
+        version: 2.1.1
+      postprocessing:
+        specifier: 'catalog:'
+        version: 6.39.6(three@0.187.0)
+      three:
+        specifier: 'catalog:'
+        version: 0.187.0
     devDependencies:
+      '@types/three':
+        specifier: 'catalog:'
+        version: 0.187.0
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)
 
   apps/server:
     dependencies:
       '@hub/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@hub/fishing':
+        specifier: workspace:*
+        version: link:../../games/fishing
       '@hub/prop-hunt':
         specifier: workspace:*
         version: link:../../games/prop-hunt
@@ -598,6 +619,9 @@ packages:
 
   '@oxc-project/types@0.164.0':
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
+
+  '@phosphor-icons/core@2.1.1':
+    resolution: {integrity: sha512-v4ARvrip4qBCImOE5rmPUylOEK4iiED9ZyKjcvzuezqMaiRASCHKcRIuvvxL/twvLpkfnEODCOJp5dM4eZilxQ==}
 
   '@rolldown/binding-android-arm-eabi@1.6.0':
     resolution: {integrity: sha512-YMjMgmqf/nk+tzo2uKPmggduG4Ep9PU55Q9neFpo1b22ptLEl0+Ojww4pPh9uFaI7En7ylfX/RUh9WU6RBGq6w==}
@@ -1457,6 +1481,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@oxc-project/types@0.164.0': {}
+
+  '@phosphor-icons/core@2.1.1': {}
 
   '@rolldown/binding-android-arm-eabi@1.6.0':
     optional: true

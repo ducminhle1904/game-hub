@@ -142,13 +142,26 @@ function lane(def: GameDef<any, any>, lan: string[]) {
       for (const [t, s] of sessions) if (s.ws.readyState === s.ws.CLOSED && !s.room?.players.has(s.p.id)) sessions.delete(t);
     }
   };
-  return { rooms, connect, advance };
+  /** phòng còn người đang nối, cho trang hub */
+  const open = () => [...rooms.values()]
+    .filter((r) => [...r.players.values()].some((p) => !p.bot && !p.awaySince))
+    .map((r) => {
+      const { code, host, players: _, ...info } = r.listing();
+      // bot nhường chỗ cho người thật nên không tính là đầy
+      return { game: def.id, code, host, players: [...r.players.values()].filter((p) => !p.bot).length, max: r['rules'].maxPlayers, info };
+    });
+  return { rooms, connect, advance, open };
 }
 
 export async function startHost(opts: { port: number; root: string; games: GameDef<any, any>[] }): Promise<{ close: () => void; rooms: Record<string, Map<string, Room>> }> {
   const lan = lanUrls(opts.port);
   const lanes = new Map(opts.games.map((g) => [g.id, lane(g, lan)]));
   const server = http.createServer((req, res) => {
+    if (req.url!.split('?')[0] === '/api/rooms') {
+      if (req.method !== 'GET') return void res.writeHead(405, { allow: 'GET' }).end();
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      return void res.end(JSON.stringify({ lan, rooms: [...lanes.values()].flatMap((l) => l.open()) }));
+    }
     serveStatic(req, res, opts.root).catch(() => { if (!res.headersSent) res.writeHead(500); res.end(); });
   });
   await new Promise<void>((ok, fail) => { server.once('error', fail); server.listen(opts.port, '0.0.0.0', ok); });

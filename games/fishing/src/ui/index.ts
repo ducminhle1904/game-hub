@@ -130,13 +130,14 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       <path class="line" d="M250 30C300-14 428-6 428 52v30c0 24-32 24-32 2l9 8"/>
     </svg></h1>
     <p class="tagline">Thả câu, nghe sóng, đợi phao chìm.</p>
-    <div class="t-btns"><button type="button" class="btn big primary" data-a="play"></button></div>
+    <div class="t-btns"><button type="button" class="btn big primary" data-a="play"></button><button type="button" class="btn big" data-a="coop">Chơi cùng bạn bè</button></div>
     <div class="legend">
       <span>${kbd('W')}${kbd('A')}${kbd('S')}${kbd('D')} đi lại</span><span>${ICON.mouse} giữ rồi thả để quăng</span>
       <span>${kbd('E')} tương tác</span><span>${kbd('M')} bản đồ</span><span>${kbd('B')} sổ cá</span><span>${kbd('Esc')} tạm dừng</span>
     </div>`);
   const playBtn = title.querySelector('button')!;
   playBtn.onclick = () => ev.play();
+  title.querySelector<HTMLElement>('[data-a=coop]')!.onclick = () => ev.coop();
 
   // ─── Bản đồ ───
   const map = el(ui, 'div', 'map off', `<div class="tag map-cap"><h2></h2><ul>
@@ -158,6 +159,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     <h2>Nghỉ tay chút</h2>
     <button type="button" class="btn big primary" data-a="resume">Câu tiếp</button>
     <button type="button" class="btn" data-a="help">Cách chơi</button>
+    <div class="invite-slot"></div>
     ${slider('sound', 'Âm thanh', 0, 1)}${slider('music', 'Nhạc', 0, 1)}${slider('sens', 'Độ nhạy chuột', 0.3, 2)}
     <div class="row quality"><span>Đồ hoạ</span><div class="seg">${([['low', 'Thấp'], ['medium', 'Vừa'], ['high', 'Cao']] as const).map(([v, t]) => `<button type="button" data-q="${v}">${t}</button>`).join('')}<button type="button" data-q="auto">Tự động</button></div></div>
     ${toggle('shake', 'Rung màn hình')}

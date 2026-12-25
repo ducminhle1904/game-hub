@@ -96,6 +96,8 @@
 
 /* Tiêu đề */
 .ui .title { position: absolute; left: 5%; bottom: 7%; display: flex; flex-direction: column; align-items: flex-start; gap: 1.1em; }
+.ui .t-btns { display: flex; flex-wrap: wrap; align-items: center; gap: .9em; }
+.ui .invite-slot:empty { display: none; }
 .ui .logo { font-size: 1em; width: 34em; }
 .ui .logo svg { display: block; width: 100%; overflow: visible; }
 .ui .logo text { font-family: var(--num); font-weight: 800; fill: var(--paper); stroke: var(--ink); stroke-width: 13; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(5px 6px 0 var(--drop)); }

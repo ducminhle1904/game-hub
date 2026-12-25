@@ -8,6 +8,7 @@ import type { Prefs, Quality, Screen, UIApi, UIHandlers } from '../contracts.ts'
 import type { RoomInfo, RoomPlayer, RoomSettings, Mode } from '../../../shared/types.ts';
 import { MAPS, mapById } from '../../../shared/maps/index.ts';
 import { el, button, text } from '@hub/core/ui/dom.ts';
+import { loadProfile, saveProfile } from '@hub/core/profile.ts';
 import { hasIcon, icon, portrait } from './icons.ts';
 import { KEYS, COMMON_KEYS, abilityKeys, MODE, PHASE, SETTINGS, SKINS, TEAM, TIPS } from './text.ts';
 import { createGame } from './game.ts';
@@ -16,7 +17,8 @@ import { sceneSvg } from './scenes.ts';
 const STORE = 'ph.prefs';
 function loadPrefs(): Prefs {
   const d: Prefs = { name: '', skin: 0, quality: 'high', master: 0.8, music: 0.6, sfx: 1, shake: true, showFps: false };
-  try { return { ...d, ...JSON.parse(localStorage.getItem(STORE) ?? '{}') }; } catch { return d; }
+  // tên và nhân vật là hồ sơ chung của cả hub
+  try { return { ...d, ...JSON.parse(localStorage.getItem(STORE) ?? '{}'), ...loadProfile() }; } catch { return { ...d, ...loadProfile() }; }
 }
 /** icon của map: theo MapEntry.icon hoặc id nếu trùng tên bộ SVG */
 export const mapIcon = (id: string) => { const m = mapById(id); return hasIcon(m.icon) ? m.icon : hasIcon(m.id) ? m.id : 'map'; };
@@ -26,6 +28,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
   const save = () => {
     try { localStorage.setItem(STORE, JSON.stringify(prefs)); } catch { /* chế độ riêng tư */ }
     root.classList.toggle('show-fps', prefs.showFps);
+    saveProfile(prefs);
     h.prefs(prefs);
   };
   root.classList.add('ph');

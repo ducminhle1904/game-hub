@@ -7,7 +7,8 @@ import { damp, wrap } from '@hub/core/math.ts';
 
 /** mắt người ngồi cao hơn mặt nước (m) */
 export const SEAT_EYE = 1.35;
-const DRAFT = 0.24, FLOOR = 0.4, TRAIL = 28, SPRAY = 24;
+export const DRAFT = 0.24;
+const FLOOR = 0.4, TRAIL = 28, SPRAY = 24;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const WOOD = 0x8a5a36, PALE = 0xb98654, ROPE = 0xd8c08a, IRON = 0x3b3f46;
 
@@ -33,13 +34,13 @@ function floorGeometry(): THREE.BufferGeometry {
   return merge(parts);
 }
 
-export function createBoatView(assets: Assets): BoatView {
-  const group = new THREE.Group(), hull = new THREE.Group();
-  group.add(hull);
+function boatMaterial(assets: Assets): THREE.MeshStandardMaterial {
   const mat = assets.solid.clone();
   mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.12;'); };
   mat.customProgramCacheKey = () => 'boat';
-
+  return mat;
+}
+function hullParts(assets: Assets): THREE.BufferGeometry[] {
   const rim = (z: number, w: number) => V(w, 0.74, z);
   const prop = assets.prop('boat').clone().toNonIndexed(); prop.deleteAttribute('uv');
   const parts = [prop, floorGeometry(),
@@ -55,7 +56,22 @@ export function createBoatView(assets: Assets): BoatView {
   ];
   for (const [x, z, y, r] of [[-0.42, 1.2, 0.44, 0.17], [-0.42, 1.2, 0.49, 0.14]]) parts.push(paint(new THREE.TorusGeometry(r, 0.03, 5, 12).rotateX(Math.PI / 2).translate(x, y, z), ROPE));
   for (const sx of [-1, 1]) for (const [dz, len] of [[0, 0.1]]) parts.push(bone(V(sx * 0.98, 0.72, -0.15 + dz), V(sx * 0.98, 0.72 + len, -0.15 + dz), 0.025, IRON));
-  const body = new THREE.Mesh(merge(parts), mat); hull.add(body);
+  return parts;
+}
+const oarParts = (sx: number) => [bone(V(-sx * 0.42, 0, 0), V(sx * 1.15, 0, 0), 0.028, PALE), box(0.46, 0.035, 0.17, sx * 1.36, 0, 0, WOOD)];
+
+/** thuyền của người chơi khác: cùng thân, chèo gác dọc mạn, gộp một mesh. Gốc như thân thuyền: đặt y = waveY - DRAFT */
+export function createBoatShell(assets: Assets): THREE.Mesh {
+  const oars = [-1, 1].flatMap((sx) => oarParts(sx).map((g) => g.applyMatrix4(new THREE.Matrix4().compose(V(sx * 0.98, 0.8, -0.15), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, sx * 1.45, sx * 0.02, 'YZX')), V(1, 1, 1)))));
+  return new THREE.Mesh(merge([...hullParts(assets), ...oars]), boatMaterial(assets));
+}
+
+export function createBoatView(assets: Assets): BoatView {
+  const group = new THREE.Group(), hull = new THREE.Group();
+  group.add(hull);
+  const mat = boatMaterial(assets);
+
+  const body = new THREE.Mesh(merge(hullParts(assets)), mat); hull.add(body);
 
   // kính đèn + quầng sáng
   const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.15, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false }));
@@ -69,7 +85,7 @@ export function createBoatView(assets: Assets): BoatView {
 
   // mái chèo: cán + bản chèo, xoay quanh cọc chèo
   const oars = [-1, 1].map((sx) => {
-    const g = merge([bone(V(-sx * 0.42, 0, 0), V(sx * 1.15, 0, 0), 0.028, PALE), box(0.46, 0.035, 0.17, sx * 1.36, 0, 0, WOOD)]);
+    const g = merge(oarParts(sx));
     const o = new THREE.Mesh(g, mat); o.position.set(sx * 0.98, 0.8, -0.15); o.rotation.order = 'YZX'; hull.add(o); return o;
   });
 

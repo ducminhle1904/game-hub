@@ -77,6 +77,18 @@ export function setIsle(id: IsleId): void {
 }
 setIsle('bay');
 
+/** Chạy fn ở đảo `id` rồi trả lại đảo và vật cản cũ: server có nhiều phòng ở nhiều đảo trong một tiến trình. */
+export function withIsle<T>(id: IsleId, fn: () => T): T {
+  if (id === ISLE) return fn();
+  const prev = ISLE, obstacles = OBSTACLES.slice();
+  setIsle(id);
+  try { return fn(); } finally {
+    setIsle(prev);
+    OBSTACLES.length = 0;
+    OBSTACLES.push(...obstacles);
+  }
+}
+
 export const coastR = (a: number): number => cur.coast(a);
 /** Cao độ mặt đất / đáy biển. */
 export function heightAt(x: number, z: number): number {

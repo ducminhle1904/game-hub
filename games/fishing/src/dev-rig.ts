@@ -36,8 +36,8 @@ const ids: SpeciesId[] = ['clownfish', 'butterfly', 'tang', 'snapper', 'puffer',
 const LEGENDS: SpeciesId[] = ['kingSword', 'ghostShark', 'fireAngler', 'starManta'];
 const CM: Partial<Record<SpeciesId, number>> = { swordfish: 180, shark: 250, shark2: 320, goblinshark: 260, kingSword: 380, ghostShark: 420, fireAngler: 200, starManta: 600, manta: 280, tuna: 160, tuna2: 180, sunfish: 180, squid: 90, grouper: 90, clownfish: 12, butterfly: 16, piranha: 25, crab: 20 };
 const cmOf = (id: SpeciesId) => CM[id] ?? 40;
-const agents: FishAgent[] = Array.from({ length: 26 }, (_, i) => ({ id: i, species: ids[i % 28], cm: cmOf(ids[i % 28]), kg: 1, x: 0, z: 0, y: -0.6, heading: 0, speed: 1, state: 'wander' }));
-if (mode === 'top') { agents.length = 0; ids.forEach((id, i) => agents.push({ id: i, species: id, cm: Math.min(cmOf(id), 70), kg: 1, x: ((i % 7) - 3) * 2.2, z: -50 + Math.floor(i / 7) * 2.6, y: -0.6, heading: Math.PI / 2, speed: 0.8, state: 'wander' })); }
+const agents: FishAgent[] = Array.from({ length: 26 }, (_, i) => ({ id: i, species: ids[i % 28], cm: cmOf(ids[i % 28]), kg: 1, x: 0, z: 0, y: -0.6, heading: 0, speed: 1, state: 'wander', by: 0 }));
+if (mode === 'top') { agents.length = 0; ids.forEach((id, i) => agents.push({ id: i, species: id, cm: Math.min(cmOf(id), 70), kg: 1, x: ((i % 7) - 3) * 2.2, z: -50 + Math.floor(i / 7) * 2.6, y: -0.6, heading: Math.PI / 2, speed: 0.8, state: 'wander', by: 0 })); }
 const fishAt = agents.find((a) => a.species === species) ?? agents[0];
 if (!agents.some((a) => a.species === species)) { fishAt.species = species; fishAt.cm = cmOf(species); }
 // s=legend: bốn huyền thoại xếp dưới nước để soát bóng

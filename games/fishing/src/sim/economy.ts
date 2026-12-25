@@ -9,7 +9,7 @@ const KINDS: Quest['kind'][] = ['catch', 'size', 'weight', 'night', 'rain', 'val
 const WEATHERS: Weather[] = ['clear', 'cloudy', 'rain', 'storm', 'fog'];
 
 export const newSave = (): SaveData => ({
-  v: 3, tutored: false, ended: false, isle: 'bay', boat: false, charts: ['bay'], quests: [], questsDone: 0, hour: 17, weather: 'clear',
+  v: 3, tutored: false, ended: false, isle: 'bay', boat: false, charts: ['bay'], quests: [], questsDone: 0, giants: 0, hour: 17, weather: 'clear',
   coins: 0, rod: 'bamboo', rods: ['bamboo'], bait: 'worm', baits: { worm: 0, shrimp: 0, lure: 0, spinner: 0, glow: 0 },
   bucket: [], log: {}, taught: [], settings: { sound: 0.8, music: 0.6, sens: 1, quality: 'high', auto: true, shake: true },
 });
@@ -33,6 +33,7 @@ export function loadSave(raw: string | null): SaveData {
   for (const id of arr(o.charts)) if (ISLE_IDS.includes(id as IsleId) && !s.charts.includes(id as IsleId)) s.charts.push(id as IsleId);
   if (s.charts.includes(o.isle as IsleId)) s.isle = o.isle as IsleId;
   s.questsDone = Math.floor(num(o.questsDone, 0));
+  s.giants = Math.floor(num(o.giants, 0));
   s.hour = num(o.hour, s.hour, 0, 24) % 24;
   if (WEATHERS.includes(o.weather as Weather)) s.weather = o.weather as Weather;
   for (const item of arr(o.quests)) {
