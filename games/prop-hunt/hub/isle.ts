@@ -1,6 +1,6 @@
 // Đảo Prop Hunt ở sảnh game: góc làng có giếng, sạp, đống củi, thùng, và một cái thùng biết trốn.
 import * as THREE from 'three';
-import { box, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { box, cyl, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import type { IsleBuilder } from '../../../apps/hub/contracts.ts';
 
 const Y = 1.6; // mặt cỏ
@@ -11,14 +11,20 @@ export const isle: IsleBuilder = ({ prop, solid, rand }) => {
 
   // khối đất: bãi cát, vách đá, mặt cỏ
   const n = 16, k = Array.from({ length: n }, () => 0.93 + rand() * 0.12);
-  const at = (r: number, y: number, i: number) => new THREE.Vector3(Math.cos((i / n) * 6.283) * r * k[i % n], y, Math.sin((i / n) * 6.283) * r * k[i % n]);
-  const tri = (hex: number, ...p: THREE.Vector3[]) => parts.push(paint(new THREE.BufferGeometry().setFromPoints(p), hex, 0.14, rand));
-  const rings: [number, number, number][] = [[10, -1.6, 0], [9.4, 0.1, 0xc99a6a], [8.6, 0.4, 0xf2cd8c], [8.3, 0.45, 0xf2cd8c], [8.1, 1.3, 0x9d8276], [8.4, Y, 0x6da83a]];
+  // chia đôi mỗi cạnh theo đường cong (Catmull-Rom) cho mép tròn, không đổi dáng méo
+  const m = n * 2, edge = k.flatMap((v, i) => [v, (9 * (v + k[(i + 1) % n]) - k[(i + n - 1) % n] - k[(i + 2) % n]) / 16]);
+  const at = (r: number, y: number, i: number) => new THREE.Vector3(Math.cos((i / m) * 6.283) * r * edge[i % m], y, Math.sin((i / m) * 6.283) * r * edge[i % m]);
+  const land: THREE.BufferGeometry[] = [];
+  const tri = (hex: number, ...p: THREE.Vector3[]) => land.push(paint(new THREE.BufferGeometry().setFromPoints(p), hex, 0, () => 0));
+  const rings: [number, number, number][] = [[10, -1.6, 0], [9.4, 0.1, 0xc99a6a], [8.6, 0.4, 0xf2cd8c], [8.3, 0.45, 0xf2cd8c], [8.1, 1.3, 0x9d8276], [8.4, Y - 0.13, 0x6da83a], [8.22, Y, 0x86c440]]; // vòng cuối bo mép cỏ
   for (let j = 1; j < rings.length; j++) {
     const [r0, y0] = rings[j - 1], [r1, y1, hex] = rings[j];
-    for (let i = 0; i < n; i++) { const a = at(r0, y0, i), b = at(r0, y0, i + 1), c = at(r1, y1, i), d = at(r1, y1, i + 1); tri(hex, a, c, b); tri(hex, b, c, d); }
+    for (let i = 0; i < m; i++) { const a = at(r0, y0, i), b = at(r0, y0, i + 1), c = at(r1, y1, i), d = at(r1, y1, i + 1); tri(hex, a, c, b); tri(hex, b, c, d); }
   }
-  for (let i = 0; i < n; i++) tri(0x86c440, new THREE.Vector3(0, Y, 0), at(8.4, Y, i + 1), at(8.4, Y, i));
+  for (let i = 0; i < m; i++) tri(0x86c440, new THREE.Vector3(0, Y, 0), at(8.22, Y, i + 1), at(8.22, Y, i));
+  parts.push(smoothByAngle(merge(land)));
+  // tiêu đúng số lần ngẫu nhiên như trước để cây, cỏ phía sau đứng nguyên dáng
+  for (let i = 5 * n * 2 + n; i > 0; i--) rand();
   // đường đất lát
   for (const [x, z, w, d, ry] of [[0, 3.4, 2.1, 9, 0.08], [-0.2, 0.2, 13, 1.9, -0.06], [-0.4, -2.4, 1.7, 4.4, -0.2]]) parts.push(place(box(w, 0.1 + d * 0.002, d, 0xdcab6e, 0.1), x, Y, z, ry));
 
@@ -41,7 +47,7 @@ export const isle: IsleBuilder = ({ prop, solid, rand }) => {
   // ── đuốc ──
   const torches: [number, number][] = [[-1.5, 1.5], [1.6, 6.4], [-1.5, 6.6], [2.0, -0.9]];
   for (const [x, z] of torches) {
-    parts.push(place(cyl(0.09, 0.12, 1.5, 6, 0x6a3f2c), x, Y + 0.75, z), place(cyl(0.22, 0.14, 0.24, 6, 0x4a3a55), x, Y + 1.55, z));
+    parts.push(place(smoothByAngle(cyl(0.09, 0.12, 1.5, 6, 0x6a3f2c), 65), x, Y + 0.75, z), place(smoothByAngle(cyl(0.22, 0.14, 0.24, 6, 0x4a3a55), 65), x, Y + 1.55, z));
     glow.push(place(paint(new THREE.ConeGeometry(0.2, 0.55, 6), 0xffa53c), x, Y + 1.9, z));
     pools.push(pool(x, Y + 0.14, z, 2.1));
   }

@@ -1,7 +1,10 @@
 // Đảo câu cá ở sảnh game: cầu gỗ, hải đăng trên mỏm đá, cọ, sạp, chòi, thuyền buộc, cá nhảy.
 import * as THREE from 'three';
-import { box, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { box, cyl, merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import type { IsleBuilder } from '../../../apps/hub/contracts.ts';
+
+// hình dựng bằng code: mượt mặt cong, cạnh gập hơn 65 độ (trụ 6 mặt trở lên vẫn mượt) giữ nét
+const soft = (g: THREE.BufferGeometry) => smoothByAngle(g, 65);
 
 export const isle: IsleBuilder = ({ prop, solid, rand }) => {
   const group = new THREE.Group(), parts: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [], pools: THREE.BufferGeometry[] = [];
@@ -10,21 +13,26 @@ export const isle: IsleBuilder = ({ prop, solid, rand }) => {
   /** gò đất nhiều bậc: mỗi vòng [bán kính, cao, màu dải nối xuống vòng trước], mép méo ngẫu nhiên */
   const mound = (cx: number, cz: number, rings: [number, number, number][], n = 15) => {
     const k = Array.from({ length: n }, () => 0.9 + rand() * 0.17);
-    const at = (r: number, y: number, i: number) => new THREE.Vector3(cx + Math.cos((i / n) * 6.283) * r * k[i % n], y, cz + Math.sin((i / n) * 6.283) * r * k[i % n]);
-    const tri = (hex: number, ...p: THREE.Vector3[]) => parts.push(paint(new THREE.BufferGeometry().setFromPoints(p), hex, 0.14, rand));
+    const m = n * 2, edge = round(k); // chia đôi mỗi cạnh theo đường cong cho mép tròn, không đổi dáng méo
+    const at = (r: number, y: number, i: number) => new THREE.Vector3(cx + Math.cos((i / m) * 6.283) * r * edge[i % m], y, cz + Math.sin((i / m) * 6.283) * r * edge[i % m]);
+    const faces: THREE.BufferGeometry[] = [];
+    const tri = (hex: number, ...p: THREE.Vector3[]) => faces.push(paint(new THREE.BufferGeometry().setFromPoints(p), hex, 0, () => 0));
     for (let j = 1; j < rings.length; j++) {
       const [r0, y0] = rings[j - 1], [r1, y1, hex] = rings[j];
-      for (let i = 0; i < n; i++) { const a = at(r0, y0, i), b = at(r0, y0, i + 1), c = at(r1, y1, i), d = at(r1, y1, i + 1); tri(hex, a, c, b); tri(hex, b, c, d); }
+      for (let i = 0; i < m; i++) { const a = at(r0, y0, i), b = at(r0, y0, i + 1), c = at(r1, y1, i), d = at(r1, y1, i + 1); tri(hex, a, c, b); tri(hex, b, c, d); }
     }
     const [r, y, hex] = rings[rings.length - 1];
-    for (let i = 0; i < n; i++) tri(hex, new THREE.Vector3(cx, y + 0.12, cz), at(r, y, i + 1), at(r, y, i));
+    for (let i = 0; i < m; i++) tri(hex, new THREE.Vector3(cx, y + 0.12, cz), at(r, y, i + 1), at(r, y, i));
+    parts.push(soft(merge(faces)));
+    // tiêu đúng số lần ngẫu nhiên như trước để cỏ, đá, bụi phía sau đứng nguyên chỗ
+    for (let i = (rings.length - 1) * n * 2 + n; i > 0; i--) rand();
   };
   mound(0, -1.2, [[9.3, -1.6, 0], [8.4, 0.05, 0xd99a5e], [7.2, 0.6, 0xf8d48a], [6.4, 1.15, 0xc98a52], [5.6, 1.4, 0x86c440], [2.5, 1.5, 0x79ba3c]]);
   mound(3.4, -3.8, [[5, 1, 0], [4.1, 2.4, 0xb08a78], [3.3, 3.3, 0x9d8276], [2.5, 3.6, 0x8cc944]], 11);
 
   // ── hải đăng ──
   const L = { x: 3.6, z: -4.1 }, BASE = 3.6;
-  const at = (g: THREE.BufferGeometry, y: number) => place(g, L.x, y, L.z);
+  const at = (g: THREE.BufferGeometry, y: number) => place(soft(g), L.x, y, L.z);
   parts.push(at(cyl(1.75, 2.05, 0.8, 10, 0xb9a296, 0.2), BASE + 0.4));
   let y = BASE + 0.8;
   for (let i = 0; i < 5; i++) { const r = 1.45 - i * 0.13; parts.push(at(cyl(r - 0.13, r, 1.2, 10, i % 2 ? 0xfff0e0 : 0xe4503f, 0.06), y + 0.6)); y += 1.2; }
@@ -69,9 +77,9 @@ export const isle: IsleBuilder = ({ prop, solid, rand }) => {
   const beam = new THREE.Mesh(merge([-1, 1].map((d) => paint(new THREE.ConeGeometry(1.7, 17, 10, 1, true).rotateZ((d * Math.PI) / 2).translate(d * 8.5, 0, 0), 0xffffff))), beamMat);
   beam.position.set(L.x, lampY, L.z);
   const fish = new THREE.Mesh(merge([
-    paint(new THREE.OctahedronGeometry(0.5).scale(1.5, 0.8, 0.45), 0xff8a4c, 0.2, rand),
+    paint(new THREE.OctahedronGeometry(0.5, 1).scale(1.5, 0.8, 0.45), 0xff8a4c, 0.08, rand),
     paint(new THREE.ConeGeometry(0.36, 0.55, 4).rotateZ(-Math.PI / 2).scale(1, 1, 0.25).translate(-0.9, 0, 0), 0xffd76a),
-  ]), solid);
+  ].map(soft)), solid);
   fish.visible = false;
   fish.userData.moving = true; // không đổ bóng: bản đồ bóng chỉ chụp một lần
   group.add(new THREE.Mesh(merge(parts), solid), new THREE.Mesh(merge(glow), glowMat), new THREE.Mesh(merge(pools), poolMat), beam, fish);
@@ -91,6 +99,12 @@ export const isle: IsleBuilder = ({ prop, solid, rand }) => {
     },
   };
 };
+
+/** chèn điểm giữa (Catmull-Rom) vào vòng hệ số bán kính */
+function round(k: number[]) {
+  const n = k.length;
+  return k.flatMap((v, i) => [v, (9 * (v + k[(i + 1) % n]) - k[(i + n - 1) % n] - k[(i + 2) % n]) / 16]);
+}
 
 /** ván sàn kín trong lòng thuyền: [z, nửa bề ngang] theo model, bốn tấm dọc đổi tông xen kẽ */
 function boatFloor() {

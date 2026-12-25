@@ -1,7 +1,8 @@
 // Trời, biển low poly (gợn sóng, bọt quanh bờ, đường trăng), mây và đá ngầm.
 import * as THREE from 'three';
-import { blob, merge, place } from '@hub/core/render/geometry.ts';
+import { blob, merge, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { rng } from '@hub/core/math.ts';
+import { vivid } from '@hub/core/render/env.ts';
 
 export const SUN = new THREE.Vector3(-0.55, 0.62, 0.56).normalize();
 export const MOON = new THREE.Vector3(0.1, 0.064, -0.993).normalize();
@@ -89,11 +90,11 @@ void main(){
   // mây khối đáy phẳng, trôi chậm sát chân trời
   const puffs: THREE.BufferGeometry[] = [];
   for (const [dx, dy, r] of [[0, 0.35, 1], [-1.05, 0.05, 0.68], [1.05, 0.1, 0.76], [-1.85, -0.12, 0.4], [1.9, -0.1, 0.45], [0.2, 0.65, 0.66]]) {
-    const g = blob(r, 1, 0xffffff, rand, 0.09, 0).translate(dx, dy * 0.75, (rand() - 0.5) * 0.5), p = g.attributes.position;
+    const g = blob(r, 2, 0xffffff, rand, 0.035, 0).translate(dx, dy * 0.75, (rand() - 0.5) * 0.5), p = g.attributes.position;
     for (let v = 0; v < p.count; v++) if (p.getY(v) < -0.12) p.setY(v, -0.12 + (p.getY(v) + 0.12) * 0.12);
-    puffs.push(g);
+    puffs.push(smoothByAngle(g)); // làm mượt từng cụm: các cụm xuyên nhau, gộp rồi mới làm thì hàn dính
   }
-  const cg = merge(puffs); cg.computeVertexNormals();
+  const cg = merge(puffs);
   const cloudMat = new THREE.ShaderMaterial({
     uniforms: u,
     vertexShader: 'varying vec3 vN; void main(){ vN = normalize(mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.); }',
@@ -115,8 +116,8 @@ void main(){
   };
 
   /** mỏm đá rải ở chỗ biển trống, đặt theo toạ độ thế giới do cảnh tính */
-  const rockGeo = merge([[0, 0, 0, 1], [1.3, -0.25, 0.5, 0.6], [-1, -0.35, 0.9, 0.45]].map(([x, y, z, r]) => place(blob(r, 0, 0xb08f8a, rand, 0.3, 0.22), x, y, z)));
-  const rocks = new THREE.InstancedMesh(rockGeo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), 5);
+  const rockGeo = merge([[0, 0, 0, 1], [1.3, -0.25, 0.5, 0.6], [-1, -0.35, 0.9, 0.45]].map(([x, y, z, r]) => place(smoothByAngle(blob(r, 1, 0xb08f8a, rand, 0.18, 0.08), 45), x, y, z)));
+  const rocks = new THREE.InstancedMesh(rockGeo, vivid(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })), 5);
   rocks.frustumCulled = false;
 
   return { u, water, sky, clouds, rocks, drift };

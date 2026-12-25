@@ -4,6 +4,7 @@ import { HueSaturationEffect, SMAAPreset } from 'postprocessing';
 import { createPipeline, type Preset } from '@hub/core/render/pipeline.ts';
 import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { clamp, damp, rng, smooth } from '@hub/core/math.ts';
+import { createEnvMap, vivid, type EnvMap, type SkyLight } from '@hub/core/render/env.ts';
 import type { CreateSea, Isle, IsleBuilder, SeaView } from '../contracts.ts';
 import { TALL, WIDE } from './layout.ts';
 import { MAX_ISLES, SUN, buildSea } from './sea.ts';
@@ -12,6 +13,11 @@ import { fallback } from './fallback.ts';
 const builders = import.meta.glob<{ isle: IsleBuilder }>('../../../games/*/hub/isle.ts');
 type Q = 'high' | 'low';
 const PRESETS: Record<Q, Preset> = { high: { dpr: 1.75, ao: null, bloom: true, msaa: 4 }, low: { dpr: 1, ao: null, bloom: false, msaa: 0, smaa: SMAAPreset.LOW } };
+// bầu trời làm ánh sáng môi trường [chiều, đêm]: cho mép bo bắt sáng và khối có hướng
+const SKIES: (SkyLight & { power: number })[] = [
+  { sky: 0x9e99ff, horizon: 0xffc7a4, ground: 0x4fa8b0, sunColor: 0xffc48a, sunDir: SUN.toArray(), power: 0.45 },
+  { sky: 0x3a3488, horizon: 0x6a58a8, ground: 0x1d4a70, sunColor: 0x8ea0e0, sunDir: SUN.toArray(), power: 0.5 },
+];
 const EYE = new THREE.Vector3(0, 34, 70), PITCH = 0.245, FOV = 40;
 
 /** thế đứng của đảo lúc chụp bản đồ bóng và bây giờ */
@@ -40,13 +46,14 @@ export const createSea: CreateSea = async (canvas, ids) => {
   scene.add(sea.sky, sea.water, sea.clouds, sea.rocks, sun, sun.target, hemi);
 
   const nodes: Node[] = list.map((id, i) => {
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85 });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
     // đảo nhô lên, phóng to: tra bóng theo thế đứng lúc chụp nên không phải vẽ lại bản đồ bóng (đỡ 80 nghìn tam giác)
     const shade: ShadeUniforms = { uShot: { value: new THREE.Vector3() }, uNow: { value: new THREE.Vector3() }, uShrink: { value: 1 } };
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shade);
       s.vertexShader = `uniform vec3 uShot, uNow; uniform float uShrink;\n${s.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nworldPosition.xyz = (worldPosition.xyz - uNow) * uShrink + uShot;')}`;
     };
+    vivid(mat, 1.27);
     const isle = made[i]({ solid: mat, rand: rng(101 + i * 17), prop: (name) => {
       const g = geos.get(name);
       if (!g) throw new Error(`hub.glb không có model ${name}`);
@@ -58,7 +65,7 @@ export const createSea: CreateSea = async (canvas, ids) => {
   });
 
   // thuyền nhỏ đi vòng giữa các đảo
-  const boat = new THREE.Mesh(geos.get('sailboat')!.clone(), new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }));
+  const boat = new THREE.Mesh(geos.get('sailboat')!.clone(), vivid(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })));
   boat.castShadow = false; scene.add(boat);
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -73,6 +80,15 @@ export const createSea: CreateSea = async (canvas, ids) => {
   const { renderer } = pipe;
   renderer.shadowMap.autoUpdate = false;
   pipe.setQuality('high');
+
+  // dựng khi cần lần đầu rồi giữ lại: đổi ngày đêm qua lại không sinh thêm texture
+  const envs: EnvMap[] = [];
+  const skyLight = () => {
+    const k = night < 0.5 ? 0 : 1;
+    scene.environment = (envs[k] ??= createEnvMap(renderer, SKIES[k])).texture;
+    // tắt dần về 0 đúng lúc tráo bản đồ trời nên không thấy giật
+    scene.environmentIntensity = SKIES[k].power * Math.abs(1 - night * 2);
+  };
 
   const anchors = new Map(list.map((id) => [id, { x: 0, y: 0 }]));
   const v = new THREE.Vector3(), look = new THREE.Vector3(), eye = new THREE.Vector3(), dir = new THREE.Vector3(), aim = new THREE.Vector3();
@@ -184,8 +200,9 @@ export const createSea: CreateSea = async (canvas, ids) => {
     night = snap ? nightTo : night + (nightTo - night) * damp(2.2, dt);
     if (Math.abs(night - nightTo) < 0.004) night = nightTo;
     sea.u.uNight.value = night; sea.u.uT.value = t;
+    skyLight();
     sun.color.lerpColors(dayC.sun, nightC.sun, night); sun.intensity = 2.7 - night * 1.25;
-    hemi.color.lerpColors(dayC.sky, nightC.sky, night); hemi.groundColor.lerpColors(dayC.ground, nightC.ground, night); hemi.intensity = 1.55 + night * 0.35;
+    hemi.color.lerpColors(dayC.sky, nightC.sky, night); hemi.groundColor.lerpColors(dayC.ground, nightC.ground, night); hemi.intensity = 1.38 + night * 0.47;
 
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i], on = n.id === focused, goal = on ? 1 : 0, dim = focused && !on ? 0.62 : 1;
@@ -301,6 +318,7 @@ export const createSea: CreateSea = async (canvas, ids) => {
       scene.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); for (const m of [o.material].flat()) m.dispose(); } });
       for (const g of geos.values()) g.dispose();
       sun.shadow.map?.dispose();
+      for (const e of envs) e?.dispose();
       renderer.dispose(); renderer.forceContextLoss();
     },
   };
@@ -314,14 +332,12 @@ export const createSea: CreateSea = async (canvas, ids) => {
 /** meshopt lượng tử hoá toạ độ thành số nguyên: trả về số thực theo mét để đảo biến đổi và gộp thoải mái */
 function unquantize(src: THREE.BufferGeometry, m: THREE.Matrix4) {
   const g = new THREE.BufferGeometry();
-  for (const name of ['position', 'color']) {
+  for (const name of ['position', 'normal', 'color']) {
     const a = src.getAttribute(name), out = new Float32Array(a.count * 3);
     for (let i = 0; i < a.count; i++) { out[i * 3] = a.getX(i); out[i * 3 + 1] = a.getY(i); out[i * 3 + 2] = a.getZ(i); }
     g.setAttribute(name, new THREE.BufferAttribute(out, 3));
   }
   g.setIndex(src.index);
   g.applyMatrix4(m);
-  const flat = g.toNonIndexed(); g.dispose();
-  flat.computeVertexNormals();
-  return flat;
+  return g; // giữ pháp tuyến đã làm mềm của model
 }
