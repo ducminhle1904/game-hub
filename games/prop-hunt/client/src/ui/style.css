@@ -6,7 +6,7 @@ body.team-prop #view { cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3
 .ph {
   --cream: #FFF3DC; --cream2: #F6E2BA; --ink: #2A1F3D; --prop: #1FBFA2; --hunter: #FF6A52; --sun: #FFC53D; --sky: #6EC6FF; --edge: #C79A5B;
   --display: 'Baloo 2', system-ui, sans-serif;
-  position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden;
+  position: fixed; inset: var(--safe); z-index: 1; pointer-events: none;
   font: 400 clamp(11px, calc(min(1.1vw, 1.95vh) + 2px), 32px)/1.35 'Be Vietnam Pro', system-ui, sans-serif;
   color: var(--ink); user-select: none; -webkit-user-select: none;
 }
@@ -164,7 +164,7 @@ body.team-prop #view { cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3
 .tip { min-height: 2.8em; }
 
 /* ── hộp thoại ── */
-.veil { position: absolute; inset: 0; background: #2a1f3d73; pointer-events: auto; padding: 1.5em; }
+.veil { position: absolute; inset: var(--bleed); background: #2a1f3d73; pointer-events: auto; padding: calc(1.5em + var(--safe-t)) calc(1.5em + var(--safe-r)) calc(1.5em + var(--safe-b)) calc(1.5em + var(--safe-l)); }
 .dialog { z-index: 5; }
 .dialog-card { width: min(56em, 100%); max-height: 100%; display: flex; flex-direction: column; gap: .8em; }
 .dialog-body { padding: 0 .3em .3em 0; }
@@ -276,7 +276,7 @@ b.hunter { color: #C4341D; }
 .game .wheel-hub small { font-size: max(12px, .65em); }
 .game .score th { font-size: max(12px, .78em); }
 
-.blind { position: absolute; inset: 0; display: grid; place-items: center; background-color: var(--ink); background-image: repeating-linear-gradient(45deg, #ffffff0a 0 2em, transparent 2em 4em); }
+.blind { position: absolute; inset: var(--bleed); display: grid; place-items: center; background-color: var(--ink); background-image: repeating-linear-gradient(45deg, #ffffff0a 0 2em, transparent 2em 4em); }
 .blind .card { width: 27em; display: flex; flex-direction: column; align-items: center; gap: .3em; text-align: center; pointer-events: none; }
 .blind-ic .ic { width: 5em; height: 5em; color: var(--hunter); }
 .blind b { font: 800 6em/1.1 var(--display); color: var(--hunter); }
@@ -292,10 +292,10 @@ b.hunter { color: #C4341D; }
 
 /* ── hiệu ứng ── */
 .vignette { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; translate: -50% -50%; opacity: 0; rotate: var(--a); background: linear-gradient(#ff2a12e0 17%, transparent 34%); border-radius: 50%; }
-.vignette.all { inset: 0; width: auto; height: auto; left: 0; top: 0; translate: none; rotate: none; border-radius: 0; background: radial-gradient(transparent 45%, #ff2a12d0); }
+.vignette.all { inset: var(--bleed); width: auto; height: auto; translate: none; rotate: none; border-radius: 0; background: radial-gradient(transparent 45%, #ff2a12d0); }
 .vignette.go { animation: hurt .9s ease-out; }
 @keyframes hurt { from { opacity: var(--k); } }
-.white { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.white { position: absolute; inset: var(--bleed); background: #fff; opacity: 0; }
 .white.go { animation: white 2s ease-in; }
 @keyframes white { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
 .mark { position: fixed; }

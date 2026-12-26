@@ -16,6 +16,7 @@ import { Net } from '@hub/core/net/client.ts';
 import { Predictor, Remotes } from '@hub/core/net/predict.ts';
 import { Controls } from './controls.ts';
 import { visit } from '@hub/core/profile.ts';
+import { setupPhone } from '@hub/core/input/phone.ts';
 import { recordMatch } from '../../hub/progress.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
@@ -53,7 +54,7 @@ const ui: UIApi = createUI(document.getElementById('ui')!, {
 let quality = ui.prefs.quality;
 gfx.setQuality(quality); audio.volumes(ui.prefs.master, ui.prefs.music, ui.prefs.sfx);
 ctl.busy = () => ui.busy;
-for (const ev of ['pointerdown', 'keydown'] as const) addEventListener(ev, () => audio.unlock(), { once: true });
+const phone = setupPhone();
 const sfx = (k: SoundKey, p?: V3 | null, o?: { vol?: number; rate?: number; range?: number }) => audio.play(k, p ?? null, o);
 
 // ───────── Dựng / đổi cảnh ─────────
@@ -395,7 +396,7 @@ let stunShown = 0;
 const ghost = (): boolean => !alive() && myTeam() === 'prop' && room?.phase === 'hunt' && room.settings.mode !== 'infection';
 function frame(t: number): void {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (t - last) / 1000); last = t; if (dt <= 0) return; fps += (1 / dt - fps) * 0.05; U.time.value += dt; gfx.adapt(dt);
+  const dt = Math.min(0.1, (t - last) / 1000); last = t; if (dt <= 0) return; fps += (1 / dt - fps) * 0.05; U.time.value += dt; gfx.adapt(dt); phone.playing(!!room && room.phase !== 'lobby');
   const mine = remotes.latest.get(me) ?? null, live = playing && alive() && !!self && !!world;
   rig.yawTo -= ctl.takeDrag() * 0.0065;
   if (playing && stage && world) {
