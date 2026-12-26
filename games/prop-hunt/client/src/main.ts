@@ -394,9 +394,15 @@ function hud(s: SnapPlayer | null): void {
 let stunShown = 0;
 /** đồ vật đã bị hạ còn ám được đồ (lây nhiễm thì đang chờ hồi sinh) */
 const ghost = (): boolean => !alive() && myTeam() === 'prop' && room?.phase === 'hunt' && room.settings.mode !== 'infection';
+let askT = 0;
+/** Để Tự động thì đổi mức theo máy, xét 2 giây một lần. */
+function autoQuality(dt: number): void {
+  if (!ui.prefs.auto || (askT += dt) < 2) return;
+  askT = 0; const q = gfx.suggest(); if (q) { gfx.setQuality((quality = q)); ui.autoQuality(q); }
+}
 function frame(t: number): void {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (t - last) / 1000); last = t; if (dt <= 0) return; fps += (1 / dt - fps) * 0.05; U.time.value += dt; gfx.adapt(dt); phone.playing(!!room && room.phase !== 'lobby');
+  const dt = Math.min(0.1, (t - last) / 1000); last = t; if (dt <= 0) return; fps += (1 / dt - fps) * 0.05; U.time.value += dt; gfx.adapt(); autoQuality(dt); phone.playing(!!room && room.phase !== 'lobby');
   const mine = remotes.latest.get(me) ?? null, live = playing && alive() && !!self && !!world;
   rig.yawTo -= ctl.takeDrag() * 0.0065;
   if (playing && stage && world) {
