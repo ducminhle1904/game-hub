@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "game-hub",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": {
+    "directory": "../../dist",
+    "binding": "ASSETS",
+    // chỉ hai nhánh này gọi Worker, còn lại là file tĩnh nên không tốn lượt gọi
+    "run_worker_first": ["/api/*", "/ws/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "RoomDO" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDO"] }],
+  "d1_databases": [{ "binding": "DB", "database_name": "game-hub", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "ratelimits": [
+    { "name": "LIMIT_ROOMS", "namespace_id": "5181001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMIT_API", "namespace_id": "5181002", "simple": { "limit": 30, "period": 60 } }
+  ],
+  // client id của Google không phải bí mật; rỗng thì ẩn phần đăng nhập
+  "vars": { "GOOGLE_CLIENT_ID": "" },
+  "triggers": { "crons": ["17 19 * * *"] },
+  "observability": { "enabled": true }
+}
