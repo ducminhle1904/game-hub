@@ -1,0 +1,228 @@
+// Hợp đồng dữ liệu và giao thức của Hầm Ngục, dùng chung client, server và bản chơi một mình.
+// Quy ước: mét, giây, sàn phẳng y = 0. yaw: hướng mặt = (sin yaw, cos yaw). Góc trong FloorData là độ, chỗ khác là rad.
+import type { BaseRoomInfo, BaseRoomListing, BaseRoomPlayer, CommonClientMsg, CommonServerMsg } from '@hub/core/net/protocol.ts';
+
+export interface V2 { x: number; z: number }
+export type ClassId = 'warrior' | 'mage' | 'healer' | 'archer';
+/** a = chuột trái, b = chuột phải, q = phím Q, r = phím R (tuyệt chiêu) */
+export type Slot = 'a' | 'b' | 'q' | 'r';
+export type Elem = 'fire' | 'ice' | 'shock';
+
+// ── Nhập lệnh ──
+/** Mọi chiêu đi trong Input (nút + điểm ngắm), không có tin riêng: ít tin nhắn và đúng thứ tự với bước đi. */
+export const BTN = { DASH: 1, A: 2, B: 4, Q: 8, R: 16, USE: 32 } as const;
+export interface Input { /** số thứ tự */ q: number; mx: number; mz: number; yaw: number; b: number; /** điểm ngắm trên sàn */ ax: number; az: number }
+export interface MoveState {
+  x: number; /** luôn 0, để hợp với core */ y: number; z: number; vx: number; vz: number; yaw: number;
+  /** nút đang giữ ở bước trước */ held: number;
+  /** giây lướt còn lại, giây hồi lướt */ dash: number; dashCd: number;
+  stun: number; slow: number;
+  /** vận tốc bị hất, tắt dần */ kx: number; kz: number;
+}
+
+// ── Tầng ──
+/** Một model đặt tĩnh trong cảnh. m = khoá trong kaykit.json, ví dụ 'dun/wall'. */
+export interface Placed { m: string; x: number; y?: number; z: number; /** độ */ r: number; s?: number; /** tường: mờ đi khi che nhân vật */ wall?: boolean }
+/** Hộp va chạm quay quanh trục đứng. */
+export interface Box { x: number; z: number; hx: number; hz: number; /** độ */ r: number; /** thấp: chặn người, không chặn đạn và tầm nhìn */ low?: boolean; /** gắn với ObjDef.id: tắt/bật theo trạng thái món đó */ obj?: number }
+export interface Light { x: number; y: number; z: number; color: number; power: number; /** m */ range: number; flicker?: boolean; /** chỉ sáng khi brazier này cháy */ obj?: number }
+
+/** cell: phòng giam đánh một mình · maze: ngã ba tiếng vọng · crypt: hầm nến dưới ngai · twin: bản sao bên cõi âm. Bốn loại này không nối với đường chính. */
+export type RoomKind = 'start' | 'fight' | 'puzzle' | 'camp' | 'boss' | 'exit' | 'secret' | 'cell' | 'maze' | 'crypt' | 'twin';
+export type PuzzleKind = 'plates' | 'mirrors' | 'seer' | 'veil' | 'realms';
+export interface FloorRoom {
+  id: number; kind: RoomKind; name: string;
+  /** mép trong của phòng, m */ x0: number; z0: number; x1: number; z1: number;
+  /** id cửa khoá lại khi giao tranh hay giải đố bắt đầu, mở khi xong */ doors: number[];
+  waves?: Partial<Record<EnemyKind, number>>[];
+  puzzle?: Puzzle;
+  /** chỗ quái hiện ra; thiếu thì server tự chọn chỗ trống */ spots?: V2[];
+  /** cõi của phòng: 0 hoặc thiếu = cõi chung. Phòng tách riêng lấy id của phòng đầu trong cụm (cell và maze chung một cõi). */ realm?: number;
+}
+/** Mép vào và các món của cụm phòng tách riêng; mỗi tầng có thể thiếu cụm nào đó. */
+export interface Pockets {
+  /** Bịt Mắt: chỗ tới, phòng đánh, mê lộ, cửa giữa hai phòng, chỗ đứng đầu mê lộ, ba cổng */ cell?: { realm: number; room: number; maze: number; at: V2; door: number; mazeAt: V2; gates: number[] };
+  /** hầm nến dưới ngai Vua Xương */ crypt?: { realm: number; room: number; at: V2; candles: number[] };
+}
+export type Puzzle =
+  /** đứng hoặc đặt thùng lên mọi phiến cùng lúc */
+  | { kind: 'plates'; plates: number[] }
+  /** xoay gương để tia từ src tới crystal; plate: phải có người hoặc thùng đè thì tia mới bật (null = luôn bật) */
+  | { kind: 'mirrors'; src: number; mirrors: number[]; crystal: number; plate: number | null }
+  /** lưới ô: chỉ người đứng ở altar thấy ô an toàn; tới cần gạt ở đầu kia là xong */
+  | { kind: 'seer'; altar: number; lever: number; /** góc nhỏ nhất của lưới */ x0: number; z0: number; nx: number; nz: number; /** m */ size: number; /** lối vào ở cạnh z nhỏ nhất (1) hay z lớn nhất (-1) */ dir: 1 | -1 }
+  /** vực tối: cầu ô tàng hình, chỉ người đeo khăn thấy; tới cần gạt là xong. Lưới như `seer`, cloth = món khăn */
+  | { kind: 'veil'; cloth: number; lever: number; x0: number; z0: number; nx: number; nz: number; size: number; dir: 1 | -1 }
+  /** hai cõi: twin = phòng bản sao, lệch (dx,dz) so với phòng này. steps: đè plate thì grate mở, luân phiên hai cõi; ends = cần gạt cuối mỗi cõi; glass = gương đổi cõi cho người đi một mình */
+  | { kind: 'realms'; twin: number; dx: number; dz: number; steps: { plate: number; grate: number }[]; ends: [number, number]; glass: [number, number] };
+
+export type ObjKind =
+  | 'door' | 'plate' | 'crate' | 'oil' | 'barrel' | 'mirror' | 'beam' | 'crystal' | 'altar' | 'lever' | 'brazier'
+  | 'chest' | 'camp' | 'stairs' | 'crack' | 'heart'
+  | 'gate' | 'coffin' | 'candle' | 'glass' | 'cloth' | 'grate';
+/**
+ * Món tương tác. `st` là trạng thái, `v` là giá trị phụ:
+ * door: st 0 mở, 1 khoá · plate: st 1 đang bị đè · crate, oil, barrel: st 0 nằm đất, 1 đang được khiêng (v = id người), 2 mất
+ * mirror: v = 0..7, hướng pháp tuyến = v * 45° · beam: v = hướng bắn 0..7, st 1 đang bật · crystal: st 1 sáng
+ * altar: st 1 có người đứng · lever: st 1 đã gạt · brazier: st 1 cháy · chest: st 1 đã mở · camp: st 1 đã dùng
+ * stairs: st 0 khoá, 1 mở · crack: st 1 đã vỡ · heart: st 2 đã nhặt
+ * gate: v = số thứ tự trong CUES của tiếng nó phát, st 0 tối, 1 đang phát, 2 sáng (đồng đội hoặc giờ chót chỉ giúp)
+ * coffin: st 0 đóng, 1 vỡ, 2 không có trong cảnh · candle: st 1 cháy, 0 đã dập · grate: song sắt, st 1 đóng, 0 mở
+ * glass: gương lớn, st 1 có người kẹt (v = id người), 0 trống, 2 không có trong cảnh · cloth: st 0 nằm đất, 1 đang đeo (v = id người), 2 mất
+ */
+export interface ObjDef { id: number; kind: ObjKind; x: number; z: number; /** độ */ r: number; st: number; v: number; room: number }
+export type ObjState = [id: number, st: number, v: number, x: number, z: number];
+
+export interface FloorData {
+  n: number; seed: number; /** số người lúc dựng, câu đố và quái tính theo số này */ size: number;
+  name: string; biome: 'crypt';
+  floor: Placed[]; props: Placed[]; solids: Box[]; lights: Light[];
+  rooms: FloorRoom[]; objs: ObjDef[]; pockets: Pockets;
+  /** chỗ xuất hiện khi vào tầng, 4 điểm */ spawn: V2[];
+  bounds: { x0: number; z0: number; x1: number; z1: number };
+}
+
+// ── Quái ──
+export const ENEMY_KINDS = ['minion', 'shooter', 'guard', 'caster', 'skull', 'brute', 'king', 'pile', 'mimic', 'lurker'] as const;
+/** lính xương, xương nỏ, xương khiên, xương phép, đầu lâu nổ, xương đồ tể (tinh nhuệ), Vua Xương, đống xương của vua, xương đội lốt, bóng ẩn (chỉ người đeo khăn thấy) */
+export type EnemyKind = (typeof ENEMY_KINDS)[number];
+/** Bit trạng thái của quái trong snapshot. IMMUNE: khiên bóng tối, đánh không mất máu. */
+export const EF = { WET: 1, OILED: 2, BURN: 4, FROZEN: 8, MARKED: 16, STUN: 32, IMMUNE: 64, CHILL: 128, GROGGY: 256, SPAWN: 512, BLOCK: 1024 } as const;
+export const ACT = { IDLE: 0, MOVE: 1, WINDUP: 2, STRIKE: 3, CAST: 4 } as const;
+/** kind = chỉ số trong ENEMY_KINDS, hp = phần nghìn, stagger = phần trăm thanh choáng */
+export type SnapEnemy = [id: number, kind: number, x: number, z: number, yaw: number, hp: number, st: number, act: number, stagger: number];
+
+/** Bit trạng thái của người chơi trong snapshot. */
+export const PF = { BLOCK: 1, DOWN: 2, GHOST: 4, STUN: 8, REVIVING: 16, AWAY: 32, SEER: 64, SLOW: 128,
+  /** không đi, không đánh, không bị đánh: đang bị dắt, trong quan tài, sau gương (Mind.hold nói rõ) */ STUCK: 256,
+  /** mất tầm nhìn, mất tiếng nói, mất tiếng báo đòn */ BLIND: 512, MUTE: 1024, DEAF: 2048,
+  /** đang đeo khăn */ VEIL: 4096, /** Mắt Đêm */ EYE: 8192,
+  /** đây là xương đội lốt người này: client bỏ bóng, không báo cho người chơi */ FAKE: 16384, /** đang thấy ảo giác */ DREAM: 32768 } as const;
+export interface SnapPlayer {
+  id: number; cls: ClassId; x: number; y: number; z: number; yaw: number;
+  hp: number; mhp: number; /** giáp phép tạm thời */ sh: number; st: number;
+  /** nguyên tố đang cầm của pháp sư */ el?: Elem;
+  /** dây sáng của trị liệu nối tới: id người (dương) hoặc -id món đồ */ tie?: number;
+  /** món đang khiêng */ carry?: ObjKind;
+  /** gục: giây còn lại trước khi thành hồn ma; đang được cứu: up = 0..1 */ down?: number; up?: number;
+  /** cõi đang đứng, thiếu = cõi chung */ re?: number;
+  /** đang bị giữ ở đâu, thiếu = không */ ho?: 'led' | 'coffin' | 'glass';
+}
+/**
+ * Trạng thái riêng của mình, gửi khi đổi và khi nối lại. Người khác chỉ biết qua các bit PF.
+ */
+export interface Mind {
+  /** bị giữ ở đâu; led = đang bị dắt đi trong bóng tối */ hold: '' | 'led' | 'coffin' | 'glass';
+  /** món đang nhốt mình (quan tài, gương), -1 = không */ obj: number;
+  /** tầm nhìn còn lại, m; 0 = bình thường */ sight: number;
+  /** giờ server mà trò hiện tại hết, 0 = không hẹn giờ */ until: number;
+  /** đang ở bước nào của mê lộ: số cổng còn phải qua, 0 = không ở mê lộ */ left: number;
+}
+/** Phần chỉ mình nhận. cd = giờ server mà chiêu dùng lại được. */
+export interface SelfState { m: MoveState; cd: Record<Slot, number>; /** sức khiên của dũng sĩ 0..100 */ guard: number; boons: string[] }
+
+// ── Hình vùng đánh: server tính trúng và client vẽ báo trước bằng cùng dữ liệu ──
+export type Shape = { k: 'circle'; r: number } | { k: 'cone'; r: number; /** rad, cả góc */ a: number } | { k: 'line'; l: number; w: number } | { k: 'ring'; r0: number; r1: number };
+/** danger: tránh ra · stack: chụm vào chia sát thương · spread: tản ra · ally: của phe mình */
+export type TeleKind = 'danger' | 'stack' | 'spread' | 'ally';
+export type ZoneKind = 'oil' | 'fire' | 'spring' | 'rain' | 'frost';
+export type ReactKind = 'conduct' | 'freeze' | 'shatter' | 'blaze' | 'crit';
+
+export type GameEvent =
+  /** dùng chiêu; n = nhịp chém 0..2 hoặc 0; q = Input.q để máy mình khỏi diễn lại; el = nguyên tố */
+  | { k: 'skill'; id: number; s: Slot; n: number; q: number; x: number; z: number; ax: number; az: number; el?: Elem }
+  | { k: 'dash'; id: number; q: number }
+  /** đạn bay thẳng từ (x,z) theo yaw; by > 0 người chơi, < 0 quái; heavy = nặng */
+  | { k: 'proj'; pid: number; by: number; q: number; look: 'arrow' | 'light' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone'; x: number; z: number; yaw: number; speed: number; range: number }
+  | { k: 'projEnd'; pid: number; x: number; z: number; hit: boolean }
+  /** vùng báo trước, đánh xuống ở t1; follow = id người bị bám theo */
+  | { k: 'tele'; tid: number; kind: TeleKind; shape: Shape; x: number; z: number; yaw: number; t0: number; t1: number; follow?: number; el?: Elem }
+  | { k: 'teleEnd'; tid: number; /** false = bị huỷ (quái chết, bị ngắt) */ hit: boolean }
+  | { k: 'zone'; zid: number; kind: ZoneKind; x: number; z: number; r: number; until: number }
+  | { k: 'zoneEnd'; zid: number }
+  /** quái mất máu; by = id người đánh hoặc 0; crit chữ to; kill = chết */
+  | { k: 'hit'; id: number; dmg: number; by: number; x: number; z: number; crit?: boolean; heavy?: boolean; blocked?: boolean; kill?: boolean; el?: Elem }
+  | { k: 'react'; id: number; kind: ReactKind; x: number; z: number; /** hai người cùng làm ra */ duo: boolean; by: number }
+  /** (x,z) chỗ người bị đánh đứng; (fx,fz) chỗ đòn bay tới, không có = không rõ hướng */
+  | { k: 'hurt'; id: number; dmg: number; x: number; z: number; fx?: number; fz?: number; blocked?: boolean }
+  | { k: 'heal'; id: number; n: number; by: number }
+  | { k: 'down'; id: number } | { k: 'ghost'; id: number } | { k: 'up'; id: number; by: number }
+  | { k: 'spawn'; id: number; kind: EnemyKind; x: number; z: number; yaw: number }
+  /** quái ra đòn; n = số thứ tự đòn của loài đó, dur = giây gồng */
+  | { k: 'eatk'; id: number; n: number; dur: number }
+  | { k: 'stagger'; id: number; dur: number }
+  /** xương phép dựng lại xác, boss chuyển đoạn: phase 1..3, 'split' rã xương, 'join' ghép lại */
+  | { k: 'boss'; id: number; what: 'intro' | 'phase' | 'split' | 'join' | 'dead'; n: number }
+  /** món ném đi bay cung từ from tới to trong dur giây */
+  | { k: 'throw'; obj: number; id: number; fx: number; fz: number; x: number; z: number; dur: number }
+  | { k: 'boom'; x: number; z: number; r: number }
+  | { k: 'obj'; o: ObjDef }
+  | { k: 'use'; id: number; obj: number }
+  /** ô sai của câu đố nhìn hộ: chông bật lên */
+  | { k: 'spike'; i: number }
+  | { k: 'room'; id: number; what: 'enter' | 'wave' | 'clear' | 'solved' | 'hint'; n: number }
+  | { k: 'wipe'; /** lửa hồn còn lại */ souls: number }
+  | { k: 'mark'; id: number; x: number; z: number; /** id quái được chỉ, 0 = chỉ chỗ */ e: number }
+  | { k: 'emote'; id: number; n: number }
+  // ── Kẻ Dắt Hồn và các trò tách người (shared/tricks.ts) ──
+  /** Kẻ Dắt Hồn hiện ở (x,z), rung chuông, tay xương trồi dưới chân người `id`, tới t1 thì kéo đi; how = trò sắp xảy ra */
+  | { k: 'bell'; id: number; x: number; z: number; t1: number; how: 'cell' | 'coffin' | 'crypt' }
+  /** người `id` biến mất ở (x,z), hiện lại ở (x,z) */
+  | { k: 'taken'; id: number; x: number; z: number }
+  | { k: 'back'; id: number; x: number; z: number; /** thoát được, hết giờ được thả, được cứu khỏi quan tài hoặc gương */ how: 'free' | 'late' | 'saved' }
+  /** tiếng dẫn đường số n trong CUES. led = đang bị dắt (phải nhớ), gate = cổng `obj` phát */
+  | { k: 'cue'; n: number; x: number; z: number; led: boolean; obj: number }
+  /** bước qua cổng: đúng hay sai, còn mấy cổng */
+  | { k: 'gate'; id: number; ok: boolean; left: number }
+  /** đồng đội `by` chỉ cổng cho người trong mê lộ */
+  | { k: 'guide'; by: number; id: number; obj: number }
+  /** người trong quan tài gõ nắp */
+  | { k: 'knock'; obj: number; id: number }
+  /** quan tài vỡ; full = có người */
+  | { k: 'crackOpen'; obj: number; full: boolean }
+  /** nến tim tắt, còn mấy cây */
+  | { k: 'snuff'; obj: number; left: number }
+  /** xương đội lốt `pid` lộ mặt thành quái `id` */
+  | { k: 'unmask'; id: number; pid: number; x: number; z: number; /** ai phát hiện, 0 = tự lộ sau đòn lén */ by: number }
+  /** ảo giác tan (chỉ người đang thấy nhận) */
+  | { k: 'puff'; id: number; x: number; z: number }
+  /** bắt đầu, kết thúc một trò trong phòng: để hiện thẻ giải thích */
+  | { k: 'trick'; what: TrickId; on: boolean; /** người bị nhắm, 0 = cả nhóm */ id: number }
+  /** hai người chạm nhau đổi giác quan đã mất */
+  | { k: 'swap'; a: number; b: number }
+  /** đeo hoặc cởi khăn */
+  | { k: 'cloth'; id: number; on: boolean }
+  /** đổi cõi */
+  | { k: 'cross'; id: number; realm: number; x: number; z: number }
+  /** cuối tầng: lộ ra ai đã nhận lời thì thầm và phép gì */
+  | { k: 'whisper'; id: number; boon: string };
+/** blind: Bịt Mắt · crypt: Vua Xương bịt mắt · mimic: kẻ giả dạng · coffin: quan tài sống · illusion: ảo giác riêng · senses: mù, câm, điếc. Khăn và hai cõi là câu đố, thì thầm ở vòng chọn phép. */
+export type TrickId = 'blind' | 'crypt' | 'mimic' | 'coffin' | 'illusion' | 'senses';
+
+// ── Phòng chơi ──
+export type Phase = 'lobby' | 'floor' | 'draft' | 'over';
+export interface RoomSettings { /** 0 dễ, 1 vừa, 2 khó */ level: 0 | 1 | 2 }
+export interface RunPlayer extends BaseRoomPlayer { cls: ClassId; boons: string[] }
+export interface RoomInfo extends BaseRoomInfo { players: RunPlayer[]; settings: RoomSettings; phase: Phase; floor: number; souls: number }
+export interface RoomListing extends BaseRoomListing { floor: number; phase: Phase }
+export interface RunStats { id: number; name: string; cls: ClassId; dmg: number; heal: number; taken: number; kills: number; downs: number; revives: number; combos: number }
+
+export type ClientMsg =
+  | CommonClientMsg<RoomSettings>
+  | { t: 'in'; i: Input[] }
+  /** chọn class, chỉ ở sảnh */ | { t: 'cls'; c: ClassId }
+  /** chọn phép ở vòng draft; i = 3 nhận lời thì thầm */ | { t: 'pick'; i: number }
+  /** đánh dấu chỗ hay quái cho đồng đội */ | { t: 'mark'; x: number; z: number; e: number }
+  | { t: 'emote'; n: number }
+  /** hết lượt, về sảnh */ | { t: 'again' };
+
+export type ServerMsg =
+  | CommonServerMsg<RoomInfo, RoomListing>
+  /** vào tầng (hoặc nối lại giữa tầng): client tự buildFloor(n, seed, size) rồi đặt trạng thái objs */
+  | { t: 'floor'; n: number; seed: number; size: number; objs: ObjState[]; /** đồ sinh thêm ngoài FloorData.objs */ extra: ObjDef[]; /** phòng đã xong */ done: number[]; zones: Extract<GameEvent, { k: 'zone' }>[]; now: number }
+  | { t: 's'; now: number; ack: number; me: SelfState; p: SnapPlayer[]; e: SnapEnemy[]; /** chỉ những món vừa đổi */ o?: ObjState[]; ev?: GameEvent[] }
+  | { t: 'draft'; list: string[]; ends: number; /** id người đã chọn xong */ done: number[]; /** lời mời riêng, chỉ người được mời nhận */ whisper?: { boon: string; /** lửa hồn cả nhóm mất */ cost: number } }
+  | { t: 'mind'; m: Mind }
+  /** ô an toàn, chỉ gửi cho người đang được thấy; null = thôi thấy */
+  | { t: 'seer'; room: number; safe: number[] | null }
+  | { t: 'over'; win: boolean; floor: number; time: number; stats: RunStats[] };

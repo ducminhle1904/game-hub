@@ -1,0 +1,98 @@
+// Sự kiện trận đấu ra tiếng nào, ở đâu. Thuần để test được không cần loa.
+import type { SoundKey } from '../contracts.ts';
+import { CUES } from '../../../shared/tricks.ts';
+import type { ClassId, Elem, EnemyKind, GameEvent, Slot, V2 } from '../../../shared/types.ts';
+
+export type Cue = [k: SoundKey, at: V2 | null, vol?: number, rate?: number];
+export interface CueCtx {
+  clsOf(id: number): ClassId; at(id: number, foe: boolean): V2 | null; me: number;
+  /** loài quái theo id và vùng báo trước đang chờ, giữ giữa các sự kiện */ foes: Map<number, EnemyKind>; teles: Map<number, { x: number; z: number; big: boolean }>;
+}
+
+const CAST: Record<Elem, SoundKey> = { fire: 'castFire', ice: 'castIce', shock: 'castShock' };
+function skill(cls: ClassId, s: Slot, n: number, el: Elem | undefined): SoundKey {
+  if (cls === 'warrior') return { a: n === 2 ? 'swingHeavy' : 'swing', b: 'shieldUp', q: 'bash', r: 'roar' }[s] as SoundKey;
+  if (cls === 'mage') return s === 'b' ? 'swapElem' : s === 'r' ? 'meteor' : CAST[el ?? 'fire'];
+  if (cls === 'healer') return ({ a: 'light', b: 'tether', q: 'spring', r: 'dawn' } as const)[s];
+  return ({ a: 'bow', b: 'oil', q: 'mark', r: 'rain' } as const)[s];
+}
+
+const CUE_KEY: Record<(typeof CUES)[number]['id'], SoundKey> = { drip: 'cueDrip', chain: 'cueChain', fire: 'cueFire', wind: 'cueWind', rat: 'cueRat', choir: 'cueChoir' };
+
+export function cues(e: GameEvent, c: CueCtx): Cue[] {
+  const xz = (x: number, z: number): V2 => ({ x, z });
+  switch (e.k) {
+    case 'skill': return [[skill(c.clsOf(e.id), e.s, e.n, e.el), xz(e.x, e.z)]];
+    case 'dash': return [['dash', c.at(e.id, false)]];
+    // đạn của người chơi đã có tiếng chiêu
+    case 'proj': return e.by < 0 ? [['foeShoot', xz(e.x, e.z)]] : [];
+    case 'projEnd': return e.hit ? [] : [['hitBlock', xz(e.x, e.z), 0.35]];
+    case 'tele': {
+      if (e.kind === 'ally') return [];
+      c.teles.set(e.tid, { x: e.x, z: e.z, big: e.kind === 'danger' && (e.shape.k === 'ring' || (e.shape.k === 'circle' && e.shape.r >= 4)) });
+      return e.kind === 'danger' ? [['foeCast', xz(e.x, e.z), 0.45, e.el === 'ice' ? 1.3 : 1]] : [['ping', xz(e.x, e.z), 1, e.kind === 'stack' ? 0.8 : 1.25]];
+    }
+    case 'teleEnd': {
+      const t = c.teles.get(e.tid);
+      c.teles.delete(e.tid);
+      return t && e.hit && t.big ? [['bossSlam', t]] : [];
+    }
+    case 'zone': return e.kind === 'oil' ? [['oil', xz(e.x, e.z), 0.6]] : e.kind === 'fire' ? [['blaze', xz(e.x, e.z), 0.6]] : e.kind === 'frost' ? [['freeze', xz(e.x, e.z), 0.5]] : [];
+    case 'zoneEnd': return [];
+    case 'hit': {
+      const p = xz(e.x, e.z), out: Cue[] = [[e.blocked ? 'hitBlock' : e.crit ? 'crit' : e.heavy ? 'hitHeavy' : 'hitBone', p, e.by === c.me ? 1 : 0.6]];
+      if (e.kill) { out.push(['boneDie', p]); c.foes.delete(e.id); }
+      return out;
+    }
+    case 'react': return [[e.kind, xz(e.x, e.z), e.duo ? 1.15 : 1]];
+    case 'hurt': return e.blocked ? [['shieldHit', xz(e.x, e.z)]] : e.id === c.me ? [['hurt', null]] : [['hurt', xz(e.x, e.z), 0.55, 1.1]];
+    case 'heal': return e.n >= 3 ? [['heal', e.id === c.me ? null : c.at(e.id, false), 0.6]] : [];
+    case 'down': return [['down', c.at(e.id, false)]];
+    case 'ghost': return [['ghost', c.at(e.id, false)]];
+    case 'up': return [['revive', c.at(e.id, false)]];
+    case 'spawn': c.foes.set(e.id, e.kind); return [['boneRise', xz(e.x, e.z), 0.7]];
+    case 'eatk': {
+      const kind = c.foes.get(e.id), p = c.at(e.id, true);
+      return [[kind === 'skull' ? 'skullFuse' : kind === 'caster' ? 'foeCast' : 'foeSwing', p]];
+    }
+    case 'stagger': return [['stagger', c.at(e.id, true)]];
+    case 'boss': return [[({ intro: 'bossRoar', phase: 'bossRoar', split: 'bossSplit', join: 'bossJoin', dead: 'bossDie' } as const)[e.what], c.at(e.id, true)]];
+    case 'throw': return [['throw', xz(e.fx, e.fz)]];
+    case 'boom': return [['boom', xz(e.x, e.z)]];
+    case 'obj': {
+      const { kind, st, x, z } = e.o;
+      const k: SoundKey | null = kind === 'coffin' ? (st === 1 ? 'coffinBreak' : null) : kind === 'grate' ? 'grate'
+        : kind === 'door' ? (st === 1 ? 'doorLock' : 'doorOpen')
+        : kind === 'crate' || kind === 'oil' || kind === 'barrel' ? (st === 1 ? 'carry' : st === 2 ? 'break' : null)
+        : kind === 'mirror' ? 'mirror' : kind === 'heart' ? (st === 2 ? 'heart' : null) : kind === 'crack' ? (st === 1 ? 'break' : null)
+        : st !== 1 ? null : kind === 'plate' ? 'plate' : kind === 'crystal' ? 'crystal' : kind === 'lever' ? 'lever' : kind === 'brazier' ? 'brazier'
+        : kind === 'chest' ? 'chest' : kind === 'camp' ? 'camp' : kind === 'stairs' ? 'stairs' : null;
+      return k ? [[k, xz(x, z)]] : [];
+    }
+    // món đồ đổi trạng thái đã kêu qua 'obj'
+    case 'use': return [];
+    case 'spike': return [['spike', null]];
+    case 'room': return e.what === 'clear' ? [['roomClear', null]] : e.what === 'solved' ? [['solved', null]] : e.what === 'hint' ? [['ping', null]] : e.what === 'wave' ? [['boneRise', null, 0.5]] : [['doorLock', null, 0.5]];
+    case 'wipe': c.foes.clear(); c.teles.clear(); return [['wipe', null]];
+    case 'mark': return [['ping', xz(e.x, e.z)]];
+    case 'emote': return [['chat', c.at(e.id, false)]];
+    case 'bell': return [['bell', xz(e.x, e.z)]];
+    case 'taken': return [['taken', e.id === c.me ? null : xz(e.x, e.z)]];
+    case 'back': return [['back', e.id === c.me ? null : xz(e.x, e.z)]];
+    case 'cue': return [[CUE_KEY[CUES[e.n].id], e.led ? null : xz(e.x, e.z)]];
+    case 'gate': return [[e.ok ? 'gateOk' : 'gateBad', e.id === c.me ? null : c.at(e.id, false)]];
+    case 'guide': return e.id === c.me || e.by === c.me ? [['guide', null]] : [];
+    case 'knock': return [['knock', e.id === c.me ? null : c.at(e.id, false)]];
+    // nắp vỡ đã kêu qua 'obj'
+    case 'crackOpen': return [];
+    case 'snuff': return [['snuff', null]];
+    case 'unmask': return [['unmask', xz(e.x, e.z)]];
+    case 'puff': return [['puff', xz(e.x, e.z)]];
+    case 'swap': return [['swap', e.a === c.me || e.b === c.me ? null : c.at(e.a, false)]];
+    case 'cloth': return [[e.on ? 'clothOn' : 'clothOff', e.id === c.me ? null : c.at(e.id, false)]];
+    case 'cross': return e.id === c.me ? [['cross', null]] : [];
+    case 'whisper': return [['whisper', null]];
+    case 'trick': return e.on && e.id === c.me && (e.what === 'blind' || e.what === 'coffin' || e.what === 'crypt' || e.what === 'mimic') ? [['heartbeat', null]] : [];
+    default: return [];
+  }
+}

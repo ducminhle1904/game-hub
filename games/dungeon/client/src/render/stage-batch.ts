@@ -1,0 +1,63 @@
+// Gộp mọi món tương tác vào vài BatchedMesh: cây Object3D của món vẫn giữ để diễn, mỗi khung chép ma trận và ẩn hiện sang.
+import * as THREE from 'three';
+import { createObj } from './stage-objs.ts';
+import type { ObjKind } from '../../../shared/types.ts';
+
+const KINDS: ObjKind[] = ['door', 'plate', 'crate', 'oil', 'barrel', 'mirror', 'beam', 'crystal', 'altar', 'lever', 'brazier', 'chest', 'camp', 'stairs', 'crack', 'heart', 'gate', 'coffin', 'candle', 'glass', 'cloth', 'grate'];
+const CAPACITY = 700, OFF_LAYER = 31;
+
+/** mọi món phát sáng chung một vật liệu, màu đặt theo từng món */
+const GLOW = new THREE.MeshBasicMaterial();
+const keyOf = (m: THREE.Material): THREE.Material => (m instanceof THREE.MeshBasicMaterial ? GLOW : m);
+const batchable = (o: THREE.Object3D): o is THREE.Mesh<THREE.BufferGeometry, THREE.Material> => o instanceof THREE.Mesh && !(o.material instanceof THREE.ShaderMaterial);
+
+export class ObjBatch {
+  private batches = new Map<THREE.Material, { mesh: THREE.BatchedMesh; geos: Map<THREE.BufferGeometry, number> }>();
+  private items: { src: THREE.Mesh; mesh: THREE.BatchedMesh; id: number }[] = [];
+
+  /** Dựng thử mỗi loại một món để biết trước mọi hình, món sinh thêm giữa trận vẫn đủ chỗ. */
+  constructor(parent: THREE.Object3D) {
+    const found = new Map<THREE.Material, { geos: Set<THREE.BufferGeometry>; cast: boolean }>();
+    for (const kind of KINDS) createObj({ id: 0, kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: 0 }).root.traverse((o) => {
+      if (!batchable(o)) return;
+      const k = keyOf(o.material);
+      let f = found.get(k);
+      if (!f) found.set(k, (f = { geos: new Set(), cast: o.castShadow }));
+      f.geos.add(o.geometry);
+    });
+    for (const [mat, f] of found) {
+      let v = 0, ix = 0;
+      for (const g of f.geos) { v += g.attributes.position.count; ix += g.index?.count ?? 0; }
+      const mesh = new THREE.BatchedMesh(CAPACITY, v, Math.max(1, ix), mat);
+      mesh.castShadow = f.cast; mesh.receiveShadow = mat !== GLOW; mesh.sortObjects = false;
+      const geos = new Map<THREE.BufferGeometry, number>();
+      for (const g of f.geos) geos.set(g, mesh.addGeometry(g));
+      this.batches.set(mat, { mesh, geos });
+      parent.add(mesh);
+    }
+  }
+  add(root: THREE.Object3D): void {
+    root.traverse((o) => {
+      if (!batchable(o) || this.items.length >= CAPACITY) return;
+      const b = this.batches.get(keyOf(o.material))!, id = b.mesh.addInstance(b.geos.get(o.geometry)!);
+      if (b.mesh.material === GLOW) b.mesh.setColorAt(id, (o.material as THREE.MeshBasicMaterial).color);
+      o.layers.set(OFF_LAYER);
+      this.items.push({ src: o, mesh: b.mesh, id });
+    });
+  }
+  /** gọi sau khi các món đã cập nhật */
+  sync(): void {
+    for (const { src, mesh, id } of this.items) {
+      let shown = true;
+      for (let o: THREE.Object3D | null = src; o; o = o.parent) if (!o.visible) { shown = false; break; }
+      mesh.setVisibleAt(id, shown);
+      if (!shown) continue;
+      src.updateWorldMatrix(true, false);
+      mesh.setMatrixAt(id, src.matrixWorld);
+    }
+  }
+  dispose(): void {
+    for (const b of this.batches.values()) { b.mesh.dispose(); b.mesh.removeFromParent(); }
+    this.batches.clear(); this.items.length = 0;
+  }
+}

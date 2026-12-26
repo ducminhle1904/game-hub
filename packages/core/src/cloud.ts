@@ -4,7 +4,7 @@ import { button, el } from './ui/dom.ts';
 
 /** Cách đọc ghi save của một game, do games/<id>/hub/progress.ts khai. */
 export interface CloudSave {
-  key: 'fishing' | 'prop-hunt';
+  key: 'fishing' | 'prop-hunt' | 'dungeon';
   title: string;
   read(): string | null;
   /** nhận dữ liệu lạ từ server: tự lọc rồi mới ghi, false = bỏ */

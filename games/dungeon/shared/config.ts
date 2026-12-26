@@ -1,0 +1,155 @@
+// Mọi con số cân bằng. Số ban đầu là điểm xuất phát, đo lại bằng tools/balance.ts rồi mới chỉnh.
+import type { ClassId, Elem, EnemyKind, ReactKind, RoomSettings, Shape, Slot, ZoneKind } from './types.ts';
+
+export const TICK = 60, DT = 1 / TICK;
+/** snapshot mỗi 3 tick = 20 Hz */ export const SNAP_EVERY = 3;
+/** gộp 4 tick một tin input = 15 tin mỗi giây, giữ hạn mức Cloudflare */ export const INPUT_BATCH = 4;
+/** giây vẽ lùi người khác và quái */ export const INTERP = 0.12;
+export const MAX_PLAYERS = 4, AWAY_GRACE = 90, AWAY_GRACE_LOBBY = 30;
+export const FLOORS = 3, CELL = 4;
+export const DEFAULTS: RoomSettings = { level: 1 };
+
+export const MOVE = {
+  speed: 5.6, accel: 70, friction: 60, radius: 0.45,
+  dashSpeed: 15, dashTime: 0.22, dashCd: 1.1, /** giây miễn thương từ lúc lướt */ iframe: 0.26,
+  slow: 0.55, /** lực hất tắt dần mỗi giây */ knockDamp: 7,
+};
+/** hệ số tốc độ khi giơ khiên, khiêng đồ, giữ dây sáng, thành hồn ma, đang gục */
+export const PACE = { block: 0.5, carry: 0.72, tether: 0.8, ghost: 1.1, down: 0.12 };
+
+export interface SkillDef {
+  name: string; desc: string; cd: number; dmg: number;
+  /** đánh nặng: vỡ băng, nổ dấu, tăng thanh choáng */ heavy?: boolean;
+  /** tầm đặt chiêu tối đa */ range?: number; /** vùng đánh */ shape?: Shape; /** tốc độ đạn */ speed?: number;
+  /** giây từ lúc bấm tới lúc trúng */ delay?: number; stun?: number; dur?: number; heal?: number; elem?: Elem;
+}
+export interface ClassDef { name: string; role: string; /** việc riêng khi giải đố */ verb: string; hp: number; color: number; skills: Record<Slot, SkillDef> }
+export const CLASS_IDS = ['warrior', 'mage', 'healer', 'archer'] as const satisfies readonly ClassId[];
+export const CLASSES: Record<ClassId, ClassDef> = {
+  warrior: {
+    name: 'Dũng sĩ', role: 'Đỡ đòn', verb: 'Giơ khiên chặn chông và tên cho người đi sau', hp: 140, color: 0x4f8fe0,
+    skills: {
+      a: { name: 'Chém ba nhịp', desc: 'Nhịp thứ ba là đòn nặng, làm vỡ quái đóng băng.', cd: 0.42, dmg: 17, shape: { k: 'cone', r: 2.6, a: 2.0 } },
+      b: { name: 'Giơ khiên', desc: 'Giữ để chặn đòn từ phía trước, che cho cả đồng đội đứng sau.', cd: 0, dmg: 0 },
+      q: { name: 'Húc khiên', desc: 'Lao tới, choáng quái trên đường. Đòn nặng.', cd: 7, dmg: 26, heavy: true, stun: 1.2, range: 5, shape: { k: 'line', l: 5, w: 2 } },
+      r: { name: 'Tiếng gầm', desc: 'Kéo mọi quái về phía mình, cho cả nhóm lớp giáp.', cd: 24, dmg: 0, dur: 4, shape: { k: 'circle', r: 9 } },
+    },
+  },
+  mage: {
+    name: 'Pháp sư', role: 'Sát thương phép', verb: 'Châm lửa chậu than từ xa', hp: 85, color: 0x9a6cf0,
+    skills: {
+      a: { name: 'Tia phép', desc: 'Bắn theo nguyên tố đang cầm.', cd: 0.5, dmg: 10, speed: 19, range: 16 },
+      b: { name: 'Đổi nguyên tố', desc: 'Lửa, băng, sét. Quái ướt gặp băng thì đóng băng, gặp sét thì giật cả đám.', cd: 0.3, dmg: 0 },
+      q: { name: 'Vòng nguyên tố', desc: 'Nổ một vùng theo nguyên tố đang cầm.', cd: 7, dmg: 22, range: 13, delay: 0.55, shape: { k: 'circle', r: 3 } },
+      r: { name: 'Thiên thạch', desc: 'Giáng xuống một vùng lớn. Đòn nặng.', cd: 26, dmg: 65, heavy: true, range: 14, delay: 1.1, shape: { k: 'circle', r: 4.5 } },
+    },
+  },
+  healer: {
+    name: 'Trị liệu', role: 'Hồi máu', verb: 'Soi ô an toàn quanh mình cho cả nhóm thấy', hp: 95, color: 0x55c98a,
+    skills: {
+      a: { name: 'Tia sáng', desc: 'Trúng quái thì hồi máu cho đồng đội yếu nhất gần đó.', cd: 0.48, dmg: 24, speed: 20, range: 15, heal: 0.6 },
+      b: { name: 'Dây sáng', desc: 'Giữ để nối với đồng đội: hồi máu liên tục, quái chạm dây bị bỏng.', cd: 0, dmg: 14, range: 11, heal: 10 },
+      q: { name: 'Suối lành', desc: 'Vùng nước hồi máu, làm quái đứng trong bị ướt.', cd: 9, dmg: 0, range: 11, dur: 6, heal: 9, shape: { k: 'circle', r: 3.2 } },
+      r: { name: 'Bình minh', desc: 'Hồi máu lớn, dựng dậy người gục, ngắt đòn của quái.', cd: 38, dmg: 30, heal: 50, shape: { k: 'circle', r: 9 } },
+    },
+  },
+  archer: {
+    name: 'Cung thủ', role: 'Sát thương xa', verb: 'Bắn trúng cần gạt từ xa', hp: 90, color: 0xe8a13c,
+    skills: {
+      a: { name: 'Bắn tên', desc: 'Tên bay nhanh, tầm xa.', cd: 0.4, dmg: 20, speed: 27, range: 20 },
+      b: { name: 'Bình dầu', desc: 'Ném vũng dầu làm chậm, gặp lửa thì bốc cháy lan.', cd: 6, dmg: 0, range: 12, dur: 9, shape: { k: 'circle', r: 2.8 } },
+      q: { name: 'Đánh dấu', desc: 'Đánh dấu quái quanh điểm ngắm: đòn nặng tiếp theo chí mạng và hồi máu.', cd: 8, dmg: 8, range: 18, dur: 6, shape: { k: 'circle', r: 3 } },
+      r: { name: 'Mưa tên', desc: 'Trút tên xuống một vùng trong ba giây.', cd: 24, dmg: 14, range: 16, dur: 3, shape: { k: 'circle', r: 4.2 } },
+    },
+  },
+};
+/** nghỉ lâu hơn chừng này giữa hai nhát thì combo của dũng sĩ về nhịp đầu */
+export const COMBO_GAP = 1.2;
+/** Khiên: chặn trong góc `arc` phía trước, giảm `cut` sát thương, mỗi điểm chặn tốn `cost` sức khiên, hết thì vỡ `broken` giây. `cover`: đồng đội đứng sau trong tầm này cũng được che đạn. */
+export const GUARD = { arc: 2.4, cut: 0.85, cost: 0.9, regen: 14, broken: 3, cover: 2.4 };
+
+// ── Trạng thái và phản ứng ──
+/** giây mỗi trạng thái bám trên quái */ export const STATUS = { wet: 5, oiled: 6, burn: 4, frozen: 2.4, chill: 3, mark: 6, burnDps: 9, chillSlow: 0.6, oilSlow: 0.6 };
+export interface ReactDef { name: string; dmg: number; r: number; stun?: number; stagger: number }
+export const REACTS: Record<ReactKind, ReactDef> = {
+  conduct: { name: 'Giật dây chuyền', dmg: 20, r: 5, stun: 1.5, stagger: 22 },
+  freeze: { name: 'Đóng băng', dmg: 0, r: 0, stagger: 15 },
+  shatter: { name: 'Vỡ vụn', dmg: 48, r: 2.6, stagger: 30 },
+  blaze: { name: 'Bùng cháy', dmg: 24, r: 3, stagger: 18 },
+  crit: { name: 'Chí mạng', dmg: 0, r: 0, stagger: 25 },
+};
+/** Hai người khác nhau tạo và kích nổ thì nhân thêm. crit: nhân sát thương đòn nặng, hồi máu người đánh. */
+export const DUO = 1.5, CRIT = { mul: 2, heal: 15 };
+/** đòn nặng thường cộng thanh choáng */ export const HEAVY_STAGGER = 12;
+export const ZONES: Record<ZoneKind, { tick: number; dmg: number }> = {
+  oil: { tick: 0.4, dmg: 0 }, fire: { tick: 0.4, dmg: 5 }, spring: { tick: 0.5, dmg: 0 }, rain: { tick: 0.5, dmg: 14 }, frost: { tick: 0.5, dmg: 2 },
+};
+
+// ── Quái ──
+export interface EnemyDef { name: string; hp: number; speed: number; r: number; dmg: number; /** giây gồng, ít nhất 0,5 để còn né */ windup: number; reach: number; cd: number; /** hất và choáng yếu đi theo hệ số này */ mass: number; elite?: boolean }
+export const ENEMIES: Record<EnemyKind, EnemyDef> = {
+  minion: { name: 'Lính xương', hp: 54, speed: 3.3, r: 0.5, dmg: 17, windup: 0.55, reach: 1.9, cd: 1, mass: 1 },
+  shooter: { name: 'Xương nỏ', hp: 45, speed: 2.9, r: 0.5, dmg: 22, windup: 0.75, reach: 13, cd: 1.6, mass: 1 },
+  guard: { name: 'Xương khiên', hp: 101, speed: 2.5, r: 0.6, dmg: 36, windup: 0.85, reach: 2.6, cd: 1.4, mass: 2 },
+  caster: { name: 'Xương phép', hp: 70, speed: 2.4, r: 0.5, dmg: 32, windup: 1, reach: 12, cd: 2, mass: 1 },
+  skull: { name: 'Đầu lâu nổ', hp: 22, speed: 5, r: 0.45, dmg: 40, windup: 0.6, reach: 1.4, cd: 9, mass: 0.6 },
+  brute: { name: 'Xương đồ tể', hp: 505, speed: 2.7, r: 0.9, dmg: 36, windup: 0.95, reach: 3.4, cd: 1.6, mass: 5, elite: true },
+  king: { name: 'Vua Xương', hp: 4500, speed: 2.6, r: 1.5, dmg: 38, windup: 1, reach: 4.6, cd: 1.4, mass: 30, elite: true },
+  pile: { name: 'Đống xương', hp: 180, speed: 0, r: 1, dmg: 0, windup: 1, reach: 0, cd: 9, mass: 99 },
+  mimic: { name: 'Xương đội lốt', hp: 190, speed: 3.6, r: 0.55, dmg: 24, windup: 0.6, reach: 2.1, cd: 1.1, mass: 2 },
+  lurker: { name: 'Bóng ẩn', hp: 40, speed: 2.6, r: 0.5, dmg: 16, windup: 0.8, reach: 1.9, cd: 1.8, mass: 1 },
+};
+/** Thanh choáng đầy 100 thì gục `groggy` giây và ăn thêm `more` sát thương. Chỉ quái elite. */
+export const STAGGER = { groggy: 5, more: 1.4, decay: 3 };
+/** theo số người 1..4 */
+export const SCALE = { count: [1, 1.55, 2.55, 3.6], hp: [1, 1.25, 1.7, 2.2], boss: [0.9, 1.9, 3.4, 4.9], dmg: [1, 1.15, 1.3, 1.45], /** hồi chiêu của quái và vua: đông người thì ra đòn dày hơn */ haste: [1, 0.85, 0.62, 0.34] };
+/** theo mức khó 0..2 */ export const LEVEL = { hp: [0.8, 1, 1.25], dmg: [0.65, 1, 1.22] };
+/** quái sống cùng lúc tối đa: giữ 60 FPS và mạng nhẹ */ export const MAX_FOES = 24;
+
+export const BOSS = {
+  /** mốc máu chuyển đoạn */ phases: [0.65, 0.3],
+  /** rã xương: phải phá mọi đống trong `window` giây kể từ đống đầu, không thì chúng liền lại; quá `limit` giây thì vua hồi `heal` máu */
+  split: { window: 8, windowSolo: 12, limit: 28, heal: 0.08 },
+  /** khiên bóng tối ở đoạn 2: thắp đủ chậu than thì mất khiên `open` giây */
+  dark: { open: 18, need: [2, 2, 3, 4] },
+  stackDmg: 56, spreadDmg: 42,
+};
+
+// ── Gục, cứu, lửa hồn ──
+export const DOWN = { bleed: 15, revive: 2.4, range: 2.2, reviveHp: 0.45, clearHp: 0.4, ghostCd: 7, ghostR: 3.2, ghostSlow: 2, afterRevive: 1.5 };
+/** lửa hồn: cả nhóm gục hết thì mất một, chơi lại từ cửa phòng đang đánh với `hp` máu */
+export const SOULS = { start: 3, hp: 0.6 };
+export const HEART = { chance: 0.16, heal: 18 };
+export const CAMP_HEAL = 1, USE_RANGE = 2.2, THROW = { range: 9, dur: 0.55 };
+/** thùng nổ, bình dầu ném, thùng gỗ ném trúng quái */
+export const PROPS = { barrelDmg: 55, barrelR: 3.6, oilR: 2.8, oilDur: 9, crateDmg: 18 };
+export const DRAFT_TIME = 30;
+
+// ── Câu đố ──
+export const PUZZLE = {
+  /** giây kẹt thì hiện gợi ý; lần hai thì làm dễ hẳn (hiện đường, bớt một phiến) */ hint: [75, 160],
+  seer: { dmg: 14, /** một mình: đường hiện `flash` giây mỗi `every` giây */ flash: 2.2, every: 7, healerR: 3.5 },
+};
+
+// ── Phép giữa tầng ──
+export interface BoonDef { name: string; desc: string; /** chỉ hiện khi mình là class này */ cls?: ClassId; /** phép đôi: chỉ hiện khi đồng đội có class này */ duo?: ClassId }
+export const BOONS: Record<string, BoonDef> = {
+  might: { name: 'Tay nặng', desc: 'Sát thương +15%.' },
+  vigor: { name: 'Thân đồng', desc: 'Máu tối đa +30 và hồi đầy.' },
+  swift: { name: 'Bước gió', desc: 'Hồi lướt nhanh hơn 35%, chạy nhanh hơn 6%.' },
+  haste: { name: 'Tay nhanh', desc: 'Chiêu Q và R hồi nhanh hơn 20%.' },
+  leech: { name: 'Hút hồn', desc: 'Hạ một quái thì hồi 4 máu.' },
+  breaker: { name: 'Phá giáp', desc: 'Đòn nặng +35% sát thương và choáng nhiều hơn.' },
+  ember: { name: 'Than hồng', desc: 'Lửa cháy đau gấp rưỡi.' },
+  deepfreeze: { name: 'Băng sâu', desc: 'Đóng băng lâu thêm 1 giây.' },
+  wall: { name: 'Khiên thành', desc: 'Khiên hao ít hơn 40%, chặn xong thì đánh trả sóng xung kích.', cls: 'warrior' },
+  twin: { name: 'Song tinh', desc: 'Tia phép bắn thêm một tia nhỏ.', cls: 'mage' },
+  bloom: { name: 'Hoa nước', desc: 'Suối lành rộng hơn 25% và chữa mạnh hơn 30%.', cls: 'healer' },
+  pierce: { name: 'Tên xuyên', desc: 'Tên xuyên qua một quái.', cls: 'archer' },
+  duoStorm: { name: 'Mưa giông', desc: 'Suối lành còn giật sét quái mỗi 2 giây.', cls: 'healer', duo: 'mage' },
+  duoHammer: { name: 'Búa băng', desc: 'Vỡ vụn lan rộng gấp đôi.', cls: 'warrior', duo: 'mage' },
+  duoOil: { name: 'Lửa hoang', desc: 'Vũng dầu cháy lâu gấp đôi.', cls: 'mage', duo: 'archer' },
+  pact: { name: 'Khế ước', desc: 'Sát thương +35%. Đổi bằng một lửa hồn của cả nhóm.' },
+  duoHunt: { name: 'Săn đôi', desc: 'Dấu của bạn hồi 8 máu cho cả nhóm khi nổ.', cls: 'archer', duo: 'warrior' },
+};
+export const EMOTES = ['Chào', 'Cảm ơn', 'Lại đây', 'Cứu tôi', 'Hay quá', 'Đợi chút'] as const;

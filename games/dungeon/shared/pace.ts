@@ -1,0 +1,18 @@
+// StepOpts từ trạng thái nhân vật: client dự đoán và server mô phỏng phải lấy cùng một chỗ.
+import { PACE } from './config.ts';
+import { BTN, PF } from './types.ts';
+import type { ClassId } from './types.ts';
+import type { StepOpts } from './world.ts';
+
+export interface PaceIn { cls: ClassId; /** cờ PF */ st: number; carry: boolean; boons: readonly string[]; /** nút đang giữ */ b: number; /** sức khiên */ guard: number }
+export function stepOpts(p: PaceIn, locked = false): StepOpts {
+  const stuck = !!(p.st & PF.STUCK), down = !!(p.st & PF.DOWN), ghost = !!(p.st & PF.GHOST), swift = p.boons.includes('swift');
+  let pace = down ? PACE.down : ghost ? PACE.ghost : 1;
+  if (!down && !ghost) {
+    if (p.carry) pace *= PACE.carry;
+    else if (p.b & BTN.B && p.cls === 'warrior' && p.guard > 0) pace *= PACE.block;
+    else if (p.b & BTN.B && p.cls === 'healer') pace *= PACE.tether;
+    if (swift) pace *= 1.06;
+  }
+  return { pace, locked: locked || stuck, noDash: down || stuck || p.carry, dashCd: swift ? 0.65 : 1 };
+}

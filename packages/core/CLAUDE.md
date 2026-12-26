@@ -26,7 +26,7 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 - Geometry và texture trong cache của `loadGltf` dùng chung, đừng `dispose()` theo từng nhân vật.
 - Đổi độ phân giải động chỉ được đổi cỡ bộ đệm vẽ, không ghi `canvas.width` hay gọi `renderer.setSize`, `setPixelRatio`: chúng bắt luồng chính chờ GPU, từng đứng hình tới 0,86 giây. Shader cần cỡ điểm ảnh thì lấy `pipe.pixelRatio` hoặc cỡ của render target, đừng lấy của renderer.
 - Khung hình chậm chưa chắc do GPU: iPhone tiết kiệm pin khoá 30 khung/giây. `Governor` thử vẽ ở độ phân giải thấp nhất khoảng 1,5 giây; không nhanh lên thì trả lại hình và lấy nhịp đó làm chuẩn. Sửa ngưỡng thì chạy `tests/governor.test.ts` (máy mô phỏng).
-- Sửa `pipeline.ts` thì so ảnh cả hai game trước và sau, ở mọi mức chất lượng.
+- Sửa `pipeline.ts` thì so ảnh cả ba game trước và sau, ở mọi mức chất lượng.
 
 ## Cảm ứng
 - `mode.ts`: `isTouch()`, `onInputMode(fn)`, CSS dùng `html[data-input=touch]`. Đổi theo thao tác gần nhất nên phải nghe đổi, đừng đọc một lần lúc mở trang.

@@ -1,0 +1,189 @@
+import { readFileSync } from 'node:fs';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { cues, type CueCtx } from '../client/src/audio/events.ts';
+import { createAudio } from '../client/src/audio/index.ts';
+import { SOURCES } from '../client/src/audio/sounds.ts';
+import { render } from '../client/src/audio/synth.ts';
+import { createUI, titles } from '../client/src/ui/index.ts';
+import type { UIHandlers } from '../client/src/contracts.ts';
+import { progress, recordRun } from '../hub/progress.ts';
+import { CLASS_IDS } from '../shared/config.ts';
+import { PF, type GameEvent, type ObjKind, type RunStats, type TrickId } from '../shared/types.ts';
+import type { SoundKey } from '../client/src/contracts.ts';
+import { CUES } from '../shared/tricks.ts';
+import { TRICK_TEXT, trickCard } from '../client/src/ui/tricks.ts';
+
+const manifest: Record<string, string[]> = JSON.parse(readFileSync(new URL('../../../packages/assets/public/sfx/manifest.json', import.meta.url), 'utf8'));
+afterAll(() => vi.unstubAllGlobals());
+
+describe('âm thanh', () => {
+  it('mọi SoundKey có nguồn phát được', () => {
+    for (const [k, s] of Object.entries(SOURCES)) {
+      expect(s.file || s.synth, k).toBeTruthy();
+      if (s.file) expect(manifest[s.file]?.length, `${k} -> ${s.file}`).toBeGreaterThan(0);
+      if (s.synth) {
+        const data = render(s.synth, 22050);
+        let peak = 0;
+        for (const v of data) { expect(Number.isFinite(v)).toBe(true); peak = Math.max(peak, Math.abs(v)); }
+        expect(peak, k).toBeGreaterThan(0.03);
+        expect(peak, k).toBeLessThanOrEqual(0.951);
+      }
+    }
+  });
+
+  const o = (kind: ObjKind, st: number): GameEvent => ({ k: 'obj', o: { id: 1, kind, x: 0, z: 0, r: 0, st, v: 0, room: 0 } });
+  const base = { x: 1, z: 2 }, shape = { k: 'circle', r: 5 } as const;
+  const events: GameEvent[] = [
+    ...(['a', 'b', 'q', 'r'] as const).map((s): GameEvent => ({ k: 'skill', id: 1, s, n: 2, q: 0, ax: 0, az: 0, ...base })),
+    { k: 'dash', id: 1, q: 0 }, { k: 'proj', pid: 1, by: -3, q: 0, look: 'bolt', yaw: 0, speed: 1, range: 1, ...base }, { k: 'projEnd', pid: 1, hit: false, ...base },
+    { k: 'tele', tid: 1, kind: 'danger', shape, yaw: 0, t0: 0, t1: 1, ...base }, { k: 'tele', tid: 2, kind: 'stack', shape, yaw: 0, t0: 0, t1: 1, ...base }, { k: 'teleEnd', tid: 1, hit: true }, { k: 'teleEnd', tid: 99, hit: true },
+    ...(['oil', 'fire', 'spring', 'rain', 'frost'] as const).map((kind): GameEvent => ({ k: 'zone', zid: 1, kind, r: 2, until: 1, ...base })), { k: 'zoneEnd', zid: 1 },
+    { k: 'hit', id: 9, dmg: 5, by: 1, kill: true, ...base }, ...(['conduct', 'freeze', 'shatter', 'blaze', 'crit'] as const).map((kind): GameEvent => ({ k: 'react', id: 9, kind, duo: true, by: 1, ...base })),
+    { k: 'hurt', id: 1, dmg: 5, ...base }, { k: 'hurt', id: 2, dmg: 5, blocked: true, ...base }, { k: 'heal', id: 1, n: 10, by: 2 }, { k: 'down', id: 1 }, { k: 'ghost', id: 1 }, { k: 'up', id: 1, by: 2 },
+    { k: 'spawn', id: 9, kind: 'skull', yaw: 0, ...base }, { k: 'eatk', id: 9, n: 0, dur: 1 }, { k: 'stagger', id: 9, dur: 1 },
+    ...(['intro', 'phase', 'split', 'join', 'dead'] as const).map((what): GameEvent => ({ k: 'boss', id: 9, what, n: 1 })),
+    { k: 'throw', obj: 1, id: 1, fx: 0, fz: 0, dur: 1, ...base }, { k: 'boom', r: 3, ...base },
+    ...(['door', 'plate', 'crate', 'oil', 'barrel', 'mirror', 'beam', 'crystal', 'altar', 'lever', 'brazier', 'chest', 'camp', 'stairs', 'crack', 'heart'] as const).flatMap((k) => [0, 1, 2].map((st) => o(k, st))),
+    { k: 'use', id: 1, obj: 1 }, { k: 'spike', i: 0 }, ...(['enter', 'wave', 'clear', 'solved', 'hint'] as const).map((what): GameEvent => ({ k: 'room', id: 1, what, n: 0 })),
+    { k: 'wipe', souls: 2 }, { k: 'mark', id: 1, e: 0, ...base }, { k: 'emote', id: 1, n: 0 },
+  ];
+
+  it('mọi GameEvent ra tiếng hợp lệ, không ném lỗi', () => {
+    const ctx: CueCtx = { clsOf: () => 'warrior', at: () => null, me: 1, foes: new Map(), teles: new Map() };
+    for (const cls of CLASS_IDS) for (const e of events) for (const [k] of cues(e, { ...ctx, clsOf: () => cls })) expect(SOURCES[k], `${e.k} -> ${k}`).toBeTruthy();
+    const audio = createAudio();
+    for (const e of events) expect(() => audio.event(e, () => 'mage', () => ({ x: 0, z: 0 }), 1)).not.toThrow();
+  });
+
+  it('sự kiện của các trò ra đúng tiếng', () => {
+    const ctx: CueCtx = { clsOf: () => 'warrior', at: () => ({ x: 5, z: 6 }), me: 1, foes: new Map(), teles: new Map() };
+    const keys = (e: GameEvent) => cues(e, ctx).map(([k]) => k);
+    const cases: [GameEvent, SoundKey[]][] = [
+      [{ k: 'bell', id: 1, t1: 2, how: 'cell', ...base }, ['bell']], [{ k: 'taken', id: 2, ...base }, ['taken']], [{ k: 'back', id: 2, how: 'free', ...base }, ['back']],
+      [{ k: 'gate', id: 1, ok: true, left: 1 }, ['gateOk']], [{ k: 'gate', id: 1, ok: false, left: 1 }, ['gateBad']], [{ k: 'guide', by: 2, id: 1, obj: 3 }, ['guide']], [{ k: 'guide', by: 2, id: 3, obj: 3 }, []],
+      [{ k: 'knock', obj: 3, id: 2 }, ['knock']], [o('coffin', 1), ['coffinBreak']], [o('coffin', 0), []], [{ k: 'crackOpen', obj: 3, full: true }, []], [o('grate', 0), ['grate']],
+      [{ k: 'snuff', obj: 3, left: 2 }, ['snuff']], [{ k: 'unmask', id: 9, pid: 2, by: 1, ...base }, ['unmask']], [{ k: 'puff', id: -1, ...base }, ['puff']], [{ k: 'swap', a: 1, b: 2 }, ['swap']],
+      [{ k: 'cloth', id: 1, on: true }, ['clothOn']], [{ k: 'cloth', id: 1, on: false }, ['clothOff']], [{ k: 'cross', id: 1, realm: 2, ...base }, ['cross']], [{ k: 'whisper', id: 2, boon: 'pact' }, ['whisper']],
+      [{ k: 'trick', what: 'blind', on: true, id: 1 }, ['heartbeat']], [{ k: 'trick', what: 'blind', on: true, id: 2 }, []],
+    ];
+    for (const [e, want] of cases) expect(keys(e), e.k).toEqual(want);
+    // cue theo số thứ tự trong CUES, định vị tại cổng
+    CUES.forEach((c, n) => expect(cues({ k: 'cue', n, x: 3, z: 4, led: false, obj: 7 }, ctx)).toEqual([[`cue${c.id[0].toUpperCase()}${c.id.slice(1)}`, { x: 3, z: 4 }]]));
+  });
+
+  it('phát được khi đã mở tiếng', () => {
+    const node = (): any => new Proxy({ gain: param(), frequency: param(), Q: param(), pan: param(), playbackRate: param(), threshold: param(), ratio: param(), attack: param(), release: param() } as any, {
+      get: (t, p) => (p in t ? t[p] : p === 'connect' ? (n: unknown) => n : () => {}), set: (t, p, v) => { t[p] = v; return true; },
+    });
+    const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} });
+    let started = 0;
+    vi.stubGlobal('AudioContext', class {
+      currentTime = 0; sampleRate = 8000; state = 'running'; destination = node();
+      createBuffer(_: number, len: number, sr: number) { const d = new Float32Array(len); return { duration: len / sr, getChannelData: () => d, copyToChannel() {} }; }
+      createBufferSource() { const n = node(); n.start = () => { started++; }; return n; }
+      createGain = node; createBiquadFilter = () => node(); createStereoPanner = node; createWaveShaper = node; createDynamicsCompressor = node; createOscillator = node;
+    });
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('không tải trong test')));
+    vi.useFakeTimers();
+    const audio = createAudio();
+    audio.unlock();
+    for (const t of ['menu', 'explore', 'fight', 'puzzle', 'boss', 'camp', 'dark'] as const) { audio.track(t); vi.advanceTimersByTime(400); }
+    for (const e of events) expect(() => audio.event(e, () => 'mage', () => ({ x: 0, z: 0 }), 1)).not.toThrow();
+    for (let i = 0; i < 10; i++) audio.play('solved');
+    expect(started).toBeGreaterThan(20);
+    const count = (fn: () => void) => { const n = started; fn(); return started - n; };
+    audio.muffle(true);
+    for (const k of ['foeSwing', 'foeShoot', 'foeCast', 'skullFuse'] as const) expect(count(() => audio.play(k)), k).toBe(0);
+    expect(count(() => audio.event({ k: 'tele', tid: 5, kind: 'stack', shape, yaw: 0, t0: 0, t1: 1, ...base }, () => 'mage', () => null, 1))).toBe(0);
+    expect(count(() => audio.play('bell'))).toBeGreaterThan(0);
+    audio.muffle(false);
+    expect(count(() => audio.play('foeCast'))).toBeGreaterThan(0);
+    vi.useRealTimers();
+  });
+});
+
+/** DOM giả đủ cho UI: ghi lại mọi chỗ gán innerHTML */
+function fakeDom() {
+  const html: string[] = [];
+  class El {
+    children: any[] = []; className = ''; dataset = {}; hidden = false; style = { setProperty() {} } as any; attrs: any = {};
+    value = ''; disabled = false;
+    constructor(public tag: string) {}
+    classList = { add() {}, remove() {}, toggle() {} };
+    append(...k: any[]) { this.children.push(...k); }
+    replaceChildren(...k: any[]) { this.children = k; }
+    set innerHTML(v: string) { html.push(v); }
+    set textContent(v: string) { this.children = [v]; }
+    get textContent(): string { return this.children.map((c) => (typeof c === 'string' ? c : c.textContent)).join(''); }
+    get firstChild() { return this.children[0]; }
+    get lastChild() { return this.children.at(-1); }
+    querySelector(sel: string): El | null { for (const c of this.children) if (typeof c !== 'string') { if (`.${c.className}` === sel) return c; const d = c.querySelector(sel); if (d) return d; } return null; }
+    setAttribute(k: string, v: string) { this.attrs[k] = v; }
+    addEventListener() {} remove() {} focus() {} blur() {} getBoundingClientRect() {} scrollTop = 0; scrollHeight = 0;
+  }
+  const body = new El('body');
+  (body as any).appendChild = (c: any) => { body.append(c); return c; };
+  vi.stubGlobal('HTMLElement', El);
+  vi.stubGlobal('document', { createElement: (t: string) => new El(t), getElementById: () => null, body });
+  vi.stubGlobal('addEventListener', () => {});
+  vi.stubGlobal('location', { origin: 'http://x', pathname: '/' });
+  return { body, html };
+}
+
+describe('giao diện', () => {
+  it('tên chứa HTML chỉ thành chữ', () => {
+    const { body, html } = fakeDom();
+    const evil = '<img src=x onerror=alert(1)>';
+    const ui = createUI(new Proxy({}, { get: () => () => {} }) as UIHandlers);
+    ui.rooms([{ code: 'ABCD', host: evil, players: 1, floor: 1, phase: 'lobby' }]);
+    ui.room({ code: 'ABCD', host: 1, phase: 'lobby', floor: 1, souls: 3, settings: { level: 1 }, players: [{ id: 1, name: evil, cls: 'mage', skin: 0, ready: false, bot: false, ping: 0, away: false, boons: [] }] }, 1, false);
+    ui.chat(evil, evil, false);
+    ui.toast(evil);
+    ui.over({ win: true, floor: 3, time: 60, stats: [stat(1, { name: evil })] }, 1);
+    expect(body.textContent).toContain(evil);
+    expect(html.length).toBeGreaterThan(0);
+    expect(html.some((h) => h.includes('onerror'))).toBe(false);
+  });
+
+  const stat = (id: number, o: Partial<RunStats>): RunStats => ({ id, name: `p${id}`, cls: 'mage', dmg: 0, heal: 0, taken: 0, kills: 0, downs: 0, revives: 0, combos: 0, ...o });
+  it('mỗi người một danh hiệu', () => {
+    const t = titles([stat(1, { revives: 3, dmg: 900 }), stat(2, { dmg: 500 }), stat(3, {})]);
+    expect([t.get(1), t.get(2), t.get(3)]).toEqual(['Bác sĩ tuyến đầu', 'Cỗ máy nghiền xương', 'Người sống sót']);
+  });
+
+  it('mỗi lượt chỉ cộng một lần', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    expect(progress()).toBeNull();
+    const over = { win: true, floor: 3, time: 99, stats: [stat(1, { combos: 4 })] };
+    recordRun(over, 1); recordRun(over, 1);
+    expect(progress()!.stats.map((s) => s.value)).toEqual(['1', '1', '3', '4']);
+    expect([...store.keys()]).toEqual(['dungeon.stats']);
+  });
+});
+
+describe('thẻ trò', () => {
+  const base = { mine: false, name: 'Lộc', hold: '', left: 0, st: 0 } as const;
+  it('mọi trò có chữ cho nạn nhân và đồng đội', () => {
+    for (const k of Object.keys(TRICK_TEXT) as TrickId[]) {
+      expect(TRICK_TEXT[k].victim, k).toBeTruthy();
+      expect(TRICK_TEXT[k].ally('Lộc'), k).toBeTruthy();
+    }
+    expect(trickCard({ ...base, what: 'blind' })!.line).toBe('Lộc bị dắt đi. Bấm G để soi cổng đúng cho bạn ấy.');
+    expect(trickCard({ ...base, what: 'senses', st: PF.MUTE })!.line).toContain('Chạm vào đồng đội');
+    expect(trickCard({ ...base, what: null, hold: 'glass' })!.line).toContain('Giữ T');
+  });
+  it('đồng đội không biết gì về kẻ giả trước unmask', () => {
+    expect(trickCard({ ...base, what: 'mimic' })).toBeNull();
+    const { body } = fakeDom();
+    const ui = createUI(new Proxy({}, { get: () => () => {} }) as UIHandlers);
+    const c = { me: 1, nameOf: () => 'Lộc' };
+    const view = { what: null, mind: { hold: '', obj: -1, sight: 0, until: 0, left: 0 }, st: 0, now: 0, gone: [{ id: 2, name: 'Lộc', cls: 'mage', ho: 'glass', re: 0 }], gates: [] } as const;
+    ui.screen('game');
+    ui.event({ k: 'back', id: 2, x: 0, z: 0, how: 'free' }, c);
+    ui.tricks({ ...view, gone: [...view.gone], gates: [] });
+    expect(body.textContent).not.toMatch(/kẻ giả|gương|Kẻ giả/);
+    ui.event({ k: 'unmask', id: 9, pid: 2, x: 0, z: 0, by: 1 }, c);
+    expect(body.textContent).toContain('Đó là kẻ giả. Lộc thật đã thoát khỏi gương.');
+  });
+});

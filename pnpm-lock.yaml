@@ -74,6 +74,9 @@ importers:
       '@hub/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@hub/dungeon':
+        specifier: workspace:*
+        version: link:../../games/dungeon
       '@hub/fishing':
         specifier: workspace:*
         version: link:../../games/fishing
@@ -130,6 +133,9 @@ importers:
       '@hub/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@hub/dungeon':
+        specifier: workspace:*
+        version: link:../../games/dungeon
       '@hub/fishing':
         specifier: workspace:*
         version: link:../../games/fishing
@@ -143,6 +149,55 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
+
+  games/dungeon:
+    dependencies:
+      '@fontsource/baloo-2':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource/be-vietnam-pro':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@hub/assets':
+        specifier: workspace:*
+        version: link:../../packages/assets
+      '@hub/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      postprocessing:
+        specifier: 'catalog:'
+        version: 6.39.6(three@0.187.0)
+      three:
+        specifier: 'catalog:'
+        version: 0.187.0
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@types/three':
+        specifier: 'catalog:'
+        version: 0.187.0
+      '@types/ws':
+        specifier: 'catalog:'
+        version: 8.18.2
+      playwright-core:
+        specifier: 'catalog:'
+        version: 1.66.1
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.16
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+      ws:
+        specifier: 'catalog:'
+        version: 8.23.4
 
   games/fishing:
     dependencies:

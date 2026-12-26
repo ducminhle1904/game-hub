@@ -1,0 +1,90 @@
+// Vào phòng thì khoá cửa; phòng giao tranh thả quái theo đợt; sạch thì mở. Cầu thang mở khi mọi phòng đã xong.
+import { MAX_FOES, MOVE, SCALE } from '../shared/config.ts';
+import type { EnemyKind, FloorRoom, V2 } from '../shared/types.ts';
+import type { Foes } from './foes.ts';
+import type { Player } from './player.ts';
+import type { Part, Sim } from './sim.ts';
+
+const ENTER_WAIT = 4, INSET = 1.2;
+
+export const inside = (r: FloorRoom, p: V2, pad = 0) => p.x >= r.x0 + pad && p.x <= r.x1 - pad && p.z >= r.z0 + pad && p.z <= r.z1 - pad;
+
+export class Encounters implements Part {
+  private first = new Map<number, number>();
+  private wave = -1; private size = 0; private queue: EnemyKind[] = [];
+  private s: Sim; private foes: Foes;
+  private started: (r: FloorRoom) => void;
+  constructor(s: Sim, foes: Foes, started: (r: FloorRoom) => void) { this.s = s; this.foes = foes; this.started = started; }
+
+  tick(): void {
+    const s = this.s, r = s.active;
+    if (r) {
+      for (const p of s.all()) if (!inside(r, p.m, -0.3)) this.pull(p, r);
+      if (r.waves) this.waves(r);
+      return;
+    }
+    let open = true;
+    for (const room of s.floor.rooms) {
+      if ((room.kind !== 'fight' && room.kind !== 'puzzle' && room.kind !== 'boss') || s.done.has(room.id)) continue;
+      open = false;
+      const up = s.alive(), inn = up.filter((p) => inside(room, p.m, INSET));
+      if (!inn.length) { this.first.delete(room.id); continue; }
+      if (!this.first.has(room.id)) this.first.set(room.id, s.now);
+      if (inn.length === up.length || s.now - this.first.get(room.id)! >= ENTER_WAIT) return this.begin(room, inn[0]);
+    }
+    if (open) for (const o of s.floor.objs) if (o.kind === 'stairs' && s.obj(o.id).st === 0) s.setObj(s.obj(o.id), 1);
+  }
+
+  private begin(r: FloorRoom, lead: Player): void {
+    const s = this.s;
+    s.active = r; this.wave = -1; this.queue = []; this.size = 0;
+    for (const id of r.doors) s.setObj(s.obj(id), 1);
+    for (const p of s.all()) if (p !== lead && !inside(r, p.m, INSET)) this.pull(p, r, lead);
+    s.ev({ k: 'room', id: r.id, what: 'enter', n: 0 });
+    this.started(r);
+  }
+  /** Đưa người còn ngoài vào cạnh đồng đội đang ở trong. */
+  private pull(p: Player, r: FloorRoom, lead?: Player): void {
+    const mate = lead ?? this.s.all().find((q) => q !== p && inside(r, q.m));
+    const at = mate ? mate.m : { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 };
+    let x = at.x, z = at.z;
+    for (let k = 0; k < 8; k++) {
+      const tx = at.x + Math.sin(k * 0.8 + p.id) * 1.1, tz = at.z + Math.cos(k * 0.8 + p.id) * 1.1;
+      if (inside(r, { x: tx, z: tz }, MOVE.radius) && this.s.world.free(tx, tz, MOVE.radius)) { x = tx; z = tz; break; }
+    }
+    p.m.x = x; p.m.z = z; p.m.vx = p.m.vz = p.m.kx = p.m.kz = p.m.dash = 0;
+  }
+  /** Chỗ hiện quái: ưu tiên xa người. */
+  spot(r: FloorRoom): V2 {
+    const s = this.s, up = s.alive();
+    const list = r.spots?.length ? r.spots : [{ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 }];
+    const far = list.filter((a) => up.every((p) => Math.hypot(p.m.x - a.x, p.m.z - a.z) > 6));
+    const from = far.length ? far : list, a = from[Math.floor(s.rand() * from.length)];
+    const x = a.x + s.rand() - 0.5, z = a.z + s.rand() - 0.5;
+    return s.world.free(x, z, 0.6) ? { x, z } : a;
+  }
+  private waves(r: FloorRoom): void {
+    const s = this.s, waves = r.waves!;
+    let n = 0;
+    for (const f of s.foes.values()) if (!f.dead && f.room === r.id) n++;
+    if (!this.queue.length && this.wave < waves.length - 1 && (this.wave < 0 || n < this.size * 0.25)) {
+      this.wave++;
+      for (const [kind, c] of Object.entries(waves[this.wave]) as [EnemyKind, number][])
+        for (let i = 0; i < Math.max(1, Math.round(c * SCALE.count[s.size - 1])); i++) this.queue.push(kind);
+      this.size = this.queue.length;
+      s.ev({ k: 'room', id: r.id, what: 'wave', n: this.wave + 1 });
+    }
+    while (this.queue.length && s.foes.size < MAX_FOES) {
+      const a = this.spot(r);
+      this.foes.spawn(this.queue.shift()!, a.x, a.z, r.id);
+      n++;
+    }
+    if (!n && !this.queue.length && this.wave >= waves.length - 1) s.clear(r, 'clear');
+  }
+
+  reset(r: FloorRoom): void {
+    this.foes.clearRoom(r.id);
+    this.first.clear(); this.queue = []; this.wave = -1;
+    for (const id of r.doors) this.s.setObj(this.s.obj(id), 0);
+  }
+}

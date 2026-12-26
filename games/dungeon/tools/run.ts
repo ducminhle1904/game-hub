@@ -1,0 +1,71 @@
+// Một lượt 3 tầng do bot chơi, không qua mạng. balance.ts và test dùng chung.
+import { DT } from '../shared/config.ts';
+import { buildFloor } from '../shared/floors/index.ts';
+import type { ClassId, GameEvent, RunStats } from '../shared/types.ts';
+import { Bot } from '../server/bots.ts';
+import { Player } from '../server/player.ts';
+import { Room } from '../server/room.ts';
+
+export interface RunResult {
+  size: number; seed: number; win: boolean; time: number; floors: number[]; boss: number; wipes: number;
+  /** mô tả chỗ kẹt, rỗng = không kẹt */ stuck: string; deaths: string[]; stats: RunStats[];
+}
+/** không tiến triển quá ngần này giây thì coi là kẹt */
+const STUCK = 60;
+
+export function setupRun(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, force?: string) {
+  const clock = { now: 0 };
+  const room = new Room('BOTS', buildFloor, clock, { level }, { seed: () => seed, force });
+  const bots: Bot[] = [];
+  classes.forEach((cls, i) => {
+    let bot: Bot | null = null;
+    const p = new Player(i + 1, `Bot${i + 1}`, 0, false, (s) => bot?.hear(s));
+    room.join(p);
+    room.handle(p, { t: 'cls', c: cls });
+    bot = new Bot(room.game, p, seed * 7 + i);
+    bots.push(bot);
+  });
+  const g = room.game, events: GameEvent[] = [];
+  // bỏ việc đóng gói snapshot cho nhanh, chỉ giữ sự kiện
+  const raw = g as unknown as { sendSnapshot(): void; events: { e: GameEvent }[]; dirty: Set<number>; draft: { offers: Map<number, string[]> } };
+  raw.sendSnapshot = () => { events.push(...raw.events.map((q) => q.e)); raw.events.length = 0; raw.dirty.clear(); };
+  room.handle(bots[0].p, { t: 'start' });
+  const tick = () => {
+    clock.now += DT;
+    if (g.phase === 'draft') for (const b of bots) room.handle(b.p, { t: 'pick', i: b.pickBoon(raw.draft.offers.get(b.p.id) ?? []) });
+    else for (const b of bots) if (!b.p.awaySince) room.handle(b.p, { t: 'in', i: [b.think()] });
+    room.tick();
+  };
+  return { room, g, clock, bots, events, tick };
+}
+
+export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 30 * 60): RunResult {
+  const t = setupRun(classes, seed, level), { g, clock, events } = t;
+  const res: RunResult = { size: classes.length, seed, win: false, time: 0, floors: [], boss: 0, wipes: 0, stuck: '', deaths: [], stats: [] };
+  let floor = 1, floorAt = 0, progress = 0, mark = '', bossAt = 0;
+  while (g.running && clock.now < limit) {
+    t.tick();
+    for (const e of events) {
+      if (e.k === 'down') res.deaths.push(`T${g.n} ${g.active?.name ?? 'đường đi'}`);
+      else if (e.k === 'wipe') res.wipes++;
+      else if (e.k === 'boss' && e.what === 'intro') bossAt = clock.now;
+      else if (e.k === 'boss' && e.what === 'dead') res.boss = clock.now - bossAt;
+    }
+    events.length = 0;
+    if (g.n !== floor || !g.running) { res.floors.push(clock.now - floorAt); floor = g.n; floorAt = clock.now; }
+    // tiến triển = sang tầng, xong phòng, đổi phòng, hoặc quái bớt máu
+    let hp = 0;
+    if (g.active && !g.active.puzzle) for (const f of g.foes.values()) hp += Math.ceil(f.hp / 20);
+    const now = `${g.n}/${g.done.size}/${g.active?.id}/${hp}/${g.souls}`;
+    if (now !== mark) { mark = now; progress = clock.now; }
+    else if (clock.now - progress > STUCK) {
+      res.stuck = `tầng ${g.n}, ${g.active?.name ?? 'đường đi'}, seed ${seed}, quái ${[...g.foes.values()].map((f) => `${f.kind}@${f.x.toFixed(1)},${f.z.toFixed(1)}`).join(' ')}, người ${t.bots.map((b) => `${b.p.cls}:${b.p.life}@${b.p.m.x.toFixed(1)},${b.p.m.z.toFixed(1)}`).join(' ')}`;
+      break;
+    }
+  }
+  if (!g.running && !res.floors.length) res.floors.push(clock.now);
+  res.win = g.phase === 'over' && g.n === 3 && g.souls > 0;
+  res.time = clock.now;
+  res.stats = t.bots.map((b) => ({ id: b.p.id, name: b.p.name, cls: b.p.cls, ...b.p.stats }));
+  return res;
+}
