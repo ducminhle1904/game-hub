@@ -10,6 +10,7 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 | Kiểm tra kiểu, test | `pnpm typecheck`, `pnpm test tests/<file>.test.ts` |
 | Hai người chơi, trễ mạng, rớt rồi nối lại | `node tools/duo.mjs <thư mục ảnh> village 60 <cổng>` |
 | Chơi hai phe chỉ bằng chạm, quét giao diện bốn cỡ điện thoại | `node tools/touch.mjs <thư mục ảnh> <cổng> [menu,end,prop,ghost,hunter,gestures,again,fair]` (mỗi phần 1 đến 2 phút, chạy song song tối đa 3 phần; `ENGINE=webkit` để thử nhân của Safari) |
+| Câu đầu trận, việc lỡ lúc nạp cảnh, nối lại lúc đang nạp, các lượt nạp chồng nhau, đầu phòng chờ có địa chỉ LAN, màn bịt mắt | `node tools/round.mjs <thư mục ảnh> <cổng> [opening,rounds,missed,rejoin,stages,lobby,blind] [số lượt]` (mỗi phần 1 đến 2 phút; `ENGINE=webkit` như trên) |
 | Đo cân bằng bot | `npx tsx tools/balance.ts --rounds 960 --level 1` (khoảng 45 giây) |
 | Tạo lại hộp trúng đạn | `npx tsx tools/build-hitboxes.mjs`, bắt buộc khi đổi model |
 | Tạo lại bộ model theo map | `npx tsx tools/build-kits.ts`, bắt buộc khi đổi model hoặc thêm món vào map |
@@ -28,6 +29,7 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 - **Rớt mạng:** giữ chỗ 90 giây giữa trận, 30 giây ở sảnh (`AWAY_GRACE`, `AWAY_GRACE_LOBBY`). Cách nối lại nằm ở core.
 - **Đồ hoạ:** texture, material, geometry tạo riêng cho từng trận phải `dispose()` khi rời trận. Từng rò từ 155 lên 1.649 texture sau 24 trận.
 - **Map:** điểm sinh và vật phẩm phải tới được khi mọi cổng cần gạt đang đóng (`tests/gates.test.ts`). Không đặt điểm sinh trên làn xe.
+- **Tin tới trong lúc nạp cảnh:** `main.ts` xếp hàng sự kiện từ lúc nhận `round` tới khi cảnh dựng xong và tin phòng đã sang đúng vòng (có thể tới sau, trước đó chưa biết phe), rồi `late.ts` chọn cái còn phải áp. Thêm sự kiện để lại dấu trong trận thì thêm vào `LASTING` và `settleLate`.
 
 ## Điều khiển chạm
 - `controls.ts` có hai nguồn nhập: bàn phím chuột và lớp chạm (`touch.ts` đổ vào qua `ctl.poll`). `main.ts` đọc `ctl` như nhau, chỉ rẽ nhánh `isTouch()` ở chỗ đồ vật chọn món (chạm món chứ không có con trỏ) và ở chữ nhắc.
