@@ -1,10 +1,11 @@
 // Trong trận: HUD, nhãn bám theo người và quái, số bay. Cập nhật mỗi khung nên chỉ ghi DOM khi giá trị đổi.
 import { el, text } from '@hub/core/ui/dom.ts';
 import { BOONS, CLASSES, DOWN, SOULS, BOSS } from '../../../shared/config.ts';
-import { EF, PF, type ClassId, type Slot } from '../../../shared/types.ts';
+import { EF, PF, type ClassId } from '../../../shared/types.ts';
 import type { HudState, Tag, UIApi } from '../contracts.ts';
 import { icon, svg, type IconName } from './icons.ts';
-import { ELEM_NAME, SKILL_ICON, SLOTS, SLOT_KEY } from './text.ts';
+import { pic, setPic, skillPic, type Mood } from './pics.ts';
+import { ELEM_NAME, SLOTS, SLOT_KEY } from './text.ts';
 
 /** nhớ giá trị đã ghi để khung sau khỏi đụng DOM */
 type Cached = HTMLElement & { _v?: Record<string, unknown> };
@@ -27,51 +28,75 @@ const STATUS: [number, IconName, string][] = [[EF.WET, 'spring', 'wet'], [EF.OIL
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 const LOST: [number, IconName, string][] = [[PF.BLIND, 'eyeOff', 'Mù'], [PF.MUTE, 'mouthOff', 'Câm: khoá nhắn tin và biểu cảm'], [PF.DEAF, 'earOff', 'Điếc']];
 
+const MOOD_NAME: Record<Mood, string> = { idle: 'ổn', hurt: 'vừa trúng đòn', weak: 'sắp gục', down: 'đang gục', ghost: 'hồn ma' };
+/** chân dung đổi theo tình trạng: tự so máu với khung trước để biết vừa trúng đòn hay được hồi */
+function portrait(cls: string) {
+  const img = pic('face_warrior_idle') as Cached, box = el('span', `port ${cls}`, img, el('b', 'flash')) as Cached;
+  box.setAttribute('role', 'img');
+  let who = -1, last = 0, hitAt = -1e9, healAt = -1e9;
+  return {
+    box,
+    set(id: number, c: ClassId, st: number, hp: number, mhp: number, fallen: boolean, now: number) {
+      if (id !== who) { who = id; hitAt = healAt = -1e9; } else if (hp < last) hitAt = now; else if (hp > last) healAt = now;
+      last = hp;
+      const mood: Mood = st & PF.GHOST ? 'ghost' : fallen || st & PF.DOWN ? 'down' : now - hitAt < 450 ? 'hurt' : hp < mhp * 0.3 ? 'weak' : 'idle';
+      if (changed(img, 'pic', `${c}_${mood}`)) { setPic(img, `face_${c}_${mood}`); box.setAttribute('aria-label', `${CLASSES[c].name}: ${MOOD_NAME[mood]}`); }
+      if (changed(box, 'c', c)) box.style.setProperty('--c', hex(CLASSES[c].color));
+      flag(box, 'hurt', mood === 'hurt');
+      flag(box, 'weak', mood === 'weak');
+      flag(box, 'healed', now - healAt < 450 && (mood === 'idle' || mood === 'weak'));
+    },
+  };
+}
+
 export function createHud() {
   const bar = (cls: string) => { const i = el('i'); return { box: el('div', `meter ${cls}`, i), i: i as Cached }; };
+  /** thanh máu có lớp phần vừa mất tụt chậm phía sau */
+  const hpMeter = () => { const b = bar('hp'), lag = el('i', 'lag') as Cached, sh = bar('sh'); b.box.replaceChildren(lag, b.i, sh.box); return { box: b.box, i: b.i, lag, sh: sh.i }; };
 
   // ── đầu màn: tầng, lửa hồn, việc cần làm, boss ──
   const floorText = el('strong'), roomText = el('small'), soulBox = el('div', 'souls');
   soulBox.title = 'Lửa hồn còn lại';
-  const flames = Array.from({ length: SOULS.start }, () => icon('soul') as Cached);
+  const flames = Array.from({ length: SOULS.start }, () => el('span', 'soul', pic('soul_on'), el('b', 'smoke')) as Cached);
   soulBox.append(...flames);
+  let soulsSeen = -1, bossSeen = 0;
   const where = el('div', 'where card', el('span', 'where-text', floorText, roomText), soulBox);
   const goalText = el('span'), goal = el('div', 'goal', icon('mark'), goalText) as Cached;
 
   const bossName = el('strong'), bossNote = el('small'), bossHp = bar('boss-hp'), bossSt = bar('boss-st');
   for (const at of BOSS.phases) { const m = el('b', 'mile'); m.style.left = `${at * 100}%`; bossHp.box.append(m); }
-  const boss = el('div', 'boss', el('div', 'boss-head', icon('skull'), bossName, bossNote), bossHp.box, bossSt.box) as Cached;
+  const bossFace = pic('king', 'boss-face');
+  const boss = el('div', 'boss', bossFace, el('div', 'boss-body', el('div', 'boss-head', bossName, bossNote), bossHp.box, bossSt.box)) as Cached;
   const top = el('div', 'hud-top', boss, goal);
 
   // ── đồng đội ──
   const mates = Array.from({ length: 3 }, () => {
-    const ic = el('span', 'mate-ic') as Cached, name = el('strong'), hp = bar('hp'), sh = bar('sh'), state = el('small') as Cached;
-    hp.box.append(sh.box);
-    const card = el('div', 'mate', ic, el('div', 'mate-body', name, hp.box), state) as Cached;
+    const face = portrait('small'), name = el('strong'), hp = hpMeter(), state = el('small') as Cached;
+    const card = el('div', 'mate', face.box, el('div', 'mate-body', name, hp.box), state) as Cached;
     const arrow = el('div', 'offscreen', el('i'), el('span')) as Cached;
     card.hidden = arrow.hidden = true;
-    return { card, ic, name, hp: hp.i, sh: sh.i, state, arrow };
+    return { card, face, name, hp, state, arrow };
   });
 
   // ── của mình ──
-  const hpBar = bar('hp'), shBar = bar('sh'), hpText = el('b') as Cached, shText = el('span', 'sh-num') as Cached;
-  hpBar.box.append(shBar.box);
+  const self = portrait('big'), hpBar = hpMeter(), hpText = el('b') as Cached, shText = el('span', 'sh-num') as Cached;
   const guardBar = bar('guard'), guard = el('div', 'res', icon('shield'), guardBar.box) as Cached;
-  const elemIc = el('span', 'elem-ic') as Cached, elemText = el('strong'), elem = el('div', 'res elem', elemIc, elemText) as Cached;
-  const dash = el('div', 'dash', icon('dash'), el('kbd', '', 'Shift')) as Cached;
+  const elemIc = pic('elem_fire', 'elem-ic') as Cached, elemText = el('strong'), elem = el('div', 'res elem', elemIc, elemText) as Cached;
+  const dash = el('div', 'dash', pic('dash'), el('kbd', '', 'Shift')) as Cached;
   const senseIc = el('span', 'sense-ic') as Cached, senseName = el('strong'), senseNote = el('small');
   const sense = el('div', 'sense', senseIc, el('span', 'sense-text', senseName, senseNote)) as Cached;
-  const carryText = el('span'), carry = el('div', 'chip carry', el('kbd', '', 'E'), carryText) as Cached;
+  const carryPic = pic('carry_crate') as Cached, carryText = el('span'), carry = el('div', 'chip carry', carryPic, el('kbd', '', 'E'), carryText) as Cached;
   const boons = el('div', 'boons') as Cached;
   const vitals = el('div', 'vitals', boons, carry,
-    el('div', 'row', el('div', 'hp-card card', icon('heart'), hpBar.box, el('span', 'hp-num', hpText, shText)), dash, sense),
-    el('div', 'row res-row', guard, elem));
+    el('div', 'row me-row', self.box, el('div', 'me-body',
+      el('div', 'row res-row', guard, elem, sense),
+      el('div', 'hp-card card', pic('heart'), hpBar.box, el('span', 'hp-num', hpText, shText)))));
   const skills = SLOTS.map((s) => {
-    const face = el('span', 'face') as Cached, cd = el('b', 'cd') as Cached, name = el('small');
-    const box = el('div', 'skill', el('div', 'token', face, cd), el('kbd', '', SLOT_KEY[s]), name) as Cached;
-    return { box, face, cd, name, left: 0 };
+    const face = pic(`skill_warrior_${s}`, 'face') as Cached, cd = el('b', 'cd') as Cached, name = el('small'), token = el('div', 'token', face, cd);
+    const box = el('div', 'skill', token, el('kbd', '', SLOT_KEY[s]), name) as Cached;
+    return { box, token, face, cd, name, left: 0 };
   });
-  const skillRow = el('div', 'skills', ...skills.map((s) => s.box));
+  const skillRow = el('div', 'skills', dash, ...skills.map((s) => s.box));
 
   const downTitle = el('strong'), downNote = el('span'), downBar = bar('revive');
   const down = el('div', 'downed card', downTitle, downNote, downBar.box) as Cached;
@@ -84,13 +109,30 @@ export function createHud() {
   down.hidden = prompt.hidden = boss.hidden = goal.hidden = sense.hidden = true;
 
   let boonKey = 0, boonLast = '';
+  const moving = (e: HTMLElement) => !e.closest('.calm') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const play = (e: HTMLElement, frames: Keyframe[], ms: number) => { if (moving(e)) e.animate(frames, { duration: ms, easing: 'ease-out' }); };
+  const boonIcon = (id: string, fresh: boolean) => {
+    const b = BOONS[id] ?? { name: id, desc: '' };
+    const c = el('span', `boon-mini${fresh ? ' new' : ''}`, pic(`boon_${id}`), el('span', 'boon-tip', el('b', '', b.name), b.desc));
+    c.tabIndex = 0;
+    c.setAttribute('aria-label', `${b.name}: ${b.desc}`);
+    return c;
+  };
   /** nhãn của đồng đội bị giữ hoặc ở cõi khác, thẻ trò điền vào */
   const gone = new Map<number, string>();
   function hud(h: HudState) {
-    const me = h.me, def = CLASSES[me.cls];
+    const me = h.me, def = CLASSES[me.cls], now = performance.now();
     if (changed(where as Cached, 'floor', h.floor * 100 + h.floors)) text(floorText, `Tầng ${h.floor}/${h.floors}`);
     text(roomText, h.room);
-    for (let i = 0; i < flames.length; i++) flag(flames[i], 'out', i >= h.souls);
+    for (let i = 0; i < flames.length; i++) {
+      const f = flames[i], out = i >= h.souls;
+      if (!changed(f, 'out', out)) continue;
+      setPic(f.firstChild as HTMLElement, out ? 'soul_off' : 'soul_on');
+      f.classList.toggle('out', out);
+      // chỉ rung khói khi vừa mất trong lúc đang nhìn, không diễn lại lúc mới vào
+      f.classList.toggle('lost', out && i < soulsSeen);
+    }
+    soulsSeen = h.souls;
 
     show(boss, !!h.boss);
     if (h.boss) {
@@ -98,6 +140,9 @@ export function createHud() {
       text(bossNote, h.boss.immune ? 'Khiên bóng tối: thắp chậu than' : h.boss.stagger >= 1 ? 'Đang choáng, dồn sức!' : h.boss.phase > 1 ? `Đoạn ${h.boss.phase}` : '');
       fill(bossHp.i, h.boss.hp); fill(bossSt.i, h.boss.stagger);
       flag(boss, 'immune', h.boss.immune);
+      flag(boss, 'groggy', h.boss.stagger >= 1);
+      if (h.boss.hp > bossSeen) bossSeen = h.boss.hp;
+      else if (bossSeen - h.boss.hp >= 0.04) { bossSeen = h.boss.hp; play(bossFace, [{ transform: 'translateX(-.5em) rotate(-9deg)' }, { transform: 'translateX(.4em) rotate(7deg)' }, { transform: 'translateX(-.25em)' }, { transform: 'none' }], 360); }
     }
     show(goal, !!h.goal);
     if (h.goal) text(goalText, h.goal);
@@ -107,9 +152,10 @@ export function createHud() {
       show(v.card, !!m);
       show(v.arrow, !!m?.off);
       if (!m) continue;
-      if (changed(v.ic, 'cls', m.cls)) { v.ic.innerHTML = svg(m.cls); v.ic.style.background = v.arrow.style.color = hex(CLASSES[m.cls].color); }
+      if (changed(v.arrow, 'cls', m.cls)) v.arrow.style.color = hex(CLASSES[m.cls].color);
+      v.face.set(m.id, m.cls, m.st, m.hp, m.mhp, false, now);
       text(v.name, m.name);
-      fill(v.hp, m.hp / m.mhp); fill(v.sh, m.sh / m.mhp);
+      fill(v.hp.i, m.hp / m.mhp); fill(v.hp.lag, m.hp / m.mhp); fill(v.hp.sh, m.sh / m.mhp);
       const ghost = !!(m.st & PF.GHOST), isDown = !ghost && !!(m.st & PF.DOWN);
       flag(v.card, 'down', isDown); flag(v.card, 'ghost', ghost); flag(v.card, 'away', !!(m.st & PF.AWAY));
       // mã trạng thái để chỉ dựng chuỗi khi đổi
@@ -132,28 +178,39 @@ export function createHud() {
       text(senseName, lost[2]);
       text(senseNote, h.mates.length ? 'Chạm vào đồng đội để đổi' : 'Chờ một lúc sẽ tự đổi');
     }
-    fill(hpBar.i, me.hp / me.mhp); fill(shBar.i, me.sh / me.mhp);
+    self.set(0, me.cls, me.st, me.hp, me.mhp, me.down > 0, now);
+    fill(hpBar.i, me.hp / me.mhp); fill(hpBar.lag, me.hp / me.mhp); fill(hpBar.sh, me.sh / me.mhp);
     num(hpText, me.hp);
     if (changed(shText, 'sh', Math.ceil(me.sh))) shText.textContent = me.sh > 0 ? `+${Math.ceil(me.sh)}` : '';
     flag(vitals as Cached, 'low', me.hp > 0 && me.hp < me.mhp * 0.3);
     show(guard, me.cls === 'warrior');
     if (me.cls === 'warrior') { fill(guardBar.i, me.guard); flag(guard, 'empty', me.guard <= 0); }
     show(elem, me.cls === 'mage' && !!me.el);
-    if (me.el && changed(elemIc, 'el', me.el)) { elemIc.innerHTML = svg(me.el); elem.dataset.el = me.el; text(elemText, ELEM_NAME[me.el]); }
+    if (me.el && changed(elemIc, 'el', me.el)) { setPic(elemIc, `elem_${me.el}`); elem.dataset.el = me.el; text(elemText, ELEM_NAME[me.el]); }
     // dash: 0..1, 1 = lướt được
     turn(dash, me.dash);
     flag(dash, 'ready', me.dash >= 1);
     show(carry, !!me.carry);
-    if (me.carry) text(carryText, `Đang khiêng ${CARRY[me.carry] ?? 'đồ'}`);
+    if (me.carry) {
+      text(carryText, `Đang khiêng ${CARRY[me.carry] ?? 'đồ'}`);
+      if (changed(carryPic, 'carry', me.carry)) setPic(carryPic, `carry_${me.carry}`);
+    }
     const last = me.boons[me.boons.length - 1] ?? '';
     if (me.boons.length !== boonKey || last !== boonLast) {
+      const had = boonKey;
       boonKey = me.boons.length; boonLast = last;
-      boons.replaceChildren(...me.boons.map((id) => { const c = el('span', 'chip', BOONS[id]?.name ?? id); c.title = BOONS[id]?.desc ?? ''; return c; }));
+      boons.replaceChildren(...me.boons.map((id, i) => boonIcon(id, i >= had)));
     }
 
     for (let i = 0; i < h.skills.length; i++) {
       const s = h.skills[i], v = skills[SLOTS.indexOf(s.slot)];
-      if (changed(v.face, 'skill', me.cls + s.slot)) v.face.innerHTML = svg(SKILL_ICON[me.cls as ClassId][s.slot as Slot]);
+      const art = skillPic(me.cls, s.slot, me.el);
+      const before = v.face._v?.skill;
+      if (changed(v.face, 'skill', art)) {
+        setPic(v.face, art);
+        // Pháp sư đổi nguyên tố thì ô lật nhanh
+        if (before) play(v.face, [{ transform: 'rotateY(90deg)' }, { transform: 'none' }], 200);
+      }
       text(v.name, s.name);
       if (changed(v.box, 'color', def.color)) v.box.style.setProperty('--c', hex(def.color));
       turn(v.box, s.total > 0 ? s.left / s.total : 0);
@@ -162,7 +219,8 @@ export function createHud() {
       if (changed(v.cd, 'sec', sec)) v.cd.textContent = sec ? String(sec) : '';
       flag(v.box, 'held', s.held);
       flag(v.box, 'cooling', sec > 0);
-      if (s.left <= 0 && v.left > 0 && s.total >= 1) { v.box.classList.remove('flash'); v.box.getBoundingClientRect(); v.box.classList.add('flash'); }
+      if (s.total >= 1 && s.left <= 0 && v.left > 0) play(v.token, [{ transform: 'scale(1.22)', filter: 'brightness(1.8)' }, { transform: 'scale(.95)' }, { transform: 'none' }], 450);
+      else if (s.total >= 1 && s.left > 0 && v.left <= 0) play(v.token, [{ transform: 'translateY(.3em) scale(.92)' }, { transform: 'none' }], 220);
       v.left = s.left;
     }
 

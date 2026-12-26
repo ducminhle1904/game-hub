@@ -62,12 +62,13 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'obj': {
       const { kind, st, x, z } = e.o;
       const k: SoundKey | null = kind === 'coffin' ? (st === 1 ? 'coffinBreak' : null) : kind === 'grate' ? 'grate'
-        : kind === 'door' ? (st === 1 ? 'doorLock' : 'doorOpen')
+        // cửa sập đã kêu qua 'room' lúc vào phòng
+        : kind === 'door' ? (st === 1 ? null : 'doorOpen')
         : kind === 'crate' || kind === 'oil' || kind === 'barrel' ? (st === 1 ? 'carry' : st === 2 ? 'break' : null)
         : kind === 'mirror' ? 'mirror' : kind === 'heart' ? (st === 2 ? 'heart' : null) : kind === 'crack' ? (st === 1 ? 'break' : null)
         : st !== 1 ? null : kind === 'plate' ? 'plate' : kind === 'crystal' ? 'crystal' : kind === 'lever' ? 'lever' : kind === 'brazier' ? 'brazier'
         : kind === 'chest' ? 'chest' : kind === 'camp' ? 'camp' : kind === 'stairs' ? 'stairs' : null;
-      return k ? [[k, xz(x, z)]] : [];
+      return k ? [[k, xz(x, z), k === 'carry' ? 0.5 : 1]] : [];
     }
     // món đồ đổi trạng thái đã kêu qua 'obj'
     case 'use': return [];

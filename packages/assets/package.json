@@ -8,7 +8,11 @@
     "kaykit": "node tools/build-kaykit.mjs",
     "audio": "node tools/build-audio.mjs",
     "hub": "node tools/build-hub.mjs",
-    "dungeon": "node tools/build-dungeon.mjs"
+    "dungeon": "node tools/build-dungeon.mjs",
+    "camp": "node tools/build-camp.mjs",
+    "objs": "node tools/build-objs.mjs",
+    "relics": "node tools/build-relics.mjs",
+    "kit": "node tools/build-kit.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

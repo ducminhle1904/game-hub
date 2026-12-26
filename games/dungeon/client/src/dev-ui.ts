@@ -1,4 +1,7 @@
 // Trang xem từng màn với dữ liệu giả: ?s=menu|lobby|hud|boss|down|draft|over|pause|trick (&shot, &bench).
+// menu: &trong = không có phòng nào. lobby: &n=1..4 số người (1 = chơi một mình).
+// hud: &mood=hurt|weak|down|ghost, &lose1 = mất một lửa hồn sau 1 giây, &carry, &boss đánh choáng bằng &groggy. draft: &n=3|4 thẻ (4 có lời thì thầm), &pick. over: &n=1|4, &lose.
+// s=loading (&floor=1..3), wheel, announce (&a=boss|wipe|solved), keys
 // s=trick&c=ally|led|cell|maze|coffin|coffinally|crypt|cryptally|glass|blind|mute|deaf|dream|cloth|realm|whisper
 import { createUI } from './ui/index.ts';
 import { CLASSES, CLASS_IDS } from '../../shared/config.ts';
@@ -7,7 +10,7 @@ import type { HudState, Tag, TrickView, UIHandlers } from './contracts.ts';
 
 const q = new URLSearchParams(location.search), s = q.get('s') ?? 'menu';
 const log = (name: string) => (...a: unknown[]) => console.debug(name, ...a);
-const handlers = Object.fromEntries(['prefs', 'solo', 'create', 'join', 'leave', 'refreshRooms', 'cls', 'settings', 'ready', 'start', 'kick', 'chat', 'pick', 'emote', 'again', 'resume', 'sound'].map((k) => [k, log(k)])) as unknown as UIHandlers;
+const handlers = Object.fromEntries(['prefs', 'solo', 'create', 'join', 'leave', 'refreshRooms', 'cls', 'settings', 'ready', 'start', 'kick', 'chat', 'pick', 'emote', 'again', 'resume', 'sound', 'demo', 'hover'].map((k) => [k, log(k)])) as unknown as UIHandlers;
 const ui = createUI(handlers);
 
 const names = ['Lộc', 'Minh Thư <b>x</b>', 'Bảo', 'Ngọc Anh'];
@@ -39,17 +42,28 @@ const makeTags = (n: number): Tag[] => Array.from({ length: n }, (_, i) => ({
 }));
 const mateTags: Tag[] = [{ id: 2, foe: false, x: innerWidth * 0.46, y: innerHeight * 0.62, name: names[1], hp: 0.7, sh: 0.15, st: 0, elite: false, color: 0xc9a8ff }];
 
-ui.rooms([{ code: 'KQMT', host: names[1], players: 2, floor: 1, phase: 'lobby' }, { code: 'ZPRA', host: 'Huy', players: 3, floor: 2, phase: 'floor' }]);
-ui.room(room, 1, false);
+ui.rooms(q.has('trong') ? [] : [{ code: 'KQMT', host: names[1], players: 2, floor: 1, phase: 'lobby' }, { code: 'ZPRA', host: 'Huy', players: 3, floor: 2, phase: 'floor' }]);
+// sảnh: n người đầu, bệ còn lại trống; chân dung và chỗ đặt biển giả lập
+const n = Math.max(1, Math.min(4, Number(q.get('n') ?? 4) || 4));
+if (s === 'lobby') {
+  room.players.length = n;
+  if (n > 2) room.players[2].away = true;
+}
+ui.room(room, 1, s === 'lobby' && n === 1);
+ui.portraits(Object.fromEntries(CLASS_IDS.map((id) => [id, `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 50"><circle cx="20" cy="16" r="11" fill="#f2c9a0"/><path d="M5 50c0-30 30-30 30 0z" fill="#${CLASSES[id].color.toString(16).padStart(6, '0')}" stroke="#2A1F3D" stroke-width="2"/></svg>`)}`])) as Record<ClassId, string>);
+const seats = () => ui.seats([0.32, 0.44, 0.56, 0.68].map((k, i) => ({ id: room.players[i]?.id ?? 0, x: innerWidth * k, y: innerHeight * (i % 3 ? 0.52 : 0.56), hx: innerWidth * k, hy: innerHeight * 0.3 })));
+addEventListener('resize', seats);
+seats();
 ui.chat(names[1], 'Tui chơi Pháp sư nha', false);
 ui.chat('Lộc', 'Ok, tui đỡ đòn', true);
 
 if (s === 'lobby') ui.screen('lobby');
-else if (s === 'loading') { ui.screen('loading'); ui.loading(0.6, 2, 'Kho xương', 'Đóng băng quái rồi để Dũng sĩ đập vỡ.'); }
+else if (s === 'loading') { ui.screen('loading'); ui.loading(0.6, Number(q.get('floor') ?? 2), 'Kho xương', 'Vũng dầu gặp lửa thì bốc cháy lan.'); }
 else if (s === 'over') {
   ui.screen('over');
   const stats: RunStats[] = CLASS_IDS.map((cls, i) => ({ id: i + 1, name: names[i], cls, dmg: [3120, 5480, 990, 4210][i], heal: [0, 0, 2870, 0][i], taken: [1980, 540, 610, 430][i], kills: [31, 52, 9, 44][i], downs: [1, 3, 0, 2][i], revives: [1, 0, 4, 0][i], combos: [12, 21, 9, 7][i] }));
-  ui.over({ win: !q.has('lose'), floor: 3, time: 1284, stats }, 1);
+  ui.over({ win: !q.has('lose'), floor: 3, time: 1284, stats: stats.slice(0, n) }, 1);
+  ui.seats([0.32, 0.44, 0.56, 0.68].map((k, i) => ({ id: i < n ? i + 1 : 0, x: innerWidth * (n === 1 ? 0.5 : k), y: innerHeight * 0.5, hx: 0, hy: 0 })));
 } else if (s === 'trick') trick(q.get('c') ?? 'ally');
 else if (s !== 'menu') {
   ui.screen(s === 'draft' ? 'draft' : 'game');
@@ -65,7 +79,39 @@ else if (s !== 'menu') {
     // giữ số đứng yên để chụp
     for (const a of document.getAnimations()) if ((a.effect as KeyframeEffect).target?.parentElement?.className === 'numbers') { a.pause(); a.currentTime = 150; }
   }
-  if (s === 'draft') ui.draft(['might', 'duoHammer', 'wall'], 24, () => 0, null, [names[1]]);
+  if (s === 'draft') {
+    const four = q.get('n') === '4', picked = q.has('pick') ? 1 : null;
+    ui.draft(['might', 'duoHammer', 'swift'], 24, () => 0, picked, [names[1]], four ? { boon: 'pact', cost: 1 } : undefined);
+    // giả lập chỗ bốn bệ của cảnh
+    const count = four ? 4 : 3;
+    ui.relics(Array.from({ length: count }, (_, i) => ({ i, x: innerWidth * (0.5 + (i - (count - 1) / 2) * 0.21), y: innerHeight * 0.56, tx: 0, ty: 0, w: innerWidth * 0.21 })));
+  }
+  if (s === 'wheel') ui.wheel(true);
+  if (s === 'keys') { ui.pause(); [...document.querySelectorAll<HTMLButtonElement>('.dialog-card button')].find((b) => b.textContent === 'Bảng phím')?.click(); }
+  if (s === 'announce') {
+    const a = q.get('a') ?? 'boss';
+    if (a === 'wipe') ui.announce('Cả nhóm gục', 'Còn 2 lửa hồn', 'bad');
+    else if (a === 'solved') ui.announce('Giải xong', 'Hành lang phiến đá', 'good');
+    else ui.announce('Vua Xương', 'Chủ nhân của ngai xương', 'boss');
+  }
+  // đổi trạng thái sau khung đầu để thấy chuyển động
+  const mood = q.get('mood');
+  if (s === 'hud' && (mood || q.has('lose1') || q.has('carry'))) {
+    h.boss = null;
+    ui.hud(h);
+    setTimeout(() => {
+      if (mood === 'hurt') h.me.hp = 70;
+      if (mood === 'weak') h.me.hp = 30;
+      if (mood === 'down') { h.me.hp = 0; h.me.down = 9; h.me.st = PF.DOWN; }
+      if (mood === 'ghost') h.me.st = PF.GHOST;
+      if (q.has('lose1')) h.souls = 1;
+      if (q.has('carry')) h.me.carry = 'barrel';
+      ui.hud(h);
+      // trúng đòn chỉ kéo dài 0,45 giây: gọi lại để tự hết
+      setInterval(() => ui.hud(h), 100);
+    }, 1000);
+  }
+  if (q.has('groggy') && h.boss) { h.boss.stagger = 1; ui.hud(h); }
   if (s === 'pause') ui.pause();
 }
 

@@ -7,12 +7,13 @@ import './style.css';
 import { el, button, text, clock } from '@hub/core/ui/dom.ts';
 import { loadProfile, saveProfile } from '@hub/core/profile.ts';
 import { BOONS, CLASSES, CLASS_IDS, DRAFT_TIME, EMOTES, FLOORS, MAX_PLAYERS } from '../../../shared/config.ts';
-import { PF, type ClassId, type RoomInfo, type RoomListing, type RoomSettings, type RunStats } from '../../../shared/types.ts';
-import type { Prefs, Quality, Screen, UIApi, UIHandlers } from '../contracts.ts';
+import { PF, type ClassId, type RoomInfo, type RoomListing, type RoomSettings, type RunStats, type Slot } from '../../../shared/types.ts';
+import type { Prefs, Quality, RelicMark, Screen, SeatMark, UIApi, UIHandlers } from '../contracts.ts';
 import { createHud } from './hud.ts';
 import { icon } from './icons.ts';
+import { pic, setPic, skillPic } from './pics.ts';
 import { createTricks } from './tricks.ts';
-import { COMBOS, KEYS, LEVEL_NAME, SKILL_ICON, SLOTS, SLOT_KEY } from './text.ts';
+import { COMBOS, KEYS, LEVEL_NAME, SLOTS, SLOT_KEY } from './text.ts';
 
 const STORE = 'dungeon.prefs';
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,7 +28,7 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 const nf = (n: number) => Math.round(n).toLocaleString('vi-VN');
 
 /** danh hiệu vui: người đứng đầu từng mục, mỗi người nhiều nhất một */
-export function titles(stats: RunStats[]): Map<number, string> {
+export function titles(stats: RunStats[], win = true): Map<number, string> {
   const out = new Map<number, string>();
   const give = (name: string, score: (s: RunStats) => number) => {
     let best: RunStats | null = null;
@@ -41,7 +42,7 @@ export function titles(stats: RunStats[]): Map<number, string> {
   give('Bao cát biết đi', (s) => s.taken);
   give('Thợ kết liễu', (s) => s.kills);
   give('Nằm vùng', (s) => s.downs);
-  for (const s of stats) if (!out.has(s.id)) out.set(s.id, 'Người sống sót');
+  for (const s of stats) if (!out.has(s.id)) out.set(s.id, win ? 'Người sống sót' : stats.length > 1 ? 'Ngã xuống cùng đồng đội' : 'Gục trước ngai vàng');
   return out;
 }
 
@@ -90,50 +91,149 @@ export function createUI(h: UIHandlers): UIApi {
   codeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
   const createBtn = btn('', () => h.create(), icon('plus'), 'Tạo phòng');
   const joinBtn = btn('', join, 'Vào phòng');
-  const roomList = el('div', 'rooms scroll'), roomsTitle = el('span', '', 'Phòng đang mở');
+  const roomList = el('div', 'rooms scroll'), roomsTitle = el('span');
+  const roomsCard = el('div', 'card rooms-card',
+    el('div', 'row between', el('h2', '', icon('wifi'), roomsTitle), btn('small', () => h.refreshRooms(), 'Làm mới')),
+    roomList);
   const menu = el('section', 'screen menu',
     el('div', 'menu-left',
       el('h1', 'logo', el('span', '', 'HẦM'), el('span', 'deep', 'NGỤC')),
       el('p', 'slogan', 'Rủ bạn xuống hầm: đánh xương, giải đố, hạ Vua Xương.'),
-      el('div', 'card stack',
-        el('label', 'lbl', 'Bạn tên gì?'), nameIn,
-        el('div', 'row between', el('span', 'lbl', 'Độ khó khi chơi một mình'), soloLevel.box),
-        btn('primary big', () => h.solo(level), icon('solo'), 'Chơi một mình'),
-        createBtn,
-        el('div', 'row', codeIn, joinBtn)),
-      el('div', 'row', btn('', () => open('keys'), icon('help'), 'Bảng phím'), btn('', () => open('settings'), icon('gear'), 'Cài đặt'))),
-    el('div', 'card rooms-card',
-      el('div', 'row between', el('h2', '', icon('wifi'), roomsTitle), btn('small', () => h.refreshRooms(), 'Làm mới')),
-      roomList));
+      el('div', 'card stack name-card', el('label', 'lbl', 'Bạn tên gì?'), nameIn),
+      btn('primary big', () => h.solo(level), icon('solo'), 'Chơi một mình'),
+      el('div', 'card row between level-card', el('span', 'lbl', 'Độ khó'), soloLevel.box),
+      createBtn,
+      el('div', 'row join-row', codeIn, joinBtn)),
+    el('div', 'menu-tools', btn('small', () => open('keys'), icon('help'), 'Bảng phím'), btn('small', () => open('settings'), icon('gear'), 'Cài đặt')),
+    roomsCard);
+  let roomCount = 0;
+  const roomsHead = () => text(roomsTitle, !roomCount ? 'Chưa có phòng nào' : lanUrls.length ? 'Phòng trong mạng LAN' : 'Phòng đang mở');
   function rooms(list: RoomListing[]) {
-    roomList.replaceChildren(...(list.length ? list.map((r) => btn('room-row', () => h.join(r.code),
+    roomCount = list.length;
+    roomsHead();
+    roomList.hidden = !list.length;
+    roomsCard.classList.toggle('none', !list.length);
+    roomList.replaceChildren(...list.map((r) => btn('room-row', () => h.join(r.code),
       el('span', 'grow', el('strong', '', `Phòng của ${r.host}`), el('small', '', r.phase === 'lobby' ? 'Đang ở sảnh' : `Đang ở tầng ${r.floor}`)),
-      el('span', 'count', `${r.players}/${MAX_PLAYERS}`), el('span', 'chip', r.code))) :
-      [el('p', 'empty', 'Chưa có phòng nào. Tạo một phòng rồi rủ bạn bè vào nhé.')]));
+      el('span', 'count', `${r.players}/${MAX_PLAYERS}`), el('span', 'chip', r.code))));
   }
   rooms([]);
 
   // ───── SẢNH ─────
   const codeText = el('strong', 'code'), codeBox = el('div', 'card code-card', el('small', '', 'Mã phòng'), codeText);
-  const invite = btn('small', () => {
+  const copyLink = () => {
     const url = `${lanUrls[0] ?? location.origin}/dungeon/?room=${room?.code ?? ''}`;
     // navigator.clipboard không có trên http LAN
     const t = el('textarea'); t.value = url; host.append(t); t.select();
     const ok = document.execCommand('copy'); t.remove();
     api.toast(ok ? 'Đã chép link mời' : `Gửi bạn địa chỉ này: ${url}`, ok ? 'good' : 'info');
-  }, icon('copy'), 'Chép link mời');
+  };
+  const invite = btn('small', copyLink, icon('copy'), 'Chép link mời');
   const lobbyTitle = el('h2');
+  // ảnh chân dung 3D từ cảnh trại; chưa có thì dùng icon
+  let pics: Partial<Record<ClassId, string>> = {};
+  const face = (id: ClassId) => {
+    const box = el('span', 'face-pic');
+    box.style.setProperty('--c', hex(CLASSES[id].color));
+    paintFace(box, id);
+    return box;
+  };
+  function paintFace(box: HTMLElement, id: ClassId) {
+    const src = pics[id];
+    if (!src) return box.replaceChildren(icon(id));
+    const img = el('img');
+    img.src = src; img.alt = '';
+    box.replaceChildren(img);
+  }
   const classCards = CLASS_IDS.map((id) => {
-    const c = CLASSES[id];
-    const card = btn('class-card', () => h.cls(id),
-      el('span', 'class-top', el('span', 'class-ic', icon(id)), el('span', 'class-name', el('strong', '', c.name), el('small', '', `${c.role} · ${c.hp} máu`))),
-      el('span', 'kit', ...SLOTS.map((s) => el('span', 'move', icon(SKILL_ICON[id][s]), el('span', '', el('b', '', c.skills[s].name), el('em', '', SLOT_KEY[s]), el('small', '', c.skills[s].desc))))),
-      el('span', 'verb', el('b', '', 'Khi giải đố: '), c.verb),
-      el('span', 'taken'));
+    const c = CLASSES[id], pic = face(id), taken = el('span', 'taken');
+    const card = btn('class-card', () => h.cls(id), pic, el('strong', '', c.name), taken);
     card.style.setProperty('--c', hex(c.color));
-    return card;
+    return { id, card, pic, taken };
   });
-  const teamList = el('ul', 'team'), comboList = el('ul', 'combos'), comboBox = el('div', 'card stack combo-card', el('h3', '', 'Phối hợp'), comboList);
+  // bảng chiêu của class đang chọn: trỏ, focus, chạm thì nhân vật diễn thử
+  let demoSlot: Slot | null = null, kitCls: ClassId | null = null, tiles: HTMLElement[] = [];
+  const kit = el('div', 'kit'), kitInfo = el('p', 'kit-info');
+  function demo(s: Slot | null) {
+    if (s === demoSlot) return;
+    demoSlot = s;
+    tiles.forEach((t, i) => t.classList.toggle('lit', SLOTS[i] === s));
+    h.demo(s);
+  }
+  function showKit(id: ClassId) {
+    if (id === kitCls) return;
+    kitCls = id;
+    demo(null);
+    const c = CLASSES[id];
+    tiles = SLOTS.map((s, i) => {
+      const t = el('button', 'move', el('span', 'move-ic', pic(skillPic(id, s))),
+        el('span', 'move-text', el('span', 'move-head', el('b', '', c.skills[s].name), el('kbd', '', SLOT_KEY[s])), el('small', '', c.skills[s].desc)));
+      t.type = 'button';
+      t.style.setProperty('--c', hex(c.color));
+      t.style.setProperty('--i', String(i));
+      t.addEventListener('pointerenter', () => { h.sound('hover'); demo(s); });
+      // chạm: ngón nhấc lên là pointerleave, giữ diễn tới khi mất focus hoặc chạm ô khác
+      t.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') demo(null); });
+      t.addEventListener('focus', () => demo(s));
+      t.addEventListener('blur', () => demo(null));
+      t.addEventListener('click', () => demo(s));
+      return t;
+    });
+    kit.replaceChildren(...tiles);
+    kitInfo.replaceChildren(el('b', '', `${c.hp} máu · ${c.role}`), ` · Khi giải đố: ${c.verb}`);
+  }
+  const comboBar = el('ul', 'combos');
+  function renderCombos() {
+    const have = new Set<ClassId>(room?.players.map((p) => p.cls));
+    const list = COMBOS.filter((c) => c.need.every((n) => have.has(n))).slice(0, 3);
+    comboBar.hidden = !list.length;
+    comboBar.replaceChildren(...list.map((c) => {
+      const li = el('li', 'combo', el('span', 'pair', ...c.need.map(face)), el('strong', '', c.name), el('span', 'how', c.how));
+      li.title = c.how; li.tabIndex = 0;
+      return li;
+    }));
+  }
+  // biển tên treo dưới chân từng bệ, đi theo cảnh 3D
+  let roomVer = 0;
+  const signs = Array.from({ length: MAX_PLAYERS }, () => {
+    const box = el('div', 'sign');
+    box.hidden = true;
+    return { box, key: '', x: -1e4, y: -1e4 };
+  });
+  const signLayer = el('div', 'signs', ...signs.map((s) => s.box));
+  function fillSign(box: HTMLElement, id: number) {
+    if (screen === 'over') {
+      const w = results.find((q) => q.id === id);
+      box.className = `sign${id === me ? ' mine' : ''}`;
+      if (!w) return box.replaceChildren();
+      const tag = el('div', 'plate', el('strong', '', w.name), el('small', '', given.get(id) ?? ''));
+      tag.style.setProperty('--c', hex(CLASSES[w.cls].color));
+      return box.replaceChildren(tag);
+    }
+    const p = room?.players.find((q) => q.id === id);
+    box.className = `sign${p ? (id === me ? ' mine' : '') : ' free'}${p?.away ? ' away' : ''}`;
+    if (!p) return box.replaceChildren(btn('small', copyLink, icon('plus'), 'Mời bạn'));
+    const r = room!, ok = !solo && p.ready ? el('span', 'tick', icon('check')) : null;
+    ok?.setAttribute('aria-label', 'đã sẵn sàng');
+    const tag = el('div', 'plate', el('div', 'row', !solo && p.id === r.host ? icon('crown') : null, el('strong', '', p.name), ok),
+      el('small', '', `${CLASSES[p.cls].name}${p.away ? ' · đang rớt mạng' : ''}`));
+    tag.style.setProperty('--c', hex(CLASSES[p.cls].color));
+    box.replaceChildren(tag, ...((solo || r.host === me) && p.id !== me && !p.bot ? [btn('small kick', () => h.kick(p.id), 'Mời ra')] : []));
+  }
+  function seats(list: readonly SeatMark[]) {
+    for (let i = 0; i < signs.length; i++) {
+      const s = signs[i], m = list[i], hide = !m || !room || (!m.id && (solo || screen === 'over'));
+      if (s.box.hidden !== hide) s.box.hidden = hide;
+      if (hide) continue;
+      const key = `${m.id}:${roomVer}`;
+      if (key !== s.key) { s.key = key; fillSign(s.box, m.id); }
+      // chặn biển trong màn hình; chừa chỗ cho biển cả nút Mời ra nằm trên dải dưới (34%)
+      const x = Math.max(80, Math.min(innerWidth - 80, m.x)), y = Math.min(m.y, innerHeight * (screen === 'over' ? 0.55 : 0.54));
+      if (Math.abs(x - s.x) <= 0.5 && Math.abs(y - s.y) <= 0.5) continue;
+      s.x = x; s.y = y;
+      s.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)`;
+    }
+  }
   const lobbyLevel = levels((l) => h.settings({ level: l }));
   let ready = false;
   const readyBtn = btn('big', () => h.ready(!ready), 'Sẵn sàng');
@@ -154,42 +254,33 @@ export function createUI(h: UIHandlers): UIApi {
     return { input, box: el('div', cls, input, sendBtn) };
   };
   const lobbyChat = chatForm('row', () => {});
-  const chatCard = el('div', 'card stack chat-card', lobbyLog, lobbyChat.box);
+  const chatBox = el('div', 'lobby-chat', lobbyLog, lobbyChat.box);
   const lobby = el('section', 'screen lobby',
     el('header', 'lobby-top', btn('back small', () => h.leave(), 'Thoát'), lobbyTitle, codeBox, invite, el('span', 'grow'),
-      btn('small', () => open('keys'), 'Bảng phím'), btn('small', () => open('settings'), icon('gear'), 'Cài đặt')),
-    el('div', 'classes', ...classCards),
-    el('footer', 'lobby-bottom',
-      el('div', 'card stack team-card', el('h3', '', 'Đội'), teamList),
-      comboBox, chatCard,
-      el('div', 'card stack go-card', el('span', 'lbl', 'Độ khó'), lobbyLevel.box, readyBtn, startBtn)));
+      btn('small', () => open('keys'), icon('help'), 'Bảng phím'), btn('small', () => open('settings'), icon('gear'), 'Cài đặt')),
+    el('footer', 'lobby-bottom', comboBar,
+      el('div', 'card board',
+        el('div', 'classes', ...classCards.map((c) => c.card)),
+        el('div', 'kit-side', kit, kitInfo),
+        el('div', 'stack go', el('span', 'lbl', 'Độ khó'), lobbyLevel.box, readyBtn, startBtn))),
+    chatBox, signLayer);
 
   function renderRoom() {
     const r = room!, mine = r.players.find((p) => p.id === me), isHost = solo || r.host === me;
+    roomVer++;
     text(lobbyTitle, solo ? 'Chọn nhân vật' : 'Sảnh chờ');
     text(codeText, r.code);
-    codeBox.hidden = invite.hidden = chatCard.hidden = solo;
-    classCards.forEach((card, i) => {
-      const id = CLASS_IDS[i], others = r.players.filter((p) => p.cls === id && p.id !== me);
+    codeBox.hidden = invite.hidden = chatBox.hidden = solo;
+    for (const { id, card, taken } of classCards) {
+      const others = r.players.filter((p) => p.cls === id && p.id !== me);
       const on = mine?.cls === id;
       card.classList.toggle('on', on);
       card.setAttribute('aria-pressed', String(on));
-      card.querySelector('.taken')!.textContent = on ? 'Bạn chọn' : others.length ? `${others[0].name} đang chọn` : '';
-    });
-    teamList.replaceChildren(...r.players.map((p) => {
-      const li = el('li', p.id === me ? 'mine' : '',
-        el('span', 'mate-ic', icon(p.cls)),
-        el('span', 'grow', el('strong', '', p.name), el('small', '', `${CLASSES[p.cls].name}${p.away ? ' · đang rớt mạng' : ''}`)),
-        p.id === r.host && !solo ? icon('crown') : null,
-        !solo && p.ready ? el('span', 'chip ok', 'Sẵn sàng') : null,
-        isHost && p.id !== me && !p.bot ? btn('small kick', () => h.kick(p.id), 'Mời ra') : null);
-      (li.firstChild as HTMLElement).style.background = hex(CLASSES[p.cls].color);
-      return li;
-    }));
-    const have = new Set<ClassId>(r.players.map((p) => p.cls));
-    const combos = COMBOS.filter((c) => c.need.every((n) => have.has(n))).slice(0, 3);
-    comboList.replaceChildren(...(combos.length ? combos.map((c) => el('li', '', el('strong', '', c.name), el('span', '', c.how)))
-      : [el('li', '', el('span', '', solo ? 'Một mình vẫn qua được mọi phòng. Cứ chọn class bạn thích.' : 'Chọn các class khác nhau để mở phối hợp.'))]));
+      text(taken, on ? 'Bạn chọn' : others[0]?.name ?? '');
+      taken.title = others[0] ? `${others[0].name} đang chọn` : '';
+    }
+    showKit(mine?.cls ?? CLASS_IDS[0]);
+    renderCombos();
     lobbyLevel.set(r.settings.level, !isHost);
     ready = !!mine?.ready;
     text(readyBtn, ready ? 'Bỏ sẵn sàng' : 'Sẵn sàng');
@@ -198,26 +289,90 @@ export function createUI(h: UIHandlers): UIApi {
     startBtn.hidden = !isHost;
   }
 
-  // ───── TẢI ─────
-  const loadName = el('h2'), loadFill = el('i'), loadTip = el('p', 'tip');
-  const loading = el('section', 'screen center loading', el('div', 'card load-card', el('span', 'load-ic', icon('soul')), loadName, el('div', 'meter progress', loadFill), loadTip));
+  // ───── CHUYỂN TẦNG ─────
+  const loadNum = el('strong', 'load-num'), loadName = el('h2'), loadTip = el('span'), tipPic = pic('heart');
+  const loadFill = el('i'), torch = el('span', 'torch', pic('elem_fire'));
+  const nodes = Array.from({ length: FLOORS }, (_, i) => {
+    const n = el('b', 'node', i === FLOORS - 1 ? pic('king') : String(i + 1));
+    n.style.left = `${((i + 1) / FLOORS) * 100}%`;
+    return n;
+  });
+  const path = el('div', 'path', el('div', 'path-track', loadFill), ...nodes, torch);
+  path.setAttribute('role', 'progressbar');
+  const loading = el('section', 'screen loading', el('div', 'load-box', loadNum, loadName, el('p', 'tip', tipPic, loadTip), path));
+  /** hình đi kèm mẹo, dò theo từ khoá */
+  const TIP_PICS: [RegExp, string][] = [[/thùng nổ/i, 'carry_barrel'], [/dầu/i, 'carry_oil'], [/băng/i, 'elem_ice'], [/khiên/i, 'skill_warrior_b'], [/boss/i, 'king'], [/gục/i, 'heart']];
 
   // ───── CHỌN PHÉP ─────
-  const draftTime = el('strong', 'draft-time'), draftCards = el('div', 'boon-cards'), draftDone = el('p', 'draft-done');
+  const draftTime = el('strong', 'draft-time'), draftCards = el('div', 'boon-cards'), draftFaces = el('div', 'draft-faces');
   // lời thì thầm: thẻ riêng, chỉ người được mời mới có
   let draftWhisper = false;
   const accept = () => { if (draftPicked === null && draftWhisper) { h.sound('click'); h.pick(3); } };
-  const draft = el('section', 'screen center draft', el('div', 'draft-head', el('h2', '', 'Chọn một phép'), draftTime), draftCards, draftDone);
+  const draft = el('section', 'screen draft', el('div', 'draft-head', el('h2', '', 'Chọn một phép'), draftTime), draftCards, draftFaces);
   let draftKey = '', draftEnds = 0, draftNow = () => 0, draftPicked: number | null = null, draftLen = 0;
+  /** mỗi thẻ nằm trong một ô đặt theo bệ; khoá là thứ tự gửi lên server, 3 = lời thì thầm */
+  let spots: { i: number; box: HTMLElement; card: HTMLButtonElement; x: number; y: number; w: number }[] = [];
   const pick = (i: number) => { if (draftPicked === null && i < draftLen) { h.sound('click'); h.pick(i); } };
-  const tickDraft = () => { const left = Math.min(DRAFT_TIME, draftEnds - draftNow()); text(draftTime, clock(left)); draftTime.classList.toggle('soon', left < 8); };
+  const tickDraft = () => {
+    const left = Math.max(0, Math.min(DRAFT_TIME, draftEnds - draftNow()));
+    text(draftTime, String(Math.ceil(left)));
+    draftTime.style.setProperty('--p', `${Math.round((left / DRAFT_TIME) * 100)}%`);
+    draftTime.setAttribute('aria-label', `Còn ${Math.ceil(left)} giây`);
+    draftTime.classList.toggle('soon', left < 8);
+  };
   setInterval(() => { if (screen === 'draft') tickDraft(); }, 200);
+  function spot(i: number, card: HTMLButtonElement) {
+    const box = el('div', 'spot', card);
+    for (const e of ['pointerenter', 'focus']) card.addEventListener(e, () => h.hover(i));
+    for (const e of ['pointerleave', 'blur']) card.addEventListener(e, () => h.hover(null));
+    return { i, box, card, x: -1e4, y: -1e4, w: 0 };
+  }
+  function place(s: (typeof spots)[number], x: number, y: number, w: number) {
+    if (Math.abs(x - s.x) <= 0.5 && Math.abs(y - s.y) <= 0.5 && Math.abs(w - s.w) <= 0.5) return;
+    s.x = x; s.y = y;
+    if (Math.abs(w - s.w) > 0.5) { s.w = w; s.box.style.width = `clamp(11em, ${(w - 10).toFixed(0)}px, 17em)`; }
+    // chặn trong màn hình, chừa dải chân dung ở mép dưới
+    s.box.style.transform = `translate(clamp(8.6em, ${x.toFixed(1)}px, 100vw - 8.6em), min(${y.toFixed(1)}px, 100vh - 17em)) translateX(-50%)`;
+  }
+  function relics(list: readonly RelicMark[]) {
+    for (const m of list) { const s = spots.find((q) => q.i === m.i); if (s) place(s, m.x, m.y, m.w); }
+  }
+  function renderFaces(done: string[]) {
+    draftFaces.replaceChildren(...(room?.players ?? []).map((p) => {
+      const ok = done.includes(p.name);
+      const box = el('span', `port small${ok ? ' done' : ''}`, pic(`face_${p.cls}_idle`), ok ? el('span', 'tick', icon('check')) : null);
+      box.style.setProperty('--c', hex(CLASSES[p.cls].color));
+      box.setAttribute('role', 'img');
+      box.setAttribute('aria-label', `${p.name} ${ok ? 'đã chọn' : 'đang chọn'}`);
+      box.title = p.name;
+      return box;
+    }));
+  }
 
   // ───── TỔNG KẾT ─────
-  const overTitle = el('h2', 'over-title'), overSub = el('p'), overTable = el('div', 'over-table scroll');
+  const overTitle = el('h2', 'over-title'), overSub = el('p', 'over-sub'), overCards = el('div', 'over-cards'), overTable = el('div', 'over-table card scroll');
+  overTable.id = 'dg-table';
+  overTable.hidden = true;
+  let results: RunStats[] = [], given = new Map<number, string>();
   const againBtn = btn('primary big', () => h.again(), 'Chơi lại');
-  const over = el('section', 'screen center over', el('div', 'card over-card', overTitle, overSub, overTable,
-    el('div', 'row actions', againBtn, btn('big', () => { location.href = '/'; }, 'Về sảnh game'))));
+  const showTable = (on: boolean) => { overTable.hidden = !on; tableBtn.textContent = on ? 'Ẩn bảng số' : 'Bảng đủ số'; tableBtn.setAttribute('aria-expanded', String(on)); };
+  const tableBtn = btn('', () => showTable(!!overTable.hidden), 'Bảng đủ số');
+  tableBtn.setAttribute('aria-controls', 'dg-table');
+  const over = el('section', 'screen over', el('header', 'over-head', overTitle, overSub), overTable,
+    el('div', 'over-bottom', overCards, el('div', 'row actions', againBtn, btn('big', () => { location.href = '/'; }, 'Về sảnh game'), tableBtn)));
+  const COLS: [string, keyof RunStats][] = [['Sát thương', 'dmg'], ['Hồi máu', 'heal'], ['Chịu đòn', 'taken'], ['Hạ gục', 'kills'], ['Bị gục', 'downs'], ['Cứu', 'revives'], ['Phối hợp', 'combos']];
+  /** số chạy từ 0 lên; giảm chuyển động thì hiện ngay */
+  function countUp(list: [HTMLElement, number][]) {
+    for (const [e, v] of list) e.textContent = nf(v);
+    if (prefs.calm || reduced() || typeof requestAnimationFrame !== 'function') return;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.max(0, Math.min(1, (t - t0) / 1100));
+      for (const [e, v] of list) e.textContent = nf(v * (1 - (1 - k) ** 3));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
 
   // ───── LỚP PHỦ ─────
   const hudView = createHud();
@@ -229,7 +384,7 @@ export function createUI(h: UIHandlers): UIApi {
   const hurtEdge = el('div', 'hurt');
   const toasts = el('div', 'toasts');
   toasts.setAttribute('role', 'status');
-  const announceTitle = el('strong'), announceSub = el('span'), banner = el('div', 'announce', announceTitle, announceSub);
+  const announcePic = pic('king'), announceTitle = el('strong'), announceSub = el('span'), banner = el('div', 'announce', announcePic, announceTitle, announceSub);
   const offline = el('div', 'offline', 'Mất kết nối, đang nối lại…');
   offline.hidden = banner.hidden = true;
   const feed = el('ul', 'feed');
@@ -238,19 +393,20 @@ export function createUI(h: UIHandlers): UIApi {
   const closeChat = () => { chatOn = false; inChat.box.hidden = true; inChat.input.blur(); };
 
   const wheelItems = EMOTES.map((n, i) => {
-    const b = el('span', 'emote', n), a = (i / EMOTES.length) * Math.PI * 2;
-    b.style.setProperty('--x', `${Math.sin(a) * 8.5}em`);
-    b.style.setProperty('--y', `${-Math.cos(a) * 6.5}em`);
-    return b;
+    const art = pic('emote_warrior_0'), a = (i / EMOTES.length) * Math.PI * 2;
+    const b = el('span', 'emote', el('span', 'emote-pic', art), el('span', 'emote-name', n));
+    b.style.setProperty('--x', `${Math.sin(a) * 9.5}em`);
+    b.style.setProperty('--y', `${-Math.cos(a) * 8.5}em`);
+    return { b, art };
   });
-  const wheel = el('div', 'wheel', el('span', 'wheel-hint', 'Rê chuột rồi thả T'), ...wheelItems);
+  const wheel = el('div', 'wheel', el('span', 'wheel-hint', 'Rê chuột rồi thả T'), ...wheelItems.map((w) => w.b));
   wheel.hidden = true;
   let wheelPick = -1;
   addEventListener('pointermove', (e) => {
     if (!wheelOn) return;
     const dx = e.clientX - innerWidth / 2, dy = e.clientY - innerHeight / 2;
     wheelPick = Math.hypot(dx, dy) < 30 ? -1 : (Math.round(Math.atan2(dx, -dy) / ((Math.PI * 2) / EMOTES.length)) + EMOTES.length) % EMOTES.length;
-    wheelItems.forEach((b, i) => b.classList.toggle('on', i === wheelPick));
+    wheelItems.forEach((w, i) => w.b.classList.toggle('on', i === wheelPick));
   });
 
   // hộp thoại: tạm dừng, cài đặt, bảng phím
@@ -279,7 +435,20 @@ export function createUI(h: UIHandlers): UIApi {
     return [setting('Chất lượng', el('div', 'segs', ...list)), slider('Âm lượng chung', 'master'), slider('Nhạc', 'music'), slider('Hiệu ứng', 'sfx'),
       slider('Rung màn hình', 'shake'), toggle('Giảm chuyển động', 'calm'), toggle('Hiện FPS', 'showFps')];
   }
-  const keyList = () => el('dl', 'keys', ...KEYS.flatMap(([k, v]) => [el('dt', '', el('kbd', '', k)), el('dd', '', v)]));
+  const KEY_SLOT: Record<string, Slot | 'dash'> = { 'Chuột trái': 'a', 'Chuột phải': 'b', Q: 'q', R: 'r', 'Space, Shift': 'dash' };
+  const keyList = () => {
+    const cls = room?.players.find((p) => p.id === me)?.cls;
+    return el('dl', 'keys', ...KEYS.flatMap(([k, v]) => {
+      const s = KEY_SLOT[k];
+      let art: HTMLElement | null = null;
+      if (cls && s) {
+        art = pic(s === 'dash' ? 'dash' : skillPic(cls, s), 'key-pic');
+        art.setAttribute('role', 'img');
+        art.setAttribute('aria-label', s === 'dash' ? 'Lướt' : CLASSES[cls].skills[s].name);
+      }
+      return [el('dt', '', art, el('kbd', '', k)), el('dd', '', v)];
+    }));
+  };
   /** tạm dừng đang mở thì đóng cài đặt quay về nó */
   let paused = false;
   function open(k: 'pause' | 'settings' | 'keys') {
@@ -296,7 +465,9 @@ export function createUI(h: UIHandlers): UIApi {
   }
   const close = () => { overlay = null; paused = false; dialog.hidden = true; };
 
-  host.replaceChildren(hudView.tagLayer, hudView.numLayer, hurtEdge, hudView.root, tricksView.root, banner, menu, lobby, loading, draft, over, feed, inChat.box, wheel, dialog, toasts, offline);
+  const curtain = el('div', 'curtain');
+  curtain.hidden = true;
+  host.replaceChildren(curtain, hudView.tagLayer, hudView.numLayer, hurtEdge, hudView.root, tricksView.root, banner, menu, lobby, loading, draft, over, feed, inChat.box, wheel, dialog, toasts, offline);
 
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && overlay && !paused) { close(); return; }
@@ -312,6 +483,7 @@ export function createUI(h: UIHandlers): UIApi {
     prefs,
     screen(s) {
       screen = s;
+      if (s !== 'lobby') demo(null);
       for (const [k, v] of Object.entries(pages)) v.hidden = k !== s;
       const inGame = s === 'game' || s === 'draft';
       hudView.root.hidden = hudView.tagLayer.hidden = hudView.numLayer.hidden = tricksView.root.hidden = s !== 'game';
@@ -320,6 +492,12 @@ export function createUI(h: UIHandlers): UIApi {
       if (!inGame) { closeChat(); banner.hidden = true; hurtEdge.getAnimations?.().forEach((a) => a.cancel()); }
       if (wheelOn) { wheelOn = false; wheel.hidden = true; }
       if (s !== 'draft') draftKey = '';
+      if (s === 'lobby' || s === 'over') {
+        (s === 'over' ? over : lobby).append(signLayer);
+        // bỏ biển của màn trước, khung sau đặt lại theo cảnh
+        roomVer++;
+        for (const g of signs) g.box.hidden = true;
+      }
       if (overlay) close();
       host.dataset.screen = s;
     },
@@ -330,15 +508,34 @@ export function createUI(h: UIHandlers): UIApi {
       text(joinBtn, what === 'join' ? 'Đang vào…' : 'Vào phòng');
     },
     rooms,
-    lan(urls) { lanUrls = urls; text(roomsTitle, urls.length ? 'Phòng trong mạng LAN' : 'Phòng đang mở'); },
+    lan(urls) { lanUrls = urls; roomsHead(); },
+    seats,
+    relics,
+    curtain(on) {
+      curtain.getAnimations?.().forEach((a) => a.cancel());
+      if (on || curtain.hidden) { curtain.hidden = !on; return; }
+      const a = curtain.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-out' });
+      if (a) a.onfinish = () => { curtain.hidden = true; }; else curtain.hidden = true;
+    },
+    portraits(p) {
+      pics = p;
+      for (const c of classCards) paintFace(c.pic, c.id);
+      renderCombos();
+    },
     room(r, id, isSolo) {
       room = r; me = id; solo = isSolo;
       renderRoom();
     },
     loading(p, floor, name, tip) {
-      text(loadName, `Tầng ${floor}: ${name}`);
-      loadFill.style.transform = `scaleX(${Math.max(0, Math.min(1, p))})`;
+      const k = Math.max(0, Math.min(1, p)), at = (floor - 1 + k) / FLOORS;
+      text(loadNum, `Tầng ${floor}`);
+      text(loadName, name);
       text(loadTip, tip);
+      setPic(tipPic, TIP_PICS.find(([re]) => re.test(tip))?.[1] ?? 'soul_on');
+      loadFill.style.transform = `scaleX(${at})`;
+      torch.style.transform = `translateX(${at * 100}%)`;
+      nodes.forEach((n, i) => n.classList.toggle('on', i < floor));
+      path.setAttribute('aria-label', `Tầng ${floor} trên ${FLOORS}`);
     },
     hud(state) { tricksView.hud(state); hudView.hud(state); }, tags: hudView.tags, number: hudView.number,
     toast(msg, kind = 'info') {
@@ -350,9 +547,14 @@ export function createUI(h: UIHandlers): UIApi {
     announce(title, sub, kind) {
       text(announceTitle, title); text(announceSub, sub);
       banner.className = `announce ${kind}`;
+      const art = /nhóm gục/i.test(title) ? 'soul_off' : kind === 'boss' || /Vua/.test(title) ? 'king' : title === 'Giải xong' ? 'soul_on' : '';
+      announcePic.hidden = !art;
+      if (art) setPic(announcePic, art);
+      const ms = kind === 'boss' ? 3200 : 2400;
+      banner.style.setProperty('--dur', `${ms}ms`);
       banner.hidden = true; banner.getBoundingClientRect?.(); banner.hidden = false;
       clearTimeout(bannerTimer);
-      bannerTimer = setTimeout(() => (banner.hidden = true), kind === 'boss' ? 3200 : 2400) as unknown as number;
+      bannerTimer = setTimeout(() => (banner.hidden = true), ms) as unknown as number;
     },
     hurt(k, angle) {
       hurtEdge.style.setProperty('--x', angle === null ? '50%' : `${50 - Math.sin(angle) * 22}%`);
@@ -372,51 +574,77 @@ export function createUI(h: UIHandlers): UIApi {
     },
     draft(list, ends, now, picked, done, whisper) {
       draftEnds = ends; draftNow = now; draftPicked = picked; draftLen = list.length;
-      const mine = room?.players.find((p) => p.id === me)?.cls;
       draftWhisper = !!whisper;
       const key = `${list.join()}|${whisper?.boon ?? ''}`;
       if (key !== draftKey) {
         draftKey = key;
-        draftCards.replaceChildren(...list.map((id, i) => {
+        spots = list.map((id, i) => {
           const b = BOONS[id] ?? { name: id, desc: '' };
           const mate = b.duo ? room?.players.find((p) => p.cls === b.duo && p.id !== me)?.name : undefined;
-          const card = btn(`boon ${b.duo ? 'duo' : ''}`, () => pick(i),
-            el('kbd', '', String(i + 1)),
-            el('span', 'boon-ic', icon(b.duo ?? b.cls ?? mine ?? 'soul')),
-            el('strong', '', b.name), el('span', '', b.desc),
-            b.duo ? el('span', 'chip duo-note', `Phép đôi: hợp với ${mate ?? CLASSES[b.duo].name}`) : null);
-          card.style.setProperty('--i', String(i));
-          return card;
-        }));
+          let duo: HTMLElement | null = null;
+          if (b.duo) {
+            const face = el('span', 'port mini', pic(`face_${b.duo}_idle`));
+            face.style.setProperty('--c', hex(CLASSES[b.duo].color));
+            duo = el('span', 'duo-note', face, `Phép đôi: hợp với ${mate ?? CLASSES[b.duo].name}`);
+          }
+          return spot(i, btn(`boon ${b.duo ? 'duo' : ''}`, () => pick(i),
+            el('kbd', '', String(i + 1)), el('strong', '', b.name), el('span', '', b.desc), duo));
+        });
         if (whisper) {
           const b = BOONS[whisper.boon] ?? { name: whisper.boon, desc: '' };
-          const card = btn('boon whisper', accept, el('kbd', '', '4'), el('small', '', 'Lời thì thầm, chỉ bạn nghe'),
-            el('span', 'boon-ic', icon('soul')), el('strong', '', b.name), el('span', '', b.desc),
-            el('span', 'whisper-cost', `Cả nhóm mất ${whisper.cost} lửa hồn`), el('span', 'whisper-take', 'Nhận'));
-          card.style.setProperty('--i', '3');
-          draftCards.append(card);
+          spots.push(spot(3, btn('boon whisper', accept, el('kbd', '', '4'), el('small', '', 'Lời thì thầm, chỉ bạn nghe'),
+            el('strong', '', b.name), el('span', '', b.desc),
+            el('span', 'whisper-cost', `Cả nhóm mất ${whisper.cost} lửa hồn`), el('span', 'whisper-take', 'Nhận'))));
         }
-        draftCards.classList.toggle('four', !!whisper);
+        draftCards.replaceChildren(...spots.map((q) => q.box));
+        // chỗ tạm trước khi cảnh báo vị trí bệ
+        spots.forEach((q, n) => place(q, (innerWidth * (n + 0.5)) / spots.length, innerHeight * 0.55, innerWidth / (spots.length + 0.5)));
       }
-      [...draftCards.children].forEach((c, i) => {
-        c.classList.toggle('on', picked === (draftWhisper && i === draftLen ? 3 : i));
-        (c as HTMLButtonElement).disabled = picked !== null;
-      });
+      for (const q of spots) {
+        const on = picked === q.i;
+        q.card.classList.toggle('on', on);
+        q.card.setAttribute('aria-pressed', String(on));
+        q.card.classList.toggle('sunk', picked !== null && !on);
+        q.card.disabled = picked !== null;
+      }
       // done là danh sách tên đã chọn xong
-      text(draftDone, done.length ? `Đã chọn: ${done.join(', ')}` : `Chưa ai chọn. Bấm 1 tới ${draftLen + (whisper ? 1 : 0)}.`);
+      renderFaces(done);
       tickDraft();
     },
     over(o, id) {
       text(overTitle, o.win ? 'Chiến thắng!' : 'Cả nhóm đã gục');
       over.classList.toggle('lose', !o.win);
       text(overSub, o.win ? `Hạ Vua Xương sau ${clock(o.time)}` : `Dừng ở tầng ${o.floor}/${FLOORS} sau ${clock(o.time)}`);
-      const given = titles(o.stats);
-      const cols: [string, keyof RunStats][] = [['Sát thương', 'dmg'], ['Hồi máu', 'heal'], ['Chịu đòn', 'taken'], ['Hạ gục', 'kills'], ['Bị gục', 'downs'], ['Cứu', 'revives'], ['Phối hợp', 'combos']];
+      results = o.stats;
+      given = titles(o.stats, o.win);
+      roomVer++;
+      const sum = (k: keyof RunStats) => o.stats.reduce((n, s) => n + (s[k] as number), 0);
+      const counting: [HTMLElement, number][] = [];
+      overCards.replaceChildren(...o.stats.map((s, i) => {
+        // ba số nổi bật nhất: phần đóng góp lớn nhất trong nhóm; chưa đủ ba thì bù số mặc định, kể cả bằng 0
+        const best = COLS.filter(([, k]) => k !== 'downs' && (s[k] as number) > 0)
+          .sort((a, b) => (s[b[1]] as number) / sum(b[1]) - (s[a[1]] as number) / sum(a[1]));
+        best.push(...COLS.filter((c) => ['dmg', 'kills', 'taken'].includes(c[1]) && !best.includes(c)));
+        best.length = 3;
+        const face = el('span', 'port', pic(`face_${s.cls}_${o.win ? 'idle' : 'down'}`));
+        face.style.setProperty('--c', hex(CLASSES[s.cls].color));
+        const card = el('div', `card result${s.id === id ? ' mine' : ''}`,
+          el('div', 'row', face, el('span', 'who', el('strong', '', s.name), el('small', '', given.get(s.id)!))),
+          el('dl', 'best', ...best.map(([n, k]) => {
+            const v = el('dd');
+            counting.push([v, s[k] as number]);
+            return el('div', '', el('dt', '', n), v);
+          })));
+        card.style.setProperty('--i', String(i));
+        return card;
+      }));
+      countUp(counting);
       overTable.replaceChildren(el('table', '',
-        el('tr', '', el('th', '', 'Người chơi'), ...cols.map(([n]) => el('th', '', n))),
+        el('tr', '', el('th', '', 'Người chơi'), ...COLS.map(([n]) => el('th', '', n))),
         ...o.stats.map((s) => el('tr', s.id === id ? 'mine' : '',
-          el('td', '', el('span', 'who', el('span', 'mate-ic', icon(s.cls)), el('span', '', el('strong', '', s.name), el('small', '', given.get(s.id)!)))),
-          ...cols.map(([, k]) => el('td', '', nf(s[k] as number)))))));
+          el('td', '', el('strong', '', s.name), el('small', '', CLASSES[s.cls].name)),
+          ...COLS.map(([, k]) => el('td', '', nf(s[k] as number)))))));
+      showTable(false);
     },
     event: tricksView.event,
     tricks(v) {
@@ -428,7 +656,11 @@ export function createUI(h: UIHandlers): UIApi {
       if (on === wheelOn) return;
       if (on && muted) { mutedToast(); return; }
       wheelOn = on; wheel.hidden = !on;
-      if (on) { wheelPick = -1; wheelItems.forEach((b) => b.classList.remove('on')); }
+      if (on) {
+        const cls = room?.players.find((p) => p.id === me)?.cls ?? CLASS_IDS[0];
+        wheelPick = -1;
+        wheelItems.forEach((w, i) => { w.b.classList.remove('on'); setPic(w.art, `emote_${cls}_${i}`); });
+      }
       else if (wheelPick >= 0) h.emote(wheelPick);
     },
     pause() {

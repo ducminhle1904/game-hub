@@ -28,7 +28,7 @@ export interface Host {
   changed(): void;
   ended(win: boolean, stats: RunStats[]): void;
 }
-export interface GameOpts { seed?: () => number; parts?: (sim: Sim) => Parts; /** ép một trò ('blind', 'senses'…), câu đố ('veil', 'realms') hoặc 'whisper' để thử */ force?: string }
+export interface GameOpts { seed?: () => number; parts?: (sim: Sim) => Parts; /** ép một trò ('blind', 'senses'…), câu đố ('veil', 'realms') hoặc một màn ('relics', 'whisper', 'win', 'lose') để thử */ force?: string }
 
 const EMPTY_AFTER = Math.round(0.25 * TICK), MAX_QUEUE = 24, MAX_CREDIT = 12, HISTORY = 20;
 const WIPE_DELAY = 1.5, BURN_TICK = 0.5, EMOTE_GAP = 1;
@@ -177,6 +177,10 @@ export class Game implements Sim {
     this.memo = { seen: [], last: 0, taken: new Map(), pact: null };
     for (const p of this.players()) { p.boons = []; p.stats = newStats(); p.ready = false; }
     this.enterFloor(1);
+    // xem thử các màn ngoài trận: vào tầng hai giây rồi nhảy thẳng tới đó
+    const f = this.force;
+    if (f === 'relics' || f === 'whisper') this.later(2, () => this.nextFloor());
+    else if (f === 'win' || f === 'lose') this.later(2, () => this.finish(f === 'win'));
   }
   stop(): void {
     this.phase = 'lobby'; this.draft = null; this.over = null; this.active = null;

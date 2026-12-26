@@ -73,7 +73,7 @@ html[data-input=touch] {
   .ui .speed { padding: .1em .7em; transform: none; }
   .ui .speed b { font-size: 1.2em; }
   .ui .prompt { bottom: calc(var(--pad) + 76px); padding: .35em 1em; }
-  .ui .isle-banner { top: 34%; }
+  .ui .isle-banner { left: 0; top: 34%; translate: none; }
   .ui .isle-banner b { font-size: 2.1em; }
 
   /* chỗ của thông báo: cột giữa; có thẻ hướng dẫn hoặc cột phòng bên trái thì dạt sang phải; trong trận thì cột phải */
@@ -105,7 +105,8 @@ html[data-input=touch] {
   .ui .segs { padding: 4px; }
   #ui[data-act=fight] .notices, #ui[data-act=giant] .notices, #ui[data-act=help] .notices { left: auto; right: var(--pad); width: calc(50% - 122px); align-items: flex-end; }
   #ui[data-act=fight] .hint { max-width: 100%; }
-  .ui .shout { font-size: 3.6em; }
+  /* chỗ và cỡ thật do touch-fit.ts chọn, đây là cỡ to nhất */
+  .ui .shout { font-size: 3.6em; right: auto; white-space: nowrap; text-wrap: balance; z-index: 6; }
 
   /* ─── chơi chung ─── */
   .ui .co-left { top: var(--top); left: var(--pad); width: 172px; gap: 4px; font-size: 12px; }

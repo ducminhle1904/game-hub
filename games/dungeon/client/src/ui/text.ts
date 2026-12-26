@@ -1,13 +1,6 @@
 // Chữ và bảng tra dùng chung cho các màn.
 import type { ClassId, Elem, Slot } from '../../../shared/types.ts';
-import type { IconName } from './icons.ts';
 
-export const SKILL_ICON: Record<ClassId, Record<Slot, IconName>> = {
-  warrior: { a: 'slash', b: 'shield', q: 'bash', r: 'roar' },
-  mage: { a: 'orb', b: 'swap', q: 'ring', r: 'meteor' },
-  healer: { a: 'ray', b: 'tether', q: 'spring', r: 'dawn' },
-  archer: { a: 'arrow', b: 'oil', q: 'mark', r: 'rain' },
-};
 export const SLOTS: Slot[] = ['a', 'b', 'q', 'r'];
 export const SLOT_KEY: Record<Slot, string> = { a: 'Chuột trái', b: 'Chuột phải', q: 'Q', r: 'R' };
 export const ELEM_NAME: Record<Elem, string> = { fire: 'Lửa', ice: 'Băng', shock: 'Sét' };

@@ -120,7 +120,7 @@ export const DOWN = { bleed: 15, revive: 2.4, range: 2.2, reviveHp: 0.45, clearH
 /** lửa hồn: cả nhóm gục hết thì mất một, chơi lại từ cửa phòng đang đánh với `hp` máu */
 export const SOULS = { start: 3, hp: 0.6 };
 export const HEART = { chance: 0.16, heal: 18 };
-export const CAMP_HEAL = 1, USE_RANGE = 2.2, THROW = { range: 9, dur: 0.55 };
+export const CAMP_HEAL = 1, USE_RANGE = 2.2, /** dur: giây từ lúc bấm tới lúc chạm đất ở tầm xa nhất, windup: phần nhún lấy đà trong đó, rest: chưa đánh được sau khi ném */ THROW = { range: 9, windup: 0.2, dur: 0.8, rest: 0.6 };
 /** thùng nổ, bình dầu ném, thùng gỗ ném trúng quái */
 export const PROPS = { barrelDmg: 55, barrelR: 3.6, oilR: 2.8, oilDur: 9, crateDmg: 18 };
 export const DRAFT_TIME = 30;

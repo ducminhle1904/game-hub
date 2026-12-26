@@ -1,6 +1,6 @@
 // Gộp mọi món tương tác vào vài BatchedMesh: cây Object3D của món vẫn giữ để diễn, mỗi khung chép ma trận và ẩn hiện sang.
 import * as THREE from 'three';
-import { createObj } from './stage-objs.ts';
+import { createObj, loadObjs } from './stage-objs.ts';
 import type { ObjKind } from '../../../shared/types.ts';
 
 const KINDS: ObjKind[] = ['door', 'plate', 'crate', 'oil', 'barrel', 'mirror', 'beam', 'crystal', 'altar', 'lever', 'brazier', 'chest', 'camp', 'stairs', 'crack', 'heart', 'gate', 'coffin', 'candle', 'glass', 'cloth', 'grate'];
@@ -9,6 +9,12 @@ const CAPACITY = 700, OFF_LAYER = 31;
 /** mọi món phát sáng chung một vật liệu, màu đặt theo từng món */
 const GLOW = new THREE.MeshBasicMaterial();
 const keyOf = (m: THREE.Material): THREE.Material => (m instanceof THREE.MeshBasicMaterial ? GLOW : m);
+const sample = (kind: ObjKind) => createObj({ id: 0, kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: 0 });
+/** Tạo sẵn hình từng loại món, mỗi nhịp một loại. Gọi lúc còn ở menu (model đã nạp) để bấm xuống hầm không khựng. */
+export async function warmObjs(): Promise<void> {
+  await loadObjs();
+  for (const kind of KINDS) { sample(kind); await new Promise((r) => setTimeout(r, 30)); }
+}
 const batchable = (o: THREE.Object3D): o is THREE.Mesh<THREE.BufferGeometry, THREE.Material> => o instanceof THREE.Mesh && !(o.material instanceof THREE.ShaderMaterial);
 
 export class ObjBatch {
@@ -18,7 +24,7 @@ export class ObjBatch {
   /** Dựng thử mỗi loại một món để biết trước mọi hình, món sinh thêm giữa trận vẫn đủ chỗ. */
   constructor(parent: THREE.Object3D) {
     const found = new Map<THREE.Material, { geos: Set<THREE.BufferGeometry>; cast: boolean }>();
-    for (const kind of KINDS) createObj({ id: 0, kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: 0 }).root.traverse((o) => {
+    for (const kind of KINDS) sample(kind).root.traverse((o) => {
       if (!batchable(o)) return;
       const k = keyOf(o.material);
       let f = found.get(k);
