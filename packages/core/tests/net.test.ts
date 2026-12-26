@@ -44,3 +44,24 @@ test('hold: bỏ snapshot lặp tư thế cũ để nội suy đi đều', () =>
   r.push(0, s(0)); r.push(0.05, s(0)); r.push(0.1, s(1));
   expect(r.at(1, 0.05)!.x).toBeCloseTo(0.5);
 });
+
+test('mạng trễ 85 ms mỗi chiều: view đi đều, không giật mỗi lần có pong; time vẫn sát giờ server', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
+  const WAY = 85, AHEAD = 1000; let sock: Fake, seed = 1;
+  const jitter = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 15, server = () => performance.now() / 1000 + AHEAD;
+  class Fake {
+    static OPEN = 1; readyState = 1; onopen = () => {}; onmessage = (_: { data: string }) => {}; constructor() { sock = this; }
+    send(s: string) { const { c } = JSON.parse(s) as { c: number }; setTimeout(() => this.reply({ t: 'pong', c }), WAY); }
+    reply(m: object) { const data = JSON.stringify({ ...m, now: server() }); setTimeout(() => this.onmessage({ data }), WAY + jitter()); }
+    close() {}
+  }
+  vi.stubGlobal('WebSocket', Fake); vi.stubGlobal('window', globalThis); vi.stubGlobal('location', { protocol: 'https:', host: 'x.dev' });
+  vi.stubGlobal('document', { hidden: false, addEventListener() {} }); vi.stubGlobal('addEventListener', () => {});
+  const net = new Net('g'); net.open(null); sock!.onopen();
+  setInterval(() => sock.reply({ t: 's' }), 33);
+  vi.advanceTimersByTime(3000);
+  let view = net.view, worst = 0;
+  for (let i = 0; i < 600; i++) { vi.advanceTimersByTime(16); const v = net.view; worst = Math.max(worst, Math.abs((v - view) * 1000 - 16)); view = v; expect(Math.abs(net.time - server())).toBeLessThan(0.05); }
+  expect(worst).toBeLessThan(8);
+  net.close();
+});
