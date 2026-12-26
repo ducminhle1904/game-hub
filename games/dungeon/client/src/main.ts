@@ -89,6 +89,7 @@ async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Prom
   // các trò tách người thả thêm quái ngoài đợt của phòng
   const kinds = new Set<string>(['pile', 'minion', 'shooter', 'mimic']);
   for (const r of f.rooms) { if (r.puzzle?.kind === 'veil') kinds.add('lurker'); for (const wave of r.waves ?? []) for (const k of Object.keys(wave)) kinds.add(k); if (r.kind === 'boss') { kinds.add('king'); kinds.add('minion'); } }
+  next.onLand((kind, x, z, hard) => { fx.thud(x, z, hard); if (!hard || kind === 'crate') audio.play('carry', { x, z }, { vol: hard ? 1 : 0.6 }); if (hard && kind === 'crate' && Math.hypot(x - pred.view.x, z - pred.view.z) < 12) shake(0.12); });
   await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4))]);
   await out();
   if (stageKey !== want) { next.dispose(); return false; }
@@ -275,7 +276,8 @@ function onEvent(e: GameEvent): void {
     case 'taken': case 'back': case 'cross': if (e.id === me) { jump = true; mates.clear(); } break;
     case 'obj': addObj(e.o); break;
     case 'room': onRoom(e, false); break;
-    case 'throw': stage?.fly(e.obj, { x: e.fx, z: e.fz }, e, e.dur); break;
+    case 'use': { const o = objs.get(e.obj); if (o && (o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel')) audio.play('carry', o, { vol: 0.5 }); break; }
+    case 'throw': stage?.fly(e.obj, { x: e.fx, z: e.fz }, e, e.dur, actors.heave(e.id, true)); break;
     case 'spike': stage?.spike(e.i); break;
     case 'hit': {
       const p = screen(e.x, 1.5, e.z), own = e.by === me;
@@ -330,12 +332,16 @@ function pick(): void {
 }
 const localCd: Record<Slot, number> = { a: 0, b: 0, q: 0, r: 0 };
 let combo = 0, swungAt = -9, faceUntil = 0, wasB = 0;
+/** vừa bấm nhấc món này: quay mặt về nó */
+let grab: ObjDef | null = null, grabUntil = 0;
 const BIT: Record<Slot, number> = { a: BTN.A, b: BTN.B, q: BTN.Q, r: BTN.R };
 const ready = (s: Slot) => net.time >= Math.max(localCd[s], self!.cd[s]) - 0.001;
 /** Diễn ngay chiêu của mình không đợi server. Cùng điều kiện với server; đoán sai thì chỉ thừa một hiệu ứng. */
 function predict(i: Input, s: SnapPlayer): void {
   const pressed = i.b & ~wasB; wasB = i.b;
-  if (s.st & (PF.DOWN | PF.STUN | PF.STUCK) || s.carry || pred.m.stun > 0) return;
+  if (s.st & (PF.DOWN | PF.STUN | PF.STUCK) || pred.m.stun > 0) return;
+  // nhún lấy đà ngay, món rời tay khi server báo
+  if (s.carry) { if (pressed & BTN.A) { actors.heave(me, false); faceUntil = net.time + 0.45; } return; }
   const c = CLASSES[s.cls], p = pred.m, now = net.time;
   if (s.st & PF.GHOST) return;
   for (const k of ['r', 'q', 'b', 'a'] as const) {
@@ -370,10 +376,12 @@ function playInput(dt: number, s: SnapPlayer): void {
     for (const h of hits) if (h === 'KeyG') { net.send({ t: 'mark', x: aim.x, z: aim.z, e: hoverFoe }); }
   }
   if ((b | tapped) & (BTN.A | BTN.B | BTN.Q | BTN.R)) faceUntil = Math.max(faceUntil, now + 0.2);
+  if (tapped & BTN.USE && near && !s.carry && (near.kind === 'crate' || near.kind === 'oil' || near.kind === 'barrel')) { grab = near; grabUntil = now + 0.3; }
   const moving = Math.hypot(mv.x, mv.z) > 0.1 && !typing, toAim = Math.atan2(aim.x - p.x, aim.z - p.z);
   let yaw = pred.m.yaw;
   // đang ra đòn thì quay phắt về điểm ngắm, còn lại quay mượt theo hướng đi
   if (now < faceUntil) yaw = toAim;
+  else if (grab && now < grabUntil) yaw = Math.atan2(grab.x - p.x, grab.z - p.z);
   else { let e = ((moving ? Math.atan2(mv.x, mv.z) : toAim) - yaw) % (Math.PI * 2); if (e > Math.PI) e -= Math.PI * 2; if (e < -Math.PI) e += Math.PI * 2; yaw += e * Math.min(1, dt * 14); }
   const r1 = (n: number) => Math.round(n * 100) / 100;
   pred.frame(dt, world!, pace(s), (q) => {
@@ -479,7 +487,7 @@ function ties(): void {
     if (q.tie > 0) { if (!actors.head(q.tie, false, b3)) continue; b3.y -= 0.7; } else { const o = objs.get(-q.tie); if (!o) continue; b3.set(o.x, 1.2, o.z); }
     fx.tether(q.id, a3, b3);
   }
-  for (const o of objs.values()) if ((o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel') && o.st === 1) { const h = actors.head(o.v, false, a3); stage!.carry(o.id, h ? a3.setY(h.y + 0.1) : null); }
+  for (const o of objs.values()) if ((o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel') && o.st === 1 && stage!.held(o.id)) { const yaw = actors.hold(o.v, o.kind, a3); if (yaw !== null) stage!.carry(o.id, a3, yaw); }
 }
 /** Vòng ngắm cho chiêu đặt vùng đang giữ phím hoặc sắp dùng. */
 function aimRing(s: SnapPlayer): void {

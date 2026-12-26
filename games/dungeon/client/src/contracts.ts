@@ -1,6 +1,6 @@
 // Hợp đồng giữa main.ts (nối dây) và các phần: cảnh, nhân vật, hiệu ứng, giao diện, âm thanh.
 import type * as THREE from 'three';
-import type { ClassId, Elem, FloorData, GameEvent, ObjDef, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
+import type { ClassId, Elem, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
 import type { World } from '../../shared/world.ts';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
@@ -28,8 +28,10 @@ export interface StageApi {
   build(f: FloorData, w: World, onProgress?: (p: number) => void): Promise<void>;
   /** áp trạng thái món đồ; snap = đặt ngay, không diễn */ setObj(s: ObjState, snap?: boolean): void;
   addObj(o: ObjDef): void;
-  /** món đang được khiêng bám theo tay người này */ carry(obj: number, at: THREE.Vector3 | null): void;
-  /** cung ném */ fly(obj: number, from: V2, to: V2, dur: number): void;
+  /** món còn trong tay, chưa ném đi */ held(obj: number): boolean;
+  /** món đang được khiêng: đáy món ở at, quay theo yaw; gọi mỗi khung */ carry(obj: number, at: THREE.Vector3, yaw: number): void;
+  /** ném: wait giây nữa mới rời tay, chạm đất sau dur giây */ fly(obj: number, from: V2, to: V2, dur: number, wait: number): void;
+  /** gọi khi món chạm đất; hard = bị ném, không phải đặt xuống */ onLand(f: (kind: ObjKind, x: number, z: number, hard: boolean) => void): void;
   /** ô an toàn của câu đố nhìn hộ, null = tắt */ safe(room: number, tiles: number[] | null): void;
   spike(i: number): void;
   /** phòng đã vào: bỏ lớp tối che phòng */ reveal(room: number, snap?: boolean): void;
@@ -50,6 +52,8 @@ export interface ActorsApi {
   /** diễn hoạt theo sự kiện: skill, dash, eatk, hit, down, up, spawn, stagger, boss, emote… */ event(e: GameEvent): void;
   /** khựng đòn: chỉ dừng hoạt hình của hai bên, không dừng mô phỏng */ hitstop(ids: { player?: number; foe?: number }, sec: number): void;
   /** toạ độ tay phải hoặc đầu gậy để bắn hiệu ứng */ hand(player: number, out: THREE.Vector3): THREE.Vector3;
+  /** ôm món trước ngực: ghi chỗ đáy món vào out, trả hướng mặt; gọi mỗi khung còn ôm. null = không thấy người này */ hold(player: number, kind: ObjKind, out: THREE.Vector3): number | null;
+  /** nhún rồi hất món đi, sure = server đã báo ném; trả số giây nữa món rời tay */ heave(player: number, sure: boolean): number;
   /** đỉnh đầu, để đặt tên và thanh máu */ head(id: number, foe: boolean, out: THREE.Vector3): THREE.Vector3 | null;
   foeAt(ray: THREE.Ray): number;
   update(dt: number, t: number, cam: THREE.Camera): void;
@@ -60,6 +64,7 @@ export interface FxCtx { actors: ActorsApi; stage: StageApi; rig: RigApi; me: nu
 export interface FxApi {
   readonly root: THREE.Group;
   event(e: GameEvent, c: FxCtx): void;
+  /** bụi tung khi món chạm đất */ thud(x: number, z: number, hard: boolean): void;
   /** đường tia sáng câu đố gương */ beam(pts: V2[] | null, lit: boolean): void;
   /** dây sáng của trị liệu, gọi mỗi khung cho từng dây đang nối */ tether(key: number, a: THREE.Vector3, b: THREE.Vector3): void;
   /** vòng ngắm đặt chiêu ở điểm ngắm, null = tắt */ aim(o: { x: number; z: number; r: number; ok: boolean } | null): void;

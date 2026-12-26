@@ -1,7 +1,7 @@
 // Dựng cảnh một tầng: gộp model tĩnh bằng BatchedMesh, món đồ cử động riêng, lưới câu đố, mảnh vỡ, đèn lửa và không khí.
 import * as THREE from 'three';
 import { rng } from '@hub/core/math.ts';
-import type { FloorData, ObjDef, ObjState, Placed, V2 } from '../../../shared/types.ts';
+import type { FloorData, ObjDef, ObjKind, ObjState, Placed, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import type { StageApi } from '../contracts.ts';
 import { loadModels, partsOf } from './assets.ts';
@@ -13,10 +13,10 @@ import { ObjBatch } from './stage-batch.ts';
 import { Env } from './stage-env.ts';
 import { Field } from './stage-field.ts';
 import { SeerGrid, VeilGrid } from './stage-grid.ts';
+import { Carry } from './stage-carry.ts';
 import { createObj, gone, KNOCKS, loadObjs, OBJ_AT, type ObjView } from './stage-objs.ts';
 
 const RAD = Math.PI / 180;
-interface Fly { v: ObjView; from: V2; to: V2; t: number; dur: number }
 
 export class Stage implements StageApi {
   readonly root = new THREE.Group();
@@ -29,8 +29,7 @@ export class Stage implements StageApi {
   private veils = new Map<number, VeilGrid>();
   private objs = new Map<number, ObjView>();
   private batches: THREE.BatchedMesh[] = [];
-  private carried = new Map<number, THREE.Vector3>();
-  private flights: Fly[] = [];
+  private moves = new Carry();
   private debris: Debris | null = null;
   private critters: Critters | null = null;
   private marker: THREE.Mesh;
@@ -121,24 +120,15 @@ export class Stage implements StageApi {
     if (!v) return;
     const kind = v.def.kind, was = v.st;
     v.set(st, val, snap);
-    if (!v.held) v.root.position.set(x, 0, z);
+    if (!this.moves.set(v, st, x, z, snap, gone(kind, st))) v.root.position.set(x, 0, z);
     if (!snap && was !== st && gone(kind, st)) this.debris?.burst(kind, x, z);
     if (kind === 'brazier') this.lights.setObj(id, st === 1, snap);
     if (kind === 'camp') this.lights.setObj(id, true, snap);
   }
-  carry(obj: number, at: THREE.Vector3 | null): void {
-    const v = this.objs.get(obj);
-    if (!v) return;
-    if (at) { v.held = true; this.carried.set(obj, (this.carried.get(obj) ?? new THREE.Vector3()).copy(at)); }
-    else if (this.carried.delete(obj)) { v.held = false; v.root.position.y = 0; }
-  }
-  fly(obj: number, from: V2, to: V2, dur: number): void {
-    const v = this.objs.get(obj);
-    if (!v) return;
-    this.carried.delete(obj);
-    v.held = true; v.root.visible = true;
-    this.flights.push({ v, from, to, t: 0, dur: Math.max(0.05, dur) });
-  }
+  onLand(f: (kind: ObjKind, x: number, z: number, hard: boolean) => void): void { this.moves.onLand = f; }
+  held(obj: number): boolean { return this.moves.free(obj); }
+  carry(obj: number, at: THREE.Vector3, yaw: number): void { const v = this.objs.get(obj); if (v) this.moves.hold(v, at, yaw); }
+  fly(obj: number, from: V2, to: V2, dur: number, wait: number): void { const v = this.objs.get(obj); if (v) this.moves.fly(v, from, to, dur, wait); }
   safe(room: number, tiles: number[] | null): void { this.grids.get(room)?.safe(tiles); this.veils.get(room)?.safe(tiles); }
   spike(i: number): void { for (const g of this.grids.values()) g.spike(i); }
   reveal(room: number, snap = false): void { this.field?.reveal(room, snap); if (!snap) this.critters?.open(room); }
@@ -161,15 +151,7 @@ export class Stage implements StageApi {
     this.env?.update(me);
     this.lights.update(dt, t, FOCUS.set(me.x, 0, me.z));
     for (const v of this.objs.values()) v.update?.(dt, this.t);
-    for (const [id, at] of this.carried) this.objs.get(id)?.root.position.copy(at);
-    for (let i = this.flights.length - 1; i >= 0; i--) {
-      const f = this.flights[i];
-      f.t += dt;
-      const k = Math.min(1, f.t / f.dur);
-      f.v.root.position.set(f.from.x + (f.to.x - f.from.x) * k, 1.2 * (1 - k) + Math.sin(k * Math.PI) * 2.2, f.from.z + (f.to.z - f.from.z) * k);
-      f.v.root.rotation.x = k * Math.PI * 2;
-      if (k >= 1) { f.v.held = false; f.v.root.position.y = 0; f.v.root.rotation.x = 0; this.flights.splice(i, 1); }
-    }
+    this.moves.update(dt); this.moves.centres(me, U.hold.value);
     for (const g of this.grids.values()) g.update(dt, t);
     for (const g of this.veils.values()) g.update(dt, t);
     this.objBatch?.sync();
@@ -186,7 +168,7 @@ export class Stage implements StageApi {
     for (const b of this.batches) b.dispose();
     this.batches.length = 0;
     for (const g of this.grids.values()) g.dispose();
-    this.grids.clear(); for (const g of this.veils.values()) g.dispose(); this.veils.clear(); OBJ_AT.clear(); KNOCKS.clear(); this.objs.clear(); this.carried.clear(); this.flights.length = 0;
+    this.grids.clear(); for (const g of this.veils.values()) g.dispose(); this.veils.clear(); OBJ_AT.clear(); KNOCKS.clear(); this.objs.clear(); this.moves.clear();
     this.objBatch?.dispose(); this.objBatch = null;
     this.debris?.dispose(); this.debris = null;
     this.critters?.dispose(); this.critters = null;

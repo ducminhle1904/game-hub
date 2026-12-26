@@ -22,6 +22,34 @@ describe('món đồ', () => {
     t.press(w, BTN.A, { x: 0, z: 14 }); t.run(THROW.dur);
     expect(o.z).toBeLessThan(7.7);
   });
+  it('ném gần rơi nhanh hơn ném xa, không gần nào nhanh hơn lúc nhún', () => {
+    const time = (z: number) => {
+      const t = setup(['warrior'], { objs: [{ kind: 'crate', x: 0, z: 1 }] }), [w] = t.players, o = t.g.obj(0), from = t.g.now;
+      t.press(w, BTN.USE); t.press(w, BTN.A, { x: 0, z });
+      const at = t.g.now;
+      while (o.st === 1 && t.g.now - from < 3) t.run(1 / 60);
+      expect(o.z).toBeCloseTo(z);
+      return t.g.now - at;
+    };
+    const near = time(1), far = time(THROW.range);
+    expect(near).toBeGreaterThan(THROW.windup);
+    expect(far).toBeGreaterThan(near + 0.1);
+    expect(far).toBeLessThanOrEqual(THROW.dur + 0.04);
+  });
+  it('giữ chuột sau khi ném: ném xong mới đánh, không chém đè lên động tác ném', () => {
+    const t = setup(['warrior'], { objs: [{ kind: 'crate', x: 0, z: 1 }] }), [w] = t.players;
+    t.press(w, BTN.USE); t.press(w, BTN.A, { x: 0, z: 8 });
+    expect(w.cd.a - t.g.now).toBeGreaterThan(THROW.windup);
+    expect(w.cd.a - t.g.now).toBeLessThanOrEqual(THROW.rest);
+  });
+  it('đặt xuống khi quay mặt vào tường: món nằm chỗ trống bên cạnh, không rơi vào chân mình', () => {
+    const t = setup(['warrior'], { objs: [{ kind: 'crate', x: 0, z: 1 }], walls: [{ x: 0, z: 1.2, hx: 3, hz: 0.3, r: 0 }] }), [w] = t.players, o = t.g.obj(0);
+    t.press(w, BTN.USE);
+    w.m.yaw = 0; t.press(w, BTN.USE);
+    expect(o.st).toBe(0);
+    expect(Math.hypot(o.x - w.m.x, o.z - w.m.z)).toBeCloseTo(1);
+    expect(o.z).toBeLessThan(0.9 - 0.4 + 0.01);
+  });
   it('bình dầu vỡ thành vũng dầu', () => {
     const t = setup(['warrior'], { objs: [{ kind: 'oil', x: 0, z: 1 }] }), [w] = t.players;
     t.press(w, BTN.USE); t.press(w, BTN.A, { x: 0, z: 6 }); t.run(THROW.dur);

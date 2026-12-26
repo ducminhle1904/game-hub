@@ -115,6 +115,7 @@ export class Fx implements FxApi {
       P.emit();
     }
   }
+  thud(x: number, z: number, hard: boolean): void { this.puff(SH.SMOKE, x, 0.15, z, hard ? 14 : 7, 0.45, 0xa89a88, 0x4a4038, hard ? 0.6 : 0.42, hard ? 0.7 : 0.5, { out: hard ? 3 : 1.6, add: false, a: hard ? 0.5 : 0.35 }); }
   private chips(x: number, y: number, z: number, n: number, speed: number, color: number, size: number): void {
     for (let i = 0; i < n; i++) {
       const b = this.solid.shards.spawn(x, y, z, rnd(0.6, 1.2), color), a = rnd(0, 6.283), v = rnd(0.35, 1) * speed;

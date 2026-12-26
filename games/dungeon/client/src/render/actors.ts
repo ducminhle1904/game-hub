@@ -5,10 +5,11 @@ import { damp } from '@hub/core/math.ts';
 import { angDiff } from '../../../shared/shapes.ts';
 import { CLASSES, ENEMIES } from '../../../shared/config.ts';
 import { ACT, EF, ENEMY_KINDS, PF } from '../../../shared/types.ts';
-import type { ClassId, EnemyKind, GameEvent, SnapEnemy } from '../../../shared/types.ts';
+import type { ClassId, EnemyKind, GameEvent, SnapEnemy, ObjKind } from '../../../shared/types.ts';
 import type { ActorsApi, ViewPlayer } from '../contracts.ts';
 import { BONE_MAT, boneHand } from './keeper.ts';
 import { actorMaterial, makeUniforms, type ActorUniforms } from './actor-material.ts';
+import { Holding } from './holding.ts';
 import { FOES, HEROES, Layer, instance, loadRigs, strideSpeed, type Def } from './rigs.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { SH, Sprites } from './particles.ts';
@@ -77,6 +78,7 @@ export class Actor {
   /** đầu gậy trong hệ toạ độ của khe cầm tay */ readonly tip = new THREE.Vector3();
   /** 0 thường, 1 hồn ma, 2 bóng mờ cõi kia, 3 trong gương, 4 bóng ẩn */ look = 0;
   /** khăn bịt mắt, chỉ anh hùng */ band: THREE.Mesh | null = null;
+  /** ôm và ném đồ, chỉ anh hùng */ holding: Holding | null = null; carrying = false;
   /** đổ bóng thật: anh hùng và vua. Quái thường chỉ có bóng tròn để giữ dưới 90 draw call */ readonly shadow: boolean;
   id = 0; key = ''; stamp = 0; st = 0; act = 0;
   x = 0; z = 0; yaw = 0; px = 0; pz = 0; vx = 0; vz = 0;
@@ -110,13 +112,14 @@ export class Actor {
     if (Object.values(HEROES).includes(def)) {
       this.band = new THREE.Mesh(bandGeo(), BAND_MAT); this.band.visible = false; this.band.position.set(0, 0.47, -0.02); this.band.scale.set(0.95, 1.2, 0.95);
       bone('head')?.add(this.band);
+      this.holding = new Holding(i.root);
     }
     if (def === FOES.mimic) { const c = new THREE.Mesh(scrapGeo(), SCRAP_MAT); c.position.set(0, 0.1, -0.3); c.castShadow = false; bone('chest')?.add(c); }
   }
   reset(x: number, z: number, yaw: number): void {
     this.x = this.px = x; this.z = this.pz = z; this.yaw = yaw; this.vx = this.vz = this.kx = this.kz = 0;
     this.flash = this.frost = this.stop = this.rise = this.busy = this.dying = this.roll = this.fuse = this.st = this.act = this.emo = 0;
-    this.spread = 1;
+    this.spread = 1; this.carrying = false; this.holding?.reset();
     this.down = this.split = this.full = false; this.setLook(this.def === FOES.lurker ? 4 : 0);
     if (this.band) this.band.visible = false;
     this.root.scale.setScalar(this.def.scale);
@@ -129,6 +132,13 @@ export class Actor {
   /** Cất vũ khí khi hai tay bận khiêng: thu khe cầm về một điểm. */
   stow(on: boolean): void { for (const s of this.slots) s.scale.setScalar(on ? 1e-3 : 1); }
   get ghost(): boolean { return this.look === 1; }
+  /** cúi xuống nhấc hay đặt món; đang chạy thì chỉ thân trên cúi */
+  bend(): void {
+    this.up?.play('PickUp', 0.07, 2.4, true, true, 0.2);
+    this.full = Math.hypot(this.vx, this.vz) < 1;
+    if (this.full) this.low?.play('PickUp', 0.07, 2.4, true, true, 0.2);
+    this.busy = 0.34; this.emo = 0;
+  }
   setLook(look: number): void {
     if (look === this.look || !this.ghostMat) return;
     this.look = look; this.mesh.material = look ? this.ghostMat : this.mat; this.mesh.castShadow = !look && this.shadow; this.u.uGhost.value = look;
@@ -152,6 +162,7 @@ export class Actor {
   animate(dt: number): void {
     if (this.stop > 0) { this.stop -= dt; return; }
     if (!this.mixer || this.st & EF.FROZEN) return;
+    this.holding?.restore();
     this.low!.update(dt); this.up!.update(dt);
     this.mixer.update(dt);
   }
@@ -369,6 +380,14 @@ export class Actors implements ActorsApi {
     a.root.updateWorldMatrix(true, true);
     return out.setFromMatrixPosition(a.hand.matrixWorld);
   }
+  hold(player: number, kind: ObjKind, out: THREE.Vector3): number | null {
+    const a = this.ps.get(player);
+    if (!a?.holding) return null;
+    if (!a.holding.busy) a.bend();
+    a.holding.pose(kind, a.x, a.root.position.y, a.z, a.yaw, out);
+    return a.yaw;
+  }
+  heave(player: number, sure: boolean): number { return this.ps.get(player)?.holding?.heave(sure) ?? 0; }
   /** lưới của một người, trại dùng để đổi hình */
   figure(player: number): THREE.Mesh | undefined { return this.ps.get(player)?.mesh; }
   head(id: number, foe: boolean, out: THREE.Vector3): THREE.Vector3 | null {
@@ -485,8 +504,11 @@ export class Actors implements ActorsApi {
     a.body.position.y = a.emoN === 4 && a.emo > 0.4 ? Math.abs(Math.sin(((1.4 - a.emo) * Math.PI) / 0.5)) * 0.45 : 0;
     if (down && !a.down) { a.down = true; a.busy = 0; a.both('Death_A', 0.1, 1.2, true, true); }
     else if (!down && a.down) { a.down = false; a.both('Idle', 0.2); }
+    const hold = a.holding!;
+    if (a.carrying && !hold.asked && !hold.tossing && !down) { a.bend(); hold.lower(); }
+    a.carrying = hold.asked;
     if (!a.down) {
-      const carry = !!s.carry, block = !!(s.st & PF.BLOCK), revive = !!(s.st & PF.REVIVING), stun = !!(s.st & PF.STUN);
+      const block = !!(s.st & PF.BLOCK), revive = !!(s.st & PF.REVIVING), stun = !!(s.st & PF.STUN);
       const pose = this.poses.get(a.id);
       const move = this.locomote(a, speed, true, pose ?? 'Idle');
       // bị dắt: bước tại chỗ
@@ -499,15 +521,14 @@ export class Actors implements ActorsApi {
           if (stun) a.up!.play('Hit_B', 0.15, 0.6);
           else if (block) a.up!.play('Blocking', 0.08);
           else if (revive) a.up!.play('Interact', 0.15);
-          else if (carry) a.up!.play('2H_Melee_Idle', 0.15);
-          else if (a.cls === 'archer' && speed < 0.5 && !pose) a.up!.play('2H_Ranged_Aiming', 0.2);
+          else if (a.cls === 'archer' && speed < 0.5 && !pose && !hold.busy) a.up!.play('2H_Ranged_Aiming', 0.2);
           else a.up!.play(move.clip, 0.16, move.rate);
         }
       }
       if (stun) this.stars(a);
     }
-    a.animate(dt);
-    a.stow((!!s.carry && !down) || a.emo > 0 || this.stowed.has(a.id));
+    a.animate(dt); hold.apply(dt, a.root, a.yaw);
+    a.stow((hold.busy && !down) || a.emo > 0 || this.stowed.has(a.id));
     if (a.emo > 0) this.emoteFx(a, a.root.position.y);
     // kẻ giả dạng mang cùng id với người bị giả nên cùng di vật, cùng nhịp
     CROWD.push(a);
@@ -556,7 +577,7 @@ export class Actors implements ActorsApi {
     if (s.st & PF.BLOCK && !down) dome = this.dome(dome, a.x + Math.sin(a.yaw) * 0.75, 1.05 + (this.floorMarks ? 0 : s.y), a.z + Math.cos(a.yaw) * 0.75, 0.78, 0x6fb8ff, 0.7);
     if (ghost) this.glow.push(a.x, a.root.position.y + 1, a.z, SH.GLOW, 2.2, 2.6, 0.2, 0.5, 1, 0.25);
     // đầu gậy phát sáng theo nguyên tố đang cầm
-    if ((a.cls === 'mage' || a.cls === 'healer') && a.hand && !ghost && !s.carry) {
+    if ((a.cls === 'mage' || a.cls === 'healer') && a.hand && !ghost && !hold.busy) {
       const c = glowColor(a.cls === 'healer' ? 0x7dffd8 : s.el === 'ice' ? 0x6fd4ff : s.el === 'shock' ? 0xb89bff : 0xff7a22);
       const p = this.hand(a.id, this.tmp), k = 1 + Math.sin(this.t * 8 + a.id) * 0.12;
       this.glow.push(p.x, p.y, p.z, SH.GLOW, 0.85 * k, 0.85 * k, c.r, c.g, c.b, 0.85);

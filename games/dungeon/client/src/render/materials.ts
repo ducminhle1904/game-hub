@@ -14,7 +14,7 @@ vec3 roomShade(vec3 c, vec3 wp){
 export function patch<M extends THREE.MeshStandardMaterial>(m: M, wall: boolean, rim = 0.16): M {
   m.onBeforeCompile = (s) => {
     s.uniforms.uField = U.field; s.uniforms.uFieldBox = U.fieldBox;
-    s.uniforms.uMe = U.me; s.uniforms.uCamDir = U.camDir; s.uniforms.uMeView = U.meView;
+    s.uniforms.uMe = U.me; s.uniforms.uCamDir = U.camDir; s.uniforms.uMeView = U.meView; s.uniforms.uHold = U.hold;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWp; varying float vCap;\n${wall ? LOWER_PARS : ''}`)
       .replace('#include <project_vertex>', wall ? `vCap = 0.;\n${LOWER_VERT}` : `vCap = 0.;
