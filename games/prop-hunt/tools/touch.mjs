@@ -160,6 +160,13 @@ async function clear(g, pt, skip, body = null, eye = null) {
   for (const [i, p] of map.placed.entries()) if (i !== skip && p.prop && rayBox(o, d, box[i], l) < l - 0.02) return `khung va chạm của ${p.m}`;
   return body && rayBox(o, d, hitOf(map.placed[skip].m, body.x, body.y, body.z, body.yaw, 1, -1), l) < l - 0.02 ? 'chính người giả dạng' : '';
 }
+/** Chỗ m có cách đường xe chạy trong map hơn 2,5 mét không: xe đi qua là hất người đi. */
+async function offRoad(g, m) {
+  const c = await g.get(() => ({ id: __game.stage.map.id, seed: __game.stage.map.seed }));
+  return worldOf(c.id, c.seed).map.movers.every(({ path }) => path.every(([x, z], i) => { const [x2, z2] = path[(i + 1) % path.length], dx = x2 - x, dz = z2 - z, k = Math.max(0, Math.min(1, ((m.x - x) * dx + (m.z - z) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(m.x - x - dx * k, m.z - z - dz * k) > 2.5; }));
+}
+/** Điểm p của thế giới nằm ở đâu trên màn. */
+const onScreen = (g, p) => g.get((p) => { const C = __game.gfx.camera, v = C.position.clone().set(p.x, p.y, p.z).project(C); return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight]; }, p);
 const STICK = [110, 250];
 /** Đi bằng cần ảo về phía (x, z) của thế giới. until: hàm trả true thì dừng. */
 async function walkTo(g, goal, near, ms = 9000) {
@@ -404,7 +411,9 @@ async function fair() {
   await B.tap('.actions .btn.teal'); await A.tap('.actions .btn.primary'); await Promise.all([A, B].map((g) => g.p.waitForFunction(() => __game.playing && __game.self, null, { timeout: 40000 }))); await A.wait(500);
   const [h, q] = (await team(A)) === 'hunter' ? [A, B] : [B, A]; await watch(q); await watch(h);
   // Đồ vật biến thành món M rồi đứng cạnh chính món M đó. Chỉ lấy cặp mà từ camera nhìn thẳng được cả hai: vướng mái bạt thì tâm nằm trên mái, không đo được gì
-  const list = (await items(q)).filter((e) => e.wy < 0.3 && /barrel|crate|sack|box|bucket/i.test(e.m)), up = (p) => ({ x: p.x ?? p.wx, y: (p.y ?? p.wy) + 0.35, z: p.z ?? p.wz }), skipped = [];
+  const list = (await items(q)).filter((e) => e.wy < 0.3 && /barrel|crate|sack|box|bucket/i.test(e.m)), up = (p) => ({ x: p.wx ?? p.x, y: (p.wy ?? p.y) + 0.35, z: p.wz ?? p.z }), skipped = [];
+  // camera dời theo tâm nên tia ngắm thật đi cách điểm định ngắm tới 0,2m: quanh điểm đó 0,3m cũng phải thông
+  const around = (p) => [[0, 0, 0], [0, 0.3, 0], [0, -0.3, 0], [0.3, 0, 0], [-0.3, 0, 0], [0, 0, 0.3], [0, 0, -0.3]].map(([x, y, z]) => ({ x: p.x + x, y: p.y + y, z: p.z + z }));
   let o = null, same = false, f, gap = 0, d1 = 99, d2 = 0;
   for (const e of list.slice(0, 8)) {
     await walkTo(q, { x: e.wx, z: e.wz }, 2.6, 7000); await q.wait(500); const e2 = (await items(q)).find((x) => x.i === e.i); if (!e2) continue;
@@ -415,11 +424,13 @@ async function fair() {
       await h.p.waitForFunction(() => __game.room.phase === 'hunt', null, { timeout: 45000 });
       // Thợ săn tới đường trung trực của hai món, cách khoảng 6 mét
       const mid = { x: (f.x + real.x) / 2, z: (f.z + real.z) / 2 }, n = { x: -(f.z - real.z) / gap, z: (f.x - real.x) / gap };
-      for (const k of [6, -6, 5, -5, 7, -7, 4, -4]) { await walkTo(h, { x: mid.x + n.x * k, z: mid.z + n.z * k }, 0.35, 12000); await h.wait(600); const m = await me(h); d1 = far(m, real); d2 = far(m, f); if (Math.abs(d1 - d2) < 0.5 && d1 < 10) break; }
-      by = (await clear(h, up(e), e.i, f)) || (await clear(h, up(f), -1));
-      // đường đạn tới cả hai món phải thông ở cùng một độ cao nòng mà game cho phép, chừa mỗi bên 0,2m
-      const m = await me(h), side = (p, s) => { const u = up(p), l = Math.hypot(u.x - m.x, u.z - m.z); return { x: u.x - ((u.z - m.z) / l) * s, y: u.y, z: u.z + ((u.x - m.x) / l) * s }; }; let shut = '';
-      for (const y of [1.4, 2, 2.6, 3.2]) { shut = ''; const gun = { x: m.x, y: m.y + y, z: m.z }; for (const s of [-0.2, 0, 0.2]) shut ||= (await clear(h, side(e, s), e.i, f, gun)) || (await clear(h, side(f, s), -1, null, gun)); if (!shut) break; }
+      for (const k of [6, -6, 5, -5, 7, -7, 4, -4]) { await walkTo(h, { x: mid.x + n.x * k, z: mid.z + n.z * k }, 0.35, 12000); await h.wait(600); const m = await me(h); d1 = far(m, real); d2 = far(m, f); if (Math.abs(d1 - d2) < 0.5 && d1 < 10 && (await offRoad(h, m))) break; }
+      by = (await offRoad(h, await me(h))) ? '' : 'đường xe chạy, xe hất thợ săn đi giữa lúc đo';
+      // camera dời theo tâm ngắm, nên đưa tâm lên từng món rồi mới xét nhìn thẳng
+      for (const [p, skip, body] of [[up(e), e.i, f], [up(f), -1, null]]) { for (let k = 0; !by && k < 3; k++) { await aimAt(h, ...(await onScreen(h, p))); await h.wait(500); } for (const t of around(p)) by ||= await clear(h, t, skip, body); }
+      // đường đạn tới cả hai món phải thông ở cùng một độ cao nòng mà game cho phép, chừa mỗi phía 0,3m
+      const m = await me(h), gun = (y) => ({ x: m.x, y: m.y + y, z: m.z }); let shut = '';
+      for (const y of [1.4, 2, 2.6, 3.2]) { shut = ''; for (const t of around(up(e))) shut ||= await clear(h, t, e.i, f, gun(y)); for (const t of around(up(f))) shut ||= await clear(h, t, -1, null, gun(y)); if (!shut) break; }
       by ||= shut && `${shut} (đường đạn)`;
     }
     if (!by) { o = e; break; }
