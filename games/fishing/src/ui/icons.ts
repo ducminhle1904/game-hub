@@ -29,6 +29,19 @@ export const ICON = {
   fog: svg(`<path d="M3 7h13M8 11h13M3 15h11M9 19h10" ${line} stroke-width="2.6"/>`),
   lock: svg(`<path d="M7.5 11V8a4.5 4.5 0 019 0v3" ${line}/><rect x="5" y="11" width="14" height="10" rx="2" fill="#FFB938" ${ink}/><path d="M12 14.5v3" ${line}/>`),
   boat: svg(`<path d="M2 15h20l-3 5H6z" fill="#EE5B3A" ${ink}/><path d="M11 3v12" ${line}/><path d="M12 4l8 9h-8z" fill="#FFF4DC" ${ink}/>`),
+  /** ngón tay chạm nút: thay cho chuột khi chơi cảm ứng */
+  tap: svg(`<circle cx="11" cy="7.5" r="5.5" fill="#FFB938" ${ink}/><path d="M9 21l-4-6q-1-2 1-2l3 2V7.5a2 2 0 014 0V13l5 1.5q2 .8 1.5 3L18.5 21z" fill="#FFF4DC" ${ink}/>`),
+  tapUp: svg(`<path d="M9 22l-4-5q-1-2 1-2l3 1.5V9.5a2 2 0 014 0V15l5 1.5q2 .8 1.5 2.5L18.5 22z" fill="#FFF4DC" ${ink}/><path d="M3 3L21 21" stroke="#EE5B3A" stroke-width="3" stroke-linecap="round"/>`),
+  cast: svg(`<path d="M3 21L17 4" ${line} stroke-width="2.6"/><path d="M17 4q5 3 3 11" ${line} stroke-width="1.4"/><circle cx="19.5" cy="17.5" r="2.8" fill="#EE5B3A" ${ink}/>`),
+  strike: svg(`<path d="M4 21L9 9" ${line} stroke-width="2.6"/><path d="M9 9q6-6 11 3" ${line} stroke-width="1.4"/><path d="M15 21v-6h-3l5-6 5 6h-3v6z" fill="#FFB938" ${ink}/>`),
+  reel: svg(`<circle cx="11" cy="13" r="8" fill="#FFF4DC" ${ink}/><circle cx="11" cy="13" r="3" fill="#EE5B3A" ${ink}/><path d="M11 13l8-8" ${line} stroke-width="2.4"/><circle cx="19.5" cy="4.5" r="2.5" fill="#FFB938" ${ink}/>`),
+  spool: svg(`<path d="M12 3v11M7.5 9.5L12 14l4.5-4.5" ${line} stroke="#17393F" transform="rotate(180 12 9)"/><path d="M5 20h14" ${line} stroke-width="2.6"/>`),
+  jump: svg(`<path d="M12 3l7 8h-4v5H9v-5H5z" fill="#FFB938" ${ink}/><path d="M6 20h12" ${line}/>`),
+  twitch: svg(`<circle cx="12" cy="12" r="3.5" fill="#EE5B3A" ${ink}/><path d="M6 7q-4 5 0 10M18 7q4 5 0 10" ${line}/>`),
+  book: svg(`<path d="M12 6q-4-3-9-2v14q5-1 9 2 4-3 9-2V4q-5-1-9 2z" fill="#FFF4DC" ${ink}/><path d="M12 6v14" ${line}/>`),
+  pause: svg(`<rect x="5" y="4" width="5" height="16" rx="1.5" fill="#FFB938" ${ink}/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="#FFB938" ${ink}/>`),
+  chat: svg(`<path d="M3 5h18v11H11l-5 5v-5H3z" fill="#FFF4DC" ${ink}/><path d="M7 9h10M7 12.5h6" ${line} stroke-width="1.6"/>`),
+  smile: svg(`<circle cx="12" cy="12" r="9" fill="#FFB938" ${ink}/><path d="M8 14q4 4 8 0M9 9v.3M15 9v.3" ${line}/>`),
   scroll: svg(`<path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2z" fill="#F0DDB8" ${ink}/><path d="M9 3v16M15 5v16" ${line} stroke-width="1.2"/>`),
 };
 

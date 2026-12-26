@@ -3,8 +3,8 @@ import '@hub/core/ui/fonts.ts';
 import '@fontsource/baloo-2/700.css';
 import '@hub/core/ui/base.css';
 import './ui.css';
-import type { Ui, UiEvents, Fight, FishAction, Quality, SaveData, Catch, HudState, IsleId, Env, Quest, LegendId } from '../contracts.ts';
-import { SPECIES } from '../sim/data.ts';
+import type { Ui, UiEvents, Fight, FishAction, Quality, SaveData, Catch, HudState, IsleId, Env, Quest, LegendId, BaitId } from '../contracts.ts';
+import { BAITS, SPECIES } from '../sim/data.ts';
 import { ISLES } from '../sim/island.ts';
 import { ICON, FISH_SHAPE, fishSvg } from './icons.ts';
 import { createShop } from './shop.ts';
@@ -13,7 +13,7 @@ import { createTutorView } from './tutor.ts';
 import { createEnding } from './ending.ts';
 import { legendOf, hex } from './legends.ts';
 import { questText } from '../sim/quests.ts';
-import { el, num, kbd } from './util.ts';
+import { el, num, kbd, both, put } from './util.ts';
 
 const BAIT_IDS = ['worm', 'shrimp', 'lure', 'spinner', 'glow'] as const;
 const WEATHER = { clear: ['Trời quang', null], cloudy: ['Nhiều mây', 'cloud'], rain: ['Mưa', 'rain'], storm: ['Bão', 'storm'], fog: ['Sương mù', 'fog'] } as const;
@@ -45,16 +45,18 @@ const ROPE = [0, 1, 2, 3, 4, 5].map((i) => {
 }).join('');
 
 interface Cue { text: string; icon: string; tone: 'go' | 'stop' | 'steer' | 'idle' | 'pump' }
+/** hình "giữ" và "nhả" theo cách đang chơi */
+const HOLD = both(ICON.mouse, ICON.tap), LET_GO = both(ICON.mouseUp, ICON.tapUp);
 const CUE = {
   left: { text: 'GHÌM TRÁI', icon: ICON.left, tone: 'steer' },
   right: { text: 'GHÌM PHẢI', icon: ICON.right, tone: 'steer' },
-  stop: { text: 'THẢ TAY!', icon: ICON.mouseUp, tone: 'stop' },
+  stop: { text: 'THẢ TAY!', icon: LET_GO, tone: 'stop' },
   lower: { text: 'HẠ CẦN!', icon: ICON.down, tone: 'stop' },
-  hard: { text: 'KÉO MẠNH!', icon: ICON.mouse, tone: 'go' },
-  reel: { text: 'CUỐN DÂY', icon: ICON.mouse, tone: 'idle' },
+  hard: { text: 'KÉO MẠNH!', icon: HOLD, tone: 'go' },
+  reel: { text: 'CUỐN DÂY', icon: HOLD, tone: 'idle' },
   brace: { text: 'COI CHỪNG!', icon: ICON.warn, tone: 'idle' },
-  pump: { text: 'NHẤP CUỐN!', icon: ICON.mouse, tone: 'pump' },
-  hold: { text: 'GIỮ VỪA TAY', icon: ICON.mouse, tone: 'steer' },
+  pump: { text: 'NHẤP CUỐN!', icon: HOLD, tone: 'pump' },
+  hold: { text: 'GIỮ VỪA TAY', icon: HOLD, tone: 'steer' },
 } satisfies Record<string, Cue>;
 
 function cueFor(action: FishAction, f: Fight, warning: boolean): Cue {
@@ -68,6 +70,9 @@ function cueFor(action: FishAction, f: Fight, warning: boolean): Cue {
   return CUE.reel;
 }
 
+/** Cài ra màn hình chính thì không có nút Back, nên game phải có đường về sảnh. Máy tính trong trình duyệt không hiện, xem touch.css. */
+const HOME = '<a class="btn home" href="/">Về sảnh</a>';
+
 export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   const ui = el(root, 'div', 'ui');
 
@@ -80,6 +85,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     <div class="keys">${BAIT_IDS.map((id, i) => `<span class="key" data-b="${id}">${kbd(String(i + 1))}${ICON[id]}</span>`).join('')}</div>`);
   const rodEl = gear.querySelector<HTMLElement>('.rod')!, bicon = gear.querySelector<HTMLElement>('.bicon')!, bname = gear.querySelector<HTMLElement>('.bname')!, bleft = gear.querySelector<HTMLElement>('.bleft')!;
   const keyEls = [...gear.querySelectorAll<HTMLElement>('.key')];
+  for (const k of keyEls) { k.setAttribute('role', 'button'); k.setAttribute('aria-label', BAITS[k.dataset.b as BaitId].name); k.onclick = () => ev.useBait(k.dataset.b as BaitId); } // chỉ chạm được, xem touch.css
   const reticle = el(hud, 'div', 'reticle');
   const promptEl = el(hud, 'div', 'prompt off');
 
@@ -130,8 +136,9 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       <path class="line" d="M250 30C300-14 428-6 428 52v30c0 24-32 24-32 2l9 8"/>
     </svg></h1>
     <p class="tagline">Thả câu, nghe sóng, đợi phao chìm.</p>
-    <div class="t-btns"><button type="button" class="btn big primary" data-a="play"></button><button type="button" class="btn big" data-a="coop">Chơi cùng bạn bè</button></div>
-    <div class="legend">
+    <div class="t-btns"><button type="button" class="btn big primary" data-a="play"></button><button type="button" class="btn big" data-a="coop">Chơi cùng bạn bè</button>${HOME}</div>
+    <div class="legend by-touch"><span>Cần bên trái để đi</span><span>Kéo bên phải để nhìn</span><span>Nút lớn: giữ rồi thả để quăng, chạm để giật, giữ để cuốn</span></div>
+    <div class="legend by-keys">
       <span>${kbd('W')}${kbd('A')}${kbd('S')}${kbd('D')} đi lại</span><span>${kbd('Space')} nhảy</span><span>${ICON.mouse} giữ rồi thả để quăng</span><span>${kbd('R')} thu dây</span>
       <span>${kbd('E')} tương tác</span><span>${kbd('M')} bản đồ</span><span>${kbd('B')} sổ cá</span><span>${kbd('Esc')} tạm dừng</span>
     </div>`);
@@ -149,20 +156,22 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   // ─── Tạm dừng ───
   const slider = (k: string, label: string, min: number, max: number) => `<label class="row"><span>${label}</span><input type="range" data-k="${k}" min="${min}" max="${max}" step="0.05"><output></output></label>`;
   const HELP: [string, string, string][] = [
-    [ICON.mouse, 'CUỐN DÂY / KÉO MẠNH', 'Giữ chuột trái'], [ICON.mouseUp, 'THẢ TAY', 'Nhả chuột cho dây bớt căng'],
-    [ICON.left + ICON.right, 'GHÌM TRÁI / PHẢI', 'A / D hoặc rê chuột ngược hướng cá'], [ICON.down, 'HẠ CẦN', 'Giữ S hoặc Space khi cá nhảy'],
-    [ICON.mouse, 'NHẤP CUỐN', 'Bấm giữ ngắn rồi nhả, theo nhịp'], [ICON.mouse, 'GIỮ VỪA TAY', 'Nhấp guồng, giữ kim trong vạch vàng'],
+    [HOLD, 'CUỐN DÂY / KÉO MẠNH', both('Giữ chuột trái', 'Giữ nút Cuốn')], [LET_GO, 'THẢ TAY', both('Nhả chuột cho dây bớt căng', 'Nhả nút cho dây bớt căng')],
+    [ICON.left + ICON.right, 'GHÌM TRÁI / PHẢI', both('A / D hoặc rê chuột ngược hướng cá', 'Đẩy cần trái sang ngang, ngược hướng cá')], [ICON.down, 'HẠ CẦN', both('Giữ S hoặc Space khi cá nhảy', 'Kéo cần trái xuống khi cá nhảy')],
+    [HOLD, 'NHẤP CUỐN', 'Bấm giữ ngắn rồi nhả, theo nhịp'], [HOLD, 'GIỮ VỪA TAY', 'Nhấp guồng, giữ kim trong vạch vàng'],
   ];
   const KEYS: [string, string][] = [['W A S D', 'đi, lái thuyền'], ['Space', 'nhảy'], ['Chuột trái', 'quăng, giật'], ['Chuột phải', 'nhử mồi'], ['R', 'thu dây'], ['1–5', 'đổi mồi'], ['E', 'tương tác'], ['M', 'bản đồ, đi đảo khác'], ['B', 'sổ cá'], ['T', 'bỏ hướng dẫn'], ['Esc', 'tạm dừng']];
+  const PADS: [string, string][] = [['Cần trái', 'đi, đẩy hết cỡ là chạy, lái thuyền'], ['Kéo cảnh', 'nhìn quanh'], ['Nút lớn', 'quăng, giật, cuốn'], ['Nhử', 'giật nhẹ mồi gọi cá'], ['Thu dây', 'cuốn dây về'], ['Ô mồi', 'đổi mồi'], ['Nút việc', 'mở sạp, lên thuyền…'], ['Góc phải', 'sổ cá, bản đồ, tạm dừng']];
   const toggle = (k: string, label: string) => `<div class="row quality"><span>${label}</span><button type="button" class="switch" data-t="${k}" role="switch"></button></div>`;
   const pause = el(ui, 'div', 'pause modal off', `<div class="sheet" role="dialog" aria-label="Tạm dừng"><div class="help off">
       <h2>Cách chơi</h2><ul>${HELP.map(([i, t, d]) => `<li><span>${i}</span><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ul>
-      <p class="keylist">${KEYS.map(([k, d]) => `<span>${kbd(k)} ${d}</span>`).join('')}</p><button type="button" class="btn primary" data-a="back">Quay lại</button></div><div class="main">
+      <p class="keylist by-keys">${KEYS.map(([k, d]) => `<span>${kbd(k)} ${d}</span>`).join('')}</p><p class="keylist by-touch">${PADS.map(([k, d]) => `<span><b>${k}</b>: ${d}</span>`).join('')}</p><button type="button" class="btn primary" data-a="back">Quay lại</button></div><div class="main">
     <h2>Nghỉ tay chút</h2>
     <button type="button" class="btn big primary" data-a="resume">Câu tiếp</button>
     <button type="button" class="btn" data-a="help">Cách chơi</button>
     <div class="invite-slot"></div>
-    ${slider('sound', 'Âm thanh', 0, 1)}${slider('music', 'Nhạc', 0, 1)}${slider('sens', 'Độ nhạy chuột', 0.3, 2)}
+    ${HOME}
+    ${slider('sound', 'Âm thanh', 0, 1)}${slider('music', 'Nhạc', 0, 1)}${slider('sens', both('Độ nhạy chuột', 'Độ nhạy nhìn'), 0.3, 2)}
     <div class="row quality"><span>Đồ hoạ</span><div class="seg">${([['low', 'Thấp'], ['medium', 'Vừa'], ['high', 'Cao']] as const).map(([v, t]) => `<button type="button" data-q="${v}">${t}</button>`).join('')}<button type="button" data-q="auto">Tự động</button></div></div>
     ${toggle('shake', 'Rung màn hình')}
     <div class="reset"><button type="button" class="link" data-a="ask">Xoá dữ liệu lưu…</button>
@@ -200,6 +209,8 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   ask.onclick = () => { askReset(true); pause.querySelector<HTMLElement>('[data-a=no]')!.focus(); };
   pause.querySelector<HTMLElement>('[data-a=no]')!.onclick = () => { askReset(false); ask.focus(); };
   pause.querySelector<HTMLElement>('[data-a=yes]')!.onclick = () => { askReset(false); ev.reset(); };
+
+  for (const a of ui.querySelectorAll<HTMLElement>('.home')) a.onclick = () => ev.home();
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -485,11 +496,11 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     showCatch,
     toast(text, tone = 'info') {
       const t = el(toasts, 'div', `toast ${tone}`);
-      t.textContent = text;
+      put(t, text);
       while (toasts.childElementCount > 3) toasts.firstElementChild!.remove();
       setTimeout(() => t.remove(), 2800);
     },
-    hint(text) { if (changed('hint', text)) { hintEl.classList.toggle('off', !text); hintEl.textContent = text ?? ''; } },
+    hint(text) { if (changed('hint', text)) { hintEl.classList.toggle('off', !text); put(hintEl, text); } },
     bucketAt() {
       const r = rectOf(bucketIcon);
       return { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight };

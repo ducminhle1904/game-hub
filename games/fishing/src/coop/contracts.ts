@@ -32,7 +32,7 @@ export interface CoopHud {
 }
 export interface CoopUiEvents {
   /** mở màn chơi chung: bắt đầu kết nối và hỏi danh sách phòng */ open(): void; close(): void; refresh(): void;
-  profile(name: string, skin: number): void; create(): void; join(code: string): void; leave(): void; chat(text: string): void;
+  profile(name: string, skin: number): void; create(): void; join(code: string): void; leave(): void; chat(text: string): void; /** phiếu đi đảo */ vote(on: boolean): void;
 }
 export interface CoopUi {
   /** màn chọn phòng; null = đóng. up = đã nối server */ showLobby(s: { up: boolean; name: string; skin: number; list: RoomListing[]; error: string | null; busy: boolean } | null): void;

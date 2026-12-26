@@ -1,6 +1,6 @@
 // Thẻ hướng dẫn kiểu bưu thiếp của Thuyền trưởng Râu Cam và mũi tên chỉ đích.
 import type { HudState, UiEvents } from '../contracts.ts';
-import { el, kbd } from './util.ts';
+import { el, kbd, put } from './util.ts';
 
 const o = 'stroke="#17393F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
 export const CAPTAIN = `<svg class="captain" viewBox="0 0 64 64" aria-hidden="true">
@@ -29,7 +29,7 @@ export function createTutorView(ui: HTMLElement, ev: UiEvents) {
       if (show !== on) { on = show; card.classList.toggle('off', !on); }
       if (t && t.step.id !== id) {
         const first = !id;
-        id = t.step.id; h.textContent = t.step.title; p.textContent = t.step.text;
+        id = t.step.id; h.textContent = t.step.title; put(p, t.step.touch ? { keys: t.step.text, touch: t.step.touch } : t.step.text);
         dots.innerHTML = Array.from({ length: t.step.of }, (_, i) => `<i class="${i < t.step.n - 1 ? 'done' : i === t.step.n - 1 ? 'now' : ''}"></i>`).join('');
         dots.setAttribute('aria-label', `Bước ${t.step.n} trên ${t.step.of}`);
         card.classList.remove('stamp-in'); void card.offsetWidth; card.classList.add('stamp-in');

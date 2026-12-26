@@ -3,8 +3,9 @@ import type { CoopUiEvents, CoopUi } from './contracts.ts';
 import type { RoomInfo } from '../../shared/coop.ts';
 import { MAX_PLAYERS, SKINS } from '../../shared/coop.ts';
 import { ISLES } from '../sim/island.ts';
-import { el } from '../ui/util.ts';
+import { el, put } from '../ui/util.ts';
 import { SKINS as NAMES } from '@hub/core/profile.ts';
+import { isTouch } from '@hub/core/input/mode.ts';
 import { portrait } from '@hub/core/ui/portrait.ts';
 
 type Lobby = NonNullable<Parameters<CoopUi['showLobby']>[0]>;
@@ -79,7 +80,7 @@ export function createLobby(layer: HTMLElement, ev: CoopUiEvents) {
         }
         empty.classList.toggle('off', !s.up || s.list.length > 0);
       }
-      if (opening) (create.disabled ? name : create).focus({ preventScroll: true });
+      if (opening) (create.disabled && !isTouch() ? name : create).focus({ preventScroll: true });
     },
   };
 }
@@ -100,7 +101,7 @@ export function renderInvite(slot: HTMLElement, room: RoomInfo | null, lan: stri
   const copy = box.querySelector<HTMLButtonElement>('[data-a=copy]')!;
   copy.onclick = () => {
     // trang http qua LAN không có clipboard: bôi đen link để chép tay
-    const manual = () => { getSelection()?.selectAllChildren(link); link.textContent = share; getSelection()?.selectAllChildren(link); copy.textContent = 'Bấm Ctrl/⌘ + C'; };
+    const manual = () => { getSelection()?.selectAllChildren(link); link.textContent = share; getSelection()?.selectAllChildren(link); put(copy, { keys: 'Bấm Ctrl/⌘ + C', touch: 'Giữ vào link để chép' }); };
     if (!navigator.clipboard) return manual();
     navigator.clipboard.writeText(share).then(() => (copy.textContent = 'Đã chép'), manual);
   };

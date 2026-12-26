@@ -1,0 +1,260 @@
+/* Chơi bằng cảm ứng, cầm ngang. Mọi chỗ đặt ở đây chỉ đúng khi html[data-input=touch]; chuột và phím giữ nguyên ui.css, coop.css.
+   #ui[data-act] = đang làm gì (walk, charge, wait, fight, giant, help…), do touch.ts ghi.
+   Chia màn: hàng trên = ví, giờ, nút; trái dưới = cần ảo; phải dưới = nút lớn và nút việc; giữa dưới = ô mồi, đồng hồ trận, phiếu. */
+html[data-input=touch] .by-keys, html:not([data-input=touch]) .by-touch, html[data-input=touch] .ui kbd { display: none !important; }
+
+/* Link về sảnh: chỉ khi cảm ứng hoặc chạy như ứng dụng đã cài */
+.ui .home { display: none; font: 700 1em/1.3 var(--num); color: var(--ink); text-decoration: none; pointer-events: auto; min-height: 44px; }
+html[data-input=touch] .ui .home { display: inline-flex; }
+@media (display-mode: standalone), (display-mode: fullscreen) { .ui .home { display: inline-flex; } }
+
+/* ─── điều khiển ─── */
+#ui { --pad: 10px; --top: 62px; /* đáy hàng nút trên */ }
+.g-no { display: none !important; }
+.g-look { inset: 0; }
+.g-stick { left: 0; bottom: 0; width: 42%; top: calc(var(--safe-t) + var(--top)); }
+.g-stick:not(.on) .touch-base { left: calc(var(--safe-l) + 66px) !important; top: calc(100% - var(--safe-b) - 62px) !important; opacity: .55; }
+.g-round, .g-pill { font: 700 12px/1.1 'Baloo 2', sans-serif; color: #17393F; background: #FFF4DCEB; border: 2px solid #17393F; box-shadow: 2px 3px 0 #10282E6B; box-sizing: border-box; }
+.g-round { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 50%; text-align: center; white-space: nowrap; }
+.g-round svg { display: block; width: 22px; height: 22px; }
+.g-round.on, .g-pill.on { background: #FFB938; transform: scale(.94); }
+.g-main { width: 88px; height: 88px; right: calc(var(--safe-r) + var(--pad)); bottom: calc(var(--safe-b) + var(--pad)); font-size: 16px; border-width: 3px; background: #FFB938F2; }
+.g-main svg { width: 38px; height: 38px; }
+.g-main.on { background: #EE5B3A; }
+.g-main[data-k=bite] { background: #EE5B3A; animation: g-bite .3s ease-in-out infinite alternate; }
+@keyframes g-bite { to { transform: scale(1.12); } }
+.g-jump { right: calc(var(--safe-r) + var(--pad) + 94px); bottom: calc(var(--safe-b) + var(--pad)); }
+.g-reel { right: calc(var(--safe-r) + var(--pad) + 74px); bottom: calc(var(--safe-b) + var(--pad) + 62px); font-size: 11px; }
+/* nút việc: xếp từ dưới lên, đầy thì sang cột bên trái */
+.g-tray { position: absolute; right: calc(var(--safe-r) + var(--pad)); bottom: calc(var(--safe-b) + var(--pad) + 96px); height: calc(100% - var(--safe-t) - var(--safe-b) - var(--top) - var(--pad) - 96px); display: flex; flex-flow: column wrap-reverse; justify-content: flex-start; align-content: flex-start; gap: 6px; direction: ltr; flex-direction: column-reverse; }
+#ui[data-act=wait] .g-tray { bottom: calc(var(--safe-b) + var(--pad) + 124px); height: calc(100% - var(--safe-t) - var(--safe-b) - var(--top) - var(--pad) - 124px); }
+.touch-btn.g-pill { position: static; min-width: 88px; max-width: 150px; height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: center; border-radius: 12px; font-size: 13px; line-height: 1.1; text-align: center; }
+.g-pill.hot { background: #FFB938; }
+
+.g-hud { z-index: 12 !important; }
+.g-bar { position: absolute; top: 8px; right: var(--pad); display: flex; gap: 6px; }
+.ui .g-top { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; background: #FFF4DCEB; border: 2px solid var(--ink); border-radius: 12px; box-shadow: 2px 3px 0 var(--drop); }
+.g-top svg { width: 26px !important; height: 26px !important; }
+.g-top:active { background: var(--sun) !important; }
+.g-emotes { position: absolute; top: var(--top); right: var(--pad); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; background: var(--shade); border: 2px solid var(--ink); border-radius: 12px; pointer-events: auto; }
+.ui .g-emotes .btn { min-height: 44px; }
+#ui:has(.g-emotes:not(.off)) :is(.g-tray, .notices) { visibility: hidden; } /* menu nhỏ mở đè lên chỗ này */
+
+/* ─── HUD lúc cảm ứng ─── */
+html[data-input=touch] {
+  .ui { font-size: clamp(13px, min(3.9vh, 2vw), 22px); }
+  .ui .btn, .ui .seg button, .ui .shop nav button, .ui .album nav button, .ui .switch { min-height: 44px; }
+  .ui .link { min-height: 44px; padding: 0 .8em; }
+  .ui .purse { top: 10px; left: var(--pad); font-size: 1em; gap: .8em; transform: none; padding-right: .7em; }
+  .ui .luck { top: 43px; left: 24px; padding: 0 .7em; font-size: 11px; z-index: 1; }
+  .ui .side-col { position: static; }
+  .ui .clock { position: absolute; top: 10px; right: calc(var(--pad) + 164px); transform: none; padding: .2em .6em; gap: .6em; }
+  .ui .clock > svg { width: 3.2em; height: 1.9em; }
+  .ui .clock .hour { font-size: 1.15em; }
+  .g-coop .ui .clock { right: calc(var(--pad) + 268px); }
+  .ui .quests { position: absolute; top: var(--top); left: var(--pad); align-items: flex-start; max-width: 38%; }
+  .ui .quests li { font-size: 11px; max-width: 100%; }
+  .ui .hud.busy .side-col, .g-coop .ui .quests, .ui .hotkeys, .ui .rod { display: none; }
+  /* ô mồi: giữa dưới, chỉ lúc đi lại vì chỉ khi đó mới đổi được */
+  .ui .gear { left: 50%; right: auto; translate: -50% 0; bottom: var(--pad); align-items: center; gap: 4px; }
+  .ui .rodtag { padding: 0 .7em; transform: none; font-size: 11px; }
+  .ui .keys { gap: 3px; }
+  .ui .key { width: 44px; height: 44px; justify-content: center; padding: 0; pointer-events: auto; cursor: pointer; border: 2px solid #17393F55; }
+  .ui .key.on { transform: none; border-color: var(--ink); }
+  .ui .key svg { width: 26px; height: 26px; }
+  #ui:not([data-act=walk]) .gear, #ui:has(.co-vote:not(.off)) .gear { display: none; }
+  .ui .helm { left: 50%; translate: -50% 0; bottom: calc(var(--pad) + 74px); }
+  .ui .speed { padding: .1em .7em; transform: none; }
+  .ui .speed b { font-size: 1.2em; }
+  .ui .prompt { bottom: calc(var(--pad) + 76px); padding: .35em 1em; }
+  .ui .isle-banner { top: 34%; }
+  .ui .isle-banner b { font-size: 2.1em; }
+
+  /* chỗ của thông báo: cột giữa; có thẻ hướng dẫn hoặc cột phòng bên trái thì dạt sang phải; trong trận thì cột phải */
+  .ui .notices { top: var(--top); left: calc(38% + 18px); right: 110px; gap: 5px; }
+  .ui .toasts { gap: 4px; }
+  .ui .toast { padding: .25em .8em; font-size: 12px; line-height: 1.25; }
+  .ui .toasts .toast:nth-last-child(n + 3) { display: none; }
+  .ui .hint { font-size: 12px; line-height: 1.3; padding: .3em .8em; }
+  .ui.tutoring:not(.menu) .notices { left: 258px; right: 110px; }
+  .g-coop .ui:not(.menu) .notices { left: 190px; right: 170px; }
+  .ui.menu .notices { top: auto; left: var(--pad); right: auto; bottom: var(--pad); width: 30%; }
+
+  .ui .tutor { top: var(--top); left: var(--pad); width: 236px; padding: 6px 8px; transform: none; border-width: 2px; gap: 8px; }
+  .ui .tutor .captain { width: 34px; height: 34px; }
+  .ui .tutor h2 { font-size: 14px; }
+  .ui .tutor p { font-size: 12px; line-height: 1.3; }
+  .ui .t-foot { margin-top: 0; }
+  .ui .tutor button { min-height: 44px; margin: -8px -8px -10px 0; padding: 0 12px; font-size: 12px; }
+  .ui.menu .tutor { width: calc(32% - var(--pad)); top: var(--pad); }
+  .ui.menu .tutor .captain { display: none; }
+
+  /* trận: đồng hồ giữa dưới, thanh trùm giữa trên */
+  .ui .fight { bottom: 4px; width: 208px; }
+  .ui .fight .gauge { font-size: 11px; }
+  .ui .cue { font-size: 20px; margin-bottom: 3px; }
+  .ui .cue[data-tone=idle] { font-size: 17px; }
+  .ui .slack { margin-bottom: 3px; font-size: 13px; line-height: 1.3; }
+  .ui .boss { top: 8px; width: 34%; max-width: none; }
+  .ui .boss b { font-size: 1.1em; }
+  .ui .segs { padding: 4px; }
+  #ui[data-act=fight] .notices, #ui[data-act=giant] .notices, #ui[data-act=help] .notices { left: auto; right: var(--pad); width: calc(50% - 122px); align-items: flex-end; }
+  #ui[data-act=fight] .hint { max-width: 100%; }
+  .ui .shout { font-size: 3.6em; }
+
+  /* ─── chơi chung ─── */
+  .ui .co-left { top: var(--top); left: var(--pad); width: 172px; gap: 4px; font-size: 12px; }
+  .ui .co-left .co-box { padding: .2em .6em; }
+  .ui .co-roster { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+  .ui .co-roster li { min-width: 0; }
+  .ui .co-roster small, .ui .co-roster em, .ui .co-streak span, .ui .co-obody { display: none; }
+  .ui .co-roster li.away b { text-decoration: line-through; }
+  .ui .co-order .co-osum { display: inline; }
+  .ui .co-pot { font-size: 11px; }
+  .ui .co-down { padding: .2em .5em; font-size: 11px; }
+  #ui:is([data-act=fight], [data-act=giant], [data-act=help]) .co-left { display: none; }
+  #ui:has(.tutoring) .co-left { top: var(--top); }
+
+  .ui .co-job, .ui .co-giant { top: var(--top); left: 192px; right: 170px; width: auto; max-width: none; translate: none; gap: 4px; font-size: 12px; }
+  .ui .co-hp { max-width: 260px; padding: .15em .6em .4em; }
+  .ui .co-job .co-hp b, .ui .co-giant .co-hp b { font-size: 1.1em; }
+  .ui .co-hp .co-bar { height: 7px; }
+  .ui .co-job .co-cue, .ui .co-giant .co-cue { font-size: 14px !important; line-height: 1.2; padding: .15em .7em !important; }
+  .ui .co-m { font-size: 1.5em; }
+  .ui .co-ring { width: 1.6em; height: 1.6em; }
+  .ui .co-chest { padding-block: .1em; }
+  /* đang kéo: bảng việc lên hàng trên, chỗ nút sổ và bản đồ đã ẩn */
+  #ui:is([data-act=fight], [data-act=giant], [data-act=help]) :is(.co-job, .co-giant) { top: 8px; left: 50%; right: auto; translate: -50% 0; width: 38%; }
+  #ui:is([data-act=giant], [data-act=help]) .clock { display: none; }
+  #ui[data-act=fight]:has(.bossing) .co-job { display: none; }
+  #ui:has(:is(.co-job, .co-giant):not(.off)):is([data-act=walk], [data-act=charge], [data-act=flight], [data-act=wait]) .ui:not(.menu) .notices { top: calc(var(--top) + 78px); right: 170px; }
+
+  .ui .co-action { bottom: 6px; width: 210px; gap: 4px; font-size: 12px; }
+  .ui .co-action .co-cue { font-size: 18px; }
+  .ui .co-vote { left: 50%; right: auto; top: auto; bottom: var(--pad); translate: -50% 0; transform: none; width: 214px; font-size: 12px; padding: .3em .7em .5em; }
+  .ui .co-keys .by-touch { display: flex; gap: 8px; }
+  .ui .co-keys .btn { flex: 1; padding: 0 .4em; font-size: 14px; }
+  #ui:is([data-act=fight], [data-act=giant], [data-act=help]) .co-vote { left: var(--pad); translate: none; bottom: auto; top: var(--top); width: calc(50% - 122px); max-width: 214px; }
+
+  .ui .co-chat { left: 192px; bottom: calc(var(--pad) + 78px); width: 206px; }
+  .ui .co-chat li { font-size: 12px; line-height: 1.25; }
+  .ui .co-chat li:nth-last-child(n + 4), .ui .co-chat .old { display: none; }
+  #ui:has(.co-vote:not(.off)) .co-chat { bottom: calc(var(--pad) + 112px); }
+  #ui:is([data-act=fight], [data-act=giant], [data-act=help]) .co-chat { left: var(--pad); bottom: 124px; width: calc(50% - 122px); }
+  #ui:is([data-act=fight], [data-act=giant], [data-act=help]) .co-chat li:nth-last-child(n + 3) { display: none; }
+  /* gõ chữ: bàn phím ảo che nửa dưới nên ô gõ lên đỉnh */
+  .ui.coop .co-chat.typing { inset: 8px var(--pad) auto; width: auto; display: grid; grid-template-columns: 1fr auto auto; gap: 6px; z-index: 3; }
+  #ui:has(.co-chat.typing) :is(.co-left, .purse, .side-col, .tutor) { display: none; }
+  .ui .co-chat.typing ul { grid-column: 1 / 4; order: 2; }
+  .ui .co-chat input { min-height: 44px; }
+  .ui .co-card { max-width: 100%; padding: .2em .7em; font-size: 11px; gap: .4em; }
+  .ui .co-cards { position: static; align-items: center; gap: 4px; }
+  .ui .co-card .fish { width: 2.6em; height: 1.7em; }
+  .ui .co-link { -webkit-touch-callout: default; -webkit-user-select: text; }
+}
+.ui .co-chat .btn { display: none; }
+html[data-input=touch] .ui .co-chat.typing .btn { display: inline-flex; }
+
+/* ─── màn hình đầy đủ trên màn thấp (điện thoại nằm ngang) ─── */
+@media (max-height: 500px) {
+  .ui .title { left: 3%; bottom: 3%; gap: .6em; max-width: 94%; }
+  .ui .logo { width: min(24em, 44vw); }
+  .ui .title .tagline { font-size: 1em; }
+  .ui .title .btn.big { font-size: 1.25em; }
+  .ui .title .legend { max-width: 44em; font-size: 12px; padding: .35em .8em; gap: .1em 1.2em; }
+
+  .ui .map-cap { top: 8px; left: 10px; right: auto; display: flex; align-items: center; gap: 1em; transform: none; padding: .2em .4em .2em 1em; }
+  .ui .map-cap h2 { font-size: 1.2em; white-space: nowrap; }
+  .ui .map-cap ul { display: flex; gap: .9em; font-size: .85em; }
+  .ui .map-cap button { margin: 0; font-weight: 700; white-space: nowrap; }
+  .ui .isle-bar { bottom: 6px; gap: 4px; padding: 0 8px; }
+  .ui .isle-bar .row { width: 100%; gap: 6px; }
+  .ui .isle-bar .isle { flex: 1 1 0; width: auto; min-width: 0; max-width: 13.5em; padding: .3em .4em; grid-template-columns: 2.4em 1fr; }
+  .ui .isle-bar .isle > svg { width: 2.4em; height: 2.4em; }
+  .ui .isle-bar .isle b { white-space: normal; font-size: .95em; line-height: 1.1; }
+  .ui .isle-bar .isle small { display: none; }
+  .ui .isle-bar .isle > svg { grid-row: 1; }
+  .ui .isle-bar .isle > span { white-space: normal; padding: 0; line-height: 1.15; font-size: .8em; text-align: center; }
+
+  .ui .sea { width: 96%; height: 96%; border-width: .3em; }
+  .ui .sea .isle { width: 11.5em; padding: 0; gap: 0; }
+  .ui .sea .isle > svg { width: 5.4em; height: 4.6em; }
+  .ui .sea .isle b { font-size: 1em; }
+  .ui .sea .isle > span { font-size: .85em; line-height: 1.3; }
+  .ui .sea h2 { font-size: 1.4em; }
+  .ui .rose { width: 3.6em; height: 3.6em; }
+
+  .ui .sheet { width: min(96%, 48em); max-height: 97%; padding: .7em 1.2em; gap: .5em; transform: none; }
+  .ui .sheet h2 { font-size: 1.4em; }
+  .ui .sheet .main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: .4em 1.4em; align-content: start; }
+  .ui .sheet .main > h2 { grid-area: 1 / 1; }
+  .ui .sheet .main > .btn, .ui .sheet .main > .invite-slot { grid-column: 1; }
+  .ui .sheet .main > .btn.big { font-size: 1.2em; }
+  .ui .sheet .main > .row { grid-column: 2; grid-template-columns: 7.2em 1fr 3em; min-height: 38px; }
+  .ui .sheet .main > .row.quality { grid-template-columns: 5em 1fr; }
+  .ui .sheet .main > label:nth-of-type(1) { grid-row: 1; } .ui .sheet .main > label:nth-of-type(2) { grid-row: 2; } .ui .sheet .main > label:nth-of-type(3) { grid-row: 3; }
+  .ui .sheet .main > .btn[data-a=resume] { grid-row: 2; } .ui .sheet .main > .btn[data-a=help] { grid-row: 3; }
+  html[data-input=touch] .ui .sheet .main > .btn[data-a=help] { justify-self: start; width: 48%; padding-inline: .4em; }
+  .ui .sheet .main > .home { grid-row: 3; justify-self: end; width: 48%; padding-inline: .4em; }
+  .ui .sheet .main > .invite-slot { grid-row: 4 / 7; } .ui .sheet .main > .row.quality { grid-row: 4; } .ui .sheet .main > .row.quality ~ .row.quality { grid-row: 5; }
+  .ui .sheet .main > .reset { grid-column: 2; grid-row: 6; }
+  .ui .confirm { flex-wrap: nowrap; align-items: center; } .ui .confirm span { width: auto; font-size: .85em; line-height: 1.2; text-align: left; } .ui .confirm .btn { flex: none; padding-inline: .7em; }
+  .ui .seg { gap: .25em; } .ui .seg button { padding: .2em .3em; }
+  .ui input[type=range] { height: 12px; }
+  .ui input[type=range]::-webkit-slider-thumb { width: 28px; height: 28px; }
+  .ui .co-invite { padding: .3em .6em; gap: .2em; }
+  .ui .co-invite .co-rhead { gap: .4em; font-size: .9em; white-space: nowrap; } .ui .co-invite .btn { padding-inline: .7em; }
+  .ui .co-bigcode { font-size: 1.2em; letter-spacing: .08em; }
+  .ui .co-invite p { white-space: nowrap; overflow-x: auto; font-size: 11px; scrollbar-width: none; } .ui .co-link { font-size: 11px; overflow-wrap: normal; }
+  .ui .sheet .help { gap: .4em; }
+  .ui .help ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2em; }
+  .ui .help li { gap: .4em; font-size: .92em; }
+  .ui .help .btn { position: sticky; bottom: 0; }
+
+  .ui .shop { width: 67%; top: 1.5%; bottom: 1.5%; right: 1%; }
+  .ui .ledger { padding: 0 .9em .5em; gap: .4em; overflow-y: auto; }
+  .ui .ledger header { position: sticky; top: 0; z-index: 2; flex: none; background: var(--paper); padding-top: .4em; }
+  .ui .ledger nav { position: sticky; top: calc(44px + .4em); z-index: 2; flex: none; gap: .3em; background: var(--paper); padding: .2em 0; }
+  .ui .shop h2 { font-size: 1.4em; }
+  .ui .ledger blockquote { flex: none; padding: .2em .8em; font-size: .88em; transform: none; }
+  .ui .shop nav button { font-size: .92em; padding: .2em .35em; }
+  .ui .page { flex: none; overflow: visible; padding-right: 0; }
+  .ui .list li { gap: .5em; }
+  .ui .side { min-width: 7em; }
+
+  .ui .modal { grid-template-rows: minmax(0, 1fr); }
+  .ui .album { width: 98%; height: 97%; padding: .4em .8em .6em; gap: .4em; }
+  .ui .album header { flex-wrap: wrap; gap: .3em 1em; }
+  .ui .album h2 { font-size: 1.3em; } .ui .album .count { flex: 1; font-size: 1.2em; }
+  .ui .album nav { order: 3; flex: 0 0 100%; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .ui .album nav button { flex: 1 0 auto; padding: .1em .5em; }
+  .ui .leaf, .ui .leaf.gold-page { grid-template-rows: minmax(0, 1fr); gap: .6em; }
+  .ui .leaf:not(.gold-page) { grid-template-columns: minmax(0, 1fr) 13em; }
+  .ui .stamps, .ui .leaf.gold-page .stamps { overflow-y: auto; grid-template-rows: none; align-content: start; }
+  .ui .stamps { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 6.6em; }
+  .ui .leaf.gold-page .stamps { grid-auto-rows: max-content; gap: .5em; }
+  .ui .st.big { overflow: visible; } .ui .st.big > * { flex: none !important; }
+  .ui .st .fish { flex-shrink: 1; height: 45%; width: auto; }
+  .ui .st b { font-size: .92em; } .ui .st small { font-size: 11px; }
+  .ui .st.big { padding: .4em .8em; } .ui .st.big .fish { height: 3em; flex: none; } .ui .st.big b { font-size: 1.1em; }
+  .ui .album aside { padding: .4em .7em; gap: .2em; font-size: .92em; }
+  .ui .album .art .fish { height: 3.6em; } .ui .album h3 { font-size: 1.2em; }
+
+  .ui .catch { width: 23em; right: 2%; }
+  .ui .catch .frame h2 { font-size: 1.6em; }
+  .ui .catch .c-btns .btn { font-size: 1.15em; }
+
+  .ui .ending { padding-left: 2%; }
+  .ui .scroll { max-width: 64%; width: 40em; max-height: 97%; padding: .5em 1em; gap: .35em; }
+  .ui .scroll h1 { font-size: 1.3em; } .ui .scroll .btn.big { position: sticky; bottom: 0; font-size: 1.2em; }
+  .ui .gold .fish { height: 2em; } .ui .scroll blockquote .captain { width: 2.4em; height: 2.4em; }
+
+  .ui .co-lobby .sheet { width: 98%; max-width: none; padding-top: 0; }
+  .ui .co-lobby header { position: sticky; top: 0; z-index: 2; background: var(--paper); padding: .3em 0; }
+  .ui .co-lobby h2 { font-size: 1.3em; }
+  .ui .co-cols { gap: 1em; } .ui .co-cols section { gap: .4em; }
+  .ui .co-field { flex-direction: row; align-items: center; gap: .6em; } .ui .co-field input { flex: 1; } .ui .co-lobby input { min-height: 44px; }
+  .ui .co-skins svg { width: 34px; height: auto; } .ui .co-skins button { min-height: 44px; padding: .1em; }
+  .ui .co-lobby .btn.big { font-size: 1.15em; }
+  .ui .co-rooms { padding-left: 1em; } .ui .co-rooms ul { max-height: none; }
+}

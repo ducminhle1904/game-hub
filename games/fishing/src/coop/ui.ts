@@ -8,7 +8,8 @@ import type { FishAction } from '../contracts.ts';
 import { SPECIES } from '../sim/data.ts';
 import { ISLES } from '../sim/island.ts';
 import { ICON, fishSvg } from '../ui/icons.ts';
-import { el, num, kbd } from '../ui/util.ts';
+import { isTouch, onInputMode } from '@hub/core/input/mode.ts';
+import { el, num, kbd, both } from '../ui/util.ts';
 import { createLobby, renderInvite } from './ui-lobby.ts';
 import { createJobsHud } from './ui-jobs.ts';
 
@@ -73,7 +74,7 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
   // ─── Kéo cùng ───
   const help = el(hud, 'div', 'co-action co-help off', `<p class="co-cue" role="status" aria-live="assertive"></p>
     <div class="co-box"><b class="co-who"></b><div class="co-gauge"><span>Sức căng</span><i class="co-bar co-tension"><em></em><u></u></i><span>Sức cá</span><i class="co-bar co-stam"><em></em></i></div>
-    <small>Giữ ${ICON.mouse} để cuốn, nhả để thả</small></div>`);
+    <small>${both(`Giữ ${ICON.mouse} để cuốn, nhả để thả`, 'Giữ nút Cuốn, nhả để thả')}</small></div>`);
   const helpCueEl = q(help, '.co-cue'), helpWho = q(help, '.co-who'), helpTension = q(help, '.co-tension em'), helpStam = q(help, '.co-stam em');
 
   // ─── Trùm của đảo: tên đặt theo đảo ở update ───
@@ -87,20 +88,27 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
   // ─── Phiếu đi đảo ───
   const vote = el(hud, 'div', 'co-box co-vote off', `<p class="co-ask"></p><div class="co-rhead"><span class="co-yes"></span><b class="co-left-s"></b></div><p class="co-keys"></p>`);
   vote.setAttribute('role', 'status');
+  vote.onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-v]'); if (b) ev.vote(b.dataset.v === '1'); };
   const askEl = q(vote, '.co-ask'), yesEl = q(vote, '.co-yes'), secEl = q(vote, '.co-left-s'), keysEl = q(vote, '.co-keys');
 
   // ─── Chat, thẻ cá ───
-  const chat = el(ui, 'div', 'co-chat', `<ul aria-live="polite"></ul><input type="text" class="off" maxlength="120" autocomplete="off" aria-label="Chat" placeholder="Nhắn gì đó…  Enter gửi, Esc đóng">`);
+  const chat = el(ui, 'div', 'co-chat', `<ul aria-live="polite"></ul><input type="text" class="off" maxlength="120" autocomplete="off" aria-label="Chat" enterkeyhint="send"><button type="button" class="btn primary" data-a="send">Gửi</button><button type="button" class="btn" data-a="shut">Đóng</button>`);
   const log = q(chat, 'ul'), input = q<HTMLInputElement>(chat, 'input');
   const cards = el(ui, 'div', 'co-cards');
+  // Màn cảm ứng chật: thẻ cá xếp chung cột với thông báo cho khỏi đè nhau
+  const seat = () => ((isTouch() && root.querySelector('.notices')) || ui).append(cards);
+  onInputMode(seat); seat();
   const lobby = createLobby(ui, ev);
 
   const closeChat = () => { input.value = ''; input.classList.add('off'); chat.classList.remove('typing'); input.blur(); };
   input.onblur = () => { input.classList.add('off'); chat.classList.remove('typing'); };
+  const send = () => { const t = input.value.trim(); closeChat(); if (t) ev.chat(t); };
+  // giữ con trỏ ở ô chữ khi chạm nút, không thì ô đóng trước khi nút kịp nhận
+  for (const [a, run] of [['send', send], ['shut', closeChat]] as const) { const b = q<HTMLButtonElement>(chat, `[data-a=${a}]`); b.onmousedown = (e) => e.preventDefault(); b.onclick = run; }
   input.onkeydown = (e) => {
     e.stopPropagation();
     if (e.isComposing) return; // bộ gõ tiếng Việt đang ghép chữ
-    if (e.key === 'Enter') { const t = input.value.trim(); closeChat(); if (t) ev.chat(t); }
+    if (e.key === 'Enter') send();
     else if (e.key === 'Escape') closeChat();
   };
 
@@ -194,7 +202,7 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
     txt('yes', yesEl, `${v.yes}/${v.all} đồng ý`);
     txt('sec', secEl, `${Math.max(0, Math.ceil(v.left))} s`);
     const done = v.mine || v.voted;
-    if (changed('keys', done)) keysEl.innerHTML = done ? 'Đang chờ mọi người…' : `${kbd('Y')} Đồng ý &nbsp; ${kbd('N')} Từ chối`;
+    if (changed('keys', done)) keysEl.innerHTML = done ? 'Đang chờ mọi người…' : both(`${kbd('Y')} Đồng ý &nbsp; ${kbd('N')} Từ chối`, '<button type="button" class="btn primary" data-v="1">Đồng ý</button><button type="button" class="btn" data-v="0">Từ chối</button>');
   }
 
   return {
@@ -220,6 +228,7 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
     },
     openChat() {
       if (!inRoom || lobby.isOpen() || root.querySelector('.ui.menu')) return false;
+      input.placeholder = isTouch() ? 'Nhắn gì đó…' : 'Nhắn gì đó…  Enter gửi, Esc đóng';
       input.classList.remove('off'); chat.classList.add('typing'); input.focus({ preventScroll: true });
       return true;
     },
