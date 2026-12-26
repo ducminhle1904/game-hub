@@ -5,7 +5,7 @@ import { damp, wrap } from '@hub/core/math.ts';
 import type { GiantState } from '../../shared/coop.ts';
 import type { Assets } from '../contracts.ts';
 import { waveY } from '../sim/island.ts';
-import { BossFx, WARN_COLOR, nightGlow, type BossView, type Foam } from './boss.ts';
+import { BossFx, faceDock, WARN_COLOR, nightGlow, type BossView, type Foam } from './boss.ts';
 
 /** khớp ngón trên so với cổ tay, khớp với heroes/crab.py (Y lên, +Z là trước) */
 const HINGE = new THREE.Vector3(0, 0.3, 1.1);
@@ -141,7 +141,7 @@ export class Crab implements BossView {
     const act = g.warn?.action ?? g.action, warn = g.warn?.k ?? 0, water = waveY(g.x, g.z, t), ease = damp(7, dt);
     const tired = act === 'tired', heat = act === 'heat', heave = act === 'heave', lunge = act === 'lunge';
     // thân chỉ nghiêng theo người chơi, không quay hẳn: mai và mặt luôn đọc được
-    const toT = target ? Math.atan2(target.x - g.x, target.z - g.z) : Math.PI - g.h;
+    const toT = target ? Math.atan2(target.x - g.x, target.z - g.z) : faceDock(g);
     const wantFace = wrap(toT) * (lunge || heat ? 0.6 : 0.3);
     if (this.first) this.face = wantFace;
     this.face += wrap(wantFace - this.face) * ease;

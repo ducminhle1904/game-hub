@@ -5,7 +5,7 @@ import { damp, wrap } from '@hub/core/math.ts';
 import type { GiantState } from '../../shared/coop.ts';
 import type { Assets } from '../contracts.ts';
 import { waveY } from '../sim/island.ts';
-import { BossFx, WARN_COLOR, nightGlow, type BossView, type Foam } from './boss.ts';
+import { BossFx, faceDock, WARN_COLOR, nightGlow, type BossView, type Foam } from './boss.ts';
 
 /** nửa rộng, nửa dài của mai, khớp heroes/turtle.py */
 const A = 3.75, B = 3.4;
@@ -79,7 +79,7 @@ totalEmissiveRadiance += vColor.rgb * uRune * smoothstep(.2, .35, vColor.b - vCo
     if (act !== 'tired') this.last = act;
     if (turn && g.dir) this.lastDir = g.dir;
     const flipped = tired && this.last === 'turn', dir = g.dir, k = THREE.MathUtils.clamp(g.k, 0, 1);
-    const toT = target ? Math.atan2(target.x - g.x, target.z - g.z) : Math.PI - g.h;
+    const toT = target ? Math.atan2(target.x - g.x, target.z - g.z) : faceDock(g);
     if (this.first) { this.first = false; this.face = toT; }
     this.face += wrap(toT - this.face) * damp(4, dt);
 

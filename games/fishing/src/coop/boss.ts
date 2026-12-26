@@ -34,6 +34,9 @@ outgoingLight += diffuseColor.rgb * uGlow * (1.0 - smoothstep(.2, .55, lit)) * (
   m.customProgramCacheKey = () => `${key}|glow`;
 }
 
+/** Hướng nhìn khi không nhắm ai: về đầu cầu, để cả nhóm thấy mặt và đòn xoay mình khớp với mũi tên. */
+export const faceDock = (g: { x: number; z: number }): number => Math.atan2(-g.x, -26 - g.z);
+
 /** Vòng báo đòn quanh trùm (co lại dần rồi thành thanh tiến độ) và mũi tên trên đầu người bị nhắm. */
 export class BossFx {
   readonly group = new THREE.Group();

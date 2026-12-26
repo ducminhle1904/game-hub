@@ -5,7 +5,7 @@ import { damp, wrap } from '@hub/core/math.ts';
 import type { GiantState } from '../../shared/coop.ts';
 import type { Assets } from '../contracts.ts';
 import { waveY } from '../sim/island.ts';
-import { BossFx, WARN_COLOR, nightGlow, type BossView, type Foam } from './boss.ts';
+import { BossFx, faceDock, WARN_COLOR, nightGlow, type BossView, type Foam } from './boss.ts';
 
 // khớp xoay, cùng toạ độ với heroes/narwhal.py (đổi sang Y lên, mặt nhìn +Z)
 const HORN_AT = [0, 0.95, 3.95] as const, HORN_UP = 0.66, HORN_LEN = 4.1, TAIL_AT = [0, 0.1, -2.6] as const, MOUTH_AT = [0, -0.45, 4.12] as const, EYE_Y = 0.62;
@@ -84,7 +84,7 @@ export class Narwhal implements BossView {
     const lunge = act === 'lunge', dive = act === 'dive', freeze = act === 'freeze', tired = act === 'tired', run = !g.warn, s = this.since;
     this.puffs = 0;
 
-    const toT = target ? Math.atan2(target.x - g.x, target.z - g.z) : Math.PI - g.h;
+    const toT = target ? Math.atan2(target.x - g.x, target.z - g.z) : faceDock(g);
     // lúc thường quay chếch 3/4 để sừng và thân đọc được; nhắm ai thì quay thẳng hơn
     const wantFace = toT + (lunge ? 0.08 : freeze ? 0.3 : 0.6);
     // chỗ tiến xa nhất: chóp sừng còn cách người 4,5 m
