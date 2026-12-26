@@ -3,7 +3,7 @@ import type { BaseRoomInfo, BaseRoomListing, CommonClientMsg, CommonServerMsg } 
 import type { BaitId, Catch, FishAction, FishAgent, IsleId, LegendId, RodId, SpeciesId, Weather } from '../src/contracts.ts';
 
 export const TICK = 20, DT = 1 / TICK, MAX_PLAYERS = 4;
-/** giây giữa hai lần client gửi Pose */ export const SEND = 1 / 15;
+/** giây giữa hai lần client gửi Pose */ export const SEND = 1 / 10;
 export const INTERP = 0.15;
 /** cộng vào cửa sổ giật cần để bù trễ mạng */ export const STRIKE_GRACE = 0.25;
 /** m: đứng gần người đang kéo để kéo cùng */ export const HELP_R = 2.6;

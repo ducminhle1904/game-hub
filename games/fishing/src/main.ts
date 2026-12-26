@@ -1,6 +1,8 @@
 // Vòng lặp chính: máy trạng thái câu cá, nối mô phỏng với hình, tiếng và giao diện.
 import * as THREE from 'three';
 import { loadProfile, saveProfile, visit } from '@hub/core/profile.ts';
+import { createSync } from '@hub/core/cloud.ts';
+import { cloudSave } from '../hub/progress.ts';
 import { clamp, damp, wrap } from '@hub/core/math.ts';
 import { loadAssets } from './assets.ts';
 import { createAudio } from './audio/index.ts';
@@ -39,6 +41,7 @@ const assets = await loadAssets((k) => { loadEl.querySelector('b')!.style.width 
 const moved = importSave(location.hash, localStorage.getItem(KEY));
 if (moved.write) localStorage.setItem(KEY, moved.write);
 if (moved.clear) history.replaceState(history.state, '', location.pathname + location.search);
+await createSync(cloudSave).open();
 const raw = localStorage.getItem(KEY);
 let save = loadSave(raw);
 setIsle(save.isle); refillQuests(save, Math.random);
@@ -450,7 +453,7 @@ function setRoomUrl(code: string | null) {
   if (code) q.set('room', code); else q.delete('room');
   history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}${location.hash}`);
 }
-function openLobby() { lobby = true; listT = 0; coop.connect(); coop.refresh(); }
+function openLobby() { lobby = true; listT = 0; coop.refresh(); }
 /** Bỏ việc đang làm dở, không đụng tới thẻ cá đã bắt. */
 function dropAction() {
   fight = null; lureOut = false; fly = null; charge = 0; dip = 0; dipHold = false; helping = 0; striking = 0; mouseL = false; coop.school.own = 0;
@@ -548,7 +551,7 @@ function onEvent(e: CoopEvent) {
   }
 }
 const coopUi = createCoopUi(document.querySelector<HTMLElement>('#ui')!, {
-  open: openLobby, close() { lobby = false; coopUi.showLobby(null); }, refresh: () => coop.refresh(),
+  open: openLobby, close() { lobby = false; coopUi.showLobby(null); coop.cancel(); }, refresh: () => coop.refresh(),
   profile(name, skin) { saveProfile({ name, skin }); coop.setProfile(name, skin); },
   create: () => coop.create({ isle, day: env.day, hour: Math.round(env.hour * 100) / 100, weather: env.weather }), join: (code) => coop.join(code),
   leave() { coop.leave(); }, chat: (text) => coop.send({ t: 'chat', text }),
@@ -593,9 +596,9 @@ function crewHelp() {
 /** Việc chơi chung chạy trước mô phỏng mỗi khung. */
 function coopStep(dt: number) {
   if (lobby) {
-    if ((listT += dt) > 3) { listT = 0; coop.refresh(); }
+    if (!document.hidden && (listT += dt) > 5) { listT = 0; coop.refresh(); }
     const p = loadProfile();
-    coopUi.showLobby({ up: coop.up, name: p.name, skin: p.skin, list: coop.list, error: coop.error, busy: coop.busy });
+    coopUi.showLobby({ up: coop.online, name: p.name, skin: p.skin, list: coop.list, error: coop.error, busy: coop.busy });
   }
   coop.frame(dt);
   if (!coop.on) return;

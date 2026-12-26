@@ -20,8 +20,8 @@ async function until<T>(f: () => T, ms = 3000): Promise<NonNullable<T>> {
 }
 let n = 0;
 const newToken = () => `token-${Date.now()}-${n++}-xxxxxxxx`;
-async function client(token = newToken(), autoPong = true) {
-  const ws = new WebSocket(`ws://localhost:${PORT}/ws/prop-hunt`, { autoPong });
+async function client(token = newToken(), pings = true) {
+  const ws = new WebSocket(`ws://localhost:${PORT}/ws/prop-hunt`);
   const log: ServerMsg[] = [];
   const c = {
     ws, log, token, code: 0,
@@ -33,7 +33,9 @@ async function client(token = newToken(), autoPong = true) {
     drop: () => ws.terminate(),
   };
   ws.on('message', (d) => log.push(JSON.parse(String(d))));
-  ws.on('close', (code) => (c.code = code));
+  // server cắt socket im quá 8 giây: ping như client thật
+  const ping = pings ? setInterval(() => ws.readyState === ws.OPEN && c.send({ t: 'ping', c: 0 }), 1000) : undefined;
+  ws.on('close', (code) => { c.code = code; clearInterval(ping); });
   await new Promise((ok) => ws.once('open', ok));
   c.send({ t: 'hello', name: 'A', skin: 0, token });
   await until(() => c.last('welcome'));
@@ -132,7 +134,7 @@ describe('rớt mạng', () => {
     await until(() => b.room().host === b.me);
     b.send({ t: 'leave' });
   });
-  it('socket không trả pong bị cắt sau ~8 giây', async () => {
+  it('socket im lặng bị cắt sau ~8 giây', async () => {
     const a = await client(newToken(), false);
     a.send({ t: 'create', settings: { map: 'fix' } });
     await until(() => a.room());

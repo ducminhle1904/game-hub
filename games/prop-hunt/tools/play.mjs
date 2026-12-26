@@ -2,14 +2,15 @@
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 const [dir, map = 'apartment', want = 'prop', hunt = 40, port = 5180] = process.argv.slice(2);
+const BASE = process.env.BASE ?? `http://localhost:${port}`;
 fs.mkdirSync(dir, { recursive: true });
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const p = await b.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: +(process.env.DPR ?? 1) });
 const errs = []; p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') { errs.push(m.text().slice(0, 300)); } }); p.on('pageerror', (e) => errs.push('PAGE ' + e.stack?.slice(0, 700)));
 const shot = (n) => p.screenshot({ path: `${dir}/${map}-${want}-${n}.png` });
 const G = (f, a) => p.evaluate(f, a);
-await p.goto(`http://localhost:${port}/prop-hunt/`); await p.waitForTimeout(3000); await shot('0menu');
-await G(() => __game.net.send({ t: 'create' })); await p.waitForFunction(() => __game.room, null, { timeout: 5000 });
+await p.goto(`${BASE}/prop-hunt/`); await p.waitForTimeout(3000); await shot('0menu');
+await G(() => __game.create()); await p.waitForFunction(() => __game.room, null, { timeout: 5000 });
 await G((o) => __game.net.send({ t: 'settings', settings: { map: o.map, hideTime: 10, huntTime: +o.hunt, rounds: 2, fill: 8, hunters: 2 } }), { map, hunt });
 await p.waitForTimeout(3500); await shot('1lobby');
 await G(() => { __game.net.send({ t: 'ready', on: true }); __game.net.send({ t: 'start' }); });

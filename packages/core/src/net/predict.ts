@@ -8,6 +8,7 @@ export interface PredictorOpts<W, M extends Movable, I, P, O> {
   dt: number;
   /** lệch quá số mét này thì nhảy thẳng tới chỗ server */ snap: number;
   start: M;
+  /** số tick gộp một tin input, mặc định 2 */ batch?: number;
 }
 export class Predictor<W, M extends Movable, I extends { q: number }, P, O> {
   m: M;
@@ -24,11 +25,13 @@ export class Predictor<W, M extends Movable, I extends { q: number }, P, O> {
       this.acc -= DT; this.prev = { x: this.m.x, y: this.m.y, z: this.m.z };
       const i = make(++this.seq); this.pending.push(i); this.out.push(i);
       on(this.cfg.step(w, this.m, i, opts));
-      if (this.out.length >= 2) { send(this.out); this.out = []; }
+      if (this.out.length >= (this.cfg.batch ?? 2)) send(this.take());
     }
     if (this.pending.length > 180) this.pending.splice(0, this.pending.length - 180);
     const k = Math.exp(-dt * 11); this.ex *= k; this.ey *= k; this.ez *= k;
   }
+  /** Lấy input đang gộp: gửi trước một lệnh hành động để server nhận đúng thứ tự. */
+  take(): I[] { const l = this.out; this.out = []; return l; }
   reconcile(srv: M, ack: number, w: W, opts: P): void {
     while (this.pending.length && this.pending[0].q <= ack) this.pending.shift();
     const m = { ...srv }; for (const i of this.pending) this.cfg.step(w, m, i, opts);
@@ -48,11 +51,12 @@ export class Predictor<W, M extends Movable, I extends { q: number }, P, O> {
 interface Rec<S> { t: number; s: S }
 export class Remotes<S extends { id: number; x: number; y: number; z: number; yaw: number }> {
   private buf = new Map<number, Rec<S>[]>(); latest = new Map<number, S>();
-  private cfg: { interp: number; snap: number };
-  constructor(cfg: { interp: number; snap: number }) { this.cfg = cfg; }
+  private cfg: { interp: number; snap: number; hold?: number };
+  /** hold: giây. Người kia gửi tư thế thưa hơn nhịp snapshot thì snapshot lặp lại tư thế cũ; bỏ bản lặp để nội suy đi đều thay vì đi rồi khựng. */
+  constructor(cfg: { interp: number; snap: number; hold?: number }) { this.cfg = cfg; }
   push(now: number, list: S[]): void {
     this.latest = new Map(list.map((s) => [s.id, s]));
-    for (const s of list) { let b = this.buf.get(s.id); if (!b) this.buf.set(s.id, (b = [])); if (!b.length || now > b[b.length - 1].t) b.push({ t: now, s }); if (b.length > 40) b.shift(); }
+    for (const s of list) { let b = this.buf.get(s.id); if (!b) this.buf.set(s.id, (b = [])); const e = b[b.length - 1]; if (e && this.cfg.hold && now - e.t < this.cfg.hold && s.x === e.s.x && s.y === e.s.y && s.z === e.s.z && s.yaw === e.s.yaw) continue; if (!e || now > e.t) b.push({ t: now, s }); if (b.length > 40) b.shift(); }
     for (const id of this.buf.keys()) if (!this.latest.has(id)) this.buf.delete(id);
   }
   at(id: number, serverNow: number): S | null {

@@ -13,7 +13,7 @@ import type { Missions } from '../src/sim/missions.ts';
 import { createSchool } from '../src/sim/school.ts';
 import type { Angler, Clock, FishAgent, IsleId, LegendId, School } from '../src/contracts.ts';
 import { CHUM, DT, GIANT, GIFT_R, HELP_R, MAX_PLAYERS, METER, POT, POT_AT, SCOOP_R, STREAK, STRIKE_GRACE, TICK, VOTE_SEC } from '../shared/coop.ts';
-import type { ClientMsg, CoopEvent, FishState, GiantState, Job, JobKind, PState, RoomInfo, RoomListing, Shared, Voyage, Zone } from '../shared/coop.ts';
+import type { ClientMsg, CoopEvent, FishState, GiantState, Job, JobKind, Order, PState, RoomInfo, RoomListing, Shared, Voyage, Zone } from '../shared/coop.ts';
 import type { Player } from './player.ts';
 import { parseSettings } from './protocol.ts';
 
@@ -64,8 +64,47 @@ export class Room extends BaseRoom<Player> {
     this.isle = s.isle;
     this.env = createClock(rng, s);
     this.school = createSchool(rng);
-    this.missions = createMissions(rng, clock, (e) => this.events.push(e), () => this.here());
+    this.missions = createMissions(rng, clock, (e) => this.mission(e), () => this.here());
   }
+  /** đơn đang làm (missions ẩn nó khi còn một mình); đơn nạp lại đang chờ đủ người; còn lại bao nhiêu giây */
+  private order: Order | null = null;
+  private parked: (Order & { left: number }) | null = null;
+
+  private mission(e: CoopEvent): void {
+    if (e.e === 'order' && e.k === 'new') {
+      const o = this.missions.order!, was = this.parked;
+      this.order = o; this.parked = null;
+      // đơn dở từ trước khi khởi động lại: đè lên đơn vừa mở, không báo là đơn mới
+      if (was) { Object.assign(o, { lines: was.lines, by: was.by, reward: was.reward, ends: this.clock.now + was.left }); return; }
+    } else if (e.e === 'order' && (e.k === 'done' || e.k === 'late')) {
+      if (e.k === 'done') this.record('order', { isle: this.isle }, e.share.flatMap((id) => {
+        const p = this.players.get(id);
+        return p ? [{ p, result: { coins: e.coins, helped: !!this.order?.by.includes(id) } }] : [];
+      }));
+      this.order = null;
+    }
+    this.events.push(e);
+  }
+  save(): unknown {
+    const { hour, day, weather } = this.env.env, o = this.order;
+    return {
+      ...(super.save() as object), isle: this.isle, hour, day, weather, meter: this.meter, streak: this.streak, streakEnds: this.streakEnds, lastBy: this.lastBy,
+      order: o ? { ...o, left: o.ends - this.clock.now } : this.parked, pot: this.missions.pot,
+    };
+  }
+  /** Việc bất chợt, mực và trận kéo dở thì bỏ. */
+  restore(v: unknown): void {
+    super.restore(v);
+    const s = v as { isle?: unknown; hour?: unknown; day?: unknown; weather?: unknown; meter?: number; streak?: number; streakEnds?: number; lastBy?: number; order?: Order & { left: number }; pot?: Missions['pot'] };
+    const set = parseSettings(s);
+    this.isle = set.isle;
+    Object.assign(this.env.env, createClock(this.rng, set).env);
+    const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
+    this.meter = n(s.meter); this.streak = n(s.streak); this.streakEnds = n(s.streakEnds); this.lastBy = n(s.lastBy);
+    if (s.order && Array.isArray(s.order.lines) && Array.isArray(s.order.by) && s.order.left > 0) this.parked = s.order;
+    if (s.pot && Array.isArray(s.pot.by) && Array.isArray(s.pot.kinds)) Object.assign(this.missions.pot, { by: s.pot.by, kinds: s.pot.kinds, cool: n(s.pot.cool) });
+  }
+
   // Vào là chơi, không có trận
   get running(): boolean { return true; }
   start(): void {}
@@ -126,6 +165,7 @@ export class Room extends BaseRoom<Player> {
     if (this.giant) { this.giant = null; this.meter = 0; }
     this.isle = isle; this.chum = null; this.rushing = false;
     this.missions.reset();
+    this.order = this.parked = null;
     this.school = createSchool(this.rng);
   }
   private reset(): void {
@@ -133,6 +173,7 @@ export class Room extends BaseRoom<Player> {
     this.school = createSchool(this.rng);
     this.chum = null; this.giant = null; this.voyage = null; this.meter = 0; this.rushing = false;
     this.missions.reset(true);
+    this.order = this.parked = null;
   }
   /** Vùng mồi của đàn cá: 'đàn cá về' dùng luôn vùng mồi chung; đang nhử cá ngậm nhẫn thì đè một vùng nhỏ không ai thấy. */
   private bait(): void {
@@ -233,7 +274,8 @@ export class Room extends BaseRoom<Player> {
       }
       case 'chat':
         // Lệnh thử máy, chỉ khi bật biến môi trường: gọi mực, mở việc, xong đơn, nguội nồi
-        if (!process.env.COOP_DEV || !this.cheat(m.text)) super.handle(p, m);
+        // Cloudflare không có biến này nên mặc định tắt
+        if (!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.COOP_DEV || !this.cheat(m.text)) super.handle(p, m);
         break;
       default: super.handle(p, m);
     }
@@ -299,7 +341,9 @@ export class Room extends BaseRoom<Player> {
       if (p.pose?.k === 'giant') inputs.set(p.id, p.pose);
     }
     for (const e of g.step(DT, inputs)) {
-      say(e.k, e.id, e.k === 'win' ? [...g.veterans].filter((id) => this.players.has(id)) : []);
+      const share = e.k === 'win' ? [...g.veterans].filter((id) => this.players.has(id)) : [];
+      say(e.k, e.id, share);
+      if (e.k === 'win') this.record('giant', { isle: this.isle }, share.map((id) => ({ p: this.players.get(id)!, result: {} })));
       if (e.k === 'win' || e.k === 'gone') { this.giant = null; this.meter = 0; for (const p of this.players.values()) p.hookAt = 0; }
     }
   }

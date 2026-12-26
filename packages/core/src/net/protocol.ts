@@ -13,7 +13,8 @@ export type CommonClientMsg<S = object> =
   | { t: 'start' } | { t: 'stop' }
   | { t: 'kick'; id: number }
   | { t: 'chat'; text: string }
-  | { t: 'ping'; c: number };
+  /** r = độ trễ (ms) client vừa đo; bg = tab đang ẩn, được im lâu hơn */
+  | { t: 'ping'; c: number; r?: number; bg?: true };
 
 export type CommonServerMsg<Room = BaseRoomInfo, Listing = BaseRoomListing> =
   | { t: 'welcome'; id: number; lan: string[]; /** đã nối lại vào người chơi cũ, server gửi tiếp phòng và trận đang chơi */ resumed: boolean }

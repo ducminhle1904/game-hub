@@ -1,4 +1,5 @@
 // Mọi thứ hub biết về các game đều lấy từ thư mục games/: thêm game là tự hiện.
+import type { CloudSave } from '@hub/core/cloud.ts';
 import type { Progress } from '../contracts.ts';
 
 export interface Shot { src: string; name: string }
@@ -12,6 +13,9 @@ type Json = Pick<Game, 'title' | 'tagline' | 'players' | 'cover'> & Partial<Pick
 const jsons = import.meta.glob<Json>('../../../games/*/game.json', { eager: true, import: 'default' });
 const images = import.meta.glob<string>('../../../games/*/docs/images/*', { eager: true, query: '?url', import: 'default' });
 const progresses = import.meta.glob<() => Progress | null>('../../../games/*/hub/progress.ts', { eager: true, import: 'progress' });
+
+/** bản lưu của những game có đồng bộ cloud */
+export const cloudSaves = Object.values(import.meta.glob<CloudSave>('../../../games/*/hub/progress.ts', { eager: true, import: 'cloudSave' })).filter(Boolean);
 
 export const games: Game[] = Object.entries(jsons).map(([path, g]) => {
   const dir = path.slice(0, path.lastIndexOf('/')), id = dir.slice(dir.lastIndexOf('/') + 1);

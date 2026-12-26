@@ -40,6 +40,8 @@ function invite(lan: string[]): void {
   const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
   const url = !local ? location.origin : lan[0] ? `http://${new URL(lan[0]).hostname}${location.port && `:${location.port}`}` : '';
   box.hidden = !url;
+  // không có địa chỉ mạng LAN (bản trên mạng): link trang là đủ, ai ở đâu cũng vào được
+  text(box.querySelector('h3')!, lan.length ? 'Rủ bạn cùng Wi-Fi' : 'Rủ bạn bè');
   text(box.querySelector('.link')!, url);
 }
 
@@ -69,7 +71,7 @@ export function setupRooms(onCount: (perGame: Map<string, number>) => void): voi
     busy = false;
   };
   void poll();
-  setInterval(poll, 3000);
+  setInterval(poll, 10000);
   document.addEventListener('visibilitychange', () => void poll());
 
   const copy = document.querySelector<HTMLButtonElement>('#invite button')!;

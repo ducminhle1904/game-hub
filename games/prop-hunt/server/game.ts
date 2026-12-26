@@ -12,7 +12,7 @@ import { chaosShuffle, doAbility, morph, scanFrom, unmorph } from './abilities.t
 import { Bots } from './bots.ts';
 
 export interface MapProvider { ids: string[]; build: (id: string, seed: number) => MapData }
-export interface Host { players: Map<number, Player>; settings: RoomSettings; clock: { now: number }; changed: () => void }
+export interface Host { players: Map<number, Player>; settings: RoomSettings; clock: { now: number }; changed: () => void; matchOver?: () => void }
 
 const EMPTY_AFTER = Math.round(0.25 * TICK), MAX_QUEUE = 24, MAX_CREDIT = 12, HISTORY = 32;
 const PICK_KINDS: PickupKind[] = ['heal', 'speed', 'charge', 'cloak', 'xray', 'armor'];
@@ -276,7 +276,7 @@ export class Game {
       if (now >= this.nextScore) { this.nextScore = now + 10; for (const p of props) p.score += SCORE.surviveTick; }
     } else if (this.phase === 'roundEnd' && now >= this.ends) {
       if (this.round < this.settings.rounds) this.startRound();
-      else { this.phase = 'matchEnd'; this.ends = now + MATCH_END; this.host.changed(); }
+      else { this.phase = 'matchEnd'; this.ends = now + MATCH_END; this.host.matchOver?.(); this.host.changed(); }
     } else if (this.phase === 'matchEnd' && now >= this.ends) this.stop();
   }
   private once(k: 'last30' | 'last10' | 'lastProp', cond: boolean): void {

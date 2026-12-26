@@ -9,6 +9,9 @@ export interface RoomRules {
   /** số tick giữa hai lần gửi lại thông tin phòng khi đang trong trận */ resync: number;
 }
 
+/** Một mục lịch sử: chỉ gồm người có tài khoản. */
+export interface MatchRecord { kind: string; info: object; players: { uid: string; name: string; result: object }[] }
+
 export abstract class Room<P extends Player = Player> {
   readonly code: string; readonly clock: { now: number };
   readonly players = new Map<number, P>();
@@ -16,6 +19,7 @@ export abstract class Room<P extends Player = Player> {
   private dirty = true;
   private ticks = 0;
   private rules: RoomRules;
+  onRecord?: (r: MatchRecord) => void;
 
   constructor(code: string, clock: { now: number }, rules: RoomRules) { this.code = code; this.clock = clock; this.rules = rules; }
 
@@ -29,6 +33,17 @@ export abstract class Room<P extends Player = Player> {
   protected joined(_p: P): void {}
   protected removed(_p: P): void {}
   /** gửi lại trận đang chơi cho người vừa nối lại */ resume(_p: P): void {}
+
+  protected record(kind: string, info: object, list: { p: P; result: object }[]): void {
+    const players = list.flatMap(({ p, result }) => (p.uid ? [{ uid: p.uid, name: p.name, result }] : []));
+    if (players.length) this.onRecord?.({ kind, info, players });
+  }
+  /** Phần cần sống qua lần khởi động lại; người chơi do lane lưu. */
+  save(): unknown { return { host: this.hostId }; }
+  restore(v: unknown): void {
+    const host = (v as { host?: unknown } | null)?.host;
+    this.hostId = typeof host === 'number' && this.players.has(host) ? host : [...this.players.keys()][0] ?? 0;
+  }
 
   get empty(): boolean { return ![...this.players.values()].some((p) => !p.bot); }
   changed(): void { this.dirty = true; }

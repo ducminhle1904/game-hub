@@ -21,7 +21,16 @@ export function loadProfile(): Profile {
   const ph = parse('ph.prefs');
   return clean(ph?.name || read('fishing.name') || '', ph?.skin ?? read('fishing.skin') ?? 0);
 }
-export function saveProfile(p: Profile): void { write('hub.profile', clean(p.name, p.skin)); }
+let sending = 0;
+export function saveProfile(p: Profile): void {
+  write('hub.profile', clean(p.name, p.skin));
+  // đã có hồ sơ trên cloud thì gửi lên, gộp các phím gõ liền nhau
+  if (!read('hub.cloud.user')) return;
+  clearTimeout(sending);
+  sending = setTimeout(() => {
+    fetch('/api/me', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(clean(p.name, p.skin)), keepalive: true }).catch(() => { /* mất mạng: lần đổi sau gửi lại */ });
+  }, 800) as unknown as number;
+}
 
 export function visit(gameId: string): void { write('hub.last', { id: gameId, at: Date.now() }); }
 export function lastVisit(): { id: string; at: number } | null {

@@ -1,18 +1,35 @@
 // Thành tích Prop Hunt trên máy này: client ghi khi hết trận, hub đọc để hiện.
+import { type CloudSave, createSync } from '@hub/core/cloud.ts';
 import type { Progress } from '../../../apps/hub/contracts.ts';
 
 const KEY = 'prop-hunt.stats';
 interface Stats { matches: number; wins: number; finds: number; survived: number; /** trận đã cộng gần nhất */ last: string }
 
-function load(): Stats {
+function load(raw?: string): Stats {
   const s: Stats = { matches: 0, wins: 0, finds: 0, survived: 0, last: '' };
   try {
-    const o = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    const o = JSON.parse(raw ?? localStorage.getItem(KEY) ?? 'null');
     for (const k of ['matches', 'wins', 'finds', 'survived'] as const) if (o?.[k] > 0) s[k] = Math.floor(o[k]);
     if (typeof o?.last === 'string') s.last = o.last;
   } catch { /* hỏng hoặc bị chặn thì đếm lại */ }
   return s;
 }
+
+export const cloudSave: CloudSave = {
+  key: 'prop-hunt',
+  title: 'Trốn tìm',
+  read() { try { return localStorage.getItem(KEY); } catch { return null; } },
+  write(data) {
+    if (typeof (data as { matches?: unknown } | null)?.matches !== 'number') return false;
+    try { localStorage.setItem(KEY, JSON.stringify(load(JSON.stringify(data)))); } catch { return false; }
+    return true;
+  },
+  sig(raw) { const { last: _, ...rest } = load(raw); return JSON.stringify(rest); },
+  worth: (raw) => load(raw).matches > 0,
+  summary(raw) { const s = load(raw); return `${s.matches} trận, thắng ${s.wins}`; },
+};
+// trang game: lấy bản mới lúc mở, rồi tự đẩy khi có trận mới (hub tự lo phần của hub)
+if (typeof location !== 'undefined' && location.pathname.startsWith('/prop-hunt')) void createSync(cloudSave).open();
 
 /** Cộng một lần cho mỗi trận. Thắng = điểm cao nhất phòng, như bục vinh danh cuối trận. */
 export function recordMatch(match: string, me: number, players: readonly { id: number; score: number; finds: number; survived: number }[]): void {

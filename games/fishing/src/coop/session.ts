@@ -31,17 +31,19 @@ export interface Session {
   readonly mates: readonly Mate[];
   readonly clock: ReturnType<typeof createFollower>;
   readonly school: School & { /** con cá máy mình đang tính, không nội suy đè */ own: number; how: { res: 'landed' | 'snapped' | 'escaped'; net: number } };
-  connect(): void; refresh(): void; create(settings: object): void; join(code: string): void; leave(): void;
+  /** lần hỏi danh sách phòng gần nhất có được trả lời không */ readonly online: boolean;
+  refresh(): void; /** đóng sảnh khi chưa vào được phòng nào */ cancel(): void; create(settings: object): void; join(code: string): void; leave(): void;
   setProfile(name: string, skin: number): void;
   send(m: ClientMsg): void;
   /** gọi mỗi khung: nội suy người và cá */ frame(dt: number): void;
 }
 
 export function createSession(h: SessionHooks): Session {
-  let net: Net<ClientMsg, ServerMsg> | null = null;
+  const net = new Net<ClientMsg, ServerMsg>('fishing');
+  let online = true, asking = false, sent = '', sentAt = 0;
   let up = false, id = 0, room: RoomInfo | null = null, shared: Shared | null = null, on = false, lan: string[] = [];
-  let list: RoomListing[] = [], error: string | null = null, want = '', creating: object | null = null, busy = false, busyT = 0, downT = 0, quit = false, resumed = false, lost = false;
-  const remotes = new Remotes<PState>({ interp: INTERP, snap: 6 });
+  let list: RoomListing[] = [], error: string | null = null, want = '', creating: object | null = null, busy = false, busyT = 0, downT = 0, leaving = false, resumed = false, lost = false;
+  const remotes = new Remotes<PState>({ interp: INTERP, snap: 6, hold: INTERP });
   const mates: Mate[] = [], cache = new Map<number, Mate>();
   const clock = createFollower({ hour: 17, weather: 'clear' });
 
@@ -90,13 +92,22 @@ export function createSession(h: SessionHooks): Session {
   }
 
   // ─── tin nhắn ───
-  function send(m: ClientMsg) { net?.send(m); }
+  function send(m: ClientMsg) {
+    // Đứng yên thì tư thế không đổi: chỉ nhắc lại mỗi giây, đỡ tốn lượt gọi
+    if (m.t === 'me') {
+      // làm tròn như server làm: số lẻ li ti (nhún theo sóng) không tính là đổi
+      const raw = JSON.stringify(m, (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)), t = performance.now();
+      if (raw === sent && t - sentAt < 950) return;
+      sent = raw; sentAt = t;
+    }
+    net.send(m);
+  }
   function ask() {
     if (!up) return;
     if (creating) send({ t: 'create', settings: creating });
     else if (want) send({ t: 'join', code: want });
   }
-  function reset() { room = null; shared = null; on = false; want = ''; creating = null; busy = false; lost = false; remotes.clear(); mates.length = 0; cache.clear(); clearFish(); }
+  function reset() { net.close(); up = false; sent = ''; leaving = false; room = null; shared = null; on = false; want = ''; creating = null; busy = false; lost = false; remotes.clear(); mates.length = 0; cache.clear(); clearFish(); }
   function drop(why: string | null) {
     const was = !!room;
     reset();
@@ -106,13 +117,13 @@ export function createSession(h: SessionHooks): Session {
     switch (m.t) {
       case 'welcome':
         id = m.id; lan = m.lan; resumed = m.resumed;
-        // Đã bỏ phòng lúc mất mạng: server còn giữ chỗ thì trả lại
-        if (m.resumed && quit) { send({ t: 'leave' }); ask(); } else if (!m.resumed) { if (room) want = room.code; ask(); }
+        // Bỏ phòng lúc mất mạng rồi tạo phòng khác: server còn giữ chỗ cũ thì trả lại
+        if (m.resumed && creating) { leaving = true; send({ t: 'leave' }); ask(); } else if (!m.resumed) { if (room) want = room.code; ask(); }
         break;
-      case 'rooms': list = m.list; break;
       case 'room':
-        if (!m.room) { if (room && !busy) drop('Bạn đã rời phòng.'); break; }
-        if (quit) break;
+        if (!m.room) { if (leaving) leaving = false; else if (room && !busy) drop('Bạn đã rời phòng.'); break; }
+        if (leaving) break;
+        net.follow(m.room.code);
         room = m.room; want = ''; creating = null; error = null;
         h.room();
         break;
@@ -152,46 +163,57 @@ export function createSession(h: SessionHooks): Session {
       case 'error':
         busy = false; creating = null;
         if (room && want) { drop(`Phòng đã đóng: ${m.msg}`); break; }
+        if (!room) reset();
         want = ''; error = m.msg;
         h.left(null);
         break;
     }
   }
 
+  net.onState = (v) => {
+    up = v;
+    if (!v) { if (room) lost = true; return; }
+    const p = h.profile();
+    sent = '';
+    send({ t: 'hello', name: p.name || 'Người câu', skin: p.skin, token: net.token });
+  };
+  net.onMsg = (m) => {
+    onMsg(m);
+    // Nối lại đúng phòng cũ: trận đang dở server đã bỏ
+    if (lost && m.t === 's' && on) { lost = false; downT = 0; h.reconnected(); }
+  };
+  net.onTaken = () => drop('Phòng đã mở ở tab khác.');
+
   const s: Session = {
-    get on() { return on; }, get up() { return up; }, get ping() { return net?.ping ?? 0; }, get now() { return net?.time ?? 0; },
+    get on() { return on; }, get up() { return up; }, get ping() { return net.ping; }, get now() { return net.time; },
     get id() { return id; }, get room() { return room; }, get shared() { return shared; }, get lan() { return lan; },
     get list() { return list; }, get error() { return error; }, get busy() { return busy; },
     mates, clock, school,
-    connect() {
-      if (net) return;
-      net = new Net<ClientMsg, ServerMsg>('fishing');
-      net.onState = (v) => {
-        up = v;
-        if (!v) { if (room) lost = true; return; }
-        const p = h.profile();
-        send({ t: 'hello', name: p.name || 'Người câu', skin: p.skin, token: net!.token }); send({ t: 'rooms' });
-      };
-      net.onMsg = (m) => {
-        onMsg(m);
-        // Nối lại đúng phòng cũ: trận đang dở server đã bỏ
-        if (lost && m.t === 's' && on) { lost = false; downT = 0; h.reconnected(); }
-      };
-      net.onTaken = () => drop('Phòng đã mở ở tab khác.');
-      net.connect();
+    get online() { return online; },
+    async refresh() {
+      if (asking) return;
+      asking = true;
+      try {
+        const res = await fetch('/api/rooms', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+        const data = (await res.json()) as { rooms: { game: string; code: string; host: string; players: number; info: { isle: RoomListing['isle'] } }[] };
+        list = data.rooms.filter((r) => r.game === 'fishing').map((r) => ({ code: r.code, host: r.host, players: r.players, isle: r.info.isle }));
+        online = true;
+      } catch { online = false; list = []; }
+      asking = false;
     },
-    refresh() { send({ t: 'rooms' }); },
-    create(settings) { error = null; quit = false; busy = true; busyT = 0; creating = settings; want = ''; ask(); },
-    join(code) { error = null; quit = false; busy = true; busyT = 0; want = code; creating = null; ask(); },
-    leave() { quit = true; send({ t: 'leave' }); drop(null); },
+    create(settings) { reset(); error = null; busy = true; busyT = 0; creating = settings; net.open(null); },
+    join(code) { reset(); error = null; busy = true; busyT = 0; want = code; net.open(code); },
+    cancel() { if (!room) { reset(); error = null; } },
+    leave() { send({ t: 'leave' }); drop(null); },
     setProfile(name, skin) { send({ t: 'profile', name: name || 'Người câu', skin }); },
     send,
     frame(dt) {
-      if (busy && (busyT += dt) > JOIN_WAIT && up) { busy = false; want = ''; creating = null; error = 'Máy chủ không trả lời, thử lại nhé.'; }
+      // Vào phòng (link, F5) lúc server tắt thì cứ chờ; tạo phòng thì báo để người chơi bấm lại
+      if (busy && (busyT += dt) > JOIN_WAIT && (up || creating)) { reset(); error = 'Máy chủ không trả lời, thử lại nhé.'; }
       if (!room) return;
       downT = up ? 0 : downT + dt;
-      if (downT > GIVE_UP) { downT = 0; quit = true; drop('Mất máy chủ. Bạn chơi tiếp một mình.'); return; }
-      const view = net!.view;
+      if (downT > GIVE_UP) { downT = 0; drop('Mất máy chủ. Bạn chơi tiếp một mình.'); return; }
+      const view = net.view;
       mates.length = 0;
       for (let i = 0; i < room.players.length; i++) {
         const p = room.players[i];

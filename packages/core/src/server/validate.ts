@@ -25,7 +25,11 @@ export function parseCommon(m: Obj): CommonClientMsg | null | undefined {
     case 'ready': return { t: 'ready', on: m.on === true };
     case 'kick': { const id = int(m.id, 0, 1e9); return id === null ? null : { t: 'kick', id }; }
     case 'chat': { const text = cleanText(m.text, 200); return text ? { t: 'chat', text } : null; }
-    case 'ping': return num(m.c) ? { t: 'ping', c: m.c } : null;
+    case 'ping': {
+      if (!num(m.c)) return null;
+      const r = int(m.r, 0, 9999);
+      return { t: 'ping', c: m.c, ...(r !== null && { r }), ...(m.bg === true && { bg: true }) };
+    }
     default: return undefined;
   }
 }

@@ -2,6 +2,7 @@
 import '@hub/core/ui/fonts.ts';
 import { el } from '@hub/core/ui/dom.ts';
 import { lastVisit, visit } from '@hub/core/profile.ts';
+import { setupAccount } from './ui/account.ts';
 import { feats } from './ui/feats.ts';
 import { games } from './ui/games.ts';
 import { icon } from './ui/icon.ts';
@@ -26,6 +27,7 @@ const paintProgress = () => {
   if (target) { a.href = `/${target.id}/`; a.onclick = () => visit(target.id); }
 };
 paintProgress();
+setupAccount(paintProgress);
 addEventListener('pageshow', (e) => { if (e.persisted) paintProgress(); });
 $('#by-code').addEventListener('click', (e) => {
   e.preventDefault();

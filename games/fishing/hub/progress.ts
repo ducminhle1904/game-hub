@@ -1,4 +1,5 @@
 // Đọc save của game câu cá cho trang hub. Chỉ dùng hàm thuần của game.
+import type { CloudSave } from '@hub/core/cloud.ts';
 import type { Progress } from '../../../apps/hub/contracts.ts';
 import { SPECIES } from '../src/sim/data.ts';
 import { loadSave } from '../src/sim/economy.ts';
@@ -7,9 +8,31 @@ import { ISLES } from '../src/sim/island.ts';
 const WHEN = { any: '', day: 'ban ngày', night: 'ban đêm', twilight: 'lúc chạng vạng' } as const;
 const SKY = { any: '', clear: 'trời quang', rain: 'trời mưa', fog: 'có sương mù' } as const;
 
+const KEY = 'vinh-hoang-hon';
+const read = (): string | null => { try { return localStorage.getItem(KEY); } catch { return null; } };
+
+export const cloudSave: CloudSave = {
+  key: 'fishing',
+  title: 'Câu cá',
+  read,
+  write(data) {
+    if (typeof (data as { coins?: unknown } | null)?.coins !== 'number') return false;
+    const next = loadSave(JSON.stringify(data)), old = read();
+    if (old) next.settings = loadSave(old).settings; // âm lượng, chất lượng là của riêng từng máy
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { return false; }
+    return true;
+  },
+  // giờ trong game tự trôi nên không tính là đã đổi
+  sig(raw) {
+    const { hour: _h, day: _d, weather: _w, settings: _s, ...rest } = loadSave(raw);
+    return JSON.stringify(rest);
+  },
+  worth: (raw) => Object.keys(loadSave(raw).log).length > 0,
+  summary(raw) { const s = loadSave(raw); return `${s.coins} xu, ${Object.keys(s.log).length} loài`; },
+};
+
 export function progress(): Progress | null {
-  let raw: string | null = null;
-  try { raw = localStorage.getItem('vinh-hoang-hon'); } catch { /* bị chặn */ }
+  const raw = read();
   if (!raw) return null;
   const s = loadSave(raw), all = Object.values(SPECIES);
   const caught = all.filter((sp) => s.log[sp.id]);

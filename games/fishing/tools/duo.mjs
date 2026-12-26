@@ -3,6 +3,7 @@
 // Nhiệm vụ chung: order relay crate cratedrop ring chest pot gift.
 // Cần server chạy với COOP_DEV=1 (lệnh chat /muc gọi mực, /viec <tên> mở việc, /don xong đơn, /noi nguội nồi). `perf` (đo FPS) chạy riêng.
 import net from 'node:net';
+import tls from 'node:tls';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright-core';
@@ -21,16 +22,21 @@ if (want.length !== 1) {
 }
 const scene = want[0];
 
+// Địa chỉ gốc: mặc định máy này, đặt BASE=https://... để thử bản trên mạng (proxy vẫn làm trễ được, chỉ đổi Host)
+const base = new URL(process.env.BASE ?? `http://localhost:${port}`), secure = base.protocol === 'https:';
+const upstream = () => { const o = { host: base.hostname, port: +(base.port || (secure ? 443 : 80)) }; return secure ? tls.connect({ ...o, servername: o.host, allowHalfOpen: true }) : net.connect({ ...o, allowHalfOpen: true }); };
+const rehost = (d) => (/^(GET|POST|PUT|DELETE|HEAD) /.test(d.subarray(0, 7).toString('latin1')) ? Buffer.from(d.toString('latin1').replace(/^Host: .*$/m, `Host: ${base.host}\r`).replace(/^Origin: .*$/m, `Origin: ${base.origin}\r`).replace(/\r\r/g, '\r'), 'latin1') : d);
+
 // ─── proxy trễ; frozen = mất mạng ngầm, dead = máy chủ tắt ───
 const link = { frozen: false, dead: false, socks: new Set() };
 const pipe = (a, b) => {
   const l = []; let on = false;
   const run = () => { const h = l[0]; if (!h) { on = false; return; } on = true; setTimeout(() => { if (link.frozen) return run(); l.shift(); h.f(); run(); }, link.frozen ? 100 : Math.max(0, h.at - Date.now())); };
   const put = (f) => { l.push({ f, at: Date.now() + +lag + Math.random() * 10 }); if (!on) run(); };
-  a.on('data', (d) => put(() => b.writable && b.write(d))); a.on('end', () => put(() => b.end())); a.on('close', () => put(() => b.destroy())); a.on('error', () => {});
+  a.on('data', (d) => put(() => b.writable && b.write(rehost(d)))); a.on('end', () => put(() => b.end())); a.on('close', () => put(() => b.destroy())); a.on('error', () => {});
 };
 const proxy = net.createServer({ allowHalfOpen: true }, (c) => {
-  const s = net.connect({ port: +port, host: 'localhost', allowHalfOpen: true }); c.setNoDelay(); s.setNoDelay(); pipe(c, s); pipe(s, c);
+  const s = upstream(); c.setNoDelay(); s.setNoDelay(); pipe(c, s); pipe(s, c);
   c.once('data', (d) => { if (!String(d).startsWith('GET /ws/')) return; if (link.dead) { c.destroy(); s.destroy(); } else link.socks.add(c); });
 }).listen(0);
 await new Promise((r) => proxy.once('listening', r));
@@ -50,7 +56,7 @@ async function open({ via = false, query = '', save = null, name = 'A', size = [
   p.on('console', (m) => { if (m.type() === 'error' && !/WebSocket|Failed to load/.test(m.text())) errs.push(`${name}: ${m.text().slice(0, 200)}`); });
   p.sockets = 0; p.on('websocket', (w) => { if (w.url().includes('/ws/')) p.sockets++; });
   p.setDefaultTimeout(8000);
-  await p.goto(`http://localhost:${via ? proxy.address().port : port}/fishing/?test${query}`);
+  await p.goto(`${via ? `http://localhost:${proxy.address().port}` : base.origin}/fishing/?test${query}`);
   await p.waitForFunction(() => document.title === 'ready', null, { timeout: 40000 });
   pages.push(p); return p;
 }

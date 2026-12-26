@@ -43,6 +43,7 @@ export interface UIApi {
   readonly prefs: Prefs;
   screen(s: Screen): void;
   connected(on: boolean): void;
+  /** đang tạo hoặc đang vào phòng: khoá nút và nói rõ, để bấm là thấy có phản hồi */ joining(what: 'create' | 'join' | null): void;
   rooms(list: RoomListing[]): void;
   /** địa chỉ LAN để bạn bè vào, ví dụ http://192.168.1.5:5191 */ lan(urls: string[]): void;
   room(r: RoomInfo, me: number): void;

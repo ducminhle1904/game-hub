@@ -30,6 +30,9 @@ async function client(token = `token-${Date.now()}-${n++}-xxxxxxxx`) {
   };
   ws.onmessage = (e) => { const m = JSON.parse(String(e.data)) as ServerMsg; log.push(m); if (m.t === 'ev') events.push(...m.l); };
   await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = fail; });
+  // server cắt socket im quá 8 giây: ping như client thật
+  const ping = setInterval(() => ws.readyState === ws.OPEN && c.send({ t: 'ping', c: 0 }), 1000);
+  ws.onclose = () => clearInterval(ping);
   c.send({ t: 'hello', name: 'P' + n, skin: 0, token });
   c.id = (await until(() => c.last('welcome'))).id;
   return c;

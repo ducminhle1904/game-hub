@@ -1,8 +1,8 @@
 // Một server cho mọi game: thêm game mới thì thêm định nghĩa của nó vào danh sách.
 import { fileURLToPath } from 'node:url';
 import { lanUrls, startHost } from '@hub/core/server/host.ts';
-import { fishing } from '@hub/fishing/server/index.ts';
-import { propHunt } from '@hub/prop-hunt/server/index.ts';
+import { fishing } from '@hub/fishing/server/def.ts';
+import { propHunt } from '@hub/prop-hunt/server/def.ts';
 
 const port = Number(process.env.PORT) || 5181;
 const root = fileURLToPath(new URL('../../dist', import.meta.url));

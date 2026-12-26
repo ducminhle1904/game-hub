@@ -1,7 +1,7 @@
 // Nối dây: mạng ↔ dự đoán ↔ cảnh 3D ↔ UI ↔ âm thanh.
 import * as THREE from 'three';
 import { BTN, F } from '../../shared/types.ts';
-import type { Ability, Act, ClientMsg, Decoy, GameEvent, Input, RoomInfo, SelfState, ServerMsg, SnapPlayer, Team, V3 } from '../../shared/types.ts';
+import type { Ability, Act, ClientMsg, Decoy, GameEvent, Input, RoomInfo, RoomListing, SelfState, ServerMsg, SnapPlayer, Team, V3 } from '../../shared/types.ts';
 import { ABILITIES, DT, EMOTES, FX, HUMAN, HUNTER_ABILITIES, INTERP, PICKUPS, PROP_ABILITIES, TAUNTS, WEAPONS } from '../../shared/config.ts';
 import { bodyOf, isOccluder, labelOf, sizeOf } from '../../shared/catalog.ts';
 import { World, hitOf, hitSolid, newMove, rayBox, solidsOfModel, step } from '../../shared/world.ts';
@@ -26,7 +26,7 @@ import { loadChar, loadModels, modelMesh } from './render/assets.ts';
 import { U } from './render/materials.ts';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), net = new Net<ClientMsg, ServerMsg>('prop-hunt'), pred = new Predictor({ step, dt: DT, snap: 3, start: newMove({ x: 0, y: 0, z: 0 }) }), remotes = new Remotes<SnapPlayer>({ interp: INTERP, snap: 3 }), ctl = new Controls(canvas), audio = createAudio();
+const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), net = new Net<ClientMsg, ServerMsg>('prop-hunt'), pred = new Predictor({ step, dt: DT, snap: 3, start: newMove({ x: 0, y: 0, z: 0 }), batch: 3 }), remotes = new Remotes<SnapPlayer>({ interp: INTERP, snap: 3 }), ctl = new Controls(canvas), audio = createAudio();
 gfx.scene.add(fx.root);
 
 let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
@@ -36,15 +36,16 @@ let lastRound: Extract<ServerMsg, { t: 'round' }> | null = null;
 let locked = false, lockYaw = 0, weapon = 0, nextFire = 0, specId = 0, whistleAt = 0, deadAt = 0, aim: V3 = { x: 0, y: 0, z: 0 }, hoverProp = -1, hoverUse = -1, xrayUntil = 0;
 const stepDist = new Map<number, number>();
 const v3 = (x: number, y: number, z: number): V3 => ({ x, y, z });
-const act = (a: Act) => net.send({ t: 'act', a });
+// input đang gộp đi trước, để server nhận đúng thứ tự
+const act = (a: Act) => { const i = pred.take(); if (i.length) net.send({ t: 'in', i }); net.send({ t: 'act', a }); };
 const player = (id: number) => room?.players.find((p) => p.id === id);
 const nameOf = (id: number) => player(id)?.name ?? '???';
 const myTeam = (): Team => player(me)?.team ?? 'spec';
 
 const ui: UIApi = createUI(document.getElementById('ui')!, {
   prefs: (p) => { audio.volumes(p.master, p.music, p.sfx); if (p.quality !== quality) gfx.setQuality((quality = p.quality)); net.send({ t: 'profile', name: p.name, skin: p.skin }); },
-  refreshRooms: () => net.send({ t: 'rooms' }), create: () => { quit = false; net.send({ t: 'create' }); }, join: (code) => { quit = false; net.send({ t: 'join', code }); },
-  leave: () => { quit = true; net.send({ t: 'leave' }); toMenu(); }, settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
+  refreshRooms: () => void refreshRooms(), create: () => enter(null), join: (code) => enter(code),
+  leave: () => { net.send({ t: 'leave' }); toMenu(); }, settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
   start: () => net.send({ t: 'start' }), stop: () => net.send({ t: 'stop' }), kick: (id) => net.send({ t: 'kick', id }), chat: (text) => net.send({ t: 'chat', text }),
   taunt: (n) => act({ k: 'taunt', n }), emote: (n) => act({ k: 'emote', n }), resume: () => {},
   sound: (k) => audio.play(({ hover: 'uiHover', click: 'uiClick', back: 'uiBack', open: 'uiOpen', error: 'uiError' } as const)[k]),
@@ -81,7 +82,7 @@ function setUse(id: number, st: 0 | 1, instant: boolean): void {
   if (it.sound && LOOP.includes(it.sound) && (it.kind === 'toggle' || it.kind === 'sound')) audio.loop('i' + id, st ? (it.sound as SoundKey) : null, it);
 }
 function addDecoy(d: Decoy): void { if (decoys.has(d.id)) return; const o = new THREE.Group(); decoys.set(d.id, { d, o }); void loadModels([d.m]).then(() => { o.add(propMesh(d.m, d.tint)); }); o.position.set(d.x, d.y, d.z); o.rotation.y = d.yaw; gfx.scene.add(o); }
-function toMenu(): void { if (room) history.replaceState(null, '', location.pathname); room = null;playing = false; lastRound = null; self = null; clearWorld(); ui.screen('menu'); audio.music('menu'); audio.intensity(0); net.send({ t: 'rooms' }); void showStage('apartment', 7); }
+function toMenu(): void { if (room) history.replaceState(null, '', location.pathname); room = null;playing = false; lastRound = null; self = null; clearWorld(); ui.screen('menu'); audio.music('menu'); audio.intensity(0); hangUp(); void refreshRooms(); void showStage('apartment', 7); }
 
 async function beginRound(m: Extract<ServerMsg, { t: 'round' }>): Promise<void> {
   lastRound = m; playing = false; locked = false; weapon = 0; specId = 0; deadAt = 0; whistleAt = 0; self = null;
@@ -101,10 +102,30 @@ function breakProp(i: number, silent: boolean): void {
   sfx(/bottle|jar|plate|bowl|glass|lamp|candle/.test(p.m) ? 'breakGlass' : /Can|bucket|pot|cargo|trash|dumpster/.test(p.m) ? 'breakMetal' : /pumpkin|sack|pillow|cactus|food/.test(p.m) ? 'breakSoft' : 'breakWood', p);
 }
 
-// ───────── Tin nhắn từ server ─────────
-/** mã phòng đang thử vào lại; quit = đã bấm rời (có thể lúc đang mất mạng) */
+// ───────── Vào / rời phòng ─────────
+/** mã phòng đang thử vào lại; quit = đang bỏ phòng cũ mà server còn giữ chỗ */
 let rejoin = '', held = false, quit = false;
-net.onState = (up) => { ui.connected(up); if (up) { net.send({ t: 'hello', name: ui.prefs.name, skin: ui.prefs.skin, token: net.token }); net.send({ t: 'rooms' }); } };
+/** đang tạo ('') hoặc đang vào phòng mã này; null = không chờ gì */
+let goal: string | null = null, waitT = 0;
+/** Chỉ mở socket khi tạo hoặc vào phòng. limit = bao lâu không xong thì báo lỗi; vào bằng link thì cứ chờ. */
+function enter(code: string | null, limit = true): void {
+  settle(); quit = false; goal = code ?? ''; ui.joining(code === null ? 'create' : 'join'); net.open(code);
+  if (limit) waitT = window.setTimeout(() => { toMenu(); ui.toast('Máy chủ không trả lời, thử lại nhé.', 'bad'); sfx('uiError'); }, 8000);
+}
+function settle(): void { goal = null; clearTimeout(waitT); ui.joining(null); }
+function hangUp(): void { settle(); net.close(); ui.connected(true); }
+/** Danh sách phòng hỏi bằng http; hỏi không được thì coi như chưa có phòng. */
+async function refreshRooms(): Promise<void> {
+  try {
+    const res = await fetch('/api/rooms', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+    const data = (await res.json()) as { lan: string[]; rooms: { game: string; code: string; host: string; players: number; info: Pick<RoomListing, 'map' | 'mode' | 'phase'> }[] };
+    ui.lan(data.lan);
+    ui.rooms(data.rooms.filter((r) => r.game === 'prop-hunt').map((r) => ({ ...r.info, code: r.code, host: r.host, players: r.players })));
+  } catch { ui.rooms([]); }
+}
+
+// ───────── Tin nhắn từ server ─────────
+net.onState = (up) => { ui.connected(up); if (up) net.send({ t: 'hello', name: ui.prefs.name, skin: ui.prefs.skin, token: net.token }); };
 net.onTaken = () => dispatchEvent(new Event('ph:taken'));
 net.onMsg = (m) => {
   switch (m.t) {
@@ -112,16 +133,16 @@ net.onMsg = (m) => {
       me = m.id; ui.lan(m.lan);
       // Vào lại: bỏ hết trạng thái trận cũ, server sẽ gửi lại
       if (room) { playing = false; lastRound = null; self = null; clearWorld(); }
-      const url = new URLSearchParams(location.search).get('room')?.toUpperCase();
-      if (m.resumed && quit) { net.send({ t: 'leave' }); break; }
+      if (goal === '' && !room) { if (m.resumed) { quit = true; net.send({ t: 'leave' }); } net.send({ t: 'create' }); break; }
       // resumed: chỉ vào phòng khác khi vừa mở link của phòng đó
-      const code = m.resumed ? (room ? undefined : url) : room?.code ?? url;
+      const code = m.resumed ? (room ? undefined : goal) : room?.code ?? goal;
       if (code) { rejoin = code; held = m.resumed; net.send({ t: 'join', code }); }
       break;
     }
-    case 'rooms': ui.rooms(m.list); break;
     case 'room': {
-      if (!m.room) { if (room) toMenu(); break; }
+      if (!m.room) { if (quit) quit = false; else if (room) toMenu(); break; }
+      if (quit) break;
+      settle(); net.follow(m.room.code);
       const was = room; room = m.room; ui.room(room, me);
       if (rejoin === room.code) rejoin = '';
       // ends đứng yên suốt lúc tổng kết: cùng mã + mốc = cùng một trận, nối lại hay F5 không cộng hai lần
@@ -144,7 +165,9 @@ net.onMsg = (m) => {
       let msg = m.msg;
       // Không vào lại được: về menu, không đứng hình
       if (rejoin) { msg = `Không vào được phòng ${rejoin}: ${m.msg}`; rejoin = ''; if (held) { ui.toast(msg, 'bad'); break; } history.replaceState(null, '', location.pathname); if (room) toMenu(); }
-      ui.toast(msg, 'bad'); sfx('uiError'); break;
+      ui.toast(msg, 'bad'); sfx('uiError');
+      if (!room) hangUp();
+      break;
     }
     case 'deny': ui.toast(m.why, 'bad'); sfx('uiError'); break;
   }
@@ -403,7 +426,8 @@ void TEAM_COLOR; void HUMAN;
 addEventListener('resize', () => gfx.resize()); gfx.resize();
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
 visit('prop-hunt');
-toMenu(); net.connect(); requestAnimationFrame(frame);
+const linked = new URLSearchParams(location.search).get('room')?.toUpperCase();
+toMenu(); if (linked) enter(linked, false); requestAnimationFrame(frame);
 for (const s of ['Knight', 'Skeleton_Minion']) void loadChar(s);
 // Móc cho kiểm thử tự động
-Object.assign(window, { __game: { net, pred, remotes, gfx, rig, ctl, actors, get room() { return room; }, get self() { return self; }, get me() { return me; }, get stage() { return stage; }, get playing() { return playing; }, get fps() { return fps; }, get aim() { return aim; }, act } });
+Object.assign(window, { __game: { net, create: () => enter(null), join: (c: string) => enter(c), pred, remotes, gfx, rig, ctl, actors, get room() { return room; }, get self() { return self; }, get me() { return me; }, get stage() { return stage; }, get playing() { return playing; }, get fps() { return fps; }, get aim() { return aim; }, act } });

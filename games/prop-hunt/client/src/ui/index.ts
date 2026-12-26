@@ -60,6 +60,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
   codeIn.addEventListener('input', () => (codeIn.value = codeIn.value.toUpperCase()));
   codeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
   const roomList = el('div', 'rooms scroll');
+  const roomsTitle = el('span', '', 'Phòng đang mở');
   const createBtn = button('primary big', () => h.create(), icon('plus'), 'Tạo phòng');
   const menu = el('section', 'screen menu',
     el('div', 'menu-left',
@@ -73,7 +74,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
         button('', () => openDialog('help'), icon('help'), 'Cách chơi'),
         button('', () => openDialog('settings'), icon('gear'), 'Cài đặt'))),
     el('div', 'card rooms-card',
-      el('div', 'row between', el('h2', '', icon('wifi'), 'Phòng trong mạng LAN'), button('small', () => h.refreshRooms(), 'Làm mới')),
+      el('div', 'row between', el('h2', '', icon('wifi'), roomsTitle), button('small', () => h.refreshRooms(), 'Làm mới')),
       roomList));
 
   /** minh hoạ 3 bước khi chưa có phòng */
@@ -297,9 +298,13 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
   const api: UIApi = {
     prefs,
     screen: show,
-    connected(on) { offline.hidden = on; createBtn.disabled = !on; },
+    connected(on) { offline.hidden = on; },
+    joining(what) {
+      createBtn.disabled = !!what;
+      createBtn.replaceChildren(icon('plus'), what === 'create' ? 'Đang tạo phòng…' : what === 'join' ? 'Đang vào phòng…' : 'Tạo phòng');
+    },
     rooms: renderRooms,
-    lan(urls) { lanUrls = urls; if (room) renderLobby(); },
+    lan(urls) { lanUrls = urls; text(roomsTitle, urls.length ? 'Phòng trong mạng LAN' : 'Phòng đang mở'); if (room) renderLobby(); },
     room(r, id) {
       if (room?.code !== r.code) lobbyLog.replaceChildren();
       room = r; me = id;
