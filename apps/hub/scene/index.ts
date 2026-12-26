@@ -75,7 +75,7 @@ export const createSea: CreateSea = async (canvas, ids) => {
     ao: () => ({ color: 0, aoRadius: 1, distanceFalloff: 1, intensity: 0, halfRes: true }),
     bloom: { mipmapBlur: true, intensity: 0.7, luminanceThreshold: 0.95, luminanceSmoothing: 0.1, radius: 0.6 },
     grade: () => new HueSaturationEffect({ saturation: 0.12 }),
-    adapt: { minScale: 0.6, avg: 16.7, hold: 3 },
+    adapt: { minScale: 0.6, hold: 3, levels: ['low', 'high'] },
   });
   const { renderer } = pipe;
   renderer.shadowMap.autoUpdate = false;
@@ -267,9 +267,9 @@ export const createSea: CreateSea = async (canvas, ids) => {
       if (dirty) { dirty = false; frame(0); }
     } else {
       t += dt; frame(dt);
-      pipe.adapt(dt);
+      pipe.adapt();
       // đã hạ độ phân giải hết mức mà vẫn chậm thì bỏ bloom, MSAA
-      slow = pipe.level === 'high' && pipe.scale < 0.7 && dt > 0.022 ? slow + dt : 0;
+      slow = pipe.level === 'high' && (pipe.scale < 0.7 || pipe.stuck) && dt > 0.022 ? slow + dt : 0;
       if (slow > 4) { pipe.setQuality('low'); dirty = true; }
     }
     raf = requestAnimationFrame(loop);

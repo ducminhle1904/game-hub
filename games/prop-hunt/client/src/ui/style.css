@@ -40,6 +40,7 @@ body.team-prop #view { cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3
 .btn:disabled { cursor: default; }
 .btn.primary { background: var(--hunter); }
 .btn.teal { background: var(--prop); }
+.btn.current { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--prop); }
 .btn.big { font-size: 1.45em; padding: .4em 1em; }
 .btn.small { font-size: .9em; padding: .25em .6em; }
 .field { pointer-events: auto; min-width: 0; width: 100%; padding: .45em .7em; background: #fff; border: .16em solid var(--ink); border-radius: .6em; box-shadow: inset 0 .2em 0 var(--cream2); }

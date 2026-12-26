@@ -12,21 +12,24 @@ import { loadProfile, saveProfile } from '@hub/core/profile.ts';
 import { hasIcon, icon, portrait } from './icons.ts';
 import { KEYS, COMMON_KEYS, abilityKeys, MODE, PHASE, SETTINGS, SKINS, TEAM, TIPS } from './text.ts';
 import { createGame } from './game.ts';
+import { autoFrom, firstQuality, upgradePrefs } from './quality.ts';
+import { isTouch } from '@hub/core/input/mode.ts';
 import { sceneSvg } from './scenes.ts';
 
 const STORE = 'ph.prefs';
 function loadPrefs(): Prefs {
-  const d: Prefs = { name: '', skin: 0, quality: 'high', master: 0.8, music: 0.6, sfx: 1, shake: true, showFps: false };
+  const d: Prefs = { name: '', skin: 0, ...firstQuality(isTouch()), master: 0.8, music: 0.6, sfx: 1, shake: true, showFps: false };
   // tên và nhân vật là hồ sơ chung của cả hub
-  try { return { ...d, ...JSON.parse(localStorage.getItem(STORE) ?? '{}'), ...loadProfile() }; } catch { return { ...d, ...loadProfile() }; }
+  try { return { ...d, ...upgradePrefs(JSON.parse(localStorage.getItem(STORE) ?? '{}')), ...loadProfile() }; } catch { return { ...d, ...loadProfile() }; }
 }
 /** icon của map: theo MapEntry.icon hoặc id nếu trùng tên bộ SVG */
 export const mapIcon = (id: string) => { const m = mapById(id); return hasIcon(m.icon) ? m.icon : hasIcon(m.id) ? m.id : 'map'; };
 
 export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
   const prefs = loadPrefs();
+  const store = () => { try { localStorage.setItem(STORE, JSON.stringify(prefs)); } catch { /* chế độ riêng tư */ } };
   const save = () => {
-    try { localStorage.setItem(STORE, JSON.stringify(prefs)); } catch { /* chế độ riêng tư */ }
+    store();
     root.classList.toggle('show-fps', prefs.showFps);
     saveProfile(prefs);
     h.prefs(prefs);
@@ -232,12 +235,15 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
     paint();
     return el('div', 'setting', el('span', '', label), b);
   }
+  let paintQuality = () => {};
   function settingsView() {
     const qs: [Quality, string][] = [['low', 'Thấp'], ['medium', 'Vừa'], ['high', 'Cao'], ['ultra', 'Cực cao']];
-    const btns = qs.map(([q, l]) => button('small', () => { prefs.quality = q; paint(); save(); }, l));
-    const paint = () => qs.forEach(([q], i) => btns[i].classList.toggle('teal', q === prefs.quality));
-    paint();
-    return [el('div', 'setting', el('span', '', 'Đồ hoạ'), el('div', 'row', ...btns)),
+    const auto = button('small', () => { prefs.auto = true; prefs.quality = autoFrom(prefs.quality); paintQuality(); save(); }, 'Tự động');
+    const btns = qs.map(([q, l]) => button('small', () => { prefs.quality = q; prefs.auto = false; paintQuality(); save(); }, l));
+    // để Tự động thì viền nhẹ mức đang dùng
+    paintQuality = () => { auto.classList.toggle('teal', prefs.auto); qs.forEach(([q], i) => { btns[i].classList.toggle('teal', !prefs.auto && q === prefs.quality); btns[i].classList.toggle('current', prefs.auto && q === prefs.quality); }); };
+    paintQuality();
+    return [el('div', 'setting', el('span', '', 'Đồ hoạ'), el('div', 'row', auto, ...btns)),
       slider('Âm lượng chung', 'master'), slider('Nhạc', 'music'), slider('Hiệu ứng', 'sfx'),
       toggle('Rung màn hình', 'shake'), toggle('Hiện FPS', 'showFps')];
   }
@@ -297,6 +303,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
 
   const api: UIApi = {
     prefs,
+    autoQuality(q) { prefs.quality = q; store(); paintQuality(); },
     screen: show,
     connected(on) { offline.hidden = on; },
     joining(what) {

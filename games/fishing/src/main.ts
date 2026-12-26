@@ -46,7 +46,7 @@ if (moved.write) localStorage.setItem(KEY, moved.write);
 if (moved.clear) history.replaceState(history.state, '', location.pathname + location.search);
 await createSync(cloudSave).open();
 const raw = localStorage.getItem(KEY);
-let save = loadSave(raw);
+let save = raw === null ? newSave(isTouch()) : loadSave(raw);
 setIsle(save.isle); refillQuests(save, Math.random);
 const gfx = createGfx(canvas), world = createWorld(assets, gfx), rig = createRig(assets), fishView = createFishView(assets), audio = createAudio(), boatView = createBoatView(assets);
 let school = createSchool(); let isle: IsleId = save.isle; const me: Angler = { id: 1, x: 0, z: 0, lure: null, luck: 0 }, anglers = [me]; const solo: Clock = createClock(Math.random, { hour: save.hour, day: save.day, weather: save.weather }); let clock: Clock = solo, env = clock.env; const player = new Player(gfx.camera);
@@ -112,7 +112,7 @@ const ui = createUi(document.querySelector<HTMLElement>('#ui')!, {
   },
   settings(s) { save.settings = { ...s }; applySettings(); store(); },
   skipTutor() { tutor.skip(); endTutor(); },
-  reset() { save = newSave(); store(); location.reload(); },
+  reset() { save = newSave(isTouch()); store(); location.reload(); },
 });
 function trade(ok: boolean) { audio.play(ok ? 'buy' : 'click'); if (ok) learn('buy'); if (!ok) ui.toast('Chưa đủ xu', 'bad'); refreshShop(); }
 function refreshShop() { store(); if (phase === 'shop') ui.showShop(save); }

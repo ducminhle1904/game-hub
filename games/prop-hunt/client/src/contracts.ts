@@ -3,7 +3,7 @@ import type { Ability, Mode, Phase, RoomInfo, RoomListing, RoomSettings, Team, V
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 /** Tuỳ chọn cá nhân, UI lưu vào localStorage. */
-export interface Prefs { name: string; skin: number; quality: Quality; master: number; music: number; sfx: number; shake: boolean; showFps: boolean }
+export interface Prefs { name: string; skin: number; quality: Quality; /** tự hạ/nâng mức theo máy; `quality` là mức đang dùng */ auto: boolean; master: number; music: number; sfx: number; shake: boolean; showFps: boolean }
 
 export type Screen = 'menu' | 'lobby' | 'loading' | 'game';
 export interface HudAbility { id: Ability; key: string; name: string; desc: string; /** giây còn lại */ left: number; /** tổng hồi chiêu */ total: number; /** số lượt còn, -1 = vô hạn */ uses: number }
@@ -59,6 +59,7 @@ export interface UIApi {
   scoreboard(show: boolean): void;
   /** bánh xe khiêu khích/biểu cảm: giữ T hiện, thả ra chọn mục đang trỏ */ wheel(show: boolean): void;
   /** bật/tắt menu tạm dừng (Esc), trả về trạng thái mới */ pause(): boolean;
+  /** đồ hoạ Tự động vừa đổi mức */ autoQuality(q: Quality): void;
   /** true khi UI đang chiếm phím/chuột (gõ chat, menu, bánh xe) */ readonly busy: boolean;
   /** mở ô chat trong trận */ openChat(): void;
 }

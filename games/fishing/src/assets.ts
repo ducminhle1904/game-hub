@@ -1,5 +1,6 @@
 // Nạp 2 file GLB đã gộp và phát hình học / nhân vật theo tên.
 import * as THREE from 'three';
+import { joinBytes } from '@hub/core/assets/glb.ts';
 import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { vivid } from '@hub/core/render/env.ts';
@@ -7,9 +8,8 @@ import type { Actor, Assets } from './contracts.ts';
 import { caustics } from './world/caustics.ts';
 
 export async function loadAssets(onProgress: (k: number) => void): Promise<Assets> {
-  const part = [0, 0];
-  const load = (f: string, i: number, bytes: number) => loadGltf(`/models/polypizza/${f}.glb`, (loaded) => { part[i] = Math.min(1, loaded / bytes); onProgress((part[0] + part[1]) / 2); });
-  const [props, actors] = await Promise.all([load('props', 0, 1.6e6), load('actors', 1, 8e5)]);
+  const bytes = joinBytes(2, onProgress);
+  const [props, actors] = await Promise.all(['props', 'actors'].map((f, i) => loadGltf(`/models/polypizza/${f}.glb`, bytes[i])));
   const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
   // caustics gán đè onBeforeCompile nên phải vá trước rồi mới bọc vivid; bản clone() phải tự gọi lại vivid
   caustics(solid); vivid(solid);

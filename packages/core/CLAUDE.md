@@ -6,10 +6,12 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 |---|---|
 | `math.ts` | `clamp, damp, wrap, smooth, rng`. Thuần, dùng được ở server |
 | `render/pipeline.ts` | Renderer, hậu kỳ, mức chất lượng, độ phân giải động |
+| `render/governor.ts` | Thuần: từ nhịp khung hình quyết định độ phân giải động và đề nghị mức (`suggest`) cho chế độ Tự động |
 | `render/geometry.ts` | Dựng hình low poly tô màu đỉnh, pháp tuyến mượt theo góc |
 | `render/round.ts` | Làm tròn dáng viền hình low poly (chia cạnh cong theo ngân sách tam giác) cho vật nhìn gần |
 | `render/env.ts` | Ánh sáng môi trường từ màu trời (`createEnvMap`), bù độ tươi (`vivid`) |
 | `assets/gltf.ts` | Nạp GLB: meshopt, thử lại, nhớ theo URL |
+| `assets/glb.ts` | Thuần: đọc luồng tải GLB, tiến độ theo cỡ thật ghi ở đầu file, đúng cả khi máy chủ nén |
 | `audio/` | Nhạc cụ tổng hợp, chặn đỉnh, `keepAudio` mở tiếng khi trình duyệt chặn tự phát |
 | `ui/` | Tạo phần tử DOM, font, nền trang, CSS cảm ứng và vùng an toàn |
 | `input/` | Chế độ chuột hay cảm ứng, điều khiển ảo, việc của trang game trên điện thoại |
@@ -23,6 +25,7 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 - Không dựng lại composer mỗi lần đổi map: `dispose()` của các pass không trả hết render target. Từng rò từ 155 lên 1.649 texture sau 24 trận.
 - Geometry và texture trong cache của `loadGltf` dùng chung, đừng `dispose()` theo từng nhân vật.
 - Đổi độ phân giải động chỉ được đổi cỡ bộ đệm vẽ, không ghi `canvas.width` hay gọi `renderer.setSize`, `setPixelRatio`: chúng bắt luồng chính chờ GPU, từng đứng hình tới 0,86 giây. Shader cần cỡ điểm ảnh thì lấy `pipe.pixelRatio` hoặc cỡ của render target, đừng lấy của renderer.
+- Khung hình chậm chưa chắc do GPU: iPhone tiết kiệm pin khoá 30 khung/giây. `Governor` thử vẽ ở độ phân giải thấp nhất khoảng 1,5 giây; không nhanh lên thì trả lại hình và lấy nhịp đó làm chuẩn. Sửa ngưỡng thì chạy `tests/governor.test.ts` (máy mô phỏng).
 - Sửa `pipeline.ts` thì so ảnh cả hai game trước và sau, ở mọi mức chất lượng.
 
 ## Cảm ứng
