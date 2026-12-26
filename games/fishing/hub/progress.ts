@@ -2,7 +2,8 @@
 import type { CloudSave } from '@hub/core/cloud.ts';
 import type { Progress } from '../../../apps/hub/contracts.ts';
 import { SPECIES } from '../src/sim/data.ts';
-import { loadSave } from '../src/sim/economy.ts';
+import { isTouch } from '@hub/core/input/mode.ts';
+import { loadSave, newSave } from '../src/sim/economy.ts';
 import { ISLES } from '../src/sim/island.ts';
 
 const WHEN = { any: '', day: 'ban ngày', night: 'ban đêm', twilight: 'lúc chạng vạng' } as const;
@@ -18,7 +19,7 @@ export const cloudSave: CloudSave = {
   write(data) {
     if (typeof (data as { coins?: unknown } | null)?.coins !== 'number') return false;
     const next = loadSave(JSON.stringify(data)), old = read();
-    if (old) next.settings = loadSave(old).settings; // âm lượng, chất lượng là của riêng từng máy
+    next.settings = (old ? loadSave(old) : newSave(isTouch())).settings; // âm lượng, chất lượng là của riêng từng máy
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { return false; }
     return true;
   },

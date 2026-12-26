@@ -1,4 +1,4 @@
-// Mặt trời + bóng đổ, chỉnh màu, đo khung hình để đề nghị mức. Phần renderer và hậu kỳ ở @hub/core.
+// Mặt trời + bóng đổ, chỉnh màu. Phần renderer, hậu kỳ, đo khung hình để đề nghị mức ở @hub/core.
 import * as THREE from 'three';
 import { Effect, SMAAPreset } from 'postprocessing';
 import { skyProbe, type SkyLight } from '@hub/core/render/env.ts';
@@ -11,7 +11,6 @@ const PRESETS: Record<Quality, Preset & { shadow: number; every: number }> = {
   medium: { dpr: 1.25, ao: 'Low', bloom: true, msaa: 0, smaa: SMAAPreset.MEDIUM, shadow: 2048, every: 0.125 },
   high: { dpr: 1.5, ao: 'Medium', bloom: true, msaa: 4, shadow: 2048, every: 0.125 },
 };
-const ORDER: Quality[] = ['low', 'medium', 'high'], MIN_SCALE = 0.6;
 
 /** phần đèn bán cầu giữ lại và cường độ ánh sáng trời, tính theo hemiPower của giờ đó */
 const HEMI_K = 0.35, ENV_K = 0.18;
@@ -52,7 +51,7 @@ export function createGfx(canvas: HTMLCanvasElement): Gfx {
     ao: () => ({ color: 0x2a1f55, aoRadius: 1.4, distanceFalloff: 1, intensity: 2.2, halfRes: true, transparencyAware: false }),
     bloom: { intensity: 0.7, luminanceThreshold: 1.05, luminanceSmoothing: 0.2, mipmapBlur: true, radius: 0.65, levels: 5 },
     grade: () => new GradeEffect(),
-    adapt: { minScale: MIN_SCALE, avg: 16.7, hold: 3 },
+    adapt: { minScale: 0.6, hold: 3, levels: ['low', 'medium', 'high'] },
   });
   const renderer = pipe.renderer;
   renderer.shadowMap.autoUpdate = false;
@@ -77,52 +76,24 @@ export function createGfx(canvas: HTMLCanvasElement): Gfx {
     scene.environment = probe.update(light);
   };
 
-  // ── đo khung hình thật để đề nghị mức chất lượng ──
-  const frames = new Float32Array(300), cpu = new Float32Array(300);
-  let fi = 0, filled = 0, prev = 0, warm = 90, calm = 0;
-  /** mức đã từng không kham nổi: không đề nghị quay lại, khỏi dao động */
-  let ceiling = 2;
-  const restart = () => { fi = filled = 0; warm = 90; calm = 0; };
-  const sample = (now: number, cost: number) => {
-    const ms = now - prev; prev = now;
-    // tab ẩn, đổi đảo, khựng một nhịp: bỏ và chờ ổn định lại
-    if (document.hidden || ms > 150) { warm = Math.max(warm, 45); return; }
-    if (warm > 0) { warm--; return; }
-    frames[fi] = ms; cpu[fi] = cost; fi = (fi + 1) % frames.length; filled = Math.min(frames.length, filled + 1);
-  };
-  const suggest = (): Quality | null => {
-    if (filled < 200) return null;
-    let sum = 0, work = 0, slow = 0;
-    for (let i = 0; i < filled; i++) { sum += frames[i]; work += cpu[i]; if (frames[i] > 18.5) slow++; }
-    const avg = sum / filled, at = ORDER.indexOf(pipe.level);
-    if (avg > 20 && pipe.scale <= MIN_SCALE + 0.01 && at > 0) { ceiling = at - 1; restart(); return ORDER[at - 1]; }
-    // lên mức: đủ độ phân giải, hầu như không khung trễ và CPU còn nhiều chỗ, liên tục vài lần đo
-    const spare = pipe.scale === 1 && slow < filled * 0.02 && work / filled < 5 && at < ceiling;
-    calm = spare ? calm + 1 : 0;
-    if (calm < 8) return null;
-    restart(); return ORDER[at + 1];
-  };
-
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
-  canvas.addEventListener('webglcontextrestored', () => { lost = false; dropSky(); pipe.rebuild(); renderer.shadowMap.needsUpdate = true; restart(); });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; dropSky(); pipe.rebuild(); renderer.shadowMap.needsUpdate = true; });
 
   pipe.rebuild(); pipe.resize();
   return {
-    renderer, scene, camera, resize: pipe.resize, suggest,
+    renderer, scene, camera, resize: pipe.resize, suggest: pipe.suggest,
     setQuality(q) {
       const preset = PRESETS[q]; ATMOS.lowFx = q === 'low';
       if (sun.shadow.mapSize.x !== preset.shadow) { sun.shadow.mapSize.setScalar(preset.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
       if (q === 'low') dropSky();
-      pipe.setQuality(q); renderer.shadowMap.needsUpdate = true; restart();
+      pipe.setQuality(q); renderer.shadowMap.needsUpdate = true;
     },
     render(dt) {
       if (lost) return;
-      if (dt > 0) pipe.adapt(dt);
-      const t0 = performance.now();
+      if (dt > 0) pipe.adapt();
       shadowT -= dt;
       if (shadowT <= 0) { shadowT = pipe.preset.every; renderer.shadowMap.needsUpdate = true; }
       pipe.render(dt);
-      sample(t0, performance.now() - t0);
       last.calls = renderer.info.render.calls; last.tris = renderer.info.render.triangles; last.scale = pipe.scale;
     },
     setEnv(e: Env) {

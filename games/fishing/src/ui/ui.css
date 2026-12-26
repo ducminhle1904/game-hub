@@ -2,7 +2,7 @@
   --paper: #FFF4DC; --shade: #F0DDB8; --ink: #17393F; --sea: #1F7A7D; --coral: #EE5B3A; --sun: #FFB938; --leaf: #6C9A3B;
   --drop: rgba(16, 40, 46, .42);
   --num: 'Baloo 2', sans-serif;
-  position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10;
+  position: fixed; inset: var(--safe); pointer-events: none; z-index: 10;
   font: 400 clamp(13px, min(1.15vw, 2vh), 24px)/1.4 'Be Vietnam Pro', sans-serif; color: var(--ink); user-select: none;
 }
 .ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
@@ -117,7 +117,7 @@
 .ui .map-cap button { margin-top: .6em; }
 
 /* Tạm dừng */
-.ui .modal { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(23, 57, 63, .45); pointer-events: auto; }
+.ui .modal { position: absolute; inset: var(--bleed); padding: var(--safe); display: grid; place-items: center; background: rgba(23, 57, 63, .45); pointer-events: auto; }
 .ui .sheet { width: 25em; max-height: 94%; overflow: auto; background: var(--paper); border-radius: .6em; padding: 1.4em 1.8em; display: flex; flex-direction: column; gap: .85em; box-shadow: 8px 10px 0 var(--drop); transform: rotate(-.5deg); }
 .ui .sheet h2 { font-size: 2em; text-align: center; }
 .ui .row { display: grid; grid-template-columns: 8.5em 1fr 3.4em; align-items: center; gap: .7em; font-weight: 600; }
@@ -406,7 +406,7 @@
 }
 
 /* Xu bay, "+n" cạnh ví, xô và ví nảy */
-.ui .fx { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.ui .fx { position: absolute; inset: var(--bleed); z-index: 5; pointer-events: none; }
 .ui .fly { position: absolute; left: -.9em; top: -.9em; display: flex; font-size: 1.15em; filter: drop-shadow(2px 3px 0 var(--drop)); }
 .ui .fly .ic { width: 1.8em; height: 1.8em; }
 .ui .delta { position: absolute; font-size: 1.7em; color: var(--sun); -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; white-space: nowrap; }

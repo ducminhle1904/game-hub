@@ -41,7 +41,7 @@ export function createTutorView(ui: HTMLElement, ev: UiEvents) {
       const x = Math.round(t.x * 1000) / 10, y = Math.round(t.y * 1000) / 10;
       if (x === mx && y === my && t.off === moff) return;
       mx = x; my = y; moff = t.off;
-      mark.style.left = `${x}%`; mark.style.top = `${y}%`;
+      mark.style.left = `calc(${x}vw - var(--safe-l))`; mark.style.top = `calc(${y}vh - var(--safe-t))`;
       // trong khung: chỉ xuống đích; ngoài khung: xoay theo hướng tính từ tâm
       mark.style.setProperty('--a', t.off ? `${Math.round((Math.atan2((t.y - 0.5) * innerHeight, (t.x - 0.5) * innerWidth) * 180) / Math.PI - 90)}deg` : '0deg');
       mark.classList.toggle('edge', t.off);

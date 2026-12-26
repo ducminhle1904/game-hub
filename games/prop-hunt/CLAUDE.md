@@ -11,12 +11,13 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 | Hai người chơi, trễ mạng, rớt rồi nối lại | `node tools/duo.mjs <thư mục ảnh> village 60 <cổng>` |
 | Đo cân bằng bot | `npx tsx tools/balance.ts --rounds 960 --level 1` (khoảng 45 giây) |
 | Tạo lại hộp trúng đạn | `npx tsx tools/build-hitboxes.mjs`, bắt buộc khi đổi model |
+| Tạo lại bộ model theo map | `npx tsx tools/build-kits.ts`, bắt buộc khi đổi model hoặc thêm món vào map |
 
 ## Cấu trúc
 - `shared/`: luật dùng chung hai phía. `config.ts` (số cân bằng), `types.ts` (giao thức), `world.ts` (va chạm, di chuyển), `aim.ts` (đường đạn, tầm biến hình), `mapkit.ts` và `maps/`.
 - `server/`: 60 Hz, gửi snapshot 30 Hz. `index.ts` (định nghĩa game cho server chung), `game.ts` (vòng đấu), `room.ts` (cài đặt, bot; kế thừa `Room` của core), `combat.ts`, `abilities.ts`, `bots.ts`, `nav.ts`.
 - `client/src/`: `main.ts` nối mọi phần, `render/`, `ui/`, `audio/`.
-- `shared/hitboxes.json` là file máy sinh, không sửa tay. Cỡ model nằm ở `packages/assets/kaykit.json`, âm thanh ở `packages/assets/public/sfx`.
+- `shared/hitboxes.json` là file máy sinh, không sửa tay. `client/src/render/kits.json` và `packages/assets/public/models/prop-hunt/` cũng vậy: mỗi map tải `apartment` (menu đã tải), `common` và bộ của nó. Món không có trong bộ nào thì game lùi về tải nguyên pack ở `models/kaykit/`. Cỡ model nằm ở `packages/assets/kaykit.json`, âm thanh ở `packages/assets/public/sfx`.
 
 ## Quy tắc khi sửa
 - **Client và server phải dùng chung một hàm.** Luật mà giao diện có báo trước (đạn bị chắn, đủ gần để biến hình) thì đặt ở `shared/`. Viết hai bản là sớm muộn cũng lệch.

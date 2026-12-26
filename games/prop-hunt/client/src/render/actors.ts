@@ -5,8 +5,7 @@ import { F } from '../../../shared/types.ts';
 import type { Team } from '../../../shared/types.ts';
 import { HUNTER_SKINS, PROP_SKINS } from '../../../shared/config.ts';
 import { isOccluder, sizeOf } from '../../../shared/catalog.ts';
-import { loadChar, loadPack, modelMesh } from './assets.ts';
-import { packOf } from '../../../shared/catalog.ts';
+import { loadChar, loadModels, modelMesh } from './assets.ts';
 import { damp } from '@hub/core/math.ts';
 import { vivid } from '@hub/core/render/env.ts';
 import { VIVID } from './materials.ts';
@@ -153,7 +152,7 @@ export class Actor {
     const s = this.s, dead = !!(s.f & F.DEAD), key = `${s.team}${s.skin}`;
     if (s.team !== 'spec' && key !== this.look) { this.look = key; void this.loadLook(key); }
     if (s.d !== this.d || (s.d && s.tint !== this.tint)) {
-      if (s.d) void loadPack(packOf(s.d)).then(() => { if (this.s.d === s.d && (this.d !== s.d || this.tint !== s.tint)) this.setGuise(s.d, s.tint); });
+      if (s.d) void loadModels([s.d]).then(() => { if (this.s.d === s.d && (this.d !== s.d || this.tint !== s.tint)) this.setGuise(s.d, s.tint); });
       else this.setGuise(null);
     }
     this.root.visible = !(s.f & F.GHOST) && s.team !== 'spec' && !(dead && s.d);
