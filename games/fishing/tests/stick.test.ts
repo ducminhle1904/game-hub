@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createFight } from '../src/sim/fight.ts';
 import { RODS } from '../src/sim/data.ts';
 import type { FishAgent } from '../src/contracts.ts';
-import { boatStick, fightStick, walkStick } from '../src/stick.ts';
+import { boatStick, fightStick, stillFighting, walkStick } from '../src/stick.ts';
 import { mulberry32 } from './bots.ts';
 
 const r = Math.SQRT1_2;
@@ -32,6 +32,15 @@ describe('cần ảo', () => {
     expect(walkStick({ x: 0, y: 0.5 }, out)).toBe(false); expect(out.y).toBeCloseTo(0.588, 2);
     expect(walkStick({ x: 0, y: 1 }, out)).toBe(true); expect(out).toEqual({ x: 0, y: 1 });
     expect(walkStick({ x: 0, y: 0 }, out)).toBe(false); expect(out).toEqual({ x: 0, y: 0 });
+  });
+  it('trận hết lúc còn đẩy cần: giữ tới khi cần về giữa mới tính là đi', () => {
+    const push = { x: 1, y: 0 }, rest = { x: 0, y: 0 };
+    let held = stillFighting(false, true, push); expect(held).toBe(true);
+    held = stillFighting(held, false, push); expect(held).toBe(true);
+    held = stillFighting(held, false, rest); expect(held).toBe(false);
+    expect(stillFighting(held, false, push)).toBe(false);
+    // trong trận không đụng cần thì hết trận đi được ngay
+    expect(stillFighting(stillFighting(false, true, rest), false, push)).toBe(false);
   });
   it('thuyền: chỉ bẻ lái thì không nhích ga', () => {
     const out = { x: 0, y: 0 };

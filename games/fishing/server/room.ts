@@ -12,13 +12,13 @@ import { createMissions } from '../src/sim/missions.ts';
 import type { Missions } from '../src/sim/missions.ts';
 import { createSchool } from '../src/sim/school.ts';
 import type { Angler, Clock, FishAgent, IsleId, LegendId, School } from '../src/contracts.ts';
-import { CHUM, DT, GIANT, GIFT_R, HELP_R, MAX_PLAYERS, METER, POT, POT_AT, SCOOP_R, STREAK, STRIKE_GRACE, TICK, VOTE_SEC } from '../shared/coop.ts';
+import { AWAY, CHUM, DT, GIANT, GIFT_R, HELP_R, MAX_PLAYERS, METER, POT, POT_AT, SCOOP_R, STREAK, STRIKE_GRACE, TICK, VOTE_SEC } from '../shared/coop.ts';
 import type { ClientMsg, CoopEvent, FishState, GiantState, Job, JobKind, Order, PState, RoomInfo, RoomListing, Shared, Voyage, Zone } from '../shared/coop.ts';
 import type { Player } from './player.ts';
 import { parseSettings } from './protocol.ts';
 
-/** giây giữ chỗ khi rớt mạng; giây từ lúc quăng trúng tới lúc mắc dây; nới tầm với để bù trễ */
-const AWAY = 60, HOOK_DELAY = 1, SLACK = 0.5;
+/** giây từ lúc quăng trúng tới lúc mắc dây; nới tầm với để bù trễ */
+const HOOK_DELAY = 1, SLACK = 0.5;
 /** giây kéo cùng tối thiểu để được chia dù đã buông; giây lời vợt còn hiệu lực */
 const HELP_SEC = 3, SCOOP_TTL = 3;
 /** m: vùng mồi nhỏ giấu quanh mồi đang nhử cá ngậm nhẫn, cho nó cắn nhanh */
