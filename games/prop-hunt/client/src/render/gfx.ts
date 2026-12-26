@@ -92,6 +92,7 @@ export class Gfx {
     this.renderer.toneMappingExposure = this.env?.exposure ?? 1;
     this.gradeFx!.uniforms.get('sat')!.value = this.env?.saturation ?? 0.1; this.gradeFx!.uniforms.get('con')!.value = this.env?.contrast ?? 0.05;
   }
+  get pixelRatio(): number { return this.pipe.pixelRatio; }
   /** Độ phân giải động. */
   adapt(dt: number): void { this.pipe.adapt(dt); }
   setQuality(q: Quality): void {

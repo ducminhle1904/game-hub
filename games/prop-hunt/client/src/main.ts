@@ -419,7 +419,7 @@ function frame(t: number): void {
     ctl.take(); ctl.takeWheel(); rig.yawTo += dt * 0.07; rig.distTo = 92; rig.pitch = 0.72; target.set(0, 0, 0); rig.update(gfx.camera, target, dt, 3); U.cut.value.w = 0; gfx.camera.far = 260; gfx.camera.updateProjectionMatrix();
   }
   if (!stage) return;
-  stage.update(dt, net.time, rig.focus); fx.update(dt, U.time.value); ambient?.update(rig.focus, gfx.camera, gfx.h * gfx.renderer.getPixelRatio() * 0.5);
+  stage.update(dt, net.time, rig.focus); fx.update(dt, U.time.value); ambient?.update(rig.focus, gfx.camera, gfx.h * gfx.pixelRatio * 0.5);
   gfx.render(dt, rig.focus, rig.dist);
 }
 void TEAM_COLOR; void HUMAN;

@@ -55,7 +55,11 @@ export class FishLine {
     });
     this.mesh = new THREE.Mesh(g, m);
     this.mesh.frustumCulled = false;
-    this.mesh.onBeforeRender = (r) => { r.getDrawingBufferSize(res); width.value = 1.6 * r.getPixelRatio(); };
+    this.mesh.onBeforeRender = (r) => {
+      r.getDrawingBufferSize(res); const w = res.x, t = r.getRenderTarget(); // độ phân giải động: bộ đệm vẽ nhỏ hơn canvas
+      if (t) res.set(t.width, t.height);
+      width.value = (1.6 * r.getPixelRatio() * res.x) / w;
+    };
   }
   /** Rải points từ a tới b, võng `sag` mét ở giữa; vướng sàn cầu thì gập qua mép, phần trên sàn không lún xuống gỗ. */
   lay(a: THREE.Vector3, b: THREE.Vector3, sag: number): void {
