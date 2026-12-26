@@ -10,7 +10,7 @@ import { ISLES } from '../sim/island.ts';
 import { ICON, fishSvg } from '../ui/icons.ts';
 import { isTouch, onInputMode } from '@hub/core/input/mode.ts';
 import { el, num, kbd, both, onTap, put } from '../ui/util.ts';
-import { createLobby, renderInvite } from './ui-lobby.ts';
+import { createLobby, DOWN, renderInvite } from './ui-lobby.ts';
 import { createJobsHud } from './ui-jobs.ts';
 
 /** Dây bắt đầu mòn, khớp với sim/fight.ts. */
@@ -61,11 +61,11 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
 
   // ─── Cột trái: người trong phòng, chuỗi cá, thanh gọi mực ───
   const left = el(hud, 'div', 'co-left', `<div class="co-box"><div class="co-rhead"><b class="co-code"></b><span class="co-ping off"></span></div><ul class="co-roster" aria-label="Người trong phòng"></ul></div>
-    <p class="co-down off" role="alert">${ICON.warn}<span>Mất máy chủ, đang nối lại…</span></p>
+    ${DOWN}
     <div class="co-box co-streak off"><div class="co-rhead"><b></b><span>mỗi bậc +${Math.round(STREAK.bonus * 100)}% xu</span></div><i class="co-bar"><em></em></i></div>
     <div class="co-box co-meter off"><span></span><i class="co-bar" role="meter" aria-valuemin="0" aria-valuemax="100"><em></em></i></div>`);
   const q = <T extends Element = HTMLElement>(p: Element, s: string) => p.querySelector<T>(s)!;
-  const codeEl = q(left, '.co-code'), pingEl = q(left, '.co-ping'), roster = q(left, '.co-roster'), downEl = q(left, '.co-down');
+  const codeEl = q(left, '.co-code'), pingEl = q(left, '.co-ping'), roster = q(left, '.co-roster');
   const streakEl = q(left, '.co-streak'), streakN = q(streakEl, 'b'), streakBar = q(streakEl, 'em');
   const meterEl = q(left, '.co-meter'), meterBar = q(meterEl, 'em'), meterRole = q(meterEl, '.co-bar'), meterName = q(meterEl, 'span');
 
@@ -124,7 +124,8 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
     txt('code', codeEl, `Phòng ${s.room.code}`);
     show('ping', pingEl, s.up && s.ping > 150);
     if (s.up && s.ping > 150) txt('pingV', pingEl, `chậm ${Math.round(s.ping / 10) * 10} ms`);
-    show('down', downEl, !s.up);
+    // menu tạm dừng che HUD nên có lời báo riêng, cạnh nút Rời phòng
+    if (changed('down', !s.up)) for (const e of root.querySelectorAll('.co-down')) e.classList.toggle('off', s.up);
 
     const boss = GIANTS[s.room.isle], players = s.room.players;
     if (changed('boss', boss.kind)) {

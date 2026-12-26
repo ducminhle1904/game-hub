@@ -1,5 +1,6 @@
 // Phòng đang mở, vào bằng mã, link mạng LAN. Tên người chơi luôn đi qua text node.
 import { el, text } from '@hub/core/ui/dom.ts';
+import { isTouch } from '@hub/core/input/mode.ts';
 import { visit } from '@hub/core/profile.ts';
 import { games, needsMouse, placeName, playable } from './games.ts';
 import { icon } from './icon.ts';
@@ -80,7 +81,7 @@ export function setupRooms(onCount: (perGame: Map<string, number>) => void): voi
   copy.addEventListener('click', () => {
     const link = document.querySelector<HTMLElement>('#invite .link')!;
     // trang http qua LAN không có clipboard: bôi đen để chép tay
-    const manual = () => { getSelection()?.selectAllChildren(link); label('Bấm Ctrl/⌘ + C'); };
+    const manual = () => { getSelection()?.selectAllChildren(link); label(isTouch() ? 'Giữ vào link để chép' : 'Bấm Ctrl/⌘ + C'); };
     if (!navigator.clipboard) return manual();
     navigator.clipboard.writeText(link.textContent!).then(() => label('Đã chép'), manual);
   });

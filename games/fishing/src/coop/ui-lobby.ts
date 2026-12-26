@@ -3,6 +3,7 @@ import type { CoopUiEvents, CoopUi } from './contracts.ts';
 import type { RoomInfo } from '../../shared/coop.ts';
 import { MAX_PLAYERS, SKINS } from '../../shared/coop.ts';
 import { ISLES } from '../sim/island.ts';
+import { ICON } from '../ui/icons.ts';
 import { el, put } from '../ui/util.ts';
 import { SKINS as NAMES } from '@hub/core/profile.ts';
 import { isTouch } from '@hub/core/input/mode.ts';
@@ -85,11 +86,14 @@ export function createLobby(layer: HTMLElement, ev: CoopUiEvents) {
   };
 }
 
+/** Lời báo rớt mạng, ở HUD và ở menu tạm dừng. */
+export const DOWN = `<p class="co-down off" role="alert">${ICON.warn}<span>Mất máy chủ, đang nối lại…</span></p>`;
+
 /** Lời mời nằm trong `.invite-slot` của menu tạm dừng. */
 export function renderInvite(slot: HTMLElement, room: RoomInfo | null, lan: string[], ev: CoopUiEvents) {
   slot.textContent = '';
   if (!room) return;
-  const box = el(slot, 'div', 'co-invite', `<div class="co-rhead"><span>Mã phòng <b class="co-bigcode"></b></span><button type="button" class="btn small primary" data-a="copy">Chép link mời</button></div>
+  const box = el(slot, 'div', 'co-invite', `${DOWN}<div class="co-rhead"><span>Mã phòng <b class="co-bigcode"></b></span><button type="button" class="btn small primary" data-a="copy">Chép link mời</button></div>
     <p class="co-link"></p><p class="co-lan off">Cùng Wi-Fi: <span class="co-link"></span></p><button type="button" class="btn small danger" data-a="leave">Rời phòng</button>`);
   const path = `/fishing/?room=${room.code}`, lanUrl = lan[0] ? lan[0] + path : '';
   // mở bằng localhost thì link đó vô dụng với người khác: chép link LAN

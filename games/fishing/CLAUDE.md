@@ -53,7 +53,7 @@ Hiện tượng và hành vi theo đời thật, hình khối vẫn mềm và t�
 - Nhiệm vụ chung (đơn hàng, việc bất chợt, nồi canh, tặng cá) chỉ có khi từ 2 người online: luật ở `sim/missions.ts` (server chạy, thuần), số cân bằng ở `shared/coop.ts`. Cá tặng hay góp nồi chỉ rời xô khi server xác nhận bằng sự kiện.
 - Kho báu: server chỉ biết vật cản là các điểm chính, không biết đá, cây do `world/` bày. Đổi cảnh đảo thì loang lại bằng `canStand` trên bản dev (`window.game.obstacles`) và ghi chỗ bị chắn vào `BLOCKED` của `missions.ts`.
 - Trong phòng thì tạm dừng không dừng thế giới và không làm chậm thời gian.
-- Mất server 10 giây thì tự về chơi một mình.
+- Rớt mạng: server giữ chỗ `AWAY` giây, máy người chơi chờ nối lại `GIVE_UP` giây rồi về chơi một mình. Cả hai ở `shared/coop.ts`, `GIVE_UP` tính theo `AWAY`.
 
 ## Ngân sách
 60 FPS ở 1080p, dưới 110 draw call, tải lần đầu dưới 10 MB. Tam giác mỗi khung: dưới 200 nghìn, 4 người cộng mực dưới 175 nghìn. Bóng đổ vẽ lại mỗi 8 khung nên phải lấy số lớn nhất của nhiều khung. Góc nặng nhất hiện nay là ở đầu cầu nhìn về đảo ban đêm: 180 nghìn, khung có bóng đổ 198 nghìn. Bốn người cùng đứng đó nhìn về đảo thì tới 203 nghìn, chấp nhận vì vẫn giữ 60 FPS.
