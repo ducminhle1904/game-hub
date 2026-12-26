@@ -16,6 +16,7 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 | `ui/` | Tạo phần tử DOM, font, nền trang, CSS cảm ứng và vùng an toàn |
 | `input/` | Chế độ chuột hay cảm ứng, điều khiển ảo, việc của trang game trên điện thoại |
 | `net/` | Giao thức chung, `Net` (nối lại, đồng hồ), `Predictor`, `Remotes` |
+| `pad/` | Điện thoại làm tay cầm: `screen.ts`, `phone.ts` nối WebRTC, dự phòng qua phòng `pad` (`server/pads.ts`) |
 | `cloud.ts` | Đồng bộ save trong localStorage với cloud, hỏi giữ bên nào khi hai máy cùng đổi |
 | `server/` | `lane` (phòng, phiên, vòng lặp), `Room`, `Player`, kiểm tra gói tin; `startHost` và file tĩnh cho Node |
 
@@ -53,3 +54,9 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 - Mất Wi-Fi không sinh sự kiện `close`. `Net` ping mỗi giây và coi là đứt sau khoảng 6 giây im lặng; server cắt sau 8 giây. Giữ cả hai phía.
 - Nối lại bằng `token` của tab. F5 làm số thứ tự input về 0, nên `Player.resumed()` phải đặt lại hàng đợi. Mã đóng 4001 nghĩa là tab khác đã nhận chỗ, không giành lại.
 - Phòng, phiên và đồng hồ tách theo game: mã phòng và token của game này không dùng được ở game kia (`tests/host.test.ts`).
+
+## Tay cầm điện thoại
+`pad/screen.ts`: `const h = openPads()`; vẽ QR từ `h.url` (null khi chưa có mã), nghe `h.onChange` và `h.onMsg`, mỗi khung đọc `pad.view` (`x, y, ax, ay, held(i), takePress(i)`), rung bằng `pad.send({ t: 'buzz', kind })`. Trang điện thoại là `apps/pad`.
+- Mọi gói mang trạng thái đầy đủ; số cú nhấn là bộ đếm cộng dồn, dùng chung cho đường thẳng và dự phòng. Đừng gửi nút thành tin sự kiện.
+- `takePress` phải được gọi mỗi khung cho mọi nút đang dùng, không thì cú bấm cũ dồn lại. `ax, ay` giữ nguyên sau khi nhả.
+- Đường dự phòng đi qua server: mỗi tin gửi lên (cả echo, rung của màn hình) tính vào hạn mức Cloudflare.

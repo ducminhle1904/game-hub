@@ -1,0 +1,42 @@
+/* Theo bản duyệt khung 844x390: mọi cỡ tính theo --u, một đơn vị của khung đó trong vùng an toàn. */
+:root { --ink: #2a1f3d; --cream: #fff3dc; --bg: #1b1230; --zone: #2a1d47; --well: #3b2a61; --me: #9a6cf0; --sun: #ffc53d;
+  --u: min(calc((100vw - var(--safe-l) - var(--safe-r)) / 844), calc((100dvh - var(--safe-t) - var(--safe-b)) / 390)); }
+body { background: var(--bg); color: var(--cream); font: 800 16px/1.2 'Baloo 2', system-ui, sans-serif; }
+
+.deck, .touch-layer { position: fixed; inset: var(--safe); }
+.deck > * { position: absolute; }
+.zone { left: calc(14 * var(--u)); top: calc(14 * var(--u)); bottom: calc(14 * var(--u)); width: calc(372 * var(--u)); border-radius: calc(34 * var(--u)); background: var(--zone); }
+.who { left: calc(34 * var(--u)); top: calc(32 * var(--u)); display: flex; align-items: center; gap: 8px; max-width: calc(330 * var(--u)); white-space: nowrap; overflow: hidden; font-size: max(15px, calc(19 * var(--u))); }
+.who i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--me); border: 3px solid var(--ink); }
+.route { right: calc(20 * var(--u)); top: calc(22 * var(--u)); padding: 8px 14px; border-radius: 15px; background: var(--zone); font-size: max(13px, calc(15 * var(--u))); }
+
+.walk { left: calc(14 * var(--u)); top: calc(78 * var(--u)); bottom: calc(14 * var(--u)); width: calc(372 * var(--u)); }
+.walk .touch-base { left: 50%; top: 56%; opacity: 1; background: var(--well); border: 0; }
+.walk .touch-base i { inset: 26%; background: var(--me); border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink), inset 0 5px 0 #ffffff59; }
+
+.touch-btn.key { display: grid; place-items: center; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); right: calc(var(--r) * var(--u)); bottom: calc(var(--b) * var(--u));
+  box-sizing: border-box; border-radius: 50%; background: var(--cream); border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink); color: var(--ink); font-size: max(14px, calc(17 * var(--u))); }
+.touch-btn.key.on { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink), 0 0 0 7px #ffffff2e; }
+.k0 { --s: 138; --r: 26; --b: 26; }
+.touch-btn.key.k0 { background: var(--sun); font-size: max(18px, calc(24 * var(--u))); }
+.k1 { --s: 88; --r: 187; --b: 56; }
+.k2 { --s: 92; --r: 143; --b: 150; }
+.k3 { --s: 88; --r: 268; --b: 148; }
+.k4 { --s: 92; --r: 47; --b: 188; }
+.touch-btn > .haptic { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: auto; touch-action: none; }
+
+.flash { position: fixed; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 0 10px var(--sun); opacity: 0; }
+.flash.on { animation: flash .35s ease-out; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+
+.sheet { position: fixed; inset: 0; z-index: 10; display: flex; padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l)); overflow: auto; background: #1b1230e6; }
+.sheet[hidden] { display: none; }
+.card { margin: auto; width: min(340px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 28px; background: var(--zone); text-align: center; }
+.card b { font-size: 24px; }
+.field { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.field input { min-width: 0; height: 52px; padding: 0 16px; border: 3px solid var(--ink); border-radius: 18px; background: var(--cream); color: var(--ink); font: 800 20px 'Baloo 2', system-ui, sans-serif; }
+.field input.code { text-align: center; text-transform: uppercase; letter-spacing: .3em; font-size: 28px !important; }
+.big { min-height: 60px; border: 3px solid var(--ink); border-radius: 30px; background: var(--sun); box-shadow: 0 6px 0 var(--ink); color: var(--ink); font: 800 22px 'Baloo 2', system-ui, sans-serif; margin-bottom: 6px; }
+.big:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+/* màn ngang thấp: thẻ gọn lại để không phải cuộn */
+@media (max-height: 420px) { .card { gap: 10px; padding: 14px 20px; } .field input { height: 44px; } .big { min-height: 52px; } }

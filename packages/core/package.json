@@ -11,6 +11,7 @@
     "n8ao": "catalog:",
     "postprocessing": "catalog:",
     "three": "catalog:",
+    "uqr": "catalog:",
     "ws": "catalog:"
   },
   "devDependencies": {

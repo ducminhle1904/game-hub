@@ -7,6 +7,7 @@ import type { Obj } from './validate.ts';
 
 export interface GameDef<P extends Player = Player, R extends Room<P> = Room<P>> {
   id: string;
+  /** phòng không hiện ở sảnh */ hidden?: true;
   /** giây một tick mô phỏng */ dt: number;
   /** đọc tin riêng của game, null = bỏ */ parse: (m: Obj) => { t: string } | null;
   player: (id: number, name: string, skin: number, out: (s: string) => void) => P;
@@ -173,7 +174,7 @@ export function lane(def: GameDef<any, any>, opts: LaneOptions = {}) {
     }
   };
   /** phòng còn người đang nối, cho trang hub */
-  const open = () => [...rooms.values()]
+  const open = () => def.hidden ? [] : [...rooms.values()]
     .filter((r) => [...r.players.values()].some((p) => !p.bot && !p.awaySince))
     .map((r) => {
       const { code, host, players: _, ...info } = r.listing();

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đo tay cầm</title>
+  <style>
+    :root { --ink: #2a1f3d; --cream: #fff3dc; --zone: #2a1d47; --well: #3b2a61; --me: #9a6cf0; --sun: #ffc53d; --ok: #7fdca4; --bad: #ff9a82; }
+    body { margin: 0; padding: 28px; background: #1b1230; color: var(--cream); font: 800 22px/1.25 'Baloo 2', system-ui, sans-serif; display: flex; gap: 28px; align-items: flex-start; }
+    aside { width: 340px; flex: none; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+    #qr { background: #fff; border-radius: 24px; padding: 8px; aspect-ratio: 1; }
+    #qr svg { display: block; width: 100%; height: 100%; }
+    #code { font-size: 72px; letter-spacing: .14em; line-height: 1; }
+    #url { font-size: 16px; overflow-wrap: anywhere; }
+    main { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 20px; }
+    section { background: var(--zone); border-radius: 28px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    header, .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    header b { font-size: 30px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .stick { position: relative; width: 112px; height: 112px; border-radius: 50%; background: var(--well); flex: none; }
+    .dot { position: absolute; left: 40px; top: 40px; width: 32px; height: 32px; border-radius: 50%; background: var(--me); }
+    .lamps { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
+    .lamps i { font-style: normal; font-size: 17px; padding: 6px 12px; border-radius: 14px; background: var(--well); }
+    .lamps i.on { background: var(--sun); color: var(--ink); }
+    dl { margin: 0; display: grid; grid-template-columns: 1fr auto; row-gap: 4px; }
+    dd { margin: 0; text-align: right; font-size: 28px; font-variant-numeric: tabular-nums; }
+    .verdict { text-align: center; font-size: 34px; border-radius: 18px; padding: 6px; background: var(--well); }
+    .verdict.ok { background: var(--ok); color: var(--ink); }
+    .verdict.bad { background: var(--bad); color: var(--ink); }
+    button { border: 0; border-radius: 18px; padding: 10px 14px; background: var(--cream); color: var(--ink); font: inherit; font-size: 18px; cursor: pointer; }
+    .buzz { display: flex; gap: 6px; }
+    .buzz button { flex: 1; padding: 8px 4px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <aside><div id="qr"></div><div id="code">····</div><div id="url"></div><button id="zero">Đếm lại cú bấm</button></aside>
+  <main id="pads"></main>
+  <script type="module" src="/apps/pad/dev-screen.ts"></script>
+</body>
+</html>
