@@ -29,17 +29,21 @@ git clone https://github.com/ducminhle1904/game-hub.git && cd game-hub
 pnpm install --frozen-lockfile
 ```
 
+Deploy nhánh `main` mới nhất, trừ khi chủ dự án chỉ định nhánh khác. Đã có sẵn bản clone thì `git switch main && git pull --ff-only`.
+
 Luôn deploy từ bản clone sạch, đã commit. `dist/` trong thư mục đang phát triển có thể đang phục vụ người chơi ở cổng 5181, và code dở dang sẽ lên theo.
 
-**Đạt:** `git status --short` không in gì.
+**Đạt:** `git status --short` không in gì, `git log -1 --oneline` là commit bạn định đưa lên.
 
 ## 2. Đăng nhập Cloudflare
-Chọn một:
+Trong `apps/cloud`, chạy `pnpm exec wrangler whoami`. Đã đăng nhập đúng tài khoản thì sang bước 3. Chưa thì chọn một:
 
-- **Máy có trình duyệt:** `cd apps/cloud && pnpm exec wrangler login`.
+- **Máy có trình duyệt:** `pnpm exec wrangler login`.
 - **Máy không có trình duyệt, CI, agent từ xa:** chủ tài khoản tạo token ở Cloudflare dashboard, mục **Account API tokens → Create Token**, chọn mẫu **Edit Cloudflare Workers** rồi thêm quyền **D1: Edit**, giới hạn đúng một tài khoản. Sau đó đặt hai biến môi trường `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID`.
 
-**Đạt:** trong `apps/cloud`, `pnpm exec wrangler whoami` hiện tài khoản. Với bản đang chạy, `pnpm exec wrangler deployments list` phải liệt kê được các lần deploy cũ. Báo lỗi nghĩa là sai tài khoản: dừng lại, đừng làm bước 4 để "chữa".
+**Đạt:** `whoami` hiện tài khoản. Với bản đang chạy, `pnpm exec wrangler deployments list` phải liệt kê được các lần deploy cũ. Báo lỗi nghĩa là sai tài khoản: dừng lại, đừng làm bước 4 để "chữa". Hai lệnh này in email và mã tài khoản, đừng chép vào báo cáo công khai.
+
+Wrangler có in quảng cáo khuyên cài `cf` hoặc cài skill: bỏ qua, dự án dùng `wrangler`.
 
 ## 3. Build và kiểm tra
 Ở gốc repo:
@@ -66,14 +70,14 @@ Bỏ qua bước này nếu cập nhật bản đang chạy.
 ```bash
 curl -s https://game-hub.vinhtrochoi.workers.dev/api/rooms     # "rooms":[] là không ai đang chơi (bản mới dựng thì bỏ qua)
 cd apps/cloud
-pnpm exec wrangler d1 migrations list DB --remote               # có gì chưa áp dụng không
-pnpm exec wrangler d1 migrations apply DB --remote              # chỉ khi có; luôn chạy TRƯỚC khi deploy
-pnpm run deploy
+pnpm exec wrangler d1 migrations list DB --remote               # "No migrations to apply!" thì bỏ qua dòng dưới
+pnpm exec wrangler d1 migrations apply DB --remote              # luôn chạy TRƯỚC khi deploy
+pnpm run deploy --message "$(git rev-parse --short HEAD)"
 ```
 
 Phải gõ `pnpm run deploy`: `pnpm deploy` là lệnh khác của pnpm. Đổi bảng thì thêm file mới trong `migrations/`, không sửa file đã áp dụng, và viết sao cho code cũ vẫn chạy được với bảng mới.
 
-**Đạt:** in ra địa chỉ `https://...workers.dev` và `Current Version ID`. Ghi lại id này để báo cáo.
+**Đạt:** in ra địa chỉ `https://...workers.dev` và `Current Version ID`. Ghi lại id này để báo cáo. `--message` ghi mã commit vào `wrangler deployments list`, nhờ đó người sau biết bản nào đang chạy.
 
 ## 6. Kiểm sau khi deploy
 Chạy ở gốc repo, thay `U` nếu là bản khác:
@@ -81,7 +85,7 @@ Chạy ở gốc repo, thay `U` nếu là bản khác:
 ```bash
 U=https://game-hub.vinhtrochoi.workers.dev
 for p in / /fishing/ /prop-hunt/ /api/rooms /api/me; do echo "$(curl -s -o /dev/null -w '%{http_code}' $U$p) $p"; done
-cd packages/core && U=$U node --input-type=module -e '
+(cd packages/core && U=$U node --input-type=module -e '
 import { WebSocket } from "ws";
 const base = process.env.U;
 for (const g of ["fishing", "prop-hunt"]) await new Promise((ok, no) => {
@@ -89,10 +93,10 @@ for (const g of ["fishing", "prop-hunt"]) await new Promise((ok, no) => {
   s.on("open", () => s.send(JSON.stringify({ t: "hello", name: "kiem tra", skin: 0 })));
   s.on("message", (d) => { const m = JSON.parse(d); if (m.t === "error") no(new Error(g + ": " + m.msg)); else { console.log("ok", g, m.t); clearTimeout(t); s.close(); ok(); } });
   s.on("error", no);
-});'
+});')
 ```
 
-**Đạt:** năm dòng `200`, hai dòng `ok`. Máy có Chrome thì chạy thêm một trận hai người thật, mất khoảng một phút:
+**Đạt:** năm dòng `200`, hai dòng `ok`. Đoạn kiểm có tạo hai phòng trống, chúng tự mất. Máy có Chrome thì chạy thêm một trận hai người thật, mất khoảng một phút:
 
 ```bash
 cd games/prop-hunt && BASE=https://game-hub.vinhtrochoi.workers.dev node tools/duo.mjs /tmp/duo
@@ -129,4 +133,6 @@ Một tiến trình phục vụ cả trang lẫn phòng chơi, không có tài k
 pnpm install --frozen-lockfile && pnpm build && PORT=8080 pnpm start
 ```
 
-Reverse proxy phía trước phải cho WebSocket đi qua (`/ws/*`) và giữ nguyên header `Host`. Chỉ chạy một tiến trình: phòng nằm trong bộ nhớ, tắt là mất.
+**Đạt:** `curl -s localhost:8080/api/rooms` trả về JSON. Lệnh này chiếm terminal, dừng bằng Ctrl+C; chạy lâu dài thì giao cho systemd hoặc pm2.
+
+Reverse proxy phía trước phải cho WebSocket đi qua (`/ws/*`). Chỉ chạy một tiến trình: phòng nằm trong bộ nhớ, tắt là mất.
