@@ -10,7 +10,7 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 | Kiểm tra kiểu, test | `pnpm typecheck`, `pnpm test tests/<file>.test.ts` |
 | Hai người chơi, trễ mạng, rớt rồi nối lại | `node tools/duo.mjs <thư mục ảnh> village 60 <cổng>` |
 | Chơi hai phe chỉ bằng chạm, quét giao diện bốn cỡ điện thoại | `node tools/touch.mjs <thư mục ảnh> <cổng> [menu,end,prop,ghost,hunter,gestures,again,fair]` (mỗi phần 1 đến 2 phút, chạy song song tối đa 3 phần; `ENGINE=webkit` để thử nhân của Safari) |
-| Câu đầu trận, việc lỡ lúc nạp cảnh, đầu phòng chờ có địa chỉ LAN, màn bịt mắt | `node tools/round.mjs <thư mục ảnh> <cổng> [opening,rounds,missed,lobby,blind] [số lượt]` (mỗi phần 1 đến 2 phút; `ENGINE=webkit` như trên) |
+| Câu đầu trận, việc lỡ lúc nạp cảnh, nối lại lúc đang nạp, các lượt nạp chồng nhau, đầu phòng chờ có địa chỉ LAN, màn bịt mắt | `node tools/round.mjs <thư mục ảnh> <cổng> [opening,rounds,missed,rejoin,stages,lobby,blind] [số lượt]` (mỗi phần 1 đến 2 phút; `ENGINE=webkit` như trên) |
 | Đo cân bằng bot | `npx tsx tools/balance.ts --rounds 960 --level 1` (khoảng 45 giây) |
 | Tạo lại hộp trúng đạn | `npx tsx tools/build-hitboxes.mjs`, bắt buộc khi đổi model |
 | Tạo lại bộ model theo map | `npx tsx tools/build-kits.ts`, bắt buộc khi đổi model hoặc thêm món vào map |

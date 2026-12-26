@@ -35,7 +35,7 @@ const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), net = new Net<Cl
 gfx.scene.add(fx.root);
 
 let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
-let stage: Stage | null = null, world: World | null = null, ambient: AmbientFx | null = null, stageKey = '', building = '', playing = false;
+let stage: Stage | null = null, world: World | null = null, ambient: AmbientFx | null = null, stageKey = '', playing = false;
 const actors = new Map<number, Actor>(), decoys = new Map<number, { d: Decoy; o: THREE.Group }>(), broken = new Set<number>(), used = new Map<number, 0 | 1>();
 let lastRound: Extract<ServerMsg, { t: 'round' }> | null = null;
 /** việc tới khi vòng mới chưa chơi được: cảnh còn nạp, hoặc danh sách phòng chưa sang vòng này nên chưa biết phe */ let late: Late[] | null = null;
@@ -65,14 +65,23 @@ const phone = setupPhone();
 const sfx = (k: SoundKey, p?: V3 | null, o?: { vol?: number; rate?: number; range?: number }) => audio.play(k, p ?? null, o);
 
 // ───────── Dựng / đổi cảnh ─────────
-async function showStage(id: string, seed: number, onP?: (p: number) => void): Promise<void> {
-  const key = `${id}:${seed}`; if (stageKey === key || building === key) return;
-  building = key;
+/** Lượt nạp đang chạy, mỗi lúc một lượt: lượt mới thay lượt cũ, lượt cũ nạp xong thì bỏ. */
+type Loading = { key: string; onP?: (p: number) => void; done: Promise<void> };
+let loading: Loading | null = null;
+/** Xong khi cảnh cần đã dựng, hoặc khi lượt này bị lượt khác thay. */
+function showStage(id: string, seed: number, onP?: (p: number) => void): Promise<void> {
+  const key = `${id}:${seed}`;
+  if (stageKey === key) { loading = null; return Promise.resolve(); } // đang đứng ở cảnh này: bỏ lượt nạp dở, không để nó đè lên
+  if (loading?.key === key) { loading.onP = onP; return loading.done; } // nối lại lúc đang nạp: chờ chung, đừng coi như đã xong
+  const mine: Loading = { key, onP, done: Promise.resolve() }; loading = mine;
+  return mine.done = buildStage(id, seed, mine).finally(() => { if (loading === mine) loading = null; });
+}
+async function buildStage(id: string, seed: number, mine: Loading): Promise<void> {
   const map = buildMap(id, seed), next = new Stage(map);
-  await Promise.all([next.build((p) => onP?.(p * 0.9)), loadModels(['gear/smokebomb'])]);
-  if (building !== key) { next.dispose(); return; }
+  await Promise.all([next.build((p) => mine.onP?.(p * 0.9)), loadModels(['gear/smokebomb'])]);
+  if (loading !== mine) { next.dispose(); return; }
   stage?.dispose(); ambient?.dispose(); ambient = null; clearWorld();
-  stage = next; world = new World(map); stageKey = key; building = '';
+  stage = next; world = new World(map); stageKey = mine.key; loading = null;
   gfx.scene.add(next.root); gfx.setEnv(map.env);
   if (map.env.ambient !== 'none') { ambient = new AmbientFx(map.env.ambient); gfx.scene.add(ambient.points); }
   for (const it of map.interact) setUse(it.id, it.init, true);
