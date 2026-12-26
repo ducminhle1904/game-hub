@@ -4,10 +4,12 @@ import type { CommonClientMsg, CommonServerMsg } from '../net/protocol.ts';
 import type { PadRoomInfo } from '../server/pads.ts';
 import { Peer, hasRtc } from './peer.ts';
 import type { PadData } from './peer.ts';
+import { parseUi } from './ui.ts';
+import type { PadUi } from './ui.ts';
 import { BUTTONS, Pace, decode, encode, fromText, toText } from './wire.ts';
 
 export type PadPhase = 'joining' | 'direct' | 'relay' | 'lost' | 'missing' | 'full' | 'closed';
-export interface PadLink { readonly phase: PadPhase; onPhase: (p: PadPhase) => void; onMsg: (m: { t: string }) => void; move(x: number, y: number): void; aim(x: number, y: number): void; press(i: number): void; release(i: number): void; /** nhả hết, cần về giữa */ rest(): void; send(m: { t: string }): void; /** tổng số cú nhấn từ lúc vào */ readonly pressed: number; close(): void }
+export interface PadLink { readonly phase: PadPhase; onPhase: (p: PadPhase) => void; onMsg: (m: { t: string }) => void; /** màn hình đổi mô tả tay cầm */ onUi: (ui: PadUi) => void; move(x: number, y: number): void; aim(x: number, y: number): void; press(i: number): void; release(i: number): void; /** nhả hết, cần về giữa */ rest(): void; send(m: { t: string }): void; /** tổng số cú nhấn từ lúc vào */ readonly pressed: number; close(): void }
 
 /** ms giãn cách thử lại đường thẳng; cửa sổ số liệu khứ hồi */
 const RETRY = [1000, 2000, 5000, 10_000], WINDOW = 10_000;
@@ -26,6 +28,7 @@ export function joinPads(code: string, who: { name: string; skin: number }): Pad
   let peer: Peer | null = null, session = Math.floor(Math.random() * 1e9), tries = 0;
   let timer: ReturnType<typeof setTimeout> | undefined, retry: ReturnType<typeof setTimeout> | undefined;
   let rtts: { at: number; ms: number }[] = [];
+  let order = 0;
 
   const update = () => {
     const next: PadPhase = end ?? (peer?.open ? 'direct' : inRoom && !away ? 'relay' : joined ? 'lost' : 'joining');
@@ -51,7 +54,12 @@ export function joinPads(code: string, who: { name: string; skin: number }): Pad
   };
   const changed = (button = false) => { pace.change(button); pump(); };
 
-  const data = (d: PadData) => { if (d.m && typeof d.m.t === 'string') link.onMsg(d.m); };
+  const data = (d: PadData) => {
+    if (d.m && typeof d.m.t === 'string') link.onMsg(d.m);
+    if (typeof d.u !== 'number' || d.u <= order) return;
+    const ui = parseUi(d.ui);
+    if (ui) { order = d.u; link.onUi(ui); }
+  };
   const echoed = (raw: unknown) => {
     const p = decode(raw);
     if (p?.kind === 2) rtts.push({ at: performance.now(), ms: (performance.now() - p.time) >>> 0 });
@@ -127,6 +135,7 @@ export function joinPads(code: string, who: { name: string; skin: number }): Pad
     get pressed() { return pressed; },
     onPhase: (_p: PadPhase) => {},
     onMsg: (_m: { t: string }) => {},
+    onUi: (_ui: PadUi) => {},
     move(x: number, y: number) { if (x === state.x && y === state.y) return; state.x = x; state.y = y; changed(); },
     aim(x: number, y: number) { if (x === state.ax && y === state.ay) return; state.ax = x; state.ay = y; changed(); },
     press(i: number) {

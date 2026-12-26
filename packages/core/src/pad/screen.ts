@@ -4,10 +4,12 @@ import type { CommonClientMsg, CommonServerMsg } from '../net/protocol.ts';
 import type { PadRoomInfo } from '../server/pads.ts';
 import { Peer, hasRtc } from './peer.ts';
 import type { PadData } from './peer.ts';
+import { UiGate } from './ui.ts';
+import type { PadUi } from './ui.ts';
 import { PadView, decode, encode, fromText, toText } from './wire.ts';
 
 export interface PadStats { got: number; lost: number; /** ms khứ hồi do điện thoại báo về */ rtt: { p50: number; p95: number; max: number; n: number } | null }
-export interface Pad { readonly id: number; readonly name: string; readonly skin: number; /** null = đang mất kết nối */ readonly route: 'direct' | 'relay' | null; readonly view: PadView; send(m: { t: string }): void; /** số liệu 10 giây gần nhất */ stats(): PadStats }
+export interface Pad { readonly id: number; readonly name: string; readonly skin: number; /** null = đang mất kết nối */ readonly route: 'direct' | 'relay' | null; readonly view: PadView; send(m: { t: string }): void; /** tay cầm hiện gì; gọi mỗi khung cũng được, chỉ gửi khi đổi */ show(ui: PadUi): void; /** số liệu 10 giây gần nhất */ stats(): PadStats }
 export interface PadHost { readonly code: string | null; /** địa chỉ cho QR, null khi chưa có mã */ readonly url: string | null; readonly pads: ReadonlyMap<number, Pad>; onChange: () => void; onMsg: (p: Pad, m: { t: string }) => void; close(): void }
 
 export function padUrl(code: string, lan: string[], loc: { protocol: string; hostname: string; host: string; port: string }): string {
@@ -24,7 +26,11 @@ const KEY = 'pad.room';
 type ClientMsg = CommonClientMsg | { t: 'sig'; to: number; d: PadData };
 type ServerMsg = CommonServerMsg<PadRoomInfo> | { t: 'sig'; from: number; d: PadData };
 
+/** số thứ tự mô tả: tăng dần, qua cả lần tải lại màn hình */
+let order = Date.now();
+
 class ScreenPad implements Pad {
+  readonly gate = new UiGate();
   readonly view = new PadView();
   readonly id: number; name = ''; skin = 0; away = false;
   peer: Peer | null = null;
@@ -36,7 +42,13 @@ class ScreenPad implements Pad {
 
   constructor(id: number, relay: (d: PadData) => void) { this.id = id; this.relay = relay; }
   get route(): Pad['route'] { return this.peer?.open ? 'direct' : this.away ? null : 'relay'; }
-  send(m: { t: string }): void { if (!this.peer?.send({ m })) this.relay({ m }); }
+  send(m: { t: string }): void { this.deliver({ m }); }
+  show(ui: PadUi): void { this.gate.set(ui, performance.now()); this.flush(); }
+  flush(): void {
+    const route = this.route, ui = route && this.gate.take(performance.now(), route === 'direct');
+    if (ui) this.deliver({ ui, u: ++order });
+  }
+  private deliver(d: PadData): void { if (!this.peer?.send(d)) this.relay(d); }
   stats(): PadStats {
     const now = performance.now();
     this.trim(now);
@@ -46,6 +58,7 @@ class ScreenPad implements Pad {
   reset(hi: number): void {
     this.hi = hi; this.view.reset(); this.seq = -1; this.log = []; this.rtt = null;
     this.peer?.close(); this.peer = null;
+    this.gate.resend();
   }
   packet(data: unknown, via: 'direct' | 'relay'): void {
     const p = decode(data);
@@ -80,7 +93,7 @@ export function openPads(): PadHost {
     onChange: () => {},
     onMsg: (_p: Pad, _m: { t: string }) => {},
     close() {
-      clearInterval(timer);
+      clearInterval(timer); clearInterval(flush);
       net.send({ t: 'leave' }); net.close(); store(null);
       for (const p of pads.values()) p.peer?.close();
       pads.clear(); code = null;
@@ -99,7 +112,10 @@ export function openPads(): PadHost {
     if (d.rtt) p.report(d.rtt);
   };
   const signal = (p: ScreenPad, d: PadData) => {
-    if (typeof d.hi === 'number' && d.hi !== p.hi) { p.reset(d.hi); sig(p.id, { yo: sid }); host.onChange(); }
+    if (typeof d.hi === 'number') {
+      if (d.hi !== p.hi) { p.reset(d.hi); sig(p.id, { yo: sid }); host.onChange(); }
+      else p.gate.resend(); // điện thoại vừa nối lại: có thể đã lỡ bản mới
+    }
     if (typeof d.k === 'string') p.packet(fromText(d.k), 'relay');
     if (typeof d.n === 'number' && hasRtc()) {
       if (d.sdp?.type === 'offer' && p.peer?.n !== d.n) {
@@ -108,8 +124,8 @@ export function openPads(): PadHost {
           signal: (x) => sig(p.id, x),
           input: (b) => p.packet(b, 'direct'),
           data: (x) => data(p, x),
-          open: () => host.onChange(),
-          down: () => { if (p.peer === peer) { p.peer = null; host.onChange(); } },
+          open: () => { p.gate.resend(); host.onChange(); },
+          down: () => { if (p.peer === peer) { p.peer = null; p.gate.resend(); host.onChange(); } },
         });
         p.peer = peer;
       }
@@ -128,6 +144,7 @@ export function openPads(): PadHost {
       here.add(q.id);
       let p = pads.get(q.id);
       if (!p) { const id = q.id; pads.set(id, (p = new ScreenPad(id, (d) => sig(id, d)))); }
+      if (p.away && !q.away) p.gate.resend();
       p.name = q.name; p.skin = q.skin; p.away = q.away;
       if (greet) sig(q.id, { yo: sid });
     }
@@ -151,6 +168,7 @@ export function openPads(): PadHost {
     const now = performance.now();
     for (const p of pads.values()) p.expire(now);
   }, 100);
+  const flush = setInterval(() => { for (const p of pads.values()) p.flush(); }, 30);
   net.open(target);
   return host;
 }

@@ -28,11 +28,14 @@
     .verdict.bad { background: var(--bad); color: var(--ink); }
     button { border: 0; border-radius: 18px; padding: 10px 14px; background: var(--cream); color: var(--ink); font: inherit; font-size: 18px; cursor: pointer; }
     .buzz { display: flex; gap: 6px; }
+    #modes { display: flex; flex-wrap: wrap; gap: 6px; }
+    #modes button { flex: 1 1 30%; padding: 8px; }
+    button[aria-pressed=true] { background: var(--sun); }
     .buzz button { flex: 1; padding: 8px 4px; font-size: 16px; }
   </style>
 </head>
 <body>
-  <aside><div id="qr"></div><div id="code">····</div><div id="url"></div><button id="zero">Đếm lại cú bấm</button></aside>
+  <aside><div id="qr"></div><div id="code">····</div><div id="url"></div><div id="modes"></div><button id="act">Nút cứu</button><button id="zero">Đếm lại cú bấm</button></aside>
   <main id="pads"></main>
   <script type="module" src="/apps/pad/dev-screen.ts"></script>
 </body>

@@ -60,3 +60,5 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 - Mọi gói mang trạng thái đầy đủ; số cú nhấn là bộ đếm cộng dồn, dùng chung cho đường thẳng và dự phòng. Đừng gửi nút thành tin sự kiện.
 - `takePress` phải được gọi mỗi khung cho mọi nút đang dùng, không thì cú bấm cũ dồn lại. `ax, ay` giữ nguyên sau khi nhả.
 - Đường dự phòng đi qua server: mỗi tin gửi lên (cả echo, rung của màn hình) tính vào hạn mức Cloudflare.
+
+Khai báo tay cầm (`pad/ui.ts`): gọi `pad.show(ui)` mỗi khung cũng được, chỉ gửi khi đổi. `ui` là `play` (theme, who, stick `all`/`side`, buttons theo chỗ `main a b c d act`, menu), `choose` (1..6 thẻ, nhận `{t:'pick', id}` ở `onMsg`) hoặc `note`. Ảnh là ô trong tấm lưới cùng site. Nút giữ nguyên `(i, slot, aim)` thì không bị nhả khi mô tả đổi; `act` chỉ khai khi có việc để làm. Trang `/pad/` không biết game nào, đừng thêm nhánh theo game ở đó.

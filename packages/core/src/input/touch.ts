@@ -30,6 +30,8 @@ export interface TouchLayer {
   drag(cls: string, o?: { onTap?: (x: number, y: number) => void }): DragArea;
   /** Nút giữ. onUp(cancelled): cancelled = bị ngắt chứ không phải người chơi nhả. */
   button(cls: string, o: { label: string; drag?: boolean; onDown?: () => void; onUp?: (cancelled: boolean) => void }, ...kids: Kid[]): HoldButton;
+  /** Bỏ một món (cần, vùng kéo, nút): nhả đúng món đó, các món khác giữ nguyên. */
+  remove(item: { readonly el: HTMLElement }): void;
   /** Tắt là ẩn và nhả hết. Mặc định tắt. */
   enable(on: boolean): void;
   /** Nhả mọi thứ đang giữ. Tự gọi khi mất focus, ẩn tab, xoay máy, đổi sang chuột hoặc bị tắt. */
@@ -56,15 +58,16 @@ function bind(node: HTMLElement, h: Handler): () => void {
 }
 
 export function createTouchLayer(parent: HTMLElement): TouchLayer {
-  const root = el('div', 'touch-layer'), drops: (() => void)[] = [];
+  const root = el('div', 'touch-layer'), drops = new Map<HTMLElement, () => void>();
   let on = false;
-  const release = () => { for (const f of drops) f(); };
+  const release = () => { for (const f of drops.values()) f(); };
   const show = () => { root.hidden = !on || !isTouch(); if (root.hidden) release(); };
   const add = (cls: string, ...kids: Kid[]) => { const n = el('div', cls, ...kids); root.append(n); return n; };
   onInterrupt(release); onInputMode(show); show();
   parent.append(root);
   return {
     root, release,
+    remove({ el: node }) { drops.get(node)?.(); drops.delete(node); node.remove(); },
     enable(v) { if (v !== on) { on = v; show(); } },
     stick(cls, { radius = 56, dead = 0.14 } = {}) {
       const knob = el('i'), base = el('div', 'touch-base', knob), node = add(`touch-stick ${cls}`, base), v: Vec = { x: 0, y: 0 };
@@ -74,7 +77,7 @@ export function createTouchLayer(parent: HTMLElement): TouchLayer {
         stickVec(dx, dy, radius, dead, v);
         const k = Math.min(1, radius / (Math.hypot(dx, dy) || 1)); knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
       };
-      drops.push(bind(node, {
+      drops.set(node, bind(node, {
         down(e) {
           if (id !== null) return false;
           id = e.pointerId; x0 = e.clientX; y0 = e.clientY;
@@ -88,7 +91,7 @@ export function createTouchLayer(parent: HTMLElement): TouchLayer {
     },
     drag(cls, { onTap } = {}) {
       const node = add(`touch-drag ${cls}`), t = new DragTracker();
-      drops.push(bind(node, {
+      drops.set(node, bind(node, {
         down: (e) => t.down(e.pointerId, e.clientX, e.clientY, e.timeStamp),
         move: (e) => t.move(e.pointerId, e.clientX, e.clientY),
         up(e, cancelled) { if (cancelled) t.cancel(e.pointerId); else if (t.up(e.pointerId, e.timeStamp)) onTap?.(e.clientX, e.clientY); },
@@ -99,7 +102,7 @@ export function createTouchLayer(parent: HTMLElement): TouchLayer {
       const node = add(`touch-btn ${cls}`, ...kids), t = new DragTracker(), pull: Vec = { x: 0, y: 0 };
       node.setAttribute('role', 'button'); node.setAttribute('aria-label', label);
       let id: number | null = null, pressed = false, x0 = 0, y0 = 0;
-      drops.push(bind(node, {
+      drops.set(node, bind(node, {
         down(e) {
           if (id !== null) return false;
           id = e.pointerId; x0 = e.clientX; y0 = e.clientY; pressed = true; node.classList.add('on');

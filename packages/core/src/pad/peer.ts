@@ -1,8 +1,11 @@
 // Bọc RTCPeerConnection cho cả hai phía. Điện thoại là bên gọi và mở hai kênh: `i` (không tin cậy, gói input) và `m` (tin cậy, JSON).
 
+import type { PadUi } from './ui.ts';
+
 /** Phần `d` của tin `sig` và của kênh `m`. */
 export interface PadData {
   /** tin của game */ m?: { t: string };
+  /** mô tả tay cầm và số thứ tự của nó: bản tới muộn qua đường kia thì bỏ */ ui?: PadUi; u?: number;
   /** gói input hoặc echo dạng base64 (đường dự phòng) */ k?: string;
   /** mã lần tải trang của điện thoại / của màn hình */ hi?: number; yo?: number;
   /** số phiên WebRTC */ n?: number; sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit;
