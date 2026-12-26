@@ -18,7 +18,7 @@ concurrency:
   group: deploy
 
 env:
-  SITE: https://game-hub.vinhgame.workers.dev
+  SITE: https://game-hub.ducle7144.workers.dev
   WRANGLER_SEND_METRICS: false
 
 # ghi rõ bash để có pipefail: thiếu nó thì lỗi của curl trong ống lệnh bị bỏ qua

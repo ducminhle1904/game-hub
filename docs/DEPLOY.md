@@ -2,7 +2,7 @@
 
 Viết cho agent hoặc người chưa từng làm trong repo này. Làm theo thứ tự, mỗi bước có dấu hiệu "đạt" để biết đi tiếp hay dừng. Cấu trúc code của bản cloud nằm ở [apps/cloud/CLAUDE.md](../apps/cloud/CLAUDE.md).
 
-**Đang chạy:** https://game-hub.vinhgame.workers.dev, Cloudflare gói miễn phí.
+**Đang chạy:** https://game-hub.ducle7144.workers.dev, Cloudflare gói miễn phí.
 
 | Phần | Ở đâu |
 |---|---|
@@ -82,7 +82,7 @@ Bỏ qua bước này nếu cập nhật bản đang chạy.
 
 ## 5. Deploy
 ```bash
-curl -s https://game-hub.vinhgame.workers.dev/api/rooms     # "rooms":[] là không ai đang chơi (bản mới dựng thì bỏ qua)
+curl -s https://game-hub.ducle7144.workers.dev/api/rooms     # "rooms":[] là không ai đang chơi (bản mới dựng thì bỏ qua)
 cd apps/cloud
 pnpm exec wrangler d1 migrations list DB --remote               # "No migrations to apply!" thì bỏ qua dòng dưới
 pnpm exec wrangler d1 migrations apply DB --remote              # luôn chạy TRƯỚC khi deploy
@@ -103,7 +103,7 @@ node apps/cloud/tools/check.mjs
 **Đạt:** bảy dòng đều là `✓`. Lệnh này tạo hai phòng trống, chúng tự mất. Máy có Chrome thì chạy thêm một trận hai người thật, mất khoảng một phút:
 
 ```bash
-cd games/prop-hunt && BASE=https://game-hub.vinhgame.workers.dev node tools/duo.mjs /tmp/duo
+cd games/prop-hunt && BASE=https://game-hub.ducle7144.workers.dev node tools/duo.mjs /tmp/duo
 ```
 
 Mọi dòng phải là `✓`. Cuối cùng báo cho chủ dự án: commit đã deploy, Version ID, kết quả bước 6, và mục nào chưa kiểm.
