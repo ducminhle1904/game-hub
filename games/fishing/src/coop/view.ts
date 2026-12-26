@@ -4,7 +4,7 @@ import { CHUM, type GiantState, type Zone } from '../../shared/coop.ts';
 import type { Assets, Boat } from '../contracts.ts';
 import { DRAFT, createBoatShell, seatOf } from '../boatview.ts';
 import { bobberGeometry } from '../rig/tackle.ts';
-import { FishLine, SEG } from '../rig/line.ts';
+import { FishLine } from '../rig/line.ts';
 import { waveY } from '../sim/island.ts';
 import { MATE_COLORS, type CrewView, type Mate } from './contracts.ts';
 import { MateRig, loadSkins } from './view-mate.ts';
@@ -60,8 +60,7 @@ export function createCrewView(assets: Assets): CrewView {
 
   /** dây từ a tới b, võng theo độ chùng */
   function strand(l: FishLine, a: THREE.Vector3, b: THREE.Vector3, sag: number): void {
-    for (let i = 0; i <= SEG; i++) { const k = i / SEG, v = l.points[i].lerpVectors(a, b, k); v.y -= Math.sin(k * Math.PI) * sag; }
-    l.commit();
+    l.lay(a, b, sag); l.commit();
   }
   let own: FishLine | null = null; // dây của mình tới mực
 

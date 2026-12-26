@@ -29,6 +29,9 @@ vec3 undersea(vec3 col, vec3 w){
   water = mix(water, seDeep, smoothstep(${(DIORAMA_R - 16).toFixed(1)}, ${(DIORAMA_R - 1).toFixed(1)}, length(w.xz)));
   return mix(col, water, seK);
 }`;
+/** Dời `vec3 r` (điểm thế giới) theo khúc xạ; bóng dưới đáy phải dùng chung không thì bị đáy che mất. */
+export const REFRACT_GLSL = `if (r.y < 0.) { r.y *= mix(1., .75, seK);
+  r.xz += seK * min(.045, -r.y * .06) * vec2(sin(r.z * 2.3 + seT * 1.7), cos(r.x * 2.1 + seT * 1.4)); }`;
 /** Gọi trong onBeforeCompile của vật liệu three chuẩn; nhớ thêm khoá vào customProgramCacheKey. */
 export function sink(s: THREE.WebGLProgramParametersWithUniforms): void {
   if (s.fragmentShader.includes('vSea')) return; // vật liệu vừa có vân nắng vừa được bên khác gọi: chỉ chèn một lần
@@ -44,8 +47,7 @@ q = instanceMatrix * q;
 vSea = (modelMatrix * q).xyz;
 // khúc xạ rẻ: vật chìm trông nông hơn thật (1/1,33) và lung linh vài phân theo sóng; phần trên mặt nước đứng yên
 if (seK > 0. && vSea.y < 0.) {
-  vec3 r = vSea; r.y *= mix(1., .75, seK);
-  r.xz += seK * min(.045, -r.y * .06) * vec2(sin(r.z * 2.3 + seT * 1.7), cos(r.x * 2.1 + seT * 1.4));
+  vec3 r = vSea; ${REFRACT_GLSL}
   gl_Position = projectionMatrix * viewMatrix * vec4(r, 1.);
 } }`);
   s.fragmentShader = `varying vec3 vSea;\n${SEA_GLSL}\n` + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = undersea(outgoingLight, vSea);\n#include <opaque_fragment>');

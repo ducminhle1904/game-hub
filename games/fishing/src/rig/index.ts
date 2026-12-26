@@ -5,8 +5,8 @@ import type { Assets, BaitId, RigState, RigView, RodId } from '../contracts.ts';
 import { waveY } from '../sim/island.ts';
 import { RODS } from '../sim/data.ts';
 import { bone, merge, paint } from './geo.ts';
-import { armGeometry, handGeometry, WRIST } from './hands.ts';
-import { FishLine, SEG } from './line.ts';
+import { armGeometry, crankHand, gripHand, WRIST_L, WRIST_R } from './hands.ts';
+import { dockEdge, FishLine, SEG } from './line.ts';
 import { bobberGeometry, shrimpGeometry } from './tackle.ts';
 import { damp } from '@hub/core/math.ts';
 import { vivid } from '@hub/core/render/env.ts';
@@ -25,7 +25,7 @@ const DROPS = 24, HANG = 0.3, BAIT_SIZE = 0.65; // mồi dài ~7 cm
 const LEN = 1.6, BUTT = 0.14, REEL = 0.31; // m dọc cần; gốc nhóm cần = điểm tay phải nắm
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const GRIP = V(0.505, -0.445, -0.95), DIR = V(-0.055, 0.73, -0.68).normalize(); // đầu cần rơi vào ~(60%, 22%) màn 16:9
-const CRANK = V(-0.075, REEL - BUTT, -0.075), KNOB_R = 0.043;
+const CRANK = V(-0.075, REEL - BUTT, -0.075), KNOB_R = 0.043, LIFT = 0.5;
 
 /** lò xo tắt dần, tích phân bước nhỏ để ổn định */
 class Spring {
@@ -105,25 +105,25 @@ export function createRig(assets: Assets): RigView {
   // ── guồng ──
   const reelParts: THREE.BufferGeometry[] = [];
   const disc = (r: number, w: number, x: number, hex: number) => {
-    const g = new THREE.CylinderGeometry(r, r, w, 20); g.rotateZ(Math.PI / 2); g.translate(x, REEL - BUTT, -0.075); reelParts.push(paint(g, hex));
+    const g = new THREE.CylinderGeometry(r, r, w, 20); g.rotateZ(Math.PI / 2); g.translate(x, 0, 0); reelParts.push(paint(g, hex));
   };
   disc(0.056, 0.016, -0.025, 0x3d4652); disc(0.04, 0.05, 0, 0xf6e7c6); disc(0.056, 0.016, 0.027, 0x3d4652); disc(0.018, 0.012, -0.04, 0xe8b64c);
-  reelParts.push(bone(V(0, REEL - BUTT, -0.07), V(0, REEL - BUTT, -0.012), 0.012, 0x3d4652));
-  mesh(merge(reelParts), rod);
-  const crank = mesh(merge([bone(V(0, 0, 0), V(0, KNOB_R, 0), 0.008, 0xc9ced6), bone(V(0, KNOB_R, 0), V(-0.06, KNOB_R, 0), 0.02, 0xe8614f)]), rod);
+  // khía vàng trên mặt trống để thấy trống quay
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2, g = new THREE.SphereGeometry(0.008, 10, 6); g.translate(-0.033, Math.cos(a) * 0.038, Math.sin(a) * 0.038); reelParts.push(paint(g, 0xe8b64c)); }
+  const spool = mesh(merge(reelParts), rod); spool.position.set(0, REEL - BUTT, -0.075);
+  mesh(bone(V(0, REEL - BUTT, -0.07), V(0, REEL - BUTT, -0.012), 0.012, 0x3d4652), rod);
+  const crank = mesh(merge([bone(V(0.04, 0, 0), V(0, 0, 0), 0.009, 0xc9ced6), bone(V(0, 0, 0), V(0, KNOB_R, 0), 0.008, 0xc9ced6), bone(V(0, KNOB_R, 0), V(-0.06, KNOB_R, 0), 0.02, 0xe8614f)]), rod);
   crank.position.copy(CRANK);
 
   // ── tay ──
-  const handR = mesh(handGeometry(false), root), handL = mesh(handGeometry(true, 0.025), root);
+  const handR = mesh(gripHand(), root), handL = mesh(crankHand(), root);
   const armG = armGeometry(), armR = mesh(armG, root), armL = mesh(armG, root);
   handR.scale.setScalar(1.12); handL.scale.setScalar(1.12);
-  const ELBOW_R = V(0.92, -0.69, -0.71), ELBOW_L = V(0.06, -0.9, -0.62);
-  // tay trái: Y = trục núm quay (-X cần), X = dọc cần
-  const Q_L = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 1, 0), V(-1, 0, 0), V(0, 0, 1)));
+  const ELBOW_R = V(0.92, -0.69, -0.71), ELBOW_L = V(-0.02, -0.92, -0.7);
   const Q_R = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -0.15);
   const wrist = V(0, 0, 0), UP = V(0, 1, 0), tmp = V(0, 0, 0);
-  function placeArm(arm: THREE.Mesh, hand: THREE.Mesh, side: number, elbow: THREE.Vector3): void {
-    wrist.set((WRIST.x + (side < 0 ? -0.018 : 0)) * side, WRIST.y, WRIST.z).multiply(hand.scale).applyQuaternion(hand.quaternion).add(hand.position);
+  function placeArm(arm: THREE.Mesh, hand: THREE.Mesh, at: THREE.Vector3, elbow: THREE.Vector3): void {
+    wrist.copy(at).multiply(hand.scale).applyQuaternion(hand.quaternion).add(hand.position);
     arm.position.copy(wrist);
     arm.quaternion.setFromUnitVectors(UP, tmp.copy(elbow).sub(wrist).normalize());
   }
@@ -155,9 +155,11 @@ export function createRig(assets: Assets): RigView {
   const drops = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0.85, depthWrite: false }), DROPS);
   drops.frustumCulled = false; drops.visible = false; drops.renderOrder = 3; world.add(drops);
   const m4 = new THREE.Matrix4(), noQ = new THREE.Quaternion(), dp = V(0, 0, 0), ds = V(0, 0, 0), across = V(0, 0, 0);
+  let back: { t: number; skim: number; from: THREE.Vector3 } | null = null, wasOut = false;
+  const last = V(0, 0, 0), lift = V(0, 0, 0);
   let lastDist = -1, payout = 0, flight = 0, grip = 0;
   const CREAM = new THREE.Color(0xf6ecd0), YELLOW = new THREE.Color(0xffd23a), RED = new THREE.Color(0xff3b30);
-  let crankA = 0, walkPh = 0, first = true, boatV = 0;
+  let crankA = 0, crankV = 0, spoolA = 0, pull = 0, walkPh = 0, first = true, boatV = 0;
   const camP = V(0, 0, 0), prevP = V(0, 0, 0);
 
   function update(dt: number, t: number, s: RigState): void {
@@ -175,6 +177,10 @@ export function createRig(assets: Assets): RigView {
       swayX.v += ey * -2.2; swayY.v += ex * -2.2;
       whipX.v += ey * 1.6; whipY.v += ex * -1.6;
     }
+    // vừa thu dây: phao lướt trên mặt nước về gần rồi nhấc lên đầu cần (chỉ là hình, luật chơi đã sang 'walk')
+    if (s.lure) { last.copy(s.lure); wasOut = s.phase === 'wait'; back = null; }
+    else if (wasOut) { wasOut = false; const d = Math.hypot(last.x - tip.x, last.z - tip.z); if (s.phase === 'walk' && d > 1) back = { t: 0, skim: THREE.MathUtils.clamp(d / 14, 0.25, 1.2), from: last.clone() }; }
+    if (back && (s.phase !== 'walk' || (back.t += dt) > back.skim + LIFT)) back = null;
     const sx = swayX.step(0, dt), sy = swayY.step(0, dt);
     // ngồi thuyền: không lắc theo bước chân; tốc độ thuyền đo từ camera
     const walk = s.aboard ? 0 : s.walk;
@@ -194,7 +200,9 @@ export function createRig(assets: Assets): RigView {
     const shake = red * (Math.sin(t * 61) + Math.sin(t * 43)) * 0.006;
     grip += (red - grip) * damp(12, dt);
     const steer = THREE.MathUtils.clamp(s.steer, -1, 1);
-    const pitch = rx.step(c * 0.95 + tension * 0.1 - (s.lower ? 0.38 : 0) - (caught ? 0.9 : 0), dt);
+    // đang cuốn thì nhịp cần lên xuống nhè nhẹ theo sức kéo
+    pull += ((fighting && s.reeling ? 1 : 0) - pull) * damp(5, dt);
+    const pitch = rx.step(c * 0.95 + tension * 0.1 + pull * (0.03 + 0.045 * Math.sin(t * 2.4)) - (s.lower ? 0.38 : 0) - (caught ? 0.9 : 0), dt);
     const yaw = ry.step(-steer * 0.14 - c * 0.4, dt);
     const dy = drop.step(caught ? -1.2 : 0, dt);
     rod.position.set(GRIP.x + c * 0.07 + Math.cos(walkPh * 0.5) * 0.012 * w - sx * 0.3 + steer * 0.03,
@@ -202,28 +210,32 @@ export function createRig(assets: Assets): RigView {
     e.set(pitch + sy + shake, yaw + sx, -c * 0.55 - steer * 0.08, 'YXZ');
     rod.quaternion.setFromEuler(e).multiply(BASE);
 
-    // guồng quay theo tốc độ cuốn; cá rút dây thì quay ngược
     if (fighting && s.lure && cam) {
       const d = camP.distanceTo(s.lure), v = lastDist < 0 || dt <= 0 ? 0 : THREE.MathUtils.clamp((d - lastDist) / dt, -8, 8);
       payout += (v - payout) * damp(8, dt); lastDist = d;
     } else { lastDist = -1; payout = 0; }
-    if (fighting && payout > 0.25) crankA -= dt * Math.min(26, 4 + payout * 9);
-    else if (s.reeling) crankA += dt * reelSpeed * 7 * (1 - 0.35 * tension);
+    // tay quay có quán tính; cá rút dây thì trống xả còn tay quay đứng yên như cần thật
+    const running = fighting && payout > 0.25;
+    crankV += ((running ? 0 : back ? 13 : s.reeling ? Math.min(13, reelSpeed * 6) * (1 - 0.35 * tension) : 0) - crankV) * damp(running ? 14 : 7, dt);
+    crankA += crankV * dt; spoolA += (crankV * 1.4 - (running ? Math.min(30, 4 + payout * 9) : 0)) * dt;
+    spool.rotation.x = spoolA;
     crank.rotation.x = crankA;
     handR.position.set(0, 0, 0).applyQuaternion(rod.quaternion).add(rod.position);
     handR.quaternion.copy(rod.quaternion).multiply(Q_R);
     handL.position.set(CRANK.x - 0.035, CRANK.y + Math.cos(crankA) * KNOB_R, CRANK.z + Math.sin(crankA) * KNOB_R)
       .applyQuaternion(rod.quaternion).add(rod.position);
-    handL.quaternion.copy(rod.quaternion).multiply(Q_L);
+    // cổ tay đưa theo vòng quay chứ không cứng đờ
+    handL.quaternion.copy(rod.quaternion).multiply(dq.setFromEuler(e.set(Math.sin(crankA) * 0.2, Math.sin(crankA) * 0.07, Math.cos(crankA) * 0.1)));
     const squeeze = 1.12 * (1 - 0.07 * grip);
     handR.scale.set(squeeze, 1.12, squeeze); handL.scale.set(squeeze, 1.12, squeeze);
     handR.position.y += shake * 0.4; handL.position.y += shake * 0.4;
-    placeArm(armR, handR, 1, ELBOW_R); placeArm(armL, handL, -1, ELBOW_L);
+    placeArm(armR, handR, WRIST_R, ELBOW_R); placeArm(armL, handL, WRIST_L, ELBOW_L);
     root.updateWorldMatrix(true, true);
 
     // độ cong: hướng về phía phao, chiếu vuông góc trục cần
     const amount = bendS.step(s.lure ? (fighting ? 0.05 + tension * 0.3 + tension * tension * 0.4 : 0.015) : 0.01, dt);
-    if (s.lure) rod.worldToLocal(bend.copy(s.lure)); else bend.set(0, 0, -1);
+    if (s.lure) rod.worldToLocal(bend.copy(line.bent ? line.touch : s.lure)); // vướng mép cầu thì cần cong về chỗ dây tì
+    else bend.set(0, 0, -1);
     bend.y = 0;
     if (bend.lengthSq() < 1e-4) bend.set(0, 0, -1);
     bend.normalize().multiplyScalar(amount);
@@ -239,16 +251,27 @@ export function createRig(assets: Assets): RigView {
     hang.sub(tip).setLength(HANG).add(tip);
     first = false;
 
-    const lure = s.lure, air = !!lure && lure.y > 0.25;
+    let lure = s.lure;
+    if (back) {
+      const b = back, dx = tip.x - b.from.x, dz = tip.z - b.from.z, d = Math.hypot(dx, dz);
+      // nhấc khỏi nước khi còn cách đầu cần một đoạn, và luôn ở ngoài mép cầu
+      const near = Math.min(d, Math.max(1.3, (dockEdge(tip, b.from, lift) ? Math.hypot(lift.x - tip.x, lift.z - tip.z) : 0) + 0.6));
+      const k = Math.min(1, b.t / b.skim), go = (1 - near / d) * k * k * (3 - 2 * k);
+      last.set(b.from.x + dx * go, 0, b.from.z + dz * go); last.y = waveY(last.x, last.z, t);
+      const u = Math.max(0, b.t - b.skim) / LIFT; // lên nhanh trước, vào sau, nên không quệt mép gỗ
+      if (u > 0) last.set(last.x + (hang.x - last.x) * u * u, last.y + (hang.y - last.y) * (1 - (1 - u) ** 3), last.z + (hang.z - last.z) * u * u);
+      lure = last;
+    }
+    const air = !!lure && lure.y > 0.25;
     if (lure) {
       const dip = THREE.MathUtils.clamp(s.dip, 0, 1);
       // khi kéo cá, lure nằm dưới nước: phao trượt trên mặt
       bobber.position.set(lure.x, (fighting ? Math.max(lure.y, waveY(lure.x, lure.z, t) - 0.04) : lure.y) - dip * 0.2, lure.z);
-      bobber.scale.setScalar(THREE.MathUtils.clamp(tip.distanceTo(lure) / 7, 0.3, 1.9));
+      bobber.scale.setScalar(THREE.MathUtils.clamp(tip.distanceTo(lure) / 7, 0.3, 1.9) * (back ? 1 - Math.max(0, back.t - back.skim) / LIFT * 0.99 : 1));
       bobber.rotation.set(Math.sin(t * 2.3) * 0.08 + dip * 0.5, 0, Math.sin(t * 1.9) * 0.08);
       end.copy(bobber.position); if (!air) end.y += 0.19 * bobber.scale.y;
       bait.position.copy(lure); bait.position.y -= 0.14 * bobber.scale.y; bait.scale.setScalar(BAIT_SIZE); bait.quaternion.identity();
-      hang.copy(tip); hang.y -= HANG; prev.copy(hang);
+      if (!back) { hang.copy(tip); hang.y -= HANG; prev.copy(hang); }
     } else {
       end.copy(hang);
       bait.position.copy(hang); bait.scale.setScalar(BAIT_SIZE);
@@ -265,9 +288,9 @@ export function createRig(assets: Assets): RigView {
     // dây uốn sóng khi đang bay, tắt dần
     flight = s.phase === 'flight' ? flight + dt : 0;
     const wave = s.phase === 'flight' ? Math.min(0.3, dist * 0.05) * Math.exp(-2.2 * flight) : 0;
+    line.lay(tip, end, sag);
     for (let i = 0; i <= SEG; i++) {
-      const k = i / SEG, p = line.points[i].lerpVectors(tip, end, k);
-      p.y -= sag * 4 * k * (1 - k);
+      const k = i / SEG, p = line.points[i];
       if (i > 0 && i < SEG && end.y >= 0) p.y = Math.max(p.y, end.y - 0.02); // dây chùng không võng xuống dưới phao
       p.addScaledVector(side, vib * (Math.sin(k * Math.PI * 3) * Math.sin(t * 90) + 0.5 * Math.sin(k * Math.PI * 7) * Math.sin(t * 131)));
       if (wave) { const env = Math.sin(k * Math.PI), a = k * 16 - t * 24; p.addScaledVector(side, Math.sin(a) * wave * env); p.y += Math.cos(a) * wave * env * 0.7; }
