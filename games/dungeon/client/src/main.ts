@@ -13,18 +13,21 @@ import type { ClassId, ClientMsg, Elem, FloorData, FloorRoom, GameEvent, Input, 
 import { World, bash, newMove, step } from '../../shared/world.ts';
 import { recordRun } from '../../hub/progress.ts';
 import { createAudio } from './audio/index.ts';
-import type { FxCtx, HudMate, HudSkill, HudState, Tag, Track, TrickView, ViewPlayer } from './contracts.ts';
+import type { CampView, FxCtx, HudMate, HudSkill, HudState, Tag, Track, TrickView, ViewPlayer } from './contracts.ts';
 import { SENSES } from '../../shared/tricks.ts';
 import { Controls } from './controls.ts';
 import { LocalNet } from './local.ts';
 import { Actors } from './render/actors.ts';
+import { loadModels } from './render/assets.ts';
+import { Camp } from './render/camp.ts';
+import { warmObjs } from './render/stage-batch.ts';
 import { Fx } from './render/fx.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
 import { createUI } from './ui/index.ts';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), actors = new Actors(), audio = createAudio(), ctl = new Controls(canvas);
+const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), camp = new Camp(fx), actors = new Actors(), audio = createAudio(), ctl = new Controls(canvas);
 const online = new Net<ClientMsg, ServerMsg>('dungeon'), local = new LocalNet();
 let net: Net<ClientMsg, ServerMsg> | LocalNet = online;
 /** input đã ra Húc khiên: phát lại tới đó thì lao lại */
@@ -39,7 +42,7 @@ const pred = new Predictor<World, ReturnType<typeof newMove>, Input, PaceIn, { d
 });
 interface FoeView { id: number; x: number; y: number; z: number; yaw: number; e: SnapEnemy }
 const mates = new Remotes<SnapPlayer>({ interp: INTERP, snap: 3 }), foes = new Remotes<FoeView>({ interp: INTERP, snap: 4 });
-gfx.scene.add(fx.root, actors.root);
+gfx.scene.add(fx.root, actors.root, camp.root);
 
 let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
 let floor: FloorData | null = null, world: World | null = null, stage: Stage | null = null, stageKey = '';
@@ -53,9 +56,10 @@ const ui = createUI({
   prefs: (p) => { audio.volume(p); if (p.quality !== quality) gfx.setQuality((quality = p.quality)); if (room) net.send({ t: 'profile', name: p.name, skin: 0 }); },
   solo: (level) => { net = local; goal = ''; local.open(); pendingLevel = level; },
   create: () => enter(null), join: (code) => enter(code), leave: () => { net.send({ t: 'leave' }); toMenu(); }, refreshRooms: () => void refreshRooms(),
+  demo: (s) => { if (camping && room) camp.demo(s); },
   cls: (c) => { save('dungeon.cls', c); net.send({ t: 'cls', c }); }, settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
   start: () => net.send({ t: 'start' }), kick: (id) => net.send({ t: 'kick', id }), chat: (text) => net.send({ t: 'chat', text }),
-  pick: (i) => { picked = i; net.send({ t: 'pick', i }); audio.play('pick'); showDraft(); }, emote: (n) => net.send({ t: 'emote', n }), again: () => net.send({ t: 'again' }), resume: () => { local.paused = false; },
+  pick: (i) => { picked = i; net.send({ t: 'pick', i }); audio.play('pick'); camp.take(i); showDraft(); }, hover: (i) => camp.hover(i), emote: (n) => net.send({ t: 'emote', n }), again: () => net.send({ t: 'again' }), resume: () => { local.paused = false; },
   sound: (k) => audio.play(({ hover: 'uiHover', click: 'uiClick', back: 'uiBack', open: 'uiOpen', error: 'uiError' } as const)[k]),
 });
 let quality = ui.prefs.quality, pendingLevel: 0 | 1 | 2 | null = null;
@@ -76,45 +80,94 @@ const ctx: FxCtx = {
 };
 
 // ───────── Dựng cảnh ─────────
+/** số khung còn phải vẽ sau màn đen */
+let lift = 0;
 const POST = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
-async function showFloor(f: FloorData, onP?: (p: number) => void): Promise<boolean> {
+/** out: chờ cảnh trại diễn xong tới lúc màn đen, gọi khi tầng đã dựng xong */
+async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Promise<void>): Promise<boolean> {
   const key = `${f.n}:${f.seed}:${f.size}`, w = new World(f), next = new Stage(), want = (stageKey = key);
   // các trò tách người thả thêm quái ngoài đợt của phòng
   const kinds = new Set<string>(['pile', 'minion', 'shooter', 'mimic']);
   for (const r of f.rooms) { if (r.puzzle?.kind === 'veil') kinds.add('lurker'); for (const wave of r.waves ?? []) for (const k of Object.keys(wave)) kinds.add(k); if (r.kind === 'boss') { kinds.add('king'); kinds.add('minion'); } }
-  await Promise.all([next.build(f, w, (p) => onP?.(p * 0.6)), actors.load(kinds, (p) => onP?.(0.6 + p * 0.3))]);
+  next.onLand((kind, x, z, hard) => { fx.thud(x, z, hard); if (!hard || kind === 'crate') audio.play('carry', { x, z }, { vol: hard ? 1 : 0.6 }); if (hard && kind === 'crate' && Math.hypot(x - pred.view.x, z - pred.view.z) < 12) shake(0.12); });
+  await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4))]);
+  await out();
   if (stageKey !== want) { next.dispose(); return false; }
-  stage?.dispose(); stage?.root.removeFromParent(); clearView();
+  // trại ẩn trước khi biên dịch: hai cảnh cùng hiện là thừa đèn, ra sai biến thể shader
+  ui.curtain(true); camping = false; camp.show(false);
+  dropStage(); clearView();
   stage = next; world = w; floor = f;
   objs.clear(); for (const o of f.objs) objs.set(o.id, { ...o });
   gfx.scene.add(next.root); gfx.setBiome(f); gfx.darkness(0);
-  // cảnh vẽ vào bộ đệm hậu kỳ, không thẳng ra màn: đặt đích như lúc chơi thì mới biên dịch đúng biến thể, gồm cả vật đang ẩn
+  await compile();
+  return stageKey === want;
+}
+/** cảnh vẽ vào bộ đệm hậu kỳ, không thẳng ra màn: đặt đích như lúc chơi thì mới biên dịch đúng biến thể, gồm cả vật đang ẩn */
+async function compile(): Promise<void> {
   gfx.renderer.setRenderTarget(POST);
   const ready = gfx.renderer.compileAsync(gfx.scene, gfx.camera);
   gfx.renderer.setRenderTarget(null);
   await ready;
-  return stageKey === want;
 }
+actors.relics((id) => (id === me ? self?.boons : info(id)?.boons) ?? []);
 function clearView(): void { mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); fx.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; }
-/** cảnh nền ở sảnh: tầng một, camera lượn chậm */
-function backdrop(): void { if (!floor || playing || floor.seed !== 7) void showFloor(buildFloor(1, 7, 1)).then((ok) => { if (ok && !playing) for (const r of floor!.rooms) stage!.reveal(r.id, true); }); }
+/** trại trước cổng hầm: nền của menu và sảnh, nạp một lần rồi giữ suốt trang */
+let camping = false, campAt: CampView = 'menu', campReady: Promise<void> | null = null;
+function dropStage(): void { stage?.dispose(); stage?.root.removeFromParent(); stage = null; floor = null; world = null; }
+/** bay sang góc này của trại; đang ở trong tầng thì bỏ tầng, trại hiện ra từ màn đen */
+function toCamp(v: CampView): void {
+  if (camping) { if (v !== campAt) camp.view(v); campAt = v; return; }
+  ui.curtain(true); dropStage();
+  stageKey = ''; camping = true; campAt = v;
+  gfx.setBiome('camp'); gfx.darkness(0); camp.show(true); camp.view(v, true);
+  if (campReady) lift = 2;
+  campReady ??= camp.load().then(async () => {
+    if (camping) { await compile(); lift = 2; }
+    ui.portraits(camp.portraits(gfx.renderer));
+    // người chơi còn đang ở menu: nạp trước đồ của tầng một để bấm là xuống ngay
+    void loadModels().then(warmObjs); void actors.load(['pile', 'minion', 'shooter', 'mimic']);
+  });
+}
+/** rời tầng, kể cả tầng còn đang tải dở (nối lại đúng lúc chọn phép thì server gửi tầng rồi gửi luôn vòng chọn) */
+function halt(): void { playing = false; loading = null; stageKey = ''; }
+function seats(): void {
+  if (room) camp.seats(room.players.map((p) => ({ id: p.id, cls: p.cls, ready: draft ? draft.done.includes(p.id) : !!p.ready, me: p.id === me, away: !!p.away })), net === local);
+}
 function toMenu(): void {
   if (room) history.replaceState(null, '', location.pathname);
-  room = null; playing = false; loading = null; self = null; held = []; settle(); online.close(); local.close(); net = online; ui.connected(true);
-  clearView(); ui.screen('menu'); audio.track('menu'); void refreshRooms(); backdrop();
+  room = null; draft = null; picked = null; playing = false; loading = null; self = null; held = []; settle(); online.close(); local.close(); net = online; ui.connected(true);
+  stageKey = ''; // tầng đang tải dở thì bỏ
+  clearView(); ui.screen('menu'); audio.track('menu'); void refreshRooms(); camp.demo(null); camp.seats([], true); toCamp('menu');
 }
 const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó vỡ vụn.', 'Dũng sĩ giơ khiên che được cả người đứng ngay phía sau.', 'Vũng dầu gặp lửa thì bốc cháy lan.', 'Gục thì đừng thoát: đồng đội giữ E để cứu, qua phòng là sống lại.', 'Tường nứt gặp thùng nổ thì sao nhỉ?', 'Thanh vàng dưới máu boss đầy thì nó choáng, dồn đòn lúc đó.'];
+/** cảnh xuống cầu thang chạy ít nhất chừng này (ms), kẻo tải nhanh thì chỉ loé qua */
+const STAIRS = 1700;
 async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> {
-  loading = m; playing = false; held = []; self = null;
+  loading = m; playing = false; held = []; self = null; draft = null; picked = null;
   const f = buildFloor(m.n, m.seed, m.size), tip = TIPS[Math.floor(Math.random() * TIPS.length)];
-  ui.screen('loading'); ui.loading(0, m.n, f.name, tip);
-  if (!(await showFloor(f, (p) => ui.loading(p, m.n, f.name, tip))) || loading !== m) return;
+  // tab ẩn thì camera không chạy: không để cảnh trại giữ chân việc tải tầng
+  const leap = () => Promise.race([camp.enter(), new Promise<void>((r) => setTimeout(r, 2000))]);
+  let built = false, from = 0;
+  const stairs = () => { from = performance.now(); camp.depth(0); toCamp('descend'); ui.screen('loading'); };
+  const progress = (p: number) => { ui.loading(p, m.n, f.name, tip); camp.depth(p); };
+  ui.loading(0, m.n, f.name, tip);
+  // từ sảnh thì lao qua cổng, tải chưa xong mới tới cầu thang; giữa hai tầng thì đi cầu thang luôn
+  const gate = camping && (campAt === 'lobby' || campAt === 'menu');
+  let dive = Promise.resolve();
+  if (gate) { ui.screen('dive'); dive = leap().then(() => { if (loading === m && !built) { ui.curtain(true); lift = 2; stairs(); } }); } else stairs();
+  const out = async () => {
+    built = true; await dive;
+    if (!from || loading !== m) return;
+    await new Promise((r) => setTimeout(r, STAIRS - (performance.now() - from)));
+    if (loading === m) await leap();
+  };
+  if (!(await showFloor(f, progress, out)) || loading !== m) return;
   for (const s of m.objs) setObj(s, true);
   for (const o of m.extra) addObj(o);
   for (const id of m.done) stage!.reveal(id, true);
   for (const z of m.zones) fx.event(z, ctx);
-  loading = null; playing = true;
-  ui.loading(1, m.n, f.name, tip); ui.screen('game'); ui.announce(`Tầng ${m.n}`, f.name, 'floor'); audio.track('explore');
+  loading = null; playing = true; lift = 2;
+  ui.screen('game'); ui.announce(`Tầng ${m.n}`, f.name, 'floor'); audio.track('explore');
   // tin tới trong lúc tải: áp trạng thái món đồ, bỏ phần trình diễn đã qua
   const late = held; held = [];
   late.forEach((s, i) => snapshot(s, i < late.length - 1));
@@ -122,9 +175,12 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
 }
 function setObj(s: ObjState, snap = false): void {
   const o = objs.get(s[0]); if (!o) return;
+  const turned = o.st !== s[1] || o.v !== s[2];
   [, o.st, o.v, o.x, o.z] = s;
   world?.setObj(s); stage?.setObj(s, snap);
   if (o.kind === 'mirror' || o.kind === 'beam' || o.kind === 'crystal') beams();
+  // server chỉ gửi trạng thái mới, tiếng và hiệu ứng lúc đổi do máy mình tự phát
+  if (turned && !snap) show({ k: 'obj', o });
 }
 function addObj(o: ObjDef): void { objs.set(o.id, { ...o }); stage?.addObj(o); }
 function beams(): void {
@@ -169,15 +225,21 @@ function onMsg(m: ServerMsg): void {
       if (!was) { const c = load('dungeon.cls') as ClassId | null; if (c && CLASS_IDS.includes(c) && info(me)?.cls !== c && room.phase === 'lobby') net.send({ t: 'cls', c }); }
       if (net === online) history.replaceState(null, '', `?room=${room.code}`);
       ui.room(room, me, net === local);
-      if (room.phase === 'lobby' && was?.phase !== 'lobby') { playing = false; loading = null; clearView(); ui.screen('lobby'); audio.track('menu'); backdrop(); }
+      if (room.phase === 'lobby' && was?.phase !== 'lobby') { playing = false; loading = null; clearView(); ui.screen('lobby'); audio.track('menu'); toCamp('lobby'); }
+      if (room.phase !== 'floor') seats();
       break;
     }
     case 'floor': void beginFloor(m); break;
     case 's': if (loading) held.push(m); else if (playing) snapshot(m); break;
-    case 'draft': draft = m; if (picked !== null && !m.done.includes(me)) picked = null; playing = false; ui.screen('draft'); audio.track('camp'); showDraft(); break;
+    case 'draft': {
+      const fresh = !draft; draft = m; halt();
+      if (picked !== null && !m.done.includes(me)) picked = null;
+      if (fresh) { clearView(); camp.offer(m.list, m.whisper?.boon ?? null); toCamp('relics'); ui.screen('draft'); audio.track('camp'); }
+      seats(); showDraft(); break;
+    }
     case 'seer': stage?.safe(m.room, m.safe); break;
     case 'mind': mind = m.m; break;
-    case 'over': playing = false; clearView(); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); recordRun(m, me); break;
+    case 'over': halt(); draft = null; clearView(); seats(); toCamp(m.win ? 'win' : 'lose'); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); recordRun(m, me); break;
     case 'chat': ui.chat(m.name, m.text, m.id === me); audio.play('chat'); break;
     case 'error': ui.toast(m.msg, 'bad'); audio.play('uiError'); if (!room) { history.replaceState(null, '', location.pathname); toMenu(); } break;
   }
@@ -217,7 +279,7 @@ function onEvent(e: GameEvent): void {
     case 'taken': case 'back': case 'cross': if (e.id === me) { jump = true; mates.clear(); } break;
     case 'obj': addObj(e.o); break;
     case 'room': onRoom(e, false); break;
-    case 'throw': stage?.fly(e.obj, { x: e.fx, z: e.fz }, e, e.dur); break;
+    case 'throw': stage?.fly(e.obj, { x: e.fx, z: e.fz }, e, e.dur, actors.heave(e.id, true)); break;
     case 'spike': stage?.spike(e.i); break;
     case 'hit': {
       const p = screen(e.x, 1.5, e.z), own = e.by === me;
@@ -272,12 +334,16 @@ function pick(): void {
 }
 const localCd: Record<Slot, number> = { a: 0, b: 0, q: 0, r: 0 };
 let combo = 0, swungAt = -9, faceUntil = 0, wasB = 0;
+/** vừa bấm nhấc món này: quay mặt về nó */
+let grab: ObjDef | null = null, grabUntil = 0;
 const BIT: Record<Slot, number> = { a: BTN.A, b: BTN.B, q: BTN.Q, r: BTN.R };
 const ready = (s: Slot) => net.time >= Math.max(localCd[s], self!.cd[s]) - 0.001;
 /** Diễn ngay chiêu của mình không đợi server. Cùng điều kiện với server; đoán sai thì chỉ thừa một hiệu ứng. */
 function predict(i: Input, s: SnapPlayer): void {
   const pressed = i.b & ~wasB; wasB = i.b;
-  if (s.st & (PF.DOWN | PF.STUN | PF.STUCK) || s.carry || pred.m.stun > 0) return;
+  if (s.st & (PF.DOWN | PF.STUN | PF.STUCK) || pred.m.stun > 0) return;
+  // nhún lấy đà ngay, món rời tay khi server báo
+  if (s.carry) { if (pressed & BTN.A) { actors.heave(me, false); faceUntil = net.time + 0.45; } return; }
   const c = CLASSES[s.cls], p = pred.m, now = net.time;
   if (s.st & PF.GHOST) return;
   for (const k of ['r', 'q', 'b', 'a'] as const) {
@@ -312,10 +378,12 @@ function playInput(dt: number, s: SnapPlayer): void {
     for (const h of hits) if (h === 'KeyG') { net.send({ t: 'mark', x: aim.x, z: aim.z, e: hoverFoe }); }
   }
   if ((b | tapped) & (BTN.A | BTN.B | BTN.Q | BTN.R)) faceUntil = Math.max(faceUntil, now + 0.2);
+  if (tapped & BTN.USE && near && !s.carry && (near.kind === 'crate' || near.kind === 'oil' || near.kind === 'barrel')) { grab = near; grabUntil = now + 0.3; }
   const moving = Math.hypot(mv.x, mv.z) > 0.1 && !typing, toAim = Math.atan2(aim.x - p.x, aim.z - p.z);
   let yaw = pred.m.yaw;
   // đang ra đòn thì quay phắt về điểm ngắm, còn lại quay mượt theo hướng đi
   if (now < faceUntil) yaw = toAim;
+  else if (grab && now < grabUntil) yaw = Math.atan2(grab.x - p.x, grab.z - p.z);
   else { let e = ((moving ? Math.atan2(mv.x, mv.z) : toAim) - yaw) % (Math.PI * 2); if (e > Math.PI) e -= Math.PI * 2; if (e < -Math.PI) e += Math.PI * 2; yaw += e * Math.min(1, dt * 14); }
   const r1 = (n: number) => Math.round(n * 100) / 100;
   pred.frame(dt, world!, pace(s), (q) => {
@@ -421,7 +489,7 @@ function ties(): void {
     if (q.tie > 0) { if (!actors.head(q.tie, false, b3)) continue; b3.y -= 0.7; } else { const o = objs.get(-q.tie); if (!o) continue; b3.set(o.x, 1.2, o.z); }
     fx.tether(q.id, a3, b3);
   }
-  for (const o of objs.values()) if ((o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel') && o.st === 1) { const h = actors.head(o.v, false, a3); stage!.carry(o.id, h ? a3.setY(h.y + 0.1) : null); }
+  for (const o of objs.values()) if ((o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel') && o.st === 1 && stage!.held(o.id)) { const yaw = actors.hold(o.v, o.kind, a3); if (yaw !== null) stage!.carry(o.id, a3, yaw); }
 }
 /** Vòng ngắm cho chiêu đặt vùng đang giữ phím hoặc sắp dùng. */
 function aimRing(s: SnapPlayer): void {
@@ -454,14 +522,15 @@ function frame(t: number): void {
     stage.update(dt, net.time, p, gfx.camera);
   } else {
     ctl.take(); ctl.takeWheel();
-    if (stage && floor) { // sảnh, chọn phép: camera lượn quanh phòng đầu
-      const r = floor.rooms[1] ?? floor.rooms[0]; cam.x = (r.x0 + r.x1) / 2; cam.z = (r.z0 + r.z1) / 2;
-      rig.yawTo += dt * 0.05; rig.distTo = 34; rig.update(gfx.camera, cam, dt); stage.update(dt, t / 1000, cam, gfx.camera); actors.update(dt, t / 1000, gfx.camera);
-    }
+    if (camping) { camp.update(dt, t / 1000, gfx.camera); actors.update(dt, t / 1000, gfx.camera); if (room) ui.seats(camp.marks()); if (draft) ui.relics(camp.relicMarks()); }
   }
-  if (!stage) return;
+  // đang biên dịch shader của tầng: giữ nguyên khung đen
+  if (loading && !camping) return;
+  if (!stage && !camping) return;
   fx.update(dt, ctx.now(), gfx.camera, gfx.pixelRatio);
-  gfx.render(dt, rig.focus, rig.dist);
+  gfx.render(dt, camping ? camp.focus : rig.focus, camping ? camp.dist : rig.dist);
+  // hai khung đầu của cảnh mới còn khựng vì shader: vẽ sau màn đen rồi mới mở
+  if (lift && !--lift) ui.curtain(false);
 }
 addEventListener('resize', () => gfx.resize()); gfx.resize();
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
@@ -470,4 +539,4 @@ const linked = new URLSearchParams(location.search).get('room')?.toUpperCase();
 toMenu(); if (linked) enter(linked, false);
 requestAnimationFrame(frame);
 // Móc cho máy chơi thử
-Object.assign(window, { __game: { pred, mates, foes, objs, gfx, rig, ctl, actors, fx, local, aim, get net() { return net; }, get room() { return room; }, get self() { return self; }, get me() { return me; }, get stage() { return stage; }, get floor() { return floor; }, get world() { return world; }, get playing() { return playing; }, get active() { return active; }, get draft() { return draft; }, get fps() { return fps; } } });
+Object.assign(window, { __game: { camp, get camping() { return camping; }, pred, mates, foes, objs, gfx, rig, ctl, actors, fx, local, aim, get net() { return net; }, get room() { return room; }, get self() { return self; }, get me() { return me; }, get stage() { return stage; }, get floor() { return floor; }, get world() { return world; }, get playing() { return playing; }, get active() { return active; }, get draft() { return draft; }, get fps() { return fps; } } });

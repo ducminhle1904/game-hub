@@ -16,12 +16,16 @@ const PRESETS: Record<Quality, Preset> = {
   high: { dpr: 1.5, shadow: 2048, ao: 'Low', bloom: true, msaa: 4 },
   ultra: { dpr: 2, shadow: 4096, ao: 'Medium', bloom: true, msaa: 4 },
 };
+interface Look { sky: number; ground: number; moon: number; shade: number[]; tint: number[]; /** màu nền và sương */ fog?: [color: number, near: number, far: number]; sun?: [number, number, number]; /** độ sáng trời, trăng */ hemi?: number; key?: number }
 /** theo tầng: màu trời, đất, trăng và lớp phủ vùng tối, vùng sáng */
-const LOOKS = [
+const LOOKS: Look[] = [
   { sky: 0x8fb4ff, ground: 0x2a2346, moon: 0xa9c4ff, shade: [0.02, 0.045, 0.085], tint: [1.04, 1.0, 0.98] },
   { sky: 0x92a8ff, ground: 0x2a1c46, moon: 0xaab4ff, shade: [0.04, 0.026, 0.092], tint: [1.04, 0.99, 1.0] },
   { sky: 0x9e9ae8, ground: 0x3c1830, moon: 0xc8b4ff, shade: [0.08, 0.018, 0.055], tint: [1.07, 0.97, 0.97] },
 ];
+
+/** trại đêm trước cổng hầm: trăng lạnh sau lưng cổng, lửa trại ấm phía trước */
+const CAMP: Look = { sky: 0x6f8cff, ground: 0x33203a, moon: 0xa4bcff, shade: [0.025, 0.035, 0.095], tint: [1.06, 1.0, 0.95], fog: [0x151b3d, 24, 62], sun: [-0.45, 0.8, -0.35], hemi: 0.7, key: 1.6 };
 
 /** vòng sóng âm của tiếng dẫn đường, vẽ trong lớp chỉnh màu nên trong bóng tối đen vẫn thấy. fx.ts ghi: ring = (x, z, bán kính, độ rõ) */
 export const CUE = { ring: new THREE.Uniform(new THREE.Vector4(0, 0, 0, 0)), color: new THREE.Uniform(new THREE.Color()) };
@@ -104,8 +108,11 @@ export class Gfx implements GfxApi {
     this.scene.add(this.moon, this.moon.target, this.hemi);
     this.setQuality('high');
   }
-  setBiome(f: FloorData): void {
-    this.look = LOOKS[(f.n - 1) % LOOKS.length];
+  setBiome(f: FloorData | 'camp'): void {
+    this.look = f === 'camp' ? CAMP : LOOKS[(f.n - 1) % LOOKS.length];
+    const [color, near, far] = this.look.fog ?? [VOID, 38, 75], fog = this.scene.fog as THREE.Fog;
+    (this.scene.background as THREE.Color).set(color); fog.color.set(color); fog.near = near; fog.far = far;
+    this.sunDir.fromArray(this.look.sun ?? [0.45, 1, 0.2]).normalize();
     this.hemi.color.set(this.look.sky); this.hemi.groundColor.set(this.look.ground); this.moon.color.set(this.look.moon);
     this.envMap?.dispose();
     this.envMap = createEnvMap(this.renderer, { sky: this.look.sky, horizon: 0x4a3c70, ground: this.look.ground, sunColor: 0xffb070, sunDir: [0.4, 0.5, 0.3] });
@@ -121,7 +128,7 @@ export class Gfx implements GfxApi {
   private applyLight(): void {
     const k = 1 - this.dark * 0.72;
     this.renderer.toneMappingExposure = 1.12 - this.dark * 0.15;
-    this.hemi.intensity = 0.85 * k; this.moon.intensity = 1.35 * k; this.scene.environmentIntensity = 0.3 * k;
+    this.hemi.intensity = (this.look.hemi ?? 0.85) * k; this.moon.intensity = (this.look.key ?? 1.35) * k; this.scene.environmentIntensity = 0.3 * k;
   }
   sight(r: number, black: boolean): void { this.blackTo = black ? 1 : 0; this.sightTo = r > 0 ? r : black ? 1.7 : 0; }
   shade(k: (typeof SHADES)[number]): void { this.shadeTo = k; }

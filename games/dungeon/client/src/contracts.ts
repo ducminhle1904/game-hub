@@ -1,6 +1,6 @@
 // Hợp đồng giữa main.ts (nối dây) và các phần: cảnh, nhân vật, hiệu ứng, giao diện, âm thanh.
 import type * as THREE from 'three';
-import type { ClassId, Elem, FloorData, GameEvent, ObjDef, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
+import type { ClassId, Elem, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
 import type { World } from '../../shared/world.ts';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
@@ -10,7 +10,7 @@ export interface Prefs { name: string; quality: Quality; master: number; music: 
 export interface GfxApi {
   readonly renderer: THREE.WebGLRenderer; readonly scene: THREE.Scene; readonly camera: THREE.PerspectiveCamera;
   /** số điểm ảnh của bộ đệm trên một điểm CSS */ readonly pixelRatio: number;
-  setBiome(f: FloorData): void; setQuality(q: Quality): void; resize(): void; adapt(): void;
+  /** 'camp' = trại trước cổng hầm */ setBiome(f: FloorData | 'camp'): void; setQuality(q: Quality): void; resize(): void; adapt(): void;
   /** 0..1, boss đoạn 2 làm phòng tối đi; chuyển mượt */ darkness(k: number): void;
   /** chỉ còn thấy trong vòng bán kính r quanh nhân vật, 0 = bình thường; black = ngoài vòng đen hẳn (đang bị dắt đi). Gọi mỗi khung, tự chuyển mượt */ sight(r: number, black: boolean): void;
   /** tông màu phủ: cõi âm, đang đeo khăn, Mắt Đêm */ shade(k: 'none' | 'twin' | 'veil' | 'eye'): void;
@@ -28,8 +28,10 @@ export interface StageApi {
   build(f: FloorData, w: World, onProgress?: (p: number) => void): Promise<void>;
   /** áp trạng thái món đồ; snap = đặt ngay, không diễn */ setObj(s: ObjState, snap?: boolean): void;
   addObj(o: ObjDef): void;
-  /** món đang được khiêng bám theo tay người này */ carry(obj: number, at: THREE.Vector3 | null): void;
-  /** cung ném */ fly(obj: number, from: V2, to: V2, dur: number): void;
+  /** món còn trong tay, chưa ném đi */ held(obj: number): boolean;
+  /** món đang được khiêng: đáy món ở at, quay theo yaw; gọi mỗi khung */ carry(obj: number, at: THREE.Vector3, yaw: number): void;
+  /** ném: wait giây nữa mới rời tay, chạm đất sau dur giây */ fly(obj: number, from: V2, to: V2, dur: number, wait: number): void;
+  /** gọi khi món chạm đất; hard = bị ném, không phải đặt xuống */ onLand(f: (kind: ObjKind, x: number, z: number, hard: boolean) => void): void;
   /** ô an toàn của câu đố nhìn hộ, null = tắt */ safe(room: number, tiles: number[] | null): void;
   spike(i: number): void;
   /** phòng đã vào: bỏ lớp tối che phòng */ reveal(room: number, snap?: boolean): void;
@@ -46,9 +48,12 @@ export interface ActorsApi {
   /** nạp sẵn model, clip của các class và loài quái */ load(foes: Iterable<string>, onProgress?: (p: number) => void): Promise<void>;
   /** vị trí đã nội suy (mình thì đã dự đoán) */ players(list: ViewPlayer[], me: number): void;
   foes(list: SnapEnemy[]): void;
+  /** di vật của các phép đã chọn bay quanh từng người; hàm tra theo id, gọi mỗi khung nên không cấp phát */ relics(of: (id: number) => readonly string[]): void;
   /** diễn hoạt theo sự kiện: skill, dash, eatk, hit, down, up, spawn, stagger, boss, emote… */ event(e: GameEvent): void;
   /** khựng đòn: chỉ dừng hoạt hình của hai bên, không dừng mô phỏng */ hitstop(ids: { player?: number; foe?: number }, sec: number): void;
   /** toạ độ tay phải hoặc đầu gậy để bắn hiệu ứng */ hand(player: number, out: THREE.Vector3): THREE.Vector3;
+  /** ôm món trước ngực: ghi chỗ đáy món vào out, trả hướng mặt; gọi mỗi khung còn ôm. null = không thấy người này */ hold(player: number, kind: ObjKind, out: THREE.Vector3): number | null;
+  /** nhún rồi hất món đi, sure = server đã báo ném; trả số giây nữa món rời tay */ heave(player: number, sure: boolean): number;
   /** đỉnh đầu, để đặt tên và thanh máu */ head(id: number, foe: boolean, out: THREE.Vector3): THREE.Vector3 | null;
   foeAt(ray: THREE.Ray): number;
   update(dt: number, t: number, cam: THREE.Camera): void;
@@ -59,6 +64,7 @@ export interface FxCtx { actors: ActorsApi; stage: StageApi; rig: RigApi; me: nu
 export interface FxApi {
   readonly root: THREE.Group;
   event(e: GameEvent, c: FxCtx): void;
+  /** bụi tung khi món chạm đất */ thud(x: number, z: number, hard: boolean): void;
   /** đường tia sáng câu đố gương */ beam(pts: V2[] | null, lit: boolean): void;
   /** dây sáng của trị liệu, gọi mỗi khung cho từng dây đang nối */ tether(key: number, a: THREE.Vector3, b: THREE.Vector3): void;
   /** vòng ngắm đặt chiêu ở điểm ngắm, null = tắt */ aim(o: { x: number; z: number; r: number; ok: boolean } | null): void;
@@ -66,8 +72,39 @@ export interface FxApi {
   clear(): void;
 }
 
+// ── render/camp.ts: class Camp implements CampApi, constructor(fx: FxApi) ──
+/**
+ * Trại trước cổng hầm: cảnh nền của mọi màn ngoài trận, chuyển màn là camera bay sang góc khác (snap thì nhảy, đã có màn đen của giao diện che).
+ * relics: chọn phép · descend: cả nhóm cầm đuốc xuống cầu thang · win: ăn mừng bên rương vàng · lose: cả nhóm nằm, Vua Xương cười.
+ */
+export type CampView = 'menu' | 'lobby' | 'relics' | 'descend' | 'win' | 'lose';
+export interface CampSeat { id: number; cls: ClassId; ready: boolean; me: boolean; away: boolean }
+/** chỗ treo biển tên ở sảnh, px trên màn hình: (x, y) chân bệ phía trước, (hx, hy) đỉnh đầu; id 0 = bệ trống */
+export interface SeatMark { id: number; x: number; y: number; hx: number; hy: number }
+/** chỗ đặt thẻ phép, px trên màn hình: (x, y) ngay dưới chân bệ, (tx, ty) đỉnh di vật; w = khoảng cách giữa hai bệ. i = thứ tự gửi lên server, 3 là lời thì thầm */
+export interface RelicMark { i: number; x: number; y: number; tx: number; ty: number; w: number }
+export interface CampApi {
+  readonly root: THREE.Group;
+  /** tiêu điểm và khoảng cách camera, cho bóng đổ */ readonly focus: THREE.Vector3; readonly dist: number;
+  load(onProgress?: (p: number) => void): Promise<void>;
+  /** bật tắt cả cảnh; bật thì đặt lại uniform dùng chung (U) cho trại */ show(on: boolean): void;
+  view(v: CampView, snap?: boolean): void;
+  /** menu, sảnh: song sắt kéo lên, camera lao vào cổng tới lúc tối đen, xong trong 1,2 giây. descend: cả nhóm bước vào vầng sáng cuối cầu thang rồi tối đen, 0,6 giây */ enter(): Promise<void>;
+  /** descend: tầng tải tới đâu (0..1), nhóm xuống sâu tới đó */ depth(p: number): void;
+  /** relics: bày di vật của các phép được mời lên bệ (id trong BOONS); whisper = lời thì thầm chỉ mình thấy, bày ở bệ tối riêng */ offer(list: readonly string[], whisper: string | null): void;
+  /** relics: đang trỏ thẻ này, null = thôi */ hover(i: number | null): void;
+  /** relics: nhân vật của mình bước tới cầm di vật này */ take(i: number): void;
+  relicMarks(): readonly RelicMark[];
+  /** người trong phòng, dùng cho mọi góc; relics: ready = đã chọn xong */ seats(list: CampSeat[], solo: boolean): void;
+  /** nhân vật của mình diễn chiêu lên bù nhìn; null = thôi */ demo(s: Slot | null): void;
+  /** sảnh: chỗ treo biển tên. win, lose: chân và đỉnh đầu từng người, id 0 không có */ marks(): readonly SeatMark[];
+  /** ảnh chân dung nền trong suốt (data URL), chụp một lần từ model */ portraits(r: THREE.WebGLRenderer): Record<ClassId, string>;
+  /** đặt luôn camera */ update(dt: number, t: number, cam: THREE.PerspectiveCamera): void;
+}
+
 // ── ui/index.ts: export function createUI(h: UIHandlers): UIApi ──
-export type Screen = 'menu' | 'lobby' | 'loading' | 'game' | 'draft' | 'over';
+/** dive: camera đang lao vào cổng, không hiện màn nào */
+export type Screen = 'menu' | 'lobby' | 'dive' | 'loading' | 'game' | 'draft' | 'over';
 export interface HudSkill { slot: Slot; key: string; name: string; /** giây còn lại */ left: number; total: number; /** đang giữ */ held: boolean }
 export interface HudMate { id: number; name: string; cls: ClassId; hp: number; mhp: number; sh: number; st: number; down: number; /** 0..1 đang được cứu */ up: number; ping: number; /** mũi tên ở mép màn hình khi ở ngoài khung: px và góc rad; null = đang thấy */ off: { x: number; y: number; a: number } | null }
 export interface HudState {
@@ -92,8 +129,9 @@ export interface UIHandlers {
   prefs(p: Prefs): void;
   /** chơi một mình, chạy ngay trong máy */ solo(level: RoomSettings['level']): void;
   create(): void; join(code: string): void; leave(): void; refreshRooms(): void;
+  /** trỏ hoặc bấm vào một chiêu ở sảnh; null = rời ra */ demo(s: Slot | null): void;
   cls(c: ClassId): void; settings(s: Partial<RoomSettings>): void; ready(on: boolean): void; start(): void; kick(id: number): void; chat(text: string): void;
-  pick(i: number): void; emote(n: number): void; again(): void; resume(): void;
+  pick(i: number): void; /** trỏ, focus vào thẻ phép; null = rời ra */ hover(i: number | null): void; emote(n: number): void; again(): void; resume(): void;
   sound(k: 'hover' | 'click' | 'back' | 'open' | 'error'): void;
 }
 export interface UIApi {
@@ -102,6 +140,10 @@ export interface UIApi {
   connected(on: boolean): void; joining(what: 'create' | 'join' | null): void;
   rooms(list: RoomListing[]): void; lan(urls: string[]): void;
   room(r: RoomInfo, me: number, solo: boolean): void;
+  /** mỗi khung ở sảnh và tổng kết: chỗ đặt biển tên theo cảnh 3D */ seats(list: readonly SeatMark[]): void;
+  /** mỗi khung ở màn chọn phép: chỗ đặt thẻ dưới từng bệ */ relics(list: readonly RelicMark[]): void;
+  /** màn đen che lúc đổi cảnh: bật thì che ngay, tắt thì mờ dần */ curtain(on: boolean): void;
+  portraits(p: Record<ClassId, string>): void;
   loading(p: number, floor: number, name: string, tip: string): void;
   hud(h: HudState): void;
   tags(list: Tag[]): void;

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hầm Ngục: thử trại</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #07060b; font: 13px/1.5 system-ui, sans-serif; color: #e8e2f4; }
+  canvas#c { display: block; width: 100vw; height: 100vh; }
+  nav { position: fixed; left: 8px; top: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a, nav button { color: inherit; font: inherit; background: #1d1830cc; border: 1px solid #4a3f6a; border-radius: 6px; padding: 2px 8px; text-decoration: none; cursor: pointer; }
+  pre { position: fixed; right: 8px; bottom: 8px; margin: 0; background: #0008; padding: 4px 8px; border-radius: 6px; }
+  .dot { position: fixed; width: 6px; height: 6px; margin: -3px; border-radius: 3px; background: #fff; pointer-events: none; }
+  #faces { position: fixed; left: 8px; bottom: 8px; display: flex; gap: 6px; }
+  #faces img { width: 96px; height: 144px; background: #2a2340; border-radius: 8px; }
+  body.shot nav, body.shot pre, body.shot .dot, body.shot #faces { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<nav id="nav"></nav>
+<div id="faces"></div>
+<pre id="stats"></pre>
+<script type="module" src="/games/dungeon/client/src/dev-camp.ts"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 """Chạy mọi heroes/*.py (model tự dựng) và ghi lưới ra cùng định dạng với soften.py: 9 float mỗi góc, Y lên.
 
-run-heroes.py <thư mục tạm>: ghi <prop>.out và heroes.json (tên prop, theo thứ tự file rồi thứ tự build() trả về).
+run-heroes.py <thư mục tạm> [thư mục model, mặc định heroes]: ghi <prop>.out và heroes.json (tên prop, theo thứ tự file rồi thứ tự build() trả về).
 """
 import bpy  # phải nạp trước mathutils
 import importlib.util, json, sys
@@ -44,9 +44,10 @@ def ordered(tris):
     return [c for _, t in sorted(out, key=lambda x: x[0]) for c in t]
 
 
-def main(folder):
+def main(folder, source=Path(__file__).parent / 'heroes'):
     names = []
-    for path in sorted((Path(__file__).parent / 'heroes').glob('[!_]*.py')):
+    sys.path.insert(0, str(Path(__file__).parent / 'heroes'))  # `from _lib import` cho thư mục khác
+    for path in sorted(Path(source).glob('[!_]*.py')):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         sys.path.insert(0, str(path.parent))
         spec = importlib.util.spec_from_file_location(path.stem, path)
@@ -61,4 +62,4 @@ def main(folder):
         json.dump(names, f)
 
 
-main(sys.argv[-1])
+main(*sys.argv[1:])

@@ -71,6 +71,18 @@ describe('âm thanh', () => {
     CUES.forEach((c, n) => expect(cues({ k: 'cue', n, x: 3, z: 4, led: false, obj: 7 }, ctx)).toEqual([[`cue${c.id[0].toUpperCase()}${c.id.slice(1)}`, { x: 3, z: 4 }]]));
   });
 
+  it('món đổi trạng thái thì kêu đúng một tiếng tại chỗ món', () => {
+    const ctx: CueCtx = { clsOf: () => 'warrior', at: () => null, me: 1, foes: new Map(), teles: new Map() };
+    const loud: [ObjKind, number, SoundKey][] = [
+      ['door', 0, 'doorOpen'], ['plate', 1, 'plate'], ['mirror', 0, 'mirror'], ['crystal', 1, 'crystal'], ['lever', 1, 'lever'], ['brazier', 1, 'brazier'], ['chest', 1, 'chest'], ['camp', 1, 'camp'],
+      ['stairs', 1, 'stairs'], ['crack', 1, 'break'], ['heart', 2, 'heart'], ['crate', 1, 'carry'], ['oil', 1, 'carry'], ['barrel', 1, 'carry'], ['oil', 2, 'break'], ['barrel', 2, 'break'],
+    ];
+    for (const [kind, st, k] of loud) expect(cues(o(kind, st), ctx).map(([key, at]) => [key, at]), `${kind} ${st}`).toEqual([[k, { x: 0, z: 0 }]]);
+    // đã kêu ở chỗ khác, hoặc chỉ trở về trạng thái nghỉ
+    const quiet: [ObjKind, number][] = [['door', 1], ['plate', 0], ['crystal', 0], ['lever', 0], ['brazier', 0], ['crate', 0], ['oil', 0], ['barrel', 0], ['gate', 1], ['candle', 0], ['glass', 2], ['cloth', 1], ['coffin', 2]];
+    for (const [kind, st] of quiet) expect(cues(o(kind, st), ctx), `${kind} ${st}`).toEqual([]);
+  });
+
   it('phát được khi đã mở tiếng', () => {
     const node = (): any => new Proxy({ gain: param(), frequency: param(), Q: param(), pan: param(), playbackRate: param(), threshold: param(), ratio: param(), attack: param(), release: param() } as any, {
       get: (t, p) => (p in t ? t[p] : p === 'connect' ? (n: unknown) => n : () => {}), set: (t, p, v) => { t[p] = v; return true; },
@@ -145,10 +157,26 @@ describe('giao diện', () => {
     expect(html.some((h) => h.includes('onerror'))).toBe(false);
   });
 
+  it('biển tên theo bệ: chủ phòng mời ra được, chơi một mình không có biển trống', () => {
+    const { body } = fakeDom();
+    vi.stubGlobal('innerWidth', 1280); vi.stubGlobal('innerHeight', 720);
+    const ui = createUI(new Proxy({}, { get: () => () => {} }) as UIHandlers);
+    const player = (id: number, name: string) => ({ id, name, cls: 'archer' as const, skin: 0, ready: true, bot: false, ping: 0, away: id === 2, boons: [] });
+    const info = { code: 'ABCD', host: 1, phase: 'lobby' as const, floor: 1, souls: 3, settings: { level: 1 as const }, players: [player(1, 'An'), player(2, 'Bình')] };
+    const marks = [1, 2, 0, 0].map((id, i) => ({ id, x: 200 * i + 200, y: 300, hx: 0, hy: 0 }));
+    ui.room(info, 1, false); ui.seats(marks);
+    for (const s of ['An', 'Bình', 'đang rớt mạng', 'Mời ra', 'Mời bạn']) expect(body.textContent).toContain(s);
+    ui.room({ ...info, players: [info.players[0]] }, 1, true); ui.seats([marks[0], { ...marks[2] }]);
+    const find = (e: any): any => (e.className === 'signs' ? e : e.children?.map(find).find(Boolean));
+    expect(find(body).children.map((c: any) => c.hidden)).toEqual([false, true, true, true]);
+  });
+
   const stat = (id: number, o: Partial<RunStats>): RunStats => ({ id, name: `p${id}`, cls: 'mage', dmg: 0, heal: 0, taken: 0, kills: 0, downs: 0, revives: 0, combos: 0, ...o });
   it('mỗi người một danh hiệu', () => {
     const t = titles([stat(1, { revives: 3, dmg: 900 }), stat(2, { dmg: 500 }), stat(3, {})]);
     expect([t.get(1), t.get(2), t.get(3)]).toEqual(['Bác sĩ tuyến đầu', 'Cỗ máy nghiền xương', 'Người sống sót']);
+    expect(titles([stat(1, { dmg: 5 }), stat(3, {})], false).get(3)).toBe('Ngã xuống cùng đồng đội');
+    expect(titles([stat(3, {})], false).get(3)).toBe('Gục trước ngai vàng');
   });
 
   it('mỗi lượt chỉ cộng một lần', () => {

@@ -53,14 +53,14 @@ export function useKey(g: Game, p: Player): void {
   else for (const part of g.parts.list) if (part.use?.(p, o)) break;
 }
 
-/** Đặt món đang khiêng xuống trước mặt. */
+/** Đặt món đang khiêng xuống trước mặt, vướng thì tìm chỗ trống quanh mình. */
 export function dropCarry(g: Game, p: Player): void {
   if (p.carry < 0) return;
   const o = g.objs.get(p.carry);
   p.carry = -1;
   if (!o) return;
-  const x = p.m.x + Math.sin(p.m.yaw), z = p.m.z + Math.cos(p.m.yaw), ok = g.world.free(x, z, 0.4);
-  o.x = ok ? x : p.m.x; o.z = ok ? z : p.m.z;
+  const { x, z, yaw } = p.m, turn = [0, 0.8, -0.8, 1.6, -1.6, Math.PI].find((a) => g.world.free(x + Math.sin(yaw + a), z + Math.cos(yaw + a), 0.4));
+  o.x = turn === undefined ? x : x + Math.sin(yaw + turn); o.z = turn === undefined ? z : z + Math.cos(yaw + turn);
   g.setObj(o, 0, 0);
 }
 
@@ -68,9 +68,13 @@ export function throwCarry(g: Game, p: Player, i: Input): void {
   const o = g.objs.get(p.carry);
   p.carry = -1;
   if (!o) return;
-  const to = aimAt(g, p, i, THROW.range), from = { x: p.m.x, z: p.m.z };
-  g.flights.push({ obj: o, by: p, at: g.now + THROW.dur, to, from });
-  g.ev({ k: 'throw', obj: o.id, id: p.id, fx: from.x, fz: from.z, x: to.x, z: to.z, dur: THROW.dur });
+  const to = aimAt(g, p, i, THROW.range), from = { x: p.m.x, z: p.m.z }, air = THROW.dur - THROW.windup;
+  // gần thì rơi nhanh, xa thì bay lâu
+  const dur = THROW.windup + air * (0.5 + (0.5 * Math.hypot(to.x - from.x, to.z - from.z)) / THROW.range);
+  // còn giữ chuột thì ném xong mới đánh, không chém đè lên động tác ném
+  p.cd.a = Math.max(p.cd.a, g.now + THROW.rest);
+  g.flights.push({ obj: o, by: p, at: g.now + dur, to, from });
+  g.ev({ k: 'throw', obj: o.id, id: p.id, fx: from.x, fz: from.z, x: to.x, z: to.z, dur });
 }
 
 export function tickItems(g: Game): void {

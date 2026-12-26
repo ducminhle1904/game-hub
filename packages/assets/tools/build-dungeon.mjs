@@ -8,8 +8,8 @@ import { NodeIO, Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, resample, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
-import sharp from 'sharp';
 import { coarser } from './lod.mjs';
+import { sampler, mulPoint, mulDir, mul } from './dungeon/bake.mjs';
 import { extras, color as hex, GLOW } from './dungeon/extras.mjs';
 
 const src = process.argv[2] ?? path.join(os.homedir(), 'git/game-assets-raw/kaykit');
@@ -28,24 +28,6 @@ const find = (name, pack) => {
   if (!f) throw new Error(`Không thấy ${name} trong ${pack}`);
   return f;
 };
-
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const images = new Map();
-async function sampler(mat) {
-  const t = mat?.getBaseColorTexture();
-  if (!t) { const f = mat?.getBaseColorFactor() ?? [1, 1, 1]; return () => [f[0], f[1], f[2]]; }
-  const key = Buffer.from(t.getImage()).toString('base64', 0, 3000) + t.getImage().length;
-  if (!images.has(key)) images.set(key, await sharp(t.getImage()).raw().toBuffer({ resolveWithObject: true }));
-  const { data, info } = images.get(key);
-  return (u, v) => {
-    const x = Math.min(info.width - 1, Math.max(0, Math.floor((u - Math.floor(u)) * info.width))), y = Math.min(info.height - 1, Math.max(0, Math.floor((v - Math.floor(v)) * info.height)));
-    const o = (y * info.width + x) * info.channels;
-    return [lin(data[o] / 255), lin(data[o + 1] / 255), lin(data[o + 2] / 255)];
-  };
-}
-
-const mulPoint = (m, p) => [0, 1, 2].map((r) => m[r] * p[0] + m[r + 4] * p[1] + m[r + 8] * p[2] + m[r + 12]);
-const mulDir = (m, p) => { const v = [0, 1, 2].map((r) => m[r] * p[0] + m[r + 4] * p[1] + m[r + 8] * p[2]), l = Math.hypot(...v) || 1; return v.map((c) => c / l); };
 
 /** Gom đỉnh đã hàn: mỗi đỉnh pos, nrm, màu, độ sáng, 4 khớp, 4 trọng số. */
 function bag() {
@@ -151,7 +133,6 @@ async function character(file, { base, pack, parts, add = [], made, recolor, bud
   await write(doc, file);
   console.log(file, `${before} -> ${idx.length / 3} tam giác`);
 }
-const mul = (a, b) => Array.from({ length: 16 }, (_, i) => { const r = i % 4, c = (i - r) / 4; return a[r] * b[c * 4] + a[r + 4] * b[c * 4 + 1] + a[r + 8] * b[c * 4 + 2] + a[r + 12] * b[c * 4 + 3]; });
 
 /** Đồ tĩnh ghép từ Halloween Bits (đầu lâu nổ, đống xương). */
 async function prop(file, list, budget, made) {
@@ -210,7 +191,7 @@ await prop('foe_pile.glb', [
 ], 2400);
 
 // ── Clip ──
-const HERO_CLIPS = /^(1H_Melee_Attack_(Chop|Slice_Diagonal|Slice_Horizontal|Stab)|2H_Melee_Attack_(Chop|Slice|Spin|Stab)|2H_Melee_Idle|Block|Blocking|Block_Attack|Block_Hit|Spellcast_(Long|Raise|Shoot)|Spellcasting|[12]H_Ranged_(Aiming|Shoot|Reload|Shooting)|Dodge_\w+|Running_(A|B|Strafe_Left|Strafe_Right)|Walking_(A|Backwards)|Death_[AB]|Lie_(Down|Idle|StandUp)|Hit_[AB]|Cheer|Interact|PickUp|Throw|Use_Item|Idle)$/;
+const HERO_CLIPS = /^(1H_Melee_Attack_(Chop|Slice_Diagonal|Slice_Horizontal|Stab)|2H_Melee_Attack_(Chop|Slice|Spin|Stab)|2H_Melee_Idle|Block|Blocking|Block_Attack|Block_Hit|Spellcast_(Long|Raise|Shoot)|Spellcasting|[12]H_Ranged_(Aiming|Shoot|Reload|Shooting)|Dodge_\w+|Running_(A|B|Strafe_Left|Strafe_Right)|Walking_(A|Backwards)|Death_[AB]|Lie_(Down|Idle|StandUp)|Hit_[AB]|Cheer|Interact|PickUp|Throw|Use_Item|Idle|Sit_Floor_Idle|Sit_Floor_StandUp|Sit_Chair_Idle|Unarmed_Idle)$/;
 const BONE_CLIPS = /^(Spawn_Ground_Skeletons|Skeletons_Awaken_(Floor|Standing)|Death_C_Skeletons|Death_C_Skeletons_Resurrect|Taunt|Taunt_Longer|Spellcast_Summon|1H_Melee_Attack_Jump_Chop|Idle_Combat|Walking_D_Skeletons|Running_C)$/;
 {
   const doc = await io.read(find('Knight', ADV)), root = doc.getRoot();
