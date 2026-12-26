@@ -12,9 +12,21 @@ Viết cho agent hoặc người chưa từng làm trong repo này. Làm theo th
 | Cấu hình | `apps/cloud/wrangler.jsonc` |
 
 ## Chọn đường đi
-- **Cập nhật bản đang chạy** (cùng tài khoản Cloudflare): bước 1, 2, 3, 5, 6.
+- **Cập nhật bản đang chạy, có quyền ghi trên GitHub:** dùng [nút deploy](#nút-deploy-trên-github), không cần tài khoản Cloudflare.
+- **Cập nhật bản đang chạy từ máy mình** (có quyền vào tài khoản Cloudflare): bước 1, 2, 3, 5, 6.
 - **Dựng bản riêng trên tài khoản khác:** làm đủ 1 đến 6, thêm bước 4.
 - **Không dùng Cloudflare:** xem [cuối trang](#chạy-trên-máy-chủ-node-thường).
+
+## Nút deploy trên GitHub
+Gộp code vào `main` trước, rồi vào [Actions → Deploy](https://github.com/ducminhle1904/game-hub/actions/workflows/deploy.yml), bấm **Run workflow**, để nguyên nhánh `main`. Bằng dòng lệnh: `gh workflow run deploy.yml --ref main`, xem tiến độ bằng `gh run watch`.
+
+Workflow chạy typecheck, test, build, deploy rồi tự kiểm bản vừa lên. Hỏng ở bước nào trước **Deploy** thì bản đang chạy còn nguyên. Hỏng ở bước **Kiểm bản vừa lên** thì bản mới đã lên rồi: xem log, sửa hoặc [quay lại bản trước](#quay-lại-bản-trước).
+
+Đang có người chơi thì workflow dừng lại. Đợi phòng trống, hoặc chạy lại và chọn **Deploy cả khi đang có người chơi**.
+
+**Chủ dự án cài một lần:** tạo token như ở [bước 2](#2-đăng-nhập-cloudflare), rồi thêm hai secret `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` ở **Settings → Secrets and variables → Actions**. Bằng dòng lệnh thì `gh secret set CLOUDFLARE_API_TOKEN`, lệnh sẽ hỏi giá trị nên token không nằm trong lịch sử terminal. Ai có quyền ghi trên repo đều có thể sửa workflow để dùng token này, nên chỉ cấp quyền ghi cho người tin được.
+
+Đổi địa chỉ web thì sửa `SITE` trong `.github/workflows/deploy.yml`.
 
 ## Quy tắc an toàn
 - Token Cloudflare là bí mật. Truyền qua biến môi trường, không in ra, không ghi vào file trong repo, không commit. Chỉ kiểm có hay không: `[ -n "$CLOUDFLARE_API_TOKEN" ] && echo có`.
@@ -80,23 +92,13 @@ Phải gõ `pnpm run deploy`: `pnpm deploy` là lệnh khác của pnpm. Đổi 
 **Đạt:** in ra địa chỉ `https://...workers.dev` và `Current Version ID`. Ghi lại id này để báo cáo. `--message` ghi mã commit vào `wrangler deployments list`, nhờ đó người sau biết bản nào đang chạy.
 
 ## 6. Kiểm sau khi deploy
-Chạy ở gốc repo, thay `U` nếu là bản khác:
+Chạy ở gốc repo, thêm địa chỉ ở cuối nếu là bản khác:
 
 ```bash
-U=https://game-hub.vinhtrochoi.workers.dev
-for p in / /fishing/ /prop-hunt/ /api/rooms /api/me; do echo "$(curl -s -o /dev/null -w '%{http_code}' $U$p) $p"; done
-(cd packages/core && U=$U node --input-type=module -e '
-import { WebSocket } from "ws";
-const base = process.env.U;
-for (const g of ["fishing", "prop-hunt"]) await new Promise((ok, no) => {
-  const s = new WebSocket(`${base.replace("http", "ws")}/ws/${g}?new=1`, { origin: base }), t = setTimeout(() => no(new Error(g + ": quá 10 giây")), 10000);
-  s.on("open", () => s.send(JSON.stringify({ t: "hello", name: "kiem tra", skin: 0 })));
-  s.on("message", (d) => { const m = JSON.parse(d); if (m.t === "error") no(new Error(g + ": " + m.msg)); else { console.log("ok", g, m.t); clearTimeout(t); s.close(); ok(); } });
-  s.on("error", no);
-});')
+node apps/cloud/tools/check.mjs
 ```
 
-**Đạt:** năm dòng `200`, hai dòng `ok`. Đoạn kiểm có tạo hai phòng trống, chúng tự mất. Máy có Chrome thì chạy thêm một trận hai người thật, mất khoảng một phút:
+**Đạt:** bảy dòng đều là `✓`. Lệnh này tạo hai phòng trống, chúng tự mất. Máy có Chrome thì chạy thêm một trận hai người thật, mất khoảng một phút:
 
 ```bash
 cd games/prop-hunt && BASE=https://game-hub.vinhtrochoi.workers.dev node tools/duo.mjs /tmp/duo

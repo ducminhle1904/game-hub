@@ -8,10 +8,11 @@ Bản chạy trên Cloudflare gói miễn phí: https://game-hub.vinhtrochoi.wor
 | `src/room.ts` | `RoomDO`: mỗi phòng một Durable Object tên `<game>:<MÃ>`, chạy `lane` của core |
 | `src/api/` | Khách, đăng nhập Google, save, lịch sử trận |
 | `migrations/` | Bảng D1 |
+| `tools/check.mjs` | Kiểm bản vừa deploy, dùng chung cho người và GitHub Actions |
 
 ## Lệnh
 - Thử ở máy: `pnpm build`, rồi trong `apps/cloud` chạy `pnpm exec wrangler d1 migrations apply DB --local` và `pnpm run dev`.
-- Đưa lên mạng, cập nhật, quay lại bản trước: làm theo [docs/DEPLOY.md](../../docs/DEPLOY.md).
+- Đưa lên mạng, cập nhật, quay lại bản trước: nút **Deploy** trong tab Actions của GitHub, hoặc làm tay theo [docs/DEPLOY.md](../../docs/DEPLOY.md).
 
 ## Lưu ý
 - **Hạn mức là tin nhắn gửi lên:** 20 tin tính một lượt, 100 nghìn lượt mỗi ngày. Thêm tin định kỳ từ client thì tính lại số giờ chơi được. Tin server gửi xuống không tính.

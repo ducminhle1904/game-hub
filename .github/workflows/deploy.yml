@@ -1,0 +1,76 @@
+# Nút deploy: tab Actions → Deploy → Run workflow. Hướng dẫn ở docs/DEPLOY.md.
+# Chỉ chạy khi có người bấm, vì mỗi lần deploy làm mọi phòng đang mở khựng vài giây.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Deploy cả khi đang có người chơi
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# hai người bấm cùng lúc thì xếp hàng, không cắt ngang lần đang chạy
+concurrency:
+  group: deploy
+
+env:
+  SITE: https://game-hub.vinhtrochoi.workers.dev
+  WRANGLER_SEND_METRICS: false
+
+# ghi rõ bash để có pipefail: thiếu nó thì lỗi của curl trong ống lệnh bị bỏ qua
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Kiểm nhánh và secret
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Chỉ deploy từ nhánh main, bạn đang chọn $GITHUB_REF_NAME"; exit 1; }
+          [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ] || { echo "::error::Thiếu secret CLOUDFLARE_API_TOKEN hoặc CLOUDFLARE_ACCOUNT_ID, xem docs/DEPLOY.md"; exit 1; }
+
+      # ghim theo mã commit: các bước này chạy cùng máy với token
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+      - name: Xem có ai đang chơi không
+        if: ${{ !inputs.force }}
+        run: |
+          # API hỏng thì vẫn cho deploy, có thể đây chính là bản sửa
+          n=$(curl -fsS --max-time 10 "$SITE/api/rooms" | jq '.rooms | length') || { echo "::warning::Không hỏi được danh sách phòng, vẫn deploy tiếp"; exit 0; }
+          [ "$n" = 0 ] || { echo "::error::Đang có $n phòng mở. Đợi họ chơi xong, hoặc chạy lại và chọn 'Deploy cả khi đang có người chơi'"; exit 1; }
+
+      - name: Deploy
+        working-directory: apps/cloud
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm exec wrangler d1 migrations apply DB --remote
+          pnpm run deploy --message "$(git rev-parse --short HEAD) $GITHUB_ACTOR"
+
+      - name: Kiểm bản vừa lên
+        run: |
+          node apps/cloud/tools/check.mjs "$SITE"
+          echo "Đã deploy \`${GITHUB_SHA::7}\` lên $SITE" >> "$GITHUB_STEP_SUMMARY"
