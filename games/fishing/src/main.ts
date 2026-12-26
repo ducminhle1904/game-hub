@@ -432,7 +432,8 @@ function onGift(e: Extract<CoopEvent, { e: 'gift' }>) {
 /** Thêm một việc chung đã xong; lên cấp thì hô tên cấp. */
 function crewUp() {
   const was = rankOf(save.crew);
-  if (rankOf(++save.crew) !== was) { ui.shout(rankOf(save.crew).toLocaleUpperCase('vi')); audio.play('quest'); }
+  const now = rankOf(++save.crew);
+  if (now !== was) { ui.shout(now.toLocaleUpperCase('vi')); audio.play('quest'); coopUi.line(null, `Bạn lên cấp ${now}`, null); }
 }
 /** chỗ của việc ở snapshot gần nhất: lúc tin thắng tới thì việc đã hết */
 const spot = { x: 0, z: -34 };
@@ -463,7 +464,9 @@ function hookShared() {
   if (phase === 'pause' || phase === 'wait' || phase === 'flight') { setAct('giant'); lureOut = false; fly = null; reelSoon = false; giantT = 0; taps = 0; steerMouse = 0; audio.play('phase'); bump(1); }
   else coop.send({ t: 'reel' });
 }
-function snapShared(tip: string) { ui.shout('ĐỨT DÂY!', 'bad'); audio.play('snap'); rig.snap(); rig.jerk(0.8); bump(0.7); dropAction(); ui.toast(tip, 'info'); }
+/** Đang tạm dừng trong phòng thì chữ lớn và thông báo ngắn tan trước khi đóng bảng: để lại một dòng chat. */
+function tellLater(text: string) { if (phase === 'pause') coopUi.line(null, text, null); }
+function snapShared(tip: string) { ui.shout('ĐỨT DÂY!', 'bad'); tellLater('Bạn bị đứt dây'); audio.play('snap'); rig.snap(); rig.jerk(0.8); bump(0.7); dropAction(); ui.toast(tip, 'info'); }
 /** vật kéo chung đã hết: ai đang giữ dây thì về đi lại */
 function dropLine() { if ((phase === 'pause' ? back : phase) === 'giant') dropAction(); }
 
@@ -728,7 +731,7 @@ function schoolEvents(ev: ReturnType<typeof school.update>) {
   for (const { type, fish } of ev) {
     if (type === 'nibble') { learn('nibble'); dip = 0.45; audio.play('nibble', { at: lure }); world.ripple(lure.x, lure.z, 0.6); rig.jerk(0.12); }
     else if (type === 'bite') { dip = 1; dipHold = true; fovKick = 0.6; audio.play('bite', { at: lure }); ui.shout('GIẬT CẦN!'); world.splash(lure.x, lure.z, 0.35); }
-    else if (type === 'missed') { dipHold = false; dip = 0; rig.pop(); audio.play('miss', { at: lure }); world.ripple(lure.x, lure.z, 0.9); ui.shout('HỤT RỒI!', 'soft'); ui.toast(`${SPECIES[fish.species].name} nhả mồi mất rồi`, 'bad'); useUpBait(); }
+    else if (type === 'missed') { dipHold = false; dip = 0; rig.pop(); audio.play('miss', { at: lure }); world.ripple(lure.x, lure.z, 0.9); ui.shout('HỤT RỒI!', 'soft'); const gone = `${SPECIES[fish.species].name} nhả mồi mất rồi`; ui.toast(gone, 'bad'); tellLater(gone); useUpBait(); }
     else if (type === 'spook') dip = Math.min(dip, 0.2);
   }
 }
