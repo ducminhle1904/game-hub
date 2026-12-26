@@ -1,4 +1,5 @@
 // Hợp đồng giữa main.ts (nối dây), UI (client/src/ui) và âm thanh (client/src/audio).
+import type { Controls } from './controls.ts';
 import type { Ability, Mode, Phase, RoomInfo, RoomListing, RoomSettings, Team, V3 } from '../../shared/types.ts';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
@@ -16,6 +17,7 @@ export interface HudState {
   abilities: HudAbility[];
   propsLeft: number; propsTotal: number; huntersLeft: number;
   /** gợi ý tương tác gần con trỏ, ví dụ { key:'E', text:'Biến thành Barrel' } */ prompt: { key: string; text: string; ok: boolean } | null;
+  /** nhãn của đồ tương tác trong tầm, null = không có; bản chuột báo qua prompt, bản chạm hiện thành nút */ use: string | null;
   /** tên người đang theo dõi khi đã chết */ spectating: string | null;
   /** đã bị hạ, còn ám được đồ; cd = giây hồi còn lại */ ghost?: { cd: number } | null;
   /** thợ săn đang bị bịt mắt trong lúc prop trốn */ blind: boolean;
@@ -24,6 +26,8 @@ export interface HudState {
   ping: number; fps: number;
 }
 export interface UIHandlers {
+  /** nơi các nút chạm trong trận đổ vào */ readonly ctl: Controls;
+  /** nút chạm của những việc mà bàn phím có phím riêng: Tab, T, Esc, Enter */ scoreboard(on: boolean): void; wheel(): void; pause(): void; openChat(): void;
   /** gọi khi người chơi đổi bất kỳ tuỳ chọn nào */ prefs(p: Prefs): void;
   refreshRooms(): void;
   create(): void;

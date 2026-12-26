@@ -1,4 +1,5 @@
 // Trang demo giao diện với dữ liệu giả: ui-demo.html?s=menu|lobby|loading|prop|hunter|blind|dead|score|matchEnd|wheel|pause
+import { Controls } from '../controls.ts';
 import { createUI } from './index.ts';
 import { createAudio } from '../audio/index.ts';
 import type { HudState } from '../contracts.ts';
@@ -43,6 +44,7 @@ const room: RoomInfo = {
 };
 
 const ui = createUI(document.getElementById('ui')!, {
+  ctl: new Controls(document.body), scoreboard: (on) => ui.scoreboard(on), wheel: () => ui.wheel(true), pause: () => void ui.pause(), openChat: () => ui.openChat(),
   prefs: (p) => rec('prefs', p), refreshRooms: () => rec('refresh'), create: () => rec('create'), join: (c) => rec('join', c), leave: () => rec('leave'),
   settings: (s) => { Object.assign(room.settings, s); ui.room(room, 1); }, ready: (on) => { room.players[0].ready = on; ui.room(room, 1); }, start: () => rec('start'), stop: () => rec('stop'), kick: (id) => rec('kick', id),
   chat: (t) => ui.chat('Đức Mạnh', t, true), taunt: (n) => rec('taunt', n), emote: (n) => rec('emote', n), resume: () => rec('resume'), sound: (k) => audio.play(({ hover: 'uiHover', click: 'uiClick', back: 'uiBack', open: 'uiOpen', error: 'uiError' } as const)[k]),
@@ -56,7 +58,7 @@ const abil = (team: 'prop' | 'hunter') => (team === 'prop' ? PROP_ABILITIES : HU
 }));
 const hud = (o: Partial<HudState>): HudState => ({
   phase: 'hunt', timeLeft: 97, round: 2, rounds: 4, mode: 'classic', team: 'prop', alive: true, hp: 72, mhp: 100, disguise: 'Thùng gỗ', locked: true, weapon: 0, ammo: [17, 6, 4, 5], reload: 0,
-  stamina: 0.64, dashLeft: 0, abilities: abil(o.team === 'hunter' ? 'hunter' : 'prop'), propsLeft: 5, propsTotal: 8, huntersLeft: 4, prompt: { key: 'Chuột trái', text: 'Biến thành Thùng rượu', ok: true }, spectating: null, blind: false, respawn: 0, whistleIn: 12, ping: 23, fps: 60, ...o,
+  stamina: 0.64, dashLeft: 0, abilities: abil(o.team === 'hunter' ? 'hunter' : 'prop'), propsLeft: 5, propsTotal: 8, huntersLeft: 4, prompt: { key: 'Chuột trái', text: 'Biến thành Thùng rượu', ok: true }, use: null, spectating: null, blind: false, respawn: 0, whistleIn: 12, ping: 23, fps: 60, ...o,
 });
 const frame = (o: Partial<HudState>) => { const h = hud(o); ui.screen('game'); ui.hud(h); ui.hud(h); };
 function feed() {

@@ -9,6 +9,7 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 | Phát triển | `pnpm dev` ở gốc repo, mở http://localhost:5180/prop-hunt/ |
 | Kiểm tra kiểu, test | `pnpm typecheck`, `pnpm test tests/<file>.test.ts` |
 | Hai người chơi, trễ mạng, rớt rồi nối lại | `node tools/duo.mjs <thư mục ảnh> village 60 <cổng>` |
+| Chơi hai phe chỉ bằng chạm, quét giao diện bốn cỡ điện thoại | `node tools/touch.mjs <thư mục ảnh> <cổng> [menu,end,prop,ghost,hunter,gestures]` (mỗi phần 1 đến 2 phút, nên chạy từng phần song song) |
 | Đo cân bằng bot | `npx tsx tools/balance.ts --rounds 960 --level 1` (khoảng 45 giây) |
 | Tạo lại hộp trúng đạn | `npx tsx tools/build-hitboxes.mjs`, bắt buộc khi đổi model |
 | Tạo lại bộ model theo map | `npx tsx tools/build-kits.ts`, bắt buộc khi đổi model hoặc thêm món vào map |
@@ -27,6 +28,13 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 - **Rớt mạng:** giữ chỗ 90 giây giữa trận, 30 giây ở sảnh (`AWAY_GRACE`, `AWAY_GRACE_LOBBY`). Cách nối lại nằm ở core.
 - **Đồ hoạ:** texture, material, geometry tạo riêng cho từng trận phải `dispose()` khi rời trận. Từng rò từ 155 lên 1.649 texture sau 24 trận.
 - **Map:** điểm sinh và vật phẩm phải tới được khi mọi cổng cần gạt đang đóng (`tests/gates.test.ts`). Không đặt điểm sinh trên làn xe.
+
+## Điều khiển chạm
+- `controls.ts` có hai nguồn nhập: bàn phím chuột và lớp chạm (`touch.ts` đổ vào qua `ctl.poll`). `main.ts` đọc `ctl` như nhau, chỉ rẽ nhánh `isTouch()` ở chỗ đồ vật chọn món (chạm món chứ không có con trỏ) và ở chữ nhắc.
+- Ô kỹ năng, ô vũ khí trong `ui/game.ts` là nút của lớp chạm ở cả hai chế độ; bản chuột tắt bằng `pointer-events: none`. Lớp chạm dùng class `on` cho nút đang nhấn, nên trạng thái riêng của nút phải đặt tên khác (`sel`, `ok`).
+- Trong trận đừng dùng `click`: đang giữ cần đi thì trình duyệt không sinh `click` cho ngón thứ hai. Dùng nút của lớp chạm hoặc `onTap`.
+- **Không trợ giúp ngắm:** không hút tâm, không đổi hình tâm hay rung theo thứ đang trỏ. Phản hồi khi ngắm phải đi chung đường `pick()` với chuột, vì mọi khác biệt giữa đồ thật và đồ giả đều thành cách dò.
+- Kiểu dáng bản chạm nằm hết ở `ui/touch.css`, khung nhỏ nhất là 568x320 sau khi trừ vùng an toàn.
 
 ## Cân bằng bot
 - Tham số ở `LEVEL` và `MAP_PACE` trong `server/bots.ts`. Thử nhanh không cần sửa mã: `LEVEL_SET='{"1":{"probe":8}}'`, `PACE_SET='{"city":0.8}'`.

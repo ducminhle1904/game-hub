@@ -9,6 +9,16 @@ export const KEYS: Record<'prop' | 'hunter', [string, string][]> = {
   hunter: [...MOVE_KEYS, ['Chuột trái', 'Bắn'], ['R', 'Nạp đạn'], ['1 – 4', 'Đổi vũ khí']],
 };
 export const COMMON_KEYS = 'Giữ T bánh xe khiêu khích · Giữ chuột phải kéo để xoay camera · Lăn chuột phóng to/thu nhỏ · Enter trò chuyện · Tab bảng điểm · Esc tạm dừng';
+/** Bản chạm: cột đầu là tên icon trên nút, hoặc chữ nếu không có icon. */
+const TOUCH_MOVE: [string, string][] = [['Nửa trái', 'Đặt ngón rồi kéo để đi, đẩy hết cỡ để chạy nhanh'], ['dash', 'Lướt'], ['jump', 'Nhảy (nhảy đôi)'], ['hand', 'Dùng cửa, đèn, công tắc… khi ở gần']];
+export const TOUCH_KEYS: typeof KEYS = {
+  prop: [...TOUCH_MOVE, ['Nửa phải', 'Kéo để xoay camera'], ['lock', 'Khoá hướng, rồi xoay từng nấc bằng hai nút mũi tên']],
+  hunter: [...TOUCH_MOVE, ['Nửa phải', 'Kéo để dời tâm ngắm'], ['hunter', 'Bắn; giữ để bắn liên tục, kéo ngay trên nút để ngắm'], ['reload', 'Nạp đạn'], ['bow', 'Chạm ô vũ khí để đổi'], ['Hai ngón', 'Xoay camera']],
+};
+export const TOUCH_COMMON = 'Chụm hai ngón để phóng to/thu nhỏ. Hàng nút góc trên: tạm dừng, bảng điểm, trò chuyện, biểu cảm.';
+const TOUCH_DESC: Partial<Record<Ability, string>> = { morph: 'Chạm vào món đồ gần bạn', flash: 'Làm choáng thợ săn quanh điểm rơi. Giữ và kéo để chọn hướng ném' };
+export const touchAbilities = (team: 'prop' | 'hunter'): [string, string][] =>
+  (team === 'prop' ? (['morph', ...PROP_ABILITIES] as Ability[]) : HUNTER_ABILITIES).map((id) => [id, `${ABILITIES[id].name}: ${TOUCH_DESC[id] ?? ABILITIES[id].desc}`]);
 export const abilityKeys = (team: 'prop' | 'hunter'): [string, string][] => {
   const list: Ability[] = team === 'prop' ? ['morph', ...PROP_ABILITIES] : HUNTER_ABILITIES;
   return list.map((id) => [ABILITIES[id].key, `${ABILITIES[id].name}: ${ABILITIES[id].desc}`]);

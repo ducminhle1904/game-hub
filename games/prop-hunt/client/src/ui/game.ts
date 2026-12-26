@@ -1,8 +1,11 @@
 // Trong trận: HUD (cập nhật mỗi khung, chỉ ghi khi đổi), bảng điểm, bánh xe, tạm dừng, chat.
 import type { HudState, UIApi, UIHandlers } from '../contracts.ts';
 import type { RoomInfo, RoomPlayer, Team } from '../../../shared/types.ts';
-import { EMOTES, TAUNTS, WEAPONS } from '../../../shared/config.ts';
+import { ABILITIES, EMOTES, TAUNTS, WEAPONS } from '../../../shared/config.ts';
 import { el, button, text, clock } from '@hub/core/ui/dom.ts';
+import { isTouch, onInputMode } from '@hub/core/input/mode.ts';
+import { TAP_SLOP } from '@hub/core/input/logic.ts';
+import { createPad, type Role } from '../touch.ts';
 import { icon } from './icons.ts';
 import { MODE, PHASE, TEAM, TIPS } from './text.ts';
 
@@ -20,15 +23,22 @@ export function createGame(h: UIHandlers, d: Deps) {
   let paused = false, wheelOn = false, visible = false;
   const base = new Map<number, number>();
   let baseRound = -1, baseTeam: Team = 'spec';
+  const pad = createPad(h.ctl);
+  /** Chạm chỗ `ok` trong e (nhấn và nhả tại chỗ) thì gọi fn. Không dùng click: cú click của lần chạm vừa mở e cũng rơi vào e, và ngón đang giữ cần đi thì trình duyệt không sinh click. */
+  function onTap(e: HTMLElement, fn: (at: Element) => void) {
+    let id = -1, x = 0, y = 0;
+    e.addEventListener('pointerdown', (v) => { if (v.pointerType !== 'mouse') { id = v.pointerId; x = v.clientX; y = v.clientY; } });
+    e.addEventListener('pointerup', (v) => { if (v.pointerId === id && Math.hypot(v.clientX - x, v.clientY - y) <= TAP_SLOP) fn(v.target as Element); if (v.pointerId === id) id = -1; });
+  }
 
   // ───── khối HUD ─────
   const phaseIc = el('span', 'phase-ic'), phaseName = el('strong'), roundText = el('small'), timer = el('span', 'timer');
-  const pips = el('div', 'pips'), hunters = el('span', 'hunters'), huntersN = el('b'), whistle = el('div', 'whistle chip'), whistleN = el('span');
+  const pips = el('div', 'pips'), hunters = el('span', 'hunters'), huntersN = el('b'), propsN = el('span', 'props-n'), whistle = el('div', 'whistle chip'), whistleN = el('span');
   hunters.append(icon('hunter'), huntersN);
   whistle.append(icon('taunt'), whistleN);
   const top = el('div', 'hud-top',
     el('div', 'phase-tag', phaseIc, el('span', '', phaseName, roundText)), el('div', 'timer-token', timer),
-    el('div', 'left-tag', el('span', 'pip-label', 'Đồ vật còn lại'), pips, hunters), whistle);
+    el('div', 'left-tag', el('span', 'pip-label', 'Đồ vật còn lại'), pips, propsN, hunters), whistle);
 
   const disguise = el('strong'), lockIc = el('span', 'lock-ic'), lockText = el('span'), hpFill = el('i'), hpText = el('b'), stFill = el('i'), dashText = el('span');
   const lockChip = el('span', 'chip lock', el('kbd', '', 'Z'), lockIc, lockText);
@@ -41,7 +51,7 @@ export function createGame(h: UIHandlers, d: Deps) {
   const weapons = el('div', 'weapons');
   const weaponSlots = WEAPONS.map((w, i) => {
     const ammo = el('b'), ring = el('span', 'ring');
-    const box = el('div', 'weapon', el('kbd', '', i + 1), ring, icon(w.id), el('small', '', w.name), ammo);
+    const box = pad.layer.button('weapon', { label: w.name, onDown: () => h.ctl.press(`Digit${i + 1}`) }, el('kbd', '', i + 1), ring, icon(w.id), el('small', '', w.name), ammo).el;
     weapons.append(box);
     return { box, ammo, ring, n: -1 };
   });
@@ -57,7 +67,8 @@ export function createGame(h: UIHandlers, d: Deps) {
   const specName = el('strong');
   const hauntText = el('span'), haunt = el('span', 'chip haunt', el('kbd', '', 'F'), hauntText);
   const specWho = el('span', 'row', icon('spec'), el('span', '', 'Đang theo dõi '), specName);
-  const spectator = el('div', 'spectator', haunt, specWho, el('small', '', 'Chuột trái: đổi người theo dõi'));
+  const nextBtn = pad.layer.button('btn t-next', { label: 'Đổi người theo dõi', onDown: () => h.ctl.press('LMB') }, icon('swap'), 'Đổi người').el;
+  const spectator = el('div', 'spectator', haunt, specWho, el('small', '', 'Chuột trái: đổi người theo dõi'), nextBtn);
   const respawnN = el('b');
   const respawn = el('div', 'card respawn', icon('skull'), el('span', '', 'Hồi sinh sau'), respawnN);
 
@@ -80,20 +91,22 @@ export function createGame(h: UIHandlers, d: Deps) {
   const score = el('div', 'veil score');
 
   // ───── bánh xe ─────
-  const wheelItem = (label: string, i: number, n: number, r: number, cls: string) => {
+  const wheelItem = (label: string, i: number, n: number, cls: string) => {
     const a = (i / n) * Math.PI * 2;
     const e = el('div', `wheel-item ${cls}`, el('span', '', label));
-    e.style.transform = `translate(-50%,-50%) translate(${(Math.sin(a) * r * 1.25).toFixed(2)}em,${(-Math.cos(a) * r).toFixed(2)}em)`;
+    e.style.setProperty('--x', Math.sin(a).toFixed(4)); e.style.setProperty('--y', (-Math.cos(a)).toFixed(4));
     return e;
   };
-  const tauntEls = TAUNTS.map((t, i) => wheelItem(t, i, TAUNTS.length, 12.5, 'taunt'));
-  const emoteEls = EMOTES.map((t, i) => wheelItem(t, i, EMOTES.length, 5.6, 'emote'));
-  const wheelEl = el('div', 'wheel', el('div', 'wheel-hub', icon('emote'), el('small', '', 'Thả T để chọn')), ...tauntEls, ...emoteEls);
+  const tauntEls = TAUNTS.map((t, i) => wheelItem(t, i, TAUNTS.length, 'taunt'));
+  const emoteEls = EMOTES.map((t, i) => wheelItem(t, i, EMOTES.length, 'emote'));
+  const wheelHint = el('small');
+  const wheelEl = el('div', 'wheel', el('div', 'wheel-hub', icon('emote'), wheelHint), ...tauntEls, ...emoteEls);
+  onTap(wheelEl, (at) => { pick = at.closest<HTMLElement>('.wheel-item'); api.wheel(false); });
   let pick: HTMLElement | null = null, wx = 0, wy = 0, mx = innerWidth / 2, my = innerHeight / 2;
   addEventListener('mousemove', (e) => {
     const locked = !!document.pointerLockElement;
     mx = locked ? innerWidth / 2 : e.clientX; my = locked ? innerHeight / 2 : e.clientY;
-    if (!wheelOn) return;
+    if (!wheelOn || isTouch()) return;
     if (locked) { wx = Math.max(-300, Math.min(300, wx + e.movementX)); wy = Math.max(-300, Math.min(300, wy + e.movementY)); }
     else { wx = e.clientX - innerWidth / 2; wy = e.clientY - innerHeight / 2; }
     aim();
@@ -127,7 +140,26 @@ export function createGame(h: UIHandlers, d: Deps) {
   }
 
   const hudEl = el('div', 'hud', top, feed, perf, bottom, right, prompt, spectator, respawn);
-  const root = el('section', 'screen game', vignette, blind, hudEl, banner, announce, marks, chatWrap, podium, score, wheelEl, white, pauseEl);
+  // ───── chạm: hàng nút góc trên và tâm ngắm ─────
+  const util = (cls: string, label: string, ic: string, onUp: () => void) => pad.layer.button(`t-btn ${cls}`, { label, onUp: (cut) => { if (!cut) onUp(); } }, icon(ic)).el;
+  const chatBtn = util('t-chat', 'Trò chuyện', 'chat', () => {});
+  // iPhone chỉ bật bàn phím ảo khi focus() nằm ngay trong touchend
+  chatBtn.addEventListener('touchend', (e) => { e.preventDefault(); h.openChat(); });
+  const utils = el('div', 'utils', util('t-pause', 'Tạm dừng', 'pause', () => h.pause()), util('t-score', 'Bảng điểm', 'list', () => h.scoreboard(true)), chatBtn, util('t-emote', 'Biểu cảm', 'emote', () => h.wheel()));
+  onTap(score, () => h.scoreboard(false));
+  const cross = el('div', 'cross');
+  let role: Role | '' = '', crossX = -1, crossY = -1;
+  function touchHud(s: HudState) {
+    const next: Role = s.alive && s.team !== 'spec' ? s.team : 'watch';
+    if (next !== role) { role = next; pad.role(next); root.dataset.role = next; }
+    pad.layer.enable(!s.blind && s.phase !== 'matchEnd' && !api.busy());
+    if (s.team === 'hunter' && (h.ctl.mx !== crossX || h.ctl.my !== crossY)) { crossX = h.ctl.mx; crossY = h.ctl.my; cross.style.transform = `translate(${crossX}px,${crossY}px)`; }
+    if (s.use !== c.use) { c.use = s.use; pad.use(s.use); }
+  }
+  /** chữ nào nhắc phím hay chuột thì đổi theo cách đang chơi */
+  function wording() { text(wheelHint, isTouch() ? 'Chạm để chọn' : 'Thả T để chọn'); c.haunt = -2; }
+
+  const root = el('section', 'screen game', pad.layer.root, vignette, blind, cross, hudEl, banner, announce, marks, podium, utils, chatWrap, score, wheelEl, white, pauseEl);
   for (const e of [haunt, prompt, spectator, respawn, blind, banner, podium, score, wheelEl, pauseEl, whistle]) e.hidden = true;
 
   /** con trỏ trên #view: tâm ngắm cho thợ săn, mũi tên tròn cho đồ vật */
@@ -140,20 +172,30 @@ export function createGame(h: UIHandlers, d: Deps) {
   const c = {
     phase: '', team: '' as Team | '', alive: true, time: -1, round: -1, mode: '', total: -1, left: -1, hunters: -1, whistle: -1,
     hp: -1, mhp: -1, disguise: undefined as string | null | undefined, locked: null as boolean | null, weapon: -1, reload: -1,
-    st: -1, dash: -1, haunt: -1, pkey: '', ptext: '', pok: false, pon: false, spec: null as string | null, blind: false, respawn: -1, ping: -1, fps: -1,
+    st: -1, dash: -1, haunt: -1, use: null as string | null, pkey: '', ptext: '', pok: false, pon: false, spec: null as string | null, blind: false, respawn: -1, ping: -1, fps: -1,
   };
 
+  onInputMode(wording); wording();
+
+  /** ô kỹ năng tạo một lần rồi dùng lại: mỗi ô là một nút của lớp chạm */
+  const tokenOf = new Map<string, (typeof slots)[number]>();
   function buildTokens(a: HudState['abilities']) {
     slots = a.map((x) => {
+      const old = tokenOf.get(x.id); if (old) return old;
       const cd = el('b', 'cd'), uses = el('span', 'uses');
-      const box = el('div', 'token', el('span', 'face', icon(x.id), cd), el('kbd', '', x.key), uses, el('small', '', x.name));
+      const kids = [el('span', 'face', icon(x.id), cd), el('kbd', '', x.key), uses, el('small', '', x.name)], code = `Key${ABILITIES[x.id].key}`;
+      const box = (x.id === 'flash' ? pad.throwButton('token', x.name, code, ...kids)
+        : pad.layer.button('token', x.id === 'taunt' ? { label: x.name, onUp: (cut) => { if (!cut) h.wheel(); } } : { label: x.name, onDown: () => h.ctl.press(code) }, ...kids)).el;
       box.title = x.desc;
-      return { id: x.id, box, cd, uses, p: -1, sec: -1, n: -2 };
+      const slot = { id: x.id as string, box, cd, uses, p: -1, sec: -1, n: -2 };
+      tokenOf.set(x.id, slot);
+      return slot;
     });
     tokens.replaceChildren(...slots.map((s) => s.box));
   }
 
   function hud(s: HudState) {
+    touchHud(s);
     const phaseNew = s.phase !== c.phase;
     if (phaseNew) {
       c.phase = s.phase;
@@ -186,6 +228,7 @@ export function createGame(h: UIHandlers, d: Deps) {
       if (s.propsTotal !== c.total) pips.replaceChildren(...Array.from({ length: s.propsTotal }, () => icon('prop', 'pip')));
       c.total = s.propsTotal; c.left = s.propsLeft;
       for (let i = 0; i < pips.children.length; i++) pips.children[i].classList.toggle('gone', i >= s.propsLeft);
+      propsN.replaceChildren(icon('prop'), `${s.propsLeft}/${s.propsTotal}`);
     }
     if (s.huntersLeft !== c.hunters) { c.hunters = s.huntersLeft; text(huntersN, String(s.huntersLeft)); }
     const wh = Math.ceil(s.whistleIn);
@@ -204,11 +247,12 @@ export function createGame(h: UIHandlers, d: Deps) {
       lockIc.replaceChildren(icon(s.locked ? 'lock' : 'unlock'));
       text(lockText, s.locked ? 'Đã khoá' : 'Tự do');
       lockChip.classList.toggle('ok', s.locked);
+      pad.locked(s.locked);
     }
     const st = Math.round(s.stamina * 100);
     if (st !== c.st) { c.st = st; stFill.style.transform = `scaleX(${st / 100})`; }
     const dash = Math.ceil(s.dashLeft);
-    if (dash !== c.dash) { c.dash = dash; text(dashText, dash > 0 ? `${dash}s` : 'Lướt'); dashChip.classList.toggle('ok', dash <= 0); }
+    if (dash !== c.dash) { c.dash = dash; text(dashText, dash > 0 ? `${dash}s` : 'Lướt'); dashChip.classList.toggle('ok', dash <= 0); pad.dash(dash); }
 
     if (s.team === 'hunter') {
       const rl = Math.round(s.reload * 60);
@@ -216,7 +260,7 @@ export function createGame(h: UIHandlers, d: Deps) {
         c.weapon = s.weapon; c.reload = rl;
         for (let i = 0; i < weaponSlots.length; i++) {
           const on = i === s.weapon;
-          weaponSlots[i].box.classList.toggle('on', on);
+          weaponSlots[i].box.classList.toggle('sel', on); // lớp chạm giữ 'on' cho nút đang bị nhấn
           weaponSlots[i].ring.style.setProperty('--p', on ? String(rl / 60) : '0');
           weaponSlots[i].box.classList.toggle('reloading', on && rl > 0);
         }
@@ -251,7 +295,7 @@ export function createGame(h: UIHandlers, d: Deps) {
     if (s.spectating !== c.spec || hc !== c.haunt) {
       c.spec = s.spectating; c.haunt = hc;
       spectator.hidden = !s.spectating && hc < 0; specWho.hidden = !s.spectating; text(specName, s.spectating ?? '');
-      haunt.hidden = hc < 0; text(hauntText, hc > 0 ? `Ám lại sau ${hc}s` : 'F: ám món đang trỏ'); haunt.classList.toggle('ok', hc === 0);
+      haunt.hidden = hc < 0; text(hauntText, hc > 0 ? `Ám lại sau ${hc}s` : isTouch() ? 'Chạm một món đồ để ám' : 'F: ám món đang trỏ'); haunt.classList.toggle('ok', hc === 0);
     }
     if (s.blind !== c.blind) {
       c.blind = s.blind; blind.hidden = !s.blind;
@@ -279,7 +323,7 @@ export function createGame(h: UIHandlers, d: Deps) {
   }
   function renderScore() {
     if (!room) return;
-    score.replaceChildren(el('div', 'card', el('h2', '', 'Bảng điểm'), el('div', 'scroll', table(room.players))));
+    score.replaceChildren(el('div', 'card', el('div', 'row between', el('h2', '', 'Bảng điểm'), el('small', 'tap-close', 'Chạm để đóng')), el('div', 'scroll', table(room.players))));
   }
   function renderMatch() {
     if (!room) return;
@@ -321,12 +365,13 @@ export function createGame(h: UIHandlers, d: Deps) {
       ...(next ? [el('div', 'banner-row next', icon(next[0]), next[1])] : []));
   }
 
-  return {
+  const api = {
     el: root,
     visible(on: boolean) {
       root.hidden = !on;
       if (visible === on) return;
       visible = on;
+      pad.layer.enable(false);
       // vào/ra trận: xoá mọi thứ còn treo
       paused = wheelOn = false;
       pauseEl.hidden = score.hidden = wheelEl.hidden = banner.hidden = podium.hidden = true;
@@ -367,7 +412,7 @@ export function createGame(h: UIHandlers, d: Deps) {
     },
     hitmarker(dmg: number, kill: boolean) {
       const m = el('div', `mark ${kill ? 'kill' : ''}`, el('i'), el('b', '', Math.round(dmg)));
-      m.style.left = `${mx}px`; m.style.top = `${my}px`;
+      m.style.left = `${isTouch() ? h.ctl.mx : mx}px`; m.style.top = `${isTouch() ? h.ctl.my : my}px`;
       marks.append(m);
       while (marks.children.length > 6) marks.firstChild!.remove();
       setTimeout(() => m.remove(), 700);
@@ -414,8 +459,10 @@ export function createGame(h: UIHandlers, d: Deps) {
       if (paused) return;
       chatBox.box.hidden = false;
       chatWrap.classList.add('open');
+      if (isTouch()) { chatBox.input.focus(); return; }
       // chờ hết sự kiện phím Enter đang mở ô chat
       setTimeout(() => chatBox.input.focus(), 0);
     },
   };
+  return api;
 }
