@@ -8,7 +8,7 @@ Game câu cá góc nhìn thứ nhất trên những hòn đảo low poly như m�
 
 ## Chơi
 
-Cần [Node.js](https://nodejs.org) 22.12 trở lên, chuột, bàn phím và trình duyệt có WebGL2. Game mới được thử trên Chrome máy tính.
+Cần [Node.js](https://nodejs.org) 22.12 trở lên, trình duyệt có WebGL2, và chuột với bàn phím hoặc màn hình cảm ứng cầm ngang. Game mới được thử trên Chrome máy tính, phần cảm ứng thử bằng giả lập điện thoại.
 
 ```bash
 # ở thư mục gốc của game-hub
@@ -81,6 +81,8 @@ Cả phòng chung đàn cá, giờ và thời tiết. Xu, đồ và sổ cá là
 | `C` | Thả mồi chung, tốn một con cá trong xô |
 | `G` | Đánh dấu chỗ có cá |
 | `6`–`9`, `Enter` | Biểu cảm, chat |
+
+**Trên điện thoại:** cầm ngang; cần ảo bên trái để đi và ghìm cá, kéo bên phải để nhìn, nút lớn để quăng, giật, cuốn; các việc khác hiện thành nút khi làm được.
 
 **Khi kéo cá:** giữ chuột trái để cuốn, thả ra khi dây căng quá, `A` `D` ghìm ngược hướng cá, `S` hạ cần khi cá nhảy.
 

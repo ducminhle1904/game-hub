@@ -99,7 +99,7 @@ export interface Quest {
 export interface Boat { x: number; z: number; heading: number; /** m/s, âm = lùi */ speed: number }
 /** Hướng dẫn người mới, xem sim/tutor.ts. */
 export type TutorSignal = 'look' | 'move' | 'cast' | 'reel' | 'nibble' | 'early' | 'hook' | 'lose' | 'land' | 'keep' | 'shop' | 'sell' | 'buy';
-export interface TutorStep { id: string; title: string; text: string; /** thứ cần chỉ mũi tên tới */ target: 'fish' | 'lure' | 'shop' | null; /** bước hiện tại, tổng số */ n: number; of: number }
+export interface TutorStep { id: string; title: string; text: string; /** lời khi chơi bằng cảm ứng; thiếu = dùng text */ touch?: string; /** thứ cần chỉ mũi tên tới */ target: 'fish' | 'lure' | 'shop' | null; /** bước hiện tại, tổng số */ n: number; of: number }
 export interface Tutor { /** null = đã xong hoặc bỏ qua */ readonly step: TutorStep | null; /** true nếu bước vừa đổi */ signal(s: TutorSignal): boolean; skip(): void }
 export interface SaveData {
   v: 3; /** đã xong hướng dẫn */ tutored: boolean; /** đã xem đoạn kết */ ended: boolean; isle: IsleId; boat: boolean; /** đảo đã mua hải đồ, luôn có 'bay' */ charts: IsleId[]; quests: Quest[]; /** số việc đã trả */ questsDone: number; hour: number; day: number; weather: Weather; /** số lần cùng hạ mực khổng lồ */ giants: number; /** số việc chung đã xong (đơn hàng, việc bất chợt), tính cấp bậc */ crew: number;
@@ -164,6 +164,8 @@ export interface BoatView {
 }
 
 // ─── Giao diện ───
+/** Lời nhắc có nói tới phím hay chuột thì phải có thêm bản cho cảm ứng. */
+export type Words = string | { keys: string; touch: string };
 export interface HudState {
   phase: Phase; coins: number; bucket: number; rod: Rod; bait: Bait; baitLeft: number;
   charge: number; /** m, tầm quăng ước tính khi giữ lực */ castDist: number;
@@ -175,7 +177,7 @@ export interface UiEvents {
   play(): void; resume(): void; buyRod(id: RodId): void; useRod(id: RodId): void; buyBait(id: BaitId, n: number): void; useBait(id: BaitId): void;
   sell(index: number | 'all'): void; /** mở sảnh chơi chung */ coop(): void; /** đóng thẻ cá: giữ vào xô hoặc thả */ keep(): void; free(): void; close(): void;
   buyBoat(): void; buyChart(id: IsleId): void; /** nhận thưởng việc đã xong */ claim(index: number): void; /** chọn đảo trên hải đồ */ sail(id: IsleId): void;
-  settings(s: SaveData['settings']): void; reset(): void; skipTutor(): void;
+  settings(s: SaveData['settings']): void; reset(): void; skipTutor(): void; /** sắp rời trang về sảnh */ home(): void;
 }
 export interface Ui {
   update(dt: number, s: HudState): void;
@@ -183,8 +185,8 @@ export interface Ui {
   /** gọi lại sau mỗi giao dịch để vẽ mới; null = đóng */ showShop(save: SaveData | null): void;
   /** sổ sưu tập; null = đóng */ showBook(save: SaveData | null): void; /** hải đồ chọn đảo; null = đóng */ showChart(save: SaveData | null): void; /** đoạn kết sau khi có đủ 4 huyền thoại; đóng bằng ev.close(); null = đóng */ showEnding(save: SaveData | null): void;
   showCatch(c: Catch | null, info: { isNew: boolean; isRecord: boolean }): void;
-  /** thông báo ngắn */ toast(text: string, tone?: 'good' | 'bad' | 'info'): void;
-  /** dòng hướng dẫn theo ngữ cảnh; null = ẩn */ hint(text: string | null): void;
+  /** thông báo ngắn */ toast(text: Words, tone?: 'good' | 'bad' | 'info'): void;
+  /** dòng hướng dẫn theo ngữ cảnh; null = ẩn */ hint(text: Words | null): void;
   /** chữ lớn giữa màn hình vài trăm ms: "CẮN CÂU!"; bad = thua, soft = hụt nhẹ, chữ nhỏ hơn */ shout(text: string, tone?: 'good' | 'bad' | 'soft'): void;
   /** tâm biểu tượng xô trên màn hình, 0..1 */ bucketAt(): { x: number; y: number }; /** cá vừa rơi vào xô: xô nảy */ stowed(): void;
   /** nhận xu: xu bay vào ví, kèm "+n" cạnh ví. Số xu tự chạy dần mỗi khi HudState.coins đổi */ pay(n: number): void;

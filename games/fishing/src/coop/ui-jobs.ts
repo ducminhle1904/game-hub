@@ -1,14 +1,17 @@
 // HUD nhiệm vụ chung: thẻ đơn hàng và nồi canh ở cột trái, bảng việc bất chợt trên đỉnh. update() chỉ chạm DOM khi giá trị đổi.
+import type { Words } from '../contracts.ts';
 import type { CoopHud } from './contracts.ts';
 import { MATE_COLORS } from './contracts.ts';
 import { CHEST, JOBS, ORDER } from '../../shared/coop.ts';
 import type { OrderLine } from '../../shared/coop.ts';
 import { SPECIES } from '../sim/data.ts';
 import { fishSvg } from '../ui/icons.ts';
-import { el, num } from '../ui/util.ts';
+import { el, num, put } from '../ui/util.ts';
 
 type Tone = 'go' | 'stop' | 'idle';
-type Cue = [text: string, tone: Tone];
+type Cue = [text: Words, tone: Tone];
+/** cùng một object mỗi lần, để so được bằng === */
+const SPOT_IT: Words = { keys: 'Bạn thấy ánh nhẫn: chỉ chỗ cho bạn bè (G)', touch: 'Bạn thấy ánh nhẫn: nhìn vào đó rồi chạm Chỉ chỗ' }, DIG: Words = { keys: 'Giữ E để đào', touch: 'Giữ nút Đào' }, DIGGING: Words = { keys: 'Đang đào, giữ chặt E!', touch: 'Đang đào, giữ chặt!' };
 
 const clock = (sec: number) => { const s = Math.max(0, Math.ceil(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const lineName = (l: OrderLine) => l.kind === 'species' ? SPECIES[l.species!].name : l.kind === 'big' ? `Cá nặng từ ${num(l.min, l.min % 1 ? 1 : 0)} kg` : l.kind === 'night' ? 'Cá bắt ban đêm' : 'Loài khác nhau';
@@ -27,7 +30,7 @@ function jobCue(s: CoopHud): Cue {
   }
   if (j.k === 'ring') {
     if (j.by) return [j.by === s.me ? 'Nó theo mồi của bạn rồi!' : `Nó theo mồi của ${nameIn(s, j.by)} rồi!`, 'go'];
-    if (j.spotter === s.me) return ['Bạn thấy ánh nhẫn: chỉ chỗ cho bạn bè (G)', 'go'];
+    if (j.spotter === s.me) return [SPOT_IT, 'go'];
     const who = nameIn(s, j.spotter);
     return [`Chỉ có ${who} thấy nhẫn. Hỏi ${who} rồi quăng vào đó!`, 'idle'];
   }
@@ -35,8 +38,8 @@ function jobCue(s: CoopHud): Cue {
   // server chỉ cho tổng số người đang đào: trừ bạn bè đang đào thì ra mình có đang giữ E không
   let others = 0;
   for (const m of s.mates) if (m.k === 'dig') others++;
-  if (j.on <= others) return ['Giữ E để đào', 'go'];
-  return j.on < 2 ? ['Cần thêm người đào!', 'idle'] : ['Đang đào, giữ chặt E!', 'go'];
+  if (j.on <= others) return [DIG, 'go'];
+  return j.on < 2 ? ['Cần thêm người đào!', 'idle'] : [DIGGING, 'go'];
 }
 
 export function createJobsHud(left: HTMLElement, hud: HTMLElement) {
@@ -127,7 +130,7 @@ export function createJobsHud(left: HTMLElement, hud: HTMLElement) {
     bar('time', jBar, left / JOBS[j.k].sec);
     txt('prog', jProg, j.k === 'rush' ? `${j.have}/${j.goal} con` : j.k === 'relay' ? `Lượt ${j.i + 1}/${j.ids.length}` : '');
     const [t, tone] = jobCue(s);
-    txt('cue', cue, t);
+    if (changed('cue', t)) put(cue, t);
     if (changed('tone', tone)) cue.dataset.tone = tone;
     if (changed('warn', j.k === 'crate' && j.warn > 0 && !j.surge)) cue.classList.toggle('warn', j.k === 'crate' && j.warn > 0 && !j.surge);
 

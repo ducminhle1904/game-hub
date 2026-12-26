@@ -1,6 +1,6 @@
 // Thẻ hướng dẫn kiểu bưu thiếp của Thuyền trưởng Râu Cam và mũi tên chỉ đích.
-import type { HudState, UiEvents } from '../contracts.ts';
-import { el, kbd } from './util.ts';
+import type { HudState, TutorStep, UiEvents } from '../contracts.ts';
+import { el, kbd, put, onTap } from './util.ts';
 
 const o = 'stroke="#17393F" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
 export const CAPTAIN = `<svg class="captain" viewBox="0 0 64 64" aria-hidden="true">
@@ -18,8 +18,8 @@ export function createTutorView(ui: HTMLElement, ev: UiEvents) {
     <div class="t-foot"><span class="dots"></span><button type="button">Bỏ qua ${kbd('T')}</button></div></div><span class="stamped" aria-hidden="true">ĐẠT</span>`);
   const mark = el(ui, 'div', 'marker off', `<i><svg viewBox="0 0 40 48"><path d="M13 3h14v22h10L20 45 3 25h10z" fill="#FFB938" stroke="#17393F" stroke-width="3" stroke-linejoin="round"/></svg></i>`);
   const h = card.querySelector('h2')!, p = card.querySelector('p')!, dots = card.querySelector<HTMLElement>('.dots')!;
-  card.querySelector('button')!.onclick = () => ev.skipTutor();
-  let on = false, id = '', mx = -1, my = -1, moff = false, marked = false;
+  onTap(card.querySelector('button')!, () => ev.skipTutor());
+  let on = false, step: TutorStep | null = null, mx = -1, my = -1, moff = false, marked = false;
   addEventListener('keydown', (e) => { if (e.code === 'KeyT' && on && !e.repeat) ev.skipTutor(); });
 
   return {
@@ -27,13 +27,14 @@ export function createTutorView(ui: HTMLElement, ev: UiEvents) {
     update(t: HudState['tutor'], allowed: boolean) {
       const show = !!t && allowed;
       if (show !== on) { on = show; card.classList.toggle('off', !on); }
-      if (t && t.step.id !== id) {
-        const first = !id;
-        id = t.step.id; h.textContent = t.step.title; p.textContent = t.step.text;
+      // cùng một bước vẫn có thể đổi lời, ví dụ vừa giật sớm
+      if (t && t.step !== step) {
+        const passed = !!step && t.step.n > step.n;
+        step = t.step; h.textContent = t.step.title; put(p, t.step.touch ? { keys: t.step.text, touch: t.step.touch } : t.step.text);
         dots.innerHTML = Array.from({ length: t.step.of }, (_, i) => `<i class="${i < t.step.n - 1 ? 'done' : i === t.step.n - 1 ? 'now' : ''}"></i>`).join('');
         dots.setAttribute('aria-label', `Bước ${t.step.n} trên ${t.step.of}`);
         card.classList.remove('stamp-in'); void card.offsetWidth; card.classList.add('stamp-in');
-        card.classList.toggle('first', first);
+        card.classList.toggle('first', !passed); // chỉ sang bước sau mới đóng dấu ĐẠT
       }
       const m = show && t.show;
       if (m !== marked) { marked = m; mark.classList.toggle('off', !m); }

@@ -7,6 +7,7 @@ Chơi một mình chạy hoàn toàn ở trình duyệt, không cần server. Ch
 - Model: thêm vào `packages/assets/tools/polypizza-list.mjs` rồi chạy `pnpm --filter @hub/assets polypizza`.
 - Máy chơi thử bằng chuột và phím thật (Chrome, có GPU), ảnh ra `shots/play/`. Chạy server riêng không HMR để trang không tự tải lại giữa chừng:
   `PORT=5201 NO_HMR=1 pnpm exec vite --bypass-lock` (ở gốc repo) rồi `node tools/play.mjs <kịch bản>`. Chạy `perf` và `isles` một mình (có đo FPS), các kịch bản khác chạy song song được: `fish` (thêm `<cổng> <đảo> <giờ> <cần>`), `island`, `gear`, `sail`, `save`, `tutor` (người mới theo hướng dẫn), `legend <cổng> <đảo>` (trận huyền thoại tới đoạn kết).
+- Máy chơi trên điện thoại cầm ngang, chỉ bằng chạm (giả lập iPhone), ảnh ra `shots/touch/`: hai server như mục chơi chung ở dưới, rồi `node tools/touch.mjs <kịch bản> 5201`. Chơi thật: `tutor` (người mới), `boat`, `menus`, `duo`, `jobs`, `crate`, `ride` (gõ mã, đi nhờ thuyền), `bossfrost`, `bossember`, `bossruins`. Quét chồng lấn, tràn, nút dưới 44px và chữ còn nhắc phím ở bốn cỡ màn: `fit`, `fitfight`, `fitmenu`, `fitduo`, `fitsea`, `fitsquid`, `fitboss` (lời nhắc của ba trùm đảo xa), `crowd` (nhiều việc nhất cùng lúc), `votefight` (phiếu giữa trận). `ENGINE=webkit` chạy bằng WebKit (`npx playwright-core install webkit` một lần). Mỗi cái chừng một phút, chạy song song 4 cái được, thoát mã 1 khi có mục hỏng.
 - Máy chơi chung: 2 đến 4 trình duyệt, máy khách qua proxy trễ. `COOP_DEV=1 PORT=5202 pnpm --filter @hub/server start` và `PORT=5201 SERVER_PORT=5202 NO_HMR=1 pnpm exec vite --bypass-lock` (ở gốc repo), rồi `node tools/duo.mjs 5201 60 [see share scoop chum giant giantfrost giantember giantruins boat net solo order relay crate cratedrop ring chest pot gift]`, mỗi đợt 3 kịch bản. `perf` và `perfjob` (đang có việc chung) chạy một mình. `COOP_DEV` bật lệnh chat `/muc` (gọi trùm của đảo), `/viec rush|relay|crate|ring|chest` (mở việc), `/don` (xong đơn), `/noi` (nguội nồi).
 - Chụp một trang: `node tools/shot.mjs shots/x.png '/dev-world.html?v=dock'` (cần `pnpm dev` đang chạy). Trang xem thử: `gallery.html`, `dev-world.html`, `dev-rig.html`, `dev-ui.html`, `dev-coop-ui.html`, `dev-crew.html`.
 
@@ -23,6 +24,14 @@ Chơi một mình chạy hoàn toàn ở trình duyệt, không cần server. Ch
 - Đèn đặt bằng `kit.lamp`, `kit.lampPost`: ánh sáng đêm tính trong shader (`world/lamps.ts`, tối đa 20 đèn mỗi đảo), không thêm PointLight.
 - `rand` của kit quyết định vị trí và vật cản, mọi máy trong phòng phải ra giống nhau: bỏ hay thay một món thì rút bù bằng `kit.burn`, trang trí mới dùng nguồn riêng.
 - `update()` không cấp phát mỗi khung; mọi thứ phải đúng với dt từ 1/144 đến 1/20.
+
+## Cảm ứng
+- `src/touch.ts` dựng cần ảo và nút, `src/stick.ts` đổi độ lệch cần thành đi, lái, ghìm. Phím, chuột và nút gọi chung hàm hành động trong `main.ts` (`press`, `letGo`, `twitch`…): thêm hành động thì thêm hàm, đừng giả sự kiện phím.
+- `deeds()` là mọi việc của phím E, việc đứng đầu là việc phím E làm; `coopDeeds()` là việc của F, T, C, G. Thêm việc mới vào đó thì cảm ứng tự có nút.
+- Lời có nhắc phím hay chuột phải có bản cảm ứng: chuỗi thì dùng `Words` và `put()`, HTML thì `both()`, `<kbd>` tự ẩn. CSS chọn bản để hiện nên đổi giữa chừng là chữ đổi theo.
+- Nút DOM bấm được lúc đang chơi thì gắn bằng `onTap()`, không dùng `onclick`: khi có ngón khác đang giữ, trình duyệt không sinh click.
+- `src/touch-fit.ts` bớt dòng thông báo, thẻ, chat khi chúng gặp nút hay bảng: thêm khối mới vào HUD thì ghi nó vào `FIXED`.
+- `src/touch.css` nạp sau cùng: phần `html[data-input=touch]` xếp HUD, phần `max-height: 500px` xếp các màn. Sửa bố cục thì chạy lại các kịch bản `fit*`.
 
 ## Biển và trời
 Hiện tượng và hành vi theo đời thật, hình khối vẫn mềm và tươi. Con số vật lý, sinh học có nguồn ghi ngay trong chú thích.

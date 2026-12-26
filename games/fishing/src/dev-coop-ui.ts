@@ -19,9 +19,9 @@ const host = document.querySelector<HTMLElement>('#ui')!;
 const save = newSave();
 const ui = createUi(host, {
   play: say('play'), resume: say('resume'), keep: say('keep'), free: say('free'), close: say('close'), reset: say('reset'), settings: say('settings'), sell: say('sell'),
-  buyBoat: say('buyBoat'), buyChart: say('buyChart'), skipTutor: say('skipTutor'), claim: say('claim'), sail: say('sail'), buyRod: say('buyRod'), useRod: say('useRod'), buyBait: say('buyBait'), useBait: say('useBait'), coop: say('coop'),
+  buyBoat: say('buyBoat'), buyChart: say('buyChart'), skipTutor: say('skipTutor'), home: say('home'), claim: say('claim'), sail: say('sail'), buyRod: say('buyRod'), useRod: say('useRod'), buyBait: say('buyBait'), useBait: say('useBait'), coop: say('coop'),
 });
-const coop = createCoopUi(host, { open: say('open'), close: say('close'), refresh: say('refresh'), profile: say('profile'), create: say('create'), join: say('join'), leave: say('leave'), chat: say('chat') });
+const coop = createCoopUi(host, { open: say('open'), close: say('close'), refresh: say('refresh'), profile: say('profile'), create: say('create'), join: say('join'), leave: say('leave'), chat: say('chat'), vote: say('vote') });
 
 const names = ['Lộc', 'An', 'Bảo Ngọc Phương Nam', 'Tí'];
 const BOSS: Record<string, Partial<GiantState>> = { freeze: { kind: 'narwhal', action: 'freeze' }, heat: { kind: 'crab', action: 'heat' }, turn: { kind: 'turtle', action: 'turn', dir: -1, target: 0 } };
