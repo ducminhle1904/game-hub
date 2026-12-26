@@ -14,7 +14,12 @@ const room = (game) => new Promise((ok, no) => {
   const end = (err) => { clearTimeout(t); s.close(); err ? no(err) : ok(); };
   const t = setTimeout(() => end(new Error('quá 10 giây')), 10_000);
   s.onopen = () => s.send(JSON.stringify({ t: 'hello', name: 'kiem tra', skin: 0 }));
-  s.onmessage = ({ data }) => { const m = JSON.parse(data); end(m.t === 'error' && new Error(m.msg)); };
+  s.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.t === 'welcome') s.send(JSON.stringify({ t: 'create' }));
+    else if (m.t === 'error') end(new Error(m.msg));
+    else if (m.t === 'room' && m.room) end();
+  };
   s.onerror = () => end(new Error('không nối được'));
 });
 
