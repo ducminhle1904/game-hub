@@ -4,10 +4,12 @@ Các game low poly chơi ngay trên trình duyệt, dựng bằng Three.js và T
 
 *Low-poly browser games built with Three.js and TypeScript, sharing one core and one Node server. The UI is in Vietnamese.*
 
+![Trang chọn game: mỗi hòn đảo là một game](docs/images/hub.webp)
+
 | | |
 |---|---|
 | ![Vịnh Hoàng Hôn](games/fishing/docs/images/bay.webp) | ![Prop Hunt](games/prop-hunt/docs/images/village.webp) |
-| [**Vịnh Hoàng Hôn**](games/fishing/README.md): câu cá góc nhìn thứ nhất, một mình hoặc 2 đến 4 người cùng đảo | [**Prop Hunt**](games/prop-hunt/README.md): trốn tìm giả dạng đồ vật, tối đa 12 người trong mạng LAN |
+| [**Vịnh Hoàng Hôn**](games/fishing/README.md): câu cá góc nhìn thứ nhất, một mình hoặc 2 đến 4 người cùng đảo, cùng săn Mực Khổng Lồ | [**Prop Hunt**](games/prop-hunt/README.md): trốn tìm giả dạng đồ vật, tối đa 12 người trong mạng LAN |
 
 ## Chơi
 
@@ -18,7 +20,9 @@ pnpm install
 pnpm play
 ```
 
-Mở http://localhost:5181 rồi chọn game.
+Mở http://localhost:5181 rồi chọn đảo. Bạn bè cùng Wi-Fi vào bằng địa chỉ IP của máy bạn, cổng 5181.
+
+Trang chọn game có danh sách phòng đang mở, ô nhập mã phòng, tên và nhân vật dùng chung cho mọi game, cùng thành tích của bạn.
 
 ## Phát triển
 
@@ -26,4 +30,4 @@ Mở http://localhost:5181 rồi chọn game.
 
 ## Giấy phép
 
-Mã nguồn theo [giấy phép MIT](LICENSE). Model và mẫu âm thanh là CC0, nguồn ở [CREDITS.md](packages/assets/CREDITS.md) và README của từng game.
+Mã nguồn theo [giấy phép MIT](LICENSE). Model và mẫu âm thanh lấy từ ngoài là CC0, nguồn ở [CREDITS.md](packages/assets/CREDITS.md) và README của từng game.
