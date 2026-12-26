@@ -1,5 +1,6 @@
 // Âm thanh tổng hợp hoàn toàn bằng WebAudio: hiệu ứng, guồng, dây căng, sóng, hải âu và nhạc.
 import type { Env, GameAudio, IsleId, Sfx } from '../contracts.ts';
+import { spatial, type Ear } from './spatial.ts';
 import { SONGS, chord, parseBar, type Chord, type SongId } from './songs.ts';
 import { hz, impulse, renderDrum, renderNote, type Drum, type Inst, type Tuned } from '@hub/core/audio/synth.ts';
 import { softLimit } from '@hub/core/audio/limit.ts';
@@ -22,6 +23,9 @@ const REST_BARS = 4;
 /** ctx chỉ truyền vào khi render offline. */
 export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void): ProceduralAudio {
   let ac: BaseAudioContext | null = null;
+  /** đích của hiệu ứng đang phát: sfx, hoặc nhánh có hướng trong lúc play() */
+  let out: AudioNode;
+  let ear: Ear | null = null;
   let sfx: GainNode, music: GainNode, duck: GainNode, noise: AudioBuffer;
   // đường nhạc: từng bè → song (tối đi ban đêm) → storm (mưa, đêm) → duck (sfx) → music
   let song: GainNode, storm: GainNode, tone2: BiquadFilterNode, verb: GainNode, driveBus: GainNode, padBus: BiquadFilterNode, ukeBus: BiquadFilterNode;
@@ -38,7 +42,7 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
   const filter = (type: BiquadFilterType, f: number, q: number, to: AudioNode) => { const n = ac!.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
 
   /** Nốt có đường bao mềm, cao độ trượt từ f0 tới f1. */
-  function tone(t: number, f0: number, f1: number, dur: number, peak: number, to: AudioNode = sfx, type: OscillatorType = 'sine', attack = 0.006) {
+  function tone(t: number, f0: number, f1: number, dur: number, peak: number, to: AudioNode = out, type: OscillatorType = 'sine', attack = 0.006) {
     const o = ac!.createOscillator(), g = gain(0, to);
     o.type = type;
     o.frequency.setValueAtTime(f0, t);
@@ -50,7 +54,7 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
     o.onended = () => g.disconnect();
   }
   /** Cụm ồn lọc: nước, gió, tiếng gõ. */
-  function puff(t: number, type: BiquadFilterType, f0: number, f1: number, q: number, dur: number, peak: number, attack = 0.005, to: AudioNode = sfx) {
+  function puff(t: number, type: BiquadFilterType, f0: number, f1: number, q: number, dur: number, peak: number, attack = 0.005, to: AudioNode = out) {
     const src = ac!.createBufferSource(), g = gain(0, to), f = filter(type, f0, q, g);
     src.buffer = noise; src.loop = true;
     f.frequency.setValueAtTime(f0, t);
@@ -192,7 +196,7 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 8; comp.attack.value = 0.004; comp.release.value = 0.22;
     comp.connect(clip);
-    sfx = gain(volS, comp); music = gain(volM, comp); duck = gain(1, music);
+    sfx = out = gain(volS, comp); music = gain(volM, comp); duck = gain(1, music);
     storm = gain(1, duck);
     tone2 = filter('lowpass', 14000, 0.4, filter('highpass', 70, 0.6, storm));
     song = gain(MUSIC_LEVEL, tone2);
@@ -252,50 +256,88 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
     const throb = gain(1, rumbleGain); loop(filter('lowpass', 95, 1.5, throb)); lfoTo(throb.gain, 0.23, 0.55);
   }
 
-  const bell = (t: number, inst: Tuned, midi: number, vel: number, r: number) => shot(t, cached(inst + midi, () => renderNote(ac!, inst, midi)), vel, sfx, 0, r);
+  /** Nốt của tiếng động, dựng rải ra ngay sau khi mở tiếng: dựng lúc cần thì khựng đúng khoảnh khắc bắt được cá. */
+  const STOCK: [Tuned, number[]][] = [
+    ['marimba', [60, 64, 66, 67, 69, 72, 76, 79, 81, 83, 84, 86, 88, 74, 78]], ['celesta', [72, 76, 79, 84, 88, 83, 86, 91, 93, 98, 90]], ['uke', [60, 64, 67, 72]], ['hang', [55, 52, 48, 62, 68, 69]],
+  ];
+  function stock() {
+    const list = STOCK.flatMap(([inst, l]) => l.map((m) => [inst, m] as const));
+    const next = () => { const n = list.shift(); if (!n) return; cached(n[0] + n[1], () => renderNote(ac!, n[0], n[1])); setTimeout(next, 60); };
+    setTimeout(next, 400);
+  }
+  const bell = (t: number, inst: Tuned, midi: number, vel: number, r: number) => shot(t, cached(inst + midi, () => renderNote(ac!, inst, midi)), vel, out, 0, r);
 
   const SFX: Record<Sfx, (t: number, g: number, r: number) => void> = {
-    charge: (t, g, r) => { tone(t, 220 * r, 520 * r, 0.45, 0.16 * g, sfx, 'triangle', 0.15); },
+    // cá vọt khỏi nước: khối nước bị xé lên + đà trầm + bụi nước; cá càng to (g) càng trầm
+    launch: (t, g, r) => {
+      const p = r * (1.4 - 0.55 * Math.min(1, g));
+      puff(t, 'lowpass', 1100 * p, 220 * p, 0.8, 0.5, 0.75 * g, 0.02);
+      puff(t, 'bandpass', 320 * p, 2800 * p, 1.1, 0.55, 0.7 * g, 0.16);
+      tone(t, 75 * p, 250 * p, 0.38, 0.4 * g, out, 'sine', 0.09);
+      puff(t + 0.18, 'highpass', 3200, 5200, 0.7, 0.45, 0.14 * g, 0.08);
+    },
+    // bịch ướt vào xô thiếc: tiếng nặng + vành thiếc ngân ngắn (các bội lệch) + giọt nước
+    stow: (t, g, r) => {
+      tone(t, 170 * r, 68 * r, 0.16, 0.6 * g);
+      puff(t, 'lowpass', 1500, 220, 0.8, 0.14, 0.5 * g);
+      for (const [f, len, v] of [[540, 0.34, 0.11], [1270, 0.22, 0.07], [2110, 0.13, 0.04]] as const) tone(t + 0.008, f * r, f * r * 0.985, len, v * g, out, 'triangle', 0.002);
+      tone(t + 0.11, 480 * r, 900 * r, 0.06, 0.1 * g);
+    },
+    // hụt: tõm một cái rồi hai nốt đi xuống
+    miss: (t, g, r) => {
+      tone(t, 460 * r, 140 * r, 0.13, 0.3 * g);
+      puff(t, 'lowpass', 1400, 280, 0.7, 0.14, 0.14 * g);
+      bell(t + 0.17, 'marimba', 69, 0.24 * g, r); bell(t + 0.33, 'marimba', 64, 0.2 * g, r);
+    },
+    // nắm xu đổ: 6 tới 9 tiếng, khoảng cách ngắn dần
+    coins: (t, g, r) => {
+      const n = 6 + Math.floor(rnd(0, 4));
+      for (let i = 0, at = t, gap = 0.1; i < n; i++, at += gap, gap *= 0.84) {
+        bell(at, 'celesta', [83, 86, 88, 91, 93][(i * 2 + Math.floor(rnd(0, 2))) % 5], (i === n - 1 ? 0.22 : 0.13) * g, r);
+        drum(at, 'rim', 0.05 * g, out, rnd(1.7, 2.2) * r);
+      }
+    },
+    charge: (t, g, r) => { tone(t, 220 * r, 520 * r, 0.45, 0.16 * g, out, 'triangle', 0.15); },
     cast: (t, g, r) => { puff(t, 'bandpass', 500 * r, 3200 * r, 1.4, 0.45, 0.6 * g, 0.14); tone(t, 700 * r, 250 * r, 0.3, 0.08 * g); },
     plop: (t, g, r) => { tone(t, 520 * r, 140 * r, 0.16, 0.5 * g); tone(t + 0.07, 300 * r, 700 * r, 0.09, 0.18 * g); puff(t, 'lowpass', 1800, 300, 0.7, 0.2, 0.25 * g); },
-    nibble: (t, g, r) => { drum(t, 'rim', 0.22 * g, sfx, 0.7 * r); tone(t, 620 * r, 420 * r, 0.09, 0.22 * g); drum(t + 0.11, 'rim', 0.14 * g, sfx, 0.8 * r); tone(t + 0.11, 700 * r, 480 * r, 0.08, 0.16 * g); },
-    bite: (t, g, r) => { drum(t, 'taiko', 0.55 * g, sfx, 1.2 * r); puff(t, 'lowpass', 2400, 250, 0.8, 0.35, 0.45 * g); bell(t + 0.05, 'marimba', 81, 0.4 * g, r); bell(t + 0.16, 'marimba', 86, 0.45 * g, r); bell(t + 0.16, 'celesta', 98, 0.14 * g, r); },
-    strike: (t, g, r) => { puff(t, 'bandpass', 900 * r, 3600 * r, 2, 0.18, 0.7 * g, 0.03); tone(t, 180 * r, 420 * r, 0.14, 0.3 * g, sfx, 'triangle'); },
-    warn: (t, g, r) => { for (const d of [0, 0.14]) { bell(t + d, 'marimba', 72, 0.35 * g, r); bell(t + d, 'marimba', 66, 0.3 * g, r); drum(t + d, 'tom', 0.2 * g, sfx, r); } },
+    nibble: (t, g, r) => { drum(t, 'rim', 0.22 * g, out, 0.7 * r); tone(t, 620 * r, 420 * r, 0.09, 0.22 * g); drum(t + 0.11, 'rim', 0.14 * g, out, 0.8 * r); tone(t + 0.11, 700 * r, 480 * r, 0.08, 0.16 * g); },
+    bite: (t, g, r) => { drum(t, 'taiko', 0.55 * g, out, 1.2 * r); puff(t, 'lowpass', 2400, 250, 0.8, 0.35, 0.45 * g); bell(t + 0.05, 'marimba', 81, 0.4 * g, r); bell(t + 0.16, 'marimba', 86, 0.45 * g, r); bell(t + 0.16, 'celesta', 98, 0.14 * g, r); },
+    strike: (t, g, r) => { puff(t, 'bandpass', 900 * r, 3600 * r, 2, 0.18, 0.7 * g, 0.03); tone(t, 180 * r, 420 * r, 0.14, 0.3 * g, out, 'triangle'); },
+    warn: (t, g, r) => { for (const d of [0, 0.14]) { bell(t + d, 'marimba', 72, 0.35 * g, r); bell(t + d, 'marimba', 66, 0.3 * g, r); drum(t + d, 'tom', 0.2 * g, out, r); } },
     jump: (t, g, r) => { puff(t, 'bandpass', 700 * r, 2600, 0.9, 0.5, 0.6 * g, 0.05); tone(t, 240 * r, 700 * r, 0.3, 0.2 * g); },
     splash: (t, g, r) => { puff(t, 'lowpass', 4200 * r, 350, 0.6, 0.7, 0.7 * g); puff(t + 0.12, 'highpass', 2500, 4000, 0.7, 0.45, 0.16 * g, 0.08); tone(t, 200 * r, 70, 0.25, 0.3 * g); },
-    snap: (t, g, r) => { puff(t, 'highpass', 2200 * r, 1200, 0.8, 0.07, 0.8 * g, 0.001); tone(t, 900 * r, 110, 0.35, 0.3 * g, sfx, 'triangle'); },
+    snap: (t, g, r) => { puff(t, 'highpass', 2200 * r, 1200, 0.8, 0.07, 0.8 * g, 0.001); tone(t, 900 * r, 110, 0.35, 0.3 * g, out, 'triangle'); },
     escape: (t, g, r) => { [67, 64, 60].forEach((m, i) => { bell(t + i * 0.17, 'marimba', m, 0.38 * g, r); bell(t + i * 0.17, 'hang', m - 12, 0.18 * g, r); }); },
     land: (t, g, r) => { puff(t, 'lowpass', 3000, 400, 0.6, 0.35, 0.45 * g); [72, 76, 79, 84].forEach((m, i) => { bell(t + 0.08 + i * 0.09, 'marimba', m, 0.32 * g, r); bell(t + 0.08 + i * 0.09, 'uke', m - 12, 0.2 * g, r); }); },
-    coin: (t, g, r) => { bell(t, 'celesta', 83, 0.22 * g, r); bell(t + 0.07, 'celesta', 88, 0.28 * g, r); drum(t, 'rim', 0.06 * g, sfx, 1.8 * r); },
+    coin: (t, g, r) => { bell(t, 'celesta', 83, 0.22 * g, r); bell(t + 0.07, 'celesta', 88, 0.28 * g, r); drum(t, 'rim', 0.06 * g, out, 1.8 * r); },
     buy: (t, g, r) => { puff(t, 'bandpass', 2600, 1800, 3, 0.09, 0.3 * g); [79, 83, 86].forEach((m, i) => bell(t + 0.05 + i * 0.07, 'marimba', m, 0.26 * g, r)); bell(t + 0.19, 'celesta', 91, 0.15 * g, r); },
-    click: (t, g, r) => { drum(t, 'rim', 0.18 * g, sfx, 0.9 * r); tone(t, 520 * r, 330 * r, 0.05, 0.18 * g); },
+    click: (t, g, r) => { drum(t, 'rim', 0.18 * g, out, 0.9 * r); tone(t, 520 * r, 330 * r, 0.05, 0.18 * g); },
     open: (t, g, r) => { puff(t, 'bandpass', 600 * r, 1900 * r, 1, 0.22, 0.3 * g, 0.07); tone(t + 0.04, 440 * r, 660 * r, 0.14, 0.16 * g); },
     step: (t, g, r) => { puff(t, 'lowpass', 1300 * r, 300, 0.7, 0.11, 0.8 * g, 0.012); },
     stepWood: (t, g, r) => { tone(t, 170 * r, 110 * r, 0.09, 0.4 * g); puff(t, 'bandpass', 800 * r, 500, 2.5, 0.06, 0.25 * g); },
-    meow: (t, g, r) => { tone(t, 520 * r, 820 * r, 0.2, 0.2 * g, sfx, 'triangle', 0.05); tone(t + 0.17, 820 * r, 470 * r, 0.32, 0.22 * g, sfx, 'triangle', 0.03); },
+    meow: (t, g, r) => { tone(t, 520 * r, 820 * r, 0.2, 0.2 * g, out, 'triangle', 0.05); tone(t + 0.17, 820 * r, 470 * r, 0.32, 0.22 * g, out, 'triangle', 0.03); },
     purr: (t, g, r) => { for (let i = 0; i < 22; i++) puff(t + i * 0.043, 'lowpass', 320 * r, 150, 1, 0.04, (i < 11 ? 0.45 : 0.3) * g, 0.012); },
     newfish: (t, g, r) => { [72, 76, 79, 84, 88].forEach((m, i) => { bell(t + i * 0.1, 'celesta', m, 0.24 * g, r); bell(t + i * 0.1, 'marimba', m - 12, 0.2 * g, r); }); },
     thunder: (t, g, r) => {
       puff(t, 'lowpass', 2600, 200, 0.5, 0.25, 0.55 * g, 0.004);
       puff(t + 0.08, 'lowpass', 320 * r, 45, 0.8, 2.6, 0.9 * g, 0.12);
       puff(t + 0.7, 'lowpass', 190 * r, 40, 0.8, 1.8, 0.6 * g, 0.25);
-      tone(t + 0.05, 62 * r, 30, 1.6, 0.3 * g, sfx, 'sine', 0.08);
+      tone(t + 0.05, 62 * r, 30, 1.6, 0.3 * g, out, 'sine', 0.08);
     },
     page: (t, g, r) => { puff(t, 'bandpass', 2400 * r, 5200 * r, 0.8, 0.16, 0.35 * g, 0.05); puff(t + 0.13, 'highpass', 3000 * r, 2000, 0.7, 0.07, 0.18 * g); },
     quest: (t, g, r) => { [76, 79, 84, 83, 88].forEach((m, i) => bell(t + i * 0.11, 'marimba', m, 0.3 * g, r)); bell(t + 0.44, 'celesta', 88, 0.18 * g, r); },
     board: (t, g, r) => { tone(t, 140 * r, 80, 0.14, 0.45 * g); puff(t, 'bandpass', 600 * r, 300, 2, 0.1, 0.3 * g); tone(t + 0.16, 175 * r, 100, 0.12, 0.3 * g); puff(t + 0.1, 'lowpass', 1600, 300, 0.7, 0.4, 0.3 * g, 0.1); },
-    horn: (t, g, r) => { for (const f of [146.8, 185, 220]) { tone(t, f * r * 0.96, f * r, 0.35, 0.13 * g, sfx, 'sawtooth', 0.12); tone(t + 0.3, f * r, f * r * 0.99, 1.1, 0.12 * g, sfx, 'sawtooth', 0.15); } },
+    horn: (t, g, r) => { for (const f of [146.8, 185, 220]) { tone(t, f * r * 0.96, f * r, 0.35, 0.13 * g, out, 'sawtooth', 0.12); tone(t + 0.3, f * r, f * r * 0.99, 1.1, 0.12 * g, out, 'sawtooth', 0.15); } },
       // xoáy nước lạ: trầm rền + chuông xa
-    omen: (t, g, r) => { drum(t, 'taiko', 0.4 * g, sfx, 0.6 * r); puff(t, 'bandpass', 180, 900, 2, 2.2, 0.35 * g, 1.2); [62, 69, 68].forEach((m, i) => { bell(t + 0.2 + i * 0.45, 'hang', m, 0.35 * g, r); bell(t + 0.2 + i * 0.45, 'celesta', m + 24, 0.1 * g, r); }); },
+    omen: (t, g, r) => { drum(t, 'taiko', 0.4 * g, out, 0.6 * r); puff(t, 'bandpass', 180, 900, 2, 2.2, 0.35 * g, 1.2); [62, 69, 68].forEach((m, i) => { bell(t + 0.2 + i * 0.45, 'hang', m, 0.35 * g, r); bell(t + 0.2 + i * 0.45, 'celesta', m + 24, 0.1 * g, r); }); },
     // sang hiệp mới: trống dồn + kèn gầm
-    phase: (t, g, r) => { [0, 0.11, 0.2].forEach((d, i) => drum(t + d, 'taiko', (0.3 + 0.15 * i) * g, sfx, r)); for (const m of [50, 57, 62]) sustain(t + 0.2, 'brass', m, 0.55, 0.1 * g, sfx); puff(t, 'highpass', 800, 5000, 0.7, 0.45, 0.25 * g, 0.2); },
-    firework: (t, g, r) => { puff(t, 'bandpass', 700 * r, 2600 * r, 6, 0.5, 0.3 * g, 0.3); puff(t + 0.55, 'lowpass', 3500 * r, 200, 0.6, 0.6, 0.6 * g); drum(t + 0.55, 'kick', 0.4 * g, sfx, r); for (let i = 0; i < 18; i++) puff(t + rnd(0.65, 1.5), 'highpass', rnd(3000, 7000), 5000, 1, 0.03, rnd(0.08, 0.2) * g, 0.001); },
+    phase: (t, g, r) => { [0, 0.11, 0.2].forEach((d, i) => drum(t + d, 'taiko', (0.3 + 0.15 * i) * g, out, r)); for (const m of [50, 57, 62]) sustain(t + 0.2, 'brass', m, 0.55, 0.1 * g, out); puff(t, 'highpass', 800, 5000, 0.7, 0.45, 0.25 * g, 0.2); },
+    firework: (t, g, r) => { puff(t, 'bandpass', 700 * r, 2600 * r, 6, 0.5, 0.3 * g, 0.3); puff(t + 0.55, 'lowpass', 3500 * r, 200, 0.6, 0.6, 0.6 * g); drum(t + 0.55, 'kick', 0.4 * g, out, r); for (let i = 0; i < 18; i++) puff(t + rnd(0.65, 1.5), 'highpass', rnd(3000, 7000), 5000, 1, 0.03, rnd(0.08, 0.2) * g, 0.001); },
     // bắt được huyền thoại: hợp âm khải hoàn
     legend: (t, g, r) => {
       [62, 66, 69, 74].forEach((m, i) => { bell(t + i * 0.14, 'marimba', m + 12, 0.3 * g, r); bell(t + i * 0.14, 'celesta', m + 24, 0.14 * g, r); });
-      for (const m of [50, 57, 62, 66, 69]) sustain(t + 0.6, 'brass', m, 1.8, 0.06 * g, sfx);
-      drum(t + 0.6, 'taiko', 0.6 * g, sfx, r); puff(t + 0.6, 'highpass', 5000, 7000, 0.7, 1.6, 0.14 * g, 0.02);
+      for (const m of [50, 57, 62, 66, 69]) sustain(t + 0.6, 'brass', m, 1.8, 0.06 * g, out);
+      drum(t + 0.6, 'taiko', 0.6 * g, out, r); puff(t + 0.6, 'highpass', 5000, 7000, 0.7, 1.6, 0.14 * g, 0.02);
     },
   };
 
@@ -311,7 +353,7 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
   return {
     schedule,
     unlock() {
-      if (!ac) { build(new AudioContext()); nextBar = ac!.currentTime + 0.2; nextGull = ac!.currentTime + 4; nextCricket = ac!.currentTime + 1; }
+      if (!ac) { build(new AudioContext()); stock(); nextBar = ac!.currentTime + 0.2; nextGull = ac!.currentTime + 4; nextCricket = ac!.currentTime + 1; }
       const c = ac as AudioContext;
       if (c.state === 'suspended' && !document.hidden) void c.resume?.();
     },
@@ -325,9 +367,18 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
       if (!ac || (!ctx && ac.state !== 'running')) return;
       const t = ac.currentTime + 0.005, d = DUCK[s];
       if (d) { duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(d[0], t, 0.03); duck.gain.setTargetAtTime(1, t + d[1], 0.4); }
+      if (o?.at && ear) {
+        // nhánh riêng cho tiếng này: bớt cao khi xa → đặt trái phải → vẫn qua sfx và bộ nén
+        const k = spatial(ear, o.at), level = gain(k.gain, sfx), pan = ac.createStereoPanner();
+        pan.pan.value = k.pan; pan.connect(level);
+        out = filter('lowpass', k.cutoff, 0.5, pan);
+      }
       SFX[s](t, o?.gain ?? 1, (o?.rate ?? 1) * rnd(0.97, 1.03));
+      out = sfx;
     },
     update(_dt, s) {
+      // nhớ cả khi chưa mở tiếng: main dùng lại một object nên phải chép ra
+      if (s.ear) { ear ??= { x: 0, z: 0, yaw: 0 }; ear.x = s.ear.x; ear.z = s.ear.z; ear.yaw = s.ear.yaw; } else ear = null;
       if (!ac) return;
       const t = ac.currentTime, tension = clamp(s.tension, 0, 1), reel = Math.min(1.5, Math.abs(s.reel));
       mapMode = s.map; shoreAmt = clamp(s.shore, 0, 1);

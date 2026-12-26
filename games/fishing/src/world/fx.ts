@@ -14,65 +14,206 @@ const instanced = <M extends THREE.Material>(g: THREE.BufferGeometry, m: M, n: n
 };
 export const surfaceY = (x: number, z: number, t: number) => waveY(x, z, t % 3600) * smooth(0, 1.3, depthAt(x, z));
 
+// Nước bắn: mọi thứ là billboard / lưới mỏng tô bằng shader, chỉ nạp phần còn sống (tắt hẳn thì không tốn lượt vẽ).
+const NOISE = `float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }`;
+// vương miện: vành loe, mép là các thuỳ tròn không đều, nở ra rồi sụp
+const SHEET_V = `attribute vec4 aP, aS; varying float vH, vA, vK, vF, vS;
+void main(){
+  float a = position.x * 6.28318, h = position.y, R = aS.x, k = aS.z, seed = aP.w;
+  float rise = pow(max(sin(min(k * 1.1, 1.) * 3.14159), 0.), .7);
+  float lobe = .66 + .22 * sin(a * 3. + seed) + .14 * sin(a * 7. + seed * 2.3) + .07 * sin(a * 11. - seed);
+  float r = R * (.4 + .75 * (1. - (1. - k) * (1. - k))) * (1. + .07 * sin(a * 4. + seed * 1.7)) + R * .55 * h * h * (.35 + k);
+  float y = aS.y * rise * h * lobe;
+  vec3 w = aP.xyz + vec3(cos(a) * r, y, sin(a) * r);
+  vF = abs(dot(normalize(vec3(cos(a), .25, sin(a))), normalize(cameraPosition - w)));
+  vH = h; vA = a; vK = k; vS = seed;
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
+}`;
+// sữa đục, rách dần từ mép trên thành giọt; mờ hẳn ở viền bên để không lộ mặt phẳng
+const SHEET_F = `uniform float uK; varying float vH, vA, vK, vF, vS;
+${NOISE}
+void main(){
+  vec2 c2 = vec2(cos(vA), sin(vA));
+  float m = n(c2 * 7. + vec2(vS, vH * 4. - vK * 3.)) * .6 + n(c2.yx * 15. + vec2(vH * 9. - vK * 5., vS)) * .4;
+  float t = vH * .62 + vK * .45 - .3;
+  float al = smoothstep(t - .12, t + .28, m) * (1. - smoothstep(.45, 1., vH)) * smoothstep(0., .14, vH);
+  al *= (1. - smoothstep(.55, 1., vK)) * smoothstep(0., .75, vF) * .9;
+  vec3 c = mix(vec3(.6, .86, .92), vec3(1.1, 1.17, 1.18), clamp(vH * 1.3 + (m - .5), 0., 1.));
+  gl_FragColor = vec4(c * uK * mix(vec3(.62, .9, 1.3), vec3(1.), uK), al * (.6 + .4 * uK));
+}`;
+const DROP_V = `attribute vec4 aP; attribute vec3 aV; varying vec2 vU, vL; varying float vA;
+void main(){
+  vec4 c = viewMatrix * vec4(aP.xyz, 1.);
+  vec3 v = (viewMatrix * vec4(aV, 0.)).xyz;
+  float sp = length(v.xy);
+  vec2 d = sp > .05 ? v.xy / sp : vec2(0., 1.);
+  float s = max(aP.w, -c.z * .0022), tail = 1. + min(1.6, sp * .22);
+  c.xy += d * position.y * s * tail + vec2(d.y, -d.x) * position.x * s / sqrt(tail) * 1.15;
+  // vL theo trục màn hình để phần sáng luôn nằm phía trên
+  vU = position.xy; vL = d * position.y + vec2(d.y, -d.x) * position.x; vA = smoothstep(.25, 1.2, -c.z);
+  gl_Position = projectionMatrix * c;
+}`;
+// giọt đặc: thân trắng ngà xanh đục, mép mềm, sáng dần lên trên, một đốm sáng nhỏ
+const DROP_F = `uniform float uK; varying vec2 vU, vL; varying float vA;
+void main(){
+  float r = length(vU);
+  if (r > 1.) discard;
+  float spot = 1. - smoothstep(.08, .28, length(vL - vec2(-.22, .34)));
+  vec3 c = mix(vec3(.62, .83, .88), vec3(1.08, 1.14, 1.14), smoothstep(-.7, .7, vL.y)) + spot * .3;
+  gl_FragColor = vec4(c * uK * mix(vec3(.62, .9, 1.3), vec3(1.), uK), (1. - smoothstep(.55, 1., r)) * (.82 + .13 * spot) * vA);
+}`;
+const FOAM_V = `attribute vec4 aP, aS; varying vec2 vU; varying float vK, vS;
+void main(){
+  vU = position.xz; vK = aS.y; vS = aP.w;
+  gl_Position = projectionMatrix * viewMatrix * vec4(aP.xyz + position * aS.x * (.4 + .6 * (1. - (1. - vK) * (1. - vK))), 1.);
+}`;
+const FOAM_F = `uniform float uK; varying vec2 vU; varying float vK, vS;
+${NOISE}
+void main(){
+  float r = length(vU), m = n(vU * 3.5 + vS) * .65 + n(vU * 8. - vS) * .35;
+  float al = (1. - smoothstep(.55, 1., r + (m - .5) * .8)) * smoothstep(vK * .7 - .1, vK * .7 + .18, m);
+  al *= mix(1., smoothstep(.15, .75, r), vK) * (1. - vK * vK) * .8;
+  gl_FragColor = vec4(vec3(1.05, 1.14, 1.14) * uK * mix(vec3(.62, .9, 1.3), vec3(1.), uK), al * (.5 + .5 * uK));
+}`;
+
+/** lưới nhân bản chỉ mang thuộc tính riêng từng con, không dùng ma trận */
+function cloud(base: THREE.BufferGeometry, max: number, sizes: Record<string, number>, vs: string, fs: string, uK: { value: number }, order: number) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.index = base.index; g.setAttribute('position', base.attributes.position);
+  const at = Object.entries(sizes).map(([name, n]) => {
+    const a = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute(name, a); return a;
+  });
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uK }, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
+  mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = order;
+  return {
+    mesh, at,
+    flush(n: number) { g.instanceCount = n; mesh.visible = n > 0; if (n) for (const a of at) a.needsUpdate = true; },
+  };
+}
+
 export function buildSplash() {
-  const ND = 240, NR = 28;
-  const drops = instanced(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 1.3, 1.35) }), ND);
+  const ND = 480, NR = 28, NS = 6, NF = 8;
   // đêm xuống giọt và vòng nước tối theo, không loá như đèn
   const glow = { value: 1 };
-  const d = new Float32Array(ND * 8); // x y z vx vy vz đời cỡ
-  const rg = new THREE.RingGeometry(0.82, 1, 28).rotateX(-Math.PI / 2);
+  const quad = new THREE.PlaneGeometry(2, 2);
+  const drops = cloud(quad, ND, { aP: 4, aV: 3 }, DROP_V, DROP_F, glow, 5);
+  const tube = new THREE.PlaneGeometry(1, 1, 40, 5).translate(0.5, 0.5, 0);
+  const sheets = cloud(tube, NS, { aP: 4, aS: 4 }, SHEET_V, SHEET_F, glow, 4);
+  const foam = cloud(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), NF, { aP: 4, aS: 4 }, FOAM_V, FOAM_F, glow, 2);
+  const d = new Float32Array(ND * 9); // x y z vx vy vz sống cỡ chờ
+  const sh = new Float32Array(NS * 7); // x z bán_kính cao tuổi thời_lượng pha
+  const fm = new Float32Array(NF * 6); // x z bán_kính tuổi thời_lượng pha
+  const rg = new THREE.RingGeometry(0.68, 1.12, 32).rotateX(-Math.PI / 2);
   const alpha = new THREE.InstancedBufferAttribute(new Float32Array(NR), 1).setUsage(THREE.DynamicDrawUsage);
   rg.setAttribute('aA', alpha);
   const rings = instanced(rg, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uK: glow },
-    vertexShader: 'attribute float aA; varying float vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
-    fragmentShader: 'uniform float uK; varying float vA; void main(){ gl_FragColor = vec4(vec3(1.1, 1.15, 1.12) * uK, vA * (.4 + .6 * uK)); }',
+    // vòng gợn mép mềm, hơi méo, mỗi vòng một kiểu
+    vertexShader: 'attribute float aA; varying float vA, vS; varying vec2 vP; void main(){ vA = aA; vP = position.xz; vS = instanceMatrix[3].x * 7. + instanceMatrix[0].x * 13.; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform float uK; varying float vA, vS; varying vec2 vP; void main(){ float a = atan(vP.y, vP.x), d = (length(vP) - .9 - .045 * sin(a * 3. + vS) - .03 * sin(a * 5. - vS * 2.)) / .085; gl_FragColor = vec4(vec3(1.1, 1.15, 1.12) * uK, vA * exp(-d * d) * (.75 + .25 * sin(a * 2. + vS)) * (.4 + .6 * uK)); }',
   }), NR);
   rings.renderOrder = 3;
   const r = new Float32Array(NR * 5); // x z tuổi thời_lượng cỡ
-  let di = 0, ri = 0, now = 0, busy = 0;
-  drops.visible = rings.visible = false;
+  let di = 0, ri = 0, si = 0, fi = 0, now = 0, busy = 0;
+  rings.visible = false;
   const zero = () => { dummy.scale.setScalar(0); dummy.position.set(0, -50, 0); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); return dummy.matrix; };
-  for (let i = 0; i < ND; i++) drops.setMatrixAt(i, zero());
-  for (let i = 0; i < NR; i++) { rings.setMatrixAt(i, zero()); r[i * 5 + 3] = 0; }
+  for (let i = 0; i < NR; i++) rings.setMatrixAt(i, zero());
 
   const ripple = (x: number, z: number, size: number, delay = 0) => {
-    busy = 3; drops.visible = rings.visible = true;
+    busy = 3; rings.visible = true;
     r.set([x, z, -delay, 0.7 + size * 0.45, size], ri * 5); ri = (ri + 1) % NR;
   };
-  const splash = (x: number, z: number, power: number) => {
-    const p = clamp(power, 0, 1), n = Math.round(10 + p * 34);
+  const drop = (x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, wait = 0) => {
+    const o = di * 9; di = (di + 1) % ND;
+    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = vx; d[o + 4] = vy; d[o + 5] = vz; d[o + 6] = 1; d[o + 7] = size; d[o + 8] = wait;
+  };
+  const sheet = (x: number, z: number, radius: number, height: number, dur: number, wait = 0) => {
+    sh.set([x, z, radius, height, -wait, dur, Math.random() * 6.28], si * 7); si = (si + 1) % NS;
+  };
+  const froth = (x: number, z: number, radius: number, dur: number) => {
+    fm.set([x, z, radius, 0, dur, Math.random() * 40], fi * 6); fi = (fi + 1) % NF;
+  };
+  /** giọt văng quanh tâm; out = tốc độ ngang, up = tốc độ dọc */
+  const spray = (x: number, z: number, n: number, radius: number, out: number, up: number, size: number) => {
+    const y = surfaceY(x, z, now);
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * 6.283, out = (0.3 + Math.random()) * (0.6 + p * 1.3), crown = i < n * 0.3;
-      d.set([x + Math.cos(a) * 0.08, surfaceY(x, z, now), z + Math.sin(a) * 0.08, Math.cos(a) * out * (crown ? 0.35 : 1), (crown ? 3 + p * 3 : 1.6 + p * 2) * (0.6 + Math.random() * 0.6), Math.sin(a) * out * (crown ? 0.35 : 1), 1, (0.025 + Math.random() * 0.05) * (0.7 + p)], di * 8);
-      di = (di + 1) % ND;
+      const a = Math.random() * 6.283, v = (0.25 + Math.random()) * out, big = Math.random() ** 4; // đa số nhỏ, vài giọt to
+      drop(x + Math.cos(a) * radius, y + 0.03, z + Math.sin(a) * radius, Math.cos(a) * v, up * (0.45 + Math.random() * 0.75), Math.sin(a) * v, size * (0.45 + 1.7 * big));
     }
-    // cột nước giữa: vài giọt to phóng thẳng, kéo dài
-    for (let i = 0, m = p > 0.4 ? Math.round(p * 14) : 0; i < m; i++) {
-      const up = i / m;
-      d.set([x + (Math.random() - 0.5) * 0.12, surfaceY(x, z, now), z + (Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.3, 2 + up * p * 3.6, (Math.random() - 0.5) * 0.3, 1, 0.05 + (1 - up) * 0.09 * p], di * 8);
-      di = (di + 1) % ND;
+  };
+  /** tia nước giữa: chùm giọt phóng lên, chậm thì to và nằm dưới, nhanh thì nhỏ và tách ra trên đỉnh */
+  const jet = (x: number, z: number, n: number, height: number, size: number) => {
+    const y = surfaceY(x, z, now), top = Math.sqrt(19.6 * height), lx = (Math.random() - 0.5) * 0.4, lz = (Math.random() - 0.5) * 0.4;
+    for (let i = 0; i < n; i++) {
+      const u = (i + Math.random()) / n, v = top * (0.3 + 0.7 * u);
+      drop(x + (Math.random() - 0.5) * size, y + 0.05, z + (Math.random() - 0.5) * size, lx * u * u + (Math.random() - 0.5) * 0.12, v, lz * u * u + (Math.random() - 0.5) * 0.12, size * (1.5 - 1.1 * u) * (0.7 + Math.random() * 0.6), Math.random() * 0.09);
     }
-    ripple(x, z, 0.5 + p * 1.1); ripple(x, z, 0.3 + p * 0.8, 0.18); ripple(x, z, 0.2 + p * 0.5, 0.36);
+  };
+  const splash = (x: number, z: number, power: number) => {
+    const p = clamp(power, 0, 1);
+    spray(x, z, Math.round(3 + p * p * 44), 0.08 + p * 0.2, 0.4 + p * 1.1, 1.3 + p * 2.8, 0.022 + p * 0.028);
+    if (p >= 0.4) froth(x, z, 0.3 + p * 0.8, 0.9 + p * 0.5);
+    if (p >= 0.55) sheet(x, z, p * 0.55, p * p * 0.85, 0.65);
+    if (p >= 0.7) jet(x, z, Math.round(p * 18), p * p * 1.3, 0.06);
+    ripple(x, z, 0.5 + p * 1.1); ripple(x, z, 0.3 + p * 0.8, 0.18);
+    if (p >= 0.4) ripple(x, z, 0.2 + p * 0.5, 0.36);
+  };
+  /** cá vọt khỏi nước: màn nước kéo lên rồi vỡ thành mưa giọt */
+  const burst = (x: number, z: number, k: number) => {
+    const q = clamp(k, 0, 1), y = surfaceY(x, z, now);
+    froth(x, z, 0.8 + q * 1.9, 1.4 + q * 0.9);
+    sheet(x, z, 0.35 + q * 1.2, 0.55 + q * 1.5, 0.8 + q * 0.3);
+    if (q > 0.6) sheet(x, z, 0.7 + q, 0.4 + q * 0.5, 0.9, 0.3);
+    jet(x, z, Math.round(18 + q * 55), 0.7 + q * 1.9, 0.055 + q * 0.06);
+    spray(x, z, Math.round(10 + q * 30), 0.35 + q * 1.1, 0.5 + q * 0.8, 1.6 + q * 2.4, 0.03 + q * 0.03); // giọt tan ra từ mép vương miện
+    spray(x, z, Math.round(14 + q * 90), 0.2 + q * 0.6, 0.6 + q * 1.5, 2.6 + q * 4.2, 0.028 + q * 0.055);
+    // cột nước vỡ: giọt hiện muộn ở trên cao rồi rơi lả tả
+    for (let i = 0, n = Math.round(12 + q * 160); i < n; i++) {
+      const a = Math.random() * 6.283, w = Math.random(), rad = w * (0.3 + q * 1.1);
+      drop(x + Math.cos(a) * rad, y + (0.4 + q * 1.8) * (0.4 + Math.random() * 0.8), z + Math.sin(a) * rad, Math.cos(a) * w * (0.5 + q), 0.4 + Math.random() * (1 + q * 2), Math.sin(a) * w * (0.5 + q), 0.016 + Math.random() ** 4 * (0.05 + q * 0.06), 0.22 + Math.random() * (0.2 + q * 0.35));
+    }
+    ripple(x, z, 0.9 + q * 2); ripple(x, z, 0.6 + q * 1.4, 0.2); ripple(x, z, 0.4 + q, 0.45);
   };
   const update = (dt: number, t: number) => {
     now = t;
     if (busy <= 0) return;
     glow.value = 1 - ATMOS.night * 0.68;
-    drops.material.color.setRGB(1.15, 1.3, 1.35).multiplyScalar(glow.value);
-    if ((busy -= dt) <= 0) drops.visible = rings.visible = false;
+    if ((busy -= dt) <= 0) { rings.visible = false; sheets.flush(0); foam.flush(0); drops.flush(0); d.fill(0); sh.fill(0); fm.fill(0); return; }
+    let n = 0;
+    const [dp, dv] = drops.at;
     for (let i = 0; i < ND; i++) {
-      const o = i * 8;
+      const o = i * 9;
       if (d[o + 6] <= 0) continue;
+      if (d[o + 8] > 0) { d[o + 8] -= dt; continue; }
       d[o + 4] -= 9.8 * dt;
       d[o] += d[o + 3] * dt; d[o + 1] += d[o + 4] * dt; d[o + 2] += d[o + 5] * dt;
-      if (d[o + 4] < 0 && d[o + 1] < surfaceY(d[o], d[o + 2], t)) { d[o + 6] = 0; drops.setMatrixAt(i, zero()); continue; }
-      dummy.position.set(d[o], d[o + 1], d[o + 2]);
-      dummy.rotation.set(0, 0, 0);
-      const s = d[o + 7];
-      dummy.scale.set(s, s * (1 + Math.min(1.2, Math.abs(d[o + 4]) * 0.22)), s);
-      dummy.updateMatrix(); drops.setMatrixAt(i, dummy.matrix);
+      if (d[o + 4] < 0 && d[o + 1] < surfaceY(d[o], d[o + 2], t)) { d[o + 6] = 0; continue; }
+      dp.setXYZW(n, d[o], d[o + 1], d[o + 2], d[o + 7]); dv.setXYZ(n, d[o + 3], d[o + 4], d[o + 5]); n++;
     }
+    drops.flush(n);
+    n = 0;
+    const [sp, ss] = sheets.at;
+    for (let i = 0; i < NS; i++) {
+      const o = i * 7, dur = sh[o + 5];
+      if (!dur) continue;
+      const age = (sh[o + 4] += dt);
+      if (age >= dur) { sh[o + 5] = 0; continue; }
+      if (age < 0) continue;
+      sp.setXYZW(n, sh[o], surfaceY(sh[o], sh[o + 1], t) - 0.03, sh[o + 1], sh[o + 6]); ss.setXYZW(n, sh[o + 2], sh[o + 3], age / dur, 0); n++;
+    }
+    sheets.flush(n);
+    n = 0;
+    const [fp, fs] = foam.at;
+    for (let i = 0; i < NF; i++) {
+      const o = i * 6, dur = fm[o + 4];
+      if (!dur) continue;
+      const age = (fm[o + 3] += dt);
+      if (age >= dur) { fm[o + 4] = 0; continue; }
+      fp.setXYZW(n, fm[o], surfaceY(fm[o], fm[o + 1], t) + 0.05, fm[o + 1], fm[o + 5]); fs.setXYZW(n, fm[o + 2], age / dur, 0, 0); n++;
+    }
+    foam.flush(n);
     for (let i = 0; i < NR; i++) {
       const o = i * 5, dur = r[o + 3];
       if (!dur) continue;
@@ -85,9 +226,9 @@ export function buildSplash() {
       dummy.updateMatrix(); rings.setMatrixAt(i, dummy.matrix);
       alpha.setX(i, (1 - k) * 0.85);
     }
-    drops.instanceMatrix.needsUpdate = rings.instanceMatrix.needsUpdate = true; alpha.needsUpdate = true;
+    rings.instanceMatrix.needsUpdate = true; alpha.needsUpdate = true;
   };
-  return { meshes: [drops, rings], splash, ripple: (x: number, z: number, size: number) => ripple(x, z, size), update };
+  return { meshes: [drops.mesh, sheets.mesh, foam.mesh, rings], splash, burst, ripple: (x: number, z: number, size: number) => ripple(x, z, size), update };
 }
 
 export function buildHearts(at: THREE.Vector3) {

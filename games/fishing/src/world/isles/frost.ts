@@ -32,7 +32,7 @@ export const build: IsleBuild = (assets, time, kit) => {
 
   kit.dock(); kit.shop();
   const fire = kit.campfire(POI.fire.x, POI.fire.z, [[0.4, 'log'], [2.4, 'log'], [4.4, 'bench']]);
-  prop('crate1', 5.3, -27.3, 0.3, 0.7, 1); prop('bucketFish', 4.4, -27.4, 1, 0.8, 1); prop('barrel1', 5.6, -26.2, 0, 0.75, 1);
+  prop('crate1', 5.75, -25.5, 0.3, 0.7, 1); prop('bucketFish', 4.3, -25.35, 1, 0.8, 1); prop('barrel1', 5.05, -25.4, 0, 0.75, 1);
 
   // ── sông băng: cụm chóp lớn trên đỉnh, lưỡi băng đổ xuống biển phía đông nam ──
   const S = POI.spire;

@@ -59,7 +59,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
     return { actor, home: 0, a: 0, to: 0, wait: i * 1.3, walking: false, inset: 0.9 + i * 0.25 };
   });
   isle.add(captain.root, cat.root, flames, fireLight, shopLight, ...spare, ...crabs.map((c) => c.actor.root));
-  group.add(sky.dome, sky.clouds, sky.islets, sky.ship, isle, water.sea, water.wall, ...splash.meshes, ...weather.meshes, gulls.mesh, hearts.mesh, wildlife.group, bits.mesh, omen.group, ambient.fish, bait.mesh);
+  group.add(sky.dome, sky.clouds, sky.islets, sky.ship, isle, water.sea, water.wall, ...splash.meshes, ...weather.meshes, gulls.mesh, hearts.mesh, wildlife.group, bits.mesh, bits.paper, omen.group, ambient.fish, bait.mesh);
   isle.add(reef.group);
 
   let terrain: ReturnType<typeof buildTerrain> | null = null;
@@ -212,7 +212,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
     },
     setOmen: omen.set,
     celebrate: party.celebrate,
-    splash: splash.splash,
+    splash: splash.splash, burst: splash.burst,
     ripple: splash.ripple,
     feedCat() { cat.play('Yes'); catBusy = 1.8; catNext = 8; hearts.start(); },
     wild: wildlife.start,

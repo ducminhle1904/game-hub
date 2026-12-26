@@ -26,7 +26,7 @@ const save: SaveData = {
 };
 
 async function audioReport() {
-  const names: Sfx[] = ['charge', 'cast', 'plop', 'nibble', 'bite', 'strike', 'warn', 'jump', 'splash', 'snap', 'escape', 'land', 'coin', 'buy', 'click', 'open', 'step', 'stepWood', 'meow', 'purr', 'newfish', 'thunder', 'page', 'quest', 'board', 'horn', 'omen', 'phase', 'firework', 'legend'];
+  const names: Sfx[] = ['charge', 'cast', 'plop', 'nibble', 'bite', 'strike', 'warn', 'jump', 'splash', 'snap', 'escape', 'land', 'coin', 'buy', 'click', 'open', 'step', 'stepWood', 'meow', 'purr', 'newfish', 'thunder', 'page', 'quest', 'board', 'horn', 'omen', 'phase', 'firework', 'legend', 'launch', 'stow', 'miss', 'coins'];
   const render = async (sec: number, run: (a: ProceduralAudio, c: OfflineAudioContext) => void) => {
     const c = new OfflineAudioContext(1, Math.ceil(44100 * sec), 44100), a = createAudio(c);
     run(a, c);
@@ -37,7 +37,7 @@ async function audioReport() {
   };
   /** gọi update() mỗi 50 ms trong lúc render */
   const drive = (c: OfflineAudioContext, sec: number, fn: () => void) => { fn(); for (let t = 0.05; t < sec - 0.01; t += 0.05) void c.suspend(t).then(() => { fn(); void c.resume(); }); };
-  const out: Record<string, { peak: number; rms: number }> = {};
+  const out: Record<string, { peak: number; rms: number; l?: number; r?: number }> = {};
   for (const n of names) out[n] = await render(n === 'thunder' || n === 'legend' || n === 'omen' ? 3.5 : 1.8, (a) => a.play(n));
   const env = { day: 0, hour: 12, weather: 'clear' as const, night: 0, cloud: 0, rain: 0, wind: 0, fog: 0, flash: 0 };
   const world = { env, isle: 'bay' as const, boat: 0, mood: 0 as const };
@@ -60,6 +60,19 @@ async function audioReport() {
   for (const [n, m] of [['fight', 1], ['legend', 2], ['ending', 3]] as const) out[`music12s:${n}`] = await scene(12, {}, 'bay', 0, 0.6, m);
   out['worst-storm'] = await render(4, (a, c) => { a.volume(1, 1); for (const n of names) a.play(n, { gain: 1.5 }); drive(c, 4, () => a.update(0.05, { reel: 2, tension: 1, shore: 1, map: true, env: { ...env, rain: 1, wind: 1, night: 1 }, isle: 'frost', boat: 1, mood: 2 })); });
   out['worst-case'] = await render(4, (a, c) => { a.volume(1, 1); for (const n of names) a.play(n, { gain: 1.5 }); drive(c, 4, () => a.update(0.05, { reel: 2, tension: 1, shore: 1, map: true, ...world, mood: 2 })); });
+  // tiếng có hướng: tai ở gốc, nhìn về -Z; đo riêng hai kênh
+  const spots = { 'giữa 3 m': { x: 0, z: -3 }, 'trái 9 m': { x: -9, z: 0 }, 'phải 9 m': { x: 9, z: 0 }, 'xa 40 m': { x: 0, z: -40 } };
+  for (const n of ['splash', 'launch'] as const) for (const [name, at] of [['không hướng', undefined], ...Object.entries(spots)] as const) {
+    const c = new OfflineAudioContext(2, 44100 * 1.5, 44100), a = createAudio(c);
+    a.update(0.05, { reel: 0, tension: 0, shore: 0, map: false, ...world, ear: { x: 0, z: 0, yaw: 0 } });
+    // update() mở cả sóng và nhạc: tắt nhạc, hạ sóng cho phép đo chỉ còn hiệu ứng
+    a.volume(0.8, 0);
+    a.play(n, { at });
+    const buf = await c.startRendering();
+    let peak = 0;
+    const [l, r] = [0, 1].map((ch) => { let sum = 0; for (const v of buf.getChannelData(ch)) { peak = Math.max(peak, Math.abs(v)); sum += v * v; } return Math.sqrt(sum / buf.length); });
+    out[`${n} ${name}`] = { peak: +peak.toFixed(3), rms: +Math.sqrt((l * l + r * r) / 2).toFixed(4), l: +l.toFixed(4), r: +r.toFixed(4) };
+  }
   return out;
 }
 
@@ -67,7 +80,7 @@ async function main() {
   if (state === 'audio') {
     const out = await audioReport();
     const pre = document.body.appendChild(document.createElement('pre'));
-    pre.textContent = Object.entries(out).map(([k, v]) => `${k.padEnd(24)} peak ${v.peak.toFixed(3)}  rms ${v.rms.toFixed(4)}`).join('\n');
+    pre.textContent = Object.entries(out).map(([k, v]) => `${k.padEnd(24)} peak ${v.peak.toFixed(3)}  rms ${v.rms.toFixed(4)}${v.l === undefined ? '' : `  L ${v.l.toFixed(4)}  R ${v.r!.toFixed(4)}`}`).join('\n');
     Object.assign(window, { audioReport: out });
     document.title = 'ready';
     return;
@@ -106,7 +119,7 @@ async function main() {
   const hs: HudState = {
     env, isle, quests: save.quests, boatSpeed: state === 'boat' ? 3.2 : null,
     tutor: state.startsWith('tutor') ? { step: { id: 'cast', title: 'Quăng cần thử', text: 'Giữ chuột trái lấy lực, thả ra gần bóng cá trước mặt.', target: 'fish', n: 3, of: 8 }, x: state === 'tutor' ? 0.64 : 0.96, y: state === 'tutor' ? 0.55 : 0.3, off: state === 'tutoroff', show: true } : null,
-    phase: state === 'charge' ? 'charge' : state in fights ? 'fight' : 'walk', coins: 186, bucket: 5, rod: RODS.bamboo, bait: BAITS.shrimp, baitLeft: 7,
+    phase: state === 'charge' ? 'charge' : state in fights ? 'fight' : 'walk', coins: save.coins, bucket: 5, rod: RODS.bamboo, bait: BAITS.shrimp, baitLeft: 7,
     charge: 0.66, castDist: 14, fight: (fights[state] as Fight) ?? null, prompt: state === 'hud' ? 'E · Mở sạp' : state === 'boat' && params.has('land') ? 'E · Lên cầu' : null, luck: state === 'hud' ? 0.6 : 0,
   };
   ui.update(1 / 60, hs);
@@ -124,7 +137,7 @@ async function main() {
   if (state === 'pause') { hs.phase = 'pause'; ui.update(1 / 60, hs); ui.showPause(true, save.settings); }
   if (state === 'toast') { ui.toast('+51 xu', 'good'); ui.toast('Đã có hải đồ Đảo Băng Tâm', 'good'); ui.toast('Giật sớm quá, cá giật mình!', 'bad'); ui.hint('Phao nhấp nhẹ là cá đang rỉa. Đợi phao CHÌM hẳn rồi hãy bấm chuột trái!'); ui.shout('CẮN CÂU!'); }
   if (state === 'boss') setTimeout(() => { ui.toast('+51 xu', 'good'); ui.hint('Cá huyền thoại đổi chiêu mỗi hiệp. Nhìn hiệu lệnh rồi mới kéo, đừng tham!'); ui.shout('NÓ NỔI GIẬN!'); }, 2200);
-  if (state !== 'toast') setInterval(() => ui.update(1 / 60, hs), 16);
+  if (state !== 'toast') setInterval(() => { hs.coins = save.coins; ui.update(1 / 60, hs); }, 16);
   await document.fonts.ready;
   Object.assign(window, { ui, hs, log, save });
   document.title = 'ready';

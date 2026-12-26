@@ -162,6 +162,29 @@ export function createRig(assets: Assets): RigView {
   let crankA = 0, crankV = 0, spoolA = 0, pull = 0, walkPh = 0, first = true, boatV = 0;
   const camP = V(0, 0, 0), prevP = V(0, 0, 0);
 
+  // đứt dây: đầu cụt văng từ chỗ cá về, quất vài nhịp rồi rũ xuống; cá nhả mồi: phao nảy
+  const SNAP = 1.4, FLY = 0.4, STUB = 0.55;
+  let snapT = -1, popT = -1;
+  const cut = V(0, 0, 0), free = V(0, 0, 0), up2 = V(0, 0, 0);
+  function whipLine(t: number): void {
+    const k = Math.min(1, snapT / FLY), back = 1 - (1 - k) ** 3, late = Math.max(0, snapT - FLY), sway = Math.exp(-2.4 * late);
+    free.set(tip.x + Math.sin(late * 8) * 0.3 * sway, tip.y - STUB + 0.06 * sway, tip.z + Math.sin(late * 6 + 1) * 0.16 * sway);
+    free.lerpVectors(cut, free, back); free.y += Math.sin(Math.PI * k) * 1.1;
+    side.copy(free).sub(tip).cross(UP).normalize();
+    up2.copy(free).sub(tip).cross(side).normalize();
+    // xoăn: sóng chạy dọc dây, mạnh ở đầu tự do, tắt dần
+    const amp = Math.min(0.45, tip.distanceTo(free) * 0.09 + 0.09) * Math.exp(-2.6 * snapT) * Math.min(1, snapT * 14);
+    for (let i = 0; i <= SEG; i++) {
+      const u = i / SEG, p = line.points[i].lerpVectors(tip, free, u), a = u * 10 - snapT * 24;
+      p.addScaledVector(side, Math.sin(a) * amp * u).addScaledVector(up2, Math.cos(a) * amp * u * 0.8);
+      p.y -= u * (1 - u) * 0.22 * back;
+    }
+    line.bent = false; line.color.copy(CREAM); line.commit();
+    bobber.visible = bait.visible = drops.visible = false; line.mesh.visible = true;
+    // mồi mới treo đúng chỗ đầu cụt đang đu, khỏi giật
+    hang.copy(free).sub(tip).setLength(HANG).add(tip); prev.copy(hang);
+  }
+
   function update(dt: number, t: number, s: RigState): void {
     dt = THREE.MathUtils.clamp(dt, 0, 0.05);
     const shown = s.phase !== 'title' && s.phase !== 'map';
@@ -262,6 +285,9 @@ export function createRig(assets: Assets): RigView {
       if (u > 0) last.set(last.x + (hang.x - last.x) * u * u, last.y + (hang.y - last.y) * (1 - (1 - u) ** 3), last.z + (hang.z - last.z) * u * u);
       lure = last;
     }
+    // người chơi quăng lại (hay làm việc khác) thì bỏ diễn ngay
+    if (snapT >= 0 && (s.lure || (s.phase !== 'walk' && s.phase !== 'pause') || (snapT += dt) > SNAP)) snapT = -1;
+    if (popT >= 0 && (!s.lure || (popT += dt) > 1.4)) popT = -1;
     const air = !!lure && lure.y > 0.25;
     if (lure) {
       const dip = THREE.MathUtils.clamp(s.dip, 0, 1);
@@ -269,6 +295,12 @@ export function createRig(assets: Assets): RigView {
       bobber.position.set(lure.x, (fighting ? Math.max(lure.y, waveY(lure.x, lure.z, t) - 0.04) : lure.y) - dip * 0.2, lure.z);
       bobber.scale.setScalar(THREE.MathUtils.clamp(tip.distanceTo(lure) / 7, 0.3, 1.9) * (back ? 1 - Math.max(0, back.t - back.skim) / LIFT * 0.99 : 1));
       bobber.rotation.set(Math.sin(t * 2.3) * 0.08 + dip * 0.5, 0, Math.sin(t * 1.9) * 0.08);
+      if (popT >= 0) {
+        // vọt khỏi mặt nước một đoạn (xa thì cao hơn cho còn thấy), rồi nhấp nhô lắc lư đứng lại
+        const h = THREE.MathUtils.clamp(tip.distanceTo(lure) * 0.035, 0.22, 0.6), u = popT / 0.42;
+        bobber.position.y += u < 1 ? h * Math.sin(Math.PI * u) : Math.sin((popT - 0.42) * 17) * h * 0.22 * Math.exp(-(popT - 0.42) * 4);
+        bobber.rotation.z += Math.sin(popT * 15) * 0.75 * Math.exp(-popT * 2.8);
+      }
       end.copy(bobber.position); if (!air) end.y += 0.19 * bobber.scale.y;
       bait.position.copy(lure); bait.position.y -= 0.14 * bobber.scale.y; bait.scale.setScalar(BAIT_SIZE); bait.quaternion.identity();
       if (!back) { hang.copy(tip); hang.y -= HANG; prev.copy(hang); }
@@ -281,6 +313,7 @@ export function createRig(assets: Assets): RigView {
     bait.visible = (!lure || air) && !caught && c < 0.15;
     line.mesh.visible = !caught && (!!lure || c < 0.15);
 
+    if (snapT >= 0) return whipLine(t);
     const dist = tip.distanceTo(end), slack = 1 - THREE.MathUtils.clamp(fighting ? tension * 1.4 : air ? 0.8 : 0.15, 0, 1);
     const sag = lure ? slack * slack * Math.min(1.4, dist * 0.07) : 0;
     side.copy(end).sub(tip).cross(UP).normalize();
@@ -317,6 +350,12 @@ export function createRig(assets: Assets): RigView {
   return {
     root, world, tip, setRod, setBait, update,
     swing() { rx.v -= 13; whipY.v += 2.2; },
+    snap() {
+      snapT = 0; cut.copy(last);
+      // hết lực căng: cần bật thẳng rồi rung
+      rx.v -= 8; bendS.v -= 3; whipX.v += 1.4; whipY.v -= 1.8;
+    },
+    pop() { popT = 0; },
     jerk(power) { rx.v += 1.5 + 4 * THREE.MathUtils.clamp(power, 0, 1); },
   };
 }

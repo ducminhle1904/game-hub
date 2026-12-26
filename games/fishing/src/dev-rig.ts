@@ -62,7 +62,7 @@ const state: RigState = {
   charge: mode === 'charge' ? +(Q.get('c') ?? 1) : 0, lure: mode === 'wait' || fighting ? lure : null,
   tension: mode === 'hot' ? 0.97 : mode === 'fight' ? 0.55 : 0, reeling: fighting, steer: +(Q.get('steer') ?? (mode === 'hot' ? 0.7 : 0)), lower: false, aboard: mode === 'boat', dip: 0, walk: 0,
 };
-if (mode === 'caught') fish.present({ species, cm: cmOf(species), kg: 2, value: 10 }, camera);
+if (mode === 'caught') fish.present({ species, cm: cmOf(species), kg: 2, value: 10 }, camera, { x: 0, z: -34 });
 const top = new THREE.OrthographicCamera(-8.2, 8.2, 4.6, -4.6, 0.1, 40);
 top.position.set(0, 20, -46); top.rotation.x = -Math.PI / 2;
 const view = Q.get('v') ?? 'idle';
@@ -119,7 +119,7 @@ Object.assign(window, {
     }
     return { fishMs: +(fishMs / n).toFixed(3), rigMs: +(rigMs / n).toFixed(3), total: +((fishMs + rigMs) / n).toFixed(3) };
   },
-  show(id: SpeciesId) { fish.present(null, camera); fish.present({ species: id, cm: cmOf(id), kg: 2, value: 10 }, camera); },
+  show(id: SpeciesId) { fish.present({ species: id, cm: cmOf(id), kg: 2, value: 10 }, camera, { x: 0, z: -34 }); },
   stats() {
     const total = renderer.info.render.calls, tris = renderer.info.render.triangles;
     rig.root.visible = rig.world.visible = fish.group.visible = boatView.group.visible = false;

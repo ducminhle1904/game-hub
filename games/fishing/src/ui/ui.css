@@ -175,8 +175,8 @@
 .ui .baits .bicon { font-size: 1.9em; }
 
 /* Thẻ cá: con tem */
-.ui .catch { position: absolute; right: 3.5%; bottom: 4%; width: 22em; display: flex; flex-direction: column; gap: .9em; animation: ui-in .35s cubic-bezier(.2, 1.4, .5, 1); }
-.ui .stampwrap { position: relative; transform: rotate(1.4deg); filter: drop-shadow(6px 8px 0 var(--drop)); }
+.ui .catch { position: absolute; right: 3.5%; bottom: 4%; width: 22em; display: flex; flex-direction: column; gap: .9em; }
+.ui .stampwrap { position: relative; transform: rotate(1.4deg); filter: drop-shadow(6px 8px 0 var(--drop)); animation: ui-slam .3s cubic-bezier(.5, 0, .7, 1) backwards; }
 .ui .stamp { --r: .36em; background: var(--paper); padding: 1.1em;
   mask: radial-gradient(var(--r), #0000 96%, #000) round calc(var(--r) * -1.5) calc(var(--r) * -1.5) / calc(var(--r) * 3) calc(var(--r) * 3), linear-gradient(#000 0 0) no-repeat 50% / calc(100% - var(--r) * 3) calc(100% - var(--r) * 3); }
 .ui .frame { border: 2px solid var(--sea); padding: .7em .9em; display: flex; flex-direction: column; gap: .5em; }
@@ -191,10 +191,18 @@
 .ui .frame dt { font-size: .75em; }
 .ui .frame dd { font-size: 1.25em; white-space: nowrap; }
 .ui .frame p { font-size: .84em; }
-.ui .postmark { position: absolute; top: -1.3em; padding: .15em .7em; font: 800 1.05em var(--num); letter-spacing: .08em; color: #A52E14; background: rgba(255, 244, 220, .94); border: 3px double currentColor; border-radius: 50%/40%; animation: ui-stamp .3s .25s backwards; }
+.ui .postmark { position: absolute; top: -1.3em; padding: .15em .7em; font: 800 1.05em var(--num); letter-spacing: .08em; color: #A52E14; background: rgba(255, 244, 220, .94); border: 3px double currentColor; border-radius: 50%/40%; animation: ui-thump .24s .64s backwards; }
 .ui .postmark.new { left: -1.2em; transform: rotate(-11deg); }
 .ui .postmark.rec { left: 8.4em; color: #145A5D; transform: rotate(9deg); }
-.ui .c-btns { display: flex; gap: .7em; justify-content: space-between; }
+/* từng phần lần lượt: tên, móc, số đo, dấu; xong hết trước 0,9 s */
+.ui .frame h2 { animation: ui-in .2s .18s backwards; }
+.ui .hooks span.on { animation: ui-hook .2s calc(.26s + var(--i) * .07s) backwards; }
+.ui .frame dl { animation: ui-in .2s .28s backwards; }
+.ui .postmark.rec { animation-delay: .66s; }
+@keyframes ui-slam { 0% { opacity: 0; scale: 1.3; translate: 0 -2.5em; } 40% { opacity: 1; } 75% { scale: .96; translate: 0 .2em; } }
+@keyframes ui-hook { from { opacity: .2; scale: .6; } 60% { opacity: 1; scale: 1.45; } }
+@keyframes ui-thump { 0% { opacity: 0; scale: 2.2; } 70% { opacity: 1; scale: .9; } }
+.ui .c-btns { position: relative; z-index: 1; display: flex; gap: .7em; justify-content: space-between; }
 .ui .c-btns .btn { flex: 1; white-space: nowrap; padding-inline: .6em; }
 
 /* Đồng hồ, việc nhờ */
@@ -309,6 +317,17 @@
 .ui.menu .notices { top: auto; bottom: 1.2em; left: 1.2em; right: auto; align-items: flex-start; }
 .ui .shout { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font: 800 4.6em/1.2 var(--num); color: var(--sun); -webkit-text-stroke: .17em var(--ink); paint-order: stroke fill; text-shadow: .06em .08em 0 var(--drop); }
 .ui .shout.go { animation: ui-shout .9s forwards; }
+/* thua: đỏ san hô, chữ rung rồi rũ xuống. hụt: nhỏ, màu kem, tan nhanh */
+.ui .shout.bad { color: #FF6A4D; -webkit-text-stroke-color: #3D1512; }
+.ui .shout.bad.go { animation: ui-lose 1.2s forwards; }
+.ui .shout.bad i { display: inline-block; font-style: normal; white-space: pre; animation: ui-wilt 1.2s calc(var(--i) * .012s) both; }
+.ui .shout.bad i:nth-child(odd) { --tilt: 11deg; --sag: .2em; }
+.ui .shout.bad i:nth-child(even) { --tilt: -8deg; --sag: .32em; }
+.ui .shout.soft { font-size: 2.6em; color: var(--paper); top: 31%; }
+.ui .shout.soft.go { animation: ui-soft .65s forwards; }
+@keyframes ui-lose { 0% { opacity: 0; scale: 1.4; } 10% { opacity: 1; scale: 1; } 82% { opacity: 1; } 100% { opacity: 0; translate: 0 .2em; } }
+@keyframes ui-wilt { 12%, 24%, 36% { translate: -.05em 0; } 18%, 30% { translate: .05em 0; } 42% { translate: 0; rotate: 0deg; } 68%, 100% { translate: 0 var(--sag); rotate: var(--tilt); scale: 1 .9; } }
+@keyframes ui-soft { 0% { opacity: 0; translate: 0 .3em; } 20% { opacity: 1; translate: 0; } 65% { opacity: 1; } 100% { opacity: 0; translate: 0 .25em; } }
 
 @keyframes ui-shout { 0% { transform: scale(.3) rotate(-7deg); opacity: 0; } 22% { transform: scale(1.18) rotate(2deg); opacity: 1; } 35% { transform: scale(1) rotate(-1.5deg); } 80% { opacity: 1; } 100% { transform: scale(1.04) rotate(-1.5deg) translateY(-.2em); opacity: 0; } }
 @keyframes ui-in { from { opacity: 0; translate: 0 1em; } }
@@ -319,6 +338,7 @@
   .ui *, .ui *::before, .ui *::after { animation: none !important; transition: none !important; }
   /* shout vẫn phải tự biến mất: chỉ mờ dần, không phóng to */
   .ui .shout.go { animation: ui-fade .9s forwards !important; }
+  .ui .shout.soft.go { animation-duration: .65s !important; }
 }
 @keyframes ui-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
@@ -368,6 +388,33 @@
 .ui .catch.legendary .frame { border: 3px double #8A5A00; background: #FFF8DE; }
 .ui .catch.legendary .s-top span { color: #8A5A00; }
 .ui .catch.legendary .art .fish { display: block; width: 100%; height: 5.5em; }
+/* huyền thoại: rơi từ cao hơn, quầng vàng toả sau thẻ, một vệt sáng lướt qua */
+.ui .catch.legendary .stampwrap { animation: ui-slam-big .42s cubic-bezier(.5, 0, .7, 1) backwards; }
+.ui .catch.legendary .stampwrap::before { content: ''; position: absolute; inset: 1em; z-index: -1; border-radius: 2em; box-shadow: 0 0 2.5em 2.2em #FFD45CD9, 0 0 6em 3em #FFC93880; animation: ui-halo 1.6s .3s ease-in-out infinite alternate backwards; }
+.ui .catch.legendary .art { animation: ui-thump .3s .36s backwards; }
+.ui .catch.legendary .stamp { background-size: 250% 250%; animation: ui-sheen .5s .4s both; }
+@keyframes ui-slam-big { 0% { opacity: 0; scale: 1.6; translate: 0 -4em; rotate: -7deg; } 40% { opacity: 1; } 68% { scale: .94; translate: 0 .35em; rotate: 1deg; } 84% { scale: 1.03; } }
+@keyframes ui-halo { from { opacity: .55; scale: .96; } to { opacity: 1; scale: 1.05; } }
+@keyframes ui-sheen { from { background-position: 100% 100%; } to { background-position: 0 0; } }
+
+/* màn thấp (điện thoại nằm ngang): thẻ thu lại cho đủ chỗ cả dấu đỏ phía trên */
+@media (max-height: 500px) {
+  .ui .catch { font-size: .86em; bottom: 2%; gap: .6em; }
+  .ui .catch.legendary .art .fish { height: 3.2em; }
+  .ui .catch .frame { gap: .3em; padding-block: .5em; }
+  .ui .catch .stamp { padding: .8em; }
+}
+
+/* Xu bay, "+n" cạnh ví, xô và ví nảy */
+.ui .fx { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.ui .fly { position: absolute; left: -.9em; top: -.9em; display: flex; font-size: 1.15em; filter: drop-shadow(2px 3px 0 var(--drop)); }
+.ui .fly .ic { width: 1.8em; height: 1.8em; }
+.ui .delta { position: absolute; font-size: 1.7em; color: var(--sun); -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; white-space: nowrap; }
+.ui .delta.minus { color: #FF9C80; }
+.ui .pair.hit .ic, .ui .wallet.hit .ic { animation: ui-squash .36s; }
+.ui .pair.hit b, .ui .wallet.hit b { display: inline-block; animation: ui-pop .36s; }
+@keyframes ui-squash { 25% { scale: 1.45 .75; } 55% { scale: .85 1.3; translate: 0 -.25em; } 80% { scale: 1.08 .94; } }
+@keyframes ui-pop { 35% { scale: 1.4; color: #C2521B; } }
 
 /* Đoạn kết */
 .ui .ending { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 3%; }

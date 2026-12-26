@@ -1,8 +1,8 @@
-// Cá trong vịnh (instanced), cá dính câu (có xương), khoe cá trước camera.
+// Cá trong vịnh (instanced), cá dính câu (có xương). Khoe cá ở catchview.ts.
 import { SPECIES } from './sim/data.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Actor, Assets, Catch, Fight, FishAgent, FishView, LegendId, SpeciesId } from './contracts.ts';
+import type { Actor, Assets, Fight, FishAgent, FishView, LegendId, SpeciesId } from './contracts.ts';
 import { heightAt, waveY } from './sim/island.ts';
 import { smooth } from '@hub/core/math.ts';
 import { ATMOS } from './world/atmos.ts';
@@ -11,8 +11,9 @@ import { HABITS } from './sim/habits.ts';
 import { lod, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { vivid } from '@hub/core/render/env.ts';
 import { round } from '@hub/core/render/round.ts';
+import { createCatchView } from './catchview.ts';
 
-const MAX = 32, SPARKS = 16, FOAM = 16;
+const MAX = 32, FOAM = 16;
 /** tam giác được thêm để làm tròn con đang khoe hoặc đang mắc câu */
 const ROUND = 6000;
 const lengthOf = (cm: number) => (cm / 100) * 1.7;
@@ -32,15 +33,15 @@ const CONF: Partial<Record<SpeciesId, Conf>> = {
   butterfly: { shadow: 6 }, tang: { shadow: 6 }, yellowtang: { shadow: 6 }, sunfish: { shadow: 6 }, piranha: { shadow: 6 },
   grouper: { shadow: 7 }, tuna: { shadow: 7 }, parrotfish: { shadow: 7 }, shark: { fin: true }, goblinshark: { fin: true },
   crab: { span: 0.85, shadow: 3, pose: [0.3, -0.35], clips: { swim: 'Walk', fast: 'Walk', out: 'Jump' } },
-  manta: { span: 0.9, shadow: 2, pose: [0.85, -0.6] },
+  manta: { span: 0.9, shadow: 2, pose: [1.15, -0.4], fit: 1.25 },
   squid: { fix: [Math.PI / 2, 0], shadow: 1, pose: [-Math.PI / 2 + 0.05, -0.3] },
   mackerel: { fix: [0, Math.PI / 2], pose: SIDE, shadow: 4 }, tuna2: { fix: [0, Math.PI / 2], pose: SIDE, shadow: 7 },
-  swordfish: { pose: SIDE, shadow: 4, fin: true }, fishA: { pose: SIDE }, fishB: { pose: SIDE }, fishC: { pose: SIDE }, shark2: { pose: SIDE, fin: true },
+  swordfish: { pose: SIDE, shadow: 4, fin: true }, fishA: { pose: SIDE }, fishB: { pose: SIDE }, fishC: { pose: SIDE }, shark2: { pose: SIDE, fin: true, fit: 0.82 },
 };
 type Clip = 'swim' | 'fast' | 'out';
 const CLIPS: Record<Clip, string> = { swim: 'Swimming_Normal', fast: 'Swimming_Fast', out: 'Out_Of_Water' };
 
-interface Kind {
+export interface Kind {
   id: SpeciesId; conf: Conf; holder: THREE.Group; /** kích thước sau chuẩn hoá (dài Z = 1) */ size: THREE.Vector3; /** nhân vào chiều dài cá */ mul: number;
   /** null = model tĩnh, tự uốn bằng shader */ actor: Actor | null; roots: { bone: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion }[];
   solo: THREE.InstancedMesh | null; lamp: THREE.Vector3 | null;
@@ -526,59 +527,12 @@ export function createFishView(assets: Assets): FishViewX {
   }
 
   // ── khoe cá ──
-  const stage = new THREE.Group(), spin = new THREE.Group();
-  const sparkGeo = new THREE.OctahedronGeometry(1); sparkGeo.scale(0.35, 1, 0.35);
-  const sparks = new THREE.InstancedMesh(sparkGeo, new THREE.MeshBasicMaterial({ color: 0xffe27a, toneMapped: false, fog: false }), SPARKS);
-  sparks.frustumCulled = false; stage.add(spin, sparks); stage.visible = false;
-  // tia sáng xoay sau lưng cá huyền thoại + đốm quanh cá
-  const rays = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { color: { value: new THREE.Color() }, time: { value: 0 }, k: { value: 0 } },
-    vertexShader: `varying vec2 p; void main(){ p = position.xy * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `varying vec2 p; uniform vec3 color; uniform float time, k;
-      void main(){ float d = length(p), a = atan(p.y, p.x); if (d > 1.0) discard;
-        float ray = smoothstep(0.2, 0.9, sin(a * 11.0 + time * 0.5)) * 0.7 + smoothstep(0.5, 1.0, sin(a * 7.0 - time * 0.8)) * 0.5;
-        float v = (ray * (1.0 - d) + pow(1.0 - d, 2.0) * 0.8) * k;
-        gl_FragColor = vec4(mix(color, vec3(1.0), pow(1.0 - d, 3.0) * 0.6), min(0.85, v));
-        #include <colorspace_fragment>
-      }`,
-  }));
-  rays.renderOrder = 3; rays.visible = false; stage.add(rays);
-  const heroFx = glowMesh(18); heroFx.visible = false; heroFx.renderOrder = 5; stage.add(heroFx);
-  const zero = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3();
-  let shown: Kind | null = null, leaving = false, y = 0, vy = 0, age = 0, baseScale = 1, dist = 0.9, frameH = 1;
-  const off = new THREE.Vector3(), poseE = new THREE.Euler();
-
-  /** hộp bao của cá sau khi xoay theo góc khoe */
-  function posedBox(k: Kind): THREE.Box3 {
-    const pos = k.inst.geometry.getAttribute('position'), v = new THREE.Vector3(), box = new THREE.Box3();
-    const [rx, ry] = k.conf.pose ?? [0.08, -0.62];
-    q.setFromEuler(poseE.set(rx, ry, -0.06));
-    for (let i = 0; i < pos.count; i++) box.expandByPoint(v.fromBufferAttribute(pos, i).applyQuaternion(q));
-    return box;
-  }
-
-  function present(c: Catch | null, camera: THREE.Camera): void {
-    if (!c) { leaving = !!shown; return; }
-    if (shown) { spin.remove(shown.holder); dress(shown, false); }
-    setHook(null);
-    const k = build(c.species);
-    refine(k);
-    shown = k; leaving = false; age = 0;
-    const cam = camera as THREE.PerspectiveCamera;
-    frameH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const frameW = frameH * cam.aspect;
-    const big = THREE.MathUtils.clamp(Math.log(c.cm / 10) / Math.log(30), 0, 1);
-    // vừa khít theo hộp bao thật ở góc khoe: không loài nào lọt khung
-    const box = posedBox(k), size = box.getSize(new THREE.Vector3());
-    baseScale = Math.min((frameW * (0.4 + 0.08 * big)) / size.x, (frameH * 0.56) / size.y, 0.4 / Math.max(box.max.z, 0.01)) * (k.conf.fit ?? 1);
-    box.getCenter(off).multiplyScalar(-baseScale);
-    y = -frameH; vy = 0;
-    dress(k, true); spin.add(k.holder); k.holder.position.set(0, 0, 0); k.holder.rotation.set(0, 0, 0);
-    act(k, 'out', 0);
-    rays.visible = !!k.legend; heroFx.visible = false;
-    if (k.legend) (rays.material as THREE.ShaderMaterial).uniforms.color.value.copy(k.legend.color);
-    camera.add(stage); stage.visible = true;
-  }
+  const UP = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3();
+  const show = createCatchView(group, {
+    make(id) { setHook(null); const k = build(id); refine(k); return k; },
+    dress, flop: (k) => act(k, 'out', 0), animate, motes, glowMesh, put, commit, worldLen: scaleOf,
+  });
+  let now = 0;
 
   function update(dt: number, t: number, agents: readonly FishAgent[], fight: Fight | null, hooked: THREE.Vector3 | null): void {
     dt = THREE.MathUtils.clamp(dt, 0, 0.05);
@@ -633,7 +587,9 @@ export function createFishView(assets: Assets): FishViewX {
       if (k.legend) glowN = motes(glows, glowN, k, at.set(a.x, waveY(a.x, a.z, t) + 0.1, a.z), len * 0.6, 0.22, t);
     }
     // cá đang khoe dùng chung model nên không vẽ cá dính câu cùng lúc
-    setHook(caughtAgent && !shown ? build(caughtAgent.species) : null);
+    // cá đang khoe hay đang cất dùng chung model: chỉ giấu cá dính câu khi trùng đúng loài đó
+    const hk = caughtAgent ? build(caughtAgent.species) : null;
+    setHook(hk === show.kind ? null : hk);
     let thrash = false;
     if (hook && caughtAgent) {
       const x = hooked ? hooked.x : caughtAgent.x, z = hooked ? hooked.z : caughtAgent.z, len = scaleOf(hook, caughtAgent.cm);
@@ -684,39 +640,13 @@ export function createFishView(assets: Assets): FishViewX {
     shadows.count = shadowN; shadows.instanceMatrix.needsUpdate = true;
     shapes.needsUpdate = fades.needsUpdate = true;
     commit(glows, glowN);
-
-    if (!shown) return;
-    age += dt;
-    const target = leaving ? -frameH * 1.2 : frameH * 0.1;
-    for (let i = 0, n = Math.ceil(dt / 0.008); i < n; i++) { vy += ((target - y) * 110 - vy * (leaving ? 20 : 10)) * (dt / n); y += vy * (dt / n); }
-    stage.position.set(-frameH * 0.07, y, -dist); // lệch trái chút, tránh thẻ cá góc phải
-    shown.holder.scale.setScalar(baseScale);
-    const [rx, ry] = shown.conf.pose ?? [0.08, -0.62];
-    const sway = Math.sin(t * 0.9) * 0.2 + vy * 0.05;
-    // huyền thoại: xoay chậm trọn một vòng rồi dừng ở góc 3/4
-    const turn = shown.legend ? Math.PI * 2 * Math.pow(1 - Math.min(1, age / 3.5), 3) : 0;
-    spin.position.copy(off).applyAxisAngle(UP, turn);
-    spin.rotation.set(rx + Math.sin(t * 1.3) * 0.05, ry + turn + sway, -0.06 + Math.sin(t * 2.1) * 0.05, 'YXZ');
-    if (shown.legend) {
-      const u = (rays.material as THREE.ShaderMaterial).uniforms;
-      u.time.value = t; u.k.value = Math.min(1, age * 1.5);
-      rays.position.set(0, 0, -0.5); rays.scale.setScalar(frameH * 2.1);
-      commit(heroFx, motes(heroFx, 0, shown, zero, frameH * 0.62, frameH * 0.035, t));
-    }
-    animate(shown, dt * 0.7, (t * 8) % (Math.PI * 4), shown.conf.shadow === 3 ? 0 : 0.045);
-    const R = frameH * 0.42, pop = Math.min(1, age * 2.5);
-    for (let i = 0; i < SPARKS; i++) {
-      const a = (i / SPARKS) * Math.PI * 2 + t * 0.35, r = R * (i % 2 ? 1 : 0.8) * pop;
-      const tw = 0.55 + 0.45 * Math.sin(t * 4 + i * 2.4);
-      m4.compose(p.set(Math.cos(a) * r * 1.4, Math.sin(a) * r * 0.85, -0.35), q.setFromEuler(e.set(0, t * 2 + i, 0)), sc.setScalar(frameH * (i % 2 ? 0.055 : 0.032) * tw));
-      sparks.setMatrixAt(i, m4);
-    }
-    sparks.instanceMatrix.needsUpdate = true;
-    if (leaving && y < -frameH) { spin.remove(shown.holder); dress(shown, false); heroFx.visible = rays.visible = false; shown = null; leaving = false; stage.visible = false; stage.removeFromParent(); }
+    now = t;
+    show.update(dt, t);
   }
 
   return {
-    group, update, present,
+    group, update, stow: show.stow,
+    present: (c, camera, from) => show.present(c, camera, from, now),
     jump() { if (hook) { jumpT = 0; act(hook, 'out', 0.1); } },
     prepare(ids) {
       // làm tròn luôn ở đây, sau màn tải: để tới lúc cá cắn câu thì khựng một khung (tới 16 ms)

@@ -14,10 +14,25 @@ export function buildParty(bits: Bits) {
   const confetti = (x: number, y: number, z: number, n: number, spread: number) => {
     for (let i = 0; i < n; i++) bits.emit(PAPER, x + R() * 0.4, y, z + R() * 0.4, R() * spread, 2.5 + Math.random() * 3.5, R() * spread, 1.8 + Math.random() * 1.2, 0.07 + Math.random() * 0.05, 4.5, 1.3, pick(COLS));
   };
+  const at = new THREE.Vector3(), vel = new THREE.Vector3();
+  /** bắn từ NGOÀI hai góc dưới, lệch nhau tới 0,25 s: lúc làm chậm thời gian cũng chỉ thấy giấy bay vào. Xa hơn con cá đang khoe (0,9 m) để không che nó */
+  const cannons = (cam: THREE.Camera, big: boolean) => {
+    const e = cam.projectionMatrix.elements;
+    cam.updateWorldMatrix(true, false);
+    for (let i = 0, n = big ? 220 : 110; i < n; i++) {
+      const side = i % 2 ? 1 : -1, depth = 1.55 + Math.random() * 0.8, k = depth / 1.9;
+      at.set((side * depth) / e[0] * (1.08 + Math.random() * 0.45), (-depth / e[5]) * (0.55 + Math.random() * 0.85), -depth).applyMatrix4(cam.matrixWorld);
+      vel.set(-side * (1.2 + Math.random() * 4.8) * k, (2.8 + Math.random() * 4.6) * k, R() * 0.5).applyQuaternion(cam.quaternion);
+      bits.emit(PAPER, at.x, at.y, at.z, vel.x, vel.y, vel.z, 1.6 + Math.random() * 1.3, 0.017 + Math.random() * 0.012, 1.9, 2.5, pick(COLS), Math.random() * 0.25);
+    }
+  };
   return {
-    celebrate(x: number, z: number, big: boolean) {
-      confetti(x, 0.5, z, big ? 110 : 45, big ? 7 : 3.5);
-      for (let i = 0; i < 24; i++) { const a = Math.random() * 6.283, v = 1 + Math.random() * 2; bits.emit(SPARK, x, 0.2, z, Math.cos(a) * v, 3 + Math.random() * 3, Math.sin(a) * v, 0.8, 0.035, 9.8, 0.2, WET); }
+    celebrate(x: number, z: number, big: boolean, cam?: THREE.Camera) {
+      if (cam) cannons(cam, big);
+      else {
+        confetti(x, 0.5, z, big ? 110 : 45, big ? 7 : 3.5);
+        for (let i = 0; i < 24; i++) { const a = Math.random() * 6.283, v = 1 + Math.random() * 2; bits.emit(SPARK, x, 0.2, z, Math.cos(a) * v, 3 + Math.random() * 3, Math.sin(a) * v, 0.8, 0.035, 9.8, 0.2, WET); }
+      }
       if (!big) return;
       const n = 5 + Math.floor(Math.random() * 3);
       for (let i = 0; i < N; i++) {

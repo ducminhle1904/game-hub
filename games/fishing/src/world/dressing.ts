@@ -27,7 +27,8 @@ const beamMat = new THREE.ShaderMaterial({
 export function build(_assets: Assets, _time: { value: number }, kit: Kit): Dressing & Partial<IsleExtras> {
   const { rand, small, veg, glow, add, shape, prop, block, lamp, lampPost, campfire, low, free, scatter, rock, palmAt, coast } = kit;
   kit.dock(); kit.shop();
-  prop('crate1', 3.6, -27.9, 0.3, 0.75, 1); prop('bucket', 2.95, -28, 1, 1.1, 1); prop('barrel1', -3.65, -27.85, 0, 0.8, 1);
+  // đồ để sát hai góc sau sàn câu: ở mép trước thì che mất chỗ cá
+  prop('crate1', 3.55, -25.5, 0.3, 0.75, 1); prop('bucket', 2.9, -25.35, 1, 1.1, 1); prop('barrel1', -3.6, -25.5, 0, 0.8, 1);
 
   // ── nhà ──
   const h = POI.hut, t = POI.tavern;

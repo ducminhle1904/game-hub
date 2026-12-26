@@ -32,7 +32,7 @@ export const build: IsleBuild = (assets, time, kit) => {
   kit.dock(); kit.shop();
   const fire = kit.campfire(-8.6, -5.4, [[0.9, 'log'], [3.2, 'bench']]);
   block(-8.6, -5.4, 0.8);
-  prop('crate1', -2.6, -25.7, 0.4, 0.75, 1); prop('barrel1', 2.6, -25.7, 0, 0.75, 1);
+  prop('crate1', -2.55, -25.4, 0.4, 0.75, 1); prop('barrel1', 2.55, -25.4, 0, 0.75, 1);
 
   const stone = () => STONE[(rand() * 3) | 0];
   const moss = (x: number, y: number, z: number, r: number) => kit.small.push(place(soft(blob(r, 0, MOSS, rand, 0.25, 0.05), 75), x, y, z, rand() * 6, [1.3, 0.35, 1]));

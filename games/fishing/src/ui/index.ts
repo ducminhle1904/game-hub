@@ -201,24 +201,39 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   pause.querySelector<HTMLElement>('[data-a=no]')!.onclick = () => { askReset(false); ask.focus(); };
   pause.querySelector<HTMLElement>('[data-a=yes]')!.onclick = () => { askReset(false); ev.reset(); };
 
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
   // ─── Thẻ cá (con tem) ───
   const card = el(ui, 'div', 'catch off');
+  /** số đo đang chạy lên trên thẻ */
+  let count: { c: Catch; t: number; cm: Element; kg: Element } | null = null;
+  function countUp(dt: number) {
+    if (!count) return;
+    count.t += dt;
+    const { c } = count, k = Math.min(1, Math.max(0, (count.t - 0.32) / 0.42)), e = 1 - (1 - k) ** 3;
+    const cm = num(k < 1 ? Math.round(c.cm * e) : c.cm), kg = num(k < 1 ? c.kg * e : c.kg, c.kg < 1 ? 2 : 1);
+    if (count.cm.textContent !== cm) count.cm.textContent = cm;
+    if (count.kg.textContent !== kg) count.kg.textContent = kg;
+    if (k >= 1) count = null;
+  }
   const showCatch = (c: Catch | null, info: { isNew: boolean; isRecord: boolean }) => {
     card.classList.toggle('off', !c);
+    count = null;
     if (!c) { card.innerHTML = ''; sync(); return; }
     const s = SPECIES[c.species];
     card.classList.toggle('legendary', !!s.legend);
     card.innerHTML = `<div class="stampwrap"><div class="stamp"><div class="frame">
         <div class="s-top"><span>${s.legend ? '★ HUYỀN THOẠI' : `BƯU CHÍNH ${ISLES[isle].name.toUpperCase()}`}</span><b>${num(c.value)}${ICON.coin}</b></div>
         <h2>${s.name}</h2>${s.legend ? `<div class="art">${fishSvg(c.species)}</div>` : ''}
-        <div class="hooks" aria-label="Độ hiếm ${s.rarity} trên 5">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= s.rarity ? 'on' : ''}">${ICON.hook}</span>`).join('')}<em>${['Thường gặp', 'Khá quen', 'Hiếm', 'Rất hiếm', 'Huyền thoại'][s.rarity - 1]}</em></div>
-        <dl><div><dt>Dài</dt><dd>${num(c.cm)} cm</dd></div><div><dt>Nặng</dt><dd>${num(c.kg, c.kg < 1 ? 2 : 1)} kg</dd></div><div><dt>Giá</dt><dd>${num(c.value)} xu</dd></div></dl>
+        <div class="hooks" aria-label="Độ hiếm ${s.rarity} trên 5">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= s.rarity ? 'on' : ''}" style="--i:${i - 1}">${ICON.hook}</span>`).join('')}<em>${['Thường gặp', 'Khá quen', 'Hiếm', 'Rất hiếm', 'Huyền thoại'][s.rarity - 1]}</em></div>
+        <dl><div><dt>Dài</dt><dd><span data-cm>${num(c.cm)}</span> cm</dd></div><div><dt>Nặng</dt><dd><span data-kg>${num(c.kg, c.kg < 1 ? 2 : 1)}</span> kg</dd></div><div><dt>Giá</dt><dd>${num(c.value)} xu</dd></div></dl>
         <p>${s.note}</p>
       </div></div>
       ${info.isNew ? '<span class="postmark new">LOÀI MỚI</span>' : ''}${info.isRecord ? '<span class="postmark rec">KỶ LỤC</span>' : ''}</div>
       <div class="c-btns"><button type="button" class="btn primary" data-a="keep">Bỏ vào xô ${kbd('E')}</button><button type="button" class="btn" data-a="free">Thả về biển ${kbd('F')}</button></div>`;
     card.querySelector<HTMLElement>('[data-a=keep]')!.onclick = () => ev.keep();
     card.querySelector<HTMLElement>('[data-a=free]')!.onclick = () => ev.free();
+    if (!calm.matches) { count = { c, t: 0, cm: card.querySelector('[data-cm]')!, kg: card.querySelector('[data-kg]')! }; countUp(0); }
     sync();
   };
 
@@ -231,7 +246,73 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   toasts.setAttribute('aria-live', 'polite');
   const hintEl = el(notices, 'div', 'hint off');
   const shoutEl = el(ui, 'div', 'shout');
-  shoutEl.onanimationend = () => { shoutEl.textContent = ''; shoutEl.classList.remove('go'); };
+  // chữ "thua" hoạt hoạ từng con chữ: chỉ dọn khi chính khung chữ chạy xong
+  shoutEl.onanimationend = (e) => { if (e.target === shoutEl) { shoutEl.textContent = ''; shoutEl.className = 'shout'; } };
+
+  // ─── Xu và xô ───
+  const fx = el(ui, 'div', 'fx');
+  const bucketPair = bucketEl.parentElement!, bucketIcon = bucketPair.querySelector('.ic')!, pursePair = coinsEl.parentElement!;
+  /** đo cả khi HUD đang bị che: hiện tạm trong cùng một lượt nên người chơi không thấy */
+  function rectOf(node: Element): DOMRect {
+    const hidden = hud.classList.contains('off');
+    if (hidden) hud.classList.remove('off');
+    const r = node.getBoundingClientRect();
+    if (hidden) hud.classList.add('off');
+    return r;
+  }
+  const replay = (node: Element, cls: string) => { node.classList.remove(cls); void (node as HTMLElement).offsetWidth; node.classList.add(cls); };
+  let shown = NaN, from = 0, target = NaN, runT = 0, runDur = 0.5, hold = 0;
+  const paintCoins = () => { if (Number.isFinite(shown)) coinsEl.textContent = shop.wallet.textContent = num(shown); };
+  const walletNode = () => (shop.isOpen() ? shop.wallet.parentElement! : pursePair);
+  /** "+n" / "-n" nổi cạnh ví đang hiện */
+  function float(n: number) {
+    const r = shop.isOpen() ? rectOf(walletNode()) : rectOf(purse);
+    const e = el(fx, 'b', n > 0 ? 'delta' : 'delta minus');
+    e.textContent = `${n > 0 ? '+' : '-'}${num(Math.abs(n))}`;
+    e.style.left = `${r.right + 8}px`; e.style.top = `${r.top + r.height / 2}px`;
+    const y = calm.matches ? ['-50%', '-50%', '-50%'] : [n > 0 ? '10%' : '-90%', '-50%', n > 0 ? '-85%' : '-15%'];
+    e.animate([{ opacity: 0, translate: `0 ${y[0]}` }, { opacity: 1, translate: `0 ${y[1]}`, offset: 0.18 }, { opacity: 1, offset: 0.7 }, { opacity: 0, translate: `0 ${y[2]}` }], { duration: 1200, fill: 'both' }).onfinish = () => e.remove();
+  }
+  function runCoins(dt: number, coins: number) {
+    if (coins !== target) {
+      if (coins < target) float(coins - target);
+      if (Number.isNaN(target) || calm.matches) { shown = target = coins; paintCoins(); }
+      else { from = shown; target = coins; runT = -hold; runDur = Math.min(0.8, 0.4 + Math.log10(1 + Math.abs(coins - from)) * 0.14); }
+      hold = 0;
+    }
+    if (shown === target) return;
+    runT += Math.min(dt, 0.1);
+    const k = Math.min(1, Math.max(0, runT / runDur)), v = k < 1 ? Math.round(from + (target - from) * (1 - (1 - k) ** 3)) : target;
+    if (v !== shown) { shown = v; paintCoins(); }
+  }
+  /** nút vừa bấm: xu bay ra từ đó (sạp vẽ lại ngay sau khi bấm nên phải nhớ chỗ) */
+  let pressed: { x: number; y: number } | null = null;
+  ui.addEventListener('click', (e) => {
+    const r = (e.target as Element).closest('button')?.getBoundingClientRect();
+    if (r) pressed = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, true);
+  function pay(n: number) {
+    float(n);
+    if (calm.matches) return;
+    const wallet = walletNode(), r = rectOf(wallet.querySelector('.ic')!);
+    const a = (shop.isOpen() && pressed) || { x: innerWidth / 2, y: innerHeight / 2 };
+    const bx = r.left + r.width / 2, by = r.top + r.height / 2;
+    const total = Math.min(14, Math.max(6, Math.round(4 + Math.log2(n + 1))));
+    hold = 0.45; // số bắt đầu chạy khi đồng đầu tiên tới ví
+    for (let i = 0; i < total; i++) {
+      const coin = el(fx, 'span', 'fly', ICON.coin);
+      // toé ra một chút rồi vòng cung vào ví
+      const sx = a.x + (Math.random() - 0.5) * 60, sy = a.y + (Math.random() - 0.5) * 36;
+      const cx = (sx + bx) / 2 + (Math.random() - 0.5) * 140, cy = Math.min(sy, by) - 40 - Math.random() * 110;
+      const frames: Keyframe[] = [];
+      for (let k = 0; k <= 10; k++) {
+        const u = (k / 10) ** 1.5, v = 1 - u;
+        frames.push({ transform: `translate(${v * v * sx + 2 * v * u * cx + u * u * bx}px, ${v * v * sy + 2 * v * u * cy + u * u * by}px) scale(${k ? 1.1 - 0.35 * u : 0.3})`, opacity: k ? 1 : 0 });
+      }
+      const anim = coin.animate(frames, { duration: 480 + Math.random() * 80, delay: i * 28, fill: 'both' });
+      anim.onfinish = () => { coin.remove(); replay(wallet, 'hit'); };
+    }
+  }
 
   const open = { title: false, pause: false, map: false };
   /** HUD chỉ hiện khi không có màn nào che. */
@@ -246,7 +327,6 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   const last: Record<string, unknown> = {};
   const changed = (k: string, v: unknown) => { if (last[k] === v) return false; last[k] = v; return true; };
   let tens = 0, clock = 0;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   let bannerT = 0, seenIsle = false;
   /** Đồng hồ, việc, thuyền, tên đảo. */
@@ -298,10 +378,10 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       const show = s.phase === 'walk' || s.phase === 'charge' || s.phase === 'flight' || s.phase === 'wait' || s.phase === 'fight';
       if (show !== phaseHud) { phaseHud = show; sync(); }
       world(dt, s, show);
+      runCoins(dt, s.coins); countUp(dt);
       // thẻ hướng dẫn vẫn hiện ở sạp và lúc khoe cá (các bước bán, giữ cá)
       tutor.update(s.tutor ?? null, (show && !open.pause) || s.phase === 'shop' || s.phase === 'caught');
       if (changed('tutoring', !!s.tutor)) ui.classList.toggle('tutoring', !!s.tutor);
-      if (changed('coins', s.coins)) coinsEl.textContent = num(s.coins);
       if (changed('bucket', s.bucket)) { bucketEl.textContent = `${s.bucket}/${shop.bucketMax}`; bucketEl.parentElement!.classList.toggle('full', s.bucket >= shop.bucketMax); }
       if (changed('rod', s.rod.id)) rodEl.textContent = s.rod.name;
       if (changed('bait', s.bait.id)) {
@@ -400,7 +480,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     showMap(s) { open.map = !!s; if (s) { map.querySelector('h2')!.textContent = ISLES[isle].name; isleBar(s); } map.classList.toggle('off', !s); sync(); },
     showBook(save) { if (save) isle = save.isle ?? isle; book.show(save); sync(); },
     showChart(save) { chart.show(save); sync(); },
-    showShop(save) { shop.show(save); sync(); },
+    showShop(save) { shop.show(save); paintCoins(); sync(); },
     showEnding(save) { ending.show(save); sync(); },
     showCatch,
     toast(text, tone = 'info') {
@@ -410,6 +490,18 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       setTimeout(() => t.remove(), 2800);
     },
     hint(text) { if (changed('hint', text)) { hintEl.classList.toggle('off', !text); hintEl.textContent = text ?? ''; } },
-    shout(text) { shoutEl.classList.remove('go'); void shoutEl.offsetWidth; shoutEl.textContent = text; shoutEl.classList.add('go'); },
+    bucketAt() {
+      const r = rectOf(bucketIcon);
+      return { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight };
+    },
+    stowed() { replay(bucketPair, 'hit'); },
+    pay,
+    shout(text, tone = 'good') {
+      shoutEl.className = 'shout';
+      void shoutEl.offsetWidth;
+      if (tone === 'bad') shoutEl.replaceChildren(...Array.from(text, (ch, i) => { const c = document.createElement('i'); c.textContent = ch; c.style.setProperty('--i', String(i)); return c; }));
+      else shoutEl.textContent = text;
+      shoutEl.className = `shout go ${tone}`;
+    },
   };
 }

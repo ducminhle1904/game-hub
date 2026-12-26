@@ -14,11 +14,11 @@ const btn = (act: string, label: string, cls = '', off = false) => `<button type
 
 export function createShop(ui: HTMLElement, ev: UiEvents) {
   const root = el(ui, 'div', 'shop off', `<div class="ledger" role="dialog" aria-label="Sạp của Thuyền trưởng Râu Cam">
-    <header><div><h2>Sạp Râu Cam</h2><div class="wallet"></div></div>${btn('close', 'Đóng', 'close')}</header>
+    <header><div><h2>Sạp Râu Cam</h2><div class="wallet">${ICON.coin}<b></b> xu</div></div>${btn('close', 'Đóng', 'close')}</header>
     <blockquote><b>Thuyền trưởng Râu Cam</b><p></p></blockquote>
     <nav>${([['sell', 'Bán cá'], ['rod', 'Cần câu'], ['bait', 'Mồi'], ['quest', 'Việc'], ['boat', 'Thuyền & hải đồ']] as const).map(([k, t]) => `<button type="button" data-tab="${k}">${t}</button>`).join('')}</nav>
     <div class="page"></div></div>`);
-  const page = root.querySelector<HTMLElement>('.page')!, wallet = root.querySelector<HTMLElement>('.wallet')!, banter = root.querySelector<HTMLElement>('blockquote p')!;
+  const page = root.querySelector<HTMLElement>('.page')!, wallet = root.querySelector<HTMLElement>('.wallet b')!, banter = root.querySelector<HTMLElement>('blockquote p')!;
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
   let tab: Tab = 'sell', save: SaveData | null = null, gossip = false;
 
@@ -84,7 +84,6 @@ export function createShop(ui: HTMLElement, ev: UiEvents) {
     if (!save) return;
     const focus = (document.activeElement as HTMLElement | null)?.dataset?.a, top = page.scrollTop;
     for (const t of tabs) t.setAttribute('aria-pressed', String(t.dataset.tab === tab));
-    wallet.innerHTML = `${ICON.coin}<b>${num(save.coins)}</b> xu`;
     banter.textContent = talk(save);
     page.innerHTML = { sell: sellPage, rod: rodPage, bait: baitPage, quest: questPage, boat: boatPage }[tab](save);
     page.scrollTop = top;
@@ -109,6 +108,7 @@ export function createShop(ui: HTMLElement, ev: UiEvents) {
 
   return {
     bucketMax: BUCKET_MAX,
+    /** số xu ở đầu sổ: ui cho chạy dần */ wallet,
     isOpen: () => save !== null,
     show(s: SaveData | null) {
       const was = save !== null;

@@ -122,8 +122,9 @@ export interface WorldView {
   /** đổi đảo: 0 = đảo ở nguyên chỗ, 1 = đã chìm khuất hẳn; chỉ gọi khi setDiorama(1) */ setSwap(k: number): void;
   /** 0 = góc nhìn thứ nhất (biển vô tận), 1 = sa bàn: biển thu thành khối tròn cắt rời có thành bên */ setDiorama(k: number): void;
   /** xoáy nước huyền thoại; null = tắt */ setOmen(o: { x: number; z: number; k: number; color: number } | null): void;
-  /** pháo hoa + hoa giấy; big = bắt được huyền thoại */ celebrate(x: number, z: number, big: boolean): void;
+  /** pháo hoa + hoa giấy; big = bắt được huyền thoại; có cam thì hoa giấy bắn ra từ hai bên khung nhìn, sau lưng con cá đang khoe */ celebrate(x: number, z: number, big: boolean, cam?: THREE.Camera): void;
   /** toé nước, power 0..1 */ splash(x: number, z: number, power: number): void;
+  /** cá vọt khỏi nước: màn nước, vương miện, bọt; k 0..1 theo cỡ và độ hiếm */ burst(x: number, z: number, k: number): void;
   ripple(x: number, z: number, size: number): void;
   /** mèo ăn cá: diễn hoạt vui + tim bay lên */ feedCat(): void;
 }
@@ -146,13 +147,15 @@ export interface RigView {
   setRod(id: RodId): void; setBait(id: BaitId): void;
   /** đầu cần trong thế giới, cập nhật sau update */ tip: THREE.Vector3;
   /** vung cần khi thả */ swing(): void; /** giật cần */ jerk(power: number): void;
+  /** đứt dây: dây văng ngược về, một lúc sau mới có mồi mới */ snap(): void; /** cá nhả mồi: phao bật nảy lên mặt nước */ pop(): void;
   update(dt: number, t: number, s: RigState): void;
 }
 export interface FishView {
   group: THREE.Group;
   /** vẽ mọi cá trong vịnh; con 'hooked' vẽ bằng model có xương */ update(dt: number, t: number, agents: readonly FishAgent[], fight: Fight | null, hooked: THREE.Vector3 | null): void;
   /** cá nhảy khỏi mặt nước tại vị trí câu */ jump(): void;
-  /** khoe cá trước camera; null = cất đi */ present(c: Catch | null, camera: THREE.Camera): void;
+  /** cá vọt khỏi nước ở from, bay về trước camera để khoe; trả số giây tới khi về tay */ present(c: Catch, camera: THREE.Camera, from: { x: number; z: number }): number;
+  /** cất cá: bay vào điểm to trên màn hình (0..1, gốc trên trái); null = quăng về biển, chỗ đã bắt. Trả số giây tới khi tới nơi */ stow(to: { x: number; y: number } | null): number;
 }
 
 export interface BoatView {
@@ -182,11 +185,13 @@ export interface Ui {
   showCatch(c: Catch | null, info: { isNew: boolean; isRecord: boolean }): void;
   /** thông báo ngắn */ toast(text: string, tone?: 'good' | 'bad' | 'info'): void;
   /** dòng hướng dẫn theo ngữ cảnh; null = ẩn */ hint(text: string | null): void;
-  /** chữ lớn giữa màn hình vài trăm ms: "CẮN CÂU!" */ shout(text: string): void;
+  /** chữ lớn giữa màn hình vài trăm ms: "CẮN CÂU!"; bad = thua, soft = hụt nhẹ, chữ nhỏ hơn */ shout(text: string, tone?: 'good' | 'bad' | 'soft'): void;
+  /** tâm biểu tượng xô trên màn hình, 0..1 */ bucketAt(): { x: number; y: number }; /** cá vừa rơi vào xô: xô nảy */ stowed(): void;
+  /** nhận xu: xu bay vào ví, kèm "+n" cạnh ví. Số xu tự chạy dần mỗi khi HudState.coins đổi */ pay(n: number): void;
 }
-export type Sfx = 'charge' | 'cast' | 'plop' | 'nibble' | 'bite' | 'strike' | 'warn' | 'jump' | 'splash' | 'snap' | 'escape' | 'land' | 'coin' | 'buy' | 'click' | 'open' | 'step' | 'stepWood' | 'meow' | 'purr' | 'newfish' | 'thunder' | 'page' | 'quest' | 'board' | 'horn' | /** huyền thoại xuất hiện */ 'omen' | /** sang hiệp mới */ 'phase' | 'firework' | /** bắt được huyền thoại */ 'legend';
+export type Sfx = /** cá vọt khỏi nước */ 'launch' | /** cá rơi vào xô */ 'stow' | /** cá nhả mồi, hụt */ 'miss' | /** một nắm xu đổ vào ví */ 'coins' | 'charge' | 'cast' | 'plop' | 'nibble' | 'bite' | 'strike' | 'warn' | 'jump' | 'splash' | 'snap' | 'escape' | 'land' | 'coin' | 'buy' | 'click' | 'open' | 'step' | 'stepWood' | 'meow' | 'purr' | 'newfish' | 'thunder' | 'page' | 'quest' | 'board' | 'horn' | /** huyền thoại xuất hiện */ 'omen' | /** sang hiệp mới */ 'phase' | 'firework' | /** bắt được huyền thoại */ 'legend';
 export interface GameAudio {
   /** gọi sau tương tác đầu tiên */ unlock(): void; volume(sound: number, music: number): void;
-  play(s: Sfx, o?: { gain?: number; rate?: number }): void;
-  /** âm liên tục: tiếng guồng, dây căng, sóng */ update(dt: number, s: { reel: number; tension: number; /** 0..1 gần mép nước */ shore: number; map: boolean; env: Env; isle: IsleId; /** 0..1 tốc độ thuyền */ boat: number; /** nhạc nền: 0 thường, 1 đang kéo cá, 2 đấu huyền thoại, 3 đoạn kết */ mood: 0 | 1 | 2 | 3 }): void;
+  play(s: Sfx, o?: { gain?: number; rate?: number; /** chỗ phát ra tiếng; bỏ trống = ngay tai */ at?: { x: number; z: number } }): void;
+  /** âm liên tục: tiếng guồng, dây căng, sóng */ update(dt: number, s: { /** tai người chơi, để tiếng có hướng; bỏ trống = không hướng */ ear?: { x: number; z: number; yaw: number }; reel: number; tension: number; /** 0..1 gần mép nước */ shore: number; map: boolean; env: Env; isle: IsleId; /** 0..1 tốc độ thuyền */ boat: number; /** nhạc nền: 0 thường, 1 đang kéo cá, 2 đấu huyền thoại, 3 đoạn kết */ mood: 0 | 1 | 2 | 3 }): void;
 }

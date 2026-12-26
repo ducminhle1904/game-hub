@@ -52,7 +52,7 @@ export const build: IsleBuild = (assets, time, kit) => {
   kit.dock(); kit.shop();
   const fire = kit.campfire(-5.8, 0.6, [[0.6, 'log'], [2.8, 'log']]);
   block(-5.8, 0.6, 0.8);
-  prop('crate1', -4.8, -27.2, 0.4, 0.75, 1); prop('barrel1', -4.9, -25.9, 0, 0.8, 1); prop('bucketFish', -3.7, -27.4, 2, 0.8, 1);
+  prop('crate1', -4.95, -25.5, 0.4, 0.75, 1); prop('barrel1', -4.2, -25.4, 0, 0.8, 1); prop('bucketFish', -3.5, -25.35, 2, 0.8, 1);
 
   // ── hồ dung nham + dòng chảy ──
   const lava: THREE.BufferGeometry[] = [];
