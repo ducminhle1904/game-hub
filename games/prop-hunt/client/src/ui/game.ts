@@ -92,6 +92,7 @@ export function createGame(h: UIHandlers, d: Deps) {
   const vignette = el('div', 'vignette'), white = el('div', 'white'), marks = el('div', 'marks');
   const annTitle = el('strong'), annSub = el('span');
   const announce = el('div', 'announce', annTitle, annSub);
+  announce.addEventListener('animationend', () => announce.classList.remove('go')); // còn "go" = câu đang hiện, touch.css dựa vào đó để nhường chỗ
   const banner = el('div', 'banner');
   const podium = el('div', 'veil match');
   const score = el('div', 'veil score');

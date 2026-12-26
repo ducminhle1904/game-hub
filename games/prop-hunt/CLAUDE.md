@@ -10,7 +10,8 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 | Kiểm tra kiểu, test | `pnpm typecheck`, `pnpm test tests/<file>.test.ts` |
 | Hai người chơi, trễ mạng, rớt rồi nối lại | `node tools/duo.mjs <thư mục ảnh> village 60 <cổng>` |
 | Chơi hai phe chỉ bằng chạm, quét giao diện bốn cỡ điện thoại | `npx tsx tools/touch.mjs <thư mục ảnh> <cổng> [menu,end,prop,ghost,hunter,gestures,again,fair]` (mỗi phần 1 đến 2 phút, chạy song song tối đa 3 phần; `ENGINE=webkit` để thử nhân của Safari) |
-| Câu đầu trận, việc lỡ lúc nạp cảnh, nối lại lúc đang nạp, các lượt nạp chồng nhau, đầu phòng chờ có địa chỉ LAN, màn bịt mắt | `node tools/round.mjs <thư mục ảnh> <cổng> [opening,rounds,missed,rejoin,stages,lobby,blind] [số lượt]` (mỗi phần 1 đến 2 phút; `ENGINE=webkit` như trên) |
+| Câu đầu trận, việc lỡ lúc nạp cảnh, nối lại lúc đang nạp, các lượt nạp chồng nhau, đầu phòng chờ có địa chỉ LAN, màn bịt mắt, câu báo lớn không đè gì, bộ nút theo vai | `node tools/round.mjs <thư mục ảnh> <cổng> [opening,rounds,missed,rejoin,stages,lobby,blind,says,roles] [số lượt]` (mỗi phần 1 đến 2 phút; `ENGINE=webkit` như trên) |
+| Bắn thử hàng loạt trên 8 map: không báo chắn thì phải trúng đúng món đang trỏ | `npx tsx tools/aimsim.ts [số cú mỗi map] [hạt giống]` (12.000 cú mỗi map khoảng 20 giây; `SHOW=5` in các cú sai) |
 | Đo cân bằng bot | `npx tsx tools/balance.ts --rounds 960 --level 1` (khoảng 45 giây) |
 | Tạo lại hộp trúng đạn | `npx tsx tools/build-hitboxes.mjs`, bắt buộc khi đổi model |
 | Tạo lại bộ model theo map | `npx tsx tools/build-kits.ts`, bắt buộc khi đổi model hoặc thêm món vào map |
@@ -25,7 +26,8 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 - **Client và server phải dùng chung một hàm.** Luật mà giao diện có báo trước (đạn bị chắn, đủ gần để biến hình) thì đặt ở `shared/`. Viết hai bản là sớm muộn cũng lệch.
 - **Đồ giả không được khác đồ thật ở bất cứ điểm nào:** màu nhuộm (`tint`), cỡ, va chạm (`soft`), hộp đạn (`hitOf`), phản ứng khi trúng đạn. Mồi nhử cũng vậy. Mỗi chỗ khác là một cách dò miễn phí.
 - **Món `prop` trong map để tỉ lệ 1**, vì người giả dạng luôn ở tỉ lệ 1.
-- **Đường đạn (`aimShot`):** thử nâng nòng dần, rồi bay vòng ở độ cao 2,3 m qua đồ thấp. Chỉ bay vòng khi con trỏ nằm trên đồ hoặc người. Nếu trỏ sàn cũng bay vòng thì phát ngắm hụt sẽ vọt qua đầu mục tiêu. Món đang trỏ do `aimedAt` quyết định, client và server cùng gọi; đạn chỉ tính là tới nơi khi vật chạm đầu tiên đúng là món đó. Vướng món khác giữa đường thì không phạt.
+- **Đường đạn (`aimShot`):** thử nâng nòng dần, rồi bay vòng ở độ cao 2,3 m qua đồ thấp. Chỉ bay vòng khi con trỏ nằm trên đồ hoặc người. Nếu trỏ sàn cũng bay vòng thì phát ngắm hụt sẽ vọt qua đầu mục tiêu. Món đang trỏ do `aimedAt` quyết định, client và server cùng gọi; đạn chỉ tính là tới nơi khi vật chạm đầu tiên đúng là món đó. Vướng món khác giữa đường thì không phạt. Hai món lồng nhau có mặt trùng khít thì tính cho món đang trỏ (`sameHit`), không để thứ tự xét quyết định: đồ thật sẽ luôn thắng đồ giả.
+- **Khung bao để lọc nhanh (`hitBound`) phải trùm hết hộp con.** Hộp con làm tròn lên từng cm nên nhô quá cỡ model; khung bao thấp hơn thì tia gần ngang xuyên qua mép trên của món.
 - **Rớt mạng:** giữ chỗ 90 giây giữa trận, 30 giây ở sảnh (`AWAY_GRACE`, `AWAY_GRACE_LOBBY`). Cách nối lại nằm ở core.
 - **Đồ hoạ:** texture, material, geometry tạo riêng cho từng trận phải `dispose()` khi rời trận. Từng rò từ 155 lên 1.649 texture sau 24 trận.
 - **Map:** điểm sinh và vật phẩm phải tới được khi mọi cổng cần gạt đang đóng (`tests/gates.test.ts`). Không đặt điểm sinh trên làn xe.
@@ -37,6 +39,7 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 - Trong trận đừng dùng `click`: đang giữ cần đi thì trình duyệt không sinh `click` cho ngón thứ hai. Dùng nút của lớp chạm hoặc `onTap`.
 - Ruột nút không được nhận ngón (`pointer-events: none`): Safari gửi sự kiện nhấc tới đúng phần tử đã chạm, phần tử đó bị thay giữa chừng thì nút kẹt.
 - **Không trợ giúp ngắm:** không hút tâm, không đổi hình tâm hay rung theo thứ đang trỏ. Phản hồi khi ngắm phải đi chung đường `pick()` với chuột, vì mọi khác biệt giữa đồ thật và đồ giả đều thành cách dò.
+- Câu báo lớn nằm trong ô trống giữa cột tin bên trái, thanh giờ, ô kỹ năng và lời nhắc. Dời một trong các khối đó thì chạy lại phần `says` của `tools/round.mjs`.
 - Kiểu dáng bản chạm nằm hết ở `ui/touch.css`, khung nhỏ nhất là 568x320 sau khi trừ vùng an toàn.
 
 ## Cân bằng bot

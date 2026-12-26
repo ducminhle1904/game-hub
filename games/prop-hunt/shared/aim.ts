@@ -2,14 +2,15 @@
 import { MORPH_REACH } from './config.ts';
 import { sizeOf } from './catalog.ts';
 import type { Placed, V3 } from './types.ts';
+import { rayBox } from './world.ts';
 import type { Solid } from './world.ts';
 
 /** Độ cao nòng thử lần lượt (m, tính từ chân). */
 export const MUZZLE = [1.4, 2.0, 2.6, 3.2]; // dưới đỉnh tường, nên tường vẫn chắn
 /** Đường vòng qua đồ thấp: bay ngang ở độ cao ARC_H (dưới đỉnh tường) rồi cắm xuống từ cách điểm ngắm ARC_BACK mét. */
 export const ARC_H = 2.3, ARC_BACK = [1.6, 0.8, 0.35];
-/** Sai số coi là đã tới điểm ngắm: REACH khi chọn nòng, AIM_EPS khi xét vật chắn. */
-export const REACH = 0.06, AIM_EPS = 0.25;
+/** Sai số coi là đã tới điểm ngắm: REACH khi trỏ sàn, SAME (chỉ đủ cho làm tròn số thực) khi trỏ vào món, AIM_EPS khi xét vật chắn. */
+export const REACH = 0.06, SAME = 1e-6, AIM_EPS = 0.25;
 /** Khoá của một vật có thể bị ngắm: 'r' + placed, 'd' + mồi nhử, 'p' + người chơi. */
 export type Key = string;
 /** Vật đầu tiên trên tia (d chuẩn hoá): quãng đường và khoá; không vướng gì thì t = max. */
@@ -43,6 +44,14 @@ export function aimedAt(things: Iterable<readonly [Key, Solid]>, p: V3): Key | u
   }
   return key;
 }
+/**
+ * Tia vừa chạm vật khác ở t: có chạm luôn món đang trỏ (hình s) ở đúng chỗ đó không, có thì trả quãng đường. Hai món đặt lồng nhau có mặt trùng khít,
+ * khi đó phải tính cho món đang trỏ; để thứ tự xét quyết định thì đồ thật luôn thắng đồ giả, thành một cách dò.
+ */
+export function sameHit(o: V3, d: V3, t: number, s: Solid): number | undefined {
+  const q = rayBox(o, d, s, t + SAME);
+  return q === Infinity ? undefined : q;
+}
 /** Đoạn thẳng a→b: hướng, độ dài và vật đầu tiên. */
 function leg(a: V3, b: V3, cast: Cast) {
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, dist = Math.hypot(dx, dy, dz) || 1, dir = { x: dx / dist, y: dy / dist, z: dz / dist };
@@ -50,13 +59,13 @@ function leg(a: V3, b: V3, cast: Cast) {
 }
 /**
  * Chọn độ cao nòng thấp nhất mà đạn tới được điểm ngắm, rồi thử bay vòng qua đồ thấp; không được thì bắn từ 1.4 và báo blocked.
- * on: món/người đang trỏ (aimedAt); đạn chạm đúng nó trước tiên là tới nơi. Trỏ xuống sàn thì bỏ trống, khi đó không bay vòng.
+ * on, shape: món/người đang trỏ (aimedAt) và hình của nó; đạn chạm đúng nó trước tiên là tới nơi. Trỏ xuống sàn thì bỏ trống, khi đó không bay vòng.
  */
-export function aimShot(feet: V3, target: V3, cast: Cast, on?: Key): Shot {
+export function aimShot(feet: V3, target: V3, cast: Cast, on?: Key, shape?: Solid): Shot {
   const at = (o: V3, l: { dir: V3; t: number }) => ({ x: o.x + l.dir.x * l.t, y: o.y + l.dir.y * l.t, z: o.z + l.dir.z * l.t });
-  const reached = (l: { t: number; dist: number; key?: Key }) => {
-    if (on === undefined || l.key === undefined) return l.t >= l.dist - REACH;
-    return l.key === on || l.t >= l.dist - 1e-3; // món khác đứng sát trước điểm ngắm vẫn là bị chắn
+  const reached = (o: V3, l: { dir: V3; t: number; dist: number; key?: Key }) => {
+    if (on === undefined) return l.t >= l.dist - REACH;
+    return l.key === on || l.t >= l.dist - SAME || (!!shape && sameHit(o, l.dir, l.t, shape) !== undefined); // tường hay món khác đứng sát trước điểm ngắm vẫn là bị chắn
   };
   let low: Shot | null = null;
   for (const h of MUZZLE) {
@@ -64,7 +73,7 @@ export function aimShot(feet: V3, target: V3, cast: Cast, on?: Key): Shot {
     // Nâng nòng không được chui vào hay xuyên qua vật rắn phía trên đầu
     if (low && cast(low.from, { x: 0, y: 1, z: 0 }, h - MUZZLE[0]).t < h - MUZZLE[0]) break;
     const l = leg(from, target, cast), hit = at(from, l);
-    const shot = { from, dir: l.dir, dist: l.dist, blocked: !reached(l), hit };
+    const shot = { from, dir: l.dir, dist: l.dist, blocked: !reached(from, l), hit };
     if (!shot.blocked) return shot;
     low ??= shot;
   }
@@ -75,7 +84,7 @@ export function aimShot(feet: V3, target: V3, cast: Cast, on?: Key): Shot {
     const flat = leg(from, via, cast);
     if (flat.t < flat.dist) continue;
     const l = leg(via, target, cast), hit = at(via, l);
-    if (reached(l)) return { from, via, dir: l.dir, dist: l.dist, blocked: false, hit };
+    if (reached(via, l)) return { from, via, dir: l.dir, dist: l.dist, blocked: false, hit };
   }
   return low!;
 }
