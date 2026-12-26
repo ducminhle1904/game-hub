@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { hunt, put, CHAIR, CRATE } from './server-fixture.ts';
-import { ARC_H, aimShot, inReach } from '../shared/aim.ts';
+import { hunt, put, BARREL, CHAIR, CRATE } from './server-fixture.ts';
+import { ARC_H, aimShot, aimedAt, inReach } from '../shared/aim.ts';
+import { buildMap } from '../shared/maps/index.ts';
 import { World, hitOf, makeSolid, rayBox } from '../shared/world.ts';
 import { hitBoxesOf, shapesOf, sizeOf } from '../shared/catalog.ts';
 import { fire } from '../server/combat.ts';
@@ -23,7 +24,7 @@ const scene = () => { const t = hunt(3); put(t.players[0], 0, -5); put(t.players
 
 describe('ngắm bắn', () => {
   it('nâng nòng để tới đúng điểm ngắm; không được thì báo chắn ở 1.4', () => {
-    const wall = (top: number) => (o: { y: number; z: number }, d: { y: number; z: number }, max: number) => { if (Math.abs(d.z) < 1e-9) return max; const k = (2 - o.z) / d.z; return k > 0 && k < max && o.y + d.y * k < top ? k : max; };
+    const wall = (top: number) => (o: { y: number; z: number }, d: { y: number; z: number }, max: number) => { if (Math.abs(d.z) < 1e-9) return { t: max }; const k = (2 - o.z) / d.z; return { t: k > 0 && k < max && o.y + d.y * k < top ? k : max }; };
     const up = aimShot({ x: 0, y: 0, z: 0 }, { x: 0, y: 0.5, z: 8 }, wall(1.45));
     expect([up.from.y, up.blocked]).toEqual([2.0, false]);
     const no = aimShot({ x: 0, y: 0, z: 0 }, { x: 0, y: 0.5, z: 8 }, wall(5));
@@ -32,7 +33,7 @@ describe('ngắm bắn', () => {
   });
   it('thùng thấp chắn giữa: bay vòng qua khi trỏ vào đồ; trỏ sàn hoặc vướng tường cao thì không', () => {
     const at = { x: 0, y: 0.3, z: 7.2 }, box = (y1: number) => makeSolid(0, 6, 0, y1, 0.5, 0.5, 0, 'w', -1);
-    const go = (y1: number, on: boolean) => aimShot({ x: 0, y: 0, z: 0 }, at, (o, d, max) => rayBox(o, d, box(y1), max), on ? (h) => h.z > 6.6 : undefined), s = go(1.8, true);
+    const go = (y1: number, on: boolean) => aimShot({ x: 0, y: 0, z: 0 }, at, (o, d, max) => ({ t: Math.min(max, rayBox(o, d, box(y1), max)) }), on ? 'r0' : undefined), s = go(1.8, true);
     expect([s.blocked, s.from.y, s.via?.y]).toEqual([false, ARC_H, ARC_H]);
     expect(s.via!.z + s.dir.z * s.dist).toBeCloseTo(at.z);
     expect([go(1.8, false).blocked, go(3.6, true).blocked]).toEqual([true, true]);
@@ -51,7 +52,7 @@ describe('ngắm bắn', () => {
     }
   });
   it('trần thấp: không nâng nòng xuyên lên trên', () => {
-    const s = aimShot({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 8 }, (o, d, max) => (d.y === 1 ? Math.max(0, 1.6 - o.y) : d.y < 0 && o.y < 1.6 ? 1 : max));
+    const s = aimShot({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 8 }, (o, d, max) => ({ t: d.y === 1 ? Math.max(0, 1.6 - o.y) : d.y < 0 && o.y < 1.6 ? 1 : max }));
     expect([s.from.y, s.blocked]).toEqual([1.4, true]);
   });
   it('trúng đồ thật đang trỏ thì phạt; ngắm sàn trống sau lưng nó để dò cũng bị phạt', () => {
@@ -86,6 +87,27 @@ describe('ngắm bắn', () => {
       expect(t.events.some((e) => e.e === 'boom')).toBe(true);
       expect(t.events.some((e) => e.e === 'penalty')).toBe(want);
     }
+  });
+  it.each(['đồ thật', 'mồi nhử', 'người giả dạng'] as const)('khung bao của món đứng trước trùm lên điểm ngắm (%s): vẫn bay vòng tới đúng món đang trỏ', (kind) => {
+    // Làng cổ: thùng nép sau đống gỗ, khung bao của gỗ chứa cả điểm ngắm trên thùng (issue #24)
+    const t = hunt(3), g = t.game, [h, p] = t.players; g.map = buildMap('village', 1); g.world = new World(g.map);
+    const at = (m: string, x: number, z: number) => g.map.placed.findIndex((q) => q.m === m && Math.hypot(q.x - x, q.z - z) < 1.5 && q.prop), i = at(BARREL, -7.3, 15.4), wood = at('med/resource_lumber', -8, 16), q = g.map.placed[i], yaw = (q.r * Math.PI) / 180;
+    expect([i, wood].every((k) => k >= 0)).toBe(true);
+    g.soft = []; g.hits = g.map.placed.flatMap((o, k) => (o.prop ? [hitOf(o.m, o.x, o.y, o.z, (o.r * Math.PI) / 180, o.s, k)] : []));
+    if (kind !== 'đồ thật') { g.broken.add(i); g.world.setOn('p', i, false); }
+    if (kind === 'mồi nhử') g.decoys.push({ id: 999, m: q.m, x: q.x, y: q.y, z: q.z, yaw, owner: p.id });
+    if (kind === 'người giả dạng') { setDisguise(g, p, q.m); put(p, q.x, q.z); p.m.yaw = yaw; }
+    put(h, -2.5, 17);
+    const ev = shoot(t, { x: -7.09, y: 0.8, z: 15.44 });
+    expect(ev.filter((e) => e.e === 'penalty').map((e) => (e as { prop: number }).prop)).not.toContain(wood);
+    expect(ev.some((e) => e.e === 'shot' && !!e.via)).toBe(true);
+    expect(ev.some((e) => (kind === 'đồ thật' ? e.e === 'penalty' && e.prop === i || e.e === 'break' && e.i === i : kind === 'mồi nhử' ? e.e === 'decoyGone' : e.e === 'hit' && e.id === p.id))).toBe(true);
+  });
+  it('món đang trỏ: theo hình khít chứ không theo khung bao, thật giả như nhau, xê dịch 0,1 m vẫn nhận', () => {
+    const seat = hitOf(CHAIR, 0, 0, 0, 0, 1, 0), mug = hitOf(LOW, 0, 0, 0, 0, 1, 1), p = { x: 0, y: 0.1, z: mug.hz }; // cốc nằm dưới gầm ghế, lọt trong khung bao của ghế
+    for (const [a, b] of [['r0', 'r1'], ['r0', 'p5'], ['p5', 'r0'], ['d9', 'p5']]) for (const list of [[[a, seat], [b, mug]], [[b, mug], [a, seat]]] as const) expect(aimedAt(list, p)).toBe(b);
+    expect(aimedAt([['p5', seat]], { x: 0, y: 0.3, z: seat.hz + 0.09 })).toBe('p5');
+    expect(aimedAt([['p5', seat]], { x: 0, y: 0.3, z: seat.hz + 0.2 })).toBeUndefined();
   });
   it('phát có trúng mồi nhử thì không phạt', () => {
     const t = scene(), h = t.players[0];
