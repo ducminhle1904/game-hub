@@ -8,7 +8,7 @@ import { SPECIES } from '../sim/data.ts';
 import { ISLES } from '../sim/island.ts';
 import { ICON, FISH_SHAPE, fishSvg } from './icons.ts';
 import { createShop } from './shop.ts';
-import { createBook, createChart } from './screens.ts';
+import { createBook, createChart, createIsleBar } from './screens.ts';
 import { createTutorView } from './tutor.ts';
 import { createEnding } from './ending.ts';
 import { legendOf, hex } from './legends.ts';
@@ -142,7 +142,9 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   // ─── Bản đồ ───
   const map = el(ui, 'div', 'map off', `<div class="tag map-cap"><h2></h2><ul>
     <li><i style="background:#EE5B3A"></i>Bạn</li><li><i style="background:#FFB938"></i>Sạp của thuyền trưởng</li><li><i style="background:#17393F"></i>Bóng cá</li></ul>
-    <p>${kbd('M')} Quay lại</p></div>`);
+    <button type="button" class="link">${kbd('M')} Quay lại</button></div>`);
+  map.querySelector<HTMLElement>('.map-cap button')!.onclick = () => ev.close();
+  const isleBar = createIsleBar(map, ev);
 
   // ─── Tạm dừng ───
   const slider = (k: string, label: string, min: number, max: number) => `<label class="row"><span>${label}</span><input type="range" data-k="${k}" min="${min}" max="${max}" step="0.05"><output></output></label>`;
@@ -151,7 +153,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     [ICON.left + ICON.right, 'GHÌM TRÁI / PHẢI', 'A / D hoặc rê chuột ngược hướng cá'], [ICON.down, 'HẠ CẦN', 'Giữ S hoặc Space khi cá nhảy'],
     [ICON.mouse, 'NHẤP CUỐN', 'Bấm giữ ngắn rồi nhả, theo nhịp'], [ICON.mouse, 'GIỮ VỪA TAY', 'Nhấp guồng, giữ kim trong vạch vàng'],
   ];
-  const KEYS: [string, string][] = [['W A S D', 'đi, lái thuyền'], ['Chuột trái', 'quăng, giật'], ['Chuột phải', 'nhử mồi'], ['R', 'thu dây'], ['1–5', 'đổi mồi'], ['E', 'tương tác'], ['M', 'bản đồ'], ['B', 'sổ cá'], ['T', 'bỏ hướng dẫn'], ['Esc', 'tạm dừng']];
+  const KEYS: [string, string][] = [['W A S D', 'đi, lái thuyền'], ['Chuột trái', 'quăng, giật'], ['Chuột phải', 'nhử mồi'], ['R', 'thu dây'], ['1–5', 'đổi mồi'], ['E', 'tương tác'], ['M', 'bản đồ, đi đảo khác'], ['B', 'sổ cá'], ['T', 'bỏ hướng dẫn'], ['Esc', 'tạm dừng']];
   const toggle = (k: string, label: string) => `<div class="row quality"><span>${label}</span><button type="button" class="switch" data-t="${k}" role="switch"></button></div>`;
   const pause = el(ui, 'div', 'pause modal off', `<div class="sheet" role="dialog" aria-label="Tạm dừng"><div class="help off">
       <h2>Cách chơi</h2><ul>${HELP.map(([i, t, d]) => `<li><span>${i}</span><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ul>
@@ -395,7 +397,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       open.pause = on; settings = { ...s }; paintSettings(); askReset(false); showHelp(false); pause.classList.toggle('off', !on); sync();
       if (on) pause.querySelector<HTMLElement>('[data-a=resume]')!.focus({ preventScroll: true });
     },
-    showMap(on) { open.map = on; if (on) map.querySelector('h2')!.textContent = ISLES[isle].name; map.classList.toggle('off', !on); sync(); },
+    showMap(s) { open.map = !!s; if (s) { map.querySelector('h2')!.textContent = ISLES[isle].name; isleBar(s); } map.classList.toggle('off', !s); sync(); },
     showBook(save) { if (save) isle = save.isle ?? isle; book.show(save); sync(); },
     showChart(save) { chart.show(save); sync(); },
     showShop(save) { shop.show(save); sync(); },

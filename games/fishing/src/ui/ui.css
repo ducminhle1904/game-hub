@@ -114,7 +114,7 @@
 .ui .map-cap h2 { font-size: 1.6em; }
 .ui .map-cap li { display: flex; align-items: center; gap: .5em; }
 .ui .map-cap i { width: .75em; height: .75em; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink); }
-.ui .map-cap p { margin-top: .6em; font-weight: 600; }
+.ui .map-cap button { margin-top: .6em; }
 
 /* Tạm dừng */
 .ui .modal { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(23, 57, 63, .45); pointer-events: auto; }
@@ -280,6 +280,18 @@
 .ui .isle[aria-disabled=true] { cursor: default; }
 .ui .isle.locked > svg { opacity: .35; filter: grayscale(1); }
 .ui .isle[aria-disabled=false]:hover > svg { scale: 1.06; }
+
+/* Hàng đảo dưới sa bàn */
+.ui .isle-bar { position: absolute; left: 0; right: 0; bottom: 1em; display: grid; justify-items: center; gap: .5em; }
+.ui .isle-bar .row { display: flex; justify-content: center; gap: .7em; }
+.ui .isle-bar .isle { width: 13.5em; display: grid; grid-template-columns: 3.6em 1fr; align-items: center; column-gap: .5em; text-align: left; line-height: 1.25; padding: .5em .6em; background: var(--paper); border: 2px solid var(--ink); border-radius: .6em; box-shadow: 3px 4px 0 var(--drop); }
+.ui .isle-bar .isle > svg { width: 3.6em; height: 3.4em; grid-row: 1 / 3; overflow: visible; }
+.ui .isle-bar .isle b { font-size: 1.05em; padding: 0; background: none; box-shadow: none; }
+.ui .isle-bar .isle small { font-size: .78em; }
+.ui .isle-bar .isle > span { grid-column: 1 / 3; justify-content: center; margin-top: .3em; font-size: .85em; border: 2px solid transparent; white-space: nowrap; padding: 0 .3em; }
+.ui .isle-bar .isle[aria-disabled=false] > span { border-color: var(--ink); }
+.ui .isle-bar .isle[aria-disabled=false]:active { translate: 0 2px; }
+.ui .isle-bar p { background: var(--paper); padding: .15em .9em; border-radius: .4em; font-weight: 600; font-size: .9em; box-shadow: 2px 3px 0 var(--drop); }
 
 /* Thông báo: toast và gợi ý xếp chồng, không đè nhau */
 .ui .notices { position: absolute; top: 1.2em; left: 24%; right: 24%; display: flex; flex-direction: column; align-items: center; gap: .8em; }

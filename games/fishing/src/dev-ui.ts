@@ -120,7 +120,7 @@ async function main() {
   if (state === 'legendcatch') { hs.phase = 'caught'; ui.update(1 / 60, hs); ui.showCatch({ species: 'kingSword', cm: 251, kg: 110, value: 900 }, { isNew: true, isRecord: false }); }
   if (state === 'ending') { hs.phase = 'ending'; ui.update(1 / 60, hs); ui.showEnding(save); }
   if (state === 'help') { hs.phase = 'pause'; ui.update(1 / 60, hs); ui.showPause(true, save.settings); document.querySelector<HTMLElement>('[data-a=help]')!.click(); }
-  if (state === 'map') { hs.phase = 'map'; ui.update(1 / 60, hs); ui.showMap(true); }
+  if (state === 'map') { hs.phase = 'map'; ui.update(1 / 60, hs); ui.showMap(save); }
   if (state === 'pause') { hs.phase = 'pause'; ui.update(1 / 60, hs); ui.showPause(true, save.settings); }
   if (state === 'toast') { ui.toast('+51 xu', 'good'); ui.toast('Đã có hải đồ Đảo Băng Tâm', 'good'); ui.toast('Giật sớm quá, cá giật mình!', 'bad'); ui.hint('Phao nhấp nhẹ là cá đang rỉa. Đợi phao CHÌM hẳn rồi hãy bấm chuột trái!'); ui.shout('CẮN CÂU!'); }
   if (state === 'boss') setTimeout(() => { ui.toast('+51 xu', 'good'); ui.hint('Cá huyền thoại đổi chiêu mỗi hiệp. Nhìn hiệu lệnh rồi mới kéo, đừng tham!'); ui.shout('NÓ NỔI GIẬN!'); }, 2200);

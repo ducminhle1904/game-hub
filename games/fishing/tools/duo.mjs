@@ -254,6 +254,11 @@ const scenes = {
     const isles = await Promise.all([A, B].map((p) => G(p, () => window.game.save.isle)));
     check('save.isle chỉ đổi ở người có hải đồ', isles[0] === 'frost' && isles[1] === 'bay', isles.join(' / '));
     await shot(A, 'arrived-A'); await shot(B, 'arrived-B');
+    await press(A, 'm'); await sleep(2300); await shot(A, 'map-A');
+    await A.getByRole('button', { name: /Vịnh Hoàng Hôn/ }).click(); await sleep(600);
+    check('phím M: A đề nghị rồi về lại cầu, B thấy phiếu', (await G(A, () => window.game.phase)) === 'walk' && (await G(B, () => window.game.coop.shared.voyage?.isle)) === 'bay');
+    await press(B, 'y');
+    check('phím M: cả nhóm về vịnh', (await Promise.all([A, B].map((p) => until(p, () => window.game.phase === 'walk' && window.game.coop.shared.isle === 'bay', null, 12000)))).every(Boolean));
     await press(B, 'Escape'); await B.getByRole('button', { name: 'Rời phòng' }).click(); await sleep(1000);
     check('rời phòng về đảo của save', (await G(B, () => !window.game.coop.on && window.game.save.isle)) === 'bay' && !(await B.url()).includes('room='), await B.url());
     await shot(B, 'left-B');

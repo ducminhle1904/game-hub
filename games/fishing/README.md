@@ -48,7 +48,7 @@ Mở http://localhost:5181/fishing/ rồi bấm **Ra khơi**. Lần đầu chơi
 | `E` | Tương tác, bỏ cá vào xô |
 | `F` | Thả cá về biển |
 | `1`–`5` | Đổi mồi |
-| `B`, `M`, `Esc` | Sổ cá, bản đồ, tạm dừng |
+| `B`, `M`, `Esc` | Sổ cá, bản đồ và đi đảo khác, tạm dừng |
 
 **Khi kéo cá:** giữ chuột trái để cuốn, thả ra khi dây căng quá, `A` `D` ghìm ngược hướng cá, `S` hạ cần khi cá nhảy.
 

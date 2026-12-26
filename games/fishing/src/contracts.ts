@@ -176,7 +176,7 @@ export interface UiEvents {
 }
 export interface Ui {
   update(dt: number, s: HudState): void;
-  showTitle(on: boolean, hasSave: boolean): void; showPause(on: boolean, s: SaveData['settings']): void; showMap(on: boolean): void;
+  showTitle(on: boolean, hasSave: boolean): void; showPause(on: boolean, s: SaveData['settings']): void; /** sa bàn và hàng chọn đảo; null = đóng */ showMap(save: SaveData | null): void;
   /** gọi lại sau mỗi giao dịch để vẽ mới; null = đóng */ showShop(save: SaveData | null): void;
   /** sổ sưu tập; null = đóng */ showBook(save: SaveData | null): void; /** hải đồ chọn đảo; null = đóng */ showChart(save: SaveData | null): void; /** đoạn kết sau khi có đủ 4 huyền thoại; đóng bằng ev.close(); null = đóng */ showEnding(save: SaveData | null): void;
   showCatch(c: Catch | null, info: { isNew: boolean; isRecord: boolean }): void;

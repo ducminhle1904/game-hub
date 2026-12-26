@@ -1,6 +1,7 @@
 // Sổ tem cá và hải đồ chọn đảo.
 import type { SaveData, UiEvents, BaitId, SpeciesId, IsleId, Species } from '../contracts.ts';
 import { SPECIES, BAITS } from '../sim/data.ts';
+import { BOAT_PRICE, CHART_PRICE } from '../sim/economy.ts';
 import { ISLES, ISLE_IDS } from '../sim/island.ts';
 import { ICON, fishSvg } from './icons.ts';
 import { LEGEND_IDS, COMMON_IDS, legendOf, needOf } from './legends.ts';
@@ -114,6 +115,31 @@ const MARK: Record<IsleId, string> = {
 const SPOT: Record<IsleId, [number, number]> = { bay: [27, 70], frost: [33, 26], ember: [74, 30], ruins: [69, 74] };
 const BLURB: Record<IsleId, string> = { bay: 'Quê nhà, nước ấm', frost: 'Sông băng, gió hú', ember: 'Nước ấm trên lửa', ruins: 'Đền cổ chìm nửa' };
 
+/** Thẻ một đảo, dùng cho cả hải đồ lẫn hàng đảo ở bản đồ (phím M). Chưa đi được thì nói còn thiếu gì, giá bao nhiêu. */
+function isleCard(s: SaveData, i: IsleId, style = ''): string {
+  const here = s.isle === i, has = (s.charts ?? ['bay']).includes(i);
+  const state = here ? 'Bạn đang ở đây' : has ? (s.boat ? 'Dong buồm tới' : 'Cần thuyền') : s.boat ? `Hải đồ ${num(CHART_PRICE[i])} xu` : `Thuyền ${num(BOAT_PRICE)} + hải đồ ${num(CHART_PRICE[i])} xu`;
+  const off = here || !has || !s.boat;
+  return `<button type="button" class="isle${here ? ' here' : ''}${has ? '' : ' locked'}" data-isle="${i}" aria-disabled="${off}" style="${style}">
+    <svg viewBox="-36 -34 72 68" aria-hidden="true"><path class="wash" d="${shore(i, 1.18)}"/><path class="land" d="${shore(i, 0.95)}"/>${MARK[i]}</svg>
+    <b>${ISLES[i].name}</b><small>${BLURB[i]}</small><span>${has ? (here ? ICON.boat : '') : ICON.lock}${state}</span></button>`;
+}
+const picked = (e: Event): IsleId | undefined => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-isle]');
+  return b?.getAttribute('aria-disabled') === 'false' ? b.dataset.isle as IsleId : undefined;
+};
+
+/** Hàng 4 đảo dưới sa bàn: đủ thuyền và hải đồ thì bấm là đi. */
+export function createIsleBar(map: HTMLElement, ev: UiEvents) {
+  const root = el(map, 'div', 'isle-bar', '<div class="row"></div><p></p>');
+  root.onclick = (e) => { const id = picked(e); if (id) ev.sail(id); };
+  return (s: SaveData) => {
+    root.firstElementChild!.innerHTML = ISLE_IDS.map((i) => isleCard(s, i)).join('');
+    root.lastElementChild!.textContent = `Mua ${s.boat ? '' : 'thuyền và '}hải đồ ở sạp thuyền trưởng.`;
+    root.lastElementChild!.classList.toggle('off', ISLE_IDS.every((i) => s.charts.includes(i)));
+  };
+}
+
 export function createChart(ui: HTMLElement, ev: UiEvents) {
   const root = el(ui, 'div', 'chart modal off', `<div class="sea" role="dialog" aria-label="Hải đồ">
     <svg class="routes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M27 70Q22 45 33 26Q55 12 74 30Q82 55 69 74Q48 86 27 70M33 26Q55 55 69 74"/></svg>
@@ -123,9 +149,8 @@ export function createChart(ui: HTMLElement, ev: UiEvents) {
   const box = root.querySelector<HTMLElement>('.isles')!;
   let save: SaveData | null = null;
   root.onclick = (e) => {
-    const b = (e.target as Element).closest('button');
-    if (b?.dataset.a === 'close') ev.close();
-    else if (b?.dataset.isle && b.getAttribute('aria-disabled') !== 'true') ev.sail(b.dataset.isle as IsleId);
+    const id = picked(e);
+    if (id) ev.sail(id); else if ((e.target as Element).closest('[data-a=close]')) ev.close();
   };
   return {
     isOpen: () => save !== null,
@@ -134,14 +159,7 @@ export function createChart(ui: HTMLElement, ev: UiEvents) {
       save = s;
       root.classList.toggle('off', !s);
       if (!s) return;
-      box.innerHTML = ISLE_IDS.map((i) => {
-        const here = s.isle === i, has = (s.charts ?? ['bay']).includes(i);
-        const state = here ? 'Bạn đang ở đây' : has ? (s.boat ? 'Dong buồm tới' : 'Cần thuyền') : 'Chưa có hải đồ';
-        const off = here || !has || !s.boat;
-        return `<button type="button" class="isle${here ? ' here' : ''}${has ? '' : ' locked'}" data-isle="${i}" aria-disabled="${off}" style="left:${SPOT[i][0]}%;top:${SPOT[i][1]}%">
-          <svg viewBox="-36 -34 72 68" aria-hidden="true"><path class="wash" d="${shore(i, 1.18)}"/><path class="land" d="${shore(i, 0.95)}"/>${MARK[i]}</svg>
-          <b>${ISLES[i].name}</b><small>${BLURB[i]}</small><span>${has ? (here ? ICON.boat : '') : ICON.lock}${state}</span></button>`;
-      }).join('');
+      box.innerHTML = ISLE_IDS.map((i) => isleCard(s, i, `left:${SPOT[i][0]}%;top:${SPOT[i][1]}%`)).join('');
       if (!was) box.querySelector<HTMLButtonElement>('[aria-disabled=false]')?.focus({ preventScroll: true }) ?? root.querySelector<HTMLButtonElement>('[data-a=close]')!.focus();
     },
   };

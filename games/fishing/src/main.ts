@@ -90,15 +90,15 @@ const ui = createUi(document.querySelector<HTMLElement>('#ui')!, {
   useBait(id) { pickBait(id); refreshShop(); },
   sell(i) { const v = sell(save, i); if (v > 0) { audio.play('coin'); ui.toast(`+${v} xu`, 'good'); learn('sell'); } refreshShop(); },
   keep: () => finishCatch(true), free: () => finishCatch(false),
-  close() { ui.showShop(null); ui.showBook(null); ui.showChart(null); if (phase === 'ending') { ui.showEnding(null); isoTo = 0; } go('walk'); lock(); },
+  close() { if (phase === 'map') return toggleMap(); ui.showShop(null); ui.showBook(null); ui.showChart(null); if (phase === 'ending') { ui.showEnding(null); isoTo = 0; } go('walk'); lock(); },
   buyBoat() { const ok = buyBoat(save); trade(ok); if (ok) { boat = mooring(); audio.play('horn'); ui.toast('Thuyền đậu cạnh cầu cảng. Lại gần và bấm E để lên.', 'good'); } },
-  buyChart(id) { const ok = buyChart(save, id); trade(ok); if (ok) { refillQuests(save, Math.random); ui.toast(`Đã có hải đồ ${ISLES[id].name}`, 'good'); } },
+  buyChart(id) { const ok = buyChart(save, id); trade(ok); if (ok) { refillQuests(save, Math.random); ui.toast(`Đã có hải đồ ${ISLES[id].name}. Bấm M để đi.`, 'good'); } },
   coop() { audio.unlock(); audio.play('open'); openLobby(); },
   claim(i) { const v = claimQuest(save, i, Math.random); if (v > 0) { audio.play('coin'); ui.toast(`Thuyền trưởng trả công +${v} xu`, 'good'); } refreshShop(); },
   sail(id) {
-    if (phase !== 'chart' || id === isle || !save.charts.includes(id)) return;
+    if ((phase !== 'chart' && phase !== 'map') || id === isle || !save.boat || !save.charts.includes(id)) return;
     if (!coop.on) return setSail(id);
-    ui.showChart(null); coop.send({ t: 'sail', isle: id }); go('walk'); lock();
+    ui.showChart(null); ui.showMap(null); isoTo = 0; coop.send({ t: 'sail', isle: id }); go('walk'); lock();
   },
   settings(s) { save.settings = { ...s }; applySettings(); store(); },
   skipTutor() { tutor.skip(); endTutor(); },
@@ -116,7 +116,7 @@ function learn(e: TutorSignal) {
 function endTutor() { save.tutored = true; store(); }
 /** Mẹo hiện đúng một lần, lúc gặp lần đầu. */
 const LESSONS: Record<string, string> = {
-  boat: 'W / S ga và lùi, A / D lái. Dừng lại là quăng câu được. Ra tới mép vịnh, bấm E để mở hải đồ.',
+  boat: 'W / S ga và lùi, A / D lái. Dừng lại là quăng câu được. Muốn sang đảo khác thì bấm M.',
   jump: 'Nó sắp nhảy! Giữ S để hạ cần, không thì dây giật căng và cá dễ tuột lưỡi.',
   dive: 'Nó sắp lặn sâu. Thả chuột ra, giữ cần cao và chờ nó ngoi lên.',
   puff: 'Nó phồng mình lên: cuốn lúc này chỉ tổ đứt dây. Thả chuột và đợi.',
@@ -126,7 +126,7 @@ const LESSONS: Record<string, string> = {
 let hintT = 0;
 /** Dựng sẵn cá của đảo và biên dịch shader để không khựng khi loài mới xuất hiện. */
 const prepare = () => { fishView.prepare(Object.values(SPECIES).filter((sp) => sp.isles.includes(isle)).map((sp) => sp.id)); gfx.renderer.compile(gfx.scene, gfx.camera); };
-function setSail(id: IsleId) { ui.showChart(null); sailTo = id; sailT = 0; swapped = false; isoTo = 1; audio.play('horn'); go('sail'); lock(); }
+function setSail(id: IsleId) { ui.showChart(null); ui.showMap(null); sailTo = id; sailT = 0; swapped = false; isoTo = 1; audio.play('horn'); go('sail'); lock(); }
 /** Dựng đảo mới và đưa mình về cầu. save.isle chỉ đổi sang đảo mình có hải đồ. */
 function arrive(id: IsleId) {
   isle = id; if (save.charts.includes(id)) save.isle = id;
@@ -237,8 +237,8 @@ function interact() {
   if (boat && near(boat, 3.2)) board();
 }
 function toggleMap() {
-  if (phase === 'walk') { isoTo = 1; go('map'); ui.showMap(true); audio.play('open'); }
-  else if (phase === 'map') { isoTo = 0; ui.showMap(false); go('walk'); audio.play('click'); }
+  if (phase === 'walk') { isoTo = 1; go('map'); document.exitPointerLock?.(); ui.showMap({ ...save, isle }); audio.play('open'); }
+  else if (phase === 'map') { isoTo = 0; ui.showMap(null); go('walk'); lock(); audio.play('click'); }
 }
 function toggleBook() {
   if (phase === 'walk') { audio.play('page'); go('book'); document.exitPointerLock?.(); ui.showBook(save); }
@@ -316,7 +316,7 @@ function dropAction() {
 }
 function closeScreens() {
   if (phase === 'pause') { ui.showPause(false, save.settings); go(back); }
-  if (phase === 'shop' || phase === 'chart' || phase === 'book' || phase === 'map') { ui.showShop(null); ui.showChart(null); ui.showBook(null); ui.showMap(false); isoTo = 0; go('walk'); }
+  if (phase === 'shop' || phase === 'chart' || phase === 'book' || phase === 'map') { ui.showShop(null); ui.showChart(null); ui.showBook(null); ui.showMap(null); isoTo = 0; go('walk'); }
 }
 function onRoom() {
   setRoomUrl(coop.room!.code); coopUi.showInvite(coop.room, coop.lan);

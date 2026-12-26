@@ -77,7 +77,7 @@ export function createShop(ui: HTMLElement, ev: UiEvents) {
   const boatPage = (s: SaveData) => `<ul class="list"><li><span class="bicon">${ICON.boat}</span><div class="grow"><b>Thuyền nhỏ</b><small>Ra khơi câu chỗ sâu, và đi được tới đảo khác.</small></div><div class="side">${s.boat ? chip('Đã có') : buyBox(s, 'boat', BOAT_PRICE)}</div></li>
     ${ISLE_IDS.filter((i) => i !== 'bay').map((i) => {
       const has = s.charts.includes(i);
-      return `<li class="${!has && !s.boat ? 'locked' : ''}"><span class="bicon">${!has && !s.boat ? ICON.lock : ICON.scroll}</span><div class="grow"><b>Hải đồ ${ISLES[i].name}</b><small>${has ? 'Lái thuyền ra mép vịnh, bấm E để giong buồm.' : s.boat ? 'Vùng nước mới, cá mới.' : 'Cần có thuyền trước.'}</small></div><div class="side">${has ? chip('Đã có') : s.boat ? buyBox(s, `chart:${i}`, CHART_PRICE[i]) : `${price(CHART_PRICE[i])}${btn(`chart:${i}`, 'Khoá', 'small', true)}`}</div></li>`;
+      return `<li class="${!has && !s.boat ? 'locked' : ''}"><span class="bicon">${!has && !s.boat ? ICON.lock : ICON.scroll}</span><div class="grow"><b>Hải đồ ${ISLES[i].name}</b><small>${has ? 'Bấm M rồi chọn đảo để giong buồm.' : s.boat ? 'Vùng nước mới, cá mới.' : 'Cần có thuyền trước.'}</small></div><div class="side">${has ? chip('Đã có') : s.boat ? buyBox(s, `chart:${i}`, CHART_PRICE[i]) : `${price(CHART_PRICE[i])}${btn(`chart:${i}`, 'Khoá', 'small', true)}`}</div></li>`;
     }).join('')}</ul>`;
 
   function render() {

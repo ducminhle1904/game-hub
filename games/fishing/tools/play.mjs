@@ -103,6 +103,9 @@ if (mode === 'sail') {
   await p.keyboard.press('e'); await wait(500); log('hải đồ phase', await phase()); await shot('37-chart');
   await p.getByRole('button', { name: /Băng Tâm/ }).first().click(); await wait(600); log('đi', await phase()); await wait(2000); await shot('38-sail-a'); await wait(1300); await shot('39-sail-b'); log('tới', await until(() => window.game.phase === 'walk' && window.game.iso === 0, 9000), await G(() => window.game.save.isle)); await wait(400); await shot('40-frost');
   await p.keyboard.press('b'); await wait(500); await shot('41-book'); await p.keyboard.press('b'); await wait(300);
+  // về lại vịnh bằng phím M, đang đứng trên cầu
+  await p.keyboard.press('m'); await wait(2400); await shot('42-map-isles'); await p.getByRole('button', { name: /Vịnh Hoàng Hôn/ }).click(); await wait(300);
+  log('M đi đảo', await phase(), await until(() => window.game.phase === 'walk' && window.game.iso === 0, 12000), await G(() => window.game.save.isle)); await shot('43-back');
 }
 if (mode === 'tutor') {
   // người mới hoàn toàn: làm đúng theo từng bước hướng dẫn
