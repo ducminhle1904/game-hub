@@ -22,6 +22,7 @@ Chơi một mình chạy hoàn toàn ở trình duyệt, không cần server. Ch
 - Hình mẫu là Pirate Kit của Quaternius: khối đầy, mép bo, màu ấm. Model lấy của Quaternius (CC0); không có món cần thì dựng bằng Blender trong `packages/assets/tools/heroes/`.
 - Cây, bụi, cỏ, đá đi qua `world/flora.ts` (BatchedMesh, ba bậc chi tiết theo khoảng cách). Đồ khác đặt bằng `kit.prop`, tự gộp vào lưới tĩnh. `SLIM` trong `kit.ts` rút bớt tam giác: đừng rút món ở sát mắt người chơi như cọc, ván, thùng trên cầu.
 - Đèn đặt bằng `kit.lamp`, `kit.lampPost`: ánh sáng đêm tính trong shader (`world/lamps.ts`, tối đa 20 đèn mỗi đảo), không thêm PointLight.
+- Số đèn trong cảnh không được đổi, kể cả lúc đảo ẩn: đổi là mọi vật liệu biên dịch lại, luồng chính đứng nhiều giây. Đảo mới phải qua `warm()` trong `main.ts`, biên dịch xong mới vẽ; kịch bản `duo` của `touch.mjs` đếm shader lọt.
 - `rand` của kit quyết định vị trí và vật cản, mọi máy trong phòng phải ra giống nhau: bỏ hay thay một món thì rút bù bằng `kit.burn`, trang trí mới dùng nguồn riêng.
 - `update()` không cấp phát mỗi khung; mọi thứ phải đúng với dt từ 1/144 đến 1/20.
 
