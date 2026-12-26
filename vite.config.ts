@@ -22,6 +22,16 @@ const pages: Plugin = {
       next();
     });
   },
+  // sảnh và mọi game là một ứng dụng khi cài ra màn hình chính; mở từ trang nào cũng cài ra sảnh
+  transformIndexHtml: () => [
+    { tag: 'link', attrs: { rel: 'manifest', href: '/app.webmanifest' } },
+    { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' } },
+    // thanh trạng thái 'default': kiểu trong suốt làm iOS tính thiếu chiều cao trang, cầm dọc hở một dải ở đáy
+    ...Object.entries({
+      'theme-color': '#176073', 'mobile-web-app-capable': 'yes', 'apple-mobile-web-app-capable': 'yes',
+      'apple-mobile-web-app-title': 'Vịnh Trò Chơi', 'apple-mobile-web-app-status-bar-style': 'default',
+    }).map(([name, content]) => ({ tag: 'meta', attrs: { name, content } })),
+  ].map((t) => ({ ...t, injectTo: 'head' as const })),
   generateBundle: { order: 'post', handler(_, bundle) {
     for (const f of Object.values(bundle)) if (f.fileName.endsWith('.html')) f.fileName = f.fileName === HUB ? 'index.html' : f.fileName.replace(/^games\//, '');
   } },

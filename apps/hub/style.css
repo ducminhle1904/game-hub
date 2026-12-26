@@ -1,5 +1,9 @@
 /* Cùng vật liệu với hai game: giấy kem cho thẻ, viền mực đậm, một màu nhấn vàng. Nền là biển. */
-:root { --cream: #FFF3DC; --cream2: #F6E2BA; --ink: #2A1F3D; --muted: #574A6E; --sun: #FFC53D; --bad: #9B2016; --page: #176073; --on-page: #FFF3DC; --r: 1.1rem; color-scheme: light; }
+:root { --cream: #FFF3DC; --cream2: #F6E2BA; --ink: #2A1F3D; --muted: #574A6E; --sun: #FFC53D; --bad: #9B2016; --page: #176073; --on-page: #FFF3DC; --r: 1.1rem; color-scheme: light;
+  /* tai thỏ và thanh gạt; máy tính bằng 0 */
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px);
+  /* lề hai bên đầu trang */
+  --edge: clamp(1rem, 4vw, 3rem); --edge-l: max(var(--edge), var(--safe-l) + .5rem); --edge-r: max(var(--edge), var(--safe-r) + .5rem); }
 :root[data-theme="night"] { --cream: #F1E3C4; --cream2: #E2CFA6; --page: #101B38; color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -41,18 +45,22 @@ input { font: inherit; color: var(--ink); background: #FFFBF1; border: 3px solid
 .hero.live canvas { opacity: 1; }
 /* lớp tối nhẹ để chữ kem đọc được trên trời sáng */
 .hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(165deg, rgb(10 30 52 / .82) 0%, rgb(10 30 52 / .62) 30%, transparent 55%); }
-.top { display: flex; align-items: center; gap: .75rem; height: 4.5rem; flex: none; padding: 0 clamp(1rem, 4vw, 3rem); }
+.top { display: flex; align-items: center; gap: .75rem; height: calc(4.5rem + var(--safe-t)); flex: none; padding: var(--safe-t) var(--edge-r) 0 var(--edge-l); }
 .brand { font-size: 1.45rem; margin-right: auto; white-space: nowrap; }
 .chip { display: inline-flex; align-items: center; gap: .5rem; height: 2.9rem; padding: 0 .9rem 0 .5rem; font: 600 .95rem 'Be Vietnam Pro', system-ui, sans-serif; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); border-radius: var(--r); cursor: pointer; min-width: 0; }
 .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 11rem; }
 .chip.square { width: 2.9rem; padding: 0; justify-content: center; font-size: 1.1rem; }
-.intro { padding: clamp(.5rem, 4vh, 3rem) clamp(1rem, 4vw, 3rem) 0; max-width: 40rem; pointer-events: none; }
+.intro { padding: clamp(.5rem, 4vh, 3rem) var(--edge-r) 0 var(--edge-l); max-width: 40rem; pointer-events: none; }
 .intro h1 { font-size: clamp(2.2rem, 4.6vw, 4rem); text-wrap: balance; text-shadow: 0 3px 0 rgb(16 14 40 / .55); }
 .intro p { margin: .5rem 0 1.4rem; font-size: 1.1rem; font-weight: 600; max-width: 30rem; text-shadow: 0 2px 4px rgb(16 14 40 / .8); }
 .actions { display: flex; flex-wrap: wrap; gap: .8rem; pointer-events: auto; width: fit-content; }
+.install { display: flex; align-items: center; gap: .7rem; width: fit-content; max-width: 26rem; margin-top: .9rem; pointer-events: auto; }
+.install:has(p) { padding: .3rem .4rem .3rem .8rem; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); border-radius: var(--r); }
+.intro .install p { margin: 0; font-size: .875rem; font-weight: 400; line-height: 1.35; text-shadow: none; }
+.install .btn { min-height: 2.75rem; }
 
 /* ảnh tĩnh: các game là thẻ dưới tiêu đề; cảnh 3D: bảng tên treo trên đảo */
-.isles { margin-top: auto; display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem clamp(1rem, 4vw, 3rem) clamp(1rem, 4vh, 2.5rem); }
+.isles { margin-top: auto; display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem var(--edge-r) max(clamp(1rem, 4vh, 2.5rem), var(--safe-b)) var(--edge-l); }
 .plate { display: flex; align-items: center; gap: .75rem; padding: .5rem 1rem .5rem .5rem; text-decoration: none; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); border-radius: var(--r); box-shadow: 0 5px 0 var(--ink); }
 .plate img { width: 6.5rem; aspect-ratio: 16 / 10; object-fit: cover; border-radius: .6rem; border: 2px solid var(--ink); }
 .plate .label { display: grid; }
@@ -65,7 +73,7 @@ input { font: inherit; color: var(--ink); background: #FFFBF1; border: 3px solid
 .hero.live .plate img { display: none; }
 
 /* ───── thân trang ───── */
-main { max-width: 76rem; margin: 0 auto; padding: 3.5rem 1.25rem 2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4rem; }
+main { max-width: 76rem; margin: 0 auto; padding: 3.5rem max(1.25rem, var(--safe-r)) 2rem max(1.25rem, var(--safe-l)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 4rem; }
 section { scroll-margin-top: 1.5rem; }
 .lobby { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1.5rem; align-items: stretch; }
 .open { padding: 1.5rem; }
@@ -154,7 +162,7 @@ kbd { display: inline-block; font: 600 .8rem 'Be Vietnam Pro', system-ui, sans-s
 dialog > h2 ~ * { margin-top: .8rem; }
 .gsi { min-height: 2.75rem; color-scheme: light; }
 
-footer { max-width: 76rem; margin: 0 auto; padding: 1.5rem 1.25rem 2.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; color: var(--on-page); font-size: .9rem; }
+footer { max-width: 76rem; margin: 0 auto; padding: 1.5rem max(1.25rem, var(--safe-r)) max(2.5rem, var(--safe-b)) max(1.25rem, var(--safe-l)); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; color: var(--on-page); font-size: .9rem; }
 footer > a { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; }
 
 dialog { width: min(32rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 1.5rem; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); border-radius: var(--r); }
@@ -187,7 +195,7 @@ fieldset { border: 0; min-width: 0; }
   .brand { font-size: 1.15rem; }
   .chip span { max-width: 6rem; }
   /* hai thẻ gọn một hàng ở đáy, không che đảo trong ảnh */
-  .isles { flex-wrap: nowrap; gap: .7rem; padding-bottom: 1rem; }
+  .isles { flex-wrap: nowrap; gap: .7rem; padding-bottom: max(1rem, var(--safe-b)); }
   .isles li { flex: 1; min-width: 0; }
   .plate { height: 100%; justify-content: center; padding: .45rem .5rem; text-align: center; }
   .plate img { display: none; }
@@ -201,6 +209,29 @@ fieldset { border: 0; min-width: 0; }
   .room img { display: none; }
   .what span { white-space: normal; }
   .invite { grid-template-columns: minmax(0, 1fr); justify-items: start; row-gap: .5rem; }
+}
+/* điện thoại cầm ngang: chữ và nút gọn ở trên, hàng thẻ game luôn nằm trong màn đầu */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .hero { min-height: 18rem; }
+  .sea img { object-position: center 30%; }
+  .top { height: calc(3.4rem + var(--safe-t)); }
+  .chip { height: 2.75rem; }
+  .chip.square { width: 2.75rem; }
+  .intro { display: grid; grid-template-rows: auto 1fr auto; column-gap: 1rem; max-width: none; padding-top: 0; }
+  .intro:has(.install:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .intro h1 { font-size: 1.6rem; }
+  .intro p { margin: 0 0 .5rem; font-size: .9rem; }
+  .actions { grid-column: 1 / -1; gap: .7rem; }
+  .actions .btn { min-height: 2.75rem; padding: .2rem 1rem; font-size: 1.05rem; }
+  .install { grid-area: 1 / 2 / 3; place-self: start end; margin: 0 0 .5rem; }
+  /* từ game thứ tư trở đi thì vuốt ngang */
+  .isles { flex-wrap: nowrap; gap: .7rem; padding-top: .5rem; padding-bottom: max(.8rem, var(--safe-b)); overflow-x: auto; }
+  .isles li { flex: 1 0 9.5rem; container-type: inline-size; }
+  .plate { height: 100%; min-height: 4rem; justify-content: start; gap: .6rem; padding: .4rem .6rem .4rem .4rem; text-align: left; }
+  .plate img { display: block; width: 4.5rem; flex: none; }
+  /* nhiều game, thẻ hẹp: bỏ ảnh cho chữ khỏi gãy nhiều dòng */
+  @container (max-width: 13rem) { .plate img { display: none; } .plate { padding-left: .8rem; } }
+  .plate strong { font-size: 1.05rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
