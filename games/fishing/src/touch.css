@@ -30,6 +30,12 @@ html[data-input=touch] .ui .home { display: inline-flex; }
 #ui[data-act=wait] .g-tray { bottom: calc(var(--safe-b) + var(--pad) + 124px); height: calc(100% - var(--safe-t) - var(--safe-b) - var(--top) - var(--pad) - 124px); }
 .touch-btn.g-pill { position: static; min-width: 88px; max-width: 150px; height: 44px; padding: 0 12px; display: flex; align-items: center; justify-content: center; border-radius: 12px; font-size: 13px; line-height: 1.1; text-align: center; }
 .g-pill.hot { background: #FFB938; }
+.touch-btn.g-more { order: 99; background: #17393FE6; color: #FFF4DC; }
+.g-drop { display: none !important; }
+/* mở hết việc: lưới ba cột, che tạm phần chữ ở giữa */
+.g-all .g-tray { display: grid; grid-template-columns: repeat(3, 118px); align-content: end; direction: rtl; }
+.g-all .g-pill { width: 118px; min-width: 0; padding: 0 6px; direction: ltr; }
+html[data-input=touch] .g-all :is(.notices, .co-chat, .co-job, .co-giant, .quests, .reticle) { visibility: hidden; }
 
 .g-hud { z-index: 12 !important; }
 .g-bar { position: absolute; top: 8px; right: var(--pad); display: flex; gap: 6px; }
@@ -71,12 +77,11 @@ html[data-input=touch] {
   .ui .isle-banner b { font-size: 2.1em; }
 
   /* chỗ của thông báo: cột giữa; có thẻ hướng dẫn hoặc cột phòng bên trái thì dạt sang phải; trong trận thì cột phải */
-  .ui .notices { top: var(--top); left: calc(38% + 18px); right: 110px; gap: 5px; }
+  .ui .notices { top: var(--top); left: calc(38% + 18px); right: 122px; gap: 5px; }
   .ui .toasts { gap: 4px; }
   .ui .toast { padding: .25em .8em; font-size: 12px; line-height: 1.25; }
-  .ui .toasts .toast:nth-last-child(n + 3) { display: none; }
   .ui .hint { font-size: 12px; line-height: 1.3; padding: .3em .8em; }
-  .ui.tutoring:not(.menu) .notices { left: 258px; right: 110px; }
+  .ui.tutoring:not(.menu) .notices { left: 258px; right: 122px; }
   .g-coop .ui:not(.menu) .notices { left: 190px; right: 170px; }
   .ui.menu .notices { top: auto; left: var(--pad); right: auto; bottom: var(--pad); width: 30%; }
 
@@ -127,7 +132,6 @@ html[data-input=touch] {
   #ui:is([data-act=fight], [data-act=giant], [data-act=help]) :is(.co-job, .co-giant) { top: 8px; left: 50%; right: auto; translate: -50% 0; width: 38%; }
   #ui:is([data-act=giant], [data-act=help]) .clock { display: none; }
   #ui[data-act=fight]:has(.bossing) .co-job { display: none; }
-  #ui:has(:is(.co-job, .co-giant):not(.off)):is([data-act=walk], [data-act=charge], [data-act=flight], [data-act=wait]) .ui:not(.menu) .notices { top: calc(var(--top) + 78px); right: 170px; }
 
   .ui .co-action { bottom: 6px; width: 210px; gap: 4px; font-size: 12px; }
   .ui .co-action .co-cue { font-size: 18px; }
@@ -138,10 +142,9 @@ html[data-input=touch] {
 
   .ui .co-chat { left: 192px; bottom: calc(var(--pad) + 78px); width: 206px; }
   .ui .co-chat li { font-size: 12px; line-height: 1.25; }
-  .ui .co-chat li:nth-last-child(n + 4), .ui .co-chat .old { display: none; }
+  .ui .co-chat:not(.typing) .old { display: none; }
   #ui:has(.co-vote:not(.off)) .co-chat { bottom: calc(var(--pad) + 112px); }
   #ui:is([data-act=fight], [data-act=giant], [data-act=help]) .co-chat { left: var(--pad); bottom: 124px; width: calc(50% - 122px); }
-  #ui:is([data-act=fight], [data-act=giant], [data-act=help]) .co-chat li:nth-last-child(n + 3) { display: none; }
   /* gõ chữ: bàn phím ảo che nửa dưới nên ô gõ lên đỉnh */
   .ui.coop .co-chat.typing { inset: 8px var(--pad) auto; width: auto; display: grid; grid-template-columns: 1fr auto auto; gap: 6px; z-index: 3; }
   #ui:has(.co-chat.typing) :is(.co-left, .purse, .side-col, .tutor) { display: none; }
@@ -150,6 +153,8 @@ html[data-input=touch] {
   .ui .co-card { max-width: 100%; padding: .2em .7em; font-size: 11px; gap: .4em; }
   .ui .co-cards { position: static; align-items: center; gap: 4px; }
   .ui .co-card .fish { width: 2.6em; height: 1.7em; }
+  .ui .sea .isle b { margin-bottom: 5px; }
+  .ui .sea .isle small { line-height: 1.5; }
   .ui .co-link { -webkit-touch-callout: default; -webkit-user-select: text; }
 }
 .ui .co-chat .btn { display: none; }

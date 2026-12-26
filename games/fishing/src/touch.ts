@@ -5,8 +5,9 @@ import { createTouchLayer, type HoldButton } from '@hub/core/input/touch.ts';
 import { isTouch } from '@hub/core/input/mode.ts';
 import { EMOTES } from '../shared/coop.ts';
 import type { Phase } from './contracts.ts';
+import { settle } from './touch-fit.ts';
 import { ICON } from './ui/icons.ts';
-import { el } from './ui/util.ts';
+import { el, onTap } from './ui/util.ts';
 
 /** Một việc làm được ở chỗ đang đứng. Phím dùng việc đầu tiên, cảm ứng hiện mọi việc thành nút. */
 export interface Deed {
@@ -24,6 +25,8 @@ export interface TouchState {
   /** nhảy được */ jump: boolean; /** phao đang chìm */ bite: boolean; deeds: readonly Deed[];
 }
 
+/** Cột nút việc chứa được chừng này trên màn thấp nhất; nhiều hơn thì gom vào nút "Việc khác". */
+const ROOM = 3;
 /** Ngón tay đi quãng ngắn hơn chuột: một cú vuốt nửa màn hình quay được chừng 80 độ. */
 const LOOK = 2.2;
 const node = (html: string) => { const s = document.createElement('span'); s.innerHTML = html; return s; };
@@ -47,24 +50,33 @@ export function createTouch(root: HTMLElement, o: TouchDeps) {
     let p = pills.get(id);
     if (!p) {
       const text = document.createElement('span'), made = { b: null as unknown as HoldButton, text, d: null as Deed | null };
-      made.b = pad.button('g-pill', { label: id, onDown: () => { if (!made.d?.hold) made.d?.run(); } }, text);
+      made.b = pad.button('g-pill', { label: id, onDown: () => { const d = made.d; if (!d || d.hold) return; spread(false); d.run(); } }, text);
       tray.append(made.b.el); pills.set(id, p = made);
     }
     return p;
   };
 
+  let all = false;
+  const spread = (on: boolean) => { all = on; root.classList.toggle('g-all', on); if (on) menu(false); };
+  const moreText = document.createElement('span'), more = pad.button('g-pill g-more', { label: 'Việc khác', onDown: () => spread(!all) }, moreText); tray.append(more.el);
+
   // ─── hàng nút trên cùng ───
   const hud = el(root, 'div', 'ui g-hud g-no'), bar = el(hud, 'div', 'g-bar');
-  const top = (name: string, svg: string, run: () => void) => { const b = el(bar, 'button', 'g-top', svg) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', name); b.onclick = run; return b; };
+  const top = (name: string, svg: string, run: () => void) => { const b = el(bar, 'button', 'g-top', svg) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', name); onTap(b, run); return b; };
   const emotes = el(hud, 'div', 'g-emotes off');
-  const menu = (on: boolean) => { emotes.classList.toggle('off', !on); smile.setAttribute('aria-expanded', String(on)); };
+  const menu = (on: boolean) => { emotes.classList.toggle('off', !on); smile.setAttribute('aria-expanded', String(on)); if (on) spread(false); };
   const chat = top('Chat', ICON.chat, o.chat), smile = top('Biểu cảm', ICON.smile, () => menu(emotes.classList.contains('off')));
   const book = top('Sổ cá', ICON.book, o.book), map = top('Bản đồ', ICON.scroll, o.map); top('Tạm dừng', ICON.pause, o.pause);
-  EMOTES.forEach((t, i) => { const b = el(emotes, 'button', 'btn') as HTMLButtonElement; b.type = 'button'; b.textContent = t; b.onclick = () => { menu(false); o.emote(i); }; });
+  EMOTES.forEach((t, i) => { const b = el(emotes, 'button', 'btn') as HTMLButtonElement; b.type = 'button'; b.textContent = t; onTap(b, () => { menu(false); o.emote(i); }); });
 
   const last: Record<string, unknown> = {};
   const changed = (k: string, v: unknown) => { if (last[k] === v) return false; last[k] = v; return true; };
   const show = (k: string, e: Element, on: boolean) => { if (changed(k, on)) e.classList.toggle('g-no', !on); };
+
+  // Có thông báo hay dòng chat mới thì xếp lại trước khi kịp vẽ; phần còn lại (nút hiện, đổi cỡ màn) xét vài lần mỗi giây
+  const fit = () => { if (last.on) settle(root); };
+  new MutationObserver((l) => { if (l.some((m) => (m.target as Element).closest('.notices, .co-chat'))) fit(); }).observe(root, { childList: true, subtree: true });
+  let fitAt = 0;
 
   return {
     stick: stick.v,
@@ -75,7 +87,7 @@ export function createTouch(root: HTMLElement, o: TouchDeps) {
       pad.enable(s.on);
       const a = look.take(), b = main.take();
       if (on && aim && (a.dx || a.dy || b.dx || b.dy)) o.look((a.dx + b.dx) * LOOK, (a.dy + b.dy) * LOOK);
-      if (changed('on', on)) { hud.classList.toggle('g-no', !on); menu(false); }
+      if (changed('on', on)) { hud.classList.toggle('g-no', !on); menu(false); spread(false); }
       const act = !on ? 'none' : s.helping ? 'help' : s.phase;
       if (changed('act', act)) root.dataset.act = act;
       if (changed('coop', s.coop)) root.classList.toggle('g-coop', s.coop);
@@ -88,13 +100,19 @@ export function createTouch(root: HTMLElement, o: TouchDeps) {
       const can = s.coop && (s.phase === 'walk' || wait);
       show('smile', smile, can); if (!can && last.menu !== can) menu(false); last.menu = can;
       for (const p of pills.values()) p.d = null;
-      for (const d of s.deeds) if (!d.info) pill(d.id).d = d;
+      // đang giữ thì không được mất nút; đúng lúc thì lên trước; còn lại theo thứ tự ưu tiên của phím
+      const rank = (d: Deed) => (pills.get(d.id)?.b.held ? 0 : d.hot ? 1 : 2);
+      const todo = s.deeds.filter((d) => !d.info).sort((a, b) => rank(a) - rank(b)), over = todo.length > ROOM;
+      if (all && !over) spread(false);
+      todo.forEach((d, i) => { const p = pill(d.id); if (!over || all || i < ROOM - 1) p.d = d; if (changed(`o:${d.id}`, i)) p.b.el.style.order = String(i); });
+      show('more', more.el, over); if (over && changed('moreT', all ? 0 : todo.length)) { moreText.textContent = all ? 'Thu gọn' : `Việc khác (${todo.length - ROOM + 1})`; more.el.setAttribute('aria-label', moreText.textContent); }
       for (const [id, p] of pills) {
         show(`p:${id}`, p.b.el, !!p.d);
         if (!p.d) continue;
         if (changed(`t:${id}`, p.d.text)) { p.text.textContent = p.d.text; p.b.el.setAttribute('aria-label', p.d.text); }
         if (changed(`h:${id}`, !!p.d.hot)) p.b.el.classList.toggle('hot', !!p.d.hot);
       }
+      if (performance.now() > fitAt) { fitAt = performance.now() + 150; fit(); }
     },
   };
 }

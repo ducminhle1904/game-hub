@@ -15,6 +15,15 @@ export function put(e: Element, w: Words | null): void {
   e.textContent = '';
   el(e, 'span', 'by-keys').textContent = w.keys; el(e, 'span', 'by-touch').textContent = w.touch;
 }
+/** Bấm nút lúc đang chơi. Có ngón khác đang giữ (cần ảo, nút Cuốn) thì trình duyệt không sinh click, nên phải nghe cú nhấc ngón. */
+export function onTap(node: HTMLElement, run: (target: Element) => void): void {
+  node.onclick = (e) => run(e.target as Element);
+  node.addEventListener('touchend', (e) => {
+    const t = e.changedTouches[0], hit = document.elementFromPoint(t.clientX, t.clientY);
+    if (!e.cancelable || !hit || !node.contains(hit)) return; // đang cuộn, hoặc đã trượt ngón ra ngoài để thôi
+    e.preventDefault(); run(hit); // chặn click giả, không thì chạy hai lần
+  }, { passive: false });
+}
 /** Số kiểu Việt: phẩy thập phân, chấm hàng nghìn. */
 export const num = (v: number, digits = 0): string => v.toLocaleString('vi-VN', { maximumFractionDigits: digits, minimumFractionDigits: digits === 1 ? 1 : 0 });
 export const kbd = (k: string): string => `<kbd>${k}</kbd>`;

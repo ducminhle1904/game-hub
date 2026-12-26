@@ -13,7 +13,7 @@ import { createTutorView } from './tutor.ts';
 import { createEnding } from './ending.ts';
 import { legendOf, hex } from './legends.ts';
 import { questText } from '../sim/quests.ts';
-import { el, num, kbd, both, put } from './util.ts';
+import { el, num, kbd, both, put, onTap } from './util.ts';
 
 const BAIT_IDS = ['worm', 'shrimp', 'lure', 'spinner', 'glow'] as const;
 const WEATHER = { clear: ['Trời quang', null], cloudy: ['Nhiều mây', 'cloud'], rain: ['Mưa', 'rain'], storm: ['Bão', 'storm'], fog: ['Sương mù', 'fog'] } as const;
@@ -85,7 +85,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     <div class="keys">${BAIT_IDS.map((id, i) => `<span class="key" data-b="${id}">${kbd(String(i + 1))}${ICON[id]}</span>`).join('')}</div>`);
   const rodEl = gear.querySelector<HTMLElement>('.rod')!, bicon = gear.querySelector<HTMLElement>('.bicon')!, bname = gear.querySelector<HTMLElement>('.bname')!, bleft = gear.querySelector<HTMLElement>('.bleft')!;
   const keyEls = [...gear.querySelectorAll<HTMLElement>('.key')];
-  for (const k of keyEls) { k.setAttribute('role', 'button'); k.setAttribute('aria-label', BAITS[k.dataset.b as BaitId].name); k.onclick = () => ev.useBait(k.dataset.b as BaitId); } // chỉ chạm được, xem touch.css
+  for (const k of keyEls) { k.setAttribute('role', 'button'); k.setAttribute('aria-label', BAITS[k.dataset.b as BaitId].name); onTap(k, () => ev.useBait(k.dataset.b as BaitId)); } // chỉ chạm được, xem touch.css
   const reticle = el(hud, 'div', 'reticle');
   const promptEl = el(hud, 'div', 'prompt off');
 
@@ -242,8 +242,8 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       </div></div>
       ${info.isNew ? '<span class="postmark new">LOÀI MỚI</span>' : ''}${info.isRecord ? '<span class="postmark rec">KỶ LỤC</span>' : ''}</div>
       <div class="c-btns"><button type="button" class="btn primary" data-a="keep">Bỏ vào xô ${kbd('E')}</button><button type="button" class="btn" data-a="free">Thả về biển ${kbd('F')}</button></div>`;
-    card.querySelector<HTMLElement>('[data-a=keep]')!.onclick = () => ev.keep();
-    card.querySelector<HTMLElement>('[data-a=free]')!.onclick = () => ev.free();
+    onTap(card.querySelector<HTMLElement>('[data-a=keep]')!, () => ev.keep());
+    onTap(card.querySelector<HTMLElement>('[data-a=free]')!, () => ev.free());
     if (!calm.matches) { count = { c, t: 0, cm: card.querySelector('[data-cm]')!, kg: card.querySelector('[data-kg]')! }; countUp(0); }
     sync();
   };
