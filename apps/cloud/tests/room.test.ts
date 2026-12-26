@@ -115,3 +115,17 @@ it('mọi người rời phòng thì lưu trữ và D1 sạch', async () => {
   await until(async () => !(await E.DB.prepare('SELECT 1 FROM rooms WHERE code = ?').bind(a.code).first()));
   expect(await runDurableObjectAlarm(E.ROOMS.getByName(`fishing:${a.code}`))).toBe(false);
 });
+
+it('Hầm Ngục: vào tầng, nhận snapshot, object khởi động lại thì chơi tiếp đúng tầng', async () => {
+  const a = await host('dungeon');
+  a.c.send({ t: 'start' });
+  const floor = await until(() => a.c.last('floor'));
+  expect(floor.n).toBe(1);
+  await until(() => a.c.log.filter((m) => m.t === 's').length > 5);
+  await until(async () => await stored('dungeon', a.code));
+  await abortAllDurableObjects();
+  const again = await client('dungeon', `room=${a.code}`, a.c.token);
+  again.send({ t: 'join', code: a.code });
+  const back = await until(() => again.last('floor'));
+  expect([back.n, back.seed]).toEqual([floor.n, floor.seed]);
+});

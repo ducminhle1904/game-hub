@@ -1,0 +1,299 @@
+// Sát thương, hồi máu, trạng thái và phản ứng, đòn báo trước, đạn.
+import { CRIT, DOWN, DUO, GUARD, HEART, HEAVY_STAGGER, INTERP, LEVEL, MOVE, REACTS, SCALE, STAGGER, STATUS } from '../shared/config.ts';
+import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
+import { WHISPER } from '../shared/tricks.ts';
+import type { Elem, ObjDef, ReactKind, Shape, V2 } from '../shared/types.ts';
+import type { Game } from './game.ts';
+import { dropCarry, strike } from './items.ts';
+import type { Player } from './player.ts';
+import type { Foe, Hit, TeleOpts } from './sim.ts';
+
+export interface Proj {
+  pid: number; by: Player | null; foe: Foe | null;
+  x: number; z: number; dx: number; dz: number; speed: number; left: number;
+  dmg: number; elem?: Elem; /** tia sáng của trị liệu: tỉ lệ hồi máu */ mend: number; pierce: number; hit: Set<number>;
+  /** chỗ bắn ra, để xét khiên */ from: V2;
+}
+export interface Tele { tid: number; o: TeleOpts; t1: number }
+
+/** choáng, băng, gục: không ra đòn được */
+const helpless = (f: Foe, now: number) => f.dead || f.stun > now || f.frozen > now || f.groggy > now;
+
+export function hurtFoe(g: Game, f: Foe, h: Hit): number {
+  if (f.dead) return 0;
+  const now = g.now, by = h.by, byId = by?.id ?? 0;
+  const front = !!h.from && Math.abs(angDiff(yawTo(f.x, f.z, h.from.x, h.from.z), f.yaw)) < 1.2;
+  if (f.immune || (f.block && front && !h.heavy)) {
+    g.ev({ k: 'hit', id: f.id, dmg: 0, by: byId, x: f.x, z: f.z, blocked: true, heavy: h.heavy, el: h.elem });
+    return 0;
+  }
+  const boss = g.foeMass(f) >= 30;
+  let dmg = h.dmg, stagger = h.heavy ? HEAVY_STAGGER : 0;
+  if (by?.has('might')) dmg *= 1.15;
+  if (by?.has(WHISPER.boon)) dmg *= WHISPER.dmg;
+  if (h.heavy && by?.has('breaker')) { dmg *= 1.35; stagger *= 1.35; }
+  // phản ứng được gọi sau khi trừ máu của đòn chính
+  const reacts: [ReactKind, number][] = [];
+  let crit = false;
+  if (!h.chained) {
+    if (h.heavy && f.frozen > now) { f.frozen = 0; reacts.push(['shatter', f.frozenBy]); }
+    if (h.heavy && f.mark > now) {
+      f.mark = 0; crit = true; stagger = 0;
+      dmg *= CRIT.mul * (by && f.markBy && f.markBy !== byId ? DUO : 1);
+      reacts.push(['crit', f.markBy]);
+    }
+    if (h.elem === 'fire') {
+      if (f.oiled > now) { f.oiled = 0; reacts.push(['blaze', f.oiledBy]); }
+      f.burn = now + STATUS.burn; f.burnBy = byId;
+    } else if (h.elem === 'ice') {
+      if (f.wet > now) { f.wet = 0; reacts.push(['freeze', f.wetBy]); }
+      else f.chill = now + STATUS.chill;
+    } else if (h.elem === 'shock' && f.wet > now) reacts.push(['conduct', f.wetBy]);
+  }
+  if (f.groggy > now) dmg *= STAGGER.more;
+  // mức khó áp vào sát thương nhận để quái không cần biết mức khó
+  dmg /= LEVEL.hp[g.level];
+  const lost = Math.min(f.hp, dmg);
+  f.hp -= dmg;
+  if (by) by.stats.dmg += lost;
+  if (h.push && !boss) { const v = h.push.v / g.foeMass(f); f.kx += h.push.x * v; f.kz += h.push.z * v; }
+  if (h.stun && !boss) { f.stun = Math.max(f.stun, now + h.stun / Math.max(1, g.foeMass(f))); g.cancel(f); }
+  const kill = f.hp <= 0;
+  g.ev({ k: 'hit', id: f.id, dmg: Math.round(dmg), by: byId, x: f.x, z: f.z, crit: crit || undefined, heavy: h.heavy, kill: kill || undefined, el: h.elem });
+  if (kill) die(g, f, by);
+  else addStagger(g, f, stagger);
+  for (const [kind, setter] of reacts) react(g, f, kind, by, setter);
+  return lost;
+}
+
+function die(g: Game, f: Foe, by: Player | null): void {
+  f.hp = 0; f.dead = true;
+  g.cancel(f);
+  if (by) {
+    by.stats.kills++;
+    if (by.has('leech')) heal(g, by, 4, by);
+  }
+  if (g.rand() < HEART.chance) g.addObj({ kind: 'heart', x: f.x, z: f.z, r: 0, st: 0, v: 0, room: f.room });
+}
+
+export function addStagger(g: Game, f: Foe, n: number): void {
+  if (n <= 0 || f.dead || !g.foeElite(f) || f.groggy > g.now) return;
+  f.stagger = Math.min(100, f.stagger + n);
+  if (f.stagger < 100) return;
+  f.stagger = 0; f.groggy = g.now + STAGGER.groggy;
+  g.cancel(f);
+  g.ev({ k: 'stagger', id: f.id, dur: STAGGER.groggy });
+}
+
+/** Trạng thái đã được gỡ ở hurtFoe; đây là phần hậu quả. */
+export function react(g: Game, f: Foe, kind: ReactKind, by: Player | null, setter: number): void {
+  const now = g.now, def = REACTS[kind], duo = !!by && !!setter && setter !== by.id, mul = duo ? DUO : 1;
+  g.ev({ k: 'react', id: f.id, kind, x: f.x, z: f.z, duo, by: by?.id ?? 0 });
+  if (by) by.stats.combos++;
+  addStagger(g, f, def.stagger * mul);
+  const area = (r: number, fn: (o: Foe) => void) => {
+    for (const o of g.foes.values()) if (!o.dead && Math.hypot(o.x - f.x, o.z - f.z) <= r + o.r) fn(o);
+  };
+  switch (kind) {
+    case 'freeze': {
+      if (g.foeMass(f) >= 30) { f.chill = now + STATUS.chill; break; }
+      f.frozen = now + STATUS.frozen + (by?.has('deepfreeze') ? 1 : 0); f.frozenBy = by?.id ?? 0;
+      g.cancel(f);
+      break;
+    }
+    case 'shatter': {
+      const r = def.r * (g.anyHas('duoHammer') ? 2 : 1);
+      area(r, (o) => { hurtFoe(g, o, { by, dmg: def.dmg * mul, chained: true }); });
+      break;
+    }
+    case 'blaze': area(def.r, (o) => {
+      o.burn = now + STATUS.burn; o.burnBy = by?.id ?? 0;
+      hurtFoe(g, o, { by, dmg: def.dmg * mul, elem: 'fire', chained: true });
+    }); break;
+    case 'conduct': area(def.r, (o) => {
+      if (o !== f && o.wet <= now) return;
+      o.wet = 0;
+      hurtFoe(g, o, { by, dmg: def.dmg * mul, elem: 'shock', stun: def.stun, chained: true });
+    }); break;
+    case 'crit': {
+      if (by) heal(g, by, CRIT.heal, by);
+      const owner = g.player(setter);
+      if (owner?.has('duoHunt')) for (const p of g.up()) heal(g, p, 8, owner);
+      break;
+    }
+  }
+}
+
+export function heal(g: Game, p: Player, n: number, by: Player | null = null): number {
+  if (p.life !== 'up') return 0;
+  const got = Math.min(n, p.mhp - p.hp);
+  if (got <= 0) return 0;
+  p.hp += got;
+  if (by) by.stats.heal += got;
+  g.ev({ k: 'heal', id: p.id, n: Math.round(got), by: by?.id ?? 0 });
+  return got;
+}
+
+export interface HurtOpts { from?: V2; foe?: Foe; stun?: number; push?: number; pure?: boolean; /** không nhân theo mức khó */ raw?: boolean }
+
+/** Khiên của p có đỡ được đòn đến từ điểm này không. */
+const shields = (p: Player, from: V2) => p.blocking && Math.abs(angDiff(yawTo(p.m.x, p.m.z, from.x, from.z), p.m.yaw)) <= GUARD.arc / 2;
+
+export function hurtPlayer(g: Game, p: Player, dmg: number, o: HurtOpts = {}): number {
+  if (!p.active || (!o.pure && g.now < p.invulnUntil)) return 0;
+  if (!o.raw) dmg *= LEVEL.dmg[g.level] * SCALE.dmg[g.size - 1];
+  const blocked = !o.pure && !!o.from && shields(p, o.from);
+  if (blocked) {
+    p.guard -= dmg * GUARD.cut * GUARD.cost * (p.has('wall') ? 0.6 : 1);
+    if (p.guard <= 0) { p.guard = 0; p.blocking = false; p.brokenUntil = g.now + GUARD.broken; }
+    dmg *= 1 - GUARD.cut;
+    if (p.has('wall') && g.now >= p.waveAt) {
+      p.waveAt = g.now + 1;
+      for (const f of g.foes.values()) {
+        const dx = f.x - p.m.x, dz = f.z - p.m.z, d = Math.hypot(dx, dz) || 1;
+        if (d <= 3 + f.r) hurtFoe(g, f, { by: p, dmg: 10, chained: true, push: { x: dx / d, z: dz / d, v: 9 } });
+      }
+    }
+  } else if (!o.pure) {
+    if (o.stun) p.m.stun = Math.max(p.m.stun, o.stun);
+    if (o.push && o.from) {
+      const dx = p.m.x - o.from.x, dz = p.m.z - o.from.z, d = Math.hypot(dx, dz) || 1;
+      p.m.kx += (dx / d) * o.push; p.m.kz += (dz / d) * o.push;
+    }
+  }
+  const soak = Math.min(p.sh, dmg);
+  p.sh -= soak;
+  const lost = Math.min(p.hp, dmg - soak);
+  p.hp -= lost; p.stats.taken += lost;
+  g.ev({ k: 'hurt', id: p.id, dmg: Math.round(lost), x: p.m.x, z: p.m.z, fx: o.from?.x, fz: o.from?.z, blocked: blocked || undefined });
+  // máu lẻ dưới nửa điểm hiện là 0 nên coi là gục
+  if (p.hp < 0.5) {
+    p.hp = 0;
+    if (g.fell(p)) return lost;
+    p.life = 'down'; p.tie = 0; p.blocking = false; p.sh = 0; p.revive = 0;
+    p.downUntil = g.now + DOWN.bleed; p.stats.downs++;
+    dropCarry(g, p);
+    g.ev({ k: 'down', id: p.id });
+  }
+  return lost;
+}
+
+// ── Đòn báo trước ──
+export function tele(g: Game, o: TeleOpts): number {
+  const tid = g.nextId(), t1 = g.now + o.delay;
+  g.teles.push({ tid, o, t1 });
+  g.ev({ k: 'tele', tid, kind: o.kind, shape: o.shape, x: o.x, z: o.z, yaw: o.yaw ?? 0, t0: g.now, t1, follow: o.follow?.id });
+  return tid;
+}
+export function cancel(g: Game, f: Foe): void {
+  for (let i = g.teles.length - 1; i >= 0; i--) if (g.teles[i].o.foe === f) {
+    g.ev({ k: 'teleEnd', tid: g.teles[i].tid, hit: false });
+    g.teles.splice(i, 1);
+  }
+}
+export function tickTeles(g: Game): void {
+  for (let i = 0; i < g.teles.length; i++) {
+    const { tid, o, t1 } = g.teles[i];
+    const broken = o.foe && helpless(o.foe, g.now);
+    if (!broken && g.now < t1) continue;
+    g.teles.splice(i--, 1);
+    g.ev({ k: 'teleEnd', tid, hit: !broken });
+    if (broken) continue;
+    const x = o.follow ? o.follow.m.x : o.x, z = o.follow ? o.follow.m.z : o.z;
+    const hit = g.up().filter((p) => inShape(o.shape, x, z, o.yaw ?? 0, p.m.x, p.m.z, MOVE.radius));
+    if (o.kind !== 'ally' && o.dmg > 0) {
+      const share = o.kind === 'stack' ? o.dmg / Math.max(1, hit.length) : o.dmg;
+      // vòng chụm đánh từ trên xuống nên khiên không đỡ
+      const from = o.kind === 'stack' ? undefined : o.foe ?? { x, z };
+      for (const p of hit) hurtPlayer(g, p, share, { from, foe: o.foe, stun: o.stun, push: o.push });
+    }
+    o.then?.(hit);
+  }
+}
+
+// ── Đạn ──
+/** đạn của người chơi có thể trúng những món này */
+const STRIKABLE: ReadonlySet<ObjDef['kind']> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle']);
+
+/** khoảng cách dọc theo đoạn bay tới chỗ chạm vòng (x,z,r), -1 = trượt */
+function along(q: Proj, len: number, x: number, z: number, r: number): number {
+  const t = Math.min(len, Math.max(0, (x - q.x) * q.dx + (z - q.z) * q.dz));
+  return Math.hypot(q.x + q.dx * t - x, q.z + q.dz * t - z) <= r ? t : -1;
+}
+
+export function tickProjs(g: Game, dt: number): void {
+  for (let i = 0; i < g.projs.length; i++) {
+    const q = g.projs[i];
+    const full = Math.min(q.left, q.speed * dt), wall = g.world.ray(q.x, q.z, q.dx, q.dz, full);
+    let len = wall, end = false, hit = false;
+    if (q.foe) {
+      let best: Player | null = null;
+      for (const p of g.players()) {
+        if (!p.active) continue;
+        const t = along(q, len, p.m.x, p.m.z, MOVE.radius + 0.2);
+        if (t >= 0) { len = t; best = p; }
+      }
+      if (best) {
+        // dũng sĩ giơ khiên đứng ngay trước mặt thì đỡ thay
+        const v: Player = best, cover = g.up().find((w) => w !== v && shields(w, q.from)
+          && Math.hypot(v.m.x - w.m.x, v.m.z - w.m.z) <= GUARD.cover
+          && (v.m.x - w.m.x) * Math.sin(w.m.yaw) + (v.m.z - w.m.z) * Math.cos(w.m.yaw) < 0);
+        hurtPlayer(g, cover ?? v, q.dmg, { from: q.from, foe: q.foe });
+        end = hit = true;
+      }
+    } else {
+      const lag = g.lag(q.by);
+      let target: Foe | null = null;
+      for (const f of g.foes.values()) {
+        if (f.dead || q.hit.has(f.id)) continue;
+        const past = g.past(f, g.now - lag);
+        let t = along(q, len, past.x, past.z, f.r + 0.25);
+        const t2 = along(q, len, f.x, f.z, f.r + 0.25);
+        if (t2 >= 0 && (t < 0 || t2 < t)) t = t2;
+        if (t >= 0) { len = t; target = f; }
+      }
+      // món đồ có hộp va chạm riêng nên tia dừng trước tâm món một chút
+      const slack = wall < full ? wall + 0.8 : len;
+      let obj: ObjDef | null = null, at = target ? len : Infinity;
+      for (const o of g.objs.values()) {
+        if (!STRIKABLE.has(o.kind) || o.st === 2) continue;
+        const t = along(q, slack, o.x, o.z, 0.65);
+        if (t >= 0 && t < at) { at = t; obj = o; }
+      }
+      if (obj) { strike(g, obj, q.by, q.elem); len = Math.min(at, len); end = hit = true; }
+      else if (target) {
+        q.hit.add(target.id);
+        const done = hurtFoe(g, target, { by: q.by, dmg: q.dmg, elem: q.elem, from: q.from });
+        if (q.mend && done > 0 && q.by) mendWeakest(g, q.by, q.dmg * q.mend);
+        hit = true;
+        if (q.pierce-- <= 0) end = true;
+      }
+      if (q.elem === 'fire') g.ignite(q.x + q.dx * len, q.z + q.dz * len, 0.3, q.by);
+    }
+    q.x += q.dx * len; q.z += q.dz * len; q.left -= full;
+    if (!end && (wall < full || q.left <= 1e-6)) end = true;
+    if (end) { g.projs.splice(i--, 1); g.ev({ k: 'projEnd', pid: q.pid, x: q.x, z: q.z, hit }); }
+  }
+}
+
+function mendWeakest(g: Game, by: Player, n: number): void {
+  let best: Player | null = null;
+  for (const p of g.up()) {
+    if (Math.hypot(p.m.x - by.m.x, p.m.z - by.m.z) > 12) continue;
+    if (!best || p.hp / p.mhp < best.hp / best.mhp) best = p;
+  }
+  if (best) heal(g, best, n, by);
+}
+
+/** Quái trong vùng, xét cả vị trí lùi theo độ trễ của người đánh. */
+export function foesIn(g: Game, by: Player | null, shape: Shape, x: number, z: number, yaw: number): Foe[] {
+  const out: Foe[] = [], t = g.now - g.lag(by);
+  for (const f of g.foes.values()) {
+    if (f.dead) continue;
+    const past = g.past(f, t);
+    if (inShape(shape, x, z, yaw, past.x, past.z, f.r) || inShape(shape, x, z, yaw, f.x, f.z, f.r)) out.push(f);
+  }
+  return out;
+}
+export const INTERP_MAX = 0.25;
+export const lagOf = (p: Player | null) => (p ? Math.min(INTERP_MAX, p.ping / 2000 + INTERP) : 0);

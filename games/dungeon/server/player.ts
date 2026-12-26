@@ -1,0 +1,57 @@
+// Trạng thái một người chơi trong lượt, phía server.
+import { Player as BasePlayer } from '@hub/core/server/player.ts';
+import { CLASSES } from '../shared/config.ts';
+import { newMove } from '../shared/world.ts';
+import type { ClassId, Elem, Input, Mind, MoveState, RunPlayer, RunStats, Slot } from '../shared/types.ts';
+
+export type Life = 'up' | 'down' | 'ghost';
+export type Stats = Omit<RunStats, 'id' | 'name' | 'cls'>;
+export const newStats = (): Stats => ({ dmg: 0, heal: 0, taken: 0, kills: 0, downs: 0, revives: 0, combos: 0 });
+
+export class Player extends BasePlayer {
+  cls: ClassId = 'warrior';
+  /** đã chọn class hoặc được gán: không gán lại */ picked = false;
+  boons: string[] = [];
+  stats: Stats = newStats();
+
+  m: MoveState = newMove({ x: 0, z: 0 });
+  queue: Input[] = [];
+  last: Input | null = null;
+  ack = 0; lastQ = 0; credit = 0; idle = 0;
+
+  life: Life = 'up';
+  hp = 100; mhp = 100;
+  sh = 0; shUntil = 0;
+  guard = 100; brokenUntil = 0; blocking = false; waveAt = 0;
+  cd: Record<Slot, number> = { a: 0, b: 0, q: 0, r: 0 };
+  combo = 0; comboAt = 0;
+  el: Elem = 'fire';
+  /** id đồng đội đang nối dây sáng, 0 = không */ tie = 0; tieAt = 0;
+  /** id món đang khiêng, -1 = không */ carry = -1;
+  invulnUntil = 0;
+  downUntil = 0; revive = 0; reviving = false;
+  seer = false;
+  emoteAt = 0;
+  /** cõi đang đứng, 0 = cõi chung */ realm = 0;
+  /** các bit PF do trò gây ra (BLIND, MUTE, DEAF, VEIL, EYE, DREAM) */ fx = 0;
+  mind: Mind = { hold: '', obj: -1, sight: 0, until: 0, left: 0 };
+
+  has(boon: string): boolean { return this.boons.includes(boon); }
+  /** Còn đứng, đang nối và không bị giữ (bị dắt, trong quan tài, sau gương). */
+  get active(): boolean { return this.life === 'up' && !this.awaySince && !this.mind.hold; }
+
+  /** Đặt lại trạng thái khi vào tầng hoặc đứng dậy sau wipe; không đụng class, phép, số liệu. */
+  freshen(hpFrac = 1): void {
+    this.mhp = CLASSES[this.cls].hp + (this.has('vigor') ? 30 : 0);
+    this.hp = Math.round(this.mhp * hpFrac);
+    this.life = 'up';
+    this.sh = this.shUntil = this.brokenUntil = this.waveAt = this.combo = this.tie = this.tieAt = 0;
+    this.comboAt = -99; this.guard = 100; this.blocking = false; this.carry = -1;
+    this.cd = { a: 0, b: 0, q: 0, r: 0 };
+    this.invulnUntil = this.downUntil = this.revive = 0; this.reviving = false; this.seer = false;
+    this.realm = this.fx = 0; this.mind = { hold: '', obj: -1, sight: 0, until: 0, left: 0 };
+    this.queue = []; this.last = null; this.credit = 0; this.idle = 0;
+  }
+  info(): RunPlayer { return { ...super.info(), cls: this.cls, boons: this.boons }; }
+  resumed(): void { this.queue = []; this.last = null; this.lastQ = 0; this.ack = 0; }
+}

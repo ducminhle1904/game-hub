@@ -1,0 +1,473 @@
+// Nối dây: mạng (hoặc phòng chạy tại chỗ) ↔ dự đoán ↔ cảnh, nhân vật, hiệu ứng ↔ giao diện, âm thanh.
+import * as THREE from 'three';
+import { Net } from '@hub/core/net/client.ts';
+import { Predictor, Remotes } from '@hub/core/net/predict.ts';
+import { visit } from '@hub/core/profile.ts';
+import { trace } from '../../shared/beam.ts';
+import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, FLOORS, INPUT_BATCH, INTERP, MOVE, USE_RANGE } from '../../shared/config.ts';
+import { buildFloor } from '../../shared/floors/index.ts';
+import { stepOpts } from '../../shared/pace.ts';
+import type { PaceIn } from '../../shared/pace.ts';
+import { BTN, ENEMY_KINDS, PF } from '../../shared/types.ts';
+import type { ClassId, ClientMsg, Elem, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, SelfState, ServerMsg, Slot, SnapEnemy, SnapPlayer, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
+import { World, bash, newMove, step } from '../../shared/world.ts';
+import { recordRun } from '../../hub/progress.ts';
+import { createAudio } from './audio/index.ts';
+import type { FxCtx, HudMate, HudSkill, HudState, Tag, Track, TrickView, ViewPlayer } from './contracts.ts';
+import { SENSES } from '../../shared/tricks.ts';
+import { Controls } from './controls.ts';
+import { LocalNet } from './local.ts';
+import { Actors } from './render/actors.ts';
+import { Fx } from './render/fx.ts';
+import { Gfx, IsoRig } from './render/gfx.ts';
+import { Stage } from './render/stage.ts';
+import { createUI } from './ui/index.ts';
+
+const canvas = document.getElementById('view') as HTMLCanvasElement;
+const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), actors = new Actors(), audio = createAudio(), ctl = new Controls(canvas);
+const online = new Net<ClientMsg, ServerMsg>('dungeon'), local = new LocalNet();
+let net: Net<ClientMsg, ServerMsg> | LocalNet = online;
+/** input đã ra Húc khiên: phát lại tới đó thì lao lại */
+const bashes = new Set<number>();
+const pred = new Predictor<World, ReturnType<typeof newMove>, Input, PaceIn, { dashed: boolean }>({
+  // hệ số tốc độ tuỳ nút đang giữ của từng input, nên tính lại trong mỗi bước
+  step: (w, m, i, p) => {
+    const o = step(w, m, i, stepOpts({ ...p, b: i.b }));
+    if (bashes.has(i.q)) bash(w, m, CLASSES.warrior.skills.q.range!);
+    return o;
+  }, dt: DT, snap: 3, start: newMove({ x: 0, z: 0 }), batch: INPUT_BATCH,
+});
+interface FoeView { id: number; x: number; y: number; z: number; yaw: number; e: SnapEnemy }
+const mates = new Remotes<SnapPlayer>({ interp: INTERP, snap: 3 }), foes = new Remotes<FoeView>({ interp: INTERP, snap: 4 });
+gfx.scene.add(fx.root, actors.root);
+
+let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
+let floor: FloorData | null = null, world: World | null = null, stage: Stage | null = null, stageKey = '';
+let playing = false, loading: Extract<ServerMsg, { t: 'floor' }> | null = null, held: Extract<ServerMsg, { t: 's' }>[] = [];
+const objs = new Map<number, ObjDef>();
+const aim: V2 = { x: 0, z: 0 };
+let hoverFoe = 0, fps = 60, last = performance.now(), here = -1, active: FloorRoom | null = null, bossPhase = 1, foesLeft = 0;
+
+// ───────── Giao diện ─────────
+const ui = createUI({
+  prefs: (p) => { audio.volume(p); if (p.quality !== quality) gfx.setQuality((quality = p.quality)); if (room) net.send({ t: 'profile', name: p.name, skin: 0 }); },
+  solo: (level) => { net = local; goal = ''; local.open(); pendingLevel = level; },
+  create: () => enter(null), join: (code) => enter(code), leave: () => { net.send({ t: 'leave' }); toMenu(); }, refreshRooms: () => void refreshRooms(),
+  cls: (c) => { save('dungeon.cls', c); net.send({ t: 'cls', c }); }, settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
+  start: () => net.send({ t: 'start' }), kick: (id) => net.send({ t: 'kick', id }), chat: (text) => net.send({ t: 'chat', text }),
+  pick: (i) => { picked = i; net.send({ t: 'pick', i }); audio.play('pick'); showDraft(); }, emote: (n) => net.send({ t: 'emote', n }), again: () => net.send({ t: 'again' }), resume: () => { local.paused = false; },
+  sound: (k) => audio.play(({ hover: 'uiHover', click: 'uiClick', back: 'uiBack', open: 'uiOpen', error: 'uiError' } as const)[k]),
+});
+let quality = ui.prefs.quality, pendingLevel: 0 | 1 | 2 | null = null;
+gfx.setQuality(quality); audio.volume(ui.prefs);
+ctl.busy = () => ui.busy;
+for (const ev of ['pointerdown', 'keydown'] as const) addEventListener(ev, () => audio.unlock(), { once: true });
+function save(k: string, v: string): void { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } }
+function load(k: string): string | null { try { return localStorage.getItem(k); } catch { return null; } }
+
+const info = (id: number) => room?.players.find((p) => p.id === id);
+const nameOf = (id: number) => info(id)?.name ?? 'Đồng đội';
+const clsOf = (id: number): ClassId => mates.latest.get(id)?.cls ?? info(id)?.cls ?? 'warrior';
+const mine = (): SnapPlayer | null => mates.latest.get(me) ?? null;
+const ctx: FxCtx = {
+  actors, get stage() { return stage!; }, rig, get me() { return me; }, clsOf,
+  // vẽ báo trước sớm hơn một nhịp mạng: bước né bấm bây giờ tới server trễ chừng đó
+  now: () => net.time + net.ping / 2000,
+};
+
+// ───────── Dựng cảnh ─────────
+const POST = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+async function showFloor(f: FloorData, onP?: (p: number) => void): Promise<boolean> {
+  const key = `${f.n}:${f.seed}:${f.size}`, w = new World(f), next = new Stage(), want = (stageKey = key);
+  // các trò tách người thả thêm quái ngoài đợt của phòng
+  const kinds = new Set<string>(['pile', 'minion', 'shooter', 'mimic']);
+  for (const r of f.rooms) { if (r.puzzle?.kind === 'veil') kinds.add('lurker'); for (const wave of r.waves ?? []) for (const k of Object.keys(wave)) kinds.add(k); if (r.kind === 'boss') { kinds.add('king'); kinds.add('minion'); } }
+  await Promise.all([next.build(f, w, (p) => onP?.(p * 0.6)), actors.load(kinds, (p) => onP?.(0.6 + p * 0.3))]);
+  if (stageKey !== want) { next.dispose(); return false; }
+  stage?.dispose(); stage?.root.removeFromParent(); clearView();
+  stage = next; world = w; floor = f;
+  objs.clear(); for (const o of f.objs) objs.set(o.id, { ...o });
+  gfx.scene.add(next.root); gfx.setBiome(f); gfx.darkness(0);
+  // cảnh vẽ vào bộ đệm hậu kỳ, không thẳng ra màn: đặt đích như lúc chơi thì mới biên dịch đúng biến thể, gồm cả vật đang ẩn
+  gfx.renderer.setRenderTarget(POST);
+  const ready = gfx.renderer.compileAsync(gfx.scene, gfx.camera);
+  gfx.renderer.setRenderTarget(null);
+  await ready;
+  return stageKey === want;
+}
+function clearView(): void { mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); fx.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; }
+/** cảnh nền ở sảnh: tầng một, camera lượn chậm */
+function backdrop(): void { if (!floor || playing || floor.seed !== 7) void showFloor(buildFloor(1, 7, 1)).then((ok) => { if (ok && !playing) for (const r of floor!.rooms) stage!.reveal(r.id, true); }); }
+function toMenu(): void {
+  if (room) history.replaceState(null, '', location.pathname);
+  room = null; playing = false; loading = null; self = null; held = []; settle(); online.close(); local.close(); net = online; ui.connected(true);
+  clearView(); ui.screen('menu'); audio.track('menu'); void refreshRooms(); backdrop();
+}
+const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó vỡ vụn.', 'Dũng sĩ giơ khiên che được cả người đứng ngay phía sau.', 'Vũng dầu gặp lửa thì bốc cháy lan.', 'Gục thì đừng thoát: đồng đội giữ E để cứu, qua phòng là sống lại.', 'Tường nứt gặp thùng nổ thì sao nhỉ?', 'Thanh vàng dưới máu boss đầy thì nó choáng, dồn đòn lúc đó.'];
+async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> {
+  loading = m; playing = false; held = []; self = null;
+  const f = buildFloor(m.n, m.seed, m.size), tip = TIPS[Math.floor(Math.random() * TIPS.length)];
+  ui.screen('loading'); ui.loading(0, m.n, f.name, tip);
+  if (!(await showFloor(f, (p) => ui.loading(p, m.n, f.name, tip))) || loading !== m) return;
+  for (const s of m.objs) setObj(s, true);
+  for (const o of m.extra) addObj(o);
+  for (const id of m.done) stage!.reveal(id, true);
+  for (const z of m.zones) fx.event(z, ctx);
+  loading = null; playing = true;
+  ui.loading(1, m.n, f.name, tip); ui.screen('game'); ui.announce(`Tầng ${m.n}`, f.name, 'floor'); audio.track('explore');
+  // tin tới trong lúc tải: áp trạng thái món đồ, bỏ phần trình diễn đã qua
+  const late = held; held = [];
+  late.forEach((s, i) => snapshot(s, i < late.length - 1));
+  const p = mine(); if (p) rig.snap(p);
+}
+function setObj(s: ObjState, snap = false): void {
+  const o = objs.get(s[0]); if (!o) return;
+  [, o.st, o.v, o.x, o.z] = s;
+  world?.setObj(s); stage?.setObj(s, snap);
+  if (o.kind === 'mirror' || o.kind === 'beam' || o.kind === 'crystal') beams();
+}
+function addObj(o: ObjDef): void { objs.set(o.id, { ...o }); stage?.addObj(o); }
+function beams(): void {
+  const r = floor?.rooms.find((q) => q.puzzle?.kind === 'mirrors'), p = r?.puzzle;
+  if (p?.kind !== 'mirrors' || !world) return fx.beam(null, false);
+  const src = objs.get(p.src)!; if (!src.st) return fx.beam(null, false);
+  const b = trace(world, src, p.mirrors.map((i) => objs.get(i)!), objs.get(p.crystal)!);
+  fx.beam(b.pts, b.lit);
+}
+
+// ───────── Vào, rời phòng ─────────
+/** đang tạo ('') hoặc đang vào phòng mã này; null = không chờ */
+let goal: string | null = null, waitT = 0, quit = false;
+function enter(code: string | null, limit = true): void {
+  settle(); quit = false; net = online; goal = code ?? ''; ui.joining(code === null ? 'create' : 'join'); online.open(code);
+  if (limit) waitT = window.setTimeout(() => { toMenu(); ui.toast('Máy chủ không trả lời, thử lại nhé.', 'bad'); audio.play('uiError'); }, 8000);
+}
+function settle(): void { goal = null; clearTimeout(waitT); ui.joining(null); }
+async function refreshRooms(): Promise<void> {
+  try {
+    const res = await fetch('/api/rooms', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+    const data = (await res.json()) as { lan: string[]; rooms: { game: string; code: string; host: string; players: number; info: Pick<RoomListing, 'floor' | 'phase'> }[] };
+    ui.lan(data.lan); ui.rooms(data.rooms.filter((r) => r.game === 'dungeon').map((r) => ({ ...r.info, code: r.code, host: r.host, players: r.players })));
+  } catch { ui.rooms([]); }
+}
+function onMsg(m: ServerMsg): void {
+  switch (m.t) {
+    case 'welcome': {
+      me = m.id; ui.lan(m.lan);
+      if (room) { playing = false; loading = null; clearView(); }
+      if (goal === '' && !room) { if (m.resumed) { quit = true; net.send({ t: 'leave' }); } net.send({ t: 'create', settings: pendingLevel === null ? {} : { level: pendingLevel } }); pendingLevel = null; break; }
+      const code = m.resumed ? (room ? undefined : goal) : room?.code ?? goal;
+      if (code) net.send({ t: 'join', code });
+      break;
+    }
+    case 'room': {
+      if (!m.room) { if (quit) quit = false; else if (room) toMenu(); break; }
+      if (quit) break;
+      const was = room; room = m.room;
+      if (goal !== null) settle();
+      net.follow(room.code);
+      if (!was) { const c = load('dungeon.cls') as ClassId | null; if (c && CLASS_IDS.includes(c) && info(me)?.cls !== c && room.phase === 'lobby') net.send({ t: 'cls', c }); }
+      if (net === online) history.replaceState(null, '', `?room=${room.code}`);
+      ui.room(room, me, net === local);
+      if (room.phase === 'lobby' && was?.phase !== 'lobby') { playing = false; loading = null; clearView(); ui.screen('lobby'); audio.track('menu'); backdrop(); }
+      break;
+    }
+    case 'floor': void beginFloor(m); break;
+    case 's': if (loading) held.push(m); else if (playing) snapshot(m); break;
+    case 'draft': draft = m; if (picked !== null && !m.done.includes(me)) picked = null; playing = false; ui.screen('draft'); audio.track('camp'); showDraft(); break;
+    case 'seer': stage?.safe(m.room, m.safe); break;
+    case 'mind': mind = m.m; break;
+    case 'over': playing = false; clearView(); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); recordRun(m, me); break;
+    case 'chat': ui.chat(m.name, m.text, m.id === me); audio.play('chat'); break;
+    case 'error': ui.toast(m.msg, 'bad'); audio.play('uiError'); if (!room) { history.replaceState(null, '', location.pathname); toMenu(); } break;
+  }
+}
+let draft: Extract<ServerMsg, { t: 'draft' }> | null = null, picked: number | null = null;
+function showDraft(): void { if (draft) ui.draft(draft.list, draft.ends, () => net.time, picked, draft.done.map(nameOf), draft.whisper); }
+for (const n of [online, local]) {
+  n.onMsg = onMsg;
+  n.onState = (up) => { ui.connected(up); if (up) n.send({ t: 'hello', name: ui.prefs.name, skin: 0, token: n.token }); };
+  n.onTaken = () => { toMenu(); ui.toast('Phòng này đang mở ở tab khác.', 'info'); };
+}
+
+// ───────── Snapshot và sự kiện ─────────
+const pace = (s: SnapPlayer | null): PaceIn => ({ cls: s?.cls ?? 'warrior', st: s?.st ?? 0, carry: !!s?.carry, boons: self?.boons ?? [], b: 0, guard: self?.guard ?? 0 });
+function snapshot(m: Extract<ServerMsg, { t: 's' }>, silent = false): void {
+  for (const o of m.o ?? []) setObj(o, silent);
+  mates.push(m.now, m.p); foes.push(m.now, m.e.map((e) => ({ id: e[0], x: e[2], y: 0, z: e[3], yaw: e[4], e })));
+  foesLeft = m.e.length;
+  const first = !self; self = m.me;
+  if (first) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world!, pace(mine()));
+  for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); } else onEvent(e); }
+}
+const at = (id: number, foe: boolean): V2 | null => (foe ? foes.at(id, net.view) : id === me && self ? pred.view : mates.at(id, net.view));
+/** chiêu và đạn đã diễn trước ở máy mình, theo số thứ tự input */
+const predicted = new Set<number>();
+/** đạn server → đạn đã vẽ trước của mình */
+const alias = new Map<number, number>();
+function show(e: GameEvent): void { actors.event(e); fx.event(e, ctx); audio.event(e, clsOf, at, me); ui.event(e, { me, nameOf }); }
+function onEvent(e: GameEvent): void {
+  if ((e.k === 'skill' || e.k === 'dash') && e.id === me && predicted.has(e.q)) return;
+  if (e.k === 'proj' && e.by === me && predicted.has(e.q)) { if (!alias.has(-e.q)) { alias.set(e.pid, -e.q); alias.set(-e.q, e.pid); return; } }
+  if (e.k === 'projEnd' && alias.has(e.pid)) { const p = alias.get(e.pid)!; alias.delete(e.pid); alias.delete(p); return show({ ...e, pid: p }); }
+  show(e);
+  switch (e.k) {
+    case 'trick': trick = e.on ? e.what : trick === e.what ? null : trick; break;
+    // cõi khác nằm xa trên bản đồ: chuyển chỗ thì camera nhảy theo ngay, không lướt qua tường
+    case 'taken': case 'back': case 'cross': if (e.id === me) { jump = true; mates.clear(); } break;
+    case 'obj': addObj(e.o); break;
+    case 'room': onRoom(e, false); break;
+    case 'throw': stage?.fly(e.obj, { x: e.fx, z: e.fz }, e, e.dur); break;
+    case 'spike': stage?.spike(e.i); break;
+    case 'hit': {
+      const p = screen(e.x, 1.5, e.z), own = e.by === me;
+      if (p && e.dmg > 0) ui.number(p.x, p.y, String(Math.round(e.dmg)), e.blocked ? 'block' : e.crit ? 'crit' : own ? 'mine' : 'dmg'); else if (p && e.blocked && own) ui.number(p.x, p.y, 'Chặn', 'block');
+      if (own && e.dmg > 0) { const c = clsOf(me); actors.hitstop({ player: c === 'warrior' ? me : undefined, foe: e.id }, e.heavy || e.crit ? 0.08 : 0.04); if (e.heavy) shake(0.25); }
+      break;
+    }
+    case 'react': { const p = screen(e.x, 2.4, e.z); if (p) ui.number(p.x, p.y, REACT_TEXT[e.kind], 'react'); break; }
+    case 'heal': { const q = at(e.id, false), p = q && screen(q.x, 2, q.z); if (p && e.n >= 3) ui.number(p.x, p.y, `+${Math.round(e.n)}`, 'heal'); break; }
+    case 'hurt':
+      if (e.id === me && e.dmg > 0) { const p = pred.view; ui.hurt(Math.min(1, e.dmg / 40), e.fx !== undefined && e.fz !== undefined ? Math.atan2(e.fx - p.x, e.fz - p.z) - rig.yaw + Math.PI : null); shake(Math.min(0.6, 0.15 + e.dmg / 60)); }
+      break;
+    case 'down': if (e.id === me) ui.toast('Bạn gục rồi, chờ đồng đội tới cứu.', 'bad'); else ui.toast(`${nameOf(e.id)} gục, lại gần giữ E để cứu.`, 'bad'); break;
+    case 'ghost': if (e.id === me) ui.toast('Bạn là hồn ma: chuột trái thổi chậm quái, qua phòng là sống lại.', 'info'); break;
+    case 'wipe': ui.announce('Cả nhóm gục', `Còn ${e.souls} lửa hồn`, 'bad'); active = null; break;
+    case 'mark': { const w = nameOf(e.id); if (e.id !== me) ui.toast(e.e ? `${w}: đánh con này!` : `${w}: lại chỗ này!`, 'info'); break; }
+    case 'boss':
+      if (e.what === 'intro') { ui.announce(ENEMIES.king.name, 'Chủ nhân của ngai xương', 'boss'); audio.track('boss'); shake(0.6); }
+      if (e.what === 'phase') { bossPhase = e.n; gfx.darkness(e.n === 2 ? 1 : 0); if (e.n === 2) ui.announce('Bóng tối phủ xuống', 'Thắp chậu than để phá khiên', 'boss'); if (e.n === 3) ui.announce('Vua Xương nổi giận', 'Tản ra và giữ khoảng cách', 'boss'); }
+      if (e.what === 'split') ui.announce('Vua rã xương', 'Phá mọi đống gần như cùng lúc', 'boss');
+      if (e.what === 'dead') { gfx.darkness(0); ui.announce('Vua Xương gục ngã', 'Ngai xương im tiếng', 'good'); audio.track('explore'); shake(1); }
+      break;
+  }
+}
+/** trạng thái riêng của mình do server gửi, và trò đang diễn */
+const CALM: Mind = { hold: '', obj: -1, sight: 0, until: 0, left: 0 };
+let mind: Mind = CALM, trick: TrickId | null = null, jump = false;
+const REACT_TEXT = { conduct: 'Giật dây chuyền', freeze: 'Đóng băng', shatter: 'Vỡ vụn', blaze: 'Bùng cháy', crit: 'Chí mạng' } as const;
+function onRoom(e: Extract<GameEvent, { k: 'room' }>, silent: boolean): void {
+  const r = floor!.rooms.find((q) => q.id === e.id)!;
+  if (e.what === 'enter') { active = r; stage!.reveal(r.id, silent); if (!silent) audio.track(TRACKS[r.kind] ?? 'explore'); }
+  if (e.what === 'clear' || e.what === 'solved') { active = null; if (!silent) { if (r.kind !== 'boss') ui.announce(e.what === 'solved' ? 'Giải xong' : 'Phòng đã sạch', r.name, 'good'); audio.track('explore'); } }
+  if (e.what === 'hint' && !silent) ui.toast(HINTS[r.puzzle?.kind ?? 'plates'], 'info');
+}
+const TRACKS: Partial<Record<FloorRoom['kind'], Track>> = { fight: 'fight', puzzle: 'puzzle', boss: 'boss', camp: 'camp', secret: 'explore' };
+const HINTS: Record<PuzzleKind, string> = { plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.' };
+const shake = (a: number, dir?: V2) => { const k = ui.prefs.shake * (ui.prefs.calm ? 0.3 : 1); if (k > 0.01) rig.shake(a * k, dir); };
+
+// ───────── Điều khiển ─────────
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v = new THREE.Vector3(), v2 = new THREE.Vector3();
+function screen(x: number, y: number, z: number): { x: number; y: number; in: boolean } | null {
+  v.set(x, y, z).project(gfx.camera); if (v.z > 1) return null;
+  return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight, in: Math.abs(v.x) < 0.96 && Math.abs(v.y) < 0.94 };
+}
+function pick(): void {
+  ndc.set((ctl.mx / innerWidth) * 2 - 1, 1 - (ctl.my / innerHeight) * 2); ray.setFromCamera(ndc, gfx.camera);
+  hoverFoe = actors.foeAt(ray.ray);
+  const f = hoverFoe ? foes.at(hoverFoe, net.view) : null;
+  if (f) { aim.x = f.x; aim.z = f.z; return; }
+  const o = ray.ray.origin, d = ray.ray.direction, t = -o.y / d.y;
+  aim.x = o.x + d.x * t; aim.z = o.z + d.z * t;
+}
+const localCd: Record<Slot, number> = { a: 0, b: 0, q: 0, r: 0 };
+let combo = 0, swungAt = -9, faceUntil = 0, wasB = 0;
+const BIT: Record<Slot, number> = { a: BTN.A, b: BTN.B, q: BTN.Q, r: BTN.R };
+const ready = (s: Slot) => net.time >= Math.max(localCd[s], self!.cd[s]) - 0.001;
+/** Diễn ngay chiêu của mình không đợi server. Cùng điều kiện với server; đoán sai thì chỉ thừa một hiệu ứng. */
+function predict(i: Input, s: SnapPlayer): void {
+  const pressed = i.b & ~wasB; wasB = i.b;
+  if (s.st & (PF.DOWN | PF.STUN | PF.STUCK) || s.carry || pred.m.stun > 0) return;
+  const c = CLASSES[s.cls], p = pred.m, now = net.time;
+  if (s.st & PF.GHOST) return;
+  for (const k of ['r', 'q', 'b', 'a'] as const) {
+    if (!((k === 'a' ? i.b : pressed) & BIT[k]) || !ready(k)) continue;
+    // giơ khiên và dây sáng là trạng thái giữ, đi theo snapshot
+    if (k === 'b' && (s.cls === 'warrior' || s.cls === 'healer')) continue;
+    if (k === 'a' && s.cls === 'warrior' && i.b & BTN.B && self!.guard > 0) continue;
+    const d = c.skills[k];
+    localCd[k] = now + d.cd * ((k === 'q' || k === 'r') && self!.boons.includes('haste') ? 0.8 : 1);
+    let n = 0;
+    if (k === 'a' && s.cls === 'warrior') { combo = now - swungAt > COMBO_GAP ? 0 : (combo + 1) % 3; swungAt = now; n = combo; }
+    const el: Elem | undefined = k === 'b' ? undefined : s.el;
+    if (k === 'q' && s.cls === 'warrior') { bashes.add(i.q); if (bashes.size > 8) bashes.delete(bashes.values().next().value!); }
+    predicted.add(i.q); if (predicted.size > 90) predicted.delete(predicted.values().next().value!);
+    faceUntil = now + 0.45;
+    show({ k: 'skill', id: me, s: k, n, q: i.q, x: p.x, z: p.z, ax: i.ax, az: i.az, el });
+    if (k === 'a' && d.speed) show({ k: 'proj', pid: -i.q, by: me, q: i.q, look: s.cls === 'archer' ? 'arrow' : s.cls === 'healer' ? 'light' : s.el ?? 'fire', x: p.x, z: p.z, yaw: i.yaw, speed: d.speed, range: d.range ?? 16 });
+    break;
+  }
+}
+const TAP: Record<string, number> = { Space: BTN.DASH, ShiftLeft: BTN.DASH, MouseL: BTN.A, MouseR: BTN.B, KeyQ: BTN.Q, KeyR: BTN.R, KeyE: BTN.USE };
+let tapped = 0;
+function playInput(dt: number, s: SnapPlayer): void {
+  const typing = ui.busy, hits = ctl.take(), mv = ctl.move(rig.yaw), p = pred.view, now = net.time;
+  const key = (c: string) => ctl.down.has(c);
+  let b = 0;
+  if (!typing) {
+    if (key('Space') || key('ShiftLeft')) b |= BTN.DASH;
+    if (ctl.lmb) b |= BTN.A; if (ctl.rmb) b |= BTN.B; if (key('KeyQ')) b |= BTN.Q; if (key('KeyR')) b |= BTN.R; if (key('KeyE')) b |= BTN.USE;
+    // gõ nhanh hơn một khung vẫn phải ăn: nhớ nút tới lần gửi input kế tiếp
+    for (const h of hits) tapped |= TAP[h] ?? 0;
+    for (const h of hits) if (h === 'KeyG') { net.send({ t: 'mark', x: aim.x, z: aim.z, e: hoverFoe }); }
+  }
+  if ((b | tapped) & (BTN.A | BTN.B | BTN.Q | BTN.R)) faceUntil = Math.max(faceUntil, now + 0.2);
+  const moving = Math.hypot(mv.x, mv.z) > 0.1 && !typing, toAim = Math.atan2(aim.x - p.x, aim.z - p.z);
+  let yaw = pred.m.yaw;
+  // đang ra đòn thì quay phắt về điểm ngắm, còn lại quay mượt theo hướng đi
+  if (now < faceUntil) yaw = toAim;
+  else { let e = ((moving ? Math.atan2(mv.x, mv.z) : toAim) - yaw) % (Math.PI * 2); if (e > Math.PI) e -= Math.PI * 2; if (e < -Math.PI) e += Math.PI * 2; yaw += e * Math.min(1, dt * 14); }
+  const r1 = (n: number) => Math.round(n * 100) / 100;
+  pred.frame(dt, world!, pace(s), (q) => {
+    const i: Input = { q, b: b | tapped, mx: typing ? 0 : r1(mv.x), mz: typing ? 0 : r1(mv.z), yaw: Math.round(yaw * 1000) / 1000, ax: r1(aim.x), az: r1(aim.z) };
+    tapped = 0; predict(i, s); return i;
+  }, (i) => net.send({ t: 'in', i }), (o) => {
+    if (o.dashed) { const q = pred['seq'] as number; predicted.add(q); show({ k: 'dash', id: me, q }); }
+  });
+}
+ctl.onKey = (c, up, e) => {
+  if (!playing) return;
+  if (c === 'Escape' && !up) { const on = ui.pause(); local.paused = on && net === local; }
+  else if (c === 'Enter' && !up && !ui.busy && net === online) { ui.openChat(); e.preventDefault(); }
+  else if (c === 'KeyT') { if (up) ui.wheel(false); else if (!ui.busy) ui.wheel(true); }
+};
+
+// ───────── HUD ─────────
+const skills: HudSkill[] = ([['a', 'Chuột trái'], ['b', 'Chuột phải'], ['q', 'Q'], ['r', 'R']] as const).map(([slot, key]) => ({ slot, key, name: '', left: 0, total: 1, held: false }));
+const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', brazier: 'Thắp lửa', candle: 'Dập nến', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới' };
+const usable = (o: ObjDef) => !!USE_TEXT[o.kind] && (o.kind === 'stairs' ? o.st === 1 : o.kind === 'mirror' ? true : o.kind === 'candle' ? o.st === 1 : o.kind === 'glass' ? o.st !== 2 : o.st === 0);
+let near: ObjDef | null = null, tagList: Tag[] = [], mateList: HudMate[] = [];
+function goalText(): string | null {
+  const r = active; if (!r) return null;
+  const z = r.puzzle;
+  if (z?.kind === 'plates') return `Đè đủ ${z.plates.length} phiến đá: ${z.plates.filter((i) => objs.get(i)!.st === 1).length}/${z.plates.length}`;
+  if (z?.kind === 'mirrors') return objs.get(z.src)!.st ? 'Xoay gương đưa tia sáng tới pha lê' : 'Cần một người đứng trên phiến đá để bật tia';
+  if (z?.kind === 'seer') return room!.players.length > 1 ? 'Một người đứng ở bàn thờ soi đường, người kia đi tới cần gạt' : 'Nhớ đường an toàn khi nó sáng lên, đi tới cần gạt';
+  if (z?.kind === 'veil') return 'Đeo khăn để thấy cầu, băng qua vực tới cần gạt';
+  if (z?.kind === 'realms') return `${room!.players.length > 1 ? 'Đè phiến đá mở song cho cõi kia' : 'Đè phiến đá mở song cõi kia, chạm gương để qua'}, gạt cả hai cần: ${z.ends.filter((i) => objs.get(i)!.st === 1).length}/2`;
+  if (r.kind === 'boss') return null;
+  return foesLeft ? `Còn ${foesLeft} quái` : null;
+}
+function goneList(s: SnapPlayer): TrickView['gone'] {
+  const out: TrickView['gone'] = [];
+  for (const q of mates.latest.values()) if (q.id !== me && (q.ho || (q.re ?? 0) !== (s.re ?? 0))) out.push({ id: q.id, name: nameOf(q.id), cls: q.cls, ho: q.ho ?? '', re: q.re ?? 0 });
+  return out;
+}
+function gateList(): TrickView['gates'] {
+  if (!mind.left) return [];
+  return (floor!.pockets.cell?.gates ?? []).flatMap((id) => { const o = objs.get(id), p = o && screen(o.x, 2.6, o.z); return o && p ? [{ obj: id, cue: o.v, st: o.st, x: p.x, y: p.y }] : []; });
+}
+function hud(s: SnapPlayer): void {
+  const now = net.time, p = pred.view, down = !!(s.st & (PF.DOWN | PF.GHOST | PF.STUCK)), c = CLASSES[s.cls];
+  for (const k of skills) { const d = c.skills[k.slot]; k.name = d.name; k.total = Math.max(0.01, d.cd); k.left = Math.max(0, Math.max(self!.cd[k.slot], localCd[k.slot]) - now); k.held = !!(k.slot === 'a' ? ctl.lmb : k.slot === 'b' ? ctl.rmb : false); }
+  near = null; let prompt: HudState['prompt'] = null, bd = USE_RANGE;
+  if (!down) {
+    for (const q of mates.latest.values()) if (q.id !== me && q.st & PF.DOWN && Math.hypot(q.x - p.x, q.z - p.z) < USE_RANGE) prompt = { key: 'E', text: `Giữ để cứu ${nameOf(q.id)}`, hold: q.up ?? 0 };
+    if (!prompt && s.carry) prompt = { key: 'E', text: 'Đặt xuống, chuột trái để ném', hold: 0 };
+    if (!prompt) for (const o of objs.values()) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd && usable(o)) { bd = d; near = o; } }
+    if (near) prompt = { key: 'E', text: near.kind === 'glass' && near.st === 1 ? `Giữ để kéo ${nameOf(near.v)} ra khỏi gương` : USE_TEXT[near.kind]!, hold: 0 };
+    if (!prompt && s.st & PF.VEIL) prompt = { key: 'E', text: 'Cởi khăn', hold: 0 };
+  }
+  stage!.highlight(near?.id ?? null);
+  tagList = []; mateList = [];
+  for (const q of mates.latest.values()) {
+    if (q.id === me) continue;
+    // người bị giữ hoặc ở cõi khác: vẫn có trong danh sách nhóm, không gắn nhãn trên đầu
+    const away = !!q.ho || (q.re ?? 0) !== (s.re ?? 0);
+    const h = away ? null : actors.head(q.id, false, v2), sc = h && screen(h.x, h.y + 0.3, h.z), col = CLASSES[q.cls].color;
+    if (sc?.in) tagList.push({ id: q.id, foe: false, x: sc.x, y: sc.y, name: nameOf(q.id), hp: q.hp / q.mhp, sh: q.sh / q.mhp, st: q.st, elite: false, color: col });
+    let off: HudMate['off'] = null;
+    if (sc && !sc.in) { const dx = sc.x - innerWidth / 2, dy = sc.y - innerHeight / 2, k = Math.min((innerWidth / 2 - 48) / Math.abs(dx || 1), (innerHeight / 2 - 90) / Math.abs(dy || 1)); off = { x: innerWidth / 2 + dx * k, y: innerHeight / 2 + dy * k, a: Math.atan2(dx, -dy) }; }
+    mateList.push({ id: q.id, name: nameOf(q.id), cls: q.cls, hp: q.hp, mhp: q.mhp, sh: q.sh, st: q.st, down: q.down ?? 0, up: q.up ?? 0, ping: info(q.id)?.ping ?? 0, off });
+  }
+  ui.tricks({ what: trick, mind, st: s.st, now, gone: goneList(s), gates: gateList() });
+  let boss: HudState['boss'] = null;
+  for (const { e } of foes.latest.values()) {
+    const kind = ENEMY_KINDS[e[1]];
+    if (kind === 'king') { boss = { name: ENEMIES.king.name, hp: e[5] / 1000, stagger: e[8] / 100, phase: bossPhase, immune: !!(e[6] & 64) }; continue; }
+    const h = actors.head(e[0], true, v2), sc = h && screen(h.x, h.y + 0.25, h.z);
+    if (sc?.in) tagList.push({ id: e[0], foe: true, x: sc.x, y: sc.y, hp: e[5] / 1000, st: e[6], elite: !!ENEMIES[kind].elite });
+  }
+  ui.tags(tagList);
+  const r = floor!.rooms.find((q) => q.id === here);
+  ui.hud({
+    floor: floor!.n, floors: FLOORS, room: r?.name ?? floor!.name, souls: room?.souls ?? 0,
+    me: { cls: s.cls, hp: s.hp, mhp: s.mhp, sh: s.sh, st: s.st, guard: self!.guard / 100, el: s.el ?? null, dash: 1 - pred.m.dashCd / MOVE.dashCd, carry: s.carry ?? null, boons: self!.boons, down: s.down ?? 0, up: s.up ?? 0 },
+    skills, mates: mateList, boss, prompt, goal: goalText(), ping: net.ping, fps,
+  });
+}
+
+// ───────── Vòng lặp ─────────
+const cam: V2 = { x: 0, z: 0 }, view: ViewPlayer[] = [], foeView: SnapEnemy[] = [], a3 = new THREE.Vector3(), b3 = new THREE.Vector3();
+function sync(s: SnapPlayer): void {
+  view.length = foeView.length = 0;
+  // ở câu đố hai cõi, đồng đội bên kia hiện thành bóng mờ ở chỗ tương ứng bên này
+  const z = active?.puzzle ?? floor!.rooms.find((r) => r.puzzle?.kind === 'realms' && (r.id === here || r.puzzle.twin === here))?.puzzle, realm = s.re ?? 0;
+  for (const id of mates.latest.keys()) {
+    if (id === me) { const p = pred.view; view.push({ ...s, x: p.x, z: p.z, yaw: pred.m.yaw }); } else {
+      const q = mates.at(id, net.view), l = mates.latest.get(id)!, other = (l.re ?? 0) !== realm;
+      if (!q || (other && z?.kind !== 'realms')) continue;
+      const k = other && z?.kind === 'realms' ? (realm ? 1 : -1) : 0;
+      view.push({ ...l, x: q.x + (k && z?.kind === 'realms' ? k * z.dx : 0), z: q.z + (k && z?.kind === 'realms' ? k * z.dz : 0), yaw: q.yaw, dim: k !== 0 });
+    }
+  }
+  for (const f of foes.latest.values()) { const q = foes.at(f.id, net.view)!, e = f.e; foeView.push([e[0], e[1], q.x, q.z, q.yaw, e[5], e[6], e[7], e[8]]); }
+  actors.players(view, me); actors.foes(foeView);
+}
+function ties(): void {
+  for (const q of view) {
+    if (!q.tie) continue;
+    actors.hand(q.id, a3);
+    if (q.tie > 0) { if (!actors.head(q.tie, false, b3)) continue; b3.y -= 0.7; } else { const o = objs.get(-q.tie); if (!o) continue; b3.set(o.x, 1.2, o.z); }
+    fx.tether(q.id, a3, b3);
+  }
+  for (const o of objs.values()) if ((o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel') && o.st === 1) { const h = actors.head(o.v, false, a3); stage!.carry(o.id, h ? a3.setY(h.y + 0.1) : null); }
+}
+/** Vòng ngắm cho chiêu đặt vùng đang giữ phím hoặc sắp dùng. */
+function aimRing(s: SnapPlayer): void {
+  const c = CLASSES[s.cls].skills, k = ctl.down.has('KeyR') ? c.r : c.q, sh = k.shape;
+  if (s.st & (PF.DOWN | PF.GHOST) || s.carry || sh?.k !== 'circle' || !k.range) return fx.aim(null);
+  const p = pred.view, d = Math.hypot(aim.x - p.x, aim.z - p.z), f = d > k.range ? k.range / d : 1;
+  fx.aim({ x: p.x + (aim.x - p.x) * f, z: p.z + (aim.z - p.z) * f, r: sh.r, ok: ready(k === c.r ? 'r' : 'q') });
+}
+function frame(t: number): void {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  if (dt <= 0) return;
+  fps += (1 / dt - fps) * 0.05; gfx.adapt(dt); local.tick(dt);
+  const s = mine();
+  rig.yawTo -= ctl.takeDrag() * 0.0065 + ((ctl.down.has('KeyZ') ? 1 : 0) - (ctl.down.has('KeyC') ? 1 : 0)) * dt * 2.2 * (ui.busy ? 0 : 1);
+  if (playing && stage && world && self && s) {
+    rig.distTo = Math.min(38, Math.max(18, rig.distTo + ctl.takeWheel() * 1.6));
+    if (!local.paused) { pick(); playInput(dt, s); }
+    const p = pred.view, dx = aim.x - p.x, dz = aim.z - p.z, l = Math.hypot(dx, dz) || 1, lead = Math.min(1.8, l * 0.14);
+    cam.x = p.x + (dx / l) * lead; cam.z = p.z + (dz / l) * lead;
+    if (jump) { jump = false; rig.snap(p); cam.x = p.x; cam.z = p.z; }
+    gfx.sight(mind.sight || (s.st & PF.BLIND ? SENSES.sight : 0), mind.hold === 'led' || mind.hold === 'coffin');
+    gfx.shade(s.st & PF.VEIL ? 'veil' : active?.kind === 'twin' || floor!.rooms.find((r) => r.id === here)?.kind === 'twin' ? 'twin' : s.st & PF.EYE ? 'eye' : 'none');
+    audio.muffle(!!(s.st & PF.DEAF));
+    sync(s); rig.update(gfx.camera, cam, dt);
+    const r = floor!.rooms.find((q) => p.x >= q.x0 && p.x <= q.x1 && p.z >= q.z0 && p.z <= q.z1);
+    if (r && r.id !== here) { here = r.id; stage.reveal(r.id); }
+    actors.update(dt, net.time, gfx.camera); ties(); aimRing(s);
+    audio.listener(p, rig.yaw); hud(s);
+    stage.update(dt, net.time, p, gfx.camera);
+  } else {
+    ctl.take(); ctl.takeWheel();
+    if (stage && floor) { // sảnh, chọn phép: camera lượn quanh phòng đầu
+      const r = floor.rooms[1] ?? floor.rooms[0]; cam.x = (r.x0 + r.x1) / 2; cam.z = (r.z0 + r.z1) / 2;
+      rig.yawTo += dt * 0.05; rig.distTo = 34; rig.update(gfx.camera, cam, dt); stage.update(dt, t / 1000, cam, gfx.camera); actors.update(dt, t / 1000, gfx.camera);
+    }
+  }
+  if (!stage) return;
+  fx.update(dt, ctx.now(), gfx.camera, gfx.pixelRatio);
+  gfx.render(dt, rig.focus, rig.dist);
+}
+addEventListener('resize', () => gfx.resize()); gfx.resize();
+document.addEventListener('visibilitychange', () => { last = performance.now(); });
+visit('dungeon');
+const linked = new URLSearchParams(location.search).get('room')?.toUpperCase();
+toMenu(); if (linked) enter(linked, false);
+requestAnimationFrame(frame);
+// Móc cho máy chơi thử
+Object.assign(window, { __game: { pred, mates, foes, objs, gfx, rig, ctl, actors, fx, local, aim, get net() { return net; }, get room() { return room; }, get self() { return self; }, get me() { return me; }, get stage() { return stage; }, get floor() { return floor; }, get world() { return world; }, get playing() { return playing; }, get active() { return active; }, get draft() { return draft; }, get fps() { return fps; } } });

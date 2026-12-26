@@ -1,0 +1,320 @@
+// Trang thử nhân vật và hiệu ứng: sàn trống, đèn kiểu hầm mộ, mỗi cảnh một kịch bản theo giờ.
+// ?scene=heroes|foes|king|skills|elements|reacts|tele|crowd  ?shot&at=giây: chạy tới đúng lúc đó rồi đứng yên.
+import * as THREE from 'three';
+import { ENEMY_KINDS, ACT, EF, PF } from '../../shared/types.ts';
+import type { ClassId, Elem, EnemyKind, FloorData, GameEvent, ReactKind, Shape, SnapEnemy, SnapPlayer, TeleKind } from '../../shared/types.ts';
+import type { FxCtx, RigApi, StageApi } from './contracts.ts';
+import { Actors } from './render/actors.ts';
+import { Fx } from './render/fx.ts';
+import { Gfx } from './render/gfx.ts';
+import { U } from './render/cutaway.ts';
+
+const q = new URLSearchParams(location.search);
+const scene3 = q.get('scene') ?? 'heroes', shot = q.has('shot'), at = +(q.get('at') ?? 1);
+if (shot) document.body.classList.add('shot');
+const nav = document.getElementById('nav')!, stats = document.getElementById('stats')!;
+for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye']) {
+  const a = document.createElement('a'); a.href = `?scene=${s}`; a.textContent = s.replace('&', ' '); nav.append(a);
+}
+
+// ── Cảnh: dùng đúng renderer, đèn và hậu kỳ của game ──
+const gfx = new Gfx(document.getElementById('c') as HTMLCanvasElement);
+gfx.setBiome({ n: 1 } as FloorData);
+addEventListener('resize', () => gfx.resize());
+const scene = gfx.scene, camera = gfx.camera;
+for (const [x, z] of [[-10, -7], [10, -7]]) { const l = new THREE.PointLight(0xff8a3a, 40, 20, 1.6); l.position.set(x, 3, z); scene.add(l); }
+{ // sàn đá: ô vuông lệch màu nhẹ
+  const geo = new THREE.BoxGeometry(1.96, 0.3, 1.96), mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+  const floor = new THREE.InstancedMesh(geo, mat, 24 * 20), m = new THREE.Matrix4(), c = new THREE.Color();
+  for (let i = 0; i < floor.count; i++) {
+    const x = (i % 24) * 2 - 23, z = Math.floor(i / 24) * 2 - 19, h = Math.abs(Math.sin(i * 12.9898) * 43758.5) % 1;
+    floor.setMatrixAt(i, m.makeTranslation(x, -0.15 - h * 0.03, z)); floor.setColorAt(i, c.setHex(0x4b4458).multiplyScalar(0.8 + h * 0.35));
+  }
+  floor.receiveShadow = true; scene.add(floor);
+}
+const flashes = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffffff, 0, 16, 1.6); scene.add(l); return { l, power: 0, t: 0, dur: 1 }; });
+let flashNext = 0, shakeA = 0;
+const stage = { flash(x: number, y: number, z: number, color: number, power: number, dur: number) { const f = flashes[flashNext++ % 4]; f.l.position.set(x, y + 0.5, z); f.l.color.setHex(color); f.power = power * 3; f.t = 0; f.dur = dur; } } as unknown as StageApi;
+const rig = { shake(a: number) { shakeA = Math.min(1, Math.max(shakeA, a)); } } as unknown as RigApi;
+
+const actors = new Actors(), fx = new Fx();
+scene.add(actors.root, fx.root);
+let T = 0;
+const classes = new Map<number, ClassId>();
+const ctx: FxCtx = { actors, stage, rig, me: 1, clsOf: (id) => classes.get(id) ?? 'warrior', now: () => T };
+const emit = (e: GameEvent) => { actors.event(e); fx.event(e, ctx); };
+
+// ── Kịch bản ──
+const players: SnapPlayer[] = [], foes: SnapEnemy[] = [];
+const timeline: [number, () => void][] = [];
+let tick: (dt: number) => void = () => {};
+const on = (t: number, fn: () => void) => timeline.push([t, fn]);
+const focus = new THREE.Vector3(0, 0.8, 0);
+let dist = 26, pitch = 0.9;
+function hero(cls: ClassId, x: number, z: number, yaw: number, o: Partial<SnapPlayer> = {}): SnapPlayer {
+  const p: SnapPlayer = { id: players.length + 1, cls, x, y: 0, z, yaw, hp: 100, mhp: 100, sh: 0, st: 0, ...o };
+  classes.set(p.id, cls); players.push(p);
+  return p;
+}
+let foeId = 100;
+function foe(kind: EnemyKind, x: number, z: number, yaw = 0, st = 0): SnapEnemy {
+  const e: SnapEnemy = [++foeId, ENEMY_KINDS.indexOf(kind), x, z, yaw, 1000, st, ACT.IDLE, 0];
+  foes.push(e);
+  return e;
+}
+const skill = (p: SnapPlayer, s: 'a' | 'b' | 'q' | 'r', tx: number, tz: number, n = 0, el?: Elem) => emit({ k: 'skill', id: p.id, s, n, q: 0, x: p.x, z: p.z, ax: tx, az: tz, el: el ?? p.el });
+const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
+let tid = 0, pid = 0, zid = 0;
+const tele = (kind: TeleKind, shape: Shape, x: number, z: number, yaw: number, dur: number) => { emit({ k: 'tele', tid: ++tid, kind, shape, x, z, yaw, t0: T, t1: T + dur }); const id = tid; on(T + dur, () => emit({ k: 'teleEnd', tid: id, hit: true })); };
+const proj = (by: number, look: 'arrow' | 'light' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone', x: number, z: number, yaw: number, speed = 19, range = 16) => emit({ k: 'proj', pid: ++pid, by, q: 0, look, x, z, yaw, speed, range });
+const zone = (kind: 'oil' | 'fire' | 'spring' | 'rain' | 'frost', x: number, z: number, r: number, dur: number) => emit({ k: 'zone', zid: ++zid, kind, x, z, r, until: T + dur });
+
+const scenes: Record<string, () => void> = {
+  heroes() {
+    dist = 15; pitch = 0.62;
+    (['warrior', 'mage', 'healer', 'archer'] as const).forEach((c, i) => hero(c, -4.5 + i * 3, 0, 0.15 - i * 0.1, { el: c === 'mage' ? 'fire' : undefined }));
+    // hàng sau: khiên phép, giơ khiên, gục, hồn ma
+    hero('mage', -4.5, -3.6, 0.3, { sh: 40, el: 'ice' }); hero('warrior', -1.5, -3.6, 0.3, { st: PF.BLOCK }); hero('archer', 1.5, -3.6, 0.3, { st: PF.DOWN }); hero('healer', 4.5, -3.6, -0.3, { st: PF.GHOST });
+  },
+  foes() {
+    dist = 22; pitch = 0.68;
+    (['minion', 'shooter', 'guard', 'caster', 'skull', 'brute', 'pile'] as const).forEach((k, i) => foe(k, -8.4 + i * 2.8 + (k === 'pile' ? 0.6 : 0), 1.5));
+    const states = [EF.FROZEN, EF.BURN, EF.WET, EF.OILED, EF.MARKED, EF.STUN, 0];
+    states.forEach((st, i) => foe('minion', -8.4 + i * 2.8, -2.8, 0, st));
+    const last = foes[foes.length - 1];
+    on(at - 0.55, () => emit({ k: 'spawn', id: last[0], kind: 'minion', x: last[2], z: last[3], yaw: 0 }));
+  },
+  king() {
+    const phase = +(q.get('phase') ?? 1);
+    dist = 25; pitch = 0.75; focus.set(0, 2, 0);
+    const p = [hero('warrior', -1.5, 5.5, Math.PI), hero('mage', 3.5, 5, Math.PI - 0.5, { el: 'ice' }), hero('healer', -4.5, 4.5, 2.4), hero('archer', 5.5, 3, -2.2)];
+    const king = foe('king', 0, -1, 0);
+    foe('minion', -6, 0, 1); foe('minion', 6, -1, -1);
+    if (phase === 1) on(at - 0.75, () => { emit({ k: 'eatk', id: king[0], n: 0, dur: 0.9 }); tele('danger', { k: 'cone', r: 6.5, a: 2 }, 0, -1, 0, 0.9); });
+    else if (phase === 2) {
+      king[6] = EF.IMMUNE;
+      on(at - 1.4, () => { emit({ k: 'eatk', id: king[0], n: 4, dur: 1.6 }); tele('spread', { k: 'circle', r: 2 }, p[0].x, p[0].z, 0, 2); tele('spread', { k: 'circle', r: 2 }, p[1].x, p[1].z, 0, 2); tele('stack', { k: 'circle', r: 2.4 }, -4.5, 4.5, 0, 2); });
+    } else {
+      on(at - 2.4, () => emit({ k: 'boss', id: king[0], what: 'split', n: 3 }));
+      on(at - 2.0, () => { foe('pile', -4, -1); foe('pile', 4, 0); foe('pile', 0, -4); });
+      if (q.has('join')) { on(at - 0.8, () => { foes.splice(3); emit({ k: 'boss', id: king[0], what: 'join', n: 3 }); }); }
+      else on(at - 0.3, () => tele('danger', { k: 'ring', r0: 3, r1: 6 }, 0, -1, 0, 0.8));
+    }
+  },
+  skills() {
+    const s = (q.get('s') ?? 'a') as 'a' | 'q' | 'r';
+    dist = s === 'r' ? 30 : 23; pitch = 0.9;
+    const w = hero('warrior', -8, 2.5, 0), m = hero('mage', -2.5, 3.5, 0, { el: 'fire' }), h = hero('healer', 3, 3.5, 0), a = hero('archer', 8.5, 3.5, 0);
+    for (const p of [w, m, h, a]) p.yaw = face(p.x, p.z, p.x, -3);
+    for (const [x, z] of [[-8.6, 0.6], [-7, 0.4], [-2.5, -3], [3, -2.5], [8, -3]]) foe('minion', x, z, 0);
+    if (s === 'a') {
+      const n = +(q.get('n') ?? 2);
+      on(at - 0.2, () => { skill(w, 'a', w.x, -2, n); skill(m, 'a', m.x, -3); skill(h, 'a', h.x, -3); skill(a, 'a', a.x, -3); proj(2, 'fire', m.x, m.z - 0.5, Math.PI); proj(3, 'light', h.x, h.z - 0.5, Math.PI); proj(4, 'arrow', a.x, a.z - 0.5, Math.PI, 27, 20); });
+      on(at - 0.05, () => emit({ k: 'hit', id: foes[0][0], dmg: 13, by: w.id, x: -8.4, z: 0.8, heavy: n === 2 }));
+    } else if (s === 'q') {
+      on(at - 0.8, () => { skill(m, 'q', -2.5, -3); skill(h, 'q', 3, 0); skill(a, 'b', 8, -3); zone('spring', 3, 0, 3.2, 6); zone('oil', 9.5, -2, 2.8, 9); zone('fire', 6.3, -4.2, 2.2, 9); });
+      on(at - 0.15, () => { skill(w, 'q', w.x, -3); skill(a, 'q', 8, -3); });
+    } else {
+      const lead = +(q.get('lead') ?? 0.45);
+      on(at - 1.1 - lead, () => skill(m, 'r', -1.5, -3.5));
+      on(at - lead, () => { skill(w, 'r', w.x, w.z); skill(h, 'r', h.x, h.z); skill(a, 'r', 8, -2); zone('rain', 8, -2, 4.2, 3); });
+    }
+    on(at - 0.25, () => fx.aim(null));
+    let tie = 0;
+    tick = () => { if (s === 'a') { actors.hand(h.id, va); va.y = 1.3; fx.tether(1, va, vb.set(w.x, 1.1, w.z)); tie++; } };
+  },
+  elements() {
+    const el = (q.get('el') ?? 'fire') as Elem;
+    dist = 17; pitch = 0.85;
+    const m = hero('mage', 0, 6, Math.PI, { el });
+    for (const [x, z] of [[-1.6, -0.5], [1.4, 0.4], [0.2, -1.8], [-0.4, 1.4]]) foe('minion', x, z, 0, el === 'ice' ? EF.CHILL : el === 'fire' ? EF.BURN : 0);
+    on(at - 0.55 - +(q.get('lead') ?? 0.22), () => skill(m, 'q', 0, 0));
+    on(at - 0.2, () => proj(1, el, 0, 5.4, Math.PI, 14));
+    on(at - 0.6, () => { proj(1, el, 3, 5, Math.PI - 0.3, 9); proj(-1, 'bolt', -5, 1, 1.3, 8); proj(-1, 'bone', -5, 3, 1.7, 8); });
+    if (el === 'fire') zone('fire', -5, -2.5, 2, 9);
+    if (el === 'ice') zone('frost', -5, -2.5, 2, 9);
+  },
+  reacts() {
+    const r = (q.get('r') ?? 'conduct') as ReactKind, duo = q.get('duo') !== '0';
+    dist = 18; pitch = 0.85;
+    hero('warrior', -2.5, 4.5, 2.6); hero('mage', 2.5, 4.5, -2.6, { el: r === 'freeze' ? 'ice' : r === 'blaze' ? 'fire' : 'shock' });
+    const st = { conduct: EF.WET, freeze: EF.WET, shatter: EF.FROZEN, blaze: EF.OILED, crit: EF.MARKED }[r];
+    const main = foe('guard', 0, 0, 0, st);
+    foe('minion', -3, -1, 0.6, st); foe('minion', 3, -0.5, -0.6, st);
+    on(at - +(q.get('lead') ?? 0.14), () => { if (r === 'freeze') { main[6] = EF.FROZEN; foes[1][6] = EF.FROZEN; } emit({ k: 'react', id: main[0], kind: r, x: 0, z: 0, duo, by: 2 }); });
+  },
+  tele() {
+    dist = 26; pitch = 1.0;
+    hero('warrior', -8, 6, Math.PI);
+    on(at - 0.75, () => {
+      tele('danger', { k: 'circle', r: 2.4 }, -8.5, -3, 0, 1.1);
+      tele('danger', { k: 'cone', r: 4.2, a: 1.7 }, -3, -5, 0, 1.1);
+      tele('danger', { k: 'line', l: 7, w: 2 }, 2, -6, 0, 1.1);
+      tele('danger', { k: 'ring', r0: 1.6, r1: 3 }, 7.5, -3, 0, 1.1);
+      tele('stack', { k: 'circle', r: 2.8 }, -6, 3.5, 0, 1.1);
+      tele('spread', { k: 'circle', r: 2.8 }, 0.5, 3.5, 0, 1.1);
+      tele('ally', { k: 'circle', r: 2.8 }, 7, 3.5, 0, 1.1);
+    });
+    foe('minion', -3, -5.4, 0); foe('brute', 2, -6.8, 0);
+  },
+  crowd() {
+    dist = 30; pitch = 0.95; focus.set(0, 0.5, 0);
+    const cl = ['warrior', 'mage', 'healer', 'archer'] as const;
+    const ps = cl.map((c, i) => hero(c, Math.cos(i * 1.57) * 2.5, Math.sin(i * 1.57) * 2.5, 0, { el: c === 'mage' ? 'fire' : undefined }));
+    const kinds: EnemyKind[] = ['minion', 'minion', 'shooter', 'guard', 'caster', 'skull', 'minion', 'brute'];
+    const fs = Array.from({ length: 24 }, (_, i) => foe(kinds[i % 8], Math.cos(i / 24 * 6.283) * (6 + (i % 3) * 2), Math.sin(i / 24 * 6.283) * (5 + (i % 3) * 1.6), 0));
+    const els: Elem[] = ['fire', 'ice', 'shock'], reacts: ReactKind[] = ['conduct', 'freeze', 'shatter', 'blaze', 'crit'];
+    let clock = 0, n = 0;
+    tick = (dt) => {
+      ps.forEach((p, i) => { const a = T * 0.5 + i * 1.57; p.x = Math.cos(a) * 3; p.z = Math.sin(a) * 2.4; const t = fs[(n + i * 6) % 24]; p.yaw = face(p.x, p.z, t[2], t[3]); });
+      fs.forEach((f, i) => {
+        const a = i / 24 * 6.283 + T * 0.12, r = 6.5 + (i % 3) * 1.8 + Math.sin(T * 0.8 + i) * 1.4;
+        f[2] = Math.cos(a) * r; f[3] = Math.sin(a) * r * 0.75; f[4] = face(f[2], f[3], 0, 0); f[7] = ACT.MOVE;
+      });
+      if ((clock += dt) < 0.12) return;
+      clock = 0; n++;
+      const p = ps[n % 4], t = fs[(n * 7) % 24], el = els[n % 3];
+      p.el = p.cls === 'mage' ? el : undefined;
+      const slot = n % 41 === 0 ? 'r' : n % 11 === 0 ? 'q' : 'a';
+      skill(p, slot, t[2], t[3], n % 3);
+      if (p.cls !== 'warrior') proj(p.id, p.cls === 'mage' ? el : p.cls === 'healer' ? 'light' : 'arrow', p.x, p.z, p.yaw);
+      emit({ k: 'hit', id: t[0], dmg: 12, by: p.id, x: t[2], z: t[3], heavy: n % 6 === 0, el: p.el });
+      emit({ k: 'eatk', id: fs[(n * 5) % 24][0], n, dur: 0.7 });
+      if (n % 5 === 0) { const f = fs[(n * 3) % 24]; tele('danger', { k: 'circle', r: 1.8 }, f[2], f[3], 0, 0.8); proj(-1, 'bolt', f[2], f[3], f[4], 10); }
+      if (n % 9 === 0) emit({ k: 'react', id: t[0], kind: reacts[(n / 9) % 5], x: t[2], z: t[3], duo: n % 18 === 0, by: p.id });
+      if (n % 13 === 0) zone(n % 26 ? 'fire' : 'spring', t[2], t[3], 2.4, 3);
+      fs[n % 24][6] = [0, EF.BURN, EF.WET, EF.CHILL, EF.MARKED, 0][n % 6];
+    };
+  },
+};
+// ── Kẻ Dắt Hồn và các trò tách người ──
+scenes.keeper = () => {
+  const ev = q.get('ev') ?? 'bell';
+  dist = 18; pitch = 0.9; focus.set(0, 1, 0);
+  const v = hero('mage', 1.2, 1, -2.2, { el: 'ice' });
+  hero('warrior', 4.5, 3, -2.3);
+  if (ev === 'bell') on(at - 1.7, () => emit({ k: 'bell', id: v.id, x: -1.6, z: -1.2, t1: T + 2, how: 'cell' }));
+  else if (ev === 'taken') { on(0.1, () => emit({ k: 'bell', id: v.id, x: -1.6, z: -1.2, t1: T + 2, how: 'cell' })); on(at - 0.35, () => { v.ho = 'led'; v.id = 1; emit({ k: 'taken', id: v.id, x: v.x, z: v.z }); }); v.id = 1; players[1].id = 2; }
+  else on(at - 0.55, () => emit({ k: 'back', id: v.id, x: v.x, z: v.z, how: 'saved' }));
+};
+scenes.people = () => {
+  dist = 17; pitch = 0.75;
+  hero('warrior', -6, -1, 0, { st: 0 });
+  hero('mage', -4, -1, 0, { st: PF.VEIL });
+  hero('healer', -3, 2.5, 0, { st: PF.VEIL });
+  hero('healer', -2, -1, 0, { st: PF.BLIND | PF.MUTE | PF.DEAF });
+  hero('archer', 0, -1, 0, { st: PF.DREAM });
+  hero('warrior', 2, -1, 0, { st: PF.FAKE });
+  hero('mage', 4, -1, 0, { ho: 'glass' });
+  const d = hero('healer', 6, -1, 0); (d as SnapPlayer & { dim?: boolean }).dim = true;
+  hero('archer', -1, 2.5, 0, { ho: 'coffin' }); // người khác không được thấy
+  hero('archer', 2, 2.5, 0);
+};
+scenes.led = () => { dist = 14; pitch = 0.85; hero('warrior', 0, 0, 2.6, { ho: 'led' }); gfx.sight(0, true); };
+scenes.skins = () => { dist = 13; pitch = 0.7; foe('minion', -2.6, 0); foe('mimic', 0, 0); foe('lurker', 2.6, 0); };
+scenes.events = () => {
+  const ev = q.get('ev') ?? 'unmask';
+  dist = 17; pitch = 0.9;
+  const a = hero('warrior', -3, 1, 1.2), b = hero('healer', 3, 0, -1.2);
+  const list: Record<string, GameEvent> = {
+    unmask: { k: 'unmask', id: 0, pid: 2, x: 0, z: -1, by: 1 }, swap: { k: 'swap', a: a.id, b: b.id }, puff: { k: 'puff', id: 0, x: 0, z: -1 },
+    cloth: { k: 'cloth', id: a.id, on: true }, cross: { k: 'cross', id: a.id, realm: 1, x: 0, z: -1 }, gate: { k: 'gate', id: a.id, ok: false, left: 2 }, cue: { k: 'cue', n: +(q.get('n') ?? 0), x: 0, z: -1, led: false, obj: 0 },
+  };
+  if (ev === 'unmask') foe('mimic', 0, -1);
+  on(at - +(q.get('lead') ?? 0.25), () => emit(list[ev]));
+};
+scenes.dark = () => {
+  dist = 22; pitch = 0.9;
+  const shade = q.get('shade') as 'twin' | 'veil' | 'eye' | null, r = +(q.get('sight') ?? 0);
+  if (shade) gfx.shade(shade);
+  gfx.sight(r, q.has('black'));
+  hero('warrior', 0, 0, Math.PI);
+  for (const [x, z] of [[-2, -1.5], [2.5, -2], [-7, -3], [7, 1]]) foe('minion', x, z, 0);
+  foe('lurker', 1.5, 1.5, 3.5);
+  on(at - 0.6, () => { tele('danger', { k: 'circle', r: 1.6 }, -2, 1, 0, 1.2); zone('spring', 4, 3, 1.8, 9); if (q.has('cue')) emit({ k: 'cue', n: 0, x: 0, z: 0, led: true, obj: 0 }); });
+};
+// tia câu đố, vòng ngắm, quái chết tan biến
+scenes.misc = () => {
+  dist = 17; pitch = 0.85;
+  hero('mage', 0, 5, Math.PI, { el: 'shock' });
+  fx.beam([{ x: -7, z: -3 }, { x: 0, z: -3 }, { x: 0, z: 1 }, { x: 7, z: 1 }], true);
+  on(0.1, () => fx.aim({ x: -4, z: 2.5, r: 2.2, ok: true }));
+  for (let i = 0; i < 4; i++) foe(i < 2 ? 'minion' : 'guard', -4.5 + i * 3, -0.8, 0);
+  on(at - 1.05, () => { for (let i = 0; i < 3; i++) emit({ k: 'hit', id: foes[i][0], dmg: 40, by: 1, x: foes[i][2], z: foes[i][3], kill: true, heavy: true }); foes.splice(0, 2); });
+  on(at - 0.75, () => foes.splice(0, 1));
+};
+const va = new THREE.Vector3(), vb = new THREE.Vector3();
+
+function step(dt: number): void {
+  T += dt;
+  for (let i = 0; i < timeline.length; i++) if (timeline[i][0] <= T) { const [, fn] = timeline.splice(i--, 1)[0]; fn(); }
+  tick(dt);
+  actors.players(players, 1); actors.foes(foes);
+  U.me.value.set(players[0]?.x ?? 0, 1, players[0]?.z ?? 0);
+  for (const f of flashes) { f.t += dt; f.l.intensity = f.power * Math.max(0, 1 - f.t / f.dur) ** 2; }
+  shakeA = Math.max(0, shakeA - dt * 2.5);
+  const k = shakeA * shakeA * 0.6;
+  camera.position.set(focus.x + Math.sin(T * 71) * k, focus.y + Math.sin(pitch) * dist + Math.sin(T * 53) * k, focus.z + Math.cos(pitch) * dist);
+  camera.lookAt(focus.x + Math.sin(T * 71) * k, focus.y, focus.z);
+  camera.updateMatrixWorld();
+  actors.update(dt, T, camera);
+  fx.update(dt, T, camera, gfx.pixelRatio);
+}
+
+const times: number[] = [];
+let last = 0;
+function loop(now: number): void {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  if (last) { times.push(now - last); if (times.length > 600) times.shift(); }
+  last = now;
+  step(dt); gfx.render(dt, focus, dist);
+  if (scene3 === 'crowd') {
+    const i = gfx.renderer.info.render, avg = times.reduce((a, b) => a + b, 0) / (times.length || 1);
+    stats.textContent = `${(1000 / avg).toFixed(0)} fps  ${avg.toFixed(1)} ms  ${i.calls} draw call  ${(i.triangles / 1000).toFixed(0)}k tam giác`;
+  }
+  requestAnimationFrame(loop);
+}
+
+await actors.load(ENEMY_KINDS);
+(scenes[scene3] ?? scenes.heroes)();
+(window as any).dev = {
+  actors, fx, emit, scene, gfx, renderer: gfx.renderer,
+  info: () => ({ ...gfx.renderer.info.render, programs: gfx.renderer.info.programs?.length }),
+  times,
+  /** chạy n khung liền, mỗi khung chờ GPU xong: trả thời gian thật từng khung */
+  bench(n: number, firstUse = false) {
+    const gl = gfx.renderer.getContext(), px = new Uint8Array(4), out: number[] = [], i = gfx.renderer.info.render;
+    let calls = 0, tris = 0, js = 0;
+    const before = gfx.renderer.info.programs?.length, slow: string[] = [];
+    if (firstUse) everything();
+    for (let f = 0; f < n; f++) {
+      const a = performance.now();
+      step(1 / 60);
+      const b = performance.now();
+      gfx.render(1 / 60, focus, dist); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const d = performance.now() - a;
+      out.push(d); js += b - a; calls = Math.max(calls, i.calls); tris = Math.max(tris, i.triangles);
+      if (d > 25) slow.push(`khung ${f}: ${d.toFixed(1)}`);
+    }
+    out.sort((a, b) => a - b);
+    times.length = 0; last = 0; // thời gian chạy phép đo không tính vào fps
+    return { avg: out.reduce((a, b) => a + b, 0) / n, p95: out[Math.floor(n * 0.95)], max: out[n - 1], js: js / n, calls, tris, programs: [before, gfx.renderer.info.programs?.length], slow: slow.slice(0, 8) };
+  },
+};
+/** mọi chiêu, phản ứng, sự kiện một lượt, cách nhau vài khung */
+function everything(): void {
+  const all: (() => void)[] = [];
+  for (const p of players) for (const s of ['a', 'b', 'q', 'r'] as const) for (const el of p.cls === 'mage' ? (['fire', 'ice', 'shock'] as const) : [undefined]) all.push(() => skill(p, s, 0, -3, 2, el));
+  for (const k of ['conduct', 'freeze', 'shatter', 'blaze', 'crit'] as const) all.push(() => emit({ k: 'react', id: 0, kind: k, x: 1, z: 0, duo: true, by: 1 }));
+  for (const k of ['oil', 'fire', 'spring', 'rain', 'frost'] as const) all.push(() => zone(k, 3, 2, 2.5, 2));
+  for (const k of ['arrow', 'light', 'fire', 'ice', 'shock', 'bolt', 'bone'] as const) all.push(() => proj(k === 'bolt' || k === 'bone' ? -1 : 1, k, 0, 3, Math.PI));
+  for (const k of ['danger', 'stack', 'spread', 'ally'] as const) all.push(() => tele(k, { k: 'circle', r: 2 }, -3, 2, 0, 0.6));
+  all.push(() => { const k = foe('king', 0, -4); tick = () => {}; on(T + 0.2, () => { for (const what of ['intro', 'split', 'join', 'dead'] as const) emit({ k: 'boss', id: k[0], what, n: 1 }); }); });
+  all.push(() => { const f = foe('skull', 2, -2); f[7] = ACT.WINDUP; emit({ k: 'boom', x: 2, z: -2, r: 3 }); foe('pile', -2, -2); foe('minion', 4, 0, 0, EF.FROZEN | EF.BURN | EF.MARKED | EF.STUN); });
+  all.forEach((fn, i) => on(T + i * 0.07, fn));
+}
+if (shot) {
+  for (let i = 0; i < Math.round(at * 60); i++) { step(1 / 60); if (i % 2 === 0) gfx.render(1 / 30, focus, dist); }
+  step(1 / 240); gfx.render(1 / 240, focus, dist);
+  document.title = 'ready';
+} else requestAnimationFrame(loop);

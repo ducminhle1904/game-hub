@@ -1,0 +1,96 @@
+// Phần phòng riêng của Hầm Ngục: class, cài đặt, lưu lượt. Người chơi, chủ phòng, chat, giữ chỗ ở core.
+import { Room as BaseRoom } from '@hub/core/server/room.ts';
+import { AWAY_GRACE, AWAY_GRACE_LOBBY, CLASS_IDS, DEFAULTS, FLOORS, MAX_PLAYERS, SOULS, TICK } from '../shared/config.ts';
+import { PF } from '../shared/types.ts';
+import type { ClientMsg, RoomInfo, RoomListing, RoomSettings, RunStats } from '../shared/types.ts';
+import { Game } from './game.ts';
+import type { FloorBuilder, GameOpts, Host } from './game.ts';
+import { newStats } from './player.ts';
+import type { Player } from './player.ts';
+import { sanitizeSettings } from './protocol.ts';
+
+interface Saved {
+  host: number; settings: RoomSettings; classes: [number, string, string[]][];
+  run?: { floor: number; seed: number; souls: number; draft: boolean; stats: [number, object][] };
+}
+
+export class Room extends BaseRoom<Player> implements Host {
+  settings: RoomSettings;
+  readonly game: Game;
+
+  constructor(code: string, build: FloorBuilder, clock: { now: number }, settings: unknown = {}, opts: GameOpts = {}) {
+    super(code, clock, { maxPlayers: MAX_PLAYERS, awayGrace: AWAY_GRACE, awayGraceLobby: AWAY_GRACE_LOBBY, resync: TICK * 2 });
+    this.settings = sanitizeSettings(settings, DEFAULTS);
+    this.game = new Game(this, build, opts);
+  }
+  get running(): boolean { return this.game.running; }
+  get level(): RoomSettings['level'] { return this.settings.level; }
+
+  ended(win: boolean, stats: RunStats[]): void {
+    this.record('run', { win, floor: this.game.n, level: this.settings.level }, stats.flatMap((s) => {
+      const p = this.players.get(s.id), { id: _, name: __, ...result } = s;
+      return p ? [{ p, result }] : [];
+    }));
+  }
+  save(): unknown {
+    const g = this.game;
+    const v: Saved = { ...(super.save() as { host: number }), settings: this.settings, classes: [...this.players.values()].map((p) => [p.id, p.cls, p.boons]) };
+    if (g.running) v.run = { floor: g.n, seed: g.seed, souls: g.souls, draft: g.phase === 'draft', stats: [...this.players.values()].map((p) => [p.id, p.stats]) };
+    return v;
+  }
+  /** Lượt đang chơi dựng lại từ đầu tầng. */
+  restore(v: unknown): void {
+    super.restore(v);
+    const s = (v ?? {}) as Partial<Saved>;
+    this.applySettings(s.settings ?? {});
+    for (const [id, cls, boons] of Array.isArray(s.classes) ? s.classes : []) {
+      const p = this.players.get(id), c = CLASS_IDS.find((x) => x === cls);
+      if (!p || !c) continue;
+      p.cls = c; p.picked = true;
+      p.boons = Array.isArray(boons) ? boons.filter(Game.knownBoon) : [];
+    }
+    const run = s.run;
+    if (!run || !Number.isInteger(run.floor) || run.floor < 1 || run.floor > FLOORS) return;
+    for (const [id, stats] of Array.isArray(run.stats) ? run.stats : []) {
+      const p = this.players.get(id);
+      if (p) p.stats = { ...newStats(), ...stats };
+    }
+    const souls = Number.isInteger(run.souls) && run.souls > 0 && run.souls <= SOULS.start ? run.souls : SOULS.start;
+    this.game.resumeRun(run.floor, Number(run.seed) >>> 0, souls, run.draft === true);
+  }
+
+  protected entering(p: Player): void {
+    p.ready = false; p.queue = []; p.lastQ = 0; p.ack = 0; p.last = null; p.boons = []; p.stats = newStats();
+    p.cls = this.game.freeClass(p); p.picked = true;
+  }
+  protected joined(p: Player): void {
+    if (this.game.running) this.game.addLate(p);
+    else this.game.resend(p);
+  }
+  protected removed(p: Player): void { this.game.removed(p); }
+  resume(p: Player): void { this.game.resend(p); }
+  protected applySettings(settings: unknown): void { this.settings = sanitizeSettings(settings, this.settings); }
+
+  /** Chơi một mình cũng được: chủ phòng bấm là vào. */
+  start(): void { if (this.game.phase === 'lobby' && this.players.size) this.game.start(); }
+  stop(): void { this.game.stop(); }
+  abort(): void { this.game.stop(); }
+  handle(p: Player, m: ClientMsg): void {
+    switch (m.t) {
+      case 'in': case 'pick': case 'mark': case 'emote': this.game.handle(p, m); break;
+      // người đang câm không chat được
+      case 'chat': if (!(p.fx & PF.MUTE)) super.handle(p, m); break;
+      case 'cls':
+        if (this.game.phase === 'lobby') { p.cls = m.c; p.picked = true; this.changed(); }
+        break;
+      case 'again': if (p.id === this.hostId && this.game.phase === 'over') this.game.stop(); break;
+      default: super.handle(p, m);
+    }
+  }
+  info(): RoomInfo {
+    const base = super.info(), g = this.game;
+    return { ...base, players: base.players as RoomInfo['players'], settings: this.settings, phase: g.phase, floor: g.n, souls: g.souls };
+  }
+  listing(): RoomListing { return { ...super.listing(), floor: this.game.n, phase: this.game.phase }; }
+  protected step(): void { this.game.tick(); }
+}

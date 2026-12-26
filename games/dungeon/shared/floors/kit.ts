@@ -1,0 +1,247 @@
+// Bộ dựng tầng: phòng là hình chữ nhật trên lưới ô 4 m, tường và sàn tự sinh quanh ô, cuối cùng mới lật/xoay theo seed.
+import raw from '@hub/assets/kaykit.json' with { type: 'json' };
+import { CELL } from '../config.ts';
+import { rng } from '@hub/core/math.ts';
+import type { Box, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, RoomKind, V2, Pockets } from '../types.ts';
+
+export const SIZES = raw as unknown as Record<string, { s: [number, number, number]; t: number }>;
+const DEG = 180 / Math.PI;
+export const TORCH = 0xff8a36, CANDLE = 0xffb865, FIRE = 0xff7a28;
+
+export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number }
+/** Một đoạn tường nhìn từ trong phòng: (x,z) giữa mặt tường, (nx,nz) pháp tuyến quay vào phòng. */
+export interface Slot { x: number; z: number; nx: number; nz: number; /** đã bày đồ */ used?: boolean }
+export interface PropOpts { y?: number; s?: number; solid?: boolean; wall?: boolean }
+
+export class Kit {
+  readonly rand: () => number;
+  readonly floor: Placed[] = [];
+  readonly props: Placed[] = [];
+  readonly solids: Box[] = [];
+  readonly lights: Light[] = [];
+  readonly rooms: Room[] = [];
+  readonly objs: ObjDef[] = [];
+  readonly pockets: Pockets = {};
+  private cells = new Map<string, number>();
+  private opened = new Set<string>();
+  private doorAt = new Map<string, number>();
+  private noFloor = new Set<string>();
+  private corridors = 0;
+  constructor(seed: number) { this.rand = rng(seed); }
+
+  pick<T>(a: readonly T[]): T { return a[Math.floor(this.rand() * a.length)]; }
+  range(a: number, b: number): number { return a + (b - a) * this.rand(); }
+
+  room(kind: RoomKind, name: string, cx: number, cz: number, w: number, d: number, cut = 0): Room {
+    const id = this.rooms.length;
+    const r: Room = { id, kind, name, cx, cz, w, d, cut, x0: cx * CELL + 0.5, z0: cz * CELL + 0.5, x1: (cx + w) * CELL - 0.5, z1: (cz + d) * CELL - 0.5, doors: [] };
+    this.rooms.push(r);
+    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (!this.outside(r, i, j)) this.cells.set(`${cx + i},${cz + j}`, id);
+    return r;
+  }
+  /** Ô nằm hẳn ngoài đường chéo cắt góc. */
+  private outside(r: Room, i: number, j: number): boolean { return Math.min(i, r.w - 1 - i) + Math.min(j, r.d - 1 - j) < r.cut - 1; }
+  /** Ô bị đường chéo đi qua. */
+  private diagonal(r: Room, i: number, j: number): boolean { return r.cut > 0 && Math.min(i, r.w - 1 - i) + Math.min(j, r.d - 1 - j) === r.cut - 1; }
+  corridor(cx: number, cz: number, w: number, d: number): void {
+    const id = 100 + this.corridors++;
+    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) this.cells.set(`${cx + i},${cz + j}`, id);
+  }
+
+  private edge(ax: number, az: number, bx: number, bz: number): { key: string; x: number; z: number; r: number } {
+    return ax === bx
+      ? { key: `h${ax},${Math.max(az, bz)}`, x: (ax + 0.5) * CELL, z: Math.max(az, bz) * CELL, r: 0 }
+      : { key: `v${Math.max(ax, bx)},${az}`, x: Math.max(ax, bx) * CELL, z: (az + 0.5) * CELL, r: 90 };
+  }
+  /** Thông hai ô kề nhau; door = có cửa song sắt khoá được. Trả id cửa (-1 nếu không). */
+  open(a: readonly [number, number], b: readonly [number, number], door = false): number {
+    const e = this.edge(a[0], a[1], b[0], b[1]);
+    this.opened.add(e.key);
+    if (!door) return -1;
+    const rooms = [this.cells.get(a.join()), this.cells.get(b.join())].filter((i): i is number => i !== undefined && i < 100);
+    const id = this.obj('door', e.x, e.z, e.r, rooms[0] ?? 0);
+    for (const i of rooms) this.rooms[i].doors.push(id);
+    this.doorAt.set(e.key, id);
+    return id;
+  }
+  /** Tường nứt giữa hai ô, phá được. */
+  crack(a: readonly [number, number], b: readonly [number, number], room: number): void {
+    const e = this.edge(a[0], a[1], b[0], b[1]);
+    this.opened.add(e.key);
+    this.obj('crack', e.x, e.z, e.r, room);
+  }
+  /** Không lát sàn ô này (chỗ đặt cầu thang). */
+  hole(cx: number, cz: number): void { this.noFloor.add(`${cx},${cz}`); }
+
+  obj(kind: ObjKind, x: number, z: number, r: number, room: number, st = 0, v = 0): number {
+    const id = this.objs.length;
+    this.objs.push({ id, kind, x, z, r, st, v, room });
+    const box = (hx: number, hz: number, low: boolean) => this.solids.push({ x, z, hx, hz, r, low, obj: id });
+    switch (kind) {
+      case 'door': box(2, 0.45, false); break;
+      case 'crack': box(2, 0.6, false); break;
+      case 'mirror': box(0.45, 0.45, true); break;
+      case 'beam': case 'crystal': box(0.5, 0.5, true); break;
+      case 'brazier': box(0.6, 0.6, true); break;
+      case 'chest': box(0.85, 0.65, true); break;
+      case 'altar': box(0.8, 0.55, true); break;
+      case 'lever': box(0.35, 0.35, true); break;
+      case 'camp': box(0.8, 0.8, true); break;
+      case 'stairs': box(1.3, 1.3, true); break;
+      case 'grate': box(2, 0.3, true); break;
+      case 'candle': box(0.4, 0.4, true); break;
+      // World.setObj dời hộp theo món khi bị ném
+      case 'crate': box(0.45, 0.45, true); break;
+      case 'barrel': case 'oil': box(0.5, 0.5, true); break;
+    }
+    return id;
+  }
+  prop(m: string, x: number, z: number, r = 0, o: PropOpts = {}): void {
+    const info = SIZES[m];
+    if (!info) throw new Error(`Không có model ${m}`);
+    const s = o.s ?? 1;
+    const p: Placed = { m, x, z, r };
+    if (o.y) p.y = o.y;
+    if (s !== 1) p.s = s;
+    if (o.wall) p.wall = true;
+    this.props.push(p);
+    if (o.solid) {
+      const [w, h, d] = info.s;
+      this.solids.push({ x, z, hx: (w * s) / 2 * 0.92, hz: (d * s) / 2 * 0.92, r, low: h * s < 1.2 });
+    }
+  }
+  light(x: number, y: number, z: number, color: number, power: number, range: number, obj?: number): void {
+    const l: Light = { x, y, z, color, power, range, flicker: true };
+    if (obj !== undefined) l.obj = obj;
+    this.lights.push(l);
+  }
+  brazier(x: number, z: number, room: number, lit: boolean): number {
+    const id = this.obj('brazier', x, z, 0, room, lit ? 1 : 0);
+    this.light(x, 1.9, z, FIRE, 9, 15, id);
+    return id;
+  }
+  /** Cột đá to làm chỗ nấp giữa phòng. */
+  pillar(x: number, z: number, decorated = false): void {
+    this.prop(decorated ? 'dun/pillar_decorated' : 'dun/pillar', x, z, 0, { wall: true });
+    this.solids.push({ x, z, hx: 0.75, hz: 0.75, r: 0 });
+  }
+
+  /** Sinh sàn, tường, cột góc. Trả các đoạn tường theo phòng để bày đồ. */
+  shell(): Slot[][] {
+    const slots: Slot[][] = this.rooms.map(() => []);
+    const done = new Set<string>();
+    /** hướng tường đi qua mỗi đỉnh lưới: bit 1 = dọc x, bit 2 = dọc z */
+    const joints = new Map<string, number>();
+    const joint = (vx: number, vz: number, bit: number) => { const k = `${vx},${vz}`; joints.set(k, (joints.get(k) ?? 0) | bit); };
+    const region = (cx: number, cz: number) => this.cells.get(`${cx},${cz}`);
+    const diag = (cx: number, cz: number) => { const id = region(cx, cz); if (id === undefined || id >= 100) return null; const r = this.rooms[id]; return this.diagonal(r, cx - r.cx, cz - r.cz) ? r : null; };
+    for (const [key, id] of this.cells) {
+      const [cx, cz] = key.split(',').map(Number);
+      const cut = diag(cx, cz);
+      this.tile(cx, cz, cut);
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const other = region(cx + dx, cz + dz);
+        const e = this.edge(cx, cz, cx + dx, cz + dz);
+        // mép ngoài của ô bị cắt chéo đã có tường chéo thay
+        if (cut && other === undefined && this.diagonalEdge(cut, cx, cz, dx, dz)) continue;
+        if (other === id) continue;
+        if (id < 100 && !this.opened.has(e.key)) slots[id].push({ x: e.x - dx * 0.5, z: e.z - dz * 0.5, nx: -dx, nz: -dz });
+        if (done.has(e.key)) continue;
+        done.add(e.key);
+        const along = e.r === 0 ? 1 : 2;
+        const ends: [number, number][] = e.r === 0 ? [[cx, e.z / CELL], [cx + 1, e.z / CELL]] : [[e.x / CELL, cz], [e.x / CELL, cz + 1]];
+        if (this.opened.has(e.key)) {
+          // hai trụ đá làm khung cửa
+          for (const [vx, vz] of ends) joint(vx, vz, 4);
+          continue;
+        }
+        for (const [vx, vz] of ends) joint(vx, vz, along);
+        const plain = this.rand();
+        const m = plain < 0.07 ? 'dun/wall_archedwindow_gated' : plain < 0.11 ? 'dun/wall_broken' : plain < 0.16 ? 'dun/wall_window_closed' : 'dun/wall';
+        this.prop(m, e.x, e.z, e.r, { wall: true });
+        this.solids.push({ x: e.x, z: e.z, hx: 2, hz: 0.5, r: e.r });
+      }
+    }
+    for (const r of this.rooms) if (r.cut) this.diagonals(r, slots[r.id]);
+    for (const [k, bits] of joints) {
+      if (!(bits & 4) && (bits & 3) !== 3) continue;
+      const [vx, vz] = k.split(',').map(Number);
+      this.prop('dun/pillar', vx * CELL, vz * CELL, 0, { wall: true, s: 0.98 });
+      this.solids.push({ x: vx * CELL, z: vz * CELL, hx: 0.7, hz: 0.7, r: 0 });
+    }
+    return slots;
+  }
+  private diagonalEdge(r: Room, cx: number, cz: number, dx: number, dz: number): boolean {
+    const i = cx - r.cx, j = cz - r.cz;
+    return this.diagonal(r, i, j) && ((dx < 0 && i < r.w / 2) || (dx > 0 && i > r.w / 2) || (dz < 0 && j < r.d / 2) || (dz > 0 && j > r.d / 2));
+  }
+  private diagonals(r: Room, slots: Slot[]): void {
+    const L = r.cut * CELL, n = Math.round((L * Math.SQRT2) / 4), s = (L * Math.SQRT2) / n / 4;
+    for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      const vx = (sx > 0 ? r.cx : r.cx + r.w) * CELL, vz = (sz > 0 ? r.cz : r.cz + r.d) * CELL;
+      const yaw = sx * sz > 0 ? 45 : -45, nx = sx * Math.SQRT1_2, nz = sz * Math.SQRT1_2;
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n, x = vx + sx * L * (1 - t), z = vz + sz * L * t;
+        this.prop('dun/wall', x, z, yaw, { wall: true, s });
+        this.solids.push({ x, z, hx: 2 * s, hz: 0.5, r: yaw });
+        slots.push({ x: x + nx * 0.5, z: z + nz * 0.5, nx, nz });
+      }
+      for (const [x, z] of [[vx + sx * L, vz], [vx, vz + sz * L]]) {
+        this.prop('dun/pillar', x, z, 0, { wall: true });
+        this.solids.push({ x, z, hx: 0.7, hz: 0.7, r: 0 });
+      }
+    }
+  }
+  private tile(cx: number, cz: number, cut: Room | null): void {
+    if (this.noFloor.has(`${cx},${cz}`)) return;
+    const x = (cx + 0.5) * CELL, z = (cz + 0.5) * CELL, q = () => Math.floor(this.rand() * 4) * 90;
+    const k = this.rand();
+    if (cut || k < 0.3) {
+      // ô ghép bốn viên nhỏ cho đỡ lặp
+      const L = (cut?.cut ?? 0) * CELL;
+      for (const ox of [-1, 1]) for (const oz of [-1, 1]) {
+        const px = x + ox, pz = z + oz;
+        if (cut) {
+          const dx = Math.min(px - cut.cx * CELL, (cut.cx + cut.w) * CELL - px), dz = Math.min(pz - cut.cz * CELL, (cut.cz + cut.d) * CELL - pz);
+          if (dx + dz < L - 0.01) continue;
+        }
+        const t = this.rand();
+        const m = t < 0.08 ? 'dun/floor_tile_small_broken_A' : t < 0.15 ? 'dun/floor_tile_small_broken_B' : t < 0.18 ? 'dun/floor_tile_small_weeds_A' : 'dun/floor_tile_small';
+        this.floor.push({ m, x: px, y: -0.15, z: pz, r: q() });
+      }
+      return;
+    }
+    this.floor.push({ m: k < 0.34 ? 'dun/floor_tile_large_rocks' : 'dun/floor_tile_large', x, y: -0.15, z, r: q() });
+  }
+
+  /** Lật tầng theo (sx, sz) rồi đóng gói. */
+  finish(n: number, seed: number, size: number, name: string, sx: number, sz: number, spawn: V2[]): FloorData {
+    const round = (v: number) => Math.round(v * 1000) / 1000 || 0;
+    const pos = <T extends { x: number; z: number }>(p: T): T => ({ ...p, x: round(p.x * sx), z: round(p.z * sz) });
+    const turn = (deg: number) => { const a = deg / DEG; return round(Math.atan2(sx * Math.sin(a), sz * Math.cos(a)) * DEG); };
+    const dir = (v: number) => ((Math.round(turn(v * 45) / 45) % 8) + 8) % 8;
+    const angled = <T extends { x: number; z: number; r: number }>(p: T): T => ({ ...pos(p), r: turn(p.r) });
+    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, ...r }) => {
+      const out: FloorRoom = { ...r, x0: Math.min(r.x0 * sx, r.x1 * sx), x1: Math.max(r.x0 * sx, r.x1 * sx), z0: Math.min(r.z0 * sz, r.z1 * sz), z1: Math.max(r.z0 * sz, r.z1 * sz) };
+      if (r.spots) out.spots = r.spots.map(pos);
+      const p = r.puzzle;
+      if (p?.kind === 'realms') out.puzzle = { ...p, dx: round(p.dx * sx), dz: round(p.dz * sz) };
+      if (p?.kind === 'seer' || p?.kind === 'veil') {
+        const xa = p.x0 * sx, xb = (p.x0 + p.nx * p.size) * sx, za = p.z0 * sz, zb = (p.z0 + p.nz * p.size) * sz;
+        out.puzzle = { ...p, x0: Math.min(xa, xb), z0: Math.min(za, zb), dir: (p.dir * sz) as 1 | -1 } satisfies Puzzle;
+      }
+      return out;
+    });
+    const { cell, crypt } = this.pockets, pockets: Pockets = {};
+    if (cell) pockets.cell = { ...cell, at: pos(cell.at), mazeAt: pos(cell.mazeAt) };
+    if (crypt) pockets.crypt = { ...crypt, at: pos(crypt.at) };
+    const objs = this.objs.map((o) => ({ ...angled(o), v: o.kind === 'mirror' || o.kind === 'beam' ? dir(o.v) : o.v }));
+    const floor = this.floor.map(angled), props = this.props.map(angled);
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const p of floor) { x0 = Math.min(x0, p.x - 2); x1 = Math.max(x1, p.x + 2); z0 = Math.min(z0, p.z - 2); z1 = Math.max(z1, p.z + 2); }
+    return {
+      n, seed, size, name, biome: 'crypt', floor, props, solids: this.solids.map(angled), lights: this.lights.map(pos), rooms, objs,
+      spawn: spawn.map(pos), pockets, bounds: { x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1 },
+    };
+  }
+}

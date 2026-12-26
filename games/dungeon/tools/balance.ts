@@ -1,0 +1,55 @@
+// Cho bot chơi nhanh hơn thời gian thật rồi in số đo cân bằng.
+// npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1
+import { spawn } from 'node:child_process';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { CLASS_IDS } from '../shared/config.ts';
+import type { ClassId } from '../shared/types.ts';
+import { play } from './run.ts';
+import type { RunResult } from './run.ts';
+
+const arg = (name: string, def: string) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? def : process.argv[i + 1]; };
+/** đội hình xoay vòng để class nào cũng được đo ở mọi cỡ */
+const team = (size: number, k: number): ClassId[] => Array.from({ length: size }, (_, i) => CLASS_IDS[(k + i) % 4]);
+
+const [lo, hi = lo] = arg('size', '1..4').split('..').map(Number);
+const runs = Number(arg('runs', '40')), level = Number(arg('level', '1')) as 0 | 1 | 2;
+const jobs: [size: number, k: number][] = [];
+for (let s = lo; s <= hi; s++) for (let k = 0; k < runs; k++) jobs.push([s, k]);
+
+if (process.argv.includes('--worker')) {
+  const [part, of] = arg('worker', '0/1').split('/').map(Number);
+  for (let i = part; i < jobs.length; i += of) process.stdout.write(`${JSON.stringify(play(team(...jobs[i]), 1000 + jobs[i][1], level))}\n`);
+} else {
+  const n = Math.min(4, availableParallelism()), start = Date.now();
+  const all = (await Promise.all(Array.from({ length: n }, (_, i) => new Promise<RunResult[]>((done, fail) => {
+    const c = spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), ...process.argv.slice(2), '--worker', `${i}/${n}`], { stdio: ['ignore', 'pipe', 'inherit'] });
+    let out = '';
+    c.stdout.on('data', (d) => { out += d; });
+    c.on('close', (code) => (code ? fail(new Error(`tiến trình con lỗi ${code}`)) : done(out.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)))));
+  })))).flat();
+  report(all);
+  console.log(`\n${all.length} lượt trong ${((Date.now() - start) / 1000).toFixed(0)} s`);
+}
+
+function report(all: RunResult[]): void {
+  const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+  const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  console.log(`mức ${level}\ncỡ  thắng  lượt thắng  tầng1  tầng2  tầng3  boss  wipe  kẹt`);
+  for (let size = lo; size <= hi; size++) {
+    const g = all.filter((r) => r.size === size), won = g.filter((r) => r.win);
+    const floor = (i: number) => mmss(avg(g.filter((r) => r.floors[i] !== undefined).map((r) => r.floors[i])));
+    console.log(`${size}   ${String(Math.round((won.length / g.length) * 100)).padStart(3)}%   ${mmss(avg(won.map((r) => r.time))).padStart(6)}    ${floor(0)}   ${floor(1)}   ${floor(2)}   ${Math.round(avg(g.filter((r) => r.boss > 0).map((r) => r.boss)))}s  ${avg(g.map((r) => r.wipes)).toFixed(1)}   ${g.filter((r) => r.stuck).length}`);
+  }
+  console.log('\nclass      sát thương  hồi máu  đóng góp  bị đánh  gục');
+  for (const cls of CLASS_IDS) {
+    const l = all.flatMap((r) => r.stats.filter((s) => s.cls === cls && r.size > 1));
+    if (!l.length) continue;
+    const dmg = avg(l.map((s) => s.dmg)), heal = avg(l.map((s) => s.heal));
+    console.log(`${cls.padEnd(9)}  ${String(Math.round(dmg)).padStart(8)}  ${String(Math.round(heal)).padStart(7)}  ${String(Math.round(dmg + heal)).padStart(8)}  ${String(Math.round(avg(l.map((s) => s.taken)))).padStart(7)}  ${avg(l.map((s) => s.downs)).toFixed(1)}`);
+  }
+  const where = new Map<string, number>();
+  for (const r of all) for (const d of r.deaths) where.set(d, (where.get(d) ?? 0) + 1);
+  console.log('\ngục nhiều nhất ở:', [...where].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} (${v})`).join(', '));
+  for (const r of all.filter((r) => r.stuck).slice(0, 8)) console.log('kẹt:', r.size, r.seed, r.stuck);
+}

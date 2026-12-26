@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hầm Ngục: xem giao diện</title>
+  <link rel="icon" href="data:,">
+  <style>
+    /* nền giả có vùng sáng tối và hoạ tiết để soi tương phản */
+    #view { background:
+      radial-gradient(22% 30% at 55% 48%, #e8964a 0, #8a4a2a 55%, transparent 100%),
+      radial-gradient(14% 20% at 82% 22%, #c9723a, transparent),
+      conic-gradient(#5a4d63 25%, #463b52 0 50%, #5a4d63 0 75%, #463b52 0) 0 0 / 90px 90px,
+      #463b52; }
+  </style>
+</head>
+<body>
+  <div id="view"></div>
+  <div id="ui"></div>
+  <script type="module" src="/games/dungeon/client/src/dev-ui.ts"></script>
+</body>
+</html>

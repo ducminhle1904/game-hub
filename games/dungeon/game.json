@@ -1,0 +1,9 @@
+{
+  "title": "Hầm Ngục",
+  "tagline": "Cùng bạn xuống hầm đánh xương, giải đố, hạ Vua Xương.",
+  "players": "1 đến 4 người",
+  "cover": "docs/images/throne.webp",
+  "shots": [{"src": "docs/images/throne.webp", "name": "Ngai xương"}, {"src": "docs/images/crypt.webp", "name": "Hầm mộ"}],
+  "how": ["Mỗi người chọn một class: Dũng sĩ, Pháp sư, Trị liệu hoặc Cung thủ.", "Dọn phòng, giải đố và chọn phép sau mỗi tầng.", "Phối hợp chiêu với đồng đội: làm ướt rồi đóng băng, đóng băng rồi đập vỡ.", "Đồng đội gục thì tới cứu, cả nhóm gục thì mất một lửa hồn."],
+  "keys": [["WASD", "Di chuyển"], ["Chuột trái", "Đánh thường"], ["Chuột phải", "Chiêu phụ"], ["Q", "Chiêu"], ["R", "Tuyệt chiêu"], ["Space, Shift", "Lướt"], ["E", "Tương tác"], ["G", "Đánh dấu"], ["T", "Biểu cảm"], ["Enter", "Chat"], ["Kéo chuột giữa", "Xoay camera"]]
+}

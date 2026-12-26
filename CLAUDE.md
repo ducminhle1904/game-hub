@@ -16,7 +16,7 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 
 ## Lệnh (ở gốc repo)
 - `pnpm dev`: Vite 5180 + server 5181, tự nạp lại. `pnpm play`: build rồi chơi ở 5181.
-- Kiểm tra đúng gói vừa sửa: `pnpm --filter @hub/<fishing|prop-hunt|core|cloud|server|hub> typecheck`, thêm `test` với bốn gói đầu. Sửa core thì chạy cả hai game.
+- Kiểm tra đúng gói vừa sửa: `pnpm --filter @hub/<fishing|prop-hunt|dungeon|core|cloud|server|hub> typecheck`, thêm `test` với năm gói đầu. Sửa core thì chạy cả ba game.
 - Chạy song song bản đang mở: đặt `PORT` và `SERVER_PORT` khác, `NO_HMR=1 pnpm exec vite --bypass-lock` nếu máy chơi thử. Tắt bằng đúng PID, đừng `pkill`: người dùng hoặc worker khác có thể đang chơi.
 - `pnpm build` ghi đè `dist/` mà server đang phục vụ. Có người đang chơi thì đừng build.
 
@@ -32,7 +32,7 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 1. `games/<id>/` có `package.json` (`@hub/<id>`), `tsconfig.json`, `index.html`, `game.json` (tên, mô tả, số người, ảnh bìa trong `docs/images/`), `CLAUDE.md`. Trang và thẻ ở hub tự có.
 2. Đồ hoạ: `createPipeline` của core, đưa preset và chỉnh màu riêng vào.
 3. Nhiều người chơi: xuất một `GameDef` (xem `games/prop-hunt/server/def.ts`) rồi thêm vào danh sách trong `apps/server/index.ts` và `apps/cloud/src/games.ts`. Code đó chạy cả trên Node lẫn Workers nên không dùng API riêng của Node.
-4. Ở sảnh (không bắt buộc): `hub/isle.ts` dựng đảo của game, thiếu thì hiện đảo cát cắm cờ; `hub/progress.ts` trả số liệu và thành tích; model của đảo thêm vào `packages/assets/tools/build-hub.mjs`. Đổi cảnh biển thì chụp lại ảnh tĩnh bằng `apps/hub/scene/capture.mjs`.
+4. Ở sảnh (không bắt buộc): `hub/isle.ts` dựng đảo của game, thiếu thì hiện đảo cát cắm cờ; `hub/progress.ts` trả số liệu và thành tích; model của đảo thêm vào `packages/assets/tools/build-hub.mjs`. Đổi cảnh biển thì thêm id vào danh sách ở `apps/hub/scene/dev.ts` rồi chụp lại ảnh tĩnh bằng `apps/hub/scene/capture.mjs`.
 5. Tên và nhân vật đọc từ `@hub/core/profile.ts`, gọi `visit('<id>')` khi vào trang. Vào thẳng phòng bằng `/<id>/?room=MÃ`.
 6. Có đoạn code giống game khác thì chuyển vào core, đừng chép.
 

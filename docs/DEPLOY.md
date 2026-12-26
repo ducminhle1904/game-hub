@@ -67,7 +67,7 @@ pnpm typecheck && pnpm test && pnpm build
 pnpm --filter @hub/cloud exec wrangler deploy --dry-run
 ```
 
-**Đạt:** test xanh hết, `dist/index.html`, `dist/fishing/index.html`, `dist/prop-hunt/index.html` đều có, dry-run liệt kê các binding `ROOMS`, `DB`, `LIMIT_ROOMS`, `LIMIT_API`, `ASSETS`. Máy yếu mà test báo hết giờ thì chạy lại riêng gói đó: `pnpm --filter @hub/<gói> test`.
+**Đạt:** test xanh hết, `dist/index.html`, `dist/fishing/index.html`, `dist/prop-hunt/index.html`, `dist/dungeon/index.html` đều có, dry-run liệt kê các binding `ROOMS`, `DB`, `LIMIT_ROOMS`, `LIMIT_API`, `ASSETS`. Máy yếu mà test báo hết giờ thì chạy lại riêng gói đó: `pnpm --filter @hub/<gói> test`.
 
 Muốn chơi thử đúng code của Workers ở máy, trong `apps/cloud`: `pnpm exec wrangler d1 migrations apply DB --local`, rồi `pnpm run dev`.
 

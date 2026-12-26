@@ -1,0 +1,135 @@
+// ?trick=objs|veil: dựng các món mới của trò tách người cạnh chỗ xuất hiện (&st=0|1|2, &ev=knock|crackOpen|snuff|guide).
+// Trang xem thử cảnh: ?n=1&seed=7&size=2[&q=high][&shot]. WASD đi, Space lướt, chuột phải xoay, lăn chuột zoom, phím 1..9 đổi trạng thái món đồ.
+import * as THREE from 'three';
+import { buildFloor } from '../../shared/floors/index.ts';
+import { newMove, step, World } from '../../shared/world.ts';
+import { DT } from '../../shared/config.ts';
+import { BTN, type ObjKind, type ObjState, type GameEvent, type FloorData } from '../../shared/types.ts';
+import { Fx } from './render/fx.ts';
+import type { FxCtx } from './contracts.ts';
+import { trace } from '../../shared/beam.ts';
+import { Gfx, IsoRig } from './render/gfx.ts';
+import { Stage } from './render/stage.ts';
+import type { Quality } from './contracts.ts';
+
+const q = new URLSearchParams(location.search);
+const canvas = document.getElementById('view') as HTMLCanvasElement, hud = document.getElementById('ui')!;
+const gfx = new Gfx(canvas), rig = new IsoRig(), stage = new Stage();
+const quality = (q.get('q') ?? 'high') as Quality;
+gfx.setQuality(quality);
+gfx.scene.add(stage.root);
+
+const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 1.2, 6, 16), new THREE.MeshStandardMaterial({ color: 0x4f8fe0, roughness: 0.5 }));
+body.castShadow = true;
+const nose = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.2, 0.35), new THREE.MeshStandardMaterial({ color: 0xffe0a0 }));
+nose.position.set(0, 0.45, 0.45); body.add(nose); gfx.scene.add(body);
+
+let floor = buildFloor(+(q.get('n') ?? 1), +(q.get('seed') ?? 7), +(q.get('size') ?? 2));
+let world = new World(floor), move = newMove(floor.spawn[0], Math.PI);
+let state = new Map<number, ObjState>();
+const seen = new Set<number>();
+
+async function load(n = floor.n, seed = floor.seed, size = floor.size): Promise<void> {
+  floor = buildFloor(n, seed, size); world = new World(floor); move = newMove(floor.spawn[0], Math.PI);
+  state = new Map(floor.objs.map((o) => [o.id, [o.id, o.st, o.v, o.x, o.z]]));
+  seen.clear();
+  gfx.setBiome(floor);
+  await stage.build(floor, world);
+  reveal(0, true);
+  rig.snap(move);
+}
+function reveal(id: number, snap = false): void { seen.add(id); stage.reveal(id, snap); }
+function set(id: number, st: number, v?: number, snap = false): void {
+  const s = state.get(id)!;
+  s[1] = st; if (v !== undefined) s[2] = v;
+  stage.setObj([...s], snap); world.setObj(s);
+}
+/** phím số bật tắt theo loại */
+const KEYS: ObjKind[][] = [['door'], ['plate', 'altar', 'lever'], ['mirror'], ['beam', 'crystal'], ['brazier'], ['chest', 'stairs'], ['crack'], ['crate', 'oil', 'barrel'], []];
+let safe = false;
+function toggle(i: number): void {
+  if (i === 8) {
+    safe = !safe;
+    for (const r of floor.rooms) if (r.puzzle?.kind === 'seer') { stage.safe(r.id, safe ? [2, 7, 12, 11, 16, 21, 22, 27, 32] : null); stage.spike(4); stage.spike(13); }
+    return;
+  }
+  for (const o of floor.objs) {
+    if (!KEYS[i].includes(o.kind)) continue;
+    const s = state.get(o.id)!;
+    if (o.kind === 'mirror') set(o.id, 0, (s[2] + 1) % 8);
+    else set(o.id, ['crate', 'oil', 'barrel'].includes(o.kind) ? (s[1] ? 0 : 2) : s[1] ? 0 : 1);
+  }
+}
+
+const down = new Set<string>();
+addEventListener('keydown', (e) => { down.add(e.code); const n = /^Digit([1-9])$/.exec(e.code); if (n) toggle(+n[1] - 1); });
+addEventListener('keyup', (e) => down.delete(e.code));
+addEventListener('blur', () => down.clear());
+addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('mousemove', (e) => { if (e.buttons & 2) rig.yawTo -= e.movementX * 0.006; });
+addEventListener('wheel', (e) => { rig.distTo = Math.min(70, Math.max(18, rig.distTo + e.deltaY * 0.02)); });
+addEventListener('resize', () => gfx.resize());
+
+// ── Món và câu đố giả cho các trò tách người ──
+const fx = new Fx(); gfx.scene.add(fx.root);
+let now = 0;
+const ctx: FxCtx = { actors: { head: (_i, _f, out) => out.set(move.x, 2.55, move.z) } as FxCtx['actors'], stage, rig, me: 1, clsOf: () => 'warrior', now: () => now };
+const NEW: ObjKind[] = ['gate', 'coffin', 'candle', 'glass', 'cloth', 'grate'];
+async function trick(name: string): Promise<void> {
+  const st = +(q.get('st') ?? 0), r = floor.rooms[0], cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+  if (name === 'veil') {
+    const z = { x0: cx - 4, z0: cz - 4, nx: 4, nz: 4, size: 2 };
+    const fake: FloorData = { ...floor, props: floor.props.filter((p) => Math.abs(p.x - cx) > 5 || Math.abs(p.z - cz) > 5), rooms: floor.rooms.map((o, i) => (i ? o : { ...o, puzzle: { kind: 'veil', cloth: -1, lever: -1, dir: 1, ...z } })) };
+    await stage.build(fake, world); reveal(0, true);
+    stage.safe(r.id, st ? [1, 5, 6, 10, 14] : null);
+    move = newMove({ x: cx, z: cz + 5 }, Math.PI);
+  } else {
+    const at: [number, number][] = [[-4.5, -2], [-1.5, -2.6], [1.5, -2.6], [4.5, -2], [-2.8, 1.4], [2.8, 1.4]];
+    NEW.forEach((kind, i) => {
+      const id = 900 + i, x = cx + at[i][0], z = cz + at[i][1], o = { id, kind, x, z, r: 0, st, v: 0, room: r.id };
+      stage.addObj(o);
+      stage.setObj([id, kind === 'gate' || kind === 'candle' || kind === 'glass' ? st : Math.min(st, 1), kind === 'gate' ? +(q.get('v') ?? 0) : 0, x, z], true);
+    });
+    move = newMove({ x: cx, z: cz + 3 }, Math.PI);
+  }
+  rig.yawTo = 0; rig.distTo = 24; rig.snap(move);
+  const ev = q.get('ev');
+  const events: Record<string, GameEvent> = { knock: { k: 'knock', obj: 901, id: 1 }, crackOpen: { k: 'crackOpen', obj: 901, full: true }, snuff: { k: 'snuff', obj: 902, left: 2 }, guide: { k: 'guide', by: 2, id: 1, obj: 900 } };
+  if (ev) setTimeout(() => fx.event(events[ev], ctx), +(q.get('delay') ?? 600));
+}
+
+let last = performance.now(), acc = 0, fps = 60, seq = 0, t = 0, ms = 0;
+const stats = { calls: 0, triangles: 0, fps: 0, ms: 0 };
+function frame(now: number): void {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; acc += dt;
+  const start = performance.now();
+  while (acc >= DT) {
+    acc -= DT;
+    const f = (down.has('KeyW') ? 1 : 0) - (down.has('KeyS') ? 1 : 0), r = (down.has('KeyD') ? 1 : 0) - (down.has('KeyA') ? 1 : 0);
+    const s = Math.sin(rig.yaw), c = Math.cos(rig.yaw), mx = -s * f + c * r, mz = -c * f - s * r;
+    step(world, move, { q: seq++, mx, mz, yaw: f || r ? Math.atan2(mx, mz) : move.yaw, b: down.has('Space') ? BTN.DASH : 0, ax: 0, az: 0 }, { pace: 1, locked: false, noDash: false, dashCd: 1 });
+  }
+  body.position.set(move.x, 1.05, move.z); body.rotation.y = move.yaw;
+  for (const r of floor.rooms) if (!seen.has(r.id) && move.x > r.x0 - 1 && move.x < r.x1 + 1 && move.z > r.z0 - 1 && move.z < r.z1 + 1) reveal(r.id);
+  rig.update(gfx.camera, move, dt);
+  stage.update(dt, t, move, gfx.camera);
+  now += dt; fx.update(dt, now, gfx.camera, gfx.pixelRatio);
+  gfx.render(dt, rig.focus, rig.dist);
+  ms += (performance.now() - start - ms) * 0.05;
+  fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
+  const info = gfx.renderer.info;
+  Object.assign(stats, { calls: info.render.calls, triangles: info.render.triangles, fps: Math.round(fps), ms: +ms.toFixed(2) });
+  if (!q.has('shot')) hud.textContent = `${stats.fps} fps · ${stats.ms} ms CPU · ${stats.calls} draw · ${(stats.triangles / 1000).toFixed(0)}k tam giác · tầng ${floor.n} "${floor.name}" · WASD, chuột phải xoay, 1-9 đổi đồ`;
+  requestAnimationFrame(frame);
+}
+
+/** đặt người tại (x,z), xoay camera, mở sáng phòng quanh đó */
+function go(x: number, z: number, yaw = rig.yawTo, dist = rig.distTo): void {
+  move = newMove({ x, z }, move.yaw); rig.yawTo = yaw; rig.distTo = dist; rig.snap(move);
+}
+function beam() { const p = floor.rooms.find((r) => r.puzzle?.kind === 'mirrors')?.puzzle; return p?.kind === 'mirrors' ? trace(world, floor.objs[p.src], p.mirrors.map((i) => floor.objs[i]), floor.objs[p.crystal]) : null; }
+Object.assign(window, { dev: { get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, beam, body, fx, emit: (e: GameEvent) => fx.event(e, ctx) } });
+
+await load();
+if (q.has('trick')) await trick(q.get('trick')!);
+requestAnimationFrame(() => { requestAnimationFrame((now) => { last = now; frame(now); if (q.has('shot')) setTimeout(() => { document.title = 'ready'; }, 700); }); });

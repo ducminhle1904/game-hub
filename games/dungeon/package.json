@@ -1,0 +1,31 @@
+{
+  "name": "@hub/dungeon",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./server/*": "./server/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "catalog:",
+    "@fontsource/be-vietnam-pro": "catalog:",
+    "@hub/assets": "workspace:*",
+    "@hub/core": "workspace:*",
+    "postprocessing": "catalog:",
+    "three": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/three": "catalog:",
+    "@types/ws": "catalog:",
+    "playwright-core": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "ws": "catalog:"
+  }
+}

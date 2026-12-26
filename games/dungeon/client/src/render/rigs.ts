@@ -1,0 +1,124 @@
+// Model, clip và cách hoà chuyển động. Hai lớp: chân (chạy theo hướng thật) và thân trên (đánh).
+import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { loadGltf } from '@hub/core/assets/gltf.ts';
+import type { ClassId, EnemyKind } from '../../../shared/types.ts';
+
+export interface Atk { clip: string; /** giây trong clip lúc đòn chạm */ hit: number }
+export interface Def {
+  file: string; scale: number; /** đỉnh đầu, m, để đặt tên và thanh máu */ head: number; /** bán kính bóng chân */ blob: number;
+  /** màu mắt, đầu gậy */ glow: number; rim: number; skinned: boolean; atk?: Atk[]; idle: string; walk: string; run: string;
+}
+const hero = (file: string): Def => ({ file, scale: 0.92, head: 2.55, blob: 0.75, glow: 0xffffff, rim: 0x6a86d8, skinned: true, idle: 'Idle', walk: 'Walking_A', run: 'Running_A' });
+export const HEROES: Record<ClassId, Def> = {
+  warrior: hero('hero_warrior'), mage: hero('hero_mage'), archer: hero('hero_archer'), healer: hero('hero_healer'),
+};
+const foe = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<Def> = {}): Def =>
+  ({ file, scale, head: 2.4 * scale, blob: 0.75 * scale, glow, rim: 0x8a5a9a, skinned: true, atk, idle: 'Idle_Combat', walk: 'Walking_D_Skeletons', run: 'Running_C', ...o });
+const chop: Atk = { clip: '1H_Melee_Attack_Chop', hit: 0.55 }, slash: Atk = { clip: '1H_Melee_Attack_Slice_Diagonal', hit: 0.42 }, sweep: Atk = { clip: '1H_Melee_Attack_Slice_Horizontal', hit: 0.45 };
+const big: Atk = { clip: '2H_Melee_Attack_Chop', hit: 0.8 }, wide: Atk = { clip: '2H_Melee_Attack_Slice', hit: 0.5 }, spin: Atk = { clip: '2H_Melee_Attack_Spin', hit: 1.0 };
+const jump: Atk = { clip: '1H_Melee_Attack_Jump_Chop', hit: 0.75 };
+export const FOES: Record<EnemyKind, Def> = {
+  minion: foe('foe_minion', 0.88, 0xffb03a, [chop, slash]),
+  shooter: foe('foe_shooter', 0.88, 0x8dff5a, [{ clip: '2H_Ranged_Shoot', hit: 0.3 }]),
+  guard: foe('foe_guard', 1.02, 0x55d8ff, [sweep, { clip: 'Block_Attack', hit: 0.4 }]),
+  caster: foe('foe_caster', 0.95, 0xd46bff, [{ clip: 'Spellcast_Shoot', hit: 0.4 }, { clip: 'Spellcast_Raise', hit: 1.1 }]),
+  skull: foe('foe_skull', 1.15, 0xffffff, [], { skinned: false, head: 1.3, blob: 0.5 }),
+  brute: foe('foe_brute', 1.55, 0xff4a2a, [big, spin, jump], { walk: 'Walking_D_Skeletons', run: 'Walking_D_Skeletons' }),
+  king: foe('foe_king', 2.5, 0xd27aff, [big, wide, spin, jump, { clip: 'Spellcast_Summon', hit: 2.4 }, { clip: 'Taunt_Longer', hit: 1.4 }], { head: 6.6, blob: 2, rim: 0xa050ff, walk: 'Walking_D_Skeletons', run: 'Walking_D_Skeletons' }),
+  pile: foe('foe_pile', 1.25, 0x58c8ff, [], { skinned: false, head: 1.6, blob: 1.2, rim: 0x3a9aff }),
+  mimic: foe('foe_minion', 0.95, 0xff5a7a, [chop, slash]),
+  lurker: foe('foe_minion', 0.9, 0x9affc8, [chop, slash]),
+};
+
+const url = (f: string) => `/models/dungeon/${f}.glb`;
+const LOWER = /^(root|hips|upperleg|lowerleg|foot|toes)/;
+const clips = new Map<string, { low: THREE.AnimationClip; up: THREE.AnimationClip }>();
+const scenes = new Map<string, THREE.Object3D>();
+
+export async function loadRigs(defs: Def[], onProgress?: (p: number) => void): Promise<void> {
+  let done = 0;
+  const tick = () => onProgress?.(++done / (defs.length + 1));
+  await Promise.all([
+    loadGltf(url('anim_fight')).then((g) => {
+      for (const c of g.animations) clips.set(c.name, {
+        low: new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => LOWER.test(t.name))),
+        up: new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => !LOWER.test(t.name))),
+      });
+      tick();
+    }),
+    ...defs.map((d) => loadGltf(url(d.file)).then((g) => { scenes.set(d.file, g.scene); tick(); })),
+  ]);
+}
+
+/** Bản sao của model: xương riêng, hình học dùng chung. */
+export function instance(d: Def, mat: THREE.Material): { root: THREE.Object3D; mesh: THREE.Mesh } {
+  const src = scenes.get(d.file);
+  if (!src) throw new Error(`Chưa nạp ${d.file}`);
+  const root = d.skinned ? cloneSkinned(src) : src.clone();
+  let mesh!: THREE.Mesh;
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    mesh = o; o.material = mat; o.castShadow = true; o.receiveShadow = false;
+    // khung cắt cố định đủ rộng cho mọi dáng, khỏi tính lại theo xương
+    if (o instanceof THREE.SkinnedMesh) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 3.2); o.frustumCulled = false; }
+  });
+  return { root, mesh };
+}
+
+interface Playing { a: THREE.AnimationAction; w: number }
+/** Một lớp chuyển động: hoà tuyến tính sang clip mới, tổng trọng số luôn là 1. */
+export class Layer {
+  private list: Playing[] = [];
+  private cur: Playing | null = null;
+  private fade = 0.15;
+  name = '';
+  private mixer: THREE.AnimationMixer; private upper: boolean;
+  constructor(mixer: THREE.AnimationMixer, upper: boolean) { this.mixer = mixer; this.upper = upper; }
+  /** restart = phát lại từ đầu kể cả đang là clip đó; once = dừng ở khung cuối */
+  play(name: string, fade: number, rate = 1, once = false, restart = false, at = 0): void {
+    this.fade = fade;
+    if (name === this.name && this.cur && !restart) { this.cur.a.timeScale = rate; return; }
+    const c = clips.get(name);
+    if (!c) return;
+    const a = this.mixer.clipAction(this.upper ? c.up : c.low);
+    let p = this.list.find((x) => x.a === a);
+    if (!p) this.list.push((p = { a, w: this.cur ? 0 : 1 }));
+    a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once; a.timeScale = rate; a.time = at; a.play();
+    this.cur = p; this.name = name;
+  }
+  get time(): number { return this.cur?.a.time ?? 0; }
+  set rate(v: number) { if (this.cur) this.cur.a.timeScale = v; }
+  update(dt: number): void {
+    const step = dt / Math.max(0.01, this.fade);
+    let sum = 0;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const p = this.list[i];
+      p.w = p === this.cur ? Math.min(1, p.w + step) : p.w - step;
+      if (p.w <= 0) { p.a.stop(); this.list.splice(i, 1); } else sum += p.w;
+    }
+    for (const p of this.list) p.a.setEffectiveWeight(p.w / sum);
+  }
+  stop(): void { for (const p of this.list) p.a.stop(); this.list.length = 0; this.cur = null; this.name = ''; }
+}
+
+/** Tốc độ mặt đất (m/s ở scale 1) mà clip đi hay chạy ứng với: đo bàn chân đang chạm đất lùi nhanh bao nhiêu, để chân không trượt. */
+export function strideSpeed(file: string, clip: string): number {
+  const src = scenes.get(file), c = clips.get(clip);
+  if (!src || !c) return 4;
+  const root = cloneSkinned(src), mixer = new THREE.AnimationMixer(root);
+  mixer.clipAction(c.low).play();
+  const feet: THREE.Object3D[] = [];
+  root.traverse((o) => { if (/^toes\.?[lr]$/.test(o.name)) feet.push(o); });
+  const N = 40, dt = c.low.duration / N, at = feet.map(() => new THREE.Vector3()), prev = feet.map(() => new THREE.Vector3());
+  let sum = 0, n = 0;
+  for (let i = 0; i <= N; i++) {
+    mixer.setTime(i * dt); root.updateMatrixWorld(true);
+    feet.forEach((f, k) => f.getWorldPosition(at[k]));
+    const k = at[0]?.y < at[1]?.y ? 0 : 1;
+    // chỉ lấy lúc bàn chân đang đẩy về sau
+    if (i && at[k] && prev[k].z - at[k].z > 0) { sum += (prev[k].z - at[k].z) / dt; n++; }
+    at.forEach((v, j) => prev[j].copy(v));
+  }
+  return n ? sum / n : 4;
+}

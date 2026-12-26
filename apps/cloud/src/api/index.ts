@@ -5,7 +5,7 @@ import { history } from './history.ts';
 import { DAY, clearCookie, endSession, sessionUser, startSession, touch, type User } from './session.ts';
 
 const BODY_MAX = 64 * 1024, SAVE_MAX = 32 * 1024, SKINS = 5;
-const KEYS = ['fishing', 'prop-hunt'];
+const KEYS = ['fishing', 'prop-hunt', 'dungeon'];
 
 class Fail extends Error { constructor(readonly status: number, message: string) { super(message); } }
 const reply = (data: unknown, status = 200, cookie?: string | null) =>
