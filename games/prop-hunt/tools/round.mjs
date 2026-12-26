@@ -1,9 +1,9 @@
 // Câu đầu trận, các việc lỡ lúc nạp cảnh, đầu phòng chờ có địa chỉ LAN, màn bịt mắt, chỗ của các câu báo lớn và bộ nút theo vai, trên trình duyệt thật.
-// node tools/round.mjs <thư mục ảnh> [cổng] [opening,rounds,missed,rejoin,stages,lobby,blind,says,roles] [số lượt mỗi cách]
+// node tools/round.mjs <thư mục ảnh> [cổng] [opening,rounds,missed,rejoin,stages,lobby,blind,says,chain,roles] [số lượt mỗi cách]
 // ENGINE=webkit: nhân của Safari. Tin từ server đi qua routeWebSocket để dựng lại đúng thứ tự gây lỗi: phòng tới muộn, có địa chỉ LAN, có việc xảy ra giữa lúc nạp.
 import { chromium, webkit } from 'playwright-core';
 import fs from 'node:fs';
-const [dir, port = 5180, only = 'opening,rounds,missed,rejoin,stages,lobby,blind,says,roles', turns = 15] = process.argv.slice(2);
+const [dir, port = 5180, only = 'opening,rounds,missed,rejoin,stages,lobby,blind,says,chain,roles', turns = 15] = process.argv.slice(2);
 fs.mkdirSync(dir, { recursive: true });
 const URL = `http://localhost:${port}/prop-hunt/`, WK = process.env.ENGINE === 'webkit';
 const SIZES = [[568, 320, 0, 0], [667, 375, 0, 0], [750, 340, 47, 21], [863, 360, 59, 21]], DESK = [[1920, 1080, 0, 0], [1280, 720, 0, 0]];
@@ -222,10 +222,11 @@ async function says() {
         ev([{ e: 'pickupGone', id: 1, by: G.me, kind: 'xray' }]); G.net.onMsg({ t: 'deny', why: 'Không đủ chỗ để biến thành món này' });
         const t = q('.prompt span'); if (!q('.prompt').hidden) t.textContent = 'Chạm lại để biến thành Tủ thấp có đồ trang trí cũ kỹ';
       }
+      // Câu hiện bằng hoạt ảnh: checkVisibility của WebKit có lúc đọc độ mờ gốc (0) dù câu đang rõ trên màn, nên hỏi getComputedStyle
       G.net.onMsg({ t: 'ev', l: [{ e: 'announce', k, n: other }] }); let n = 0, saw = 0;
       for (const until of [250, 500, 1200, 2100]) {
         await new Promise((ok) => setTimeout(ok, until - (n ? [250, 500, 1200, 2100][n - 1] : 0))); n++;
-        const A = [...document.querySelectorAll('.announce strong, .announce span')].filter((e) => e.textContent && vis(e)); if (!A.length) continue; saw++; // máy chậm thì mẫu cuối có thể rơi vào lúc câu đã tắt
+        const A = [...document.querySelectorAll('.announce strong, .announce span')].filter((e) => e.textContent && e.checkVisibility({ visibilityProperty: true }) && +getComputedStyle(e.parentElement).opacity > 0.05); if (!A.length) continue; saw++; // máy chậm thì mẫu cuối có thể rơi vào lúc câu đã tắt
         const T = [...document.querySelectorAll('.touch-btn, .prompt, .phase-tag, .timer-token, .left-tag, .whistle, .hp, .stamina, .disguise .tag, .feed li, .perf, .game-chat .log p, .spectator, .respawn, .toast, .blind .card')].filter(vis);
         for (const a of A) { const R = document.createRange(); R.selectNodeContents(a); const x = R.getBoundingClientRect(), y = a.getBoundingClientRect(), f = a.matches('span') ? y : { left: x.left, right: x.right, top: y.top, bottom: y.bottom };
           if (f.left < 0 || f.right > innerWidth || f.top < 0) out.add('câu tràn màn'); if (parseFloat(getComputedStyle(a).fontSize) < 12) out.add('chữ dưới 12px');
@@ -243,6 +244,23 @@ async function says() {
   await sweep([['hide', false]], 'tron'); await Promise.all(l.map((g) => g.until(() => __game.room.phase === 'hunt', null, 40000)));
   await sweep([['hunt', false], ['last30', false], ['last10', false], ['lastProp', true], ['shuffle', false], ['infected', true]], 'san');
   for (const [k, v] of [...bad].slice(0, 12)) console.log('   ', k, '→', v.slice(0, 4).join('; ')); check(`câu báo lớn không đè gì, ${seen.prop} lượt bên đồ vật, ${seen.hunter} lượt bên thợ săn`, !bad.size && seen.prop > 0 && seen.hunter > 0, bad.size ? `${bad.size} lượt đè` : ''); await done(l);
+}
+
+/** Hai câu báo sát nhau: câu sau luôn phải hiện, kể cả khi tới đúng lúc hoạt ảnh câu trước vừa xong mà trình duyệt chưa báo hết. Hết câu thì phải gỡ "go". */
+async function chain() {
+  await Promise.all([true, false].map(async (touch) => {
+    const l = await room({ fill: 0, hideTime: 90, huntTime: 600 }, touch ? undefined : [DESK[1], DESK[1]], touch), name = touch ? 'chạm' : 'chuột'; await l[0].send({ t: 'start' }); for (const g of l) await g.until(() => __game.playing && __game.room.phase === 'hide'); await l[0].wait(3000);
+    const r = await Promise.all(l.map((g) => g.get(async () => {
+      const a = document.querySelector('.announce'), say = (k) => __game.net.onMsg({ t: 'ev', l: [{ e: 'announce', k }] }), wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), bad = []; let n = 0;
+      for (const gap of ['vừa xong', 'vừa xong', 0, 50, 1300, 2560, 2590, 2600, 2610, 2640, 'vừa xong', 'vừa xong']) {
+        say('last30'); if (gap === 'vừa xong') await a.getAnimations()[0].finished; else await wait(gap);
+        say('last10'); await wait(500); n++; if (!a.classList.contains('go') || +getComputedStyle(a).opacity < 0.5 || !/10/.test(a.textContent)) bad.push(gap);
+      }
+      await wait(2600); return { n, bad, left: a.classList.contains('go') };
+    })));
+    check(`${name}: hai câu sát nhau thì câu sau vẫn hiện`, r.every((x) => !x.bad.length), r.map((x) => `${x.n - x.bad.length}/${x.n}${x.bad.length ? ` (mất khi cách nhau: ${x.bad.join(', ')})` : ''}`).join('; ')); check(`${name}: hết câu thì trả chỗ`, r.every((x) => !x.left));
+    await done(l);
+  }));
 }
 
 /** Bộ nút phải đúng vai: vào giữa trận, đang chơi, bị hạ, ám đồ, rồi sang vòng mới. */
@@ -277,6 +295,6 @@ async function roles() {
   await done([...l, d]);
 }
 
-const parts = { opening, rounds, missed, rejoin, stages, lobby, blind, says, roles };
+const parts = { opening, rounds, missed, rejoin, stages, lobby, blind, says, chain, roles };
 for (const k of only.split(',')) try { console.log(`── ${k}`); await parts[k](); } catch (e) { fail++; console.log('✗', k, 'dừng giữa chừng:', e.message.split('\n')[0]); }
 await b.close(); console.log(fail ? `HỎNG ${fail} mục` : 'ĐẠT HẾT'); process.exit(fail ? 1 : 0);

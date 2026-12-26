@@ -10,7 +10,7 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 | Kiểm tra kiểu, test | `pnpm typecheck`, `pnpm test tests/<file>.test.ts` |
 | Hai người chơi, trễ mạng, rớt rồi nối lại | `node tools/duo.mjs <thư mục ảnh> village 60 <cổng>` |
 | Chơi hai phe chỉ bằng chạm, quét giao diện bốn cỡ điện thoại | `npx tsx tools/touch.mjs <thư mục ảnh> <cổng> [menu,end,prop,ghost,hunter,gestures,again,fair]` (mỗi phần 1 đến 2 phút, chạy song song tối đa 3 phần; `ENGINE=webkit` để thử nhân của Safari) |
-| Câu đầu trận, việc lỡ lúc nạp cảnh, nối lại lúc đang nạp, các lượt nạp chồng nhau, đầu phòng chờ có địa chỉ LAN, màn bịt mắt, câu báo lớn không đè gì, bộ nút theo vai | `node tools/round.mjs <thư mục ảnh> <cổng> [opening,rounds,missed,rejoin,stages,lobby,blind,says,roles] [số lượt]` (mỗi phần 1 đến 2 phút; `ENGINE=webkit` như trên) |
+| Câu đầu trận, việc lỡ lúc nạp cảnh, nối lại lúc đang nạp, các lượt nạp chồng nhau, đầu phòng chờ có địa chỉ LAN, màn bịt mắt, câu báo lớn không đè gì, hai câu sát nhau, bộ nút theo vai | `node tools/round.mjs <thư mục ảnh> <cổng> [opening,rounds,missed,rejoin,stages,lobby,blind,says,chain,roles] [số lượt]` (mỗi phần 1 đến 2 phút; `ENGINE=webkit` như trên) |
 | Bắn thử hàng loạt trên 8 map: không báo chắn thì phải trúng đúng món đang trỏ | `npx tsx tools/aimsim.ts [số cú mỗi map] [hạt giống]` (12.000 cú mỗi map khoảng 20 giây; `SHOW=5` in các cú sai) |
 | Đo cân bằng bot | `npx tsx tools/balance.ts --rounds 960 --level 1` (khoảng 45 giây) |
 | Tạo lại hộp trúng đạn | `npx tsx tools/build-hitboxes.mjs`, bắt buộc khi đổi model |

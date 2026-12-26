@@ -372,7 +372,7 @@ async function gestures() {
 // ───────── Bấm lại lần hai: không nút nào kẹt ─────────
 async function again() {
   const g = await open('again'), { p } = g, H = SIZES[1][1];
-  await lobby(g, 'Làng', { 'Thời gian trốn': 60, 'Thời gian săn': 300, 'Số thợ săn': 1, 'Thêm bot cho đủ': 6 }); await start(g, 'prop'); await watch(g); await g.wait(400);
+  await lobby(g, 'Làng', { 'Thời gian trốn': 60, 'Thời gian săn': 300, 'Phạt bắn nhầm': 0, 'Số thợ săn': 1, 'Thêm bot cho đủ': 6 }); await start(g, 'prop'); await watch(g); await g.wait(400);
   const l = (await items(g)).filter((q) => q.wy < 1); if (l[0].d > 6) { await walkTo(g, { x: l[0].wx, z: l[0].wz }, 3); await g.wait(500); }
   for (const q0 of (await items(g)).filter((q) => q.d < 6.5).slice(0, 4)) { const q = (await items(g)).find((e) => e.i === q0.i); if (!q) continue; await g.tapAt(q.x, q.y); await g.wait(500); if ((await me(g)).d) break; await g.wait(900); }
   check('[again] chạm món đồ để biến hình', !!(await me(g)).d, (await me(g)).d ?? '');
@@ -393,9 +393,10 @@ async function again() {
   // Bảng dựng lại đúng lúc ngón đang đặt: sự kiện nhấc tới phần tử đã gỡ
   await g.tap('.t-score'); await g.wait(200); const tb = await g.box('.score td'); await g.down(7, tb.x, tb.y); await g.get(() => { const s = document.querySelector('.score'); s.replaceChildren(...[...s.childNodes].map((n) => n.cloneNode(true))); }); await g.up(7); await g.wait(150); check('[again] bảng điểm dựng lại lúc đang chạm vẫn đóng được', !(await shown('.score')));
   pair.length = 0; for (let i = 0; i < 2; i++) { await g.tap('.t-chat'); await g.wait(250); pair.push(await g.get(() => document.activeElement.tagName === 'INPUT')); await g.tapAt(330, 210); await g.wait(500); pair.push(!(await shown('.chat-input')) && (await g.get(() => document.activeElement.tagName !== 'INPUT'))); } check('[again] chat mở, chạm ngoài đóng, hai lượt', pair.every(Boolean), pair.join());
-  // Đổi phe: trận mới, đứng bên thợ săn
+  check('[again] nửa đồ vật đo xong khi thợ săn chưa vào', await g.get(() => __game.room.phase === 'hide'), `còn ${await g.get(() => Math.round(__game.room.ends - __game.net.time))} giây trốn`);
+  // Đổi phe: trận mới, là thợ săn duy nhất giữa năm đồ vật. Có bot săn cùng thì bot hạ hết đồ vật chỉ sau vài giây, vòng hết giữa lúc đo và ô kỹ năng biến mất
   await g.tap('.t-pause'); await g.tap('.pause-card .btn.primary'); await p.waitForFunction(() => __game.room.phase === 'lobby', null, { timeout: 10000 }); await g.wait(400);
-  for (const [label, n, d] of [['Thời gian trốn', 10, 1], ['Số thợ săn', 5, 2]]) for (let k = 0; k < 20; k++) { const row = `.stepper:has-text("${label}")`; if ((parseInt(await p.locator(`${row} output`).textContent()) || 0) === n) break; await g.tap(`${row} button:nth-of-type(${d})`); await g.wait(120); }
+  for (const [label, n, d] of [['Thời gian trốn', 10, 1]]) for (let k = 0; k < 30; k++) { const row = `.stepper:has-text("${label}")`; if ((parseInt(await p.locator(`${row} output`).textContent()) || 0) === n) break; await g.tap(`${row} button:nth-of-type(${d})`); await g.wait(120); }
   await start(g, 'hunter'); ID = await g.get(() => __game.me); await g.get(() => { __game.log.length = 0; }); await p.waitForFunction(() => __game.room.phase === 'hunt', null, { timeout: 20000 }); await g.wait(400);
   const got = []; for (let r = 0; r < 2; r++) for (const [i, w] of ['Nỏ liên thanh', 'Nỏ hoa cải', 'Nỏ hạng nặng', 'Gậy cầu phép'].entries()) { await g.tap(`.weapon[aria-label="${w}"]`); await g.wait(200); got.push(await g.get(([w, i]) => document.querySelector(`.weapon[aria-label="${w}"]`).classList.contains('sel') && document.querySelectorAll('.weapon.sel').length === 1 && __game.remotes.latest.get(__game.me).w === i, [w, i])); } check('[again] bốn ô vũ khí, mỗi ô bấm hai lượt', got.every(Boolean), got.join());
   for (const [id, label] of [['scan', 'Sóng dò'], ['grenade', 'Lựu đạn'], ['trap', 'Bẫy kẹp'], ['drone', 'Chim mồi'], ['rally', 'Thần tốc'], ['hammer', 'Bổ rìu']]) await twice(id, label);
@@ -409,12 +410,20 @@ async function fair() {
   const [A, B] = await Promise.all([open('fair-a'), open('fair-b')]); await lobby(A, 'Làng', { 'Thời gian trốn': 40, 'Thời gian săn': 300, 'Số thợ săn': 1, 'Thêm bot cho đủ': 0 });
   const code = await A.get(() => __game.room.code); await B.tap('.code-in'); await B.p.keyboard.insertText(code); await B.tap('.menu .btn.teal'); await B.p.waitForFunction(() => __game.room?.players.length === 2, null, { timeout: 10000 }); await B.wait(300);
   await B.tap('.actions .btn.teal'); await A.tap('.actions .btn.primary'); await Promise.all([A, B].map((g) => g.p.waitForFunction(() => __game.playing && __game.self, null, { timeout: 40000 }))); await A.wait(500);
-  const [h, q] = (await team(A)) === 'hunter' ? [A, B] : [B, A]; await watch(q); await watch(h);
+  await watch(A); await watch(B); let h, q;
   // Đồ vật biến thành món M rồi đứng cạnh chính món M đó. Chỉ lấy cặp mà từ camera nhìn thẳng được cả hai: vướng mái bạt thì tâm nằm trên mái, không đo được gì
-  const list = (await items(q)).filter((e) => e.wy < 0.3 && /barrel|crate|sack|box|bucket/i.test(e.m)), up = (p) => ({ x: p.wx ?? p.x, y: (p.wy ?? p.y) + 0.35, z: p.wz ?? p.z }), skipped = [];
+  const up = (p) => ({ x: p.wx ?? p.x, y: (p.wy ?? p.y) + 0.35, z: p.wz ?? p.z }), skipped = [];
   // camera dời theo tâm nên tia ngắm thật đi cách điểm định ngắm tới 0,2m: quanh điểm đó 0,3m cũng phải thông
   const around = (p) => [[0, 0, 0], [0, 0.3, 0], [0, -0.3, 0], [0.3, 0, 0], [-0.3, 0, 0], [0, 0, 0.3], [0, 0, -0.3]].map(([x, y, z]) => ({ x: p.x + x, y: p.y + y, z: p.z + z }));
   let o = null, same = false, f, gap = 0, d1 = 99, d2 = 0;
+  // Đồ đạc và chỗ sinh ra đổi theo vòng: quanh chỗ này không có cặp nào nhìn thẳng được thì dừng trận, chơi trận mới có hạt giống khác
+  for (let round = 1; round <= 6 && !o; round++) {
+  if (round > 1) {
+    skipped.push(`→ trận ${round}`); await A.tap('.t-pause'); await A.tap('.pause-card .btn.primary'); await Promise.all([A, B].map((g) => g.p.waitForFunction(() => __game.room.phase === 'lobby' && !__game.playing, null, { timeout: 10000 }))); await B.wait(400);
+    if (!(await B.get(() => __game.room.players.find((p) => p.id === __game.me).ready))) await B.tap('.actions .btn.teal'); await A.tap('.actions .btn.primary');
+    await Promise.all([A, B].map((g) => g.p.waitForFunction(() => __game.playing && __game.self, null, { timeout: 40000 }))); await A.wait(500); for (const g of [A, B]) await g.get(() => { __game.log.length = 0; });
+  }
+  [h, q] = (await team(A)) === 'hunter' ? [A, B] : [B, A]; const list = (await items(q)).filter((e) => e.wy < 0.3 && /barrel|crate|sack|box|bucket/i.test(e.m));
   for (const e of list.slice(0, 8)) {
     await walkTo(q, { x: e.wx, z: e.wz }, 2.6, 7000); await q.wait(500); const e2 = (await items(q)).find((x) => x.i === e.i); if (!e2) continue;
     let by = await clear(q, up(e), e.i); if (by) { skipped.push(`${e.m} khuất sau ${by}`); continue; }
@@ -435,6 +444,7 @@ async function fair() {
     }
     if (!by) { o = e; break; }
     skipped.push(`${e.m} khuất sau ${by}`); await q.tap('.t-lock'); await q.wait(900);
+  }
   }
   if (!check('[fair] đồ vật biến thành đúng món đứng cạnh', same, o?.m ?? '') || !check('[fair] nhìn thẳng được cả món thật và người giả dạng', !!o, skipped.length ? `bỏ qua: ${skipped.join(', ')}` : '')) return;
   const id = await q.get(() => __game.me); if (!check('[fair] thợ săn đứng cách đều hai món', Math.abs(d1 - d2) < 0.5 && d1 < 10, `món thật ${d1.toFixed(2)}m, người giả dạng ${d2.toFixed(2)}m, hai món cách nhau ${gap.toFixed(2)}m`)) return;
