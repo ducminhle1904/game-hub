@@ -3,14 +3,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NodeIO, Document } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { prune, dedup, resample } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 
 const src = process.argv[2];
 if (!src) throw new Error('Thiếu đường dẫn tới các pack KayKit');
-const out = path.resolve('public/models/kaykit');
+// OUT_DIR=<thư mục>: ghi GLB và kaykit.json phẳng vào đó thay vì chỗ game đang dùng.
+const OUT = process.env.OUT_DIR;
+const out = path.resolve(OUT ?? 'public/models/kaykit');
 fs.mkdirSync(out, { recursive: true });
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+// Nén meshopt không mất dữ liệu, giữ nguyên thứ tự đỉnh/tam giác (xếp lại thì gzip tệ hơn). Không lượng tử hoá: game lấy thẳng o.geometry, bỏ qua ma trận node.
+async function save(file, doc) {
+  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+  await io.write(file, doc);
+}
 
 const PACKS = {
   furn: { dir: 'Furniture-Bits-1.0', scale: 1 },
@@ -95,7 +104,7 @@ async function buildPack(key, { dir, scale, skip }) {
     // c = điểm gốc cũ so với tâm đáy, giữ lại để tham khảo bản lề/pivot.
     catalog[`${key}/${name}`] = { s: mn.map((v, k) => +(mx[k] - v).toFixed(3)), t: tris };
   }
-  await io.write(path.join(out, `${key}.glb`), doc);
+  await save(path.join(out, `${key}.glb`), doc);
   console.log(key, seen.size, 'models', [...mats.keys()].join(','), (fs.statSync(path.join(out, `${key}.glb`)).size / 1e6).toFixed(2) + 'MB');
 }
 
@@ -114,19 +123,19 @@ async function buildCharacter(f) {
     for (const m of a.getRoot().listMaterials()) m.dispose();
     await a.transform(resample(), dedup(), prune({ keepLeaves: true }));
     const o = path.join(out, `anim_${name === 'rogue' ? 'hero' : 'skeleton'}.glb`);
-    await io.write(o, a);
+    await save(o, a);
     console.log(path.basename(o), a.getRoot().listAnimations().length, 'clips', (fs.statSync(o).size / 1e6).toFixed(2) + 'MB', a.getRoot().listAnimations().map((x) => x.getName()).join(' '));
   }
   for (const an of d.getRoot().listAnimations()) dropAnim(an);
   await d.transform(dedup(), prune({ keepLeaves: true }));
   const o = path.join(out, `char_${name}.glb`);
-  await io.write(o, d);
+  await save(o, d);
   console.log(name, (fs.statSync(o).size / 1e6).toFixed(2) + 'MB', 'bones', bones.size, '| mesh nodes:', d.getRoot().listNodes().filter((n) => n.getMesh()).map((n) => n.getName()).join(','));
   return bones;
 }
 
 await Promise.all(Object.entries(PACKS).map(([k, v]) => buildPack(k, v)));
-fs.writeFileSync('kaykit.json', JSON.stringify(Object.fromEntries(Object.entries(catalog).sort()), null, 0).replace(/\},/g, '},\n'));
+fs.writeFileSync(OUT ? path.join(out, 'kaykit.json') : 'kaykit.json', JSON.stringify(Object.fromEntries(Object.entries(catalog).sort()), null, 0).replace(/\},/g, '},\n'));
 console.log('catalog', Object.keys(catalog).length);
 const sets = [];
 for (const f of [...walk(path.join(src, PACKS.gear.dir)), ...walk(path.join(src, PACKS.bone.dir))].filter((f) => /Characters\/gltf\/.*\.glb$/.test(f))) sets.push([path.basename(f), await buildCharacter(f)]);

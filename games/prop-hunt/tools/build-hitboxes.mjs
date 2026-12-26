@@ -3,10 +3,12 @@
 import fs from 'node:fs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CATALOG, FRAGILE, canBeProp } from '../shared/catalog.ts';
 
 const N = 16, MAX = 24;
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 
 /** Mọi tam giác của model: mảng [ax,ay,az,bx,by,bz,cx,cy,cz]. Gốc toạ độ = tâm đáy như catalog. */
 export async function triangles(ids) {
