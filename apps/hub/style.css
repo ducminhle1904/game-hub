@@ -66,6 +66,9 @@ input { font: inherit; color: var(--ink); background: #FFFBF1; border: 3px solid
 .plate .label { display: grid; }
 .plate strong { font: 800 1.2rem/1.2 'Baloo 2', system-ui, sans-serif; }
 .open-count { font-size: .85rem; font-weight: 600; color: var(--muted); }
+/* game chưa có điều khiển chạm: chỉ nhắc khi đang dùng cảm ứng */
+.need { display: none; }
+html[data-input=touch] .need { display: block; font-size: .8rem; font-weight: 600; line-height: 1.3; color: var(--bad); white-space: normal; }
 .plate:hover, .plate.hot, .plate:focus-visible { background: var(--sun); }
 .plate:hover .open-count, .plate.hot .open-count, .plate:focus-visible .open-count { color: var(--ink); }
 .hero.live .isles { position: absolute; inset: 0; display: block; padding: 0; pointer-events: none; }

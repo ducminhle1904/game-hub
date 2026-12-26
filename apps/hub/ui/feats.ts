@@ -1,7 +1,7 @@
 // Thành tích đọc từ save của từng game; chưa chơi thì mời chơi.
 import { el } from '@hub/core/ui/dom.ts';
 import { visit } from '@hub/core/profile.ts';
-import type { Game } from './games.ts';
+import { needsMouse, type Game } from './games.ts';
 import { icon } from './icon.ts';
 
 export function feats(g: Game): HTMLElement {
@@ -10,7 +10,7 @@ export function feats(g: Game): HTMLElement {
   if (!p) {
     const a = el('a', 'btn small', `Chơi ${g.title}`);
     a.href = `/${g.id}/`; a.addEventListener('click', () => visit(g.id));
-    return el('article', 'card feat none', el('div', '', title, el('p', '', 'Chưa có gì để khoe. Chơi một ván là số liệu hiện ở đây.')), a);
+    return el('article', 'card feat none', el('div', '', title, el('p', '', 'Chưa có gì để khoe. Chơi một ván là số liệu hiện ở đây.'), needsMouse(g)), a);
   }
   return el('article', 'card feat',
     el('div', 'feat-head', title, p.resume && el('p', '', p.resume)),

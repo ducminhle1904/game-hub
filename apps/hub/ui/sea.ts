@@ -2,7 +2,7 @@
 import { el } from '@hub/core/ui/dom.ts';
 import { visit } from '@hub/core/profile.ts';
 import type { CreateSea, SeaView } from '../contracts.ts';
-import type { Game } from './games.ts';
+import { needsMouse, type Game } from './games.ts';
 
 const stills = import.meta.glob<string>('../images/sea-*.webp', { eager: true, query: '?url', import: 'default' });
 /** điện thoại ở mọi chiều: chỉ dùng ảnh tĩnh, khỏi tải three.js và model. Cầm ngang thì rộng quá 768px nhưng thấp */
@@ -19,7 +19,7 @@ export function setupSea(games: Game[]): { night: (on: boolean) => void; count: 
     const cover = el('img');
     cover.src = g.cover; cover.alt = '';
     const open = el('span', 'open-count');
-    const a = el('a', 'plate', cover, el('span', 'label', el('strong', '', g.title), open));
+    const a = el('a', 'plate', cover, el('span', 'label', el('strong', '', g.title), open, needsMouse(g)));
     a.href = `/${g.id}/`;
     const focus = (id: string | null) => () => view?.focus(id);
     for (const [ev, id] of [['pointerenter', g.id], ['focus', g.id], ['pointerleave', null], ['blur', null]] as const) a.addEventListener(ev, focus(id));
