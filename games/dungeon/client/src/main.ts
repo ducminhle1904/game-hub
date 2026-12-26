@@ -175,9 +175,12 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
 }
 function setObj(s: ObjState, snap = false): void {
   const o = objs.get(s[0]); if (!o) return;
+  const turned = o.st !== s[1] || o.v !== s[2];
   [, o.st, o.v, o.x, o.z] = s;
   world?.setObj(s); stage?.setObj(s, snap);
   if (o.kind === 'mirror' || o.kind === 'beam' || o.kind === 'crystal') beams();
+  // server chỉ gửi trạng thái mới, tiếng và hiệu ứng lúc đổi do máy mình tự phát
+  if (turned && !snap) show({ k: 'obj', o });
 }
 function addObj(o: ObjDef): void { objs.set(o.id, { ...o }); stage?.addObj(o); }
 function beams(): void {
@@ -276,7 +279,6 @@ function onEvent(e: GameEvent): void {
     case 'taken': case 'back': case 'cross': if (e.id === me) { jump = true; mates.clear(); } break;
     case 'obj': addObj(e.o); break;
     case 'room': onRoom(e, false); break;
-    case 'use': { const o = objs.get(e.obj); if (o && (o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel')) audio.play('carry', o, { vol: 0.5 }); break; }
     case 'throw': stage?.fly(e.obj, { x: e.fx, z: e.fz }, e, e.dur, actors.heave(e.id, true)); break;
     case 'spike': stage?.spike(e.i); break;
     case 'hit': {

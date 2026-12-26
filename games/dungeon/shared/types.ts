@@ -156,6 +156,7 @@ export type GameEvent =
   /** món ném đi bay cung từ from tới to trong dur giây */
   | { k: 'throw'; obj: number; id: number; fx: number; fz: number; x: number; z: number; dur: number }
   | { k: 'boom'; x: number; z: number; r: number }
+  /** món mới sinh ra; món có sẵn đổi trạng thái thì server chỉ gửi ObjState, client tự phát sự kiện này */
   | { k: 'obj'; o: ObjDef }
   | { k: 'use'; id: number; obj: number }
   /** ô sai của câu đố nhìn hộ: chông bật lên */

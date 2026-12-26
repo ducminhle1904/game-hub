@@ -71,6 +71,18 @@ describe('âm thanh', () => {
     CUES.forEach((c, n) => expect(cues({ k: 'cue', n, x: 3, z: 4, led: false, obj: 7 }, ctx)).toEqual([[`cue${c.id[0].toUpperCase()}${c.id.slice(1)}`, { x: 3, z: 4 }]]));
   });
 
+  it('món đổi trạng thái thì kêu đúng một tiếng tại chỗ món', () => {
+    const ctx: CueCtx = { clsOf: () => 'warrior', at: () => null, me: 1, foes: new Map(), teles: new Map() };
+    const loud: [ObjKind, number, SoundKey][] = [
+      ['door', 0, 'doorOpen'], ['plate', 1, 'plate'], ['mirror', 0, 'mirror'], ['crystal', 1, 'crystal'], ['lever', 1, 'lever'], ['brazier', 1, 'brazier'], ['chest', 1, 'chest'], ['camp', 1, 'camp'],
+      ['stairs', 1, 'stairs'], ['crack', 1, 'break'], ['heart', 2, 'heart'], ['crate', 1, 'carry'], ['oil', 1, 'carry'], ['barrel', 1, 'carry'], ['oil', 2, 'break'], ['barrel', 2, 'break'],
+    ];
+    for (const [kind, st, k] of loud) expect(cues(o(kind, st), ctx).map(([key, at]) => [key, at]), `${kind} ${st}`).toEqual([[k, { x: 0, z: 0 }]]);
+    // đã kêu ở chỗ khác, hoặc chỉ trở về trạng thái nghỉ
+    const quiet: [ObjKind, number][] = [['door', 1], ['plate', 0], ['crystal', 0], ['lever', 0], ['brazier', 0], ['crate', 0], ['oil', 0], ['barrel', 0], ['gate', 1], ['candle', 0], ['glass', 2], ['cloth', 1], ['coffin', 2]];
+    for (const [kind, st] of quiet) expect(cues(o(kind, st), ctx), `${kind} ${st}`).toEqual([]);
+  });
+
   it('phát được khi đã mở tiếng', () => {
     const node = (): any => new Proxy({ gain: param(), frequency: param(), Q: param(), pan: param(), playbackRate: param(), threshold: param(), ratio: param(), attack: param(), release: param() } as any, {
       get: (t, p) => (p in t ? t[p] : p === 'connect' ? (n: unknown) => n : () => {}), set: (t, p, v) => { t[p] = v; return true; },
