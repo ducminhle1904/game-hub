@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createSea } from './index.ts';
 
-const q = new URLSearchParams(location.search), games = ['fishing', 'prop-hunt'];
+const q = new URLSearchParams(location.search), games = ['dungeon', 'fishing', 'prop-hunt'];
 const n = Number(q.get('n') ?? games.length), shot = q.has('shot');
 const ids = Array.from({ length: n }, (_, i) => games[i] ?? `trong-${i}`);
 
