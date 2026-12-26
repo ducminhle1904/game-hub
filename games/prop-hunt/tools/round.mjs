@@ -1,9 +1,9 @@
-// Câu đầu trận, các việc lỡ lúc nạp cảnh, đầu phòng chờ có địa chỉ LAN và màn bịt mắt, trên trình duyệt thật.
-// node tools/round.mjs <thư mục ảnh> [cổng] [opening,rounds,missed,rejoin,stages,lobby,blind] [số lượt mỗi cách]
+// Câu đầu trận, các việc lỡ lúc nạp cảnh, đầu phòng chờ có địa chỉ LAN, màn bịt mắt, chỗ của các câu báo lớn và bộ nút theo vai, trên trình duyệt thật.
+// node tools/round.mjs <thư mục ảnh> [cổng] [opening,rounds,missed,rejoin,stages,lobby,blind,says,roles] [số lượt mỗi cách]
 // ENGINE=webkit: nhân của Safari. Tin từ server đi qua routeWebSocket để dựng lại đúng thứ tự gây lỗi: phòng tới muộn, có địa chỉ LAN, có việc xảy ra giữa lúc nạp.
 import { chromium, webkit } from 'playwright-core';
 import fs from 'node:fs';
-const [dir, port = 5180, only = 'opening,rounds,missed,rejoin,stages,lobby,blind', turns = 15] = process.argv.slice(2);
+const [dir, port = 5180, only = 'opening,rounds,missed,rejoin,stages,lobby,blind,says,roles', turns = 15] = process.argv.slice(2);
 fs.mkdirSync(dir, { recursive: true });
 const URL = `http://localhost:${port}/prop-hunt/`, WK = process.env.ENGINE === 'webkit';
 const SIZES = [[568, 320, 0, 0], [667, 375, 0, 0], [750, 340, 47, 21], [863, 360, 59, 21]], DESK = [[1920, 1080, 0, 0], [1280, 720, 0, 0]];
@@ -11,7 +11,7 @@ const LONG = 'Trương Mỹ Phượng', LAN = 'http://192.168.100.100:5181';
 const OPEN = { prop: 'TRỐN THÔI!', hunter: 'CHỜ CHÚT...' };
 const b = WK ? await webkit.launch() : await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let fail = 0;
-const check = (n, ok, v = '') => { console.log(ok ? '✓' : '✗', n, typeof v === 'string' ? v : JSON.stringify(v)); if (!ok) fail++; };
+const check = (n, ok, v = '') => { console.log(ok ? '✓' : '✗', n, typeof v === 'string' ? v : JSON.stringify(v)); if (!ok) fail++; return ok; };
 
 /** Một người chơi. net.lateRoom: giữ tin phòng gửi sau tin vòng bấy nhiêu ms; net.inject: việc chèn ngay sau tin 'round'. */
 async function open(size = SIZES[1], query = '', touch = true) {
@@ -208,6 +208,75 @@ async function blind() {
   }
 }
 
-const parts = { opening, rounds, missed, rejoin, stages, lobby, blind };
+/** Mọi câu báo lớn, hai phe, bốn cỡ màn: không đè lời nhắc, nút hay khung nào, kể cả lúc màn đông chữ nhất. Đo ở nhiều thời điểm vì câu có chuyển động. */
+async function says() {
+  const l = await room({ fill: 0, hideTime: 20, huntTime: 600 }), bad = new Map(), seen = { prop: 0, hunter: 0 };
+  for (const g of l) await g.send({ t: 'profile', name: LONG, skin: 1 });
+  await l[0].send({ t: 'start' }); for (const g of l) await g.until(() => __game.playing && __game.room.phase === 'hide'); await l[0].wait(3000); // câu thật của đầu vòng đã tắt
+  const probe = async (g, team, s, k, full) => {
+    const r = await g.get(async ([k, full]) => {
+      const G = __game, q = (x) => document.querySelector(x), other = G.room.players.find((p) => p.id !== G.me).id, out = new Set(), vis = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      if (full) { // màn đông: tin hạ gục, thông báo nhỏ, lời nhắc dài nhất, thẻ chờ hồi sinh
+        q('.respawn').hidden = false; q('.respawn b').textContent = '6';
+        const ev = (l) => G.net.onMsg({ t: 'ev', l }); for (let i = 0; i < 3; i++) ev([{ e: 'kill', by: other, id: other, how: 'scatter' }]);
+        ev([{ e: 'pickupGone', id: 1, by: G.me, kind: 'xray' }]); G.net.onMsg({ t: 'deny', why: 'Không đủ chỗ để biến thành món này' });
+        const t = q('.prompt span'); if (!q('.prompt').hidden) t.textContent = 'Chạm lại để biến thành Tủ thấp có đồ trang trí cũ kỹ';
+      }
+      G.net.onMsg({ t: 'ev', l: [{ e: 'announce', k, n: other }] }); let n = 0, saw = 0;
+      for (const until of [250, 500, 1200, 2100]) {
+        await new Promise((ok) => setTimeout(ok, until - (n ? [250, 500, 1200, 2100][n - 1] : 0))); n++;
+        const A = [...document.querySelectorAll('.announce strong, .announce span')].filter((e) => e.textContent && vis(e)); if (!A.length) continue; saw++; // máy chậm thì mẫu cuối có thể rơi vào lúc câu đã tắt
+        const T = [...document.querySelectorAll('.touch-btn, .prompt, .phase-tag, .timer-token, .left-tag, .whistle, .hp, .stamina, .disguise .tag, .feed li, .perf, .game-chat .log p, .spectator, .respawn, .toast, .blind .card')].filter(vis);
+        for (const a of A) { const R = document.createRange(); R.selectNodeContents(a); const x = R.getBoundingClientRect(), y = a.getBoundingClientRect(), f = a.matches('span') ? y : { left: x.left, right: x.right, top: y.top, bottom: y.bottom };
+          if (f.left < 0 || f.right > innerWidth || f.top < 0) out.add('câu tràn màn'); if (parseFloat(getComputedStyle(a).fontSize) < 12) out.add('chữ dưới 12px');
+          for (const t of T) { const c = t.getBoundingClientRect(), w = Math.min(f.right, c.right) - Math.max(f.left, c.left), h = Math.min(f.bottom, c.bottom) - Math.max(f.top, c.top); if (w > 1 && h > 1) out.add(`«${a.textContent}» đè ${t.className}«${(t.getAttribute('aria-label') ?? t.textContent).slice(0, 24)}» ${Math.round(w)}x${Math.round(h)}`); } }
+        // thông báo nhỏ nhường chỗ cho câu lớn thì cũng không được đè thứ khác
+        for (const o of T.filter((e) => e.matches('.toast'))) for (const t of T) { if (t.matches('.toast')) continue; const x = o.getBoundingClientRect(), c = t.getBoundingClientRect(), w = Math.min(x.right, c.right) - Math.max(x.left, c.left), h = Math.min(x.bottom, c.bottom) - Math.max(x.top, c.top); if (w > 1 && h > 1) out.add(`thông báo «${o.textContent}» đè ${t.className}«${t.textContent.slice(0, 24)}»`); }
+      }
+      q('.respawn').hidden = true; if (!saw) out.add('không thấy câu');
+      return [...out];
+    }, [k, full]);
+    seen[team]++; if (r.length) bad.set(`${team} ${s[0]}x${s[1]} ${k}${full ? ' màn đông' : ''}`, r);
+  };
+  const who = await Promise.all(l.map((g) => g.team()));
+  const sweep = (ks, tag) => Promise.all(l.map(async (g, i) => { for (const s of SIZES) { await g.size(s); for (const [k, full] of ks) { await probe(g, who[i], s, k, full); if (full || k === 'hide') await g.shot(`cau-${tag}-${who[i]}-${s[0]}-${k}${WK ? '-wk' : ''}`); } } }));
+  await sweep([['hide', false]], 'tron'); await Promise.all(l.map((g) => g.until(() => __game.room.phase === 'hunt', null, 40000)));
+  await sweep([['hunt', false], ['last30', false], ['last10', false], ['lastProp', true], ['shuffle', false], ['infected', true]], 'san');
+  for (const [k, v] of [...bad].slice(0, 12)) console.log('   ', k, '→', v.slice(0, 4).join('; ')); check(`câu báo lớn không đè gì, ${seen.prop} lượt bên đồ vật, ${seen.hunter} lượt bên thợ săn`, !bad.size && seen.prop > 0 && seen.hunter > 0, bad.size ? `${bad.size} lượt đè` : ''); await done(l);
+}
+
+/** Bộ nút phải đúng vai: vào giữa trận, đang chơi, bị hạ, ám đồ, rồi sang vòng mới. */
+async function roles() {
+  const TOP = ['Tạm dừng', 'Bảng điểm', 'Trò chuyện'], WANT = { watch: ['Đổi người theo dõi', ...TOP], prop: ['Nhảy', 'Lướt', 'Khoá hướng', 'Mồi nhử', 'Ngẫu nhiên', 'Bom choáng', 'Tàng hình', 'Hoán đổi', 'Hoá đá', 'Khiêu khích', ...TOP], hunter: ['Bắn', 'Nhảy', 'Lướt', 'Nạp đạn', 'Sóng dò', 'Lựu đạn', 'Bẫy kẹp', 'Chim mồi', 'Thần tốc', 'Bổ rìu', 'Nỏ liên thanh', 'Nỏ hoa cải', 'Nỏ hạng nặng', 'Gậy cầu phép', 'Biểu cảm', ...TOP] };
+  const is = async (n, g, role) => { const have = await g.get(() => [...document.querySelectorAll('.touch-btn')].filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('aria-label')).filter((x) => x !== 'Tương tác')), extra = have.filter((x) => !WANT[role].includes(x)), miss = WANT[role].filter((x) => !have.includes(x)); check(`${n}: đúng bộ nút ${role}`, !extra.length && !miss.length, [extra.length && `thừa ${extra.join(', ')}`, miss.length && `thiếu ${miss.join(', ')}`].filter(Boolean).join('; ')); };
+  const l = await room({ map: 'village', fill: 0, hideTime: 5, huntTime: 600, rounds: 6, penalty: 0 }), code = await l[0].get(() => __game.room.code), c = await open(SIZES[1], `?room=${code}`); await c.until(() => __game.room); l.push(c);
+  await l[0].send({ t: 'start' }); for (const g of l) await g.until(() => __game.playing);
+  const d = await open(SIZES[2], `?room=${code}`); await d.until(() => __game.playing && __game.room); await d.wait(800);
+  for (const s of SIZES) { await d.size(s); await is(`vào giữa trận ${s[0]}x${s[1]}`, d, 'watch'); await d.shot(`theo-doi-${s[0]}${WK ? '-wk' : ''}`); }
+  for (const g of l) await g.until(() => __game.room.phase === 'hunt', null, 20000); await l[0].wait(500);
+  const team = await Promise.all(l.map((g) => g.team())), h = l[team.indexOf('hunter')], q = l[team.indexOf('prop')];
+  for (const [i, g] of l.entries()) await is('đang chơi', g, team[i]);
+  // Thợ săn và đồ vật đi về phía nhau, thợ săn bắn tới khi hạ được
+  const [hid, qid] = await Promise.all([h, q].map((g) => g.get(() => __game.me))), dead = () => q.get(() => !!(__game.remotes.latest.get(__game.me)?.f & 8)), t0 = Date.now();
+  const walk = (g, id, near) => g.get(([id, near]) => { const G = __game, w = document.querySelector('.t-walk'), r = w.getBoundingClientRect(), x = r.left + 100, y = r.bottom - 90, e = (t, x, y) => w.dispatchEvent(new PointerEvent(t, { pointerId: 77, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true })), m = G.pred.m, t = G.remotes.latest.get(id); if (!t) return; const dx = t.x - m.x, dz = t.z - m.z, k = G.rig.yaw, stuck = G.__at && Math.hypot(G.__at.x - m.x, G.__at.z - m.z) < 0.3; G.__at = { x: m.x, z: m.z }; if (!G.__on) { e('pointerdown', x, y); G.__on = true; } const a = Math.atan2(-dx * Math.sin(k) - dz * Math.cos(k), dx * Math.cos(k) - dz * Math.sin(k)) + (stuck ? (Math.random() - 0.5) * 4 : 0), far = Math.hypot(dx, dz) > near ? 60 : 0; e('pointermove', x + Math.cos(a) * far, y - Math.sin(a) * far); }, [id, near]);
+  while (Date.now() - t0 < 60000 && !(await dead())) { await Promise.all([walk(h, qid, 3), walk(q, hid, 3)]); await h.get((id) => { const G = __game, t = G.remotes.latest.get(id); if (t) { if (G.self.ammo[2] > 0) G.act({ k: 'fire', w: 2, aim: { x: t.x, y: t.y + 0.9, z: t.z }, at: G.net.time }); else G.act({ k: 'reload' }); } }, qid); await h.wait(450); }
+  if (!check('đồ vật bị hạ', await dead(), `${Math.round((Date.now() - t0) / 1000)} giây`)) return done([...l, d]);
+  await q.wait(600); await is('vừa bị hạ', q, 'watch'); await q.shot(`bi-ha${WK ? '-wk' : ''}`);
+  // Ám đồ: chạm lần lượt các món đang thấy
+  await q.until(() => (__game.self?.haunt ?? 0) <= __game.net.time, null, 12000); await q.get(() => { __game.__haunts = 0; const n = __game.net, o = n.onMsg; n.onMsg = (m) => { if (m.t === 'ev') __game.__haunts += m.l.filter((e) => e.e === 'haunt').length; o(m); }; });
+  const at = await q.get(() => { const G = __game, C = G.gfx.camera, V = C.position.clone(); return G.stage.map.placed.filter((o) => o.prop).map((o) => { V.set(o.x, o.y + 0.25, o.z).project(C); return [((V.x + 1) / 2) * innerWidth, ((1 - V.y) / 2) * innerHeight]; }).filter(([x, y]) => x > 20 && y > 60 && x < innerWidth - 20 && y < innerHeight - 60 && document.elementFromPoint(x, y)?.matches('.t-look, .t-walk')); });
+  for (const [x, y] of at.slice(0, 12)) { await q.p.touchscreen.tap(x, y); await q.wait(350); if (await q.get(() => __game.__haunts)) break; }
+  check('hồn ma chạm món đồ thì ám được', await q.get(() => __game.__haunts > 0), `${at.length} món trên màn`); await is('sau khi ám đồ', q, 'watch');
+  // Thợ săn rời phòng thì hết vòng, vòng sau người theo dõi được chia phe
+  await h.send({ t: 'leave' }); const rest = [...l.filter((g) => g !== h), d];
+  for (let r = 2; r <= 3; r++) {
+    for (const g of rest) await g.until((r) => __game.room?.round === r && __game.room.phase === 'hunt' && __game.playing, r, 60000); await d.wait(600);
+    for (const g of rest) await is(`vòng ${r}, ${g === d ? 'người vào giữa trận' : g === q ? 'người bị hạ' : 'người còn lại'}`, g, await g.team());
+    if (r === 2) { const t = await Promise.all(rest.map((g) => g.team())), x = rest[t.indexOf('hunter')]; await d.shot(`vong-sau${WK ? '-wk' : ''}`); await x.send({ t: 'leave' }); await x.until(() => !__game.room); await x.get((c) => __game.join(c), code); }
+  }
+  await done([...l, d]);
+}
+
+const parts = { opening, rounds, missed, rejoin, stages, lobby, blind, says, roles };
 for (const k of only.split(',')) try { console.log(`── ${k}`); await parts[k](); } catch (e) { fail++; console.log('✗', k, 'dừng giữa chừng:', e.message.split('\n')[0]); }
 await b.close(); console.log(fail ? `HỎNG ${fail} mục` : 'ĐẠT HẾT'); process.exit(fail ? 1 : 0);

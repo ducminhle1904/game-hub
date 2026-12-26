@@ -22,7 +22,7 @@ export interface Pad {
 
 export function createPad(ctl: Controls): Pad {
   const layer = createTouchLayer(document.body); // ui/game.ts dời vào dưới HUD
-  let role: Role = 'watch', multi = false;
+  let role: Role | null = null, multi = false; // null = chưa đặt vai: vai đầu tiên là 'watch' (vào giữa trận) cũng phải ghi ra data-role
   const look = layer.drag('t-look', { onTap: (x, y) => ctl.tapAt(x, y) }), walk = layer.stick('t-walk');
   // Món đồ nằm dưới vùng cần đi vẫn chạm chọn được
   const t = new DragTracker();

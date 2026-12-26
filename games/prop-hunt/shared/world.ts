@@ -44,7 +44,7 @@ function raySlab(o: V3, d: V3, b: Solid, maxT: number): number {
   const dx = d.x * b.c - d.z * b.s, dz = d.x * b.s + d.z * b.c;
   let t0 = 0, t1 = maxT;
   const slab = (p: number, v: number, lo: number, hi: number) => {
-    if (Math.abs(v) < 1e-9) return p >= lo && p <= hi;
+    if (Math.abs(v) < 1e-9) return p >= lo - 1e-9 && p <= hi + 1e-9; // bay sát mặt hộp: cầu phép cộng dồn từng nhịp nên lệch vài phần 1e-16
     let a = (lo - p) / v, e = (hi - p) / v;
     if (a > e) { const q = a; a = e; e = q; }
     if (a > t0) t0 = a;
@@ -303,10 +303,19 @@ export { approach };
 export function hitSolid(x: number, y: number, z: number, yaw: number, size: [number, number, number] | null, ref: number): Solid {
   return size ? makeSolid(x, z, y, y + size[1], size[0] / 2 + 0.04, size[2] / 2 + 0.04, yaw, 'p', ref) : makeSolid(x, z, y, y + 2.2, 0.55, 0.55, yaw, 'p', ref);
 }
+/** Khung bao của hộp trúng đạn, để lọc nhanh. Phải trùm hết hộp con: chúng làm tròn lên từng cm nên nhô quá cỡ model, tia lướt qua phần nhô mà bị khung loại thì đạn xuyên qua món. */
+export function hitBound(m: string, x: number, y: number, z: number, yaw: number, scale: number, ref: number): Solid {
+  const [w, h, d] = sizeOf(m), pad = hitPad(m, scale);
+  let e = extents.get(m);
+  if (!e) { const b = hitBoxesOf(m) ?? []; extents.set(m, (e = [Math.max(0, ...b.flatMap((q) => [-q[0], q[3]])), Math.max(h, ...b.map((q) => q[4])), Math.max(0, ...b.flatMap((q) => [-q[2], q[5]]))])); }
+  return makeSolid(x, z, y, y + e[1] * scale, Math.max((w * scale) / 2 + 0.04, e[0] * scale + pad), Math.max((d * scale) / 2 + 0.04, e[2] * scale + pad), yaw, 'p', ref);
+}
+/** Tầm vươn của hộp con mỗi model: |x|, đỉnh y, |z|. */
+const extents = new Map<string, [number, number, number]>();
+const hitPad = (m: string, scale: number) => (Math.max(...sizeOf(m)) * scale < 0.6 ? 0.04 : 0); // món nhỏ nới thêm cho dễ trúng
 /** Hộp trúng đạn khít hình của một model: đồ thật, người giả dạng, mồi nhử, tia chuột dùng chung. */
 export function hitOf(m: string, x: number, y: number, z: number, yaw: number, scale: number, ref: number): Solid {
-  const [w, h, d] = sizeOf(m), pad = Math.max(w, h, d) * scale < 0.6 ? 0.04 : 0; // món nhỏ nới thêm cho dễ trúng
-  const bound = makeSolid(x, z, y, y + h * scale, (w * scale) / 2 + 0.04, (d * scale) / 2 + 0.04, yaw, 'p', ref), c = bound.c, s = bound.s;
+  const pad = hitPad(m, scale), bound = hitBound(m, x, y, z, yaw, scale, ref), c = bound.c, s = bound.s;
   bound.parts = hitBoxesOf(m)?.map(([x0, y0, z0, x1, y1, z1]) => {
     const lx = ((x0 + x1) / 2) * scale, lz = ((z0 + z1) / 2) * scale;
     return makeSolid(x + lx * c + lz * s, z - lx * s + lz * c, y + y0 * scale, y + y1 * scale, ((x1 - x0) / 2) * scale + pad, ((z1 - z0) / 2) * scale + pad, yaw, 'p', ref);

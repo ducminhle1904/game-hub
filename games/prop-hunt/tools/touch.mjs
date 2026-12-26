@@ -133,7 +133,7 @@ const worldOf = (id, seed) => { const key = `${id}:${seed}`; if (!worlds.has(key
 async function sure(g, w, i) {
   const c = await g.get(() => ({ id: __game.stage.map.id, seed: __game.stage.map.seed, me: { ...__game.pred.m }, aim: { ...__game.aim }, gone: __game.log.filter((e) => e.e === 'break').map((e) => e.i) })), { map, W, box } = worldOf(c.id, c.seed), gone = new Set(c.gone);
   const cast = (o, d, max) => { const h = W.raycast(o, d, max, (s) => s.kind === 'p' && gone.has(s.ref)); let t = h.t, key = h.solid?.kind === 'p' ? 'r' + h.solid.ref : undefined; map.placed.forEach((p, k) => { if (!p.solid && (p.prop || p.fragile || p.explosive) && !gone.has(k)) { const q = rayBox(o, d, box[k], t); if (q < t) { t = q; key = 'r' + k; } } }); return { t, key }; };
-  const s = aimShot(c.me, c.aim, cast, aimedAt(box.flatMap((b, k) => (map.placed[k].prop && !gone.has(k) ? [['r' + k, b]] : [])), c.aim)), o = s.via ?? s.from, e = WEAPONS[w].spread;
+  const on = aimedAt(box.flatMap((b, k) => (map.placed[k].prop && !gone.has(k) ? [['r' + k, b]] : [])), c.aim), s = aimShot(c.me, c.aim, cast, on, on && box[+on.slice(1)]), o = s.via ?? s.from, e = WEAPONS[w].spread;
   if (w === 1) return ''; // nỏ hoa cải bắn chùm tám viên, chỉ cần một viên tới món
   if (s.blocked) return 'đường đạn bị chắn';
   for (const x of [-e, 0, e]) for (const y of [-e, 0, e]) for (const z of [-e, 0, e]) {
