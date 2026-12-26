@@ -10,7 +10,7 @@ Nhiều game low poly chạy trên trình duyệt, chung một site, một serve
 | `packages/assets/` | Model, âm thanh và script dựng chúng. Ra địa chỉ `/models/...`, `/sfx/...` |
 | `apps/hub/` | Trang sảnh: biển 3D mỗi game một đảo, phòng đang mở, hồ sơ, thành tích. Tự liệt kê `games/*/game.json` |
 | `apps/server/` | Bản chạy ở máy, một tiến trình Node: phục vụ `dist/` và WebSocket `/ws/<id>` |
-| `apps/cloud/` | Bản trên Cloudflare: phòng chơi, tài khoản, lưu tiến độ. Có `CLAUDE.md` riêng |
+| `apps/cloud/` | Bản trên Cloudflare: phòng chơi, tài khoản, lưu tiến độ. Có `CLAUDE.md` riêng, cách deploy ở `docs/DEPLOY.md` |
 
 Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `games/`, game không import từ game khác.
 

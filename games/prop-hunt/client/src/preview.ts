@@ -58,7 +58,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 let last = performance.now(), n = 0;
 const loop = (t: number) => {
   const dt = Math.min(0.05, (t - last) / 1000); last = t; U.time.value += dt;
-  rig.update(gfx.camera, f, dt); stage.update(dt, t / 1000, rig.focus); amb?.update(rig.focus, gfx.camera, gfx.h * gfx.renderer.getPixelRatio() * 0.5);
+  rig.update(gfx.camera, f, dt); stage.update(dt, t / 1000, rig.focus); amb?.update(rig.focus, gfx.camera, gfx.h * gfx.pixelRatio * 0.5);
   gfx.render(dt, rig.focus, rig.dist);
   if (++n === 8) { document.title = 'ready'; console.log('draw calls', gfx.renderer.info.render.calls, 'tris', gfx.renderer.info.render.triangles); }
   requestAnimationFrame(loop);

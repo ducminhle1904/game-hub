@@ -27,14 +27,20 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   renderer.info.autoReset = false;
 
   let level = o.level, preset = o.presets[level], composer: EffectComposer | null = null, scale = 1, { avg, hold } = o.adapt;
-  const applyDpr = () => renderer.setPixelRatio(Math.min(window.devicePixelRatio, preset.dpr) * scale);
+  const buf = new THREE.Vector2();
+  /** Chỉ đổi cỡ các bộ đệm vẽ, canvas giữ nguyên: ghi `canvas.width` bắt luồng chính chờ GPU vẽ hết hàng đợi (90-220 ms khi máy đang quá tải, đúng lúc cần đổi). Pass cuối tự phóng hình lên cỡ canvas. */
+  const fitBuffers = () => {
+    renderer.getDrawingBufferSize(buf).multiplyScalar(scale).floor();
+    const c = composer!;
+    for (const t of [c.inputBuffer, c.outputBuffer, ...c.passes]) t.setSize(buf.x, buf.y);
+    (c as unknown as { depthRenderTarget: THREE.WebGLRenderTarget | null }).depthRenderTarget?.setSize(buf.x, buf.y);
+  };
   const fit = () => {
     const [w, h] = o.size();
-    if (!o.cssSize) return composer!.setSize(w, h);
-    applyDpr(); renderer.setSize(w, h, false); composer!.setSize(w, h, false);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, preset.dpr)); renderer.setSize(w, h, !o.cssSize);
+    fitBuffers();
   };
   const build = () => {
-    applyDpr();
     composer?.dispose();
     const [w, h] = o.size();
     composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: preset.msaa });
@@ -59,6 +65,8 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   return {
     renderer,
     get level() { return level; }, get preset() { return preset; }, get scale() { return scale; },
+    /** số điểm ảnh của bộ đệm vẽ trên một điểm CSS: dùng cho cỡ hạt, bề dày nét. `renderer.getPixelRatio()` là của canvas */
+    get pixelRatio() { return renderer.getPixelRatio() * scale; },
     setQuality(q: Q) { level = q; preset = o.presets[q]; scale = 1; build(); },
     /** dựng lại composer ở mức và độ phân giải đang có (mất context) */
     rebuild: build,
@@ -74,7 +82,7 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
       if (hold > 0) return;
       const next = avg > 19.2 ? Math.max(o.adapt.minScale, scale * 0.88) : avg < 17.4 && scale < 1 ? Math.min(1, scale * 1.06) : scale;
       if (next === scale) return;
-      hold = next > scale ? 6 : 1.5; scale = next; if (!o.cssSize) applyDpr(); fit();
+      hold = next > scale ? 6 : 1.5; scale = next; fitBuffers();
     },
     render(dt: number) { renderer.info.reset(); composer!.render(dt); },
   };

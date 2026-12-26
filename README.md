@@ -30,7 +30,7 @@ Trang chọn game có danh sách phòng đang mở, ô nhập mã phòng, tên v
 
 ## Phát triển
 
-`pnpm dev` chạy ở http://localhost:5180 và tự nạp lại khi sửa code. Cấu trúc, quy ước và cách thêm game nằm trong [CLAUDE.md](CLAUDE.md). Bản trên mạng chạy bằng Cloudflare Workers, cách đưa lên ở [apps/cloud](apps/cloud/CLAUDE.md).
+`pnpm dev` chạy ở http://localhost:5180 và tự nạp lại khi sửa code. Cấu trúc, quy ước và cách thêm game nằm trong [CLAUDE.md](CLAUDE.md). Bản trên mạng chạy bằng Cloudflare Workers, cách đưa lên ở [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Giấy phép
 
