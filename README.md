@@ -13,7 +13,7 @@ Các game low poly chơi ngay trên trình duyệt, dựng bằng Three.js và T
 
 ## Chơi ngay
 
-**https://game-hub.vinhtrochoi.workers.dev** (máy tính, trình duyệt có WebGL2, không cần tài khoản).
+**https://game-hub.vinhgame.workers.dev** (máy tính, trình duyệt có WebGL2, không cần tài khoản).
 
 ## Chạy ở máy
 

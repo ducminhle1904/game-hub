@@ -1,6 +1,6 @@
 // Kiểm bản vừa deploy: node apps/cloud/tools/check.mjs [địa chỉ]
 // Trang và API phải trả 200, mỗi game phải tạo được phòng thật (phòng trống tự mất sau đó).
-const base = (process.argv[2] ?? 'https://game-hub.vinhtrochoi.workers.dev').replace(/\/$/, '');
+const base = (process.argv[2] ?? 'https://game-hub.vinhgame.workers.dev').replace(/\/$/, '');
 const TRIES = 5; // bản mới có thể mất vài giây mới tới mọi nơi
 
 async function page(path) {

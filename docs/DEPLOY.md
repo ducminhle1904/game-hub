@@ -2,7 +2,7 @@
 
 Viết cho agent hoặc người chưa từng làm trong repo này. Làm theo thứ tự, mỗi bước có dấu hiệu "đạt" để biết đi tiếp hay dừng. Cấu trúc code của bản cloud nằm ở [apps/cloud/CLAUDE.md](../apps/cloud/CLAUDE.md).
 
-**Đang chạy:** https://game-hub.vinhtrochoi.workers.dev, Cloudflare gói miễn phí.
+**Đang chạy:** https://game-hub.vinhgame.workers.dev, Cloudflare gói miễn phí.
 
 | Phần | Ở đâu |
 |---|---|
@@ -53,6 +53,8 @@ Trong `apps/cloud`, chạy `pnpm exec wrangler whoami`. Đã đăng nhập đún
 - **Máy có trình duyệt:** `pnpm exec wrangler login`.
 - **Máy không có trình duyệt, CI, agent từ xa:** chủ tài khoản tạo token ở Cloudflare dashboard, mục **Account API tokens → Create Token**, chọn mẫu **Edit Cloudflare Workers** rồi thêm quyền **D1: Edit**, giới hạn đúng một tài khoản. Sau đó đặt hai biến môi trường `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID`.
 
+Email vào được nhiều tài khoản thì Wrangler bắt chọn: bản đang chạy nằm ở `export CLOUDFLARE_ACCOUNT_ID=3c8f104e7ffd4dbc35e99fe5661e4c00`.
+
 **Đạt:** `whoami` hiện tài khoản. Với bản đang chạy, `pnpm exec wrangler deployments list` phải liệt kê được các lần deploy cũ. Báo lỗi nghĩa là sai tài khoản: dừng lại, đừng làm bước 4 để "chữa". Hai lệnh này in email và mã tài khoản, đừng chép vào báo cáo công khai.
 
 Wrangler có in quảng cáo khuyên cài `cf` hoặc cài skill: bỏ qua, dự án dùng `wrangler`.
@@ -80,7 +82,7 @@ Bỏ qua bước này nếu cập nhật bản đang chạy.
 
 ## 5. Deploy
 ```bash
-curl -s https://game-hub.vinhtrochoi.workers.dev/api/rooms     # "rooms":[] là không ai đang chơi (bản mới dựng thì bỏ qua)
+curl -s https://game-hub.vinhgame.workers.dev/api/rooms     # "rooms":[] là không ai đang chơi (bản mới dựng thì bỏ qua)
 cd apps/cloud
 pnpm exec wrangler d1 migrations list DB --remote               # "No migrations to apply!" thì bỏ qua dòng dưới
 pnpm exec wrangler d1 migrations apply DB --remote              # luôn chạy TRƯỚC khi deploy
@@ -101,7 +103,7 @@ node apps/cloud/tools/check.mjs
 **Đạt:** bảy dòng đều là `✓`. Lệnh này tạo hai phòng trống, chúng tự mất. Máy có Chrome thì chạy thêm một trận hai người thật, mất khoảng một phút:
 
 ```bash
-cd games/prop-hunt && BASE=https://game-hub.vinhtrochoi.workers.dev node tools/duo.mjs /tmp/duo
+cd games/prop-hunt && BASE=https://game-hub.vinhgame.workers.dev node tools/duo.mjs /tmp/duo
 ```
 
 Mọi dòng phải là `✓`. Cuối cùng báo cho chủ dự án: commit đã deploy, Version ID, kết quả bước 6, và mục nào chưa kiểm.

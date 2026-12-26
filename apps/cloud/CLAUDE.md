@@ -1,6 +1,6 @@
 # @hub/cloud
 
-Bản chạy trên Cloudflare gói miễn phí: https://game-hub.vinhtrochoi.workers.dev. Trang và model là file tĩnh trong `dist/`, chỉ `/api/*` và `/ws/*` mới gọi Worker.
+Bản chạy trên Cloudflare gói miễn phí: https://game-hub.vinhgame.workers.dev. Trang và model là file tĩnh trong `dist/`, chỉ `/api/*` và `/ws/*` mới gọi Worker.
 
 | File | Việc |
 |---|---|
