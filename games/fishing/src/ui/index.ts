@@ -132,7 +132,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     <p class="tagline">Thả câu, nghe sóng, đợi phao chìm.</p>
     <div class="t-btns"><button type="button" class="btn big primary" data-a="play"></button><button type="button" class="btn big" data-a="coop">Chơi cùng bạn bè</button></div>
     <div class="legend">
-      <span>${kbd('W')}${kbd('A')}${kbd('S')}${kbd('D')} đi lại</span><span>${ICON.mouse} giữ rồi thả để quăng</span>
+      <span>${kbd('W')}${kbd('A')}${kbd('S')}${kbd('D')} đi lại</span><span>${kbd('Space')} nhảy</span><span>${ICON.mouse} giữ rồi thả để quăng</span><span>${kbd('R')} thu dây</span>
       <span>${kbd('E')} tương tác</span><span>${kbd('M')} bản đồ</span><span>${kbd('B')} sổ cá</span><span>${kbd('Esc')} tạm dừng</span>
     </div>`);
   const playBtn = title.querySelector('button')!;
@@ -153,7 +153,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     [ICON.left + ICON.right, 'GHÌM TRÁI / PHẢI', 'A / D hoặc rê chuột ngược hướng cá'], [ICON.down, 'HẠ CẦN', 'Giữ S hoặc Space khi cá nhảy'],
     [ICON.mouse, 'NHẤP CUỐN', 'Bấm giữ ngắn rồi nhả, theo nhịp'], [ICON.mouse, 'GIỮ VỪA TAY', 'Nhấp guồng, giữ kim trong vạch vàng'],
   ];
-  const KEYS: [string, string][] = [['W A S D', 'đi, lái thuyền'], ['Chuột trái', 'quăng, giật'], ['Chuột phải', 'nhử mồi'], ['R', 'thu dây'], ['1–5', 'đổi mồi'], ['E', 'tương tác'], ['M', 'bản đồ, đi đảo khác'], ['B', 'sổ cá'], ['T', 'bỏ hướng dẫn'], ['Esc', 'tạm dừng']];
+  const KEYS: [string, string][] = [['W A S D', 'đi, lái thuyền'], ['Space', 'nhảy'], ['Chuột trái', 'quăng, giật'], ['Chuột phải', 'nhử mồi'], ['R', 'thu dây'], ['1–5', 'đổi mồi'], ['E', 'tương tác'], ['M', 'bản đồ, đi đảo khác'], ['B', 'sổ cá'], ['T', 'bỏ hướng dẫn'], ['Esc', 'tạm dừng']];
   const toggle = (k: string, label: string) => `<div class="row quality"><span>${label}</span><button type="button" class="switch" data-t="${k}" role="switch"></button></div>`;
   const pause = el(ui, 'div', 'pause modal off', `<div class="sheet" role="dialog" aria-label="Tạm dừng"><div class="help off">
       <h2>Cách chơi</h2><ul>${HELP.map(([i, t, d]) => `<li><span>${i}</span><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ul>

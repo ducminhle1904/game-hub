@@ -33,6 +33,8 @@ export function createTutor(save: SaveData): Tutor {
         if (looked && moved) set(1);
       } else if (s === 'early') {
         if (i === AT('wait') || i === AT('strike')) set(i, 'Sớm quá, cá chạy mất! Lần này đợi phao chìm hẳn và chữ GIẬT CẦN! rồi hẵng bấm.');
+      } else if (s === 'reel') {
+        if (i === AT('wait') || i === AT('strike')) set(AT('cast'), 'Đã thu dây. Tìm bóng cá rồi quăng lại nhé.');
       } else if (s === 'lose') {
         if (i > AT('cast') && i <= AT('keep')) set(AT('cast'), 'Sổng rồi, chuyện thường. Quăng lại gần bóng cá nhé.');
       } else if ((s === 'keep' || s === 'shop') && i >= AT('keep') && !save.bucket.length) {
