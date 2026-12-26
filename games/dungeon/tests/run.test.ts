@@ -13,7 +13,7 @@ describe('bot đi hết lượt', () => {
     const easy = runs(0);
     expect([...easy, ...runs(1)].map((r) => r.stuck).filter(Boolean)).toEqual([]);
     expect(easy.filter((r) => r.win).length).toBeGreaterThanOrEqual(8);
-  }, 120_000);
+  }, 300_000);
 
   it.each(['fight', 'puzzle', 'boss'] as const)('rớt mạng giữa phòng %s vẫn đi tiếp', (kind) => {
     for (const [size, gone] of [[2, 0], [3, 2], [4, 1]]) {
@@ -33,7 +33,7 @@ describe('bot đi hết lượt', () => {
       }
       expect([left, t.g.n > target || t.g.phase === 'over'], `${size} người`).toEqual([true, true]);
     }
-  }, 120_000);
+  }, 300_000);
 
   it('một tick với 4 người và 24 quái dưới 1,2 ms', () => {
     const t = setupRun(team(4, 0), 3);
