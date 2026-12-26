@@ -5,7 +5,7 @@ import { createTouchLayer, type HoldButton } from '@hub/core/input/touch.ts';
 import { isTouch } from '@hub/core/input/mode.ts';
 import { EMOTES } from '../shared/coop.ts';
 import type { Phase } from './contracts.ts';
-import { settle } from './touch-fit.ts';
+import { placeBig, resetBig, settle } from './touch-fit.ts';
 import { ICON } from './ui/icons.ts';
 import { el, onTap } from './ui/util.ts';
 
@@ -74,9 +74,11 @@ export function createTouch(root: HTMLElement, o: TouchDeps) {
   const show = (k: string, e: Element, on: boolean) => { if (changed(k, on)) e.classList.toggle('g-no', !on); };
 
   // Có thông báo hay dòng chat mới thì xếp lại trước khi kịp vẽ; phần còn lại (nút hiện, đổi cỡ màn) xét vài lần mỗi giây
-  const fit = () => { if (last.on) settle(root); };
-  new MutationObserver((l) => { if (l.some((m) => (m.target as Element).closest('.notices, .co-chat'))) fit(); }).observe(root, { childList: true, subtree: true });
+  // Bảng đang che (sạp, tạm dừng…) thì chỉ còn chữ lớn cần xếp
+  const fit = () => { if (last.on) settle(root); else if (isTouch()) placeBig(root); else resetBig(root); };
+  new MutationObserver((l) => { if (l.some((m) => (m.target as Element).closest('.notices, .co-chat, .shout, .isle-banner'))) fit(); }).observe(root, { childList: true, subtree: true });
   let fitAt = 0;
+  const refit = () => { if (performance.now() > fitAt) { fitAt = performance.now() + 150; fit(); } };
 
   return {
     stick: stick.v,
@@ -89,9 +91,9 @@ export function createTouch(root: HTMLElement, o: TouchDeps) {
       if (on && aim && (a.dx || a.dy || b.dx || b.dy)) o.look((a.dx + b.dx) * LOOK, (a.dy + b.dy) * LOOK);
       if (changed('on', on)) { hud.classList.toggle('g-no', !on); menu(false); spread(false); }
       const act = !on ? 'none' : s.helping ? 'help' : s.phase;
-      if (changed('act', act)) root.dataset.act = act;
+      if (changed('act', act)) { root.dataset.act = act; fitAt = 0; }
       if (changed('coop', s.coop)) root.classList.toggle('g-coop', s.coop);
-      if (!on) return;
+      if (!on) return refit();
       const m = s.phase === 'fight' || s.phase === 'giant' || s.helping ? 'reel' : s.phase === 'charge' ? 'charge' : wait || s.phase === 'flight' ? (s.bite ? 'bite' : 'wait') : 'cast';
       if (changed('main', m)) { [icon.innerHTML, label.textContent] = MAIN[m]; main.el.dataset.k = m; }
       show('stick', stick.el, walk || s.phase === 'charge' || s.phase === 'fight' || s.phase === 'giant');
@@ -112,7 +114,7 @@ export function createTouch(root: HTMLElement, o: TouchDeps) {
         if (changed(`t:${id}`, p.d.text)) { p.text.textContent = p.d.text; p.b.el.setAttribute('aria-label', p.d.text); }
         if (changed(`h:${id}`, !!p.d.hot)) p.b.el.classList.toggle('hot', !!p.d.hot);
       }
-      if (performance.now() > fitAt) { fitAt = performance.now() + 150; fit(); }
+      refit();
     },
   };
 }
