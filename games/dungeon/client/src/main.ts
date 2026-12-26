@@ -434,7 +434,7 @@ function frame(t: number): void {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (t - last) / 1000); last = t;
   if (dt <= 0) return;
-  fps += (1 / dt - fps) * 0.05; gfx.adapt(dt); local.tick(dt);
+  fps += (1 / dt - fps) * 0.05; gfx.adapt(); local.tick(dt);
   const s = mine();
   rig.yawTo -= ctl.takeDrag() * 0.0065 + ((ctl.down.has('KeyZ') ? 1 : 0) - (ctl.down.has('KeyC') ? 1 : 0)) * dt * 2.2 * (ui.busy ? 0 : 1);
   if (playing && stage && world && self && s) {

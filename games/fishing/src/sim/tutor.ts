@@ -1,13 +1,13 @@
 import type { SaveData, Tutor, TutorSignal, TutorStep } from '../contracts.ts';
 
-const STEPS: Pick<TutorStep, 'id' | 'title' | 'text' | 'target'>[] = [
-  { id: 'look', title: 'Chào bạn mới', text: 'Rê chuột để nhìn quanh, W A S D để đi ra cầu.', target: null },
-  { id: 'cast', title: 'Quăng câu', text: 'Tìm bóng cá dưới nước. Giữ chuột trái lấy lực, thả ra để quăng gần nó.', target: 'fish' },
+const STEPS: Pick<TutorStep, 'id' | 'title' | 'text' | 'touch' | 'target'>[] = [
+  { id: 'look', title: 'Chào bạn mới', text: 'Rê chuột để nhìn quanh, W A S D để đi ra cầu.', touch: 'Kéo bên phải để nhìn quanh, cần bên trái để đi ra cầu.', target: null },
+  { id: 'cast', title: 'Quăng câu', text: 'Tìm bóng cá dưới nước. Giữ chuột trái lấy lực, thả ra để quăng gần nó.', touch: 'Tìm bóng cá dưới nước. Giữ nút Quăng lấy lực, kéo ngón để ngắm, thả ra để quăng gần nó.', target: 'fish' },
   { id: 'wait', title: 'Chờ đã', text: 'Cá sẽ tới rỉa mồi. Ngồi yên, đừng vội giật.', target: 'lure' },
-  { id: 'strike', title: 'Giật cần', text: 'Phao nhấp nhẹ là nó đang nếm. Phao chìm hẳn thì bấm chuột trái!', target: 'lure' },
-  { id: 'fight', title: 'Kéo cá', text: 'Giữ chuột để cuốn, dây căng quá thì thả ra một chút.', target: null },
-  { id: 'keep', title: 'Cất cá', text: 'Đẹp đấy! Bấm E để cất vào xô.', target: null },
-  { id: 'shop', title: 'Ghé sạp', text: 'Đem cá tới sạp trên đảo, lại gần rồi bấm E.', target: 'shop' },
+  { id: 'strike', title: 'Giật cần', text: 'Phao nhấp nhẹ là nó đang nếm. Phao chìm hẳn thì bấm chuột trái!', touch: 'Phao nhấp nhẹ là nó đang nếm. Phao chìm hẳn thì chạm nút Giật!', target: 'lure' },
+  { id: 'fight', title: 'Kéo cá', text: 'Giữ chuột để cuốn, dây căng quá thì thả ra một chút.', touch: 'Giữ nút Cuốn, dây căng quá thì thả ra một chút. Cần trái để ghìm cá.', target: null },
+  { id: 'keep', title: 'Cất cá', text: 'Đẹp đấy! Bấm E để cất vào xô.', touch: 'Đẹp đấy! Chạm Bỏ vào xô để cất.', target: null },
+  { id: 'shop', title: 'Ghé sạp', text: 'Đem cá tới sạp trên đảo, lại gần rồi bấm E.', touch: 'Đem cá tới sạp trên đảo, lại gần rồi chạm Mở sạp.', target: 'shop' },
   { id: 'sell', title: 'Bán cá', text: 'Bấm bán để đổi cá lấy xu.', target: 'shop' },
 ];
 const AT = (id: string) => STEPS.findIndex((s) => s.id === id);
@@ -20,7 +20,7 @@ export function createTutor(save: SaveData): Tutor {
   let i = save.tutored ? STEPS.length : 0, step: TutorStep | null = null, looked = false, moved = false;
   function set(to: number, text?: string) {
     i = to;
-    step = i < STEPS.length ? { ...STEPS[i], ...(text ? { text } : null), n: i + 1, of: STEPS.length } : null;
+    step = i < STEPS.length ? { ...STEPS[i], ...(text ? { text, touch: undefined } : null), n: i + 1, of: STEPS.length } : null;
   }
   set(i);
   return {

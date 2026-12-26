@@ -94,7 +94,7 @@ export class Gfx implements GfxApi {
       ao: (p) => ({ color: 0x120c2a, aoRadius: 1.3, distanceFalloff: 1, intensity: 2.2, halfRes: p.ao === 'Low', transparencyAware: false }),
       bloom: { intensity: 0.85, luminanceThreshold: 0.92, luminanceSmoothing: 0.2, mipmapBlur: true, radius: 0.7 },
       grade: () => { this.grade = new GradeEffect(); this.applyGrade(); return this.grade; },
-      adapt: { minScale: 0.6, avg: 16, hold: 0 },
+      adapt: { minScale: 0.6, hold: 0, levels: ['low', 'medium', 'high'] },
     });
     this.renderer = this.pipe.renderer;
     this.scene.background = new THREE.Color(VOID);
@@ -144,7 +144,7 @@ export class Gfx implements GfxApi {
   }
   darkness(k: number): void { this.darkTo = Math.min(1, Math.max(0, k)); }
   get pixelRatio(): number { return this.pipe.pixelRatio; }
-  adapt(dt: number): void { this.pipe.adapt(dt); }
+  adapt(): void { this.pipe.adapt(); }
   setQuality(q: Quality): void {
     const { shadow } = PRESETS[q];
     this.moon.shadow.mapSize.set(shadow, shadow);

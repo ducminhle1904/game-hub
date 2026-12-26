@@ -1,0 +1,33 @@
+/* Trang game trên điện thoại: chặn cử chỉ của trình duyệt, vùng an toàn, điều khiển ảo, lời nhắc xoay. base.css nạp sẵn. */
+:root {
+  /* tai thỏ và thanh gạt; máy tính bằng 0. Cần viewport-fit=cover trong thẻ viewport */
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px);
+  /* inset của khung UI, và inset để nền con phủ ngược ra tận mép màn hình */
+  --safe: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  --bleed: calc(-1 * var(--safe-t)) calc(-1 * var(--safe-r)) calc(-1 * var(--safe-b)) calc(-1 * var(--safe-l));
+}
+/* chỉ còn cuộn danh sách; mất chụm và chạm đúp để phóng to */
+html, body { overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+#view, .touch-layer, .rotate-gate { touch-action: none; }
+html[data-input=touch] body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html[data-input=touch] :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+/* dưới 16px thì iOS phóng to trang khi bấm vào ô chữ; đè cỡ chữ riêng của từng ô */
+html[data-input=touch] :is(input:not([type=range]), textarea, select) { font-size: max(16px, 1em) !important; }
+
+.touch-layer { position: fixed; inset: 0; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.touch-layer[hidden], .rotate-gate[hidden] { display: none; }
+.touch-stick, .touch-drag, .touch-btn { position: absolute; pointer-events: auto; touch-action: none; }
+/* ngón phải trúng chính cái nút: hình bên trong bị thay lúc đang chạm thì Safari mất sự kiện nhấc ngón và nút kẹt luôn */
+.touch-btn > * { pointer-events: none; }
+.touch-base { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 50%; background: #17393f40; border: 2px solid #fff4dcb0; box-sizing: border-box; opacity: 0; pointer-events: none; }
+.touch-stick.on .touch-base { opacity: 1; }
+.touch-base i { position: absolute; inset: 27%; border-radius: 50%; background: #fff4dce0; }
+
+.rotate-gate { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; background: #17393f; color: #fff4dc; text-align: center; font: 400 16px/1.45 'Be Vietnam Pro', system-ui, sans-serif; }
+.rotate-gate b { font: 800 26px/1.2 'Baloo 2', system-ui, sans-serif; }
+.rotate-gate span { max-width: 22em; }
+.rotate-art { width: 150px; }
+.rotate-art svg { display: block; width: 100%; fill: none; stroke: #ffb938; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.rotate-phone { stroke: #fff4dc; transform-origin: 60px 60px; animation: rotate-phone 2.4s ease-in-out infinite; }
+@keyframes rotate-phone { 0%, 20% { transform: none; } 55%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .rotate-phone { animation: none; transform: rotate(-90deg); } }

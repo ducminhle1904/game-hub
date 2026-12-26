@@ -13,9 +13,12 @@ declare const google: { accounts: { id: {
 
 const STATUS = { saved: 'Đã lưu trên cloud', local: 'Chỉ lưu trên máy này', waiting: 'Đang chờ mạng' };
 
+/** trùm của từng đảo khi câu chung; chép từ games/fishing vì hub không import từ games */
+const BOSSES: Record<string, string> = { bay: 'Mực Khổng Lồ', frost: 'Kỳ Lân Biển', ember: 'Cua Dung Nham', ruins: 'Rùa Cổ Thành' };
+
 const describe = (e: Entry): string => {
   const place = placeName(e.game, e.info.map ?? e.info.isle), r = e.result;
-  const what = e.kind === 'match' ? `hạng ${Number(r.rank)}, ${Number(r.score)} điểm` : e.kind === 'order' ? `xong đơn hàng chung, ${Number(r.coins)} xu` : e.kind === 'giant' ? 'hạ Mực Khổng Lồ' : '';
+  const what = e.kind === 'match' ? `hạng ${Number(r.rank)}, ${Number(r.score)} điểm` : e.kind === 'order' ? `xong đơn hàng chung, ${Number(r.coins)} xu` : e.kind === 'giant' ? `hạ ${BOSSES[String(e.info.isle)] ?? BOSSES.bay}` : '';
   return [place, what].filter(Boolean).join(', ');
 };
 const summaryText = (s: Summary): string => Object.entries(s).map(([key, v]) =>

@@ -2,14 +2,14 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vịnh Trò Chơi</title>
   <meta name="description" content="Sảnh game low poly cho nhóm bạn: câu cá, trốn tìm giả dạng đồ vật.">
   <link rel="icon" href="data:,">
 </head>
 <body>
   <header class="hero">
-    <picture class="sea" aria-hidden="true"><source media="(max-width: 767px)"><img alt="" hidden></picture>
+    <picture class="sea" aria-hidden="true"><source media="(max-width: 767px) and (orientation: portrait)"><img alt="" hidden></picture>
     <canvas aria-hidden="true"></canvas>
     <nav class="top">
       <span class="brand">Vịnh Trò Chơi</span>
@@ -23,6 +23,7 @@
         <a class="btn primary" id="resume">Chơi ngay</a>
         <a class="btn" href="#phong" id="by-code">Vào bằng mã</a>
       </div>
+      <aside class="install" aria-label="Cài ra màn hình chính" hidden></aside>
     </div>
     <ul class="isles"></ul>
   </header>

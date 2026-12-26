@@ -5,11 +5,11 @@ import type { Progress } from '../contracts.ts';
 export interface Shot { src: string; name: string }
 export interface Game {
   id: string; title: string; tagline: string; players: string; cover: string;
-  shots: Shot[]; how: string[]; keys: [string, string][];
+  shots: Shot[]; how: string[]; keys: [string, string][]; /** thao tác chạm, thiếu thì hiện keys */ touch: [string, string][];
   progress: () => Progress | null;
 }
 
-type Json = Pick<Game, 'title' | 'tagline' | 'players' | 'cover'> & Partial<Pick<Game, 'shots' | 'how' | 'keys'>>;
+type Json = Pick<Game, 'title' | 'tagline' | 'players' | 'cover'> & Partial<Pick<Game, 'shots' | 'how' | 'keys' | 'touch'>>;
 const jsons = import.meta.glob<Json>('../../../games/*/game.json', { eager: true, import: 'default' });
 const images = import.meta.glob<string>('../../../games/*/docs/images/*', { eager: true, query: '?url', import: 'default' });
 const progresses = import.meta.glob<() => Progress | null>('../../../games/*/hub/progress.ts', { eager: true, import: 'progress' });
@@ -23,7 +23,7 @@ export const games: Game[] = Object.entries(jsons).map(([path, g]) => {
   return {
     id, title: g.title, tagline: g.tagline, players: g.players, cover: url(g.cover),
     shots: (g.shots ?? [{ src: g.cover, name: g.title }]).map((s) => ({ src: url(s.src), name: s.name })),
-    how: g.how ?? [], keys: g.keys ?? [],
+    how: g.how ?? [], keys: g.keys ?? [], touch: g.touch ?? g.keys ?? [],
     progress: () => {
       try {
         const p = progresses[`${dir}/hub/progress.ts`]?.() ?? null;

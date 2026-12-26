@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { BloomEffect, Effect, EffectComposer, EffectPass, KernelSize, RenderPass, SMAAEffect, SMAAPreset, TiltShiftEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+import { Governor } from './governor.ts';
 
 export interface Preset { dpr: number; ao: 'Performance' | 'Low' | 'Medium' | null; bloom: boolean; msaa: number; tilt?: boolean; smaa?: SMAAPreset }
 export interface PipelineOptions<Q extends string, P extends Preset> {
@@ -16,7 +17,8 @@ export interface PipelineOptions<Q extends string, P extends Preset> {
   bloom: ConstructorParameters<typeof BloomEffect>[0];
   /** gọi mỗi lần dựng composer */
   grade(): Effect;
-  adapt: { minScale: number; avg: number; hold: number };
+  /** `levels`: các mức được đề nghị chuyển qua lại, từ nhẹ tới nặng */
+  adapt: { minScale: number; hold: number; levels: readonly Q[] };
 }
 
 export function createPipeline<Q extends string, P extends Preset>(o: PipelineOptions<Q, P>) {
@@ -26,11 +28,12 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.info.autoReset = false;
 
-  let level = o.level, preset = o.presets[level], composer: EffectComposer | null = null, scale = 1, { avg, hold } = o.adapt;
+  let level = o.level, preset = o.presets[level], composer: EffectComposer | null = null, lastFrame = 0, work = 0;
+  const gov = new Governor<Q>({ ...o.adapt, level });
   const buf = new THREE.Vector2();
   /** Chỉ đổi cỡ các bộ đệm vẽ, canvas giữ nguyên: ghi `canvas.width` bắt luồng chính chờ GPU vẽ hết hàng đợi (90-220 ms khi máy đang quá tải, đúng lúc cần đổi). Pass cuối tự phóng hình lên cỡ canvas. */
   const fitBuffers = () => {
-    renderer.getDrawingBufferSize(buf).multiplyScalar(scale).floor();
+    renderer.getDrawingBufferSize(buf).multiplyScalar(gov.scale).floor();
     const c = composer!;
     for (const t of [c.inputBuffer, c.outputBuffer, ...c.passes]) t.setSize(buf.x, buf.y);
     (c as unknown as { depthRenderTarget: THREE.WebGLRenderTarget | null }).depthRenderTarget?.setSize(buf.x, buf.y);
@@ -64,26 +67,27 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
 
   return {
     renderer,
-    get level() { return level; }, get preset() { return preset; }, get scale() { return scale; },
+    get level() { return level; }, get preset() { return preset; }, get scale() { return gov.scale; },
+    /** chậm mà hạ độ phân giải không giúp gì, chỉ còn cách hạ mức */
+    get stuck() { return gov.stuck; },
     /** số điểm ảnh của bộ đệm vẽ trên một điểm CSS: dùng cho cỡ hạt, bề dày nét. `renderer.getPixelRatio()` là của canvas */
-    get pixelRatio() { return renderer.getPixelRatio() * scale; },
-    setQuality(q: Q) { level = q; preset = o.presets[q]; scale = 1; build(); },
+    get pixelRatio() { return renderer.getPixelRatio() * gov.scale; },
+    setQuality(q: Q) { level = q; preset = o.presets[q]; gov.setLevel(q); build(); },
     /** dựng lại composer ở mức và độ phân giải đang có (mất context) */
-    rebuild: build,
+    rebuild() { gov.restart(); build(); },
     resize() {
       const [w, h] = o.size();
       camera.aspect = w / h; camera.updateProjectionMatrix();
       fit();
     },
-    /** tụt dưới ~52 fps thì giảm độ phân giải, dư sức thì tăng lại */
-    adapt(dt: number) {
-      if (dt > 0.09) return;
-      avg += (dt * 1000 - avg) * 0.03; hold -= dt;
-      if (hold > 0) return;
-      const next = avg > 19.2 ? Math.max(o.adapt.minScale, scale * 0.88) : avg < 17.4 && scale < 1 ? Math.min(1, scale * 1.06) : scale;
-      if (next === scale) return;
-      hold = next > scale ? 6 : 1.5; scale = next; fitBuffers();
+    /** Gọi mỗi khung trước `render`: tụt dưới ~52 fps thì giảm độ phân giải, dư sức thì tăng lại. Tự đo giờ khung hình thật, không theo `dt` đã kẹp của game. */
+    adapt() {
+      const now = Number(document.timeline.currentTime), ms = now - lastFrame;
+      lastFrame = now;
+      if (ms > 0 && gov.frame(ms, work)) fitBuffers();
     },
-    render(dt: number) { renderer.info.reset(); composer!.render(dt); },
+    /** mức nên chuyển sang theo vài giây gần nhất, null = giữ nguyên; game hỏi khoảng 2 giây một lần khi để Tự động */
+    suggest: () => gov.suggest(),
+    render(dt: number) { const t = performance.now(); renderer.info.reset(); composer!.render(dt); work = performance.now() - t; },
   };
 }

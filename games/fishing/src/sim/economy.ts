@@ -8,10 +8,11 @@ export const CHART_PRICE: Record<IsleId, number> = { bay: 0, frost: 130, ember: 
 const KINDS: Quest['kind'][] = ['catch', 'size', 'weight', 'night', 'rain', 'value'];
 const WEATHERS: Weather[] = ['clear', 'cloudy', 'rain', 'storm', 'fog'];
 
-export const newSave = (): SaveData => ({
+/** `touch`: máy cảm ứng bắt đầu ở đồ hoạ Vừa, máy tính ở Cao; cả hai tự đổi theo máy. */
+export const newSave = (touch = false): SaveData => ({
   v: 3, tutored: false, ended: false, isle: 'bay', boat: false, charts: ['bay'], quests: [], questsDone: 0, giants: 0, crew: 0, hour: 17, day: 0, weather: 'clear',
   coins: 0, rod: 'bamboo', rods: ['bamboo'], bait: 'worm', baits: { worm: 0, shrimp: 0, lure: 0, spinner: 0, glow: 0 },
-  bucket: [], log: {}, taught: [], settings: { sound: 0.8, music: 0.6, sens: 1, quality: 'high', auto: true, shake: true },
+  bucket: [], log: {}, taught: [], settings: { sound: 0.8, music: 0.6, sens: 1, quality: touch ? 'medium' : 'high', auto: true, shake: true },
 });
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});

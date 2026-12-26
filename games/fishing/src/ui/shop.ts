@@ -6,7 +6,7 @@ import { questText } from '../sim/quests.ts';
 import { ISLES, ISLE_IDS } from '../sim/island.ts';
 import { ICON, fishSvg } from './icons.ts';
 import { LEGEND_IDS, COMMON_IDS, legendOf } from './legends.ts';
-import { el, num } from './util.ts';
+import { el, num, both } from './util.ts';
 
 type Tab = 'sell' | 'rod' | 'bait' | 'quest' | 'boat';
 const price = (n: number) => `<span class="price">${num(n)}${ICON.coin}</span>`;
@@ -18,7 +18,7 @@ export function createShop(ui: HTMLElement, ev: UiEvents) {
     <blockquote><b>Thuyền trưởng Râu Cam</b><p></p></blockquote>
     <nav>${([['sell', 'Bán cá'], ['rod', 'Cần câu'], ['bait', 'Mồi'], ['quest', 'Việc'], ['boat', 'Thuyền & hải đồ']] as const).map(([k, t]) => `<button type="button" data-tab="${k}">${t}</button>`).join('')}</nav>
     <div class="page"></div></div>`);
-  const page = root.querySelector<HTMLElement>('.page')!, wallet = root.querySelector<HTMLElement>('.wallet b')!, banter = root.querySelector<HTMLElement>('blockquote p')!;
+  const ledger = root.querySelector<HTMLElement>('.ledger')!, page = root.querySelector<HTMLElement>('.page')!, wallet = root.querySelector<HTMLElement>('.wallet b')!, banter = root.querySelector<HTMLElement>('blockquote p')!;
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
   let tab: Tab = 'sell', save: SaveData | null = null, gossip = false;
 
@@ -42,7 +42,7 @@ export function createShop(ui: HTMLElement, ev: UiEvents) {
     const total = s.bucket.reduce((a, c) => a + c.value, 0);
     const rows = s.bucket.map((c, i) => `<li>${fishSvg(c.species)}<div class="grow"><b>${SPECIES[c.species].name}</b><small>${num(c.cm)} cm · ${num(c.kg, c.kg < 1 ? 2 : 1)} kg</small></div>${price(c.value)}${btn(`sell:${i}`, 'Bán', 'small')}</li>`).join('');
     return `${rows ? `<ul class="list">${rows}</ul><div class="total"><span>${s.bucket.length}/${BUCKET_MAX} con trong xô</span>${btn('sell:all', `Bán hết · ${num(total)} xu`, 'primary')}</div>` : `<p class="empty">${ICON.bucket} Chưa có con nào để bán.</p>`}
-      <p class="more">Sổ tem cá: ${COMMON_IDS.filter((id) => s.log[id]).length}/${COMMON_IDS.length} loài. Bấm <kbd>B</kbd> ngoài sạp để xem.</p>`;
+      <p class="more">Sổ tem cá: ${COMMON_IDS.filter((id) => s.log[id]).length}/${COMMON_IDS.length} loài. ${both('Bấm <kbd>B</kbd> ngoài sạp để xem.', 'Mở sổ cá ở góc phải trên để xem.')}</p>`;
   };
 
   const rodPage = (s: SaveData) => {
@@ -77,23 +77,23 @@ export function createShop(ui: HTMLElement, ev: UiEvents) {
   const boatPage = (s: SaveData) => `<ul class="list"><li><span class="bicon">${ICON.boat}</span><div class="grow"><b>Thuyền nhỏ</b><small>Ra khơi câu chỗ sâu, và đi được tới đảo khác.</small></div><div class="side">${s.boat ? chip('Đã có') : buyBox(s, 'boat', BOAT_PRICE)}</div></li>
     ${ISLE_IDS.filter((i) => i !== 'bay').map((i) => {
       const has = s.charts.includes(i);
-      return `<li class="${!has && !s.boat ? 'locked' : ''}"><span class="bicon">${!has && !s.boat ? ICON.lock : ICON.scroll}</span><div class="grow"><b>Hải đồ ${ISLES[i].name}</b><small>${has ? 'Bấm M rồi chọn đảo để giong buồm.' : s.boat ? 'Vùng nước mới, cá mới.' : 'Cần có thuyền trước.'}</small></div><div class="side">${has ? chip('Đã có') : s.boat ? buyBox(s, `chart:${i}`, CHART_PRICE[i]) : `${price(CHART_PRICE[i])}${btn(`chart:${i}`, 'Khoá', 'small', true)}`}</div></li>`;
+      return `<li class="${!has && !s.boat ? 'locked' : ''}"><span class="bicon">${!has && !s.boat ? ICON.lock : ICON.scroll}</span><div class="grow"><b>Hải đồ ${ISLES[i].name}</b><small>${has ? both('Bấm M rồi chọn đảo để giong buồm.', 'Mở bản đồ rồi chọn đảo để giong buồm.') : s.boat ? 'Vùng nước mới, cá mới.' : 'Cần có thuyền trước.'}</small></div><div class="side">${has ? chip('Đã có') : s.boat ? buyBox(s, `chart:${i}`, CHART_PRICE[i]) : `${price(CHART_PRICE[i])}${btn(`chart:${i}`, 'Khoá', 'small', true)}`}</div></li>`;
     }).join('')}</ul>`;
 
   function render() {
     if (!save) return;
-    const focus = (document.activeElement as HTMLElement | null)?.dataset?.a, top = page.scrollTop;
+    const focus = (document.activeElement as HTMLElement | null)?.dataset?.a, top = page.scrollTop, all = ledger.scrollTop;
     for (const t of tabs) t.setAttribute('aria-pressed', String(t.dataset.tab === tab));
     banter.textContent = talk(save);
     page.innerHTML = { sell: sellPage, rod: rodPage, bait: baitPage, quest: questPage, boat: boatPage }[tab](save);
-    page.scrollTop = top;
+    page.scrollTop = top; ledger.scrollTop = all; // màn thấp thì cả sổ cuộn
     if (focus) (root.querySelector<HTMLButtonElement>(`[data-a="${focus}"]:not(:disabled)`) ?? tabs.find((t) => t.dataset.tab === tab)!).focus({ preventScroll: true });
   }
 
   root.onclick = (e) => {
     const b = (e.target as Element).closest('button');
     if (!b) return;
-    if (b.dataset.tab) { tab = b.dataset.tab as Tab; page.scrollTop = 0; render(); return; }
+    if (b.dataset.tab) { tab = b.dataset.tab as Tab; page.scrollTop = ledger.scrollTop = 0; render(); return; }
     const [act, arg] = (b.dataset.a ?? '').split(':');
     if (act === 'close') ev.close();
     else if (act === 'sell') ev.sell(arg === 'all' ? 'all' : +arg);

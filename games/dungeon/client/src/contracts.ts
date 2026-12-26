@@ -10,7 +10,7 @@ export interface Prefs { name: string; quality: Quality; master: number; music: 
 export interface GfxApi {
   readonly renderer: THREE.WebGLRenderer; readonly scene: THREE.Scene; readonly camera: THREE.PerspectiveCamera;
   /** số điểm ảnh của bộ đệm trên một điểm CSS */ readonly pixelRatio: number;
-  setBiome(f: FloorData): void; setQuality(q: Quality): void; resize(): void; adapt(dt: number): void;
+  setBiome(f: FloorData): void; setQuality(q: Quality): void; resize(): void; adapt(): void;
   /** 0..1, boss đoạn 2 làm phòng tối đi; chuyển mượt */ darkness(k: number): void;
   /** chỉ còn thấy trong vòng bán kính r quanh nhân vật, 0 = bình thường; black = ngoài vòng đen hẳn (đang bị dắt đi). Gọi mỗi khung, tự chuyển mượt */ sight(r: number, black: boolean): void;
   /** tông màu phủ: cõi âm, đang đeo khăn, Mắt Đêm */ shade(k: 'none' | 'twin' | 'veil' | 'eye'): void;

@@ -25,7 +25,7 @@ async function client(token = `token-${Date.now()}-${n++}-xxxxxxxx`) {
     ev: <K extends CoopEvent['e']>(e: K, ms?: number) => until(() => events.find((x): x is Extract<CoopEvent, { e: K }> => x.e === e), ms),
     me: (p: Partial<Pose> = {}) => c.send({
       t: 'me', legends: [], luck: false,
-      p: { x: 0, y: 1, z: -27, yaw: 0, pitch: 0, v: 0, k: 'walk', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: 0, ...p },
+      p: { x: 0, y: 1, z: -27, yaw: 0, pitch: 0, v: 0, k: 'walk', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: 0, taps: 0, ...p },
     }),
   };
   ws.onmessage = (e) => { const m = JSON.parse(String(e.data)) as ServerMsg; log.push(m); if (m.t === 'ev') events.push(...m.l); };
@@ -133,6 +133,21 @@ describe('server chơi chung', () => {
     a.send({ t: 'cast', x: room.giant!.state.x, z: room.giant!.state.z, bait: 'worm' });
     await until(() => a.events.find((e) => e.e === 'giant' && e.k === 'hook' && e.id === a.id), 3000);
     await until(() => a.last('s')?.w.giant?.lines.some((l) => l.id === a.id));
+  });
+  it('phòng đổi đảo thì trùm biến mất; đảo nào trùm nấy', async () => {
+    const { a, b, room } = await pair();
+    a.send({ t: 'sail', isle: 'frost' });
+    await a.ev('voyage');
+    b.send({ t: 'vote', on: true });
+    await until(() => room.isle === 'frost');
+    room.meter = 1;
+    await until(() => a.last('s')?.w.giant?.kind === 'narwhal');
+    a.events.length = 0;
+    a.send({ t: 'sail', isle: 'ember' });
+    await a.ev('voyage');
+    b.send({ t: 'vote', on: true });
+    await until(() => room.isle === 'ember' && a.last('s')?.w.isle === 'ember' && a.last('s')?.w.giant === null);
+    expect(room.meter).toBe(0);
   });
   it('gói rác không làm chết server', async () => {
     for (const m of [{ t: 'me', p: null }, { t: 'me', p: { x: 'a' } }, { t: 'cast', x: NaN }, { t: 'end' }, { t: 'sail', isle: 'mars' }, { t: 'emote', n: {} }])

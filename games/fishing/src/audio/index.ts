@@ -4,6 +4,7 @@ import { spatial, type Ear } from './spatial.ts';
 import { SONGS, chord, parseBar, type Chord, type SongId } from './songs.ts';
 import { hz, impulse, renderDrum, renderNote, type Drum, type Inst, type Tuned } from '@hub/core/audio/synth.ts';
 import { softLimit } from '@hub/core/audio/limit.ts';
+import { keepAudio, resumeAudio } from '@hub/core/audio/unlock.ts';
 import { clamp } from '@hub/core/math.ts';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -344,18 +345,15 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
   if (ctx) build(ctx);
   else if (typeof document !== 'undefined') {
     // Ẩn tab thì dừng hẳn, hiện lại thì chạy tiếp
-    document.addEventListener('visibilitychange', () => {
-      const c = ac as AudioContext | null;
-      if (c) void (document.hidden ? c.suspend() : c.resume());
-    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) void (ac as AudioContext | null)?.suspend(); });
+    keepAudio(() => ac as AudioContext | null);
   }
 
   return {
     schedule,
     unlock() {
       if (!ac) { build(new AudioContext()); stock(); nextBar = ac!.currentTime + 0.2; nextGull = ac!.currentTime + 4; nextCricket = ac!.currentTime + 1; }
-      const c = ac as AudioContext;
-      if (c.state === 'suspended' && !document.hidden) void c.resume?.();
+      if (!ctx) resumeAudio(ac as AudioContext);
     },
     volume(sound, musicVol) {
       volS = clamp(sound, 0, 1); volM = clamp(musicVol, 0, 1);
