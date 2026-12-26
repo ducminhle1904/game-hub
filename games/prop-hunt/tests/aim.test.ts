@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { hunt, put, BARREL, CHAIR, CRATE } from './server-fixture.ts';
 import { ARC_H, aimShot, aimedAt, inReach } from '../shared/aim.ts';
-import { buildMap } from '../shared/maps/index.ts';
+import { MAPS, buildMap } from '../shared/maps/index.ts';
+import { simulate } from '../tools/aimsim.ts';
 import { World, hitOf, makeSolid, rayBox } from '../shared/world.ts';
 import { hitBoxesOf, shapesOf, sizeOf } from '../shared/catalog.ts';
 import { fire } from '../server/combat.ts';
@@ -109,6 +110,17 @@ describe('ngắm bắn', () => {
     expect(aimedAt([['p5', seat]], { x: 0, y: 0.3, z: seat.hz + 0.09 })).toBe('p5');
     expect(aimedAt([['p5', seat]], { x: 0, y: 0.3, z: seat.hz + 0.2 })).toBeUndefined();
   });
+  it.each(MAPS.map((m) => m.id))('%s: giao diện không báo chắn thì đạn tới đúng món đang trỏ, mồi nhử và người giả dạng cũng vậy', (id) => {
+    // Trỏ ngẫu nhiên từ camera rồi bắn qua fire(). Từng sai vì hộp con nhô khỏi khung bao, vì hai món lồng nhau có mặt trùng khít, và vì sai số tới nơi quá rộng
+    const r = simulate(id, 2000, 1);
+    expect(r.ok).toBeGreaterThan(1500);
+    expect(r.bad).toEqual([]);
+  });
+  it('tường đứng trước món đang trỏ 5 cm là bị chắn; món khác có mặt trùng khít thì không', () => {
+    const goal = makeSolid(0, 8, 0, 4, 0.5, 0.5, 0, 'p', 0), aim = { x: 0, y: 1, z: 7.5 };
+    const go = (z: number) => { const front = makeSolid(0, z + 0.5, 0, 4, 0.5, 0.5, 0, 'w', -1); return aimShot({ x: 0, y: 0, z: 0 }, aim, (o, d, max) => ({ t: Math.min(max, rayBox(o, d, front, max)) }), 'r0', goal).blocked; };
+    expect([go(7.45), go(7.5)]).toEqual([true, false]);
+  });
   it('phát có trúng mồi nhử thì không phạt', () => {
     const t = scene(), h = t.players[0];
     t.game.decoys.push({ id: 999, m: CHAIR, x: 0.7, y: 0, z: 0, yaw: 0, owner: t.players[1].id });
@@ -123,6 +135,10 @@ describe('ngắm bắn', () => {
 });
 
 describe('hộp trúng đạn', () => {
+  it('khung bao trùm hết hộp con ở mọi model', () => {
+    const out = [...new Set(MAPS.flatMap((m) => buildMap(m.id, 1).placed.map((p) => p.m)))].filter((m) => { const b = hitOf(m, 0, 0, 0, 0, 1, 0); return b.parts?.some((p) => p.y0 < b.y0 - 1e-9 || p.y1 > b.y1 + 1e-9 || Math.abs(p.x) + p.hx > b.hx + 1e-9 || Math.abs(p.z) + p.hz > b.hz + 1e-9); });
+    expect(out).toEqual([]);
+  });
   it('khít hình: tia qua khe dưới mặt ghế không trúng như hộp bao', () => {
     const b = hitOf(CHAIR, 0, 0, 0, 0, 1, 0), [w, h, d] = sizeOf(CHAIR);
     expect(hitBoxesOf(CHAIR)!.length).toBeGreaterThan(1);

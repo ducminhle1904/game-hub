@@ -1,9 +1,9 @@
 // Bắn, đạn bay, nổ, phạt bắn nhầm, bù trễ.
 import { FX, HUMAN, MAX_REWIND, SCORE, WEAPONS } from '../shared/config.ts';
-import { hitOf, hitSolid, rayBox } from '../shared/world.ts';
+import { hitBound, hitOf, hitSolid, rayBox } from '../shared/world.ts';
 import type { Solid } from '../shared/world.ts';
-import { bodyOf, sizeOf } from '../shared/catalog.ts';
-import { AIM_EPS, aimShot, aimedAt } from '../shared/aim.ts';
+import { bodyOf } from '../shared/catalog.ts';
+import { AIM_EPS, aimShot, aimedAt, sameHit } from '../shared/aim.ts';
 import type { Key } from '../shared/aim.ts';
 import type { GameEvent, V3 } from '../shared/types.ts';
 import type { Game } from './game.ts';
@@ -33,7 +33,7 @@ export function rewind(p: Player, t: number): Snapshot {
 
 /** Tia vs đồ giả: thử hộp bao trước, trúng mới dựng các hộp con (trace chạy rất dày). */
 function rayProp(o: V3, d: V3, m: string, x: number, y: number, z: number, yaw: number, ref: number, max: number): number {
-  return rayBox(o, d, hitSolid(x, y, z, yaw, sizeOf(m), ref), max) === Infinity ? Infinity : rayBox(o, d, hitOf(m, x, y, z, yaw, 1, ref), max);
+  return rayBox(o, d, hitBound(m, x, y, z, yaw, 1, ref), max) === Infinity ? Infinity : rayBox(o, d, hitOf(m, x, y, z, yaw, 1, ref), max);
 }
 /** Vật đầu tiên trên tia: người chơi prop, mồi nhử, thế giới, đồ không chắn. */
 function trace(g: Game, o: V3, d: V3, range: number, at: number): Target {
@@ -65,6 +65,17 @@ function* targets(g: Game, at: number): Generator<[Key, Solid]> {
   for (const p of g.host.players.values()) if (p.active && p.team === 'prop') { const s = rewind(p, at); yield ['p' + p.id, s.d ? hitOf(s.d, s.x, s.y, s.z, s.yaw, 1, p.id) : hitSolid(s.x, s.y, s.z, s.yaw, null, p.id)]; }
 }
 const keyOf = (t: Target): Key | undefined => (t.player ? 'p' + t.player.id : t.decoy !== undefined ? 'd' + t.decoy : t.placed !== undefined ? 'r' + t.placed : undefined);
+/** Hình của món đang trỏ. */
+function shapeOf(g: Game, at: number, on: Key | undefined): Solid | undefined {
+  if (on !== undefined) for (const [k, s] of targets(g, at)) if (k === on) return s;
+}
+/** Tia chạm món đang trỏ cùng lúc với vật khác thì tính cho món đang trỏ, xem sameHit. */
+function favour(g: Game, t: Target, o: V3, d: V3, on: Key | undefined, shape: Solid | undefined): Target {
+  const q = shape && keyOf(t) !== on ? sameHit(o, d, t.t, shape) : undefined;
+  if (q === undefined) return t;
+  const id = +on!.slice(1);
+  return on![0] === 'r' ? { t: q, k: 'prop', solid: shape!, placed: id } : on![0] === 'd' ? { t: q, k: 'decoy', solid: null, decoy: id } : { t: q, k: 'player', solid: null, player: g.host.players.get(id) };
+}
 /** Viên đạn vướng món khác khi chưa tới món đang trỏ: vô hại, thật giả như nhau để không dò miễn phí được. */
 function stray(t: Target, dist: number, on: Key | undefined): boolean {
   if (on === undefined || t.t >= dist - AIM_EPS || (t.player && !t.player.d)) return false;
@@ -144,8 +155,8 @@ export function fire(g: Game, p: Player, wi: number, aim: V3, at: number): void 
   if (p.ammo[p.w] <= 0) return g.startReload(p);
   p.ammo[p.w]--; p.nextFire = now + w.rate; p.cloakUntil = 0;
   at = w.proj ? now : Math.min(now, Math.max(now - MAX_REWIND, Number.isFinite(at) ? at : now));
-  const on = aimedAt(targets(g, at), aim);
-  const { from, via, dir, dist } = aimShot(p.m, aim, (o, d, max) => { const t = trace(g, o, d, max, at); return { t: t.t, key: keyOf(t) }; }, on);
+  const on = aimedAt(targets(g, at), aim), shape = shapeOf(g, at, on);
+  const { from, via, dir, dist } = aimShot(p.m, aim, (o, d, max) => { const t = trace(g, o, d, max, at); return { t: t.t, key: keyOf(t) }; }, on, shape);
   if (w.proj) {
     const sp = w.proj.speed, len = via ? Math.hypot(via.x - from.x, via.z - from.z) : 0, d = via ? norm(via.x - from.x, 0, via.z - from.z) : dir;
     launch(g, p, 'orb', from, { x: d.x * sp, y: d.y * sp, z: d.z * sp }, via && { s: len / sp, vx: dir.x * sp, vy: dir.y * sp, vz: dir.z * sp });
@@ -157,7 +168,7 @@ export function fire(g: Game, p: Player, wi: number, aim: V3, at: number): void 
     const o = via ?? from, gone = via ? Math.hypot(via.x - from.x, via.z - from.z) : 0, spread = w.spread * (1 + gone / dist);
     for (let i = 0; i < w.pellets; i++) {
       const d = spread ? norm(dir.x + (Math.random() - 0.5) * 2 * spread, dir.y + (Math.random() - 0.5) * 2 * spread, dir.z + (Math.random() - 0.5) * 2 * spread) : dir;
-      const t = trace(g, o, d, Math.max(0, w.range - gone), at);
+      const t = favour(g, trace(g, o, d, Math.max(0, w.range - gone), at), o, d, on, shape);
       const off = stray(t, dist, on);
       hits.push({ x: o.x + d.x * t.t, y: o.y + d.y * t.t, z: o.z + d.z * t.t, k: off ? 'world' : t.k });
       if (off) continue;
@@ -203,8 +214,7 @@ export function stepProjectiles(g: Game): void {
     }
     const len = q.arc ? Math.min(sp * DT, q.arc.len - Math.hypot(q.x - q.from!.x, q.z - q.from!.z)) : sp * DT;
     const d = norm(q.vx, q.vy, q.vz), o = { x: q.x, y: q.y, z: q.z };
-    const t = trace(g, o, d, len, g.now);
-    const hit = t.t < len;
+    const free = trace(g, o, d, len, g.now), hit = free.t < len, t = hit ? favour(g, free, o, d, q.on, shapeOf(g, g.now, q.on)) : free;
     q.x += d.x * t.t; q.y += d.y * t.t; q.z += d.z * t.t;
     let boom = false;
     if (q.kind === 'orb') boom = hit || age * sp > WEAPONS[3].range;

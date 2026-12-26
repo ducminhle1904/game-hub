@@ -330,7 +330,7 @@ function pick(my: V3): void {
     const k = (aim.y + 0.9 - o.y) / d.y; aim = v3(o.x + d.x * k, aim.y + 0.9, o.z + d.z * k);
   }
   hover(alive() && myTeam() === 'prop' ? prop : -1);
-  if (!asProp && alive()) { const shot = aimShot(my, aim, cast, aimedAt(targets(), aim)); fx.mark(shot.blocked ? shot.hit : null); }
+  if (!asProp && alive()) { const all = [...targets()], on = aimedAt(all, aim), shot = aimShot(my, aim, cast, on, all.find(([k]) => k === on)?.[1]); fx.mark(shot.blocked ? shot.hit : null); }
 }
 const bodyHit = (s: { x: number; y: number; z: number; yaw: number; d: string | null }, id: number): Solid => (s.d ? hitOf(s.d, s.x, s.y, s.z, s.yaw, 1, id) : hitSolid(s.x, s.y, s.z, s.yaw, null, id));
 /** Mọi thứ có thể bị ngắm, theo hình đang vẽ; giống targets() phía server. */

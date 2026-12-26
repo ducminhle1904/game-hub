@@ -101,14 +101,20 @@ html[data-input=touch] .ph .game {
   & .prompt { top: auto; bottom: 136px; left: min(50%, calc(100% - 332px)); width: max-content; max-width: 236px; padding: 3px 10px; white-space: normal; text-align: center; font-size: 13px; line-height: 1.3; }
   & .spectator { bottom: 8px; padding: 4px 6px 4px 10px; gap: 8px; }
   & .t-next { position: relative; font-size: 14px; }
-  & .respawn { top: 40%; padding: 6px 14px; }
-  & .announce { top: 27%; }
-  & .announce strong { font-size: 30px; }
+  & .respawn { top: 148px; left: max(50%, 330px); padding: 6px 14px; }
+  /* câu báo lớn: ô trống giữa cột tin bên trái (tới 214px), hàng thanh giờ, ô kỹ năng (208px từ mép phải) và lời nhắc (từ 142px) */
+  & .announce { top: 52px; left: 218px; right: 212px; gap: 2px; text-align: center; }
+  & .announce.go { animation-name: announce-touch; }
+  & .announce strong { font-size: clamp(20px, 3.2vw, 30px); }
+  &:has(> .announce.go) .feed { & li { max-width: 100%; } & b { flex: 0 1 auto; min-width: 2.5em; } } /* tin dài hơn cột thì tạm rút gọn tên */
+  & .announce span { font-size: 12px; line-height: 1.3; padding: 1px 6px; }
   & .banner { top: 56px; min-width: 0; width: max-content; max-width: calc(100% - 16px); padding: 6px 12px 8px; rotate: none; }
   & .banner-head strong { font-size: 24px; }
   & .banner-head > .ic { width: 36px; height: 36px; }
   /* bịt mắt: từ trên xuống là thanh giờ, câu đầu trận (50 đến 114px), rồi thẻ */
-  &.blinded .announce { top: 50px; }
+  &.blinded .announce { top: 50px; left: 0; right: 0; }
+  &.blinded .announce strong { font-size: 30px; }
+  &.blinded .announce span { font-size: inherit; }
   & .blind { padding: calc(118px + var(--safe-t)) 0 calc(6px + var(--safe-b)); }
   & .blind .card { width: 340px; padding: 6px 12px; gap: 2px; }
   & .blind-ic { display: none; }
@@ -139,6 +145,12 @@ html[data-input=touch] .ph .game {
 }
 
 html[data-input=touch] .ph .toasts { top: 54px; }
+/* câu báo lớn đang chiếm giữa màn: thông báo nhỏ tạm sang cột tin bên trái */
+html[data-input=touch] .ph:has(.game:not([hidden]) > .announce.go):has(.toast) {
+  & .toasts { left: 4px; top: 54px; translate: none; align-items: flex-start; max-width: 210px; }
+  & :is(.feed, .perf) { visibility: hidden; }
+}
+@keyframes announce-touch { 0%, 100% { opacity: 0; } 9%, 85% { opacity: 1; } } /* không phóng to, không trôi: ô vừa khít */
 html[data-input=touch] .ph .toast { font-size: 13px; padding: 3px 10px; }
 html[data-input=touch] .ph .toast:nth-last-child(n + 3) { display: none; }
 
