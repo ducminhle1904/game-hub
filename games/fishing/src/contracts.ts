@@ -14,7 +14,7 @@ export type BaitId = 'worm' | 'shrimp' | 'lure' | 'spinner' | 'glow';
 export type Weather = 'clear' | 'cloudy' | 'rain' | 'storm' | 'fog';
 /** Trời đất lúc này. Mọi giá trị 0..1 đã được làm mượt, dùng thẳng để pha màu. */
 export interface Env {
-  /** 0..24 */ hour: number; weather: Weather; /** 1 = đêm hẳn */ night: number;
+  /** 0..24 */ hour: number; /** số ngày đã qua, cộng khi qua nửa đêm; quyết định tuần trăng */ day: number; weather: Weather; /** 1 = đêm hẳn */ night: number;
   cloud: number; /** mưa, trên Đảo Băng là tuyết */ rain: number; wind: number; fog: number; /** chớp, tắt nhanh */ flash: number;
 }
 export type ClockEvent = 'thunder' | 'weather' | 'dawn' | 'dusk';
@@ -102,7 +102,7 @@ export type TutorSignal = 'look' | 'move' | 'cast' | 'nibble' | 'early' | 'hook'
 export interface TutorStep { id: string; title: string; text: string; /** thứ cần chỉ mũi tên tới */ target: 'fish' | 'lure' | 'shop' | null; /** bước hiện tại, tổng số */ n: number; of: number }
 export interface Tutor { /** null = đã xong hoặc bỏ qua */ readonly step: TutorStep | null; /** true nếu bước vừa đổi */ signal(s: TutorSignal): boolean; skip(): void }
 export interface SaveData {
-  v: 3; /** đã xong hướng dẫn */ tutored: boolean; /** đã xem đoạn kết */ ended: boolean; isle: IsleId; boat: boolean; /** đảo đã mua hải đồ, luôn có 'bay' */ charts: IsleId[]; quests: Quest[]; /** số việc đã trả */ questsDone: number; hour: number; weather: Weather; /** số lần cùng hạ mực khổng lồ */ giants: number;
+  v: 3; /** đã xong hướng dẫn */ tutored: boolean; /** đã xem đoạn kết */ ended: boolean; isle: IsleId; boat: boolean; /** đảo đã mua hải đồ, luôn có 'bay' */ charts: IsleId[]; quests: Quest[]; /** số việc đã trả */ questsDone: number; hour: number; day: number; weather: Weather; /** số lần cùng hạ mực khổng lồ */ giants: number;
   coins: number; rod: RodId; rods: RodId[]; bait: BaitId; baits: Record<BaitId, number>;
   /** cá trong xô, chưa bán */ bucket: Catch[]; /** kỷ lục + số con từng loài */ log: Partial<Record<SpeciesId, { n: number; bestCm: number }>>;
   /** đã xem hướng dẫn */ taught: string[]; settings: { sound: number; music: number; sens: number; quality: Quality; /** tự hạ/nâng chất lượng theo máy; người chơi tự chọn thì tắt */ auto: boolean; /** rung màn hình */ shake: boolean };
@@ -117,7 +117,7 @@ export interface Actor { root: THREE.Object3D; mixer: THREE.AnimationMixer; /** 
 
 export interface WorldView {
   group: THREE.Group;
-  update(dt: number, t: number, camera: THREE.Camera, env: Env): void;
+  update(dt: number, t: number, camera: THREE.Camera, env: Env, /** đàn cá câu được, cho cá mồi biết kẻ săn */ agents?: readonly FishAgent[]): void;
   /** dựng lại theo ISLE hiện tại (gọi ngay sau setIsle của sim/island.ts), kể cả đẩy OBSTACLES */ rebuild(): void;
   /** đổi đảo: 0 = đảo ở nguyên chỗ, 1 = đã chìm khuất hẳn; chỉ gọi khi setDiorama(1) */ setSwap(k: number): void;
   /** 0 = góc nhìn thứ nhất (biển vô tận), 1 = sa bàn: biển thu thành khối tròn cắt rời có thành bên */ setDiorama(k: number): void;

@@ -129,6 +129,8 @@ const scenes = {
     check('cùng một đàn cá', both.length >= fa.length - 2 && both.length > 5 && far < 2, `${both.length}/${fa.length} con, lệch nhất ${far.toFixed(2)} m`);
     await place(B, 0, -26.4, a.x, a.z, -0.1); await place(A, a.x, a.z, 0, -26.4, -0.1);
     await press(B, '6'); await press(A, 'Enter'); await A.keyboard.type('chào cả nhà'); await press(A, 'Enter'); await sleep(500);
+    const [da, db] = await Promise.all([A, B].map((p) => G(p, () => window.game.env.day + window.game.env.hour / 24)));
+    check('cùng ngày (tuần trăng) và giờ', Math.floor(da) === Math.floor(db) && Math.abs(da - db) * 24 < 0.3, `${da.toFixed(3)} / ${db.toFixed(3)}`);
     check('chat tới máy kia', (await B.locator('.co-chat').innerText()).includes('chào cả nhà'));
     await shot(A, 'A'); await shot(B, 'B');
   },

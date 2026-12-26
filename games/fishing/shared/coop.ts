@@ -48,7 +48,7 @@ export interface Zone { x: number; z: number; /** giây còn lại */ left: numb
 export interface Voyage { isle: IsleId; by: number; yes: number[]; /** giờ server hết hạn */ ends: number }
 /** Trạng thái chung của phòng, gửi trong mọi snapshot. */
 export interface Shared {
-  isle: IsleId; hour: number; weather: Weather; legend: { id: LegendId; x: number; z: number; k: number } | null;
+  isle: IsleId; hour: number; day: number; weather: Weather; legend: { id: LegendId; x: number; z: number; k: number } | null;
   /** 0..1 */ meter: number; streak: number; /** giờ server chuỗi hết hạn */ streakEnds: number;
   chum: Zone | null; giant: GiantState | null; voyage: Voyage | null;
 }

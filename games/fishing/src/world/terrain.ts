@@ -21,6 +21,7 @@ const C = (h: number) => new THREE.Color(h);
 const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 const floorMat = new THREE.MeshStandardMaterial({ roughness: 1 });
 caustics(mat); vivid(mat, 1.15); // thứ tự như assets.solid
+caustics(floorMat); vivid(floorMat, 1.15); // đáy ngoài bản đồ: cùng xử lý màu với đất đảo, không lộ ranh
 
 export function buildTerrain(pal: Palette): { land: THREE.Mesh; slab: THREE.Mesh; floor: THREE.Mesh } {
   const rand = rng(7), rr = radii();
@@ -36,7 +37,7 @@ export function buildTerrain(pal: Palette): { land: THREE.Mesh; slab: THREE.Mesh
   });
   const all = pts.flat(), idx: number[] = [];
   const id = new Map(all.map((v, i) => [v, i]));
-  const deep = C(pal.deep), mid = C(pal.mid), shoal = C(pal.shoal), wet = C(pal.wet), sand = C(pal.sand), sand2 = C(pal.sand2);
+  const deep = C(pal.deep), mid = C(pal.mid), wet = C(pal.wet), sand = C(pal.sand), sand2 = C(pal.sand2);
   const grass = pal.grass.map(C), rock = C(pal.rock), dirt = C(pal.dirt), path = C(pal.path);
   floorMat.color.copy(deep);
   const c = new THREE.Color(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
@@ -60,9 +61,9 @@ export function buildTerrain(pal: Palette): { land: THREE.Mesh; slab: THREE.Mesh
   all.forEach(({ x, y, z }, i) => {
     const ny = nor.getY(i), n = Math.sin(x * 0.45 + Math.sin(z * 0.3) * 2) * Math.cos(z * 0.38 - x * 0.11);
     if (y < -0.05) {
-      if (y > -1.6) c.copy(shoal).lerp(mid, smooth(-0.6, -1.9, y));
-      else c.copy(mid).lerp(deep, smooth(-2, -7, y));
-      if (rand() < 0.07 && y > -4) c.lerp(mid, 0.45);
+      // đáy là cát thật: màu xanh do nước phía trên tạo (undersea), sâu mới ngả bùn
+      c.copy(sand).lerp(wet, smooth(-0.3, -2.5, y)).lerp(deep, smooth(-2.5, -8, y));
+      if (rand() < 0.07 && y > -4) c.lerp(mid, 0.35);
     } else if (y < 0.28) c.copy(wet);
     else if (y < 1.12) c.copy(n > 0.25 ? sand2 : sand);
     else if (ny < 0.76) c.copy(y > 3.5 ? rock : dirt);

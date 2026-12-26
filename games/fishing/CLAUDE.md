@@ -24,6 +24,16 @@ Chơi một mình chạy hoàn toàn ở trình duyệt, không cần server. Ch
 - `rand` của kit quyết định vị trí và vật cản, mọi máy trong phòng phải ra giống nhau: bỏ hay thay một món thì rút bù bằng `kit.burn`, trang trí mới dùng nguồn riêng.
 - `update()` không cấp phát mỗi khung; mọi thứ phải đúng với dt từ 1/144 đến 1/20.
 
+## Biển và trời
+Hiện tượng và hành vi theo đời thật, hình khối vẫn mềm và tươi. Con số vật lý, sinh học có nguồn ghi ngay trong chú thích.
+- `sim/astro.ts` tính hướng mặt trời, trăng, tuần trăng (chu kỳ 8 ngày game) từ `env.hour` và `env.day`. Đảo ở nam bán cầu để mặt trời và trăng đi qua phía bắc, tức trước mặt người câu: đổi vĩ độ là mất vệt trăng trước cầu.
+- `world/skylight.ts` (`SKY_GLSL`, `skyLight(d)`) là công thức màu trời duy nhất, vòm trời và phản chiếu trên nước cùng gọi. `ATMOS` là nơi đọc hướng nắng, trăng, độ tối.
+- Vật chìm nào cũng phải đi qua `sink()` của `world/undersea.ts`, không thì không ngả màu theo độ sâu.
+- `sim/habitat.ts` trả chỗ san hô, hải quỳ, đá, cỏ biển, tất định theo đảo: `world/reef.ts` dựng hình ở đó và `sim/habits.ts` đưa cá về đó. Lối sống từng loài sửa ở `habits.ts`, kèm test.
+- Hành vi cá không được đổi thời gian chờ cắn quá 15%, và đứng ở đầu cầu luôn phải thấy cá.
+- Cá mồi, hải âu, cá heo, rùa chạy riêng từng máy, chỉ để ngắm: đừng gắn luật chơi vào chúng.
+- Thử một giờ khác thì đặt `game.env.hour`, `clock.hour` không tồn tại nên gán vào không có tác dụng.
+
 ## Chơi chung
 - `shared/coop.ts` là hợp đồng tin nhắn và số cân bằng, `src/coop/contracts.ts` là hợp đồng giữa các phần ở trình duyệt.
 - Server giữ đảo, giờ, đàn cá, chuỗi cá, mực và phiếu đi đảo. Máy người chơi giữ vị trí, trận kéo cá, thuyền và save của mình, để không trễ và để tiến độ không phụ thuộc server.
@@ -34,7 +44,7 @@ Chơi một mình chạy hoàn toàn ở trình duyệt, không cần server. Ch
 - Mất server 10 giây thì tự về chơi một mình.
 
 ## Ngân sách
-60 FPS ở 1080p, dưới 100 draw call, tải lần đầu dưới 10 MB. Tam giác mỗi khung (tính cả bóng đổ): chơi một mình dưới 170 nghìn, 4 người cộng mực dưới 175 nghìn.
+60 FPS ở 1080p, dưới 110 draw call, tải lần đầu dưới 10 MB. Tam giác mỗi khung: dưới 200 nghìn, 4 người cộng mực dưới 175 nghìn. Bóng đổ vẽ lại mỗi 8 khung nên phải lấy số lớn nhất của nhiều khung. Góc nặng nhất hiện nay là ở đầu cầu nhìn về đảo ban đêm: 180 nghìn, khung có bóng đổ 198 nghìn.
 
 ## Lưu ý
 - `window.game` và tín hiệu `document.title === 'ready'` (`?test`) chỉ có ở bản dev. Thử bản build thì thao tác qua giao diện.

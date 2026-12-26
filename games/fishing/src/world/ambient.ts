@@ -2,18 +2,35 @@
 import * as THREE from 'three';
 import { heightAt, onDeck } from '../sim/island.ts';
 import { PUFF, type Bits } from './bits.ts';
-import { merge, paint, place } from '@hub/core/render/geometry.ts';
+import { merge, paint } from '@hub/core/render/geometry.ts';
+
+/** Thân cá thoi mềm dài chừng 2·len, lưng đậm bụng sáng, đuôi chẻ; mũi theo +Z. */
+export function fishBody(len: number, back: number, belly: number): THREE.BufferGeometry {
+  const body = paint(new THREE.SphereGeometry(1, 5, 3).rotateX(Math.PI / 2), belly);
+  const p = body.attributes.position, c = body.attributes.color, top = new THREE.Color(back), low = new THREE.Color(belly), mix = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    mix.copy(low).lerp(top, THREE.MathUtils.smoothstep(p.getY(i), -0.4, 0.8));
+    c.setXYZ(i, mix.r, mix.g, mix.b);
+    const z = p.getZ(i), taper = z < 0 ? 1 + z * 0.55 : 1; // thon dần về đuôi
+    p.setXYZ(i, p.getX(i) * len * 0.22 * taper, p.getY(i) * len * 0.34 * taper, z * len);
+  }
+  const tail = new THREE.BufferGeometry();
+  tail.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.8, 0, 0.42, -1.45, 0, 0.06, -1.2, 0, 0, -0.8, 0, 0.06, -1.2, 0, -0.06, -1.2, 0, 0, -0.8, 0, -0.06, -1.2, 0, -0.42, -1.45].map((v) => v * len), 3));
+  tail.computeVertexNormals();
+  return merge([body, paint(tail, back)]);
+}
 
 export function buildAmbient(bits: Bits, splash: (x: number, z: number, p: number) => void) {
-  const fish = new THREE.Mesh(merge([
-    paint(new THREE.OctahedronGeometry(0.2).scale(0.45, 0.8, 1.7), 0xbfe8ff),
-    place(paint(new THREE.ConeGeometry(0.14, 0.22, 4).scale(0.25, 1, 1), 0x6fb6e0), 0, 0, -0.42, 0, 1, Math.PI / 2),
-  ]), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  // vây ngực xoè tròn như cánh: cá chuồn
+  const wing = (s: number) => paint(new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2).scale(0.17, 1, 0.065).rotateY(s * 0.35).translate(s * 0.2, 0, 0), 0xe8f8ff);
+  const fish = new THREE.Mesh(merge([fishBody(0.34, 0x5aa0d8, 0xeefaff), wing(-1), wing(1)]), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   fish.visible = false;
   const last = new THREE.Vector3(), dust = new THREE.Color();
   let walked = 0, wait = 7, age = -1, x = 0, z = 0, dir = 1;
   return {
     fish,
+    /** bị đuổi: một con vọt lên lướt đi từ chỗ đó */
+    flee(fx: number, fz: number) { if (age >= 0) return; x = fx; z = fz; dir = x < 0 ? -1 : 1; age = 0; splash(x, z, 0.3); },
     /** màu bụi theo đảo */ setDust(hex: number) { dust.set(hex).multiplyScalar(0.92); },
     update(dt: number, cam: THREE.Vector3, diorama: number) {
       const ground = heightAt(cam.x, cam.z), eye = cam.y - ground, step = Math.hypot(cam.x - last.x, cam.z - last.z);
@@ -32,11 +49,12 @@ export function buildAmbient(bits: Bits, splash: (x: number, z: number, p: numbe
         x = Math.sin(a) * r; z = -Math.cos(a) * r; dir = Math.random() < 0.5 ? -1 : 1; age = 0; splash(x, z, 0.35);
       }
       age += dt;
-      const k = age / 0.9;
+      const k = age / 1.5;
       fish.visible = k < 1;
-      if (k >= 1) { age = -1; wait = 6 + Math.random() * 14; splash(x + dir * 1.1, z, 0.35); return; }
-      fish.position.set(x + dir * k * 2.2, Math.sin(Math.PI * k) * 1.3 - 0.1, z);
-      fish.rotation.set(-Math.cos(Math.PI * k) * 1.1, (dir * Math.PI) / 2, 0, 'YXZ');
+      if (k >= 1) { age = -1; wait = 6 + Math.random() * 14; splash(x + dir * 5, z, 0.35); return; }
+      // bật lên rồi lướt là là gần ngang mặt nước
+      fish.position.set(x + dir * k * 5, Math.sin(Math.PI * k) ** 0.45 * 0.6 - 0.1, z);
+      fish.rotation.set(-Math.cos(Math.PI * k) * 0.35, (dir * Math.PI) / 2, 0, 'YXZ');
       fish.scale.setScalar(1.6);
     },
   };

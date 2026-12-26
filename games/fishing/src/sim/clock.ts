@@ -23,21 +23,22 @@ const NEXT: Record<Weather, Weather[]> = {
 const KEYS = ['cloud', 'rain', 'wind', 'fog'] as const;
 const nightAt = (h: number) => Math.max(smooth(18.5, 20, h), 1 - smooth(5, 6.5, h));
 
-const envAt = (hour: number, weather: Weather): Env => ({ hour, weather, night: nightAt(hour), ...SKY[weather], flash: 0 });
+const envAt = (hour: number, weather: Weather, day: number): Env => ({ hour, day, weather, night: nightAt(hour), ...SKY[weather], flash: 0 });
 /** Trôi giờ dt giây, làm mượt trời và tắt dần chớp. */
 function drift(env: Env, dt: number, events: ClockEvent[], fix = 0) {
   const was = env.hour, now = was + (dt * 24) / DAY_SEC + fix;
   if (was < 5 && now >= 5) events.push('dawn');
   if (was < 18.5 && now >= 18.5) events.push('dusk');
   env.hour = (now + 24) % 24;
+  env.day += Math.floor(now / 24);
   env.night = nightAt(env.hour);
   const goal = SKY[env.weather], step = dt / FADE;
   for (const k of KEYS) env[k] += Math.min(step, Math.max(-step, goal[k] - env[k]));
   env.flash = env.flash < 0.02 ? 0 : env.flash * Math.exp(-dt / 0.07);
 }
 
-export function createClock(rng: () => number = Math.random, start?: { hour: number; weather: Weather }): Clock {
-  const env = envAt(start?.hour ?? 17, start?.weather ?? 'clear');
+export function createClock(rng: () => number = Math.random, start?: { hour: number; weather: Weather; day?: number }): Clock {
+  const env = envAt(start?.hour ?? 17, start?.weather ?? 'clear', start?.day ?? 0);
   const events: ClockEvent[] = [];
   const rand = (a: number, b: number) => a + (b - a) * rng();
   let change = rand(120, 240), strike = rand(3, 9), thunder = -1;
@@ -64,24 +65,27 @@ export function createClock(rng: () => number = Math.random, start?: { hour: num
 }
 
 /** Đồng hồ phía client khi chơi chung: giờ tự trôi và bám giờ server, trời và sấm chỉ theo server. */
-export function createFollower(start: { hour: number; weather: Weather }): Clock & { follow(hour: number, weather: Weather): void; thunder(): void } {
-  const env = envAt(start.hour, start.weather);
+export function createFollower(start: { hour: number; weather: Weather; day?: number }): Clock & { follow(hour: number, weather: Weather, day?: number): void; thunder(): void } {
+  const env = envAt(start.hour, start.weather, start.day ?? 0);
   const events: ClockEvent[] = [];
-  let goal = start.hour, changed = false, thunder = -1;
+  let goal = start.hour, goalDay = start.day ?? 0, changed = false, thunder = -1;
   return {
     env,
-    follow(hour, weather) {
-      goal = hour;
+    follow(hour, weather, day = goalDay) {
+      goal = hour; goalDay = day;
       if (weather !== env.weather) { env.weather = weather; changed = true; }
     },
     thunder() { env.flash = 1; thunder = 0.5 + 1.5 * Math.random(); },
     update(dt) {
       events.length = 0;
       if (changed) { events.push('weather'); changed = false; }
-      goal = (goal + (dt * 24) / DAY_SEC) % 24;
+      const next = goal + (dt * 24) / DAY_SEC;
+      goal = next % 24; goalDay += Math.floor(next / 24);
       // Lệch theo đường ngắn nhất quanh mặt đồng hồ; lệch nhiều (vừa vào phòng) thì nhảy thẳng
       const off = ((goal - env.hour - (dt * 24) / DAY_SEC + 36) % 24) - 12;
       drift(env, dt, events, Math.abs(off) > 1 ? off : off * Math.min(1, dt * 0.5));
+      // ngày theo server; giờ mình và giờ server đang nằm hai bên nửa đêm thì lùi/tiến một ngày
+      env.day = goalDay + (env.hour - goal > 12 ? -1 : goal - env.hour > 12 ? 1 : 0);
       if (thunder >= 0 && (thunder -= dt) < 0) events.push('thunder');
       return events;
     },

@@ -4,7 +4,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Actor, Assets, Catch, Fight, FishAgent, FishView, LegendId, SpeciesId } from './contracts.ts';
 import { heightAt, waveY } from './sim/island.ts';
+import { smooth } from '@hub/core/math.ts';
 import { ATMOS } from './world/atmos.ts';
+import { sink } from './world/undersea.ts';
+import { HABITS } from './sim/habits.ts';
 import { lod, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { vivid } from '@hub/core/render/env.ts';
 import { round } from '@hub/core/render/round.ts';
@@ -116,18 +119,28 @@ function findLamp(geo: THREE.BufferGeometry, size: THREE.Vector3): THREE.Vector3
   return n ? sum.divideScalar(n) : new THREE.Vector3(0, size.y * 0.35, 0.5);
 }
 
-/** vật liệu màu đỉnh có uốn thân (wig = pha, biên độ, vỗ cánh) và tự sáng */
-function fishMaterial(wiggle: boolean, glow: number): THREE.MeshStandardMaterial {
+/** nắng loé trên lưng cá nghiêng đúng hướng; tắt khi trời phủ hoặc đêm */
+const GLINT = { uSunDir: { value: ATMOS.sun }, uGlint: { value: 0 } };
+/** vật liệu màu đỉnh có uốn thân (wig = pha, biên độ, vỗ cánh) và tự sáng; puff = cá nóc phồng khi người xem lại gần */
+function fishMaterial(wiggle: boolean, glow: number, puff = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
   m.onBeforeCompile = (s) => {
     if (wiggle) s.vertexShader = 'attribute vec3 wig;\n' + s.vertexShader.replace('#include <begin_vertex>',
       `#include <begin_vertex>
        float tail = smoothstep(0.35, -0.5, position.z);
        transformed.x += sin(wig.x + position.z * 5.5) * wig.y * (0.12 + tail);
-       transformed.y += sin(wig.x * 0.5 - abs(position.x) * 2.0) * wig.z * position.x * position.x;`);
+       transformed.y += sin(wig.x * 0.5 - abs(position.x) * 2.0) * wig.z * position.x * position.x;${puff ? `
+       float near = 1.0 - smoothstep(4.0, 7.0, distance((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, cameraPosition));
+       transformed.xy *= 1.0 + 0.55 * near;
+       transformed.z *= 1.0 + 0.12 * near;` : ''}`);
+    Object.assign(s.uniforms, GLINT);
+    s.fragmentShader = 'uniform vec3 uSunDir; uniform float uGlint;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      vec3 half_ = normalize(normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz) + normalize(vViewPosition));
+      totalEmissiveRadiance += vec3(0.75, 0.9, 1.0) * pow(max(dot(normal, half_), 0.0), 120.0) * uGlint * 0.4;`);
+    sink(s);
     if (glow) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${glow.toFixed(2)};`);
   };
-  m.customProgramCacheKey = () => `fish-${wiggle}-${glow}`;
+  m.customProgramCacheKey = () => `fish-${wiggle}-${glow}-${puff}-sea`;
   return vivid(m); // legendMaterial bọc tiếp bên ngoài nên vẫn giữ độ tươi
 }
 
@@ -231,7 +244,7 @@ export type FishViewX = FishView & { /** dựng sẵn model cho các loài (lúc
 
 export function createFishView(assets: Assets): FishViewX {
   const group = new THREE.Group();
-  const swim = fishMaterial(true, 0), swimHero = fishMaterial(true, 0.55);
+  const swim = fishMaterial(true, 0), swimHero = fishMaterial(true, 0.55), swimPuff = fishMaterial(true, 0, true);
   // cá có xương khi khoe: tự sáng nhẹ theo màu đỉnh, đẹp cả ban đêm
   const hero = fishMaterial(false, 0.55);
   // nhìn sát mặt: nhám hơn một chút để nắng xiên không thành vệt trắng trên đầu cá
@@ -242,7 +255,7 @@ export function createFishView(assets: Assets): FishViewX {
     if (L?.id === 'ghostShark') L.skin.depthWrite = L.show.depthWrite = show;
     // bóng ma khi khoe phải vẽ sau mặt nước
     k.holder.traverse((o) => { if (o instanceof THREE.Mesh && o.name !== 'lamp') o.renderOrder = L?.id === 'ghostShark' && show ? 4 : 0; });
-    if (k.solo) k.solo.material = L ? (show ? L.show : L.swim) : show ? swimHero : swim;
+    if (k.solo) k.solo.material = L ? (show ? L.show : L.swim) : show ? swimHero : k.id === 'puffer' ? swimPuff : swim;
     else k.actor!.root.traverse((o) => { if (o instanceof THREE.Mesh) { o.material = L ? (show ? L.show : L.skin) : show ? hero : assets.solid; o.castShadow = false; } });
   };
 
@@ -289,7 +302,7 @@ export function createFishView(assets: Assets): FishViewX {
     }
     geo.setAttribute('wig', wig);
     // dưới nước chỉ thấy mờ: bơi bằng bản rút gọn, huyền thoại giữ nguyên vì shader nét riêng bám theo đỉnh
-    const inst = new THREE.InstancedMesh(legend ? geo : swimLod(geo).setAttribute('wig', wig), legend?.swim ?? swim, MAX); inst.renderOrder = 0; inst.frustumCulled = false; inst.count = 0; inst.visible = false;
+    const inst = new THREE.InstancedMesh(legend ? geo : swimLod(geo).setAttribute('wig', wig), legend?.swim ?? (id === 'puffer' ? swimPuff : swim), MAX); inst.renderOrder = 0; inst.frustumCulled = false; inst.count = 0; inst.visible = false;
     group.add(inst);
     const holder = new THREE.Group();
     let solo: THREE.InstancedMesh | null = null;
@@ -342,19 +355,23 @@ export function createFishView(assets: Assets): FishViewX {
   }
   const act = (k: Kind, c: Clip, fade: number) => { if (k.actor) play(k.actor, k.conf, c, fade); };
 
-  // bóng cá ngay dưới mặt nước, mỗi nhóm loài một dáng
+  // bóng cá mỗi nhóm loài một dáng: bóng đổ xuống đáy theo nắng, và một bóng mờ sát mặt nước để cá sâu vẫn ngắm được
   const shadowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const shapes = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1);
-  shadowGeo.setAttribute('shape', shapes);
+  const fades = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1);
+  shadowGeo.setAttribute('shape', shapes).setAttribute('fade', fades);
+  const bedGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const bedShapes = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1), bedFades = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1);
+  bedGeo.setAttribute('shape', bedShapes).setAttribute('fade', bedFades);
   const shadows = new THREE.InstancedMesh(shadowGeo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { time: { value: 0 }, night: { value: 0 } },
-    vertexShader: `attribute float shape; varying vec2 p; varying float kind; uniform float time; void main(){ p = position.xz * 2.0; kind = shape; vec3 q = position;
+    vertexShader: `attribute float shape, fade; varying vec2 p; varying float kind, dim; uniform float time; void main(){ p = position.xz * 2.0; kind = shape; dim = fade; vec3 q = position;
       float w = time*6.0 + float(gl_InstanceID)*2.1;
       if (shape < 1.5 || shape > 3.5) q.x += sin(w + q.z*5.0) * 0.09 * smoothstep(0.2,-0.5,q.z);
       else if (shape < 2.5) q.z += sin(w * 0.5) * 0.12 * q.x * q.x;
       gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(q,1.0); }`,
-    fragmentShader: `varying vec2 p; varying float kind; uniform float time, night;
+    fragmentShader: `varying vec2 p; varying float kind, dim; uniform float time, night;
     float E;
     // phủ mềm khi d < 0
     float cov(float d){ return 1.0 - smoothstep(-E, E, d); }
@@ -397,9 +414,12 @@ export function createFishView(assets: Assets): FishViewX {
       else a = fishShape(p, 0.66, 0.16, 0.56);                 // mập mạp
       // đêm: lõi tối hơn mặt nước, viền ánh trăng rất nhẹ
       // ngày: bóng tối; đêm: mảng sáng dịu như lưng cá bắt ánh trăng
-      gl_FragColor = vec4(mix(vec3(0.008, 0.07, 0.125), vec3(0.09, 0.22, 0.4), night), a * mix(0.68, 0.5, night)); }`,
+      gl_FragColor = vec4(mix(vec3(0.008, 0.07, 0.125), vec3(0.09, 0.22, 0.4), night), a * mix(0.68, 0.5, night) * dim); }`,
   }), MAX);
   shadows.frustumCulled = false; shadows.renderOrder = 2; group.add(shadows);
+  // bóng đáy vẽ trước mặt nước để nước phủ màu lên nó
+  const beds = new THREE.InstancedMesh(bedGeo, shadows.material, MAX);
+  beds.frustumCulled = false; beds.renderOrder = 0.5; group.add(beds);
   const glows = glowMesh(96); group.add(glows); // đèn cá + đốm sáng huyền thoại
   // quầng màu trên mặt nước quanh huyền thoại (mỗi đảo chỉ một con)
   const aura = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
@@ -419,13 +439,14 @@ export function createFishView(assets: Assets): FishViewX {
   foam.frustumCulled = false; foam.renderOrder = 3; foam.visible = false; group.add(foam);
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), sc = new THREE.Vector3();
-  const phases = new Map<number, number>();
+  /** tư thế từng con: pha đuôi, hướng và độ cao khung trước, độ nghiêng và chúi ngẩng đã làm mượt */
+  const poses = new Map<number, { ph: number; h: number; y: number; roll: number; pitch: number }>();
   let shadowN = 0, glowN = 0;
   /** cỡ vẽ = chiều dài quy đổi của cá */
   const scaleOf = (k: Kind, cm: number) => Math.min(lengthOf(cm), k.legend ? 5.5 : 99) * k.mul;
   /** độ cao tâm thân tối đa: lưng chìm dưới mặt nước ≥ 0.15 m (cá mập, cá kiếm chỉ ló vây lưng) */
   const maxY = (k: Kind, x: number, z: number, len: number, t: number) => waveY(x, z, t) - 0.15 - len * k.size.y * 0.5 + (k.conf.fin ? Math.min(0.28, len * k.size.y * 0.15) : 0);
-  function addShadow(k: Kind, x: number, z: number, heading: number, s: number, t: number): void {
+  function addShadow(k: Kind, x: number, y: number, z: number, heading: number, s: number, t: number): void {
     if (shadowN >= MAX) return;
     const shape = k.conf.shadow ?? 0, w = s * k.size.x;
     if (shape === 2) sc.set(w * 1.15 + 0.3, 1, s * 1.15 + 0.3);
@@ -436,9 +457,20 @@ export function createFishView(assets: Assets): FishViewX {
       aura.scale.setScalar(Math.max(sc.x, sc.z) * 1.05);
       (aura.material as THREE.ShaderMaterial).uniforms.color.value.copy(k.legend.color);
     }
-    m4.compose(p.set(x, waveY(x, z, t) - 0.03, z), q.setFromEuler(e.set(0, Math.PI - heading, 0)), sc);
+    q.setFromEuler(e.set(0, Math.PI - heading, 0));
+    const floor = heightAt(x, z), deep = -floor, murk = Math.min(1, ATMOS.overcast * 0.6 + ATMOS.rain * 0.5 + ATMOS.night);
+    // bóng mặt nước: cá nông nước trong thì gần tắt (thân và bóng đáy đã đủ), cá sâu hoặc nước đục mới đậm
+    m4.compose(p.set(x, waveY(x, z, t) - 0.03, z), q, sc);
     shapes.setX(shadowN, shape);
-    shadows.setMatrixAt(shadowN++, m4);
+    fades.setX(shadowN, k.legend ? 1 : 0.06 + 0.8 * Math.max(smooth(1.3, 3.5, -y), murk));
+    shadows.setMatrixAt(shadowN, m4);
+    // bóng đáy: lệch xa dần theo độ cao cá so với đáy, ngược hướng nắng; càng sâu càng nhạt
+    const up = Math.max(0, y - floor), off = up / Math.max(0.35, ATMOS.light.y);
+    const bx = x - ATMOS.light.x * off, bz = z - ATMOS.light.z * off;
+    m4.compose(p.set(bx, heightAt(bx, bz) + 0.09, bz), q, sc.multiplyScalar(0.75 + Math.min(0.35, up * 0.07)));
+    bedShapes.setX(shadowN, shape);
+    bedFades.setX(shadowN, heightAt(bx, bz) < 0 ? (1 - 0.8 * smooth(3, 9, deep)) * (1 - 0.6 * murk) : 0);
+    beds.setMatrixAt(shadowN++, m4);
   }
   /** quầng đèn của cá lồng đèn, nổi lên sát mặt nước cho nhìn được từ cầu; m = ma trận thân cá */
   function addGlow(k: Kind, m: THREE.Matrix4, s: number, t: number): void {
@@ -556,6 +588,9 @@ export function createFishView(assets: Assets): FishViewX {
       const k = list[i]; k.n = 0;
       if (k.legend) { k.legend.time.value = t; k.legend.flash.value = k === hook ? flash : 0; }
     }
+    GLINT.uGlint.value = ATMOS.glintK * (1 - ATMOS.night) * 0.9;
+    // cá đã đi thì bỏ tư thế cũ
+    if (poses.size > MAX * 4) poses.clear();
     let caughtAgent: FishAgent | null = fight ? fight.fish : null, built = false;
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
@@ -565,21 +600,32 @@ export function createFishView(assets: Assets): FishViewX {
       if (!k) { if (built) continue; built = true; k = build(a.species); }
       if (k.n >= MAX) continue;
       const len = scaleOf(k, a.cm), crab = a.species === 'crab';
-      const ph = ((phases.get(a.id) ?? a.id * 1.7) + dt * (4 + Math.min(a.speed, 4) * 7)) % (Math.PI * 4);
-      phases.set(a.id, ph);
+      let m = poses.get(a.id);
+      if (!m) poses.set(a.id, (m = { ph: a.id * 1.7, h: a.heading, y: a.y, roll: 0, pitch: 0 }));
+      const way = HABITS[a.species]?.way;
+      // đứng yên thì vây khẽ động chứ không đơ
+      const ph = (m.ph = (m.ph + dt * (a.speed < 0.15 ? 6 : 4 + Math.min(a.speed, 4) * 7)) % (Math.PI * 4));
+      if (dt > 0) {
+        const turn = Math.atan2(Math.sin(a.heading - m.h), Math.cos(a.heading - m.h)) / dt, rise = (a.y - m.y) / dt, ease = Math.min(1, dt * 6);
+        // nghiêng vào phía rẽ; ngẩng khi trồi, chúi khi lặn; cá gặm rạn dừng thì cắm đầu xuống
+        m.roll += ((crab || way === 'flat' ? 0 : THREE.MathUtils.clamp(turn * 0.22, -0.5, 0.5)) - m.roll) * ease;
+        m.pitch += ((way === 'graze' && a.speed < 0.45 ? 0.4 : THREE.MathUtils.clamp(-Math.atan2(rise, Math.max(0.5, a.speed)), -0.5, 0.5)) - m.pitch) * ease;
+        m.h = a.heading; m.y = a.y;
+      }
       // rỉa mồi: nhấp tới nhấp lui theo hướng đầu
       const peck = a.state === 'nibble' || a.state === 'bite' ? Math.max(0, Math.sin(t * 9 + a.id)) * len * 0.12 : 0;
       p.set(a.x + Math.sin(a.heading) * peck, a.y, a.z - Math.cos(a.heading) * peck);
       // cua bò dưới đáy, lắc người theo bước
       if (crab) p.y = heightAt(a.x, a.z) + (k.size.y * len) / 2;
       else p.y = Math.min(p.y, maxY(k, a.x, a.z, len, t) - (peck > 0 ? len * 0.12 : 0));
-      body.compose(p, q.setFromEuler(e.set(peck > 0 ? 0.25 : 0, Math.PI - a.heading, crab ? Math.sin(ph * 2) * 0.12 : 0)), sc.setScalar(len));
+      const p0y = p.y;
+      body.compose(p, q.setFromEuler(e.set(peck > 0 ? 0.25 : m.pitch, Math.PI - a.heading, crab ? Math.sin(ph * 2) * 0.12 : m.roll)), sc.setScalar(len));
       k.inst.setMatrixAt(k.n, body);
       const flat = k.conf.shadow === 2;
-      k.wig.setXYZ(k.n, ph, crab || flat ? 0 : 0.035 + Math.min(a.speed, 3) * 0.025, flat ? 0.5 : 0);
+      k.wig.setXYZ(k.n, ph, crab || flat ? 0 : a.speed < 0.15 ? 0.012 : 0.03 + Math.min(a.speed, 3) * 0.028, flat ? 0.5 : a.speed < 0.15 && !crab ? 0.1 : 0);
       k.n++;
       addGlow(k, body, len, t);
-      addShadow(k, a.x, a.z, a.heading, len, t);
+      addShadow(k, a.x, p0y, a.z, a.heading, len, t);
       if (k.legend) glowN = motes(glows, glowN, k, at.set(a.x, waveY(a.x, a.z, t) + 0.1, a.z), len * 0.6, 0.22, t);
     }
     // cá đang khoe dùng chung model nên không vẽ cá dính câu cùng lúc
@@ -611,7 +657,7 @@ export function createFishView(assets: Assets): FishViewX {
           if (thrash) o.rotation.set(Math.sin(t * 11) * 0.2, Math.PI - h + Math.sin(t * 22) * 1.0, Math.sin(t * 17) * 0.6, 'YXZ');
           else o.rotation.set(Math.sin(t * 7) * 0.15, Math.PI - h + Math.sin(t * 9) * 0.6, Math.sin(t * 13) * 0.35, 'YXZ');
         }
-        addShadow(hook, o.position.x, o.position.z, h, len, t);
+        addShadow(hook, o.position.x, o.position.y, o.position.z, h, len, t);
       }
       o.updateMatrix(); addGlow(hook, o.matrix, len, t);
       if (hook.legend) glowN = motes(glows, glowN, hook, at.set(o.position.x, Math.max(o.position.y, waveY(x, z, t) + 0.1), o.position.z), len * 0.55, 0.22, t);
@@ -631,7 +677,8 @@ export function createFishView(assets: Assets): FishViewX {
       k.inst.count = k.n; k.inst.visible = k.n > 0;
       if (k.n) { k.inst.instanceMatrix.needsUpdate = true; k.wig.needsUpdate = true; }
     }
-    shadows.count = shadowN; shadows.instanceMatrix.needsUpdate = true; shapes.needsUpdate = true;
+    shadows.count = beds.count = shadowN; shadows.instanceMatrix.needsUpdate = beds.instanceMatrix.needsUpdate = true;
+    shapes.needsUpdate = fades.needsUpdate = bedShapes.needsUpdate = bedFades.needsUpdate = true;
     commit(glows, glowN);
 
     if (!shown) return;

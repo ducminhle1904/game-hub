@@ -122,7 +122,7 @@ export function createSession(h: SessionHooks): Session {
         if (shared && shared.isle !== m.w.isle) clearFish();
         shared = m.w;
         remotes.push(m.now, m.p);
-        clock.follow(m.w.hour, m.w.weather);
+        clock.follow(m.w.hour, m.w.weather, m.w.day);
         if (m.f) pushFish(m.now, m.f);
         omen = m.w.legend;
         if (!on) {

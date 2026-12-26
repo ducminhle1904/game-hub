@@ -39,9 +39,9 @@ function pose(v: unknown): Pose | null {
     aboard: int(v.aboard, 0, 1e9) ?? 0, help: int(v.help, 0, 1e9) ?? 0, f: fightPose(v.f),
   };
 }
-export function parseSettings(s: unknown): { isle: IsleId; hour: number; weather: Weather } {
+export function parseSettings(s: unknown): { isle: IsleId; hour: number; day: number; weather: Weather } {
   const o: Obj = isObj(s) ? s : {};
-  return { isle: oneOf(ISLE_IDS, o.isle) ? o.isle : 'bay', hour: n(o.hour, 0, 24, 17) % 24, weather: oneOf(WEATHERS, o.weather) ? o.weather : 'clear' };
+  return { isle: oneOf(ISLE_IDS, o.isle) ? o.isle : 'bay', hour: n(o.hour, 0, 24, 17) % 24, day: Math.floor(n(o.day, 0, 1e9, 0)), weather: oneOf(WEATHERS, o.weather) ? o.weather : 'clear' };
 }
 export function parseGame(m: Obj): ClientMsg | null {
   switch (m.t) {

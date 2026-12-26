@@ -43,8 +43,8 @@ const raw = localStorage.getItem(KEY);
 let save = loadSave(raw);
 setIsle(save.isle); refillQuests(save, Math.random);
 const gfx = createGfx(canvas), world = createWorld(assets, gfx), rig = createRig(assets), fishView = createFishView(assets), audio = createAudio(), boatView = createBoatView(assets);
-let school = createSchool(); let isle: IsleId = save.isle; const me: Angler = { id: 1, x: 0, z: 0, lure: null, luck: 0 }, anglers = [me]; const solo: Clock = createClock(Math.random, { hour: save.hour, weather: save.weather }); let clock: Clock = solo, env = clock.env; const player = new Player(gfx.camera);
-const store = () => { save.hour = solo.env.hour; save.weather = solo.env.weather; localStorage.setItem(KEY, JSON.stringify(save)); };
+let school = createSchool(); let isle: IsleId = save.isle; const me: Angler = { id: 1, x: 0, z: 0, lure: null, luck: 0 }, anglers = [me]; const solo: Clock = createClock(Math.random, { hour: save.hour, day: save.day, weather: save.weather }); let clock: Clock = solo, env = clock.env; const player = new Player(gfx.camera);
+const store = () => { save.hour = solo.env.hour; save.day = solo.env.day; save.weather = solo.env.weather; localStorage.setItem(KEY, JSON.stringify(save)); };
 gfx.scene.add(rig.world, fishView.group, boatView.group); gfx.camera.add(rig.root);
 // Ghim trên bản đồ, màu khớp chú thích trong ui
 const pinGeo = new THREE.ConeGeometry(1.3, 3.4, 6).rotateX(Math.PI), pins = new THREE.Group();
@@ -405,7 +405,7 @@ function onEvent(e: CoopEvent) {
 const coopUi = createCoopUi(document.querySelector<HTMLElement>('#ui')!, {
   open: openLobby, close() { lobby = false; coopUi.showLobby(null); }, refresh: () => coop.refresh(),
   profile(name, skin) { saveProfile({ name, skin }); coop.setProfile(name, skin); },
-  create: () => coop.create({ isle, hour: Math.round(env.hour * 100) / 100, weather: env.weather }), join: (code) => coop.join(code),
+  create: () => coop.create({ isle, day: env.day, hour: Math.round(env.hour * 100) / 100, weather: env.weather }), join: (code) => coop.join(code),
   leave() { coop.leave(); }, chat: (text) => coop.send({ t: 'chat', text }),
 });
 
@@ -645,7 +645,7 @@ function step(real: number) {
   rig.update(playing ? dt : 0, time, rs);
   fishView.update(playing ? dt : 0, time, school.agents, fight, fight ? hooked : null);
   if (coop.on) crew.update(playing ? dt : 0, time, { mates: coop.mates, me: coop.id, order: orderOf(coop.id), boat: inBoat(), mine: rig.tip, chum: coop.shared!.chum, giant: coop.shared!.giant, camera: gfx.camera });
-  gfx.setEnv(env); world.update(playing ? dt : 0, time, gfx.camera, env); boatView.update(playing ? dt : 0, time, boat, aboard, throttle);
+  gfx.setEnv(env); world.update(playing ? dt : 0, time, gfx.camera, env, school.agents); boatView.update(playing ? dt : 0, time, boat, aboard, throttle);
   const rod = RODS[save.rod];
   hs.phase = phase === 'walk' && iso > 0.03 ? 'title' : phase; hs.coins = save.coins; hs.bucket = save.bucket.length; hs.rod = rod; hs.bait = BAITS[save.bait]; hs.baitLeft = save.bait === 'worm' ? Infinity : save.baits[save.bait];
   hs.charge = charge; hs.castDist = phase === 'charge' ? castTarget(player.pos, player.yaw, charge, rod).dist : 0; hs.fight = fight; hs.prompt = promptText(); hs.luck = luck / LUCK_SEC;

@@ -67,7 +67,7 @@ if (scene === 'giant') {
 }
 if (q.has('away')) mates[0].away = true;
 
-const env: Env = { hour: Number(q.get('h') ?? 17.5), weather: 'clear', night: 0, cloud: 0.2, rain: 0, wind: 0.2, fog: 0, flash: 0 };
+const env: Env = { day: 0, hour: Number(q.get('h') ?? 17.5), weather: 'clear', night: 0, cloud: 0.2, rain: 0, wind: 0.2, fog: 0, flash: 0 };
 const nums = (k: string, d: number[]) => q.get(k)?.split(',').map(Number) ?? d;
 const cam = gfx.camera;
 cam.position.fromArray(nums('p', view[0])); cam.fov = Number(q.get('fov') ?? view[2]); cam.lookAt(...(nums('at', view[1]) as [number, number, number])); cam.updateProjectionMatrix();

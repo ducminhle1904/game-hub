@@ -15,7 +15,7 @@ const hour = Number(q.get('h') ?? 17.5), weather = (q.get('w') ?? 'clear') as We
 const W: Record<Weather, [number, number, number, number]> = { clear: [0.2, 0, 0.2, 0], cloudy: [0.7, 0, 0.35, 0], rain: [0.85, 0.7, 0.45, 0.1], storm: [1, 1, 0.95, 0.15], fog: [0.55, 0, 0.05, 1] };
 const [cloud, rain, wind, fog] = W[weather];
 const night = hour >= 12 ? THREE.MathUtils.smoothstep(hour, 18.6, 20.3) : 1 - THREE.MathUtils.smoothstep(hour, 4.6, 6.4);
-const env: Env = { hour, weather, night, cloud, rain, wind, fog, flash: Number(q.get('flash') ?? 0) };
+const env: Env = { hour, day: Number(q.get('day') ?? 0), weather, night, cloud, rain, wind, fog, flash: Number(q.get('flash') ?? 0) };
 
 const VIEWS: Record<string, [number[], number[], number]> = {
   dock: [[0, 2.65, -26.4], [-2.5, 1.2, -40], 62],

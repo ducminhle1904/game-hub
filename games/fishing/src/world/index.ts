@@ -1,14 +1,16 @@
 // Thế giới: ghép địa hình, nước, trời, đồ bày và sinh vật; dựng lại theo đảo đang chơi.
 import * as THREE from 'three';
-import type { Assets, Env, Gfx, WorldView } from '../contracts.ts';
+import type { Assets, Env, FishAgent, Gfx, WorldView } from '../contracts.ts';
 import { DIORAMA_R, ISLE, POI, coastR, heightAt, type IsleId } from '../sim/island.ts';
 import { makeActor } from './actors.ts';
 import { buildAmbient } from './ambient.ts';
+import { buildBait } from './bait.ts';
 import { ATMOS } from './atmos.ts';
-import { buildBits } from './bits.ts';
+import { buildBits, PUFF } from './bits.ts';
 import { CAUSTIC, caustics } from './caustics.ts';
 import { buildOmen } from './omen.ts';
 import { buildParty } from './party.ts';
+import { buildReef } from './reef.ts';
 import * as bay from './dressing.ts';
 import { buildFire, buildGulls, buildHearts, buildSplash, surfaceY } from './fx.ts';
 import { setLampK, setLamps } from './lamps.ts';
@@ -29,13 +31,16 @@ const plain: IsleModule = {
   build: (_a, _t, kit) => { kit.dock(); kit.shop(); kit.scatter(60, 1.1, 14, 0.5, (x, _, z) => kit.rock(x, z, 0.3 + kit.rand() * 0.8)); return kit.finish(); },
 };
 const moduleOf = (id: IsleId): IsleModule => (id === 'bay' ? bay : files[`./isles/${id}.ts`] ?? plain);
-const CALM: Env = { hour: 17.5, weather: 'clear', night: 0, cloud: 0.2, rain: 0, wind: 0.2, fog: 0, flash: 0 };
+const CALM: Env = { day: 0, hour: 17.5, weather: 'clear', night: 0, cloud: 0.2, rain: 0, wind: 0.2, fog: 0, flash: 0 };
 
 export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 'dolphin' | 'whale'): void } {
   const group = new THREE.Group(), isle = new THREE.Group(), time = { value: 0 };
-  const water = buildWater(), sky = buildSky(assets), splash = buildSplash(), gulls = buildGulls(time), weather = buildWeather(water), wildlife = buildWildlife(assets);
+  const water = buildWater(), sky = buildSky(assets), splash = buildSplash(), gulls = buildGulls(time), weather = buildWeather(water);
   const bits = buildBits(), party = buildParty(bits), omen = buildOmen(water, time), ambient = buildAmbient(bits, splash.splash);
-  const eye = new THREE.Vector3();
+  const reef = buildReef(assets, time), bait = buildBait((x, z) => { splash.splash(x, z, 0.5); ambient.flee(x, z); });
+  const wildlife = buildWildlife(assets, splash.splash, splash.ripple, bait.scare), bubble = new THREE.Color(0xdff8ff);
+  let bubbleT = 0;
+  const eye = new THREE.Vector3(), look = new THREE.Vector3();
   caustics(assets.solid);
   const flames = buildFire(new THREE.Vector3(), time);
 
@@ -54,7 +59,8 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
     return { actor, home: 0, a: 0, to: 0, wait: i * 1.3, walking: false, inset: 0.9 + i * 0.25 };
   });
   isle.add(captain.root, cat.root, flames, fireLight, shopLight, ...spare, ...crabs.map((c) => c.actor.root));
-  group.add(sky.dome, sky.clouds, sky.islets, sky.ship, isle, water.sea, water.wall, ...splash.meshes, ...weather.meshes, gulls.mesh, hearts.mesh, wildlife.group, bits.mesh, omen.group, ambient.fish);
+  group.add(sky.dome, sky.clouds, sky.islets, sky.ship, isle, water.sea, water.wall, ...splash.meshes, ...weather.meshes, gulls.mesh, hearts.mesh, wildlife.group, bits.mesh, omen.group, ambient.fish, bait.mesh);
+  isle.add(reef.group);
 
   let terrain: ReturnType<typeof buildTerrain> | null = null;
   let dress: (Dressing & Partial<IsleExtras>) | null = null;
@@ -80,6 +86,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
     isle.add(terrain.land, ...dress.meshes, ...dress.boats);
     group.add(terrain.slab, terrain.floor);
     water.rebuild(pal.water, dress.posts);
+    reef.rebuild(); bait.rebuild(); wildlife.rebuild();
     setLamps(dress.lamps ?? []);
     sky.buildIslets(pal, ISLE === 'bay');
     ATMOS.tint.set(pal.tint); ATMOS.tintK = pal.tintK;
@@ -114,7 +121,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
   const view = {
     group,
     rebuild,
-    update(dt: number, now: number, camera: THREE.Camera, env: Env = CALM) {
+    update(dt: number, now: number, camera: THREE.Camera, env: Env = CALM, agents: readonly FishAgent[] = []) {
       if (built !== ISLE) rebuild();
       const d = dress!;
       time.value = now % 3600;
@@ -127,13 +134,29 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
       setGlow(2.2 + night * 1.6);
       setLampK(night * 1.65);
       water.update(now); sky.update(dt, now, ISLE === 'frost' ? night * (1 - ATMOS.overcast) : 0);
-      weather.update(now, camera, ISLE === 'frost', diorama); wildlife.update(dt, diorama);
+      weather.update(now, camera, ISLE === 'frost', diorama);
       splash.update(dt, now); hearts.update(dt, camera);
-      camera.getWorldPosition(eye);
+      camera.getWorldPosition(eye); camera.getWorldDirection(look);
       party.update(dt); bits.update(dt, eye); omen.update(now); ambient.update(dt, eye, diorama);
       CAUSTIC.uCauT.value = time.value; CAUSTIC.uCauK.value = Math.min(1, ATMOS.sunPower / 2.6) * (1 - ATMOS.overcast) * (1 - swap) * (1 - night * 0.6);
-      gulls.mesh.visible = night < 0.6 && env.rain < 0.3;
-      if (gulls.mesh.visible) gulls.update(time.value);
+      const hidden = diorama > 0.3 || swap > 0;
+      reef.update(eye, diorama > 0.3);
+      bait.mesh.visible = !hidden;
+      if (!hidden) bait.update(dt, (env.day * 24 + env.hour) * 30 % 3600, agents, eye, look);
+      wildlife.update(dt, now, env, eye, look, hidden);
+      // miệng phun sủi bọt
+      if (!hidden && (bubbleT -= dt) <= 0) {
+        bubbleT = 0.12;
+        const v = reef.vents[Math.floor(Math.random() * reef.vents.length)];
+        if (v && v.distanceToSquared(eye) < 500) bits.emit(PUFF, v.x, v.y, v.z, 0, 0.35, 0, Math.min(2.5, -v.y / 0.35), 0.035, -0.02, 0.1, bubble);
+      }
+      // hải âu: theo cầu cá mồi mà bổ xuống; đêm và mưa to thì đậu ở cọc
+      // chập tối (nắng còn thấp dưới 3 độ) đã bay về, sáng nắng lên mới bay đi
+      const roost = ATMOS.sunEl < 3 || env.rain > 0.5;
+      const tops = d.roost ?? [];
+      gulls.mesh.visible = !roost || tops.length > 0;
+      gulls.tint(1 - night * 0.6);
+      gulls.update(time.value, !hidden && bait.ball.k > 0 ? bait.ball : null, roost, tops, splash.splash);
       d.update?.(dt, now, env);
       d.flora?.update(eye);
       fireLight.intensity = d.fire ? (13 + Math.sin(now * 11) * 1.6 + Math.sin(now * 17.3) * 1.2) * (1 + night * 1.1) : 0;

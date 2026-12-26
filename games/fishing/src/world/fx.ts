@@ -1,11 +1,13 @@
 // Toé nước, vòng gợn, tim, lửa trại, hải âu.
 import * as THREE from 'three';
+import { wrap } from '@hub/core/math.ts';
+import { ATMOS } from './atmos.ts';
 import { depthAt, waveY } from '../sim/island.ts';
 import { merge, paint, place } from '@hub/core/render/geometry.ts';
 import { clamp, rng, smooth } from '@hub/core/math.ts';
 
 const dummy = new THREE.Object3D();
-const instanced = (g: THREE.BufferGeometry, m: THREE.Material, n: number) => {
+const instanced = <M extends THREE.Material>(g: THREE.BufferGeometry, m: M, n: number) => {
   const mesh = new THREE.InstancedMesh(g, m, n);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false;
   return mesh;
@@ -14,15 +16,17 @@ export const surfaceY = (x: number, z: number, t: number) => waveY(x, z, t % 360
 
 export function buildSplash() {
   const ND = 240, NR = 28;
-  const drops = instanced(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 1.3, 1.35) }), ND);
+  const drops = instanced(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 1.3, 1.35) }), ND);
+  // đêm xuống giọt và vòng nước tối theo, không loá như đèn
+  const glow = { value: 1 };
   const d = new Float32Array(ND * 8); // x y z vx vy vz đời cỡ
   const rg = new THREE.RingGeometry(0.82, 1, 28).rotateX(-Math.PI / 2);
   const alpha = new THREE.InstancedBufferAttribute(new Float32Array(NR), 1).setUsage(THREE.DynamicDrawUsage);
   rg.setAttribute('aA', alpha);
   const rings = instanced(rg, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false,
+    transparent: true, depthWrite: false, uniforms: { uK: glow },
     vertexShader: 'attribute float aA; varying float vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
-    fragmentShader: 'varying float vA; void main(){ gl_FragColor = vec4(1.1, 1.15, 1.12, vA); }',
+    fragmentShader: 'uniform float uK; varying float vA; void main(){ gl_FragColor = vec4(vec3(1.1, 1.15, 1.12) * uK, vA * (.4 + .6 * uK)); }',
   }), NR);
   rings.renderOrder = 3;
   const r = new Float32Array(NR * 5); // x z tuổi thời_lượng cỡ
@@ -54,6 +58,8 @@ export function buildSplash() {
   const update = (dt: number, t: number) => {
     now = t;
     if (busy <= 0) return;
+    glow.value = 1 - ATMOS.night * 0.68;
+    drops.material.color.setRGB(1.15, 1.3, 1.35).multiplyScalar(glow.value);
     if ((busy -= dt) <= 0) drops.visible = rings.visible = false;
     for (let i = 0; i < ND; i++) {
       const o = i * 8;
@@ -142,40 +148,87 @@ if (aP.y > .5) {
   return mesh;
 }
 
+const V = new THREE.Vector3();
+
 /** orbit: tâm x, z, bán kính, độ cao, tốc độ góc */
 export function buildGulls(time: { value: number }, orbit = [[-6, -34, 9, 8, 0.24], [-3, -38, 13, 11, 0.19], [12, -20, 7, 9, -0.27], [-11, 9, 6, 19, 0.33], [-9, 8, 9, 17, 0.26], [18, -45, 12, 13, -0.17]], size = 0.85) {
-  const body = paint(new THREE.OctahedronGeometry(0.16).scale(0.8, 0.7, 2.4), 0xfff6ee);
-  const beak = place(paint(new THREE.ConeGeometry(0.04, 0.14, 4), 0xffb03a), 0, 0, 0.44, 0, 1, Math.PI / 2);
+  // thân, đầu tròn mượt: lúc đậu người chơi nhìn sát
+  const ball = (r: number, sx: number, sy: number, sz: number, y: number, z: number) => paint(new THREE.SphereGeometry(r, 8, 6).scale(sx, sy, sz).translate(0, y, z), 0xfff6ee);
+  const body = ball(0.11, 1, 0.95, 2.3, 0, 0), head = ball(0.075, 1, 1, 1.15, 0.085, 0.23), tail = ball(0.06, 1, 0.3, 2.4, 0.02, -0.28);
+  const beak = place(paint(new THREE.ConeGeometry(0.028, 0.11, 6), 0xffb03a), 0, 0.075, 0.355, 0, 1, Math.PI / 2);
   const wing = (s: number) => {
     const g = new THREE.BufferGeometry();
     const a = [0, 0, 0.16], b = [s * 0.55, 0.04, 0.1], c = [0, 0, -0.12], d = [s * 0.5, 0.04, -0.08], e = [s * 1.05, 0, -0.14];
     g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...c, ...b, ...d], 3));
     const tip = new THREE.BufferGeometry();
     tip.setAttribute('position', new THREE.Float32BufferAttribute([...b, ...e, ...d], 3));
-    return [paint(g, 0xf4f0f6), paint(tip, 0x6e6a86)];
+    return [paint(g, 0xd9d6e2), paint(tip, 0x6e6a86)];
   };
-  const geo = merge([body, beak, ...wing(1), ...wing(-1)]);
+  // hai chân: lúc bay ép sát bụng (khuất trong thân), đậu thì chống xuống mặt cọc
+  const leg = (s: number) => place(paint(new THREE.CylinderGeometry(0.014, 0.02, 0.09, 5), 0xf09a2e), s * 0.045, -0.105, 0.02);
+  const solid = [body, head, tail, beak, leg(1), leg(-1)], wings = [...wing(1), ...wing(-1)];
+  const geo = merge([...solid, ...wings]);
+  // đỉnh nào thuộc cánh, để lúc đậu gập riêng cánh vào lườn
+  const nWing = wings.reduce((n, g) => n + g.attributes.position.count, 0), total = geo.attributes.position.count;
+  geo.setAttribute('wing', new THREE.Float32BufferAttribute(Array.from({ length: total }, (_, i) => (i >= total - nWing ? 1 : 0)), 1));
+  // 0 = đang bay, 1 = đậu (xếp cánh)
+  const fold = new THREE.InstancedBufferAttribute(new Float32Array(orbit.length), 1);
+  geo.setAttribute('fold', fold);
   const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   m.color.setRGB(0.98, 0.9, 0.88);
   m.onBeforeCompile = (s) => {
     s.uniforms.uT = time;
-    s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-float ph = float(gl_InstanceID) * 2.3, w = abs(transformed.x);
+    s.vertexShader = 'uniform float uT; attribute float fold, wing;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+float ph = float(gl_InstanceID) * 2.3, w = abs(transformed.x) * wing;
 float flap = sin(uT * 6. + ph) * smoothstep(-.3, .6, sin(uT * .7 + ph));
-transformed.y += w * (flap * .5 + .12) - max(0., w - .55) * (.25 - flap * .25);`);
+transformed.y += (w * (flap * .5 + .12) - max(0., w - .55) * (.25 - flap * .25)) * (1. - fold);
+// xếp cánh: áp đứng theo lườn, đầu cánh vắt về sau đuôi
+vec3 shut = vec3(sign(transformed.x) * max(.012, .118 - w * .1), transformed.z * .45 + .01 + w * .02, transformed.z * .35 - w * .4);
+transformed = mix(transformed, shut, fold * wing);`);
   };
   const N = orbit.length, mesh = instanced(geo, m, N);
+  // mỗi con: mức theo đàn cá, mức muốn đậu, pha bổ nhào trước đó
+  const join = new Float32Array(N), down = new Float32Array(N), was = new Float32Array(N), last = new THREE.Vector3();
+  let prev = 0, fresh = true;
   return {
     mesh,
-    update(t: number) {
+    /** hunt: cầu cá mồi để tụ lại và bổ xuống; roost: chỗ đậu khi trời tối, mưa to (perch = true); splash: toé nước khi lao xuống */
+    update(t: number, hunt?: { x: number; z: number; k: number } | null, perch = false, roost: readonly (readonly [x: number, y: number, z: number])[] = [], splash?: (x: number, z: number, p: number) => void) {
+      const dt = Math.min(0.1, Math.max(0, t - prev)); prev = t;
+      if (hunt && hunt.k > 0.3) last.set(hunt.x, 0, hunt.z);
       for (let i = 0; i < N; i++) {
         const [cx, cz, R, y, w] = orbit[i], a = t * w + i * 1.9;
+        join[i] += ((hunt && hunt.k > 0.5 && !perch && i < 4 ? 1 : 0) - join[i]) * Math.min(1, dt * 0.45);
+        // khung đầu (mới vào lúc tối) thì đã đậu sẵn, không bay lượn rồi mới về
+        // đều tay chừng bốn giây rồi chạm hẳn đỉnh cọc (tiệm cận dần thì cứ lơ lửng bên cạnh)
+        down[i] = clamp(down[i] + (perch && roost.length ? 1 : -1) * (fresh ? 1 : dt * 0.25), 0, 1);
         dummy.position.set(cx + Math.cos(a) * R, y + Math.sin(t * 0.5 + i) * 0.8, cz + Math.sin(a) * R);
-        dummy.rotation.set(0, Math.atan2(-Math.sin(a) * w, Math.cos(a) * w), Math.sign(w) * 0.25);
+        let heading = Math.atan2(-Math.sin(a) * w, Math.cos(a) * w), pitch = 0, bank = Math.sign(w) * 0.25;
+        const j = join[i];
+        if (j > 0.001) {
+          const b = t * 0.9 + i * 1.7, r = 2.2 + (i % 3) * 0.8, p = (t * 0.21 + i * 0.27) % 1;
+          // bổ nhào: 28% chu kỳ lao xuống chạm nước rồi vọt lên
+          const dive = j > 0.85 && p < 0.28 ? Math.sin((p / 0.28) * Math.PI) ** 2 : 0, rr = r * (1 - dive * 0.85);
+          dummy.position.lerp(V.set(last.x + Math.cos(b) * rr, (3.6 + (i % 2)) * (1 - dive) + 0.02, last.z + Math.sin(b) * rr), j);
+          heading += wrap(Math.atan2(-Math.sin(b), Math.cos(b)) - heading) * j;
+          pitch = dive > 0 ? (p < 0.14 ? 1 : -0.7) * Math.min(1, dive * 2) : 0;
+          if (dive > 0 && was[i] < 0.14 && p >= 0.14) splash?.(dummy.position.x, dummy.position.z, 0.45);
+          was[i] = p;
+        }
+        const g = THREE.MathUtils.smoothstep(down[i], 0, 1);
+        if (g > 0.001) {
+          const [px, py, pz] = roost[(i * 3) % roost.length];
+          // gốc thân cao hơn bàn chân 0,15 m (nhân cỡ chim)
+          dummy.position.lerp(V.set(px, py + 0.15 * size, pz), g);
+          heading += wrap(i * 1.3 - heading) * g; bank *= 1 - g;
+        }
+        fold.array[i] = THREE.MathUtils.smoothstep(g, 0.85, 1);
+        dummy.rotation.set(pitch, heading, bank, 'YXZ');
         dummy.scale.setScalar(size);
         dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
       }
-      mesh.instanceMatrix.needsUpdate = true;
+      dummy.rotation.order = 'XYZ'; if (dt > 0) fresh = false; // createWorld gọi thử một lần với giờ mặc định
+      mesh.instanceMatrix.needsUpdate = true; fold.needsUpdate = true;
     },
     /** tối đi ban đêm */ tint(k: number) { m.color.setRGB(0.98 * k, 0.9 * k, 0.88 * k); },
   };

@@ -38,7 +38,7 @@ const hud: CoopHud = {
   line: isGiant ? { tension: 0.64, wear: 0.3 } : null,
 };
 const hs: HudState = {
-  env: { hour: 16.5, weather: 'clear', night: 0, cloud: 0, rain: 0, wind: 0, fog: 0, flash: 0 }, isle: 'bay', boatSpeed: null,
+  env: { day: 0, hour: 16.5, weather: 'clear', night: 0, cloud: 0, rain: 0, wind: 0, fog: 0, flash: 0 }, isle: 'bay', boatSpeed: null,
   quests: [{ kind: 'catch', species: 'butterfly', isle: null, min: 0, goal: 3, have: 1, reward: 35 }, { kind: 'size', species: null, isle: 'bay', min: 40, goal: 1, have: 1, reward: 30 }, { kind: 'night', species: null, isle: 'frost', min: 0, goal: 2, have: 0, reward: 50 }],
   tutor: params.has('tutor') ? { step: { id: 'cast', title: 'Quăng cần thử', text: 'Giữ chuột trái lấy lực, thả ra gần bóng cá trước mặt.', target: 'fish', n: 3, of: 8 }, x: 0.6, y: 0.5, off: false, show: true } : null,
   phase: 'walk', coins: 186, bucket: 5, rod: RODS.bamboo, bait: BAITS.shrimp, baitLeft: 7, charge: 0, castDist: 0, fight: null, prompt: state === 'hud' ? 'F · Vợt cá giúp An' : null, luck: 0.6,

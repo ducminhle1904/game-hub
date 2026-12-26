@@ -109,10 +109,15 @@ export function groundAt(x: number, z: number): number {
 }
 export const onDeck = (x: number, z: number): boolean => DECKS.some((k) => x >= k.x0 && x <= k.x1 && z >= k.z0 && z <= k.z1);
 
-/** Sóng: tổng sin. world/water.ts phải dùng đúng công thức này trong shader (biên độ giảm dần gần bờ do shader tự làm thêm). */
+/** Sóng: sóng lừng dài, ba sóng gió và một lớp gợn. world/water.ts sinh shader từ đúng danh sách này (sát bờ shader tự giảm thêm). */
+// nước sâu: omega = căn(g k) nên sóng dài chạy nhanh hơn; nhân 0,5 cho hiền. Làm tròn theo chu kỳ 3600 s vì giờ của shader quấn vòng ở đó.
+const wave = (ax: number, az: number, a: number) => ({ ax, az, a, s: (Math.round((Math.sqrt(9.81 * Math.hypot(ax, az)) * 0.5 * 3600) / (2 * Math.PI)) * 2 * Math.PI) / 3600 });
 export const WAVES = [
-  { ax: 0.32, az: 0.21, s: 0.9, a: 0.075 },
-  { ax: -0.18, az: 0.43, s: 1.25, a: 0.05 },
-  { ax: 0.71, az: -0.52, s: 1.8, a: 0.022 },
-] as const;
-export const waveY = (x: number, z: number, t: number): number => WAVES.reduce((y, w) => y + w.a * Math.sin(x * w.ax + z * w.az + t * w.s), 0);
+  wave(0.15, 0.11, 0.05), wave(0.32, 0.21, 0.065), wave(-0.18, 0.43, 0.042), wave(0.71, -0.52, 0.02), wave(-1.5, 1, 0.008),
+];
+/** Hệ số biên độ theo gió, một chỗ duy nhất cho cả JS lẫn shader: lặng 0,6; thường 1; bão khoảng 2 (người trên sàn y = 1 vẫn khô). */
+export const SEA_STATE = { amp: 1 };
+export function setSea(wind: number): void { SEA_STATE.amp = wind < 0.2 ? 0.6 + 2 * wind : 1 + (wind - 0.2) * 1.25; }
+/** đỉnh nhọn hơn đáy: thêm bậc hai làm ngọn cao 1,2 lần, lòng sóng nông 0,8 lần, trung bình vẫn 0 */
+const crest = (q: number) => Math.sin(q) - 0.2 * Math.cos(2 * q);
+export const waveY = (x: number, z: number, t: number): number => SEA_STATE.amp * WAVES.reduce((y, w) => y + w.a * crest(x * w.ax + z * w.az + t * w.s), 0);

@@ -25,6 +25,7 @@ export interface Palette {
 }
 export interface Dressing {
   meshes: THREE.Object3D[]; /** chân cọc dưới nước, để vẽ bọt (tối đa 20) */ posts: [number, number][];
+  /** đỉnh cọc [x, y, z], cho hải âu đậu */ roost?: [number, number, number][];
   /** thuyền trang trí, world/ cho nhấp nhô */ boats: THREE.Mesh[];
   /** cây, cỏ, đá: world/ gọi update theo camera để đổi bậc chi tiết */ flora?: Flora;
   /** đèn lồng, đuốc: [x, y, z, bán kính sáng] cho ánh ấm ban đêm */ lamps?: [number, number, number, number][];
@@ -158,12 +159,14 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
     glow.push(place(shape('lampPostGlow'), x, base, z, ry));
     lamps.push([x + dx * 0.415, base + 1.9, z, 6]);
   };
+  const roost: [number, number, number][] = [];
   const post = (x: number, z: number, top: number) => {
     const bot = heightAt(x, z) - 0.4, h = top + 0.085 - bot, g = shape('dockPost'), p = g.attributes.position;
     // kéo dài phần thân; dây và đầu cọc (0,35 m trên cùng) giữ nguyên tỉ lệ
     for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setY(i, y < 0.65 ? (y * (h - 0.35)) / 0.65 : y + h - 1); }
     add(place(g, x, bot, z, rand() * 6));
     if (heightAt(x, z) < -0.1) posts.push([x, z]);
+    roost.push([x, top + 0.085, z]);
   };
   const rope = (a: THREE.Vector3, b: THREE.Vector3) => {
     let prev = a;
@@ -342,7 +345,7 @@ export function createKit(assets: Assets, time: { value: number }, palette: Pale
     const meshes = [...main, ...cells(small, assets.solid, false), mk(veg.map((v) => (v.attributes.sway ? v : sway(v, () => 0))), leaf, false), plants.group, g, ...extra];
     for (const list of [solid, small, veg, glow]) { for (const x of list) x.dispose(); list.length = 0; }
     posts.length = Math.min(posts.length, 20);
-    return { meshes: meshes.filter((m): m is THREE.Mesh => !!m), posts, boats: [], flora: plants, lamps, shopLight, fire: null };
+    return { meshes: meshes.filter((m): m is THREE.Mesh => !!m), posts, roost, boats: [], flora: plants, lamps, shopLight, fire: null };
   };
 
   return { rand, burn, lamps, assets, time, solid, small, veg, glow, posts, extra, add, shape, prop, block, lamp, lampPost, post, rope, dock, shop, campfire, low, coast, pathDist, free, scatter, rock, palm, palmAt, tree, bush, fern, clump, meadow, finish };

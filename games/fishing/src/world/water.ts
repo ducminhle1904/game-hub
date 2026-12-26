@@ -1,6 +1,9 @@
 // Mặt nước (một mesh) + thành kính của sa bàn. Độ sâu nướng sẵn vào texture, không cần lượt vẽ phụ.
+// Mặt nước chỉ lo phản chiếu, lấp lánh, bọt; màu nước sâu nông là của vật chìm (undersea.ts). Sa bàn và chuyển đảo vẫn là lớp màu cũ.
 import * as THREE from 'three';
-import { DIORAMA_R, WAVES, heightAt } from '../sim/island.ts';
+import { DIORAMA_R, ISLE, SEA_STATE, WAVES, heightAt, setSea, type IsleId } from '../sim/island.ts';
+import { SKY, SKY_GLSL } from './skylight.ts';
+import { SEA, SWASH_GLSL } from './undersea.ts';
 import { ATMOS } from './atmos.ts';
 
 const EXT = 56, TEX = 256, MAXP = 20;
@@ -11,12 +14,17 @@ function bakeDepth(d: Uint16Array): void {
   }
 }
 
-const f = (n: number) => n.toFixed(4);
+const f = (n: number) => n.toFixed(6);
+/** độ hấp thụ R, G, B mỗi mét (đỏ mất trước) và độ đục theo đảo: băng trong, xanh lạnh; lửa hơi đục */
+const CLARITY: Record<IsleId, [number, number, number, number]> = { bay: [0.35, 0.07, 0.05, 0.16], frost: [0.42, 0.07, 0.035, 0.12], ember: [0.45, 0.14, 0.12, 0.24], ruins: [0.38, 0.08, 0.08, 0.18] };
+/** biểu thức độ cao sóng (chưa giảm theo độ sâu); xuất ra để test so với waveY bên JS */
+export const WAVE_EXPR = `uAmp * (${WAVES.map((w) => `${f(w.a)} * crest(p.x * ${f(w.ax)} + p.y * ${f(w.az)} + uT * ${f(w.s)})`).join(' + ')})`;
 export const WATER_COMMON = `
-uniform float uT, uClip, uK, uSwap; uniform sampler2D uDepth;
+uniform float uT, uClip, uK, uSwap, uAmp; uniform sampler2D uDepth;
+float crest(float q){ return sin(q) - .2 * cos(2. * q); }
 float depthRaw(vec2 p){ vec2 uv = p / ${f(EXT * 2)} + .5; if (any(lessThan(uv, vec2(0.))) || any(greaterThan(uv, vec2(1.)))) return 11.; return texture2D(uDepth, uv).r; }
 float depthAt(vec2 p){ return mix(depthRaw(p), 11., uSwap); }
-float waveY(vec2 p){ return (${WAVES.map((w) => `${f(w.a)} * sin(p.x * ${f(w.ax)} + p.y * ${f(w.az)} + uT * ${f(w.s)})`).join(' + ')}) * smoothstep(0., 1.3, depthAt(p)); }`;
+float waveY(vec2 p){ return ${WAVE_EXPR} * smoothstep(0., 1.3, depthAt(p)); }`;
 
 export function buildWater() {
   const SEG = 112, rr: number[] = [0.05, 2.5, 4.8]; // tâm biển: lộ ra khi đảo chìm
@@ -44,28 +52,44 @@ export function buildWater() {
   const tex = new THREE.DataTexture(depth, TEX, TEX, THREE.RedFormat, THREE.HalfFloatType);
   tex.magFilter = tex.minFilter = THREE.LinearFilter;
   const uniforms = {
+    ...SKY, seDeep: SEA.seDeep, seShal: SEA.seShal, seRun: SEA.seRun, uAmp: { value: 1 },
     uT: { value: 0 }, uClip: { value: 600 }, uK: { value: 0 }, uSwap: { value: 0 }, uDepth: { value: tex },
-    uSun: { value: ATMOS.light }, uHorizon: { value: ATMOS.fogColor }, uSky: { value: ATMOS.reflect }, uLight: { value: ATMOS.water }, uGlint: { value: ATMOS.glint },
-    uGlintK: { value: 1 }, uFogR: { value: new THREE.Vector2(55, 330) }, uWind: { value: 0.2 }, uMist: { value: 0 },
+    uSun: { value: ATMOS.light }, uHorizon: { value: ATMOS.fogColor }, uLight: { value: ATMOS.water },
+    uFogR: { value: new THREE.Vector2(55, 330) }, uWind: { value: 0.2 }, uMist: { value: 0 }, uLow: { value: 0 },
     uPosts: { value: pv }, uBox: { value: new THREE.Vector4() },
     c0: lin(0x7df5d4), c1: lin(0x22c4bc), c2: lin(0x1b8f98), c3: lin(0x0f6f80), uFoam: lin(0xfff6ea),
   };
   const sea = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false,
+    uniforms, transparent: true, depthWrite: false, premultipliedAlpha: true,
     vertexShader: `${WATER_COMMON}
+${SWASH_GLSL}
+uniform float seRun;
 varying vec3 vW;
 void main(){
   vec3 p = position; float r = length(p.xz); if (r > uClip) p.xz *= uClip / r;
   p.y = waveY(p.xz);
+  // sát mép, mực nước dâng rút theo nhịp sóng vỗ: nước leo lên bãi rồi rút đi
+  p.y += seRun * (.5 + .5 * sin(swashPhase(p.xz, uT))) * (1. - smoothstep(0., .45, depthAt(p.xz))) * (1. - uK);
   vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`,
     fragmentShader: `${WATER_COMMON}
-uniform vec3 uSun, uHorizon, c0, c1, c2, c3, uSky, uFoam, uLight, uGlint; uniform float uGlintK, uWind, uMist; uniform vec2 uFogR; uniform vec4 uBox; uniform vec2 uPosts[${MAXP}];
+${SKY_GLSL}
+${SWASH_GLSL}
+uniform vec3 seDeep, seShal; uniform float seRun;
+uniform vec3 uSun, uHorizon, c0, c1, c2, c3, uFoam, uLight; uniform float uWind, uMist, uLow; uniform vec2 uFogR; uniform vec4 uBox; uniform vec2 uPosts[${MAXP}];
 varying vec3 vW;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+1.), f.x), f.y); }
 // độ dốc của một lớp sóng a * sin(p·k + pha); sóng ngắn hơn vài điểm ảnh thì tắt dần để xa không nhiễu
-vec2 slope(vec2 p, vec2 k, float a, float ph, float px){ float fade = clamp(1.47 - px * (abs(k.x) + abs(k.y)) * .55, 0., 1.); return fade > 0. ? k * a * cos(dot(p, k) + ph) * fade : vec2(0.); }
+vec2 slope(vec2 p, vec2 k, float a, float ph, float px){ float fade = clamp(1.47 - px * (abs(k.x) + abs(k.y)) * .55, 0., 1.), q = dot(p, k) + ph; return fade > 0. ? k * a * (cos(q) + .4 * sin(2. * q)) * fade : vec2(0.); }
+// Cox-Munk: độ dốc mặt sóng phân bố gần chuẩn quanh mặt trung bình, phương sai s2 theo gió. Trả lượng nắng/trăng dội về mắt.
+float coxMunk(vec3 L, vec3 V, vec2 g, float s2){
+  vec3 h = normalize(L + V);
+  vec2 need = -h.xz / max(h.y, .05) - g;
+  float P = exp(-dot(need, need) / s2) / (3.14159 * s2), F = .02 + .98 * pow(1. - max(dot(V, h), 0.), 5.), c = h.y * h.y;
+  float v = F * P / (4. * max(V.y, .05) * c * c);
+  return 1. - exp(-v * 1.1);
+}
 // nét nắng mềm: mỗi ô một nét thoi, lúc tỏ lúc tắt; ô bé hơn vài điểm ảnh thì tắt
 float dash(vec2 p, vec2 fw, float rare){
   vec2 cell = vec2(p.x + floor(p.y) * .37, p.y), id = floor(cell);
@@ -75,57 +99,72 @@ float dash(vec2 p, vec2 fw, float rare){
 }
 void main(){
   vec3 toCam = cameraPosition - vW; float dist = length(toCam); vec3 V = toCam / dist;
+  vec2 p = vW.xz, fp = fwidth(p); float px = max(fp.x, fp.y), d = depthAt(p), shore = smoothstep(0., 1.3, d);
   float far = smoothstep(60., 220., dist) * (1. - uK);
   // pháp tuyến lấy từ đạo hàm công thức sóng nên không lộ tam giác của lưới; sát bờ sóng hạ theo độ sâu như waveY
-  // fp: cỡ một điểm ảnh tính bằng mét; độ sâu chỉ đọc một lần
-  vec2 p = vW.xz, fp = fwidth(p); float px = max(fp.x, fp.y), d = depthAt(p);
-  vec2 g = (slope(p, vec2(${f(WAVES[0].ax)}, ${f(WAVES[0].az)}), ${f(WAVES[0].a)}, uT * ${f(WAVES[0].s)}, px) + slope(p, vec2(${f(WAVES[1].ax)}, ${f(WAVES[1].az)}), ${f(WAVES[1].a)}, uT * ${f(WAVES[1].s)}, px) + slope(p, vec2(${f(WAVES[2].ax)}, ${f(WAVES[2].az)}), ${f(WAVES[2].a)}, uT * ${f(WAVES[2].s)}, px));
+  vec2 g = (${WAVES.map((w) => `slope(p, vec2(${f(w.ax)}, ${f(w.az)}), ${f(w.a)}, uT * ${f(w.s)}, px)`).join(' + ')}) * uAmp;
   // gợn nhỏ uốn cong cho khỏi thành sọc đều, gió to thì rõ hơn
   vec2 w = p + 1.4 * sin(p.yx * vec2(.37, .31) + uT * vec2(.3, -.25));
-  g += (slope(w, vec2(.93, .61), .022, uT * 1.6, px) + slope(w, vec2(-.74, 1.27), .015, uT * 2.1, px)) * (.7 + uWind);
-  g *= smoothstep(0., 1.3, d);
-  vec3 n = normalize(vec3(-g.x * 3.2 * (1. - far), 1., -g.y * 3.2 * (1. - far)));
-  vec3 col = mix(c0, c1, smoothstep(.2, 1.8, d)); col = mix(col, c2, smoothstep(1.5, 5., d)); col = mix(col, c3, smoothstep(4., 14., d));
-  float r = length(vW.xz), graze = 1. - max(dot(n, V), 0.);
-  // gần người chơi nước đủ trong để thấy bóng cá, kể cả chỗ sâu
-  float a = mix(.16, .57, smoothstep(0., 2.6, d));
-  a = mix(a, 1., smoothstep(16., 55., dist));
-  // nhìn xiên thì dải r 43..50 dẹt lại thành một đường cắt màu: ở xa mắt thì đục dần từ sớm hơn, gần vẫn trong để thấy bóng cá
-  a = mix(a, 1., smoothstep(12., 32., dist) * smoothstep(20., 50., r));
-  a = max(a, smoothstep(43., 50.5, r));
-  a = mix(a, max(a, .93), uK * smoothstep(2., 9., d));
-  float lit = dot(n, uSun);
-  col *= (.76 + .46 * max(lit, 0.)) * uLight;
-  // phản chiếu trời: xanh ngọc ở gần, chỉ ngả hồng đào về phía chân trời
-  float fres = pow(graze, 4.) * smoothstep(8., 45., dist) * (1. - uK);
-  vec3 sky = mix(uSky, uHorizon, smoothstep(30., 160., dist));
-  col = mix(col, sky, fres * .7); a = max(a, fres * .8);
+  if (uLow < .5) g += (slope(w, vec2(.93, .61), .022, uT * 1.6, px) + slope(w, vec2(-.74, 1.27), .015, uT * 2.1, px)) * (.4 + uWind * 1.6);
+  g *= shore * (1. - far);
+  vec3 n = normalize(vec3(-g.x * 1.8, 1., -g.y * 1.8));
+  float lit = dot(n, uSun), r = length(p);
 
-  // đường nắng lấp lánh hướng về mặt trời: nét mềm nằm ngang đường nắng; ô nhỏ cho gần, ô to cho xa
-  vec2 sd = normalize(uSun.xz); float path = pow(max(dot(normalize(-toCam.xz), sd), 0.), 60.) * (1. - uK);
-  col += uHorizon * path * .2 * uGlintK * smoothstep(12., 90., dist);
-  float glint = 0.;
-  if ((path + uK) * uGlintK * step(.6, d) > .02) { // ngoài đường nắng thì khỏi tính
-    vec2 sp = vec2(dot(w, vec2(-sd.y, sd.x)), dot(w, sd)), sf = vec2(dot(fp, abs(sd.yx)), dot(fp, abs(sd)));
-    float rare = .72 - path * .3, k = smoothstep(14., 34., dist);
-    if (k < 1.) glint += dash(sp * vec2(1.6, 2.2), sf * vec2(1.6, 2.2), rare) * (1. - k);
-    if (k > 0.) glint += dash(sp * vec2(.65, .9), sf * vec2(.65, .9), rare) * k;
-    glint *= smoothstep(4., 9., dist);
+  // phản chiếu Fresnel (Schlick, F0 = 0,02) lấy đúng màu trời phía phản xạ
+  vec3 R = reflect(-V, n); R.y = abs(R.y);
+  vec3 sky = skyLight(R);
+  float F = .02 + .98 * pow(1. - max(dot(n, V), .04), 5.);
+  // xa thì nước đặc hẳn: phần không phản chiếu là màu nước sâu
+  float a = max(F, smoothstep(45., 150., dist));
+  vec3 col = sky * F + seDeep * (a - F); // đã nhân alpha
+
+  // ngọn sóng ngược nắng thấp: ánh sáng xuyên qua lớp nước mỏng thành xanh ngọc
+  vec2 toSun = normalize(skSun.xz + 1e-5);
+  float thin = smoothstep(.04, .2 * uAmp, vW.y) * pow(max(dot(-V.xz, toSun), 0.), 3.) * (1. - smoothstep(.2, .7, skSun.y)) * smoothstep(-.02, .08, skSun.y) * skClear;
+  col += seShal * thin * .5 * (1. - a);
+
+  // vệt nắng, vệt trăng (Cox-Munk, U = tốc độ gió m/s); nét lấp lánh mềm nằm trong vùng đó
+  float U = 1.5 + uWind * 12., s2 = .003 + .00512 * U;
+  float sunUp = smoothstep(-.02, .05, skSun.y) * skClear * (1. - skNight), moonUp = smoothstep(-.02, .05, skMoon.y) * skClear * skNight * skLit;
+  vec3 spec = vec3(0.);
+  // về xa: mép vệt lượn theo các dải sóng lớn và nở rộng, rồi tan vào sương chân trời thay vì cụt ngang
+  float horizon = smoothstep(30., 120., dist) * (1. - uK);
+  vec2 gs = g + (vec2(noise(p * vec2(.05, .11) + uT * .06), noise(p * vec2(.11, .05) - uT * .05)) - .5) * .16 * horizon;
+  s2 *= 1. + horizon;
+  if (sunUp > 0.) spec += skSunC * coxMunk(skSun, V, gs, s2) * sunUp;
+  if (moonUp > 0.) spec += vec3(.6, .72, 1.) * coxMunk(skMoon, V, gs, s2) * moonUp * .7;
+  spec *= 1. - .92 * smoothstep(45., 230., dist) * (1. - uK);
+  float amount = max(spec.r, max(spec.g, spec.b)) * (1. - uK);
+  if (amount > .01) {
+    float dist0 = smoothstep(14., 34., dist), tw = 0.;
+    vec2 sp = w, sf = fp * vec2(1.);
+    if (uLow > .5) dist0 = 1.; // mức low: chỉ một lớp nét (lớp thưa)
+    if (dist0 < 1.) tw += dash(sp * vec2(1.6, 2.2), sf * vec2(1.6, 2.2), .6) * (1. - dist0);
+    if (dist0 > 0.) tw += dash(sp * vec2(.65, .9), sf * vec2(.65, .9), .6) * dist0;
+    col += spec * (.28 + 2.4 * tw * smoothstep(3., 8., dist)) * min(1., d * 1.5) * (1. - uK);
   }
-  float gm = glint * 1.9 * (path + uK * .02) * step(.6, d) * uGlintK;
-  col += uGlint * gm; a = max(a, min(gm, 1.));
 
   // bọt: viền sát bờ + 2 dải tiến vào
   // nhiễu bọt chỉ dùng sát bờ và quanh cọc: nước sâu khỏi tính, bù lại phần pháp tuyến theo điểm ảnh
   bool posts = vW.x > uBox.x && vW.x < uBox.z && vW.z > uBox.y && vW.z < uBox.w, surf = d < 1. || posts;
   float wob = surf ? noise(vW.xz * .9 + uT * .25) - .5 : 0., br = surf ? noise(vW.xz * 1.7 - uT * .15) : 0.;
   float e = d + wob * .09;
-  float foam = 1. - smoothstep(.045, .07, e);
-  float band = fract(e * 3.4 + uT * .22);
-  foam = max(foam, step(band, .17 + uWind * .14) * step(.34 - uWind * .14, br) * (1. - smoothstep(.3, .75, e)) * .9);
-  // gió to: bạc đầu ngoài khơi
-  float cap = smoothstep(.45, 1., uWind);
-  if (cap > 0.) foam = max(foam, step(.9 - cap * .06, noise(vW.xz * vec2(1.1, 3.4) + uT * vec2(.7, 2.))) * step(.6, noise(vW.xz * .23 - uT * .3)) * step(1.5, d) * cap * .8 * smoothstep(7., 18., dist));
+  // mép sóng vỗ: bọt ở chỗ lớp nước chỉ còn mỏng vài phân; các dải sóng song song bờ chạy vào
+  float run = .5 + .5 * sin(swashPhase(p, uT)), thick = d + seRun * run;
+  float foam = (1. - smoothstep(.015, .05 + .03 * br, thick)) * (1. - uK) + (1. - smoothstep(.045, .07, e)) * uK;
+  float band = fract(e * 2.6 + uT * .17);
+  foam = max(foam, smoothstep(.0, .06, band) * (1. - smoothstep(.1, .2 + uWind * .14, band)) * smoothstep(.3, .42, br + uWind * .14) * (1. - smoothstep(.35, .9, e)) * .8);
+  // gió to: bạc đầu ngoài khơi (độ phủ tăng theo U^3,4, Monahan) và vệt bọt kéo theo chiều gió
+  float cap = smoothstep(.45, 1., uWind), capF = 0.;
+  if (cap > 0. && uLow < .5) {
+    vec2 q = vec2(dot(p, vec2(.83, .56)), dot(p, vec2(-.56, .83))); // trục theo hướng sóng lớn
+    // cụm bọt bám ngọn sóng: hai lớp nhiễu xoay chéo nhau cho mép tan dần, lớp thưa trôi chậm làm cụm nổi lên rồi tan
+    float ridge = smoothstep(.0, .2, vW.y / uAmp);
+    float puff = noise(q * vec2(1.1, .55) - vec2(uT * 1.3, 0.)) * .65 + noise(mat2(1.9, 1.4, -1.4, 1.9) * p - uT * .8) * .35;
+    float top = smoothstep(.45, .74, puff) * smoothstep(.34, .62, noise(p * .17 - uT * .22)) * (.35 + .65 * ridge);
+    float streak = smoothstep(.6, .95, noise(q * vec2(.18, 1.5) - vec2(uT * .45, 0.))) * .12;
+    capF = min(top * 1.15 + streak, .92) * cap * step(1.5, d) * smoothstep(6., 16., dist) * (1. - smoothstep(40., 90., dist));
+  }
   // vòng bọt quanh cọc cầu
   if (posts) {
     for (int i = 0; i < ${MAXP}; i++) {
@@ -135,13 +174,29 @@ void main(){
     }
   }
   foam *= 1. - smoothstep(40., 90., dist) * (1. - uK);
-  col = mix(col, uFoam * uLight * (.85 + .25 * max(lit, 0.)), foam); a = max(a, foam * .93);
-  a = mix(a, 1., far);
+  vec3 foamC = uFoam * uLight * (.85 + .25 * max(lit, 0.));
+  // lân quang: đêm tối trời, chỗ nước động ánh xanh lam (sinh vật phù du); có trăng thì chìm đi
+  foamC += vec3(.05, .55, .9) * skNight * (1. - .75 * moonUp);
+  col = col * (1. - foam) + foamC * foam; a = mix(a, 1., foam * .93);
+  // bạc đầu: trắng ngà ăn theo ánh sáng bão (màu chân trời), không dùng màu bọt nắng ấm
+  capF *= 1. - uK;
+  col = mix(col, mix(foamC, uHorizon * 1.6, .7), capF); a = mix(a, 1., capF);
+
+  // sa bàn và chuyển đảo: lớp màu nước theo độ sâu như cũ (vật chìm không tự nhuộm lúc này)
+  float old = max(uK, uSwap);
+  if (old > 0.) {
+    vec3 c = mix(c0, c1, smoothstep(.2, 1.8, d)); c = mix(c, c2, smoothstep(1.5, 5., d)); c = mix(c, c3, smoothstep(4., 14., d));
+    c *= (.76 + .46 * max(lit, 0.)) * uLight;
+    float oa = max(mix(.5, .9, smoothstep(0., 2.6, d)), smoothstep(43., 50.5, r));
+    oa = mix(oa, max(oa, .93), uK * smoothstep(2., 9., d));
+    c = mix(c, foamC, foam); oa = max(oa, foam * .93);
+    col = mix(col, c * oa, old); a = mix(a, oa, old);
+  }
   float fog = smoothstep(uFogR.x, uFogR.y, dist) * (1. - uK) * (1. - uK) * (1. - uK);
-  col = mix(col, uHorizon, fog);
+  col = mix(col, uHorizon, fog); a = mix(a, 1., fog);
   // sa bàn ngày mù: những dải sương trôi trên mặt biển
   float mist = smoothstep(.45, .8, noise(vW.xz * .055 + vec2(uT * .08, 0.))) * uMist * uK;
-  col = mix(col, uHorizon, mist * .42); a = max(a, mist * .5);
+  col = mix(col, uHorizon * max(a, mist * .5), mist * .42); a = max(a, mist * .5);
   gl_FragColor = vec4(col, a);
 }`,
   }));
@@ -180,11 +235,16 @@ void main(){
   }));
   wall.frustumCulled = false; wall.renderOrder = 2; wall.visible = false;
 
+  const deep = new THREE.Color(), shallow = new THREE.Color(), tmp = new THREE.Color();
+  let clear: number[] = [...CLARITY.bay];
   return {
     sea, wall, uniforms,
     /** đảo mới: nướng lại độ sâu, màu nước, cọc cầu */
     rebuild(colors: readonly number[], posts: [number, number][]) {
       bakeDepth(depth); tex.needsUpdate = true;
+      const [r, g, b, turb] = CLARITY[ISLE];
+      SEA.seAbs.value.set(r, g, b); SEA.seTurb.value = turb; clear = [r, g, b, turb];
+      deep.set(colors[2]).lerp(tmp.set(colors[3]), 0.5); shallow.set(colors[1]);
       [uniforms.c0, uniforms.c1, uniforms.c2, uniforms.c3].forEach((u, i) => u.value.set(colors[i]));
       const box = uniforms.uBox.value.set(999, 999, -999, -999);
       pv.forEach((v, i) => {
@@ -196,7 +256,14 @@ void main(){
     },
     update(t: number) {
       uniforms.uT.value = t % 3600;
-      uniforms.uGlintK.value = ATMOS.glintK; uniforms.uWind.value = ATMOS.wind; uniforms.uMist.value = ATMOS.fog; uniforms.uFogR.value.set(ATMOS.fogNear * 0.8, ATMOS.fogFar);
+      setSea(ATMOS.wind); uniforms.uAmp.value = SEA_STATE.amp;
+      SEA.seT.value = t % 3600; SEA.seK.value = 1 - Math.max(uniforms.uK.value, uniforms.uSwap.value);
+      SEA.seDeep.value.copy(deep).multiply(ATMOS.water); SEA.seShal.value.copy(shallow).multiply(ATMOS.water);
+      // mưa bão khuấy bùn: đục hơn
+      const murk = 1 + ATMOS.rain * 0.7 + Math.max(0, ATMOS.wind - 0.5) * 0.8;
+      SEA.seAbs.value.set(clear[0], clear[1] * murk, clear[2] * murk); SEA.seTurb.value = clear[3] * murk;
+      SEA.seRun.value = 0.04 + 0.07 * Math.min(1, ATMOS.wind);
+      uniforms.uLow.value = ATMOS.lowFx ? 1 : 0; uniforms.uWind.value = ATMOS.wind; uniforms.uMist.value = ATMOS.fog; uniforms.uFogR.value.set(ATMOS.fogNear * 0.8, ATMOS.fogFar);
     },
     set(k: number) {
       uniforms.uK.value = k;

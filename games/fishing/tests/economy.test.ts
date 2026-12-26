@@ -57,7 +57,7 @@ describe('kinh tế', () => {
   it('save v1 đang chơi không mất gì', () => {
     const v1 = { v: 1, coins: 777, rod: 'carbon', rods: ['bamboo', 'carbon'], bait: 'shrimp', baits: { worm: 0, shrimp: 6, lure: 2 },
       bucket: [{ species: 'tang', cm: 22, kg: 0.3, value: E.valueOf('tang', 22) }], log: { tang: { n: 4, bestCm: 27 } }, taught: ['cast'], settings: { sound: 0.2, music: 0.3, sens: 2, quality: 'low' } };
-    expect(E.loadSave(JSON.stringify(v1))).toEqual({ ...v1, v: 3, tutored: true, ended: false, settings: { ...v1.settings, auto: false, shake: true }, baits: { ...v1.baits, spinner: 0, glow: 0 }, isle: 'bay', boat: false, charts: ['bay'], quests: [], questsDone: 0, giants: 0, hour: 17, weather: 'clear' });
+    expect(E.loadSave(JSON.stringify(v1))).toEqual({ ...v1, v: 3, tutored: true, ended: false, settings: { ...v1.settings, auto: false, shake: true }, baits: { ...v1.baits, spinner: 0, glow: 0 }, isle: 'bay', boat: false, charts: ['bay'], quests: [], questsDone: 0, giants: 0, hour: 17, day: 0, weather: 'clear' });
   });
   it('số lần hạ mực: save cũ thiếu thì 0, có thì giữ', () => {
     const { giants: _, ...old } = E.newSave();

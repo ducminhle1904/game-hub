@@ -252,7 +252,7 @@ export class Room extends BaseRoom<Player> {
   private shared(): Shared {
     const o = this.school.omen, c = this.chum;
     return {
-      isle: this.isle, hour: Math.round(this.env.env.hour * 1000) / 1000, weather: this.env.env.weather,
+      isle: this.isle, hour: Math.round(this.env.env.hour * 1000) / 1000, day: this.env.env.day, weather: this.env.env.weather,
       legend: o && { id: o.id, x: o.x, z: o.z, k: r2(o.k) }, meter: r2(this.meter), streak: this.clock.now < this.streakEnds ? this.streak : 0, streakEnds: r2(this.streakEnds),
       chum: c && { x: r2(c.x), z: r2(c.z), left: r2(c.left) }, giant: this.giant && giantState(this.giant.state), voyage: this.voyage,
     };

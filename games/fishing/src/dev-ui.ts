@@ -39,7 +39,7 @@ async function audioReport() {
   const drive = (c: OfflineAudioContext, sec: number, fn: () => void) => { fn(); for (let t = 0.05; t < sec - 0.01; t += 0.05) void c.suspend(t).then(() => { fn(); void c.resume(); }); };
   const out: Record<string, { peak: number; rms: number }> = {};
   for (const n of names) out[n] = await render(n === 'thunder' || n === 'legend' || n === 'omen' ? 3.5 : 1.8, (a) => a.play(n));
-  const env = { hour: 12, weather: 'clear' as const, night: 0, cloud: 0, rain: 0, wind: 0, fog: 0, flash: 0 };
+  const env = { day: 0, hour: 12, weather: 'clear' as const, night: 0, cloud: 0, rain: 0, wind: 0, fog: 0, flash: 0 };
   const world = { env, isle: 'bay' as const, boat: 0, mood: 0 as const };
   const silentBed = (a: ProceduralAudio) => a.volume(0.8, 0);
   const loop = (reel: number, tension: number, shore: number) => render(4, (a, c) => { silentBed(a); drive(c, 4, () => a.update(0.05, { reel, tension, shore, map: false, ...world })); });
@@ -98,7 +98,7 @@ async function main() {
     slack: { dist: 3.1, tension: 0.12, stamina: 0.15, action: 'tired', warn: null, pull: 0, slack: 0.7, wear: 0 },
   };
   const hour = Number(params.get('hour') ?? 16.5), weather = (params.get('weather') ?? 'clear') as Weather, isle = (params.get('isle') ?? 'bay') as IsleId;
-  const env: Env = { hour, weather, night: hour < 6 || hour >= 18 ? 1 : 0, cloud: 0, rain: 0, wind: 0, fog: 0, flash: 0 };
+  const env: Env = { day: 0, hour, weather, night: hour < 6 || hour >= 18 ? 1 : 0, cloud: 0, rain: 0, wind: 0, fog: 0, flash: 0 };
   save.isle = isle;
   for (const f of Object.values(fights)) Object.assign(f, { fish: { species: 'grouper' }, phase: 0, phases: 1 });
   fights.boss = { ...fights.fight, fish: { species: 'kingSword' } as Fight['fish'], phase: 1, phases: 3 };
