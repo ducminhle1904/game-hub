@@ -10,6 +10,7 @@ Co-op 1 đến 4 người đi từng tầng hầm: đánh quái, giải đố, �
 | `shared/floors/` | Dựng tầng tất định từ `(n, seed, size)` |
 | `server/` | 60 Hz, snapshot 20 Hz. `sim.ts` là hợp đồng bên trong. Không dùng API của Node |
 | `server/tricks/`, `shared/tricks.ts` | Kẻ Dắt Hồn và các trò tách người, `director.ts` bốc trò cho từng phòng; số liệu ở `tricks.ts` |
+| `client/src/render/camp*.ts` | Mọi màn ngoài trận là một cảnh 3D nhiều khu: menu, sảnh, chọn phép, cầu thang, thắng, thua |
 | `client/src/contracts.ts` | Hợp đồng giữa cảnh, nhân vật, hiệu ứng, giao diện, âm thanh và `main.ts` |
 
 ## Quy tắc
@@ -26,11 +27,24 @@ Co-op 1 đến 4 người đi từng tầng hầm: đánh quái, giải đố, �
 - Tầng mới dựng xong rồi tầng cũ mới bị bỏ: `dispose()` không được đụng uniform dùng chung (`U` trong `cutaway.ts`) nếu nó đã trỏ sang tầng mới.
 - Trạng thái di chuyển gửi về client phải giữ 5 chữ số thập phân, làm tròn thô là nhân vật bị kéo giật. Cú đẩy do chiêu của chính mình (Húc khiên) phải chạy ở cả hai phía.
 
+## Model và hình
+Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `blender-model`, mã ở `packages/assets/tools/dungeon/`.
+
+| File | Lệnh `pnpm --filter @hub/assets` | Là gì |
+|---|---|---|
+| `anim_fight`, `hero_*`, `foe_*` | `dungeon` | Nhân vật, quái và clip |
+| `kit.glb` | `kit` | Trích từ KayKit đúng những model có tên trong `shared/floors` và `client/src/render`. Thêm model mới vào code thì chạy lại, `tests/kit.test.ts` báo khi thiếu |
+| `objs.glb` | `objs` | Đồ tương tác trong tầng. `geo('mirror.frame')` lấy node `mirror_frame`, gốc và trục xoay do `stage-objs.ts` quyết định |
+| `relics.glb` | `relics` | Di vật của phép: `boon_<id>` và phần tự sáng `boon_<id>Glow`. Phép mới phải có di vật |
+| `camp.glb` | `camp` | Đồ của các khu trại |
+
+- Icon chiêu, chân dung, biểu cảm nằm trong một tấm `/icons/dungeon.webp`, chụp từ model thật. Danh sách ô ở `client/src/ui/pics.ts`; đổi model hay danh sách thì chụp lại bằng `node tools/pics.mjs <địa chỉ Vite>`.
+- Phần tự sáng tô trắng trong Blender, game nhân màu vào.
+
 ## Thử
 - `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại.
-- `/dungeon/?thu=<blind|coffin|mimic|illusion|senses|veil|realms|whisper>` rồi chơi một mình: ép một trò. Quan tài và kẻ giả dạng cần từ 2 người.
-- `/dungeon/dev-stage.html`, `dev-actors.html`, `dev-ui.html`: xem riêng cảnh, nhân vật và hiệu ứng, giao diện. `window.__game` trong trang chơi mở mọi phần cho máy thử.
-- `pnpm --filter @hub/assets dungeon` dựng lại model, phải trùng từng byte.
+- `/dungeon/?thu=<blind|coffin|mimic|illusion|senses|veil|realms>` rồi chơi một mình: ép một trò. Quan tài và kẻ giả dạng cần từ 2 người. `thu=<relics|whisper|win|lose>`: xuống tầng 1 hai giây rồi nhảy tới màn đó.
+- `/dungeon/dev-stage.html`, `dev-actors.html`, `dev-ui.html`, `dev-camp.html`: xem riêng cảnh, nhân vật và hiệu ứng, giao diện, các khu trại. `window.__game` trong trang chơi mở mọi phần cho máy thử.
 
 ## Ngân sách
-60 FPS ở 1600x900 mức `high` với 4 người và 24 quái. Dưới 160 draw call, dưới 350 nghìn tam giác tính cả bóng. Quái dưới 2.500 tam giác, anh hùng dưới 7.000.
+60 FPS ở 1600x900 mức `high` với 4 người và 24 quái. Dưới 160 draw call, dưới 350 nghìn tam giác tính cả bóng. Quái dưới 2.500 tam giác, anh hùng dưới 7.000, đồ tương tác dưới 1.800, di vật dưới 900. GLB tải từ menu tới tầng 1 dưới 3,5 MB.

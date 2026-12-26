@@ -1,0 +1,37 @@
+// Ảnh chụp sẵn từ model thật, xếp trong một tấm /icons/dungeon.webp: ô vuông, nền trong suốt, COLS cột, thứ tự ô = thứ tự tên.
+// Đổi danh sách hay đổi model thì chụp lại bằng tools/pics.mjs.
+import { el } from '@hub/core/ui/dom.ts';
+import { BOONS, CLASS_IDS } from '../../../shared/config.ts';
+import type { ClassId, Elem, Slot } from '../../../shared/types.ts';
+
+export const COLS = 10;
+/** idle: bình thường · hurt: vừa trúng đòn · weak: sắp gục · down: nằm · ghost: hồn ma */
+export const MOODS = ['idle', 'hurt', 'weak', 'down', 'ghost'] as const;
+export type Mood = (typeof MOODS)[number];
+const ELEMS: Elem[] = ['fire', 'ice', 'shock'], SLOT_IDS: Slot[] = ['a', 'b', 'q', 'r'];
+export const PICS: readonly string[] = [
+  // chiêu: cận cảnh vũ khí hoặc hiệu ứng; chiêu theo nguyên tố của Pháp sư có ba bản
+  ...CLASS_IDS.flatMap((c) => SLOT_IDS.flatMap((s) => (c === 'mage' && (s === 'a' || s === 'q') ? ELEMS.map((e) => `skill_${c}_${s}_${e}`) : [`skill_${c}_${s}`]))),
+  ...Object.keys(BOONS).map((b) => `boon_${b}`),
+  ...CLASS_IDS.flatMap((c) => MOODS.map((m) => `face_${c}_${m}`)),
+  // sáu biểu cảm theo thứ tự EMOTES, cả người
+  ...CLASS_IDS.flatMap((c) => [0, 1, 2, 3, 4, 5].map((n) => `emote_${c}_${n}`)),
+  ...ELEMS.map((e) => `elem_${e}`),
+  'soul_on', 'soul_off', 'dash', 'heart', 'king', 'carry_crate', 'carry_oil', 'carry_barrel',
+];
+export const ROWS = Math.ceil(PICS.length / COLS);
+const at = new Map(PICS.map((n, i) => [n, i]));
+
+/** đặt ảnh cho một phần tử `.pic`; tên lạ thì để trống */
+export function setPic(e: HTMLElement, name: string): void {
+  const i = at.get(name);
+  e.style.backgroundPosition = i === undefined ? '-100% -100%' : `${((i % COLS) / (COLS - 1)) * 100}% ${(Math.floor(i / COLS) / (ROWS - 1)) * 100}%`;
+}
+/** size theo COLS, ROWS; kích thước ô do CSS nơi dùng đặt (hình vuông) */
+export function pic(name: string, cls = ''): HTMLElement {
+  const e = el('span', `pic ${cls}`);
+  e.style.backgroundSize = `${COLS * 100}% ${ROWS * 100}%`;
+  setPic(e, name);
+  return e;
+}
+export const skillPic = (c: ClassId, s: Slot, el?: Elem | null): string => (c === 'mage' && (s === 'a' || s === 'q') ? `skill_${c}_${s}_${el ?? 'fire'}` : `skill_${c}_${s}`);

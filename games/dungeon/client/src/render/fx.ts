@@ -138,12 +138,13 @@ export class Fx implements FxApi {
   private after(sec: number, fn: () => void): void { this.later.push({ t: this.t + sec, fn }); }
 
   // ── nguyên tố ──
-  private explode(el: Elem, x: number, z: number, r: number): void {
+  /** soft: vụ nổ to (thiên thạch) thì tâm nhỏ và đỏ hơn, không loá trắng cả màn */
+  private explode(el: Elem, x: number, z: number, r: number, soft = false): void {
     const [c0, c1] = ELEM[el];
     this.mark(DE.SHOCK, x, z, r * 0.2, r * 1.15, 0.4, c1, 1);
     if (el === 'fire') {
-      this.puff(SH.FLAME, x, 0.5, z, 38, r * 0.85, 0xffd25a, 0xd81e00, r * 0.42, 0.65, { up: 3.2, out: 2, delay: 0.12 });
-      this.puff(SH.GLOW, x, 0.8, z, 6, r * 0.4, c0, c1, r * 1.3, 0.35);
+      this.puff(SH.FLAME, x, 0.5, z, soft ? 24 : 38, r * 0.85, soft ? 0xe8781c : 0xffd25a, 0xa01200, r * (soft ? 0.28 : 0.42), 0.65, { up: 3.2, out: 2, delay: 0.12, a: soft ? 0.6 : 1 });
+      this.puff(SH.GLOW, x, 0.8, z, soft ? 2 : 6, r * 0.4, soft ? c1 : c0, c1, r * (soft ? 0.7 : 1.3), 0.35, { a: soft ? 0.5 : 1 });
       this.sparks(x, 0.6, z, 30, r * 3, 0xffd27a, 0xff4a0a);
       this.puff(SH.SMOKE, x, 1, z, 14, r * 0.7, 0x2a1c1c, 0x0c080a, r * 0.45, 1.3, { up: 1.7, add: false, a: 0.55, delay: 0.3 });
       this.mark(DE.SCORCH, x, z, r, r, 6, 0x0a0506, 0.8, false, 2);
@@ -165,16 +166,16 @@ export class Fx implements FxApi {
       this.mark(DE.RUNE, x, z, r, r, 0.6, c1, 0.9);
       this.mark(DE.CRACK, x, z, r * 0.8, r * 0.8, 2.5, 0x6a3ad0, 0.8, true, 1.5);
     }
-    this.feel(x, z, c1, 14, 0.3, 0.35);
+    this.feel(x, z, c1, soft ? 8 : 14, 0.3, 0.35);
   }
   private meteorHit(x: number, z: number): void {
-    this.explode('fire', x, z, 4.5);
+    this.explode('fire', x, z, 4.5, true);
     this.mark(DE.SHOCK, x, z, 1, 7, 0.6, 0xffb040, 1);
     this.mark(DE.CRACK, x, z, 4, 4, 5, 0xff5a10, 1, true, 3);
     this.mark(DE.CRACK, x, z, 4.3, 4.3, 7, 0x080404, 0.9, false, 2);
     this.chips(x, 0.3, z, 30, 9, 0x5a3426, 0.2);
     this.puff(SH.SMOKE, x, 1.6, z, 16, 2.4, 0x3a2620, 0x100a0c, 2.2, 1.9, { up: 2.2, add: false, a: 0.6, delay: 0.25 });
-    this.feel(x, z, 0xff8020, 40, 0.6, 1);
+    this.feel(x, z, 0xff5a10, 16, 0.6, 1);
   }
 
   // ── chiêu của người chơi ──
@@ -626,7 +627,7 @@ export class Fx implements FxApi {
     for (const m of this.meteors) {
       if (!m.on) continue;
       const u = m.t / m.dur, x = m.x - 7 * (1 - u), y = 15 * (1 - u * u) + 0.4, z = m.z - 4 * (1 - u);
-      add.push(x, y, z, SH.GLOW, 4.5, 4.5, 1, 0.4, 0.05, 0.9);
+      add.push(x, y, z, SH.GLOW, 3, 3, 1, 0.35, 0.04, 0.6);
     }
   };
 

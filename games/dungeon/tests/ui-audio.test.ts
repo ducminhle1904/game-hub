@@ -145,10 +145,26 @@ describe('giao diện', () => {
     expect(html.some((h) => h.includes('onerror'))).toBe(false);
   });
 
+  it('biển tên theo bệ: chủ phòng mời ra được, chơi một mình không có biển trống', () => {
+    const { body } = fakeDom();
+    vi.stubGlobal('innerWidth', 1280); vi.stubGlobal('innerHeight', 720);
+    const ui = createUI(new Proxy({}, { get: () => () => {} }) as UIHandlers);
+    const player = (id: number, name: string) => ({ id, name, cls: 'archer' as const, skin: 0, ready: true, bot: false, ping: 0, away: id === 2, boons: [] });
+    const info = { code: 'ABCD', host: 1, phase: 'lobby' as const, floor: 1, souls: 3, settings: { level: 1 as const }, players: [player(1, 'An'), player(2, 'Bình')] };
+    const marks = [1, 2, 0, 0].map((id, i) => ({ id, x: 200 * i + 200, y: 300, hx: 0, hy: 0 }));
+    ui.room(info, 1, false); ui.seats(marks);
+    for (const s of ['An', 'Bình', 'đang rớt mạng', 'Mời ra', 'Mời bạn']) expect(body.textContent).toContain(s);
+    ui.room({ ...info, players: [info.players[0]] }, 1, true); ui.seats([marks[0], { ...marks[2] }]);
+    const find = (e: any): any => (e.className === 'signs' ? e : e.children?.map(find).find(Boolean));
+    expect(find(body).children.map((c: any) => c.hidden)).toEqual([false, true, true, true]);
+  });
+
   const stat = (id: number, o: Partial<RunStats>): RunStats => ({ id, name: `p${id}`, cls: 'mage', dmg: 0, heal: 0, taken: 0, kills: 0, downs: 0, revives: 0, combos: 0, ...o });
   it('mỗi người một danh hiệu', () => {
     const t = titles([stat(1, { revives: 3, dmg: 900 }), stat(2, { dmg: 500 }), stat(3, {})]);
     expect([t.get(1), t.get(2), t.get(3)]).toEqual(['Bác sĩ tuyến đầu', 'Cỗ máy nghiền xương', 'Người sống sót']);
+    expect(titles([stat(1, { dmg: 5 }), stat(3, {})], false).get(3)).toBe('Ngã xuống cùng đồng đội');
+    expect(titles([stat(3, {})], false).get(3)).toBe('Gục trước ngai vàng');
   });
 
   it('mỗi lượt chỉ cộng một lần', () => {
