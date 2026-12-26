@@ -3,12 +3,13 @@ import { FX, HUMAN, MAX_REWIND, SCORE, WEAPONS } from '../shared/config.ts';
 import { hitOf, hitSolid, rayBox } from '../shared/world.ts';
 import type { Solid } from '../shared/world.ts';
 import { bodyOf, sizeOf } from '../shared/catalog.ts';
-import { AIM_EPS, aimShot } from '../shared/aim.ts';
+import { AIM_EPS, aimShot, aimedAt } from '../shared/aim.ts';
+import type { Key } from '../shared/aim.ts';
 import type { GameEvent, V3 } from '../shared/types.ts';
 import type { Game } from './game.ts';
 import type { Player, Snapshot } from './player.ts';
 
-export interface Proj { pid: number; owner: number; kind: 'orb' | 'grenade' | 'flash'; x: number; y: number; z: number; vx: number; vy: number; vz: number; born: number; /** cầu phép: điểm ngắm, nòng tới điểm ngắm (m), vị trí nòng */ aim?: V3; reach?: number; from?: V3; /** bay vòng: tới via (cách from một đoạn len) thì đổi hướng dir */ arc?: { via: V3; dir: V3; len: number; dist: number } }
+export interface Proj { pid: number; owner: number; kind: 'orb' | 'grenade' | 'flash'; x: number; y: number; z: number; vx: number; vy: number; vz: number; born: number; /** cầu phép: món đang trỏ, nòng tới điểm ngắm (m), vị trí nòng */ on?: Key; reach?: number; from?: V3; /** bay vòng: tới via (cách from một đoạn len) thì đổi hướng dir */ arc?: { via: V3; dir: V3; len: number; dist: number } }
 
 const GRAV = 18, BOUNCE = 0.45, DT = 1 / 60;
 type Kind = Extract<GameEvent, { e: 'shot' }>['hits'][number]['k'];
@@ -57,23 +58,18 @@ function trace(g: Game, o: V3, d: V3, range: number, at: number): Target {
   return best;
 }
 
-/** Các mục tiêu mà điểm ngắm đang nằm trên: khoá 'r' + placed, 'd' + mồi nhử, 'p' + người chơi. */
-function aimedAt(g: Game, a: V3, at: number): Set<string> {
-  const out = new Set<string>();
-  const test = (k: string, m: string, x: number, y: number, z: number, yaw: number, s = 1) => {
-    const [w, h, d] = sizeOf(m), rx = a.x - x, rz = a.z - z, c = Math.cos(yaw), n = Math.sin(yaw), e = 0.1;
-    if (Math.abs(rx * c - rz * n) <= (w * s) / 2 + e && Math.abs(rx * n + rz * c) <= (d * s) / 2 + e && a.y >= y - e && a.y <= y + h * s + e) out.add(k);
-  };
-  g.map.placed.forEach((q, i) => { if (q.prop && !g.broken.has(i)) test('r' + i, q.m, q.x, q.y, q.z, (q.r * Math.PI) / 180, q.s); });
-  for (const d of g.decoys) test('d' + d.id, d.m, d.x, d.y, d.z, d.yaw);
-  for (const p of g.host.players.values()) if (p.active && p.team === 'prop') { const s = rewind(p, at); if (s.d) test('p' + p.id, s.d, s.x, s.y, s.z, s.yaw); else if (Math.hypot(a.x - s.x, a.z - s.z) < 0.9 && a.y > s.y - 0.1 && a.y < s.y + 2.3) out.add('p' + p.id); }
-  return out;
+/** Mọi thứ có thể bị ngắm, đúng danh sách pick() phía client dùng. */
+function* targets(g: Game, at: number): Generator<[Key, Solid]> {
+  for (const s of g.hits) if (!g.broken.has(s.ref)) yield ['r' + s.ref, s];
+  for (const d of g.decoys) yield ['d' + d.id, hitOf(d.m, d.x, d.y, d.z, d.yaw, 1, d.id)];
+  for (const p of g.host.players.values()) if (p.active && p.team === 'prop') { const s = rewind(p, at); yield ['p' + p.id, s.d ? hitOf(s.d, s.x, s.y, s.z, s.yaw, 1, p.id) : hitSolid(s.x, s.y, s.z, s.yaw, null, p.id)]; }
 }
+const keyOf = (t: Target): Key | undefined => (t.player ? 'p' + t.player.id : t.decoy !== undefined ? 'd' + t.decoy : t.placed !== undefined ? 'r' + t.placed : undefined);
 /** Viên đạn vướng món khác khi chưa tới món đang trỏ: vô hại, thật giả như nhau để không dò miễn phí được. */
-function stray(t: Target, dist: number, on: Set<string>): boolean {
-  if (!on.size || t.t >= dist - AIM_EPS) return false;
-  const k = t.player ? (t.player.d ? 'p' + t.player.id : '') : t.decoy !== undefined ? 'd' + t.decoy : t.placed !== undefined ? 'r' + t.placed : '';
-  return !!k && !on.has(k);
+function stray(t: Target, dist: number, on: Key | undefined): boolean {
+  if (on === undefined || t.t >= dist - AIM_EPS || (t.player && !t.player.d)) return false;
+  const k = keyOf(t);
+  return k !== undefined && k !== on;
 }
 export function penalty(g: Game, p: Player, placed: number, at: V3, scale = 1): void {
   const dmg = g.settings.penalty * scale;
@@ -148,12 +144,12 @@ export function fire(g: Game, p: Player, wi: number, aim: V3, at: number): void 
   if (p.ammo[p.w] <= 0) return g.startReload(p);
   p.ammo[p.w]--; p.nextFire = now + w.rate; p.cloakUntil = 0;
   at = w.proj ? now : Math.min(now, Math.max(now - MAX_REWIND, Number.isFinite(at) ? at : now));
-  const on = aimedAt(g, aim, at);
-  const { from, via, dir, dist } = aimShot(p.m, aim, (o, d, max) => trace(g, o, d, max, at).t, on.size ? (hit) => [...aimedAt(g, hit, at)].some((k) => on.has(k)) : undefined);
+  const on = aimedAt(targets(g, at), aim);
+  const { from, via, dir, dist } = aimShot(p.m, aim, (o, d, max) => { const t = trace(g, o, d, max, at); return { t: t.t, key: keyOf(t) }; }, on);
   if (w.proj) {
     const sp = w.proj.speed, len = via ? Math.hypot(via.x - from.x, via.z - from.z) : 0, d = via ? norm(via.x - from.x, 0, via.z - from.z) : dir;
     launch(g, p, 'orb', from, { x: d.x * sp, y: d.y * sp, z: d.z * sp }, via && { s: len / sp, vx: dir.x * sp, vy: dir.y * sp, vz: dir.z * sp });
-    Object.assign(g.projs[g.projs.length - 1], { aim: { ...aim }, reach: via ? len + dist : dist, from, ...(via && { arc: { via, dir, len, dist } }) });
+    Object.assign(g.projs[g.projs.length - 1], { on, reach: via ? len + dist : dist, from, ...(via && { arc: { via, dir, len, dist } }) });
   } else {
     const hits: { x: number; y: number; z: number; k: Kind }[] = [];
     const players = new Map<Player, number>(), placed = new Set<number>(), decoys = new Set<number>();
@@ -250,7 +246,7 @@ function explode(g: Game, q: Proj, t: Target | null): void {
   // Cầu phép trúng trực tiếp đồ thật thì bị phạt
   if (q.kind === 'orb' && t?.placed !== undefined) {
     const p = g.map.placed[t.placed];
-    const reached = !q.from || Math.hypot(c.x - q.from.x, c.y - q.from.y, c.z - q.from.z) >= q.reach! - AIM_EPS || ((on) => !on.size || on.has('r' + t.placed))(aimedAt(g, q.aim!, g.now));
+    const reached = !q.from || Math.hypot(c.x - q.from.x, c.y - q.from.y, c.z - q.from.z) >= q.reach! - AIM_EPS || q.on === undefined || q.on === 'r' + t.placed;
     if (p.prop && !p.explosive) { if (reached && !fake) wrong = t.placed; }
     else if (p.explosive && !g.broken.has(t.placed)) detonate(g, t.placed, q.owner);
   }

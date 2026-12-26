@@ -1,5 +1,5 @@
 // Chơi trọn hai phe chỉ bằng chạm trên Chrome giả lập iPhone, rồi quét giao diện ở bốn cỡ màn.
-// node tools/touch.mjs <thư mục ảnh> [cổng] [menu,end,prop,ghost,hunter,gestures,again,fair]
+// npx tsx tools/touch.mjs <thư mục ảnh> [cổng] [menu,end,prop,ghost,hunter,gestures,again,fair]
 // ENGINE=webkit: chạy bằng WebKit, nhân của Safari. WebKit không có CDP: chạm nhanh một ngón là chạm thật (touchscreen.tap), còn giữ, kéo và
 // nhiều ngón thì phát PointerEvent trong trang, nên không thử được cách Safari tự nhận cử chỉ, ngắt ngón hay cuộn trong các thao tác đó.
 // Trạng thái trận chỉ được ĐỌC qua window.__game. Mọi thao tác, kể cả chỉnh phòng, đều đi qua Input.dispatchTouchEvent.
@@ -7,9 +7,8 @@ import { chromium, webkit } from 'playwright-core';
 import fs from 'node:fs';
 import { World, hitOf, rayBox } from '../shared/world.ts';
 import { buildMap } from '../shared/maps/index.ts';
-import { aimShot, onBox } from '../shared/aim.ts';
+import { aimShot, aimedAt, onBox } from '../shared/aim.ts';
 import { WEAPONS } from '../shared/config.ts';
-import { sizeOf } from '../shared/catalog.ts';
 const [dir, port = 5180, only = 'menu,end,prop,ghost,hunter,gestures,again,fair'] = process.argv.slice(2);
 const BASE = process.env.BASE ?? `http://localhost:${port}`;
 fs.mkdirSync(dir, { recursive: true });
@@ -23,6 +22,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function open(tag, size = SIZES[1]) {
   const c = await b.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await c.addInitScript('globalThis.__name = (f) => f'); // tsx chèn lời gọi __name vào hàm gửi sang trang
   // iPhone không có hai hàm này
   await c.addInitScript(() => { delete Element.prototype.requestPointerLock; delete Element.prototype.requestFullscreen; });
   const p = await c.newPage(), cdp = WK ? null : await c.newCDPSession(p), errs = [], at = new Map();
@@ -132,16 +132,12 @@ const worldOf = (id, seed) => { const key = `${id}:${seed}`; if (!worlds.has(key
  *  Trả '' là bắn được, không thì trả lý do bỏ qua. */
 async function sure(g, w, i) {
   const c = await g.get(() => ({ id: __game.stage.map.id, seed: __game.stage.map.seed, me: { ...__game.pred.m }, aim: { ...__game.aim }, gone: __game.log.filter((e) => e.e === 'break').map((e) => e.i) })), { map, W, box } = worldOf(c.id, c.seed), gone = new Set(c.gone);
-  const cast = (o, d, max) => { let t = W.raycast(o, d, max, (s) => s.kind === 'p' && gone.has(s.ref)).t; map.placed.forEach((p, k) => { if (!p.solid && (p.prop || p.fragile || p.explosive) && !gone.has(k)) t = Math.min(t, rayBox(o, d, box[k], t)); }); return t; };
-  const s = aimShot(c.me, c.aim, cast, (h) => onBox(box[i], h)), o = s.via ?? s.from, e = WEAPONS[w].spread;
-  // Lỗi đã biết, issue #24: server coi mọi món có khung bao thô chứa điểm ngắm là đích, nên có thể bắn thẳng vào món đứng trước trong khi client báo bay vòng. Sửa xong thì bỏ đoạn này
-  const aimed = (a) => map.placed.flatMap((q, k) => { if (!q.prop || gone.has(k)) return []; const [W0, H0, D0] = sizeOf(q.m), y = (q.r * Math.PI) / 180, x = a.x - q.x, z = a.z - q.z, C = Math.cos(y), S = Math.sin(y); return Math.abs(x * C - z * S) <= (W0 * q.s) / 2 + 0.1 && Math.abs(x * S + z * C) <= (D0 * q.s) / 2 + 0.1 && a.y >= q.y - 0.1 && a.y <= q.y + H0 * q.s + 0.1 ? [k] : []; });
-  const on = aimed(c.aim), v = aimShot(c.me, c.aim, cast, on.length ? (h) => aimed(h).some((k) => on.includes(k)) : undefined), path = (q) => JSON.stringify([q.from, q.via ?? null]);
-  if (path(s) !== path(v)) return `issue #24: client tính đường ${path(s)}, server tính ${path(v)}`;
+  const cast = (o, d, max) => { const h = W.raycast(o, d, max, (s) => s.kind === 'p' && gone.has(s.ref)); let t = h.t, key = h.solid?.kind === 'p' ? 'r' + h.solid.ref : undefined; map.placed.forEach((p, k) => { if (!p.solid && (p.prop || p.fragile || p.explosive) && !gone.has(k)) { const q = rayBox(o, d, box[k], t); if (q < t) { t = q; key = 'r' + k; } } }); return { t, key }; };
+  const s = aimShot(c.me, c.aim, cast, aimedAt(box.flatMap((b, k) => (map.placed[k].prop && !gone.has(k) ? [['r' + k, b]] : [])), c.aim)), o = s.via ?? s.from, e = WEAPONS[w].spread;
   if (w === 1) return ''; // nỏ hoa cải bắn chùm tám viên, chỉ cần một viên tới món
   if (s.blocked) return 'đường đạn bị chắn';
   for (const x of [-e, 0, e]) for (const y of [-e, 0, e]) for (const z of [-e, 0, e]) {
-    const l = Math.hypot(s.dir.x + x, s.dir.y + y, s.dir.z + z), d = { x: (s.dir.x + x) / l, y: (s.dir.y + y) / l, z: (s.dir.z + z) / l }, t = cast(o, d, s.dist - 0.06); if (t < s.dist - 0.06 && !onBox(box[i], { x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t })) return 'đạn toả có thể quệt món đứng trước';
+    const l = Math.hypot(s.dir.x + x, s.dir.y + y, s.dir.z + z), d = { x: (s.dir.x + x) / l, y: (s.dir.y + y) / l, z: (s.dir.z + z) / l }, { t } = cast(o, d, s.dist - 0.06); if (t < s.dist - 0.06 && !onBox(box[i], { x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t })) return 'đạn toả có thể quệt món đứng trước';
   }
   return '';
 }
@@ -164,6 +160,13 @@ async function clear(g, pt, skip, body = null, eye = null) {
   for (const [i, p] of map.placed.entries()) if (i !== skip && p.prop && rayBox(o, d, box[i], l) < l - 0.02) return `khung va chạm của ${p.m}`;
   return body && rayBox(o, d, hitOf(map.placed[skip].m, body.x, body.y, body.z, body.yaw, 1, -1), l) < l - 0.02 ? 'chính người giả dạng' : '';
 }
+/** Chỗ m có cách đường xe chạy trong map hơn 2,5 mét không: xe đi qua là hất người đi. */
+async function offRoad(g, m) {
+  const c = await g.get(() => ({ id: __game.stage.map.id, seed: __game.stage.map.seed }));
+  return worldOf(c.id, c.seed).map.movers.every(({ path }) => path.every(([x, z], i) => { const [x2, z2] = path[(i + 1) % path.length], dx = x2 - x, dz = z2 - z, k = Math.max(0, Math.min(1, ((m.x - x) * dx + (m.z - z) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(m.x - x - dx * k, m.z - z - dz * k) > 2.5; }));
+}
+/** Điểm p của thế giới nằm ở đâu trên màn. */
+const onScreen = (g, p) => g.get((p) => { const C = __game.gfx.camera, v = C.position.clone().set(p.x, p.y, p.z).project(C); return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight]; }, p);
 const STICK = [110, 250];
 /** Đi bằng cần ảo về phía (x, z) của thế giới. until: hàm trả true thì dừng. */
 async function walkTo(g, goal, near, ms = 9000) {
@@ -408,7 +411,9 @@ async function fair() {
   await B.tap('.actions .btn.teal'); await A.tap('.actions .btn.primary'); await Promise.all([A, B].map((g) => g.p.waitForFunction(() => __game.playing && __game.self, null, { timeout: 40000 }))); await A.wait(500);
   const [h, q] = (await team(A)) === 'hunter' ? [A, B] : [B, A]; await watch(q); await watch(h);
   // Đồ vật biến thành món M rồi đứng cạnh chính món M đó. Chỉ lấy cặp mà từ camera nhìn thẳng được cả hai: vướng mái bạt thì tâm nằm trên mái, không đo được gì
-  const list = (await items(q)).filter((e) => e.wy < 0.3 && /barrel|crate|sack|box|bucket/i.test(e.m)), up = (p) => ({ x: p.x ?? p.wx, y: (p.y ?? p.wy) + 0.35, z: p.z ?? p.wz }), skipped = [];
+  const list = (await items(q)).filter((e) => e.wy < 0.3 && /barrel|crate|sack|box|bucket/i.test(e.m)), up = (p) => ({ x: p.wx ?? p.x, y: (p.wy ?? p.y) + 0.35, z: p.wz ?? p.z }), skipped = [];
+  // camera dời theo tâm nên tia ngắm thật đi cách điểm định ngắm tới 0,2m: quanh điểm đó 0,3m cũng phải thông
+  const around = (p) => [[0, 0, 0], [0, 0.3, 0], [0, -0.3, 0], [0.3, 0, 0], [-0.3, 0, 0], [0, 0, 0.3], [0, 0, -0.3]].map(([x, y, z]) => ({ x: p.x + x, y: p.y + y, z: p.z + z }));
   let o = null, same = false, f, gap = 0, d1 = 99, d2 = 0;
   for (const e of list.slice(0, 8)) {
     await walkTo(q, { x: e.wx, z: e.wz }, 2.6, 7000); await q.wait(500); const e2 = (await items(q)).find((x) => x.i === e.i); if (!e2) continue;
@@ -419,11 +424,13 @@ async function fair() {
       await h.p.waitForFunction(() => __game.room.phase === 'hunt', null, { timeout: 45000 });
       // Thợ săn tới đường trung trực của hai món, cách khoảng 6 mét
       const mid = { x: (f.x + real.x) / 2, z: (f.z + real.z) / 2 }, n = { x: -(f.z - real.z) / gap, z: (f.x - real.x) / gap };
-      for (const k of [6, -6, 5, -5, 7, -7, 4, -4]) { await walkTo(h, { x: mid.x + n.x * k, z: mid.z + n.z * k }, 0.35, 12000); await h.wait(600); const m = await me(h); d1 = far(m, real); d2 = far(m, f); if (Math.abs(d1 - d2) < 0.5 && d1 < 10) break; }
-      by = (await clear(h, up(e), e.i, f)) || (await clear(h, up(f), -1));
-      // đường đạn tới cả hai món phải thông ở cùng một độ cao nòng mà game cho phép, chừa mỗi bên 0,2m
-      const m = await me(h), side = (p, s) => { const u = up(p), l = Math.hypot(u.x - m.x, u.z - m.z); return { x: u.x - ((u.z - m.z) / l) * s, y: u.y, z: u.z + ((u.x - m.x) / l) * s }; }; let shut = '';
-      for (const y of [1.4, 2, 2.6, 3.2]) { shut = ''; const gun = { x: m.x, y: m.y + y, z: m.z }; for (const s of [-0.2, 0, 0.2]) shut ||= (await clear(h, side(e, s), e.i, f, gun)) || (await clear(h, side(f, s), -1, null, gun)); if (!shut) break; }
+      for (const k of [6, -6, 5, -5, 7, -7, 4, -4]) { await walkTo(h, { x: mid.x + n.x * k, z: mid.z + n.z * k }, 0.35, 12000); await h.wait(600); const m = await me(h); d1 = far(m, real); d2 = far(m, f); if (Math.abs(d1 - d2) < 0.5 && d1 < 10 && (await offRoad(h, m))) break; }
+      by = (await offRoad(h, await me(h))) ? '' : 'đường xe chạy, xe hất thợ săn đi giữa lúc đo';
+      // camera dời theo tâm ngắm, nên đưa tâm lên từng món rồi mới xét nhìn thẳng
+      for (const [p, skip, body] of [[up(e), e.i, f], [up(f), -1, null]]) { for (let k = 0; !by && k < 3; k++) { await aimAt(h, ...(await onScreen(h, p))); await h.wait(500); } for (const t of around(p)) by ||= await clear(h, t, skip, body); }
+      // đường đạn tới cả hai món phải thông ở cùng một độ cao nòng mà game cho phép, chừa mỗi phía 0,3m
+      const m = await me(h), gun = (y) => ({ x: m.x, y: m.y + y, z: m.z }); let shut = '';
+      for (const y of [1.4, 2, 2.6, 3.2]) { shut = ''; for (const t of around(up(e))) shut ||= await clear(h, t, e.i, f, gun(y)); for (const t of around(up(f))) shut ||= await clear(h, t, -1, null, gun(y)); if (!shut) break; }
       by ||= shut && `${shut} (đường đạn)`;
     }
     if (!by) { o = e; break; }

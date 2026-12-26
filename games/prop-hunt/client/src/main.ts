@@ -5,8 +5,8 @@ import type { Ability, Act, ClientMsg, Decoy, GameEvent, Input, RoomInfo, RoomLi
 import { ABILITIES, DT, EMOTES, FX, HUMAN, HUNTER_ABILITIES, INTERP, PICKUPS, PROP_ABILITIES, TAUNTS, WEAPONS } from '../../shared/config.ts';
 import { bodyOf, isOccluder, labelOf, sizeOf } from '../../shared/catalog.ts';
 import { World, hitOf, hitSolid, newMove, rayBox, solidsOfModel, step } from '../../shared/world.ts';
-import { aimShot, inReach as canReach, onBox } from '../../shared/aim.ts';
-import type { Cast } from '../../shared/aim.ts';
+import { aimShot, aimedAt, inReach as canReach } from '../../shared/aim.ts';
+import type { Cast, Key } from '../../shared/aim.ts';
 import type { Solid, StepOpts, StepOut } from '../../shared/world.ts';
 import { buildMap, mapById } from '../../shared/maps/index.ts';
 import type { HudState, SoundKey, UIApi } from './contracts.ts';
@@ -319,28 +319,34 @@ function screenRay(sx: number, sy: number, my: V3) {
 function pick(my: V3): void {
   if (!stage || !world) return;
   const { o, d, my2, ...r } = screenRay(ctl.mx, ctl.my, my); let { t, prop, soft } = r;
-  let target: Solid | null = prop >= 0 ? boxes[prop] : null;
   const asProp = myTeam() === 'prop'; // đồ vật chỉ cần trỏ vào đồ, không để đồng đội hay mồi nhử che mất
   // Đồ giả cao được khoét mờ như đồ thật nên tia chuột cũng xuyên qua như nhau
   const cutAway = (m: string | null, q: number) => !!m && isOccluder(m) && q < my2 - 1 && Math.hypot(o.x + d.x * q - my.x, o.z + d.z * q - my.z) < CUT + 3;
-  if (!asProp) for (const [id, a] of actors) { if (id === me || a.s.f & (F.DEAD | F.GHOST)) continue; const b = bodyHit(a.s, id), q = rayBox(o, d, b, t); if (q < t && !cutAway(a.s.d, q)) { t = q; prop = -1; soft = false; target = b; } }
-  if (!asProp) for (const { d: k } of decoys.values()) { const b = hitOf(k.m, k.x, k.y, k.z, k.yaw, 1, 0), q = rayBox(o, d, b, t); if (q < t && !cutAway(k.m, q)) { t = q; prop = -1; soft = false; target = b; } }
+  if (!asProp) for (const [id, a] of actors) { if (id === me || a.s.f & (F.DEAD | F.GHOST)) continue; const b = bodyHit(a.s, id), q = rayBox(o, d, b, t); if (q < t && !cutAway(a.s.d, q)) { t = q; prop = -1; soft = false; } }
+  if (!asProp) for (const { d: k } of decoys.values()) { const b = hitOf(k.m, k.x, k.y, k.z, k.yaw, 1, 0), q = rayBox(o, d, b, t); if (q < t && !cutAway(k.m, q)) { t = q; prop = -1; soft = false; } }
   aim = v3(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t);
   if (asProp && prop < 0) prop = placedAt(aim); // trỏ sát bên cũng tính, đỡ phải ngắm món nhỏ
   if (soft && !asProp) { // trỏ xuống sàn: giữ đường đạn ngang ngực thay vì cắm xuống đất
     const k = (aim.y + 0.9 - o.y) / d.y; aim = v3(o.x + d.x * k, aim.y + 0.9, o.z + d.z * k);
   }
   hover(alive() && myTeam() === 'prop' ? prop : -1);
-  if (!asProp && alive()) { const shot = aimShot(my, aim, cast, target ? (h) => onBox(target!, h) : undefined); fx.mark(shot.blocked ? shot.hit : null); }
+  if (!asProp && alive()) { const shot = aimShot(my, aim, cast, aimedAt(targets(), aim)); fx.mark(shot.blocked ? shot.hit : null); }
 }
 const bodyHit = (s: { x: number; y: number; z: number; yaw: number; d: string | null }, id: number): Solid => (s.d ? hitOf(s.d, s.x, s.y, s.z, s.yaw, 1, id) : hitSolid(s.x, s.y, s.z, s.yaw, null, id));
+/** Mọi thứ có thể bị ngắm, theo hình đang vẽ; giống targets() phía server. */
+function* targets(): Generator<[Key, Solid]> {
+  for (const [i, p] of stage!.map.placed.entries()) if (p.prop && !broken.has(i)) yield ['r' + i, boxes[i]];
+  for (const { d: k } of decoys.values()) yield ['d' + k.id, hitOf(k.m, k.x, k.y, k.z, k.yaw, 1, 0)];
+  for (const [id, a] of actors) if (a.s.team === 'prop' && !(a.s.f & (F.DEAD | F.GHOST))) yield ['p' + id, bodyHit(a.s, id)];
+}
 /** Giống trace() phía server, theo hình đang vẽ. */
 const cast: Cast = (o, d, max) => {
-  let t = world!.raycast(o, d, max).t;
-  stage!.map.placed.forEach((p, i) => { if (!p.solid && (p.prop || p.fragile || p.explosive) && !broken.has(i)) t = Math.min(t, rayBox(o, d, boxes[i], t)); });
-  for (const { d: k } of decoys.values()) t = Math.min(t, rayBox(o, d, hitOf(k.m, k.x, k.y, k.z, k.yaw, 1, 0), t));
-  for (const [id, a] of actors) if (a.s.team === 'prop' && !(a.s.f & (F.DEAD | F.GHOST))) t = Math.min(t, rayBox(o, d, bodyHit(a.s, id), t));
-  return t;
+  const h = world!.raycast(o, d, max); let t = h.t, key: Key | undefined = h.solid?.kind === 'p' ? 'r' + h.solid.ref : undefined;
+  const hit = (k: Key, s: Solid) => { const q = rayBox(o, d, s, t); if (q < t) { t = q; key = k; } };
+  stage!.map.placed.forEach((p, i) => { if (!p.solid && (p.prop || p.fragile || p.explosive) && !broken.has(i)) hit('r' + i, boxes[i]); });
+  for (const { d: k } of decoys.values()) hit('d' + k.id, hitOf(k.m, k.x, k.y, k.z, k.yaw, 1, 0));
+  for (const [id, a] of actors) if (a.s.team === 'prop' && !(a.s.f & (F.DEAD | F.GHOST))) hit('p' + id, bodyHit(a.s, id));
+  return { t, key };
 };
 let hoverMesh: THREE.Group | null = null; const hoverMat = new THREE.MeshBasicMaterial({ color: 0x2fe0bd, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false });
 function hover(i: number): void {
