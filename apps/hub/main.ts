@@ -1,10 +1,11 @@
 // Sảnh game: đảo, phòng đang mở, từng game, thành tích, hồ sơ.
 import '@hub/core/ui/fonts.ts';
 import { el } from '@hub/core/ui/dom.ts';
+import { onInputMode } from '@hub/core/input/mode.ts';
 import { lastVisit, visit } from '@hub/core/profile.ts';
 import { setupAccount } from './ui/account.ts';
 import { feats } from './ui/feats.ts';
-import { games } from './ui/games.ts';
+import { games, playable } from './ui/games.ts';
 import { icon } from './ui/icon.ts';
 import { setupInstall } from './ui/install.ts';
 import { setupProfile } from './ui/me.ts';
@@ -21,13 +22,16 @@ setupInstall();
 setupRooms(sea.count);
 $('#games').append(...games.map(showcase));
 
-const paintProgress = () => {
-  $('#feats').replaceChildren(...games.map(feats));
-  const last = lastVisit(), game = games.find((g) => g.id === last?.id) ?? null, target = game ?? games[0];
+/** nút chính: game chơi gần nhất, không thì game đầu; đang dùng cảm ứng thì bỏ qua game chưa có điều khiển chạm */
+const paintResume = () => {
+  const last = lastVisit(), can = games.filter(playable), game = can.find((g) => g.id === last?.id) ?? null, target = game ?? can[0];
   const a = $<HTMLAnchorElement>('#resume');
   a.textContent = game ? `Chơi tiếp ${game.title}` : 'Chơi ngay';
   if (target) { a.href = `/${target.id}/`; a.onclick = () => visit(target.id); }
+  a.hidden = !target;
 };
+onInputMode(paintResume);
+const paintProgress = () => { $('#feats').replaceChildren(...games.map(feats)); paintResume(); };
 paintProgress();
 setupAccount(paintProgress);
 addEventListener('pageshow', (e) => { if (e.persisted) paintProgress(); });

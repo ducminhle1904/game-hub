@@ -1,7 +1,7 @@
 // Phòng đang mở, vào bằng mã, link mạng LAN. Tên người chơi luôn đi qua text node.
 import { el, text } from '@hub/core/ui/dom.ts';
 import { visit } from '@hub/core/profile.ts';
-import { games, placeName } from './games.ts';
+import { games, needsMouse, placeName, playable } from './games.ts';
 import { icon } from './icon.ts';
 
 interface Listed { game: string; code: string; host: string; players: number; max: number; info: Record<string, unknown> }
@@ -26,7 +26,7 @@ function row(r: Listed): HTMLElement {
   const g = games.find((x) => x.id === r.game);
   thumb.src = g?.shots.find((s) => s.name === place)?.src ?? g?.cover ?? ''; thumb.alt = '';
   const a = el('a', 'room', thumb,
-    el('span', 'what', el('strong', '', `Phòng của ${r.host}`), el('span', '', [...new Set([titleOf(r.game), place, phase])].filter(Boolean).join(', '))),
+    el('span', 'what', el('strong', '', `Phòng của ${r.host}`), el('span', '', [...new Set([titleOf(r.game), place, phase])].filter(Boolean).join(', ')), needsMouse(g)),
     el('span', 'num', `${r.players}/${r.max}`),
     el('span', 'go', full ? 'Đầy' : 'Vào'));
   if (full) a.setAttribute('aria-disabled', 'true');
@@ -100,10 +100,12 @@ export function setupRooms(onCount: (perGame: Map<string, number>) => void): voi
     if (!found.length) return say(`Không có phòng ${code}.`);
     const open = found.filter((r) => r.players < r.max);
     if (!open.length) return say(`Phòng ${code} đã đầy.`);
-    if (open.length === 1) { visit(open[0].game); return location.assign(hrefOf(open[0])); }
-    say('Mã này có ở hai game, chọn một:');
+    const stuck = open.map((r) => games.find((g) => g.id === r.game)).filter((g) => g && !playable(g)).map((g) => g!.title);
+    const warn = stuck.length ? `${stuck.join(', ')} cần chuột và bàn phím.` : '';
+    if (open.length === 1 && !warn) { visit(open[0].game); return location.assign(hrefOf(open[0])); }
+    say(open.length === 1 ? warn : `${warn} Mã này có ở hai game, chọn một:`.trim());
     pick.replaceChildren(...open.map((r) => {
-      const a = el('a', 'btn small', titleOf(r.game));
+      const a = el('a', 'btn small', open.length === 1 ? `Vẫn vào ${titleOf(r.game)}` : titleOf(r.game));
       a.href = hrefOf(r); a.addEventListener('click', () => visit(r.game));
       return a;
     }));

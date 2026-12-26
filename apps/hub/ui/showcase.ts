@@ -2,7 +2,7 @@
 import { button, el } from '@hub/core/ui/dom.ts';
 import { isTouch, onInputMode } from '@hub/core/input/mode.ts';
 import { visit } from '@hub/core/profile.ts';
-import type { Game } from './games.ts';
+import { needsMouse, type Game } from './games.ts';
 
 /** ảnh lớn kèm tên, và dải ảnh nhỏ để đổi */
 function gallery(g: Game): { big: HTMLElement; strip: HTMLElement | null } {
@@ -29,9 +29,9 @@ function keyList(g: Game): HTMLDetailsElement {
   const d = el('details', 'keys', head, list);
   // theo thứ đang dùng: chạm hay chuột và phím
   const paint = () => {
-    const touch = isTouch() && g.touch !== g.keys;
+    const touch = isTouch() ? g.touch : null;
     title.textContent = touch ? 'Thao tác chạm' : 'Phím bấm';
-    list.replaceChildren(...(touch ? g.touch : g.keys).flatMap(([k, v]) => [el('dt', '', el('kbd', '', k)), el('dd', '', v)]));
+    list.replaceChildren(...(touch ?? g.keys).flatMap(([k, v]) => [el('dt', '', el('kbd', '', k)), el('dd', '', v)]));
   };
   onInputMode(paint);
   paint();
@@ -47,7 +47,7 @@ export function showcase(g: Game, i: number): HTMLElement {
   play.href = `/${g.id}/`; play.addEventListener('click', () => visit(g.id));
   const title = el('h2', '', g.title);
   title.id = `h-${g.id}`;
-  const head = el('div', 'head', title, el('p', '', g.tagline), el('p', 'players', g.players));
+  const head = el('div', 'head', title, el('p', '', g.tagline), el('p', 'players', g.players), needsMouse(g));
   const how = g.how.length ? el('div', 'how', el('h3', '', 'Cách chơi'), el('ul', '', ...g.how.map((s) => el('li', '', s)))) : null;
   const keys = g.keys.length ? keyList(g) : null;
   const sec = i % 2 === 0
