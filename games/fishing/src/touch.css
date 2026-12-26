@@ -125,6 +125,7 @@ html[data-input=touch] {
   .ui .co-job .co-hp b, .ui .co-giant .co-hp b { font-size: 1.1em; }
   .ui .co-hp .co-bar { height: 7px; }
   .ui .co-job .co-cue, .ui .co-giant .co-cue { font-size: 14px !important; line-height: 1.2; padding: .15em .7em !important; }
+  .ui .co-giant .co-cue.warn { padding: .4em .9em !important; outline-offset: -4px; outline-width: 2px; }
   .ui .co-m { font-size: 1.5em; }
   .ui .co-ring { width: 1.6em; height: 1.6em; }
   .ui .co-chest { padding-block: .1em; }

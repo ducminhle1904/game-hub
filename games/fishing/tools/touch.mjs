@@ -61,8 +61,10 @@ async function open({ save = null, name = 'An', query = '', start = SIZES[2], ti
     }
     return null;
   }, [sel, text]);
-  const tap = async (sel, text) => { const q = await at(sel, text); if (!q || !q.ok) { check(`chạm được ${sel} ${text ?? ''}`, false, JSON.stringify(q)); return false; } await T.tap(q.x, q.y); return true; };
-  const hold = async (id, sel, text) => { const q = await at(sel, text); if (!q?.ok) { check(`giữ được ${sel} ${text ?? ''}`, false, JSON.stringify(q)); return false; } await T.down(id, q.x, q.y); return true; };
+  /** Trạng thái vừa đổi thì nút hiện ở khung kế tiếp: đợi tối đa một giây. */
+  const find = async (sel, text) => { const t = Date.now(); let q; while (!(q = await at(sel, text))?.ok && Date.now() - t < 1000) await sleep(40); return q; };
+  const tap = async (sel, text) => { const q = await find(sel, text); if (!q || !q.ok) { check(`chạm được ${sel} ${text ?? ''}`, false, JSON.stringify(q)); return false; } await T.tap(q.x, q.y); return true; };
+  const hold = async (id, sel, text) => { const q = await find(sel, text); if (!q?.ok) { check(`giữ được ${sel} ${text ?? ''}`, false, JSON.stringify(q)); return false; } await T.down(id, q.x, q.y); return true; };
   /** Cần ảo: đặt ngón rồi đẩy, đơn vị -1..1, y dương = lên. */
   let on = false;
   const stick = async (x, y) => {
@@ -260,8 +262,10 @@ const scenes = {
     const na = await ga(() => window.game.save.bucket.length), nb = await gb(() => window.game.save.bucket.length); await A.tap('.g-pill', 'Tặng'); check('tặng cá', await B.until((n) => window.game.save.bucket.length === n + 1, nb) && (await ga(() => window.game.save.bucket.length)) === na - 1);
     await A.face(0.5, -40, -0.3); await A.tap('.g-pill', 'Thả mồi chung'); check('thả mồi chung', await B.until(() => !!window.game.coop.shared.chum)); await A.shot('chum');
     // kéo cùng rồi vợt
-    let landed = false;
-    for (let i = 0; i < 3 && !landed; i++) {
+    // server chia cá cho ai thì đọc ở gói tin tới máy B: giúp chưa đủ lâu thì không được chia, thử trận khác
+    let landed = false, cut = null; const idB = await gb(() => window.game.coop.id); B.link.edit = (m) => { for (const e of m.t === 'ev' ? m.l : []) if (e.e === 'landed') cut = e.share.includes(idB); };
+    for (let i = 0; i < 4 && !landed; i++) {
+      cut = null; if (await B.phase() === 'wait') await B.tap('.g-reel'); await B.until(() => window.game.phase === 'walk'); // trận hết đúng lúc đang nhấn Cuốn thì nút đó thành Quăng
       if (!(await A.hook())) break;
       check('B thấy nút Kéo cùng', await B.until(() => /Kéo cùng/.test(document.querySelector('.g-tray').innerText), null, 4000)); await B.shot('help-nut'); await B.tap('.g-pill', 'Kéo cùng'); check('B kéo cùng', await A.until(() => window.game.coop.mates[0].k === 'help', null, 3000));
       let held = false, scooped = false, n = 0;
@@ -271,10 +275,10 @@ const scenes = {
         if (!scooped && await gb(() => /Vợt cá cho/.test(document.querySelector('.g-tray').innerText) || (window.game.coop.mates[0].f?.stamina < 0.35 && window.game.coop.mates[0].f?.dist < 5.5))) { scooped = true; await B.T.up(3); await B.tap('.g-pill', 'Thôi kéo'); if (await B.until(() => /Vợt cá/.test(document.querySelector('.g-tray').innerText), null, 1200)) { await B.shot('scoop'); await B.tap('.g-pill', 'Vợt'); } }
       });
       await B.T.up(3); check('hai ngón cùng lúc: cuốn và ghìm', r.seen.both > 0, JSON.stringify(r.seen)); console.log('  trận →', r.end, 'vợt', scooped);
-      if (r.end === 'caught') { landed = true; await sleep(1200); check('B được chia cá', await B.until(() => document.body.innerText.includes('Bạn được chia'), null, 3000)); await B.shot('share'); await A.tap('.catch .btn', 'Bỏ vào xô'); } await sleep(600);
+      if (r.end === 'caught') { if (cut) { landed = true; check('B được chia cá, thẻ hiện ra', await B.until(() => [...document.querySelectorAll('.co-card')].some((e) => e.checkVisibility() && e.innerText.includes('Bạn được chia')), null, 3000)); await B.shot('share'); } else console.log('  B giúp chưa đủ lâu, server không chia'); await A.until(() => document.querySelector('.catch .btn')); await sleep(400); await A.tap('.catch .btn', 'Bỏ vào xô'); } await sleep(600);
       if (await gb(() => /Thôi kéo/.test(document.querySelector('.g-tray').innerText))) await B.tap('.g-pill', 'Thôi kéo');
     }
-    check('bắt được cá', landed);
+    B.link.edit = null; check('kéo cùng và được chia cá', landed);
     // phiếu đi đảo
     for (const yes of [false, true]) {
       await A.until(() => window.game.phase === 'walk' && window.game.iso === 0); await A.tap('.g-top[aria-label="Bản đồ"]'); await sleep(2300); await A.tap('.isle-bar .isle', 'Băng'); check('B thấy phiếu', await B.until(() => document.querySelector('.co-vote .btn')?.checkVisibility(), null, 3000)); await B.shot('vote');
