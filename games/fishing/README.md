@@ -57,6 +57,7 @@ Cả phòng chung đàn cá, giờ và thời tiết. Xu, đồ và sổ cá là
 | Phím | Việc |
 |---|---|
 | `WASD`, chuột | Đi và nhìn. Trên thuyền: `W` `S` ga và lùi, `A` `D` lái |
+| `Space` | Nhảy. Đang kéo cá thì hạ cần |
 | Giữ rồi thả chuột trái | Lấy lực và quăng cần |
 | Chuột phải | Nhử cá |
 | Chuột trái khi phao chìm hẳn | Giật cần |

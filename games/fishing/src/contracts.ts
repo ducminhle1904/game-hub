@@ -98,7 +98,7 @@ export interface Quest {
 /** Thuyền nhỏ. heading như cá: tiến theo (sin h, -cos h). */
 export interface Boat { x: number; z: number; heading: number; /** m/s, âm = lùi */ speed: number }
 /** Hướng dẫn người mới, xem sim/tutor.ts. */
-export type TutorSignal = 'look' | 'move' | 'cast' | 'nibble' | 'early' | 'hook' | 'lose' | 'land' | 'keep' | 'shop' | 'sell' | 'buy';
+export type TutorSignal = 'look' | 'move' | 'cast' | 'reel' | 'nibble' | 'early' | 'hook' | 'lose' | 'land' | 'keep' | 'shop' | 'sell' | 'buy';
 export interface TutorStep { id: string; title: string; text: string; /** thứ cần chỉ mũi tên tới */ target: 'fish' | 'lure' | 'shop' | null; /** bước hiện tại, tổng số */ n: number; of: number }
 export interface Tutor { /** null = đã xong hoặc bỏ qua */ readonly step: TutorStep | null; /** true nếu bước vừa đổi */ signal(s: TutorSignal): boolean; skip(): void }
 export interface SaveData {

@@ -9,6 +9,7 @@ import { SKINS } from '../../shared/coop.ts';
 import type { Assets, RodId } from '../contracts.ts';
 import { FishLine } from '../rig/line.ts';
 import { bone, merge, paint } from '../rig/geo.ts';
+import { walkY } from '../rig/player.ts';
 import type { Mate } from './contracts.ts';
 
 const HEIGHT = 1.75, ROD_LEN = 2.1, BUTT = 0.22;
@@ -152,7 +153,7 @@ export class MateRig {
   private arms: Arm[];
   private mat: THREE.MeshStandardMaterial; private rodMat: THREE.MeshStandardMaterial;
   private rod: THREE.Mesh; private rodId: RodId | null = null; private net: THREE.Mesh; private shovel: THREE.Mesh; private tag: THREE.Sprite | null = null;
-  private lean = 0; private bend = -1; private tagColor = -1; private away = false; private emoteN = 0; private emoteT = 0; private scoopT = 0; private tagName = '';
+  private lean = 0; private pace = 0; private bend = -1; private tagColor = -1; private away = false; private emoteN = 0; private emoteT = 0; private scoopT = 0; private tagName = '';
   private skin: Skin;
 
   constructor(assets: Assets, readonly skinNo: number) {
@@ -218,7 +219,10 @@ export class MateRig {
 
     this.emoteT = Math.max(0, this.emoteT - dt); this.scoopT = Math.max(0, this.scoopT - dt / 0.9);
     const moving = !sit && m.v > 0.4, emote = this.emoteT > 0 && !moving && !hauling ? this.emoteN : -1;
+    // chạy xuống dốc thì chân trễ trên mặt đất theo tốc độ, dừng rồi còn trễ thêm một lúc: không tính là nhảy
+    this.pace = Math.max(m.v, this.pace * Math.exp(-2.5 * dt));
     if (sit) this.play('Sit_Floor_Idle', 1);
+    else if (m.y - walkY(m.x, m.z) > 0.12 + this.pace * 0.05) this.play('Jump_Idle', 1);
     else if (emote === 1) this.play('Cheer', 1);
     else if (moving) this.play(m.v > 4 ? 'Running_A' : 'Walking_A', m.v > 4 ? m.v / 5 : m.v / 2.4);
     else this.play('Idle', 1);

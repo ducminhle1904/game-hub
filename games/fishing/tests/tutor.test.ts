@@ -30,6 +30,16 @@ describe('hướng dẫn', () => {
     send(t, 'buy', 'sell');
     expect(t.step).toBeNull();
   });
+  it('thu dây lúc chờ hay lúc rỉa thì quay về quăng, bước khác thì bỏ qua', () => {
+    const { t } = make();
+    expect([t.signal('reel'), t.step!.id]).toEqual([false, 'look']);
+    for (const s of [['cast'], ['cast', 'nibble']] as TutorSignal[][]) {
+      send(t, ...s);
+      expect([t.signal('reel'), t.step!.id, t.step!.text]).toEqual([true, 'cast', 'Đã thu dây. Tìm bóng cá rồi quăng lại nhé.']);
+    }
+    send(t, 'hook');
+    expect([t.signal('reel'), t.step!.id]).toEqual([false, 'fight']);
+  });
   it('bỏ qua, save đã xong', () => {
     const { t } = make();
     t.skip();
