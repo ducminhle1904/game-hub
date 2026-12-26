@@ -90,7 +90,9 @@ describe('chiến đấu', () => {
     const t = hunt(3, { penalty: 7 });
     const [h] = t.players;
     put(h, 0, 4);
+    const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.5); // đạn không tản, không thì hoạ hoằn cả chùm trượt
     shoot(t.game, h, 0, 0.4, 0, 1); // hoa cải 8 viên
+    rnd.mockRestore();
     expect(h.hp).toBe(93);
     put(h, 4, 3);
     t.run(1); shoot(t.game, h, 4, 0.5, 0);
