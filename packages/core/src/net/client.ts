@@ -53,7 +53,7 @@ export class Net<C extends { t: string }, S extends { t: string }> {
     ws.onmessage = (e) => {
       this.waiting = 0;
       const m = JSON.parse(e.data as string) as { t: string; c: number; now: number };
-      if (m.t === 'pong') { this.ping = performance.now() - m.c; this.sync(m.now + this.ping / 2000); const l = Math.min(0.12, this.ping / 2000); this.lag = this.lag < 0 ? l : this.lag + (l - this.lag) * 0.2; }
+      if (m.t === 'pong') { this.ping = performance.now() - m.c; this.sync(m.now); const l = this.ping / 2000; this.lag = this.lag < 0 ? l : this.lag + (l - this.lag) * 0.2; }
       else if (m.t === 's') this.sync(m.now);
       this.onMsg(m as unknown as S);
     };
@@ -61,11 +61,12 @@ export class Net<C extends { t: string }, S extends { t: string }> {
   private ping_(): void { this.send({ t: 'ping', c: performance.now(), r: this.ping ? Math.round(this.ping) : undefined, bg: document.hidden || undefined }); }
   /** Có mạng lại hoặc tab hiện lại: đang chờ thì thử ngay. */
   private now(): void { if (this.again && !document.hidden) { clearTimeout(this.again); this.connect(); } }
-  /** Lấy mẫu nhanh nhất làm chuẩn, trôi dần để bám nếu đồng hồ lệch. */
+  /** offset = giờ ghi trong gói tới nhanh nhất, trôi dần để bám nếu đồng hồ lệch. Pong và snapshot phải cùng một cách tính: chỉ pong cộng độ trễ thì mỗi giây đồng hồ giật một nhịp, người khác chạy bị khựng. */
   private sync(now: number): void { const o = now - performance.now() / 1000; this.offset = o > this.offset || this.offset - o > 1 ? o : this.offset + (o - this.offset) * 0.01; }
-  get time(): number { return performance.now() / 1000 + (Number.isFinite(this.offset) ? this.offset : 0); }
-  /** Mốc giờ để vẽ người khác: lùi thêm độ trễ một chiều, nếu không snapshot luôn tới muộn và hình bị khựng. */
-  get view(): number { return this.time - Math.max(0, this.lag); }
+  /** Giờ server lúc này: giờ của gói vừa tới cộng độ trễ một chiều. */
+  get time(): number { return this.view + Math.max(0, this.lag); }
+  /** Mốc giờ để vẽ người khác: không cộng độ trễ, nếu không snapshot luôn tới muộn và hình bị khựng. */
+  get view(): number { return performance.now() / 1000 + (Number.isFinite(this.offset) ? this.offset : 0); }
   send(m: C | { t: 'ping'; c: number; r?: number; bg?: true }): void { if (this.ws?.readyState === WebSocket.OPEN) { this.ws.send(JSON.stringify(m)); if (m.t === 'ping') this.waiting ||= 1; } }
   private detach(): void {
     const ws = this.ws;
