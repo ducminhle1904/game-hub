@@ -4,6 +4,9 @@ import { loadProfile, saveProfile, visit } from '@hub/core/profile.ts';
 import { createSync } from '@hub/core/cloud.ts';
 import { cloudSave } from '../hub/progress.ts';
 import { clamp, damp, wrap } from '@hub/core/math.ts';
+import { isTouch } from '@hub/core/input/mode.ts';
+import { onInterrupt } from '@hub/core/input/interrupt.ts';
+import { setupPhone } from '@hub/core/input/phone.ts';
 import { loadAssets } from './assets.ts';
 import { createAudio } from './audio/index.ts';
 import { CHEST, EMOTES, GIANT, GIFT_R, HELP_R, JOBS, POT, POT_AT, SCOOP_DIST, SCOOP_R, SCOOP_STAMINA, SEND, rankOf } from '../shared/coop.ts';
@@ -85,7 +88,7 @@ const busyFish = (bite: boolean) => school.agents.some((a) => a.by === me.id && 
 /** hãm hình: chạy chậm k lần trong sec giây thật */
 const slow = (sec: number, k: number) => { if (coop.on) return; slowT = sec; slowK = k; }; // chơi chung thì không làm chậm thời gian
 const bump = (v: number) => { if (save.settings.shake) shake = Math.max(shake, v); };
-const keys = new Set<string>(); let mouseL = false, pausedAt = 0, noLock = false; // noLock: trình duyệt từ chối khoá chuột, chơi bằng kéo chuột
+const keys = new Set<string>(); let mouseL = false, pausedAt = 0, noLock = !canvas.requestPointerLock; // noLock: trình duyệt không có hoặc từ chối khoá chuột, chơi bằng kéo chuột
 player.place(POI.spawn.x, 1, POI.spawn.z); player.yaw = 0; player.pitch = -0.12;
 
 const ui = createUi(document.querySelector<HTMLElement>('#ui')!, {
@@ -115,7 +118,7 @@ function trade(ok: boolean) { audio.play(ok ? 'buy' : 'click'); if (ok) learn('b
 function refreshShop() { store(); if (phase === 'shop') ui.showShop(save); }
 function applySettings() { audio.volume(save.settings.sound, save.settings.music); gfx.setQuality(save.settings.quality); gfx.resize(); }
 function go(p: Phase) { phase = p; }
-function lock() { canvas.requestPointerLock?.()?.catch?.(() => { /* trình duyệt từ chối: vẫn chơi được bằng kéo chuột */ }); }
+function lock() { if (!isTouch()) canvas.requestPointerLock?.()?.catch?.(() => { /* trình duyệt từ chối: vẫn chơi được bằng kéo chuột */ }); }
 function learn(e: TutorSignal) {
   if (coop.on || !tutor.step || !tutor.signal(e)) return;
   if (tutor.step) audio.play('quest', { gain: 0.5 }); else { endTutor(); audio.play('newfish'); ui.toast('Xong bài học đầu! Biển là của bạn.', 'good'); }
@@ -653,7 +656,9 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); mouseL = false; pause(); });
-document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pause(); else noLock = false; });
+onInterrupt(() => { keys.clear(); mouseL = false; });
+const phone = setupPhone({ onCover: (on) => { if (on) pause(); } });
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) { if (!isTouch()) pause(); } else noLock = false; });
 document.addEventListener('pointerlockerror', () => { noLock = true; });
 addEventListener('mousemove', (e) => {
   if (document.pointerLockElement !== canvas && !(e.buttons & 1 && e.target === canvas)) return;
@@ -663,7 +668,7 @@ addEventListener('mousemove', (e) => {
 canvas.addEventListener('mousedown', (e) => {
   audio.unlock();
   if (MODAL.has(phase) && phase !== 'caught' && phase !== 'pause') return;
-  if (document.pointerLockElement !== canvas && phase !== 'caught') { lock(); if (!noLock) return; } // cú bấm đầu chỉ để bắt lại chuột
+  if (!isTouch() && document.pointerLockElement !== canvas && phase !== 'caught') { lock(); if (!noLock) return; } // cú bấm đầu chỉ để bắt lại chuột
   if (e.button === 2 && phase === 'wait') { rig.jerk(0.25); world.ripple(lure.x, lure.z, 0.8); schoolEvents(school.twitch(me.id)); dip = Math.max(dip, 0.25); return; }
   if (e.button !== 0) return; mouseL = true;
   if (helping) return;
@@ -751,6 +756,7 @@ function step(real: number) {
   const dt = slowT > 0 ? real * slowK : real; slowT = Math.max(0, slowT - real);
   coopStep(real);
   const playing = phase !== 'pause' || coop.on; // chơi chung thì tạm dừng không dừng thế giới
+  phone.playing(playing && phase !== 'title');
   const act: Phase = phase === 'pause' && coop.on ? back : phase;
   if (playing) {
     time += dt; luck = Math.max(0, luck - dt); fovKick *= Math.exp(-6 * dt); if (hintT > 0 && (hintT -= dt) <= 0) ui.hint(null);

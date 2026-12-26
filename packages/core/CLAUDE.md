@@ -10,8 +10,9 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 | `render/round.ts` | Làm tròn dáng viền hình low poly (chia cạnh cong theo ngân sách tam giác) cho vật nhìn gần |
 | `render/env.ts` | Ánh sáng môi trường từ màu trời (`createEnvMap`), bù độ tươi (`vivid`) |
 | `assets/gltf.ts` | Nạp GLB: meshopt, thử lại, nhớ theo URL |
-| `audio/` | Nhạc cụ tổng hợp, chặn đỉnh |
-| `ui/` | Tạo phần tử DOM, font, nền trang |
+| `audio/` | Nhạc cụ tổng hợp, chặn đỉnh, `keepAudio` mở tiếng khi trình duyệt chặn tự phát |
+| `ui/` | Tạo phần tử DOM, font, nền trang, CSS cảm ứng và vùng an toàn |
+| `input/` | Chế độ chuột hay cảm ứng, điều khiển ảo, việc của trang game trên điện thoại |
 | `net/` | Giao thức chung, `Net` (nối lại, đồng hồ), `Predictor`, `Remotes` |
 | `cloud.ts` | Đồng bộ save trong localStorage với cloud, hỏi giữ bên nào khi hai máy cùng đổi |
 | `server/` | `lane` (phòng, phiên, vòng lặp), `Room`, `Player`, kiểm tra gói tin; `startHost` và file tĩnh cho Node |
@@ -23,6 +24,23 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 - Geometry và texture trong cache của `loadGltf` dùng chung, đừng `dispose()` theo từng nhân vật.
 - Đổi độ phân giải động chỉ được đổi cỡ bộ đệm vẽ, không ghi `canvas.width` hay gọi `renderer.setSize`, `setPixelRatio`: chúng bắt luồng chính chờ GPU, từng đứng hình tới 0,86 giây. Shader cần cỡ điểm ảnh thì lấy `pipe.pixelRatio` hoặc cỡ của render target, đừng lấy của renderer.
 - Sửa `pipeline.ts` thì so ảnh cả hai game trước và sau, ở mọi mức chất lượng.
+
+## Cảm ứng
+- `mode.ts`: `isTouch()`, `onInputMode(fn)`, CSS dùng `html[data-input=touch]`. Đổi theo thao tác gần nhất nên phải nghe đổi, đừng đọc một lần lúc mở trang.
+- `touch.ts`: tạo một lớp cho mỗi game, đặt vùng kéo trước để nút nằm trên. Vị trí và hình của từng món do CSS của game đặt.
+  ```ts
+  const pad = createTouchLayer(document.querySelector('#ui')!);
+  const look = pad.drag('g-look', { onTap: (x, y) => pick(x, y) }), walk = pad.stick('g-walk'), fire = pad.button('g-fire', { label: 'Bắn', drag: true }, icon);
+  pad.enable(playing);                            // tắt là ẩn và nhả hết
+  const d = look.take();                          // mỗi khung: dx, dy (px), twist (radian), pinch (tỉ lệ)
+  move(walk.v.x, walk.v.y);                       // -1..1, y dương = lên
+  if (fire.takePress()) shoot(); else if (fire.held) hold(fire.pull);
+  ```
+  `take()`, `v`, `pull` dùng lại một object. Nút hỏi `takePress()` chứ đừng so `held` giữa hai khung: chạm nhanh có thể nhấn và nhả trong cùng một khung.
+- `interrupt.ts`: thứ gì đang giữ (phím, chuột, trạng thái riêng của game) phải nhả trong `onInterrupt`. Lớp cảm ứng tự làm.
+- `phone.ts`: `setupPhone({ onCover })` gọi một lần cho trang game chơi ngang; `playing(on)` giữ sáng màn hình. Trang cuộn được như sảnh chỉ dùng `mode.ts`, và không nạp `ui/base.css`.
+- `ui/touch.css`: khung UI đặt `inset: var(--safe)` để chừa tai thỏ, nền con phủ kín màn hình đặt `inset: var(--bleed)`. Toạ độ tính theo cửa sổ thì trừ `--safe-l`, `--safe-t`.
+- Thử tiếng bằng Playwright: `evaluate()` và `waitForFunction()` tính là thao tác người dùng nên tự mở khoá tiếng. Để trang tự báo qua `console`.
 
 ## Mạng
 - `clock.now` là giờ mô phỏng tính bằng giây, bỏ bớt tick khi máy đơ. Đừng thay bằng `Date.now()`.
