@@ -222,6 +222,10 @@ const scenes = {
     await me.p.keyboard.press('ShiftLeft'); check('gõ phím thì gợi ý phím hiện lại', await G(() => /bản đồ/.test(document.querySelector('.hotkeys').innerText))); check('gõ phím thì nút chạm ẩn', await G(() => document.querySelector('.touch-layer').hidden && document.documentElement.dataset.input === 'mouse'));
     await me.T.tap(300, 150); await sleep(100); check('chạm lại thì nút hiện', await G(() => !document.querySelector('.touch-layer').hidden)); check('không lỡ quăng', await me.phase() === 'walk', await me.phase());
     await G(() => window.game.demo('tang', 24)); await me.until(() => document.querySelector('.catch .btn'), null, 6000); await sleep(400); await me.tap('.catch .btn', 'Thả về'); await shut('thẻ cá');
+    // hai ngón trong trận: đọc đúng lệnh mà mô phỏng nhận được
+    await G(() => { window.game.demo('tang', 24, 'escaped', 0, -36, 1800); const f = window.game.fight, step = f.step; window.got = []; f.step = (dt, i, c) => { window.got.push({ ...i }); return step(dt, i, c); }; });
+    await me.hold(3, '.g-main'); await me.stick(0.75, -0.75); await sleep(500); await me.shot('hai-ngon'); await me.stick(-1, 0); await sleep(300); await me.stick(null); await me.T.up(3);
+    const got = await G(() => window.got); check('hai ngón: cuốn, ghìm phải và hạ cần cùng lúc, hết cỡ', got.some((i) => i.reel && i.steer === 1 && i.lower)); check('ghìm trái hết cỡ, không hạ cần', got.some((i) => i.reel && i.steer === -1 && !i.lower)); await shut('trận');
     // về sảnh: save được ghi trước khi rời, và link nằm ở cả hai màn
     await me.tap('.g-top[aria-label="Tạm dừng"]'); await sleep(200); await G(() => { window.game.save.coins = 777; }); await me.tap('.main .home', 'Về sảnh'); await me.p.waitForURL((u) => u.pathname === '/'); check('tạm dừng → về sảnh, đã lưu', (await G((k) => JSON.parse(localStorage.getItem(k)).coins, KEY)) === 777);
     await me.p.goto(`http://localhost:${port}/fishing/?test`); await me.p.waitForFunction(() => document.title === 'ready' && !document.querySelector('#load')); await me.tap('.title .home', 'Về sảnh'); await me.p.waitForURL((u) => u.pathname === '/'); check('tiêu đề → về sảnh', true);
