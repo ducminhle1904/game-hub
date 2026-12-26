@@ -1,6 +1,6 @@
 // Hợp đồng chơi chung: tin nhắn, trạng thái và số cân bằng, dùng ở cả server lẫn trình duyệt. Không three.js, không DOM.
 import type { BaseRoomInfo, BaseRoomListing, CommonClientMsg, CommonServerMsg } from '@hub/core/net/protocol.ts';
-import type { BaitId, Catch, FishAction, FishAgent, IsleId, LegendId, RodId, Weather } from '../src/contracts.ts';
+import type { BaitId, Catch, FishAction, FishAgent, IsleId, LegendId, RodId, SpeciesId, Weather } from '../src/contracts.ts';
 
 export const TICK = 20, DT = 1 / TICK, MAX_PLAYERS = 4;
 /** giây giữa hai lần client gửi Pose */ export const SEND = 1 / 15;
@@ -15,12 +15,34 @@ export const STREAK = { sec: 60, max: 5, bonus: 0.1 };
 /** Thanh gọi mực khổng lồ: mỗi con cá, mỗi bậc chuỗi, mỗi lần thả mồi chung. Chỉ đầy khi có từ 2 người. */
 export const METER = { fish: 0.08, streak: 0.02, chum: 0.1 };
 export const GIANT = { name: 'Mực Khổng Lồ', reward: 160, castR: 6, spot: { x: 0, z: -38 } };
+/** Đơn hàng chung: một đơn dài một ngày game; `gap` giây nghỉ giữa hai đơn; ai cũng góp thì thưởng nhân `all`. */
+export const ORDER = { sec: 720, gap: 20, all: 1.5 };
+/** Việc chung bất chợt: chờ `gap` giây (ngẫu nhiên trong khoảng) sau việc trước, chỉ khi có từ 2 người và không có mực. Xu mỗi người, nhân hệ số đảo; bait = số mồi tặng thêm. */
+export const JOB_GAP: readonly [number, number] = [90, 150];
+export const JOBS = {
+  /** đàn cá về một vùng nước: cả nhóm bắt đủ số con */ rush: { name: 'Đàn cá về', sec: 90, coins: 60, bait: 0 },
+  /** thay phiên: đúng người tới lượt mới được tính */ relay: { name: 'Câu tiếp sức', sec: 75, coins: 70, bait: 0 },
+  /** quăng dây vào thùng rồi từ 2 người cuốn cùng lúc mới kéo về được */ crate: { name: 'Thùng hàng trôi', sec: 100, coins: 80, bait: 3 },
+  /** chỉ một người thấy ánh nhẫn, người khác mới câu được */ ring: { name: 'Chiếc nhẫn vàng', sec: 120, coins: 90, bait: 0 },
+  /** mỗi người chỉ biết mình cách kho báu bao xa; từ 2 người cùng đào */ chest: { name: 'Kho báu chôn giấu', sec: 120, coins: 70, bait: 3 },
+} as const;
+export const ISLE_PAY: Record<IsleId, number> = { bay: 1, frost: 1.3, ember: 1.8, ruins: 2.4 };
+/** m: quăng cách thùng không quá castR thì mắc dây; thùng tới gần đầu cầu hơn `dock` là xong */ export const CRATE = { castR: 5, dock: 3 };
+/** m: người khác quăng cách nhẫn không quá castR thì con cá ngậm nhẫn tới cắn */ export const RING = { castR: 3.5 };
+/** m: đứng gần kho báu để đào (giữ E); giây đào khi đủ người */ export const CHEST = { r: 2.2, sec: 3 };
+/** Nồi canh chung: mọi người mỗi người góp một con thì cả nhóm được may mắn base + each × số loài khác nhau (giây); nguội `cool` giây. r = tầm bấm E. */
+export const POT = { base: 60, each: 30, cool: 180, r: 2 };
+/** chỗ đặt nồi, chung cho mọi đảo vì khu đầu cầu giống nhau */ export const POT_AT = { x: 2.4, z: -3.2 };
+/** m: tặng cá cho người đứng gần */ export const GIFT_R = 3;
+/** Cấp bậc theo số việc chung đã xong. */
+export const RANKS: readonly [need: number, name: string][] = [[0, 'Lính mới'], [3, 'Thuỷ thủ'], [10, 'Thuyền phó'], [25, 'Thuyền trưởng'], [50, 'Sói biển']];
+export const rankOf = (done: number): string => RANKS.findLast(([n]) => done >= n)![1];
 /** giây chờ mọi người đồng ý đi đảo khác */ export const VOTE_SEC = 20;
 /** Biểu cảm, phím 6 tới 9 */ export const EMOTES = ['Vẫy tay', 'Hoan hô', 'Lại đây', 'Nhảy múa'] as const;
 /** Nhân vật; số thứ tự là `skin`, cùng thứ tự với Prop Hunt vì hai game chung hồ sơ */ export const SKINS = ['Knight', 'Barbarian', 'Mage', 'Rogue', 'Rogue_Hooded'] as const;
 
 /** Tư thế để người khác vẽ. */
-export type PoseKind = 'walk' | 'charge' | 'wait' | 'fight' | 'help' | 'giant' | 'busy';
+export type PoseKind = 'walk' | 'charge' | 'wait' | 'fight' | 'help' | /** mắc dây vào vật chung: mực hoặc thùng hàng */ 'giant' | /** đang giữ E đào kho báu */ 'dig' | 'busy';
 /** Client tự quyết vị trí của mình (chơi hợp tác, không cần chống gian lận), gửi đều SEND. */
 export interface Pose {
   x: number; y: number; z: number; yaw: number; pitch: number; /** m/s */ v: number;
@@ -30,6 +52,7 @@ export interface Pose {
   /** id chủ chiếc thuyền đang ngồi (mình = đang lái), 0 = đang đứng */ aboard: number;
   /** id người mình đang kéo cùng, 0 = không */ help: number;
   /** trận của mình, máy mình tính */ f: FightPose | null;
+  /** số việc chung đã xong, để hiện cấp bậc */ crew: number;
 }
 export interface FightPose { fish: number; x: number; y: number; z: number; h: number; dist: number; tension: number; stamina: number; action: FishAction; warn: FishAction | null; pull: number }
 export interface PState extends Pose { id: number }
@@ -46,11 +69,24 @@ export interface GiantState {
 }
 export interface Zone { x: number; z: number; /** giây còn lại */ left: number }
 export interface Voyage { isle: IsleId; by: number; yes: number[]; /** giờ server hết hạn */ ends: number }
+/** Một dòng của đơn hàng. species: đúng loài; big: nặng từ `min` kg; night: bắt lúc đêm; kinds: số loài khác nhau. */
+export interface OrderLine { kind: 'species' | 'big' | 'night' | 'kinds'; species: SpeciesId | null; min: number; goal: number; have: number }
+export interface Order { n: number; lines: OrderLine[]; /** id người đã góp (câu, kéo cùng hoặc vợt) */ by: number[]; /** giờ server hết hạn */ ends: number; /** xu mỗi người */ reward: number }
+export type JobKind = keyof typeof JOBS;
+/** Việc bất chợt đang diễn ra; mỗi lúc một việc. ends: giờ server hết hạn (relay: hết lượt của người đang câu). */
+export type Job = { n: number; ends: number } & (
+  | { k: 'rush'; x: number; z: number; have: number; goal: number }
+  | { k: 'relay'; /** thứ tự lượt, 2 người thì mỗi người hai lượt */ ids: number[]; i: number }
+  | { k: 'crate'; x: number; y: number; z: number; /** 1 = xa nhất, 0 = tới cầu */ far: number; /** sóng sắp giật 0..1, 0 = không */ warn: number; /** đang giật: cuốn là căng dây */ surge: boolean; lines: GiantLine[] }
+  | { k: 'ring'; x: number; z: number; spotter: number; /** id người đang nhử được nó, 0 = nó đang bơi tự do */ by: number }
+  | { k: 'chest'; x: number; z: number; /** 0..1 */ dig: number; /** số người đang đào */ on: number });
+export interface PotState { /** id người đã góp */ by: number[]; kinds: SpeciesId[]; /** giờ server dùng lại được, 0 = đang sẵn */ cool: number }
 /** Trạng thái chung của phòng, gửi trong mọi snapshot. */
 export interface Shared {
   isle: IsleId; hour: number; day: number; weather: Weather; legend: { id: LegendId; x: number; z: number; k: number } | null;
   /** 0..1 */ meter: number; streak: number; /** giờ server chuỗi hết hạn */ streakEnds: number;
   chum: Zone | null; giant: GiantState | null; voyage: Voyage | null;
+  /** null khi mới có một người hoặc đang nghỉ giữa hai đơn */ order: Order | null; job: Job | null; pot: PotState;
 }
 
 export type ClientMsg = CommonClientMsg
@@ -60,6 +96,7 @@ export type ClientMsg = CommonClientMsg
   | { t: 'end'; fish: number; res: 'landed' | 'snapped' | 'escaped'; net: number }
   | { t: 'scoop'; to: number } | { t: 'missed'; from: number }
   | { t: 'chum'; x: number; z: number } | { t: 'point'; x: number; z: number } | { t: 'emote'; n: number }
+  /** góp một con vào nồi canh */ | { t: 'pot'; species: SpeciesId } | { t: 'gift'; to: number; c: Catch }
   | { t: 'sail'; isle: IsleId } | { t: 'vote'; on: boolean };
 
 export type CoopEvent =
@@ -72,6 +109,12 @@ export type CoopEvent =
   /** `from` thò vợt vào trận của `to`; máy của `to` xử rồi trả 'end' hoặc 'missed' */ | { e: 'scoop'; from: number; to: number } | { e: 'scoopMiss'; from: number; to: number }
   | { e: 'chum'; id: number; x: number; z: number } | { e: 'point'; id: number; x: number; z: number } | { e: 'emote'; id: number; n: number }
   | { e: 'giant'; k: 'near' | 'hook' | 'snap' | 'phase' | 'win' | 'gone'; id: number; /** win: id những người từng mắc dây, mỗi người được thưởng */ share: number[] }
+  /** line: dòng vừa đủ; done: share = người được trả, all = cả phòng đều góp, coins = xu mỗi người đã tính thưởng */
+  | { e: 'order'; k: 'new' | 'line' | 'done' | 'late'; line: number; share: number[]; all: boolean; coins: number }
+  /** id: người vừa làm được một bước (step) hoặc đứt dây (snap); win: share = người được thưởng */
+  | { e: 'job'; k: 'start' | 'step' | 'hook' | 'snap' | 'win' | 'lose'; job: JobKind; id: number; share: number[]; coins: number; bait: number }
+  /** served: sec = giây may mắn cho cả phòng */ | { e: 'pot'; k: 'add' | 'served'; id: number; species: SpeciesId; sec: number }
+  | { e: 'gift'; from: number; to: number; c: Catch }
   | { e: 'voyage'; k: 'ask' | 'go' | 'cancel'; isle: IsleId; by: number } | { e: 'thunder' };
 
 export type RoomListing = BaseRoomListing & { isle: IsleId };

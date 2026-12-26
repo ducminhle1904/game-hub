@@ -7,7 +7,7 @@ Chơi một mình chạy hoàn toàn ở trình duyệt, không cần server. Ch
 - Model: thêm vào `packages/assets/tools/polypizza-list.mjs` rồi chạy `pnpm --filter @hub/assets polypizza`.
 - Máy chơi thử bằng chuột và phím thật (Chrome, có GPU), ảnh ra `shots/play/`. Chạy server riêng không HMR để trang không tự tải lại giữa chừng:
   `PORT=5201 NO_HMR=1 pnpm exec vite --bypass-lock` (ở gốc repo) rồi `node tools/play.mjs <kịch bản>`. Chạy `perf` và `isles` một mình (có đo FPS), các kịch bản khác chạy song song được: `fish` (thêm `<cổng> <đảo> <giờ> <cần>`), `island`, `gear`, `sail`, `save`, `tutor` (người mới theo hướng dẫn), `legend <cổng> <đảo>` (trận huyền thoại tới đoạn kết).
-- Máy chơi chung: 2 đến 4 trình duyệt, máy khách qua proxy trễ. `COOP_DEV=1 PORT=5202 pnpm --filter @hub/server start` và `PORT=5201 SERVER_PORT=5202 NO_HMR=1 pnpm exec vite --bypass-lock` (ở gốc repo), rồi `node tools/duo.mjs 5201 60 [see share scoop chum giant boat net solo]`. `perf` chạy một mình. `COOP_DEV` bật lệnh chat `/muc` để gọi mực ngay.
+- Máy chơi chung: 2 đến 4 trình duyệt, máy khách qua proxy trễ. `COOP_DEV=1 PORT=5202 pnpm --filter @hub/server start` và `PORT=5201 SERVER_PORT=5202 NO_HMR=1 pnpm exec vite --bypass-lock` (ở gốc repo), rồi `node tools/duo.mjs 5201 60 [see share scoop chum giant boat net solo order relay crate cratedrop ring chest pot gift]`, mỗi đợt 3 kịch bản. `perf` và `perfjob` (đang có việc chung) chạy một mình. `COOP_DEV` bật lệnh chat `/muc` (gọi mực), `/viec rush|relay|crate|ring|chest` (mở việc), `/don` (xong đơn), `/noi` (nguội nồi).
 - Chụp một trang: `node tools/shot.mjs shots/x.png '/dev-world.html?v=dock'` (cần `pnpm dev` đang chạy). Trang xem thử: `gallery.html`, `dev-world.html`, `dev-rig.html`, `dev-ui.html`, `dev-coop-ui.html`, `dev-crew.html`.
 
 ## Quy ước
@@ -40,11 +40,13 @@ Hiện tượng và hành vi theo đời thật, hình khối vẫn mềm và t�
 - `main.ts` dùng một đường code cho cả hai chế độ: `coop.school` có cùng giao diện `School` với `createSchool()`. Chỗ khác nhau thì hỏi `coop.on`.
 - `isle` là đảo đang đứng, `save.isle` là đảo để quay về khi chơi một mình. Khách chưa có hải đồ vẫn theo phòng nhưng `save.isle` không đổi.
 - Một server chạy nhiều phòng ở các đảo khác nhau trong khi `setIsle` là biến toàn cục: mọi lời gọi mô phỏng ở `server/room.ts` phải nằm trong `withIsle`.
+- Nhiệm vụ chung (đơn hàng, việc bất chợt, nồi canh, tặng cá) chỉ có khi từ 2 người online: luật ở `sim/missions.ts` (server chạy, thuần), số cân bằng ở `shared/coop.ts`. Cá tặng hay góp nồi chỉ rời xô khi server xác nhận bằng sự kiện.
+- Kho báu: server chỉ biết vật cản là các điểm chính, không biết đá, cây do `world/` bày. Đổi cảnh đảo thì loang lại bằng `canStand` trên bản dev (`window.game.obstacles`) và ghi chỗ bị chắn vào `BLOCKED` của `missions.ts`.
 - Trong phòng thì tạm dừng không dừng thế giới và không làm chậm thời gian.
 - Mất server 10 giây thì tự về chơi một mình.
 
 ## Ngân sách
-60 FPS ở 1080p, dưới 110 draw call, tải lần đầu dưới 10 MB. Tam giác mỗi khung: dưới 200 nghìn, 4 người cộng mực dưới 175 nghìn. Bóng đổ vẽ lại mỗi 8 khung nên phải lấy số lớn nhất của nhiều khung. Góc nặng nhất hiện nay là ở đầu cầu nhìn về đảo ban đêm: 180 nghìn, khung có bóng đổ 198 nghìn.
+60 FPS ở 1080p, dưới 110 draw call, tải lần đầu dưới 10 MB. Tam giác mỗi khung: dưới 200 nghìn, 4 người cộng mực dưới 175 nghìn. Bóng đổ vẽ lại mỗi 8 khung nên phải lấy số lớn nhất của nhiều khung. Góc nặng nhất hiện nay là ở đầu cầu nhìn về đảo ban đêm: 180 nghìn, khung có bóng đổ 198 nghìn. Bốn người cùng đứng đó nhìn về đảo thì tới 203 nghìn, chấp nhận vì vẫn giữ 60 FPS.
 
 ## Lưu ý
 - `window.game` và tín hiệu `document.title === 'ready'` (`?test`) chỉ có ở bản dev. Thử bản build thì thao tác qua giao diện.

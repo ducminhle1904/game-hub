@@ -102,7 +102,7 @@ export type TutorSignal = 'look' | 'move' | 'cast' | 'nibble' | 'early' | 'hook'
 export interface TutorStep { id: string; title: string; text: string; /** thứ cần chỉ mũi tên tới */ target: 'fish' | 'lure' | 'shop' | null; /** bước hiện tại, tổng số */ n: number; of: number }
 export interface Tutor { /** null = đã xong hoặc bỏ qua */ readonly step: TutorStep | null; /** true nếu bước vừa đổi */ signal(s: TutorSignal): boolean; skip(): void }
 export interface SaveData {
-  v: 3; /** đã xong hướng dẫn */ tutored: boolean; /** đã xem đoạn kết */ ended: boolean; isle: IsleId; boat: boolean; /** đảo đã mua hải đồ, luôn có 'bay' */ charts: IsleId[]; quests: Quest[]; /** số việc đã trả */ questsDone: number; hour: number; day: number; weather: Weather; /** số lần cùng hạ mực khổng lồ */ giants: number;
+  v: 3; /** đã xong hướng dẫn */ tutored: boolean; /** đã xem đoạn kết */ ended: boolean; isle: IsleId; boat: boolean; /** đảo đã mua hải đồ, luôn có 'bay' */ charts: IsleId[]; quests: Quest[]; /** số việc đã trả */ questsDone: number; hour: number; day: number; weather: Weather; /** số lần cùng hạ mực khổng lồ */ giants: number; /** số việc chung đã xong (đơn hàng, việc bất chợt), tính cấp bậc */ crew: number;
   coins: number; rod: RodId; rods: RodId[]; bait: BaitId; baits: Record<BaitId, number>;
   /** cá trong xô, chưa bán */ bucket: Catch[]; /** kỷ lục + số con từng loài */ log: Partial<Record<SpeciesId, { n: number; bestCm: number }>>;
   /** đã xem hướng dẫn */ taught: string[]; settings: { sound: number; music: number; sens: number; quality: Quality; /** tự hạ/nâng chất lượng theo máy; người chơi tự chọn thì tắt */ auto: boolean; /** rung màn hình */ shake: boolean };

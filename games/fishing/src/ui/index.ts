@@ -75,7 +75,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   const hud = el(ui, 'div', 'hud off');
   const purse = el(hud, 'div', 'tag purse', `<span class="pair">${ICON.coin}<b data-coins></b></span><span class="pair">${ICON.bucket}<b data-bucket></b></span>`);
   const coinsEl = purse.querySelector<HTMLElement>('[data-coins]')!, bucketEl = purse.querySelector<HTMLElement>('[data-bucket]')!;
-  const luckEl = el(hud, 'div', 'tag luck off', 'Mèo phù hộ');
+  const luckEl = el(hud, 'div', 'tag luck off', 'Đang may mắn');
   const gear = el(hud, 'div', 'gear', `<div class="tag rodtag"><div class="rod"></div><div class="baitrow"><span class="bicon"></span><span class="bname"></span><b class="bleft"></b></div></div>
     <div class="keys">${BAIT_IDS.map((id, i) => `<span class="key" data-b="${id}">${kbd(String(i + 1))}${ICON[id]}</span>`).join('')}</div>`);
   const rodEl = gear.querySelector<HTMLElement>('.rod')!, bicon = gear.querySelector<HTMLElement>('.bicon')!, bname = gear.querySelector<HTMLElement>('.bname')!, bleft = gear.querySelector<HTMLElement>('.bleft')!;

@@ -13,7 +13,9 @@
 .ui .co-ping { font-size: .8em; font-weight: 600; color: #A52E14; }
 .ui .co-roster li { display: flex; align-items: center; gap: .45em; white-space: nowrap; }
 .ui .co-roster i { width: .75em; height: .75em; flex: none; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink); }
-.ui .co-roster b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ui .co-roster span { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
+.ui .co-roster b { overflow: hidden; text-overflow: ellipsis; }
+.ui .co-roster em { font: 600 .68em/1.1 'Be Vietnam Pro', sans-serif; color: var(--sea); }
 .ui .co-roster small { margin-left: auto; }
 .ui .co-roster li.away { opacity: .55; }
 .ui .co-down { display: flex; align-items: center; gap: .4em; background: var(--coral); padding: .35em .7em; border-radius: .4em; font-weight: 600; box-shadow: 3px 4px 0 var(--drop); }
@@ -24,6 +26,65 @@
 .ui .co-meter { display: flex; align-items: center; gap: .6em; font-weight: 600; white-space: nowrap; }
 .ui .co-meter .co-bar { flex: 1; }
 .ui .co-meter em { background: #5A4BA8; }
+
+/* Đơn hàng chung và nồi canh, cuối cột trái */
+.ui .co-order { border-top: .25em double var(--sea); }
+.ui .co-order .co-rhead { gap: .5em; white-space: nowrap; }
+.ui .co-order .co-rhead b { margin-right: auto; }
+.ui .co-osum, .ui .co-otime { font: 700 .95em var(--num); }
+.ui .co-order li { display: flex; align-items: center; gap: .45em; line-height: 1.25; padding: .1em 0; border-bottom: 2px dashed rgba(23, 57, 63, .2); }
+.ui .co-oicon { display: flex; }
+.ui .co-order .fish { width: 2em; height: 1.3em; }
+.ui .co-order li span { flex: 1; min-width: 0; font-size: .86em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui .co-order li b { white-space: nowrap; }
+.ui .co-order li.done span { text-decoration: line-through 2px; opacity: .65; }
+.ui .co-order li.done b { color: #3F661B; }
+.ui .co-opay { font: 800 .95em var(--num); margin-top: .2em; }
+.ui .co-obys { display: inline-flex; gap: .3em; margin-right: .45em; }
+.ui .co-obys i { width: .75em; height: .75em; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--ink); }
+.ui .co-obys i.on { background: var(--c); }
+.ui .co-oall { font-weight: 600; }
+.ui .co-order:not(.mini) .co-osum { display: none; }
+.ui .co-order.mini .co-obody { display: none; }
+/* mình đang kéo cá: CoopHud không báo, đọc từ HUD của game */
+.ui:has(.fight:not(.off)) ~ .coop .co-obody { display: none; }
+.ui:has(.fight:not(.off)) ~ .coop .co-order:not(.mini) .co-osum { display: inline; }
+.ui .co-pot { font-weight: 600; font-size: .86em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--sun); }
+
+/* Việc bất chợt: cùng chỗ và cùng kiểu với bảng mực */
+.ui .co-job { position: absolute; top: 1em; left: 50%; translate: -50% 0; width: 30em; max-width: 44%; display: flex; flex-direction: column; align-items: center; gap: .5em; }
+.ui .co-job.in { animation: ui-in .35s cubic-bezier(.2, 1.4, .5, 1); }
+.ui .co-job .co-hp b { font-size: 1.2em; }
+.ui .co-job .co-hp em { background: var(--sun); }
+.ui .co-job .co-cue { max-width: 100%; font-size: 1.5em; line-height: 1.25; padding: .15em .7em; text-wrap: balance; }
+.ui .co-job .co-cue[data-tone=idle] { font-size: 1.2em; }
+.ui .co-job .co-cue.warn { padding: .35em 1em; outline-offset: -4px; }
+.ui .co-turns { display: flex; flex-wrap: wrap; justify-content: center; gap: .4em; margin: 0; padding: 0; list-style: none; }
+.ui .co-turns li { background: var(--paper); padding: .05em .7em; border-radius: 1em; font-weight: 600; font-size: .86em; border-bottom: .25em solid var(--c); box-shadow: 2px 3px 0 var(--drop); }
+.ui .co-turns li.past { opacity: .5; }
+.ui .co-turns li.now { background: var(--sun); box-shadow: 0 0 0 2px var(--ink), 2px 4px 0 var(--drop); }
+.ui .co-far { display: flex; align-items: center; gap: .6em; width: 80%; font-weight: 600; font-size: .86em; }
+.ui .co-far .co-bar { flex: 1; height: .9em; }
+.ui .co-far em { background: var(--leaf); }
+.ui .co-chest { display: flex; align-items: center; gap: .7em; }
+.ui .co-m { font-size: 2.6em; line-height: 1.1; white-space: nowrap; }
+.ui .co-ring { width: 2.6em; height: 2.6em; border-radius: 50%; background: conic-gradient(var(--leaf) var(--p, 0%), var(--shade) 0); box-shadow: 0 0 0 2px var(--ink); mask: radial-gradient(#0000 42%, #000 44%); }
+.ui:has(~ .coop.job) .notices { top: 11em; }
+.ui:has(~ .coop.job .co-job[data-k=chest]) .notices, .ui:has(~ .coop.job .co-job[data-k=relay]) .notices { top: 13em; }
+/* trùm huyền thoại giữ đỉnh màn hình, bảng việc lùi xuống */
+.ui.bossing ~ .coop .co-job { top: 6.5em; }
+
+/* Màn thấp (điện thoại nằm ngang): đơn còn một dòng, bảng việc gọn lại */
+@media (max-height: 500px) {
+  .ui .co-obody, .ui .co-roster em { display: none; }
+  .ui .co-order:not(.mini) .co-osum { display: inline; }
+  .ui .co-job { top: .5em; gap: .3em; font-size: .85em; }
+  .ui .co-m { font-size: 1.8em; }
+  .ui .co-ring { width: 1.9em; height: 1.9em; }
+  .ui:has(~ .coop.job) .notices, .ui:has(~ .coop.job .co-job[data-k]) .notices { top: 9.5em; }
+  /* đang kéo cá thì đồng hồ căng dây chiếm giữa màn: thông báo dạt sang phải */
+  .ui:has(.fight:not(.off)):has(~ .coop.job) .notices { top: 11em; left: auto; right: 1.2em; width: 15em; }
+}
 
 /* Kéo cùng và dây vào mực: chỗ của đồng hồ căng dây (lúc này mình không tự kéo) */
 .ui .co-action { position: absolute; left: 50%; bottom: 3%; translate: -50% 0; width: 22em; display: flex; flex-direction: column; align-items: center; gap: .5em; }

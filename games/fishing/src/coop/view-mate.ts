@@ -95,6 +95,16 @@ function netGeometry(): THREE.BufferGeometry {
   ]));
 }
 
+let shovelGeo: THREE.BufferGeometry | null = null;
+/** xẻng: cán dọc +Y, lưỡi bo ở ngọn */
+function shovelGeometry(): THREE.BufferGeometry {
+  return (shovelGeo ??= merge([
+    bone(V(0, 0, 0), V(0, 0.8, 0), 0.028, 0x8a5a36, 2, 8),
+    bone(V(-0.08, 0, 0), V(0.08, 0, 0), 0.026, 0x8a5a36, 2, 8),
+    paint(new THREE.SphereGeometry(0.16, 12, 8).scale(0.85, 1.15, 0.28).translate(0, 0.96, 0), 0xaab6c4),
+  ]));
+}
+
 function nameTag(text: string, color: number): THREE.Sprite {
   const c = document.createElement('canvas'), g = c.getContext('2d')!;
   c.width = 384; c.height = 80; g.font = '700 42px "Baloo 2", "Be Vietnam Pro", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -141,7 +151,7 @@ export class MateRig {
   private bones: THREE.Object3D[] = []; private rest: THREE.Quaternion[] = [];
   private arms: Arm[];
   private mat: THREE.MeshStandardMaterial; private rodMat: THREE.MeshStandardMaterial;
-  private rod: THREE.Mesh; private rodId: RodId | null = null; private net: THREE.Mesh; private tag: THREE.Sprite | null = null;
+  private rod: THREE.Mesh; private rodId: RodId | null = null; private net: THREE.Mesh; private shovel: THREE.Mesh; private tag: THREE.Sprite | null = null;
   private lean = 0; private bend = -1; private tagColor = -1; private away = false; private emoteN = 0; private emoteT = 0; private scoopT = 0; private tagName = '';
   private skin: Skin;
 
@@ -160,7 +170,8 @@ export class MateRig {
     this.rodMat = vivid(assets.solid.clone());
     this.rod = new THREE.Mesh(new THREE.BufferGeometry(), this.rodMat); this.rod.castShadow = false; this.rod.frustumCulled = false;
     this.net = new THREE.Mesh(netGeometry(), this.rodMat); this.net.visible = false;
-    this.root.add(this.model, this.rod, this.net);
+    this.shovel = new THREE.Mesh(shovelGeometry(), this.rodMat); this.shovel.visible = false;
+    this.root.add(this.model, this.rod, this.net, this.shovel);
   }
 
   emote(n: number): void { this.emoteN = n; this.emoteT = 2.6; }
@@ -217,7 +228,8 @@ export class MateRig {
     for (let i = 0; i < this.bones.length; i++) this.rest[i].copy(this.bones[i].quaternion);
 
     const pull = m.f ? m.f.tension : k === 'giant' ? 0.75 : 0.5;
-    this.lean += ((hauling && !sit ? -0.16 - pull * 0.16 : 0) - this.lean) * damp(8, dt);
+    const dig = k === 'dig' && !sit, stroke = Math.sin(t * 5.5); // một nhát xúc chừng 1,1 giây
+    this.lean += ((dig ? 0.45 + stroke * 0.18 : hauling && !sit ? -0.16 - pull * 0.16 : 0) - this.lean) * damp(8, dt);
     const dance = emote === 3 ? t * 8 : 0;
     this.model.rotation.set(this.lean, emote === 3 ? Math.sin(dance / 2) * 0.7 : 0, emote === 3 ? Math.sin(dance) * 0.14 : 0);
     this.model.position.y = emote === 3 ? Math.abs(Math.sin(dance)) * 0.14 : 0;
@@ -226,7 +238,7 @@ export class MateRig {
     // điểm giữa hai vai trong hệ của người: mọi chỗ cầm tính từ đây nên không quá tầm tay
     this.arms[0].up.getWorldPosition(chest); this.arms[1].up.getWorldPosition(E); chest.add(E).multiplyScalar(0.5); this.root.worldToLocal(chest);
 
-    const holds = !sit && k !== 'help' && k !== 'busy' && emote < 0 && this.scoopT === 0;
+    const holds = !sit && k !== 'help' && k !== 'busy' && !dig && emote < 0 && this.scoopT === 0;
     this.rod.visible = holds; this.net.visible = this.scoopT > 0;
     let right = false, left = false;
     if (this.scoopT > 0) {
@@ -255,6 +267,14 @@ export class MateRig {
       gL.copy(gR).addScaledVector(dir, -0.2); gL.x += 0.1;
       this.tip.set(0, ROD_LEN - bend * 0.25, bend * 0.75).applyQuaternion(this.rod.quaternion).add(this.rod.position);
       this.root.localToWorld(this.tip);
+    }
+    this.shovel.visible = dig && this.scoopT === 0;
+    if (this.shovel.visible) { // cắm xuống trước mặt rồi hất lên
+      const up = Math.max(0, -stroke);
+      dir.set(0, -0.8 + up * 0.9, 0.6).normalize();
+      gR.set(chest.x - 0.08, chest.y - 0.22 + up * 0.18, chest.z + 0.24 + Math.max(0, stroke) * 0.1);
+      this.shovel.position.copy(gR).addScaledVector(dir, -0.2); this.shovel.quaternion.setFromUnitVectors(Y, dir);
+      gL.copy(gR).addScaledVector(dir, 0.3); gL.x += 0.08; right = left = true;
     }
     if (k === 'help' && !sit) { // ôm ghì thắt lưng người phía trước
       gR.set(chest.x - 0.16, chest.y - 0.2 + Math.sin(t * 7) * 0.02, chest.z + 0.5); gL.copy(gR); gL.x += 0.32; right = left = true;

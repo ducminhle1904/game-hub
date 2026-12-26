@@ -3,21 +3,22 @@ import './coop.css';
 import type { CoopUi, CoopUiEvents, CoopHud, Mate } from './contracts.ts';
 import { MATE_COLORS } from './contracts.ts';
 import type { GiantAction } from '../../shared/coop.ts';
-import { STREAK } from '../../shared/coop.ts';
+import { STREAK, rankOf } from '../../shared/coop.ts';
 import type { FishAction } from '../contracts.ts';
 import { SPECIES } from '../sim/data.ts';
 import { ISLES } from '../sim/island.ts';
 import { ICON, fishSvg } from '../ui/icons.ts';
 import { el, num, kbd } from '../ui/util.ts';
 import { createLobby, renderInvite } from './ui-lobby.ts';
+import { createJobsHud } from './ui-jobs.ts';
 
 /** Dây bắt đầu mòn, khớp với sim/fight.ts. */
 const RED = 0.72;
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
-const DOING = { walk: 'đang dạo', charge: 'đang quăng', wait: 'chờ cá cắn', fight: 'đang kéo cá!', help: 'đang kéo cùng', giant: 'đấu mực', busy: 'đang bận' } as const;
+const DOING = { walk: 'đang dạo', charge: 'đang quăng', wait: 'chờ cá cắn', fight: 'đang kéo cá!', help: 'đang kéo cùng', giant: 'đấu mực', dig: 'đang đào', busy: 'đang bận' } as const;
 type Tone = 'go' | 'stop' | 'idle';
 type Cue = [text: string, tone: Tone];
-const doing = (m: Mate) => (m.away ? 'mất kết nối' : m.aboard && m.k === 'walk' ? 'đi thuyền' : DOING[m.k]);
+const doing = (m: Mate, crate: boolean) => (m.away ? 'mất kết nối' : m.aboard && m.k === 'walk' ? 'đi thuyền' : crate && m.k === 'giant' ? 'kéo thùng' : DOING[m.k]);
 
 function helpCue(action: FishAction, warn: FishAction | null, tension: number): Cue {
   if (tension > RED) return ['THẢ!', 'stop'];
@@ -49,6 +50,8 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
   const codeEl = q(left, '.co-code'), pingEl = q(left, '.co-ping'), roster = q(left, '.co-roster'), downEl = q(left, '.co-down');
   const streakEl = q(left, '.co-streak'), streakN = q(streakEl, 'b'), streakBar = q(streakEl, 'em');
   const meterEl = q(left, '.co-meter'), meterBar = q(meterEl, 'em'), meterRole = q(meterEl, '.co-bar');
+
+  const jobs = createJobsHud(left, hud);
 
   // ─── Kéo cùng ───
   const help = el(hud, 'div', 'co-action co-help off', `<p class="co-cue" role="status" aria-live="assertive"></p>
@@ -89,7 +92,7 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
   const show = (k: string, e: Element, on: boolean) => { if (changed(k, on)) e.classList.toggle('off', !on); };
   const bar = (k: string, e: HTMLElement, v: number) => { const p = Math.round(Math.min(1, Math.max(0, v)) * 200); if (changed(k, p)) e.style.transform = `scaleX(${p / 200})`; };
   const txt = (k: string, e: Element, v: string) => { if (changed(k, v)) e.textContent = v; };
-  let rows: { dot: HTMLElement; name: HTMLElement; what: HTMLElement }[] = [];
+  let rows: { dot: HTMLElement; name: HTMLElement; rank: HTMLElement; what: HTMLElement }[] = [];
   let inRoom = false;
 
   function update(s: CoopHud) {
@@ -102,8 +105,8 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
     if (changed('rows', players.length)) {
       roster.textContent = '';
       rows = players.map(() => {
-        const li = el(roster, 'li', '', '<i></i><b></b><small></small>');
-        return { dot: q(li, 'i'), name: q(li, 'b'), what: q(li, 'small') };
+        const li = el(roster, 'li', '', '<i></i><span><b></b><em></em></span><small></small>');
+        return { dot: q(li, 'i'), name: q(li, 'b'), rank: q(li, 'em'), what: q(li, 'small') };
       });
       for (const k in last) if (k.startsWith('r:')) delete last[k];
     }
@@ -111,11 +114,13 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
       const p = players[i], r = rows[i];
       let m: Mate | undefined;
       for (const x of s.mates) if (x.id === p.id) m = x;
-      const what = p.id === s.me ? 'bạn' : p.away ? 'mất kết nối' : m ? doing(m) : '';
+      const what = p.id === s.me ? 'bạn' : p.away ? 'mất kết nối' : m ? doing(m, s.job?.k === 'crate') : '';
+      const crew = p.id === s.me ? s.crew : m?.crew;
       if (changed(`r:c${i}`, i)) r.dot.style.background = hex(MATE_COLORS[i % MATE_COLORS.length]);
       txt(`r:n${i}`, r.name, p.name);
+      txt(`r:k${i}`, r.rank, crew === undefined ? '' : rankOf(crew));
       txt(`r:w${i}`, r.what, what);
-      if (changed(`r:a${i}`, p.away)) r.name.parentElement!.classList.toggle('away', p.away);
+      if (changed(`r:a${i}`, p.away)) r.what.parentElement!.classList.toggle('away', p.away);
     }
 
     const streakLeft = s.streakEnds - s.now, streaking = s.streak > 0 && streakLeft > 0;
@@ -137,9 +142,11 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
     }
 
     const g = s.giant;
+    jobs.update(s, !!(s.job || g || h));
     show('giant', giant, !!g);
     if (changed('giantOn', !!g)) ui.classList.toggle('giant', !!g);
-    show('line', line, !!g && !!s.line);
+    show('line', line, (!!g || s.job?.k === 'crate') && !!s.line);
+    if (s.line) { bar('lt', lineTension, s.line.tension); bar('lw', lineWear, s.line.wear); }
     if (!g) return vote_(s);
     txt('phase', phaseEl, `Hiệp ${g.phase + 1}`);
     const sec = Math.max(0, Math.ceil(g.left));
@@ -156,7 +163,6 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
     if (warn) bar('gk', gFill, warn.k);
     show('heave', heave, g.action === 'heave');
     bar('heaveV', heaveBar, g.heave);
-    if (s.line) { bar('lt', lineTension, s.line.tension); bar('lw', lineWear, s.line.wear); }
     vote_(s);
   }
   function vote_(s: CoopHud) {
@@ -176,7 +182,7 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
       if (changed('room', !!s)) {
         inRoom = !!s;
         hud.classList.toggle('off', !s);
-        if (!s) { closeChat(); log.textContent = ''; cards.textContent = ''; ui.classList.remove('giant'); for (const k in last) if (k !== 'room') delete last[k]; }
+        if (!s) { closeChat(); log.textContent = ''; cards.textContent = ''; ui.classList.remove('giant', 'job'); jobs.reset(); for (const k in last) if (k !== 'room') delete last[k]; }
       }
       if (s) update(s);
     },

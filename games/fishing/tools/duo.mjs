@@ -1,6 +1,7 @@
 // Chơi chung thật: 2–4 trình duyệt, người thứ hai trở đi qua proxy trễ, thao tác bằng phím và chuột.
-// node tools/duo.mjs [cổng] [trễ mỗi chiều ms] [kịch bản…]   (không nêu kịch bản = chạy see share scoop chum giant boat net solo song song)
-// Cần server chạy với COOP_DEV=1 (lệnh chat /muc gọi mực). `perf` (đo FPS) chạy riêng.
+// node tools/duo.mjs [cổng] [trễ mỗi chiều ms] [kịch bản…]   (không nêu kịch bản = chạy mọi kịch bản song song; nhiều máy thì nên nêu từng đợt 3 cái)
+// Nhiệm vụ chung: order relay crate cratedrop ring chest pot gift.
+// Cần server chạy với COOP_DEV=1 (lệnh chat /muc gọi mực, /viec <tên> mở việc, /don xong đơn, /noi nguội nồi). `perf` (đo FPS) chạy riêng.
 import net from 'node:net';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -8,7 +9,7 @@ import { chromium } from 'playwright-core';
 
 const [port = '5261', lag = '60', ...want] = process.argv.slice(2), dir = process.env.SHOTS ?? 'shots/duo';
 fs.mkdirSync(dir, { recursive: true });
-const ALL = ['see', 'share', 'scoop', 'chum', 'giant', 'boat', 'net', 'solo'];
+const ALL = ['see', 'share', 'scoop', 'chum', 'giant', 'boat', 'net', 'solo', 'order', 'relay', 'crate', 'cratedrop', 'ring', 'chest', 'pot', 'gift'];
 if (want.length !== 1) {
   const run = (s) => new Promise((done) => {
     const c = spawn(process.execPath, [process.argv[1], port, lag, s]); let out = '';
@@ -116,7 +117,201 @@ const mateSeen = (p) => G(p, () => window.game.coop.mates.map((m) => ({ id: m.id
 const myPos = (p) => G(p, () => ({ x: window.game.player.pos.x, z: window.game.player.pos.z }));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+// ─── nhiệm vụ chung ───
+async function cmd(p, text) { await press(p, 'Enter'); await p.keyboard.type(text); await press(p, 'Enter'); }
+const jobOf = (p) => G(p, () => window.game.coop.shared.job);
+const wallet = (p) => G(p, () => ({ xu: window.game.save.coins, tom: window.game.save.baits.shrimp, crew: window.game.save.crew, xo: window.game.save.bucket.map((c) => c.species) }));
+const both = (A, B, f) => Promise.all([A, B].map(f));
+const seeText = async (p, text) => until(p, (t) => document.body.innerText.includes(t), text, 3000);
+/** Cả hai máy nhận đúng ngần ấy xu, mồi và thêm một việc đã xong. */
+async function paid(A, B, before, coins, bait = 0) {
+  await until(A, (n) => window.game.save.crew === n, before[0].crew + 1); await until(B, (n) => window.game.save.crew === n, before[1].crew + 1);
+  const after = await both(A, B, wallet), ok = after.map((w, i) => w.xu - before[i].xu === coins && w.tom - before[i].tom === bait && w.crew === before[i].crew + 1);
+  check(`cả hai nhận ${coins} xu${bait ? ` và ${bait} tôm` : ''}`, ok.every(Boolean), after.map((w, i) => `${w.xu - before[i].xu} xu ${w.tom - before[i].tom} tôm`).join(' / '));
+}
+/** Quăng bằng chuột thật cho phao rơi gần (x, z) của `at()`: lực giữ tính theo cần tre. */
+async function castAt(p, at) {
+  const t = await at(), d = await G(p, ([x, z]) => { const P = window.game.player; P.yaw = Math.atan2(-(x - P.pos.x), -(z - P.pos.z)); P.pitch = -0.15; return Math.hypot(x - P.pos.x, z - P.pos.z); }, [t.x, t.z]);
+  return cast(p, Math.round(1150 * Math.max(0.05, Math.min(1, (d - 3) / 12)) ** (1 / 1.1)));
+}
+/** Quăng tới khi mắc dây vào thùng. */
+async function snag(p) {
+  for (let i = 0; i < 6; i++) {
+    if (await castAt(p, () => jobOf(p))) { if (await until(p, () => window.game.phase === 'giant', null, 2500)) return true; await press(p, 'r'); }
+  }
+  return false;
+}
+async function duo(o = {}, o2 = {}) {
+  const [A, code] = await host(o), B = await guest(code, o2);
+  await place(A, -0.6, -26.4, 0, -38); await place(B, 0.6, -26.4, 0, -38);
+  await sleep(500);
+  return [A, B];
+}
+const stock = (...species) => ({ v: 3, coins: 0, tutored: true, bucket: species.map((s) => ({ species: s, cm: s === 'clownfish' ? 10 : 15, kg: 0.1, value: 12 })) });
+
 const scenes = {
+  async order() {
+    const [A, B] = await duo();
+    check('cả hai thấy đơn ba dòng', (await both(A, B, (p) => until(p, () => window.game.coop.shared.order?.lines.length === 3))).every(Boolean));
+    await shot(A, 'A'); await shot(B, 'B');
+    const before = await both(A, B, wallet), reward = await G(A, () => window.game.coop.shared.order.reward);
+    await cmd(A, '/don');
+    await paid(A, B, before, reward);
+    await sleep(600); await shot(A, 'done-A'); await shot(B, 'done-B');
+  },
+  async relay() {
+    const [A, B] = await duo(), before = await both(A, B, wallet);
+    const ids = await both(A, B, (p) => G(p, () => window.game.coop.id));
+    await cmd(A, '/viec relay');
+    await until(A, () => window.game.coop.shared.job?.k === 'relay');
+    for (let turn = 0; turn < 4; turn++) {
+      const j = await jobOf(A);
+      if (!j) break;
+      const p = j.ids[j.i] === ids[0] ? A : B;
+      check(`lượt ${j.i + 1}: đúng người mắc cá`, await hook(p));
+      if (turn === 0) { await shot(A, 'turn-A'); await shot(B, 'turn-B'); }
+      const end = await reelAll(p);
+      check(`lượt ${j.i + 1}: kéo được`, end === 'caught', end);
+      if (end === 'caught') await press(p, 'e');
+      await sleep(400);
+    }
+    check('hết bốn lượt thì việc xong', await until(A, () => !window.game.coop.shared.job));
+    // câu cá còn có xu chuỗi: phần thưởng việc phải nằm trong số xu tăng thêm
+    const after = await both(A, B, wallet);
+    check('cả hai được thưởng việc', after.every((w, i) => w.xu - before[i].xu >= 70 && w.crew === before[i].crew + 1), after.map((w, i) => w.xu - before[i].xu).join(' / '));
+  },
+  async crate() {
+    const [A, B] = await duo(), before = await both(A, B, wallet);
+    await cmd(A, '/viec crate');
+    await until(B, () => window.game.coop.shared.job?.k === 'crate');
+    await shot(A, 'far-A');
+    check('A mắc dây vào thùng', await snag(A));
+    await A.mouse.down(); await sleep(1000);
+    const f0 = (await jobOf(A)).far; await sleep(2500); const f1 = (await jobOf(A)).far;
+    check('một người cuốn thì thùng không về', f1 >= f0 - 0.001, `${f0} → ${f1}`);
+    await shot(A, 'alone-A'); await A.mouse.up();
+    check('B mắc dây vào thùng', await snag(B));
+    await sleep(500); await shot(B, 'hooked-B');
+    const held = new Map([[A, false], [B, false]]), t = Date.now(); let n = 0, mid = false;
+    while (Date.now() - t < 90000) {
+      const j = await jobOf(A);
+      if (!j) break;
+      for (const p of [A, B]) {
+        const want = !j.surge && (await G(p, () => window.game.phase)) === 'giant';
+        if (want !== held.get(p)) { held.set(p, want); await (want ? p.mouse.down() : p.mouse.up()); }
+      }
+      if (!mid && j.far < 0.5) { mid = true; await shot(A, 'pull-A'); await shot(B, 'pull-B'); }
+      if (j.surge && !n++) await shot(A, 'surge-A');
+      await sleep(50);
+    }
+    for (const p of [A, B]) await p.mouse.up();
+    check('hai người kéo được thùng', !(await jobOf(A)), `${((Date.now() - t) / 1000).toFixed(0)} s`);
+    await paid(A, B, before, 80, 3);
+    check('cả hai về đi lại', (await both(A, B, (p) => until(p, () => window.game.phase === 'walk'))).every(Boolean));
+    await sleep(700); await shot(A, 'loot-A'); await shot(B, 'loot-B');
+  },
+  async cratedrop() {
+    const [A, B] = await duo();
+    await cmd(A, '/viec crate');
+    await until(B, () => window.game.coop.shared.job?.k === 'crate');
+    check('cả hai mắc dây', (await snag(A)) && (await snag(B)));
+    await A.mouse.down(); await B.mouse.down(); await sleep(1500);
+    link.frozen = true;
+    check('bạn rớt mạng: việc huỷ, A không kẹt', await until(A, () => !window.game.coop.shared.job && window.game.phase === 'walk', null, 15000));
+    await A.mouse.up(); await shot(A, 'dropped-A');
+    link.frozen = false; await B.mouse.up();
+    check('B nối lại, không kẹt dây', await until(B, () => window.game.coop.on && window.game.coop.up && window.game.phase === 'walk' && !window.game.coop.shared.job, null, 15000));
+    await place(A, -0.6, -26.4, 0, -38);
+    check('A quăng lại câu được', await hook(A));
+  },
+  async ring() {
+    const [A, B] = await duo(), before = await both(A, B, wallet);
+    await cmd(A, '/viec ring');
+    await until(B, () => window.game.coop.shared.job?.k === 'ring');
+    const spotter = (await jobOf(A)).spotter, isA = (await G(A, () => window.game.coop.id)) === spotter;
+    const S = isA ? A : B, C = isA ? B : A;
+    // ánh nhẫn là tấm phẳng 4,4 m trong hình co-op
+    const gleam = (p) => G(p, () => { let on = null; window.game.crew.group.traverse((o) => { if (o.geometry?.parameters?.width === 4.4) on = o.visible; }); return on; });
+    await sleep(500);
+    for (const p of [A, B]) { const j = await jobOf(p); await G(p, ([x, z]) => { const P = window.game.player; P.yaw = Math.atan2(-(x - P.pos.x), -(z - P.pos.z)); P.pitch = -0.3; }, [j.x, j.z]); }
+    await sleep(300);
+    const seen = [await gleam(S), await gleam(C)];
+    check('chỉ người được chỉ định thấy ánh nhẫn', seen[0] === true && seen[1] === false, seen.join(' / '));
+    await shot(S, 'spotter'); await shot(C, 'other');
+    check('người thấy nhẫn được nhắc G', await seeText(S, 'Chỉ chỗ chiếc nhẫn'));
+    await press(S, 'g'); await sleep(400); await shot(C, 'pointed');
+    let done = false;
+    for (let i = 0; i < 4 && !done; i++) {
+      if (!(await castAt(C, () => jobOf(C)))) continue;
+      if (!(await until(C, () => window.game.coop.shared.job?.by === window.game.coop.id, null, 2000))) { await press(C, 'r'); continue; }
+      if (i === 0) { await shot(C, 'lure-C'); await shot(S, 'lure-S'); }
+      const t = Date.now();
+      if (!(await until(C, () => window.game.school.agents.some((a) => a.by === window.game.coop.id && a.state === 'bite'), null, 20000))) { await press(C, 'r'); continue; }
+      console.log('  cá cắn sau', ((Date.now() - t) / 1000).toFixed(1), 's');
+      await sleep(80); await C.mouse.down(); await sleep(60); await C.mouse.up();
+      if (!(await until(C, () => window.game.phase === 'fight', null, 1500))) continue;
+      const end = await reelAll(C);
+      if (end === 'caught') { done = true; await press(C, 'e'); }
+    }
+    check('người kia nhử và bắt được', done && (await until(A, () => !window.game.coop.shared.job)));
+    const after = await both(A, B, wallet);
+    check('cả hai được thưởng việc', after.every((w, i) => w.xu - before[i].xu >= 90 && w.crew === before[i].crew + 1), after.map((w, i) => w.xu - before[i].xu).join(' / '));
+  },
+  async chest() {
+    const [A, B] = await duo(), before = await both(A, B, wallet);
+    await cmd(A, '/viec chest');
+    await until(B, () => window.game.coop.shared.job?.k === 'chest');
+    await sleep(500); await shot(A, 'search-A');
+    const j = await jobOf(A);
+    await place(A, j.x - 0.8, j.z, j.x, j.z, -0.6); await place(B, j.x + 0.8, j.z, j.x, j.z, -0.6);
+    check('gần kho báu thì nhắc giữ E', await seeText(A, 'Giữ E để đào'));
+    const p0 = await myPos(A);
+    await A.keyboard.down('e'); await A.keyboard.down('w'); await sleep(3800); await A.keyboard.up('w');
+    check('đang đào thì đứng yên', dist(p0, await myPos(A)) < 0.05);
+    const one = await jobOf(A);
+    check('một người đào không xong', one?.dig === 0 && one.on === 1, JSON.stringify(one));
+    await shot(B, 'one-B');
+    await B.keyboard.down('e'); await sleep(1600); await shot(A, 'dig-A'); await shot(B, 'dig-B');
+    check('hai người đào thì xong', await until(B, () => !window.game.coop.shared.job, null, 8000));
+    await A.keyboard.up('e'); await B.keyboard.up('e');
+    await paid(A, B, before, 70, 3);
+    await sleep(900); await shot(A, 'loot-A'); await shot(B, 'loot-B');
+  },
+  async pot() {
+    const [A, B] = await duo({ save: stock('crab', 'tang') }, { save: stock('clownfish') });
+    // trước sạp vẫn mở được sạp dù xô có cá
+    await place(A, 4.4, -4.6, 6.2, -4.6); await press(A, 'e');
+    check('nồi không cướp phím E của sạp', (await G(A, () => window.game.phase)) === 'shop');
+    await press(A, 'Escape'); await A.mouse.click(640, 360); await sleep(300);
+    await place(A, 1.6, -3.2, 2.4, -3.2, -0.5); await place(B, 2.4, -2.2, 2.4, -3.2, -0.5); await sleep(500);
+    check('đứng cạnh nồi thì nhắc góp cá', await seeText(A, 'Góp cá vào nồi canh'));
+    await shot(A, 'before-A');
+    await press(A, 'e');
+    check('A góp: cá rời xô', await until(A, () => window.game.save.bucket.length === 1 && window.game.coop.shared.pot.by.length === 1));
+    await sleep(400); await shot(B, 'one-B');
+    await press(B, 'e');
+    check('đủ hai người thì nồi chín', await until(A, () => window.game.coop.shared.pot.cool > 0));
+    check('cả hai được may mắn', (await both(A, B, (p) => seeText(p, 'Nồi canh chín! May mắn 120 giây nhờ 2 loài'))).every(Boolean));
+    await sleep(500); await shot(A, 'served-A'); await shot(B, 'served-B');
+    check('đang nguội thì nói còn bao lâu', await seeText(A, 'Nồi canh đang nguội'));
+    await cmd(A, '/noi');
+    check('nguội xong góp tiếp được', await seeText(A, 'Góp cá vào nồi canh'));
+  },
+  async gift() {
+    const [A, B] = await duo({ save: stock('tang', 'crab') });
+    await place(A, 0, -26.4, 0, -28, -0.15); await place(B, 0, -20, 0, -36); await sleep(500);
+    await press(A, 't'); await sleep(400);
+    check('đứng xa thì không tặng được', (await wallet(A)).xo.length === 2);
+    await place(B, 0.4, -28, 0, -26.4, -0.15); await sleep(600);
+    check('đứng gần thì nhắc T', await seeText(A, 'Tặng cua đỏ cho B'));
+    await shot(A, 'before-A');
+    await press(A, 't'); await sleep(600);
+    const [a, b] = await both(A, B, wallet);
+    check('cá mới nhất sang xô bạn', a.xo.join() === 'tang' && b.xo.join() === 'crab', `${a.xo} | ${b.xo}`);
+    check('người nhận không ghi sổ cá', await G(B, () => !Object.keys(window.game.save.log).length));
+    check('cả hai có lời báo', (await seeText(A, 'Đã tặng cua đỏ cho B')) && (await seeText(B, 'tặng bạn một con cua đỏ')));
+    await shot(A, 'A'); await shot(B, 'B');
+  },
   async see() {
     const [A, code] = await host(), B = await guest(code);
     check('vào phòng đổi địa chỉ', (await A.url()).includes(`room=${code}`), await A.url());
@@ -294,6 +489,26 @@ const scenes = {
     const end = await reelAll(A); check('kéo tới cùng', end === 'caught' || end === 'walk', end);
     await sleep(900); await shot(A, 'end');
     check('không mở WebSocket', A.sockets === 0, String(A.sockets));
+  },
+  async perfjob() {
+    const [A, code] = await host({ size: [1600, 900] });
+    const others = [];
+    for (const name of ['B', 'C', 'D']) others.push(await guest(code, { name, size: [480, 270] }));
+    for (const [i, p] of [A, ...others].entries()) await place(p, -0.9 + i * 0.6, -26.4, 0, -38, -0.08);
+    for (const [k, pitch, yaw] of [['crate', -0.1, 0], ['chest', -0.15, Math.PI]]) {
+      await cmd(A, `/viec ${k}`); await until(A, (k) => window.game.coop.shared.job?.k === k, k);
+      await G(A, ([pitch, yaw]) => { window.game.player.pitch = pitch; window.game.player.yaw = yaw; }, [pitch, yaw]); await sleep(1500);
+      const measure = () => G(A, () => new Promise((r) => {
+        const d = []; let t0 = performance.now(), l = t0, calls = 0, tris = 0;
+        const f = (n) => { d.push(n - l); l = n; const s = window.game.gfx.stats(); calls = Math.max(calls, s.calls); tris = Math.max(tris, s.tris); if (n - t0 < 4000) return requestAnimationFrame(f); d.sort((a, b) => a - b); r({ fps: +(d.length / 4).toFixed(1), p95: +d[Math.floor(d.length * 0.95)].toFixed(1), calls, tris }); };
+        requestAnimationFrame(f);
+      }));
+      const m = await measure();
+      await G(A, () => { window.game.crew.group.visible = false; }); const base = await measure(); await G(A, () => { window.game.crew.group.visible = true; });
+      console.log('  không vẽ hình co-op:', base.calls, 'draw,', base.tris, 'tri');
+      await shot(A, k);
+      check(`4 người + ${k}: 60 FPS, < 110 draw, < 205k tam giác`, m.fps >= 57 && m.calls < 110 && m.tris < 205000, JSON.stringify(m));
+    }
   },
   async perf() {
     const [A, code] = await host({ size: [1600, 900] });

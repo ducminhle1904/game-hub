@@ -25,7 +25,7 @@ async function client(token = `token-${Date.now()}-${n++}-xxxxxxxx`) {
     ev: <K extends CoopEvent['e']>(e: K, ms?: number) => until(() => events.find((x): x is Extract<CoopEvent, { e: K }> => x.e === e), ms),
     me: (p: Partial<Pose> = {}) => c.send({
       t: 'me', legends: [], luck: false,
-      p: { x: 0, y: 1, z: -27, yaw: 0, pitch: 0, v: 0, k: 'walk', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, ...p },
+      p: { x: 0, y: 1, z: -27, yaw: 0, pitch: 0, v: 0, k: 'walk', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: 0, ...p },
     }),
   };
   ws.onmessage = (e) => { const m = JSON.parse(String(e.data)) as ServerMsg; log.push(m); if (m.t === 'ev') events.push(...m.l); };
@@ -139,5 +139,58 @@ describe('server chơi chung', () => {
       a.ws.send(s);
     a.send({ t: 'ping', c: 1 });
     await until(() => a.last('pong'));
+  });
+});
+
+describe('nhiệm vụ chung', () => {
+  const near = (c: Client, p: Partial<Pose> = {}) => c.me({ x: 1, ...p });
+  it('gói tin: kẹp crew, kiểm loài và kẹp con cá đem tặng', () => {
+    expect(parseGame({ t: 'pot', species: 'toString' } as never)).toBeNull();
+    expect(parseGame({ t: 'gift', to: 1, c: { species: 'mars' } } as never)).toBeNull();
+    expect(parseGame({ t: 'gift', to: 1, c: { species: 'clownfish', cm: 9999, kg: 9999, value: 1e9 } } as never))
+      .toMatchObject({ c: { cm: 14, kg: 0.15 } });
+    expect((parseGame({ t: 'gift', to: 1, c: { species: 'clownfish', value: 1e9 } } as never) as { c: { value: number } }).c.value).toBeLessThan(30);
+  });
+  it('đơn hàng xong, câu tiếp sức, đào kho báu, nồi canh, tặng cá', { timeout: 40000 }, async () => {
+    const { a, b, room } = await pair();
+    await until(() => a.last('s')?.w.order?.lines.length === 3);
+    process.env.COOP_DEV = '1';
+    try {
+      a.send({ t: 'chat', text: '/don' });
+      expect(await b.ev('order')).toBeTruthy();
+      await until(() => b.events.find((e) => e.e === 'order' && e.k === 'done' && e.share.length === 2));
+
+      a.send({ t: 'chat', text: '/viec relay' });
+      await until(() => a.last('s')?.w.job?.k === 'relay');
+      for (const c of [a, b, a, b]) {
+        const fishId = await hook(c, room);
+        c.send({ t: 'end', fish: fishId, res: 'landed', net: 0 });
+        await until(() => c.events.find((e) => e.e === 'landed' && e.by === c.id));
+      }
+      await until(() => b.events.find((e) => e.e === 'job' && e.k === 'win' && e.job === 'relay'));
+
+      a.send({ t: 'chat', text: '/viec chest' });
+      await until(() => a.last('s')?.w.job?.k === 'chest');
+      const j = a.last('s')!.w.job as { x: number; z: number };
+      a.me({ x: j.x, z: j.z, k: 'dig' }); b.me({ x: j.x, z: j.z, k: 'dig' });
+      await until(() => a.events.find((e) => e.e === 'job' && e.k === 'win' && e.job === 'chest'), 8000);
+    } finally { delete process.env.COOP_DEV; }
+
+    a.me({ x: 2.4, z: -3.2 }); b.me({ x: 2.4, z: -3.2 });
+    await wait(100);
+    a.send({ t: 'pot', species: 'crab' });
+    b.send({ t: 'pot', species: 'clownfish' });
+    await until(() => a.events.find((e) => e.e === 'pot' && e.k === 'served' && e.sec === 120));
+
+    const c = { species: 'crab', cm: 12, kg: 0.1, value: 1 } as const;
+    near(a); b.me({ x: 20 });
+    await wait(100);
+    a.send({ t: 'gift', to: b.id, c });
+    await wait(150);
+    expect(b.events.some((e) => e.e === 'gift')).toBe(false);
+    near(b);
+    await wait(100);
+    a.send({ t: 'gift', to: b.id, c });
+    expect(await b.ev('gift')).toMatchObject({ from: a.id, to: b.id, c: { species: 'crab' } });
   });
 });

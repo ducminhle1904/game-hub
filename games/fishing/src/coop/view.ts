@@ -1,6 +1,6 @@
 // Hình của người chơi khác và các thứ chỉ có khi chơi chung.
 import * as THREE from 'three';
-import { CHUM, type GiantState, type Zone } from '../../shared/coop.ts';
+import { CHUM, type GiantState, type Job, type Zone } from '../../shared/coop.ts';
 import type { Assets, Boat } from '../contracts.ts';
 import { DRAFT, createBoatShell, seatOf } from '../boatview.ts';
 import { bobberGeometry } from '../rig/tackle.ts';
@@ -9,6 +9,7 @@ import { waveY } from '../sim/island.ts';
 import { MATE_COLORS, type CrewView, type Mate } from './contracts.ts';
 import { MateRig, loadSkins } from './view-mate.ts';
 import { Squid } from './view-squid.ts';
+import { createJobsView, type JobsView } from './view-jobs.ts';
 
 /** mặt ghế trên thuyền */
 const SEAT = 0.63;
@@ -19,7 +20,9 @@ const FOAM = 220, CRUMBS = 30, SHADES = 9, POINTS = 4, POINT_SEC = 6, MAX = 4;
 export function createCrewView(assets: Assets): CrewView {
   const group = new THREE.Group(), fx = new THREE.Group();
   const rigs = new Map<number, MateRig>(), boats = new Map<number, THREE.Mesh>();
-  let ready = false, frame = 0, squid: Squid | null = null, now = 0;
+  let ready = false, frame = 0, squid: Squid | null = null, now = 0, jobs: JobsView | null = null;
+  const look = { x: 0, y: 0, z: 0, visible: false };
+  const rigOf = (id: number) => { const r = rigs.get(id)?.root; if (!r) return null; look.x = r.position.x; look.y = r.position.y; look.z = r.position.z; look.visible = r.visible; return look; };
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), sc = new THREE.Vector3();
   const end = new THREE.Vector3(), aimAt = new THREE.Vector3(), color = new THREE.Color();
@@ -53,6 +56,7 @@ export function createCrewView(assets: Assets): CrewView {
     return { mesh: m, left: 0 };
   });
 
+  const jobsView = () => { if (!jobs) { jobs = createJobsView(assets, addFoam, rigOf); fx.add(jobs.group); } return jobs; };
   let foamN = 0;
   const addFoam = (x: number, y: number, z: number, s: number) => {
     if (foamN < FOAM) foam.setMatrixAt(foamN++, m4.compose(p.set(x, y, z), q.identity(), sc.setScalar(s)));
@@ -62,7 +66,7 @@ export function createCrewView(assets: Assets): CrewView {
   function strand(l: FishLine, a: THREE.Vector3, b: THREE.Vector3, sag: number): void {
     l.lay(a, b, sag); l.commit();
   }
-  let own: FishLine | null = null; // dây của mình tới mực
+  let own: FishLine | null = null; // dây của mình tới mực hoặc thùng
 
   function drop(id: number): void {
     rigs.get(id)?.dispose(); rigs.delete(id);
@@ -72,7 +76,7 @@ export function createCrewView(assets: Assets): CrewView {
 
   const sweep = (rig: MateRig, id: number) => { if (rig.seen !== frame) drop(id); };
 
-  function updateMate(dt: number, t: number, m: Mate, own: { me: number; order: number; boat: Boat | null; camera: THREE.Camera }, mates: readonly Mate[], giant: GiantState | null): void {
+  function updateMate(dt: number, t: number, m: Mate, own: { me: number; order: number; boat: Boat | null; camera: THREE.Camera }, mates: readonly Mate[], giant: GiantState | null, job: Job | null): void {
     let rig = rigs.get(m.id);
     if (rig && rig.skinNo !== m.skin) { rig.dispose(); rig = undefined; }
     if (!rig) { rigs.set(m.id, (rig = new MateRig(assets, m.skin))); fx.add(rig.root, rig.line.mesh); }
@@ -124,12 +128,20 @@ export function createCrewView(assets: Assets): CrewView {
       }
     } else if (m.k === 'giant' && giant && squid) {
       strand(rig.line, rig.tip, squid.anchor, 0.05); line.visible = true;
+    } else if (m.k === 'giant' && job?.k === 'crate') {
+      strand(rig.line, rig.tip, jobsView().anchor, sagOf(job, m.id)); line.visible = true;
     } else if (m.lure && (m.k === 'wait' || m.k === 'charge' || m.k === 'walk')) {
       const l = m.lure, y = Math.max(l.y, waveY(l.x, l.z, t));
       strand(rig.line, rig.tip, end.set(l.x, y + 0.1, l.z), 0.6); line.visible = true;
       bobbers.setMatrixAt(bobbers.count++, m4.compose(p.set(l.x, y, l.z), q.identity(), sc.setScalar(1.5)));
     }
     line.visible &&= rig.root.visible; // cần đã ẩn thì dây không treo lơ lửng
+  }
+
+  /** dây kéo thùng: càng căng càng ít võng */
+  function sagOf(job: Extract<Job, { k: 'crate' }>, id: number): number {
+    for (let i = 0; i < job.lines.length; i++) if (job.lines[i].id === id) return (1 - Math.min(1, job.lines[i].tension * 1.4)) * 0.7;
+    return 0.7;
   }
 
   function updateChum(t: number, chum: Zone | null): void {
@@ -162,10 +174,12 @@ export function createCrewView(assets: Assets): CrewView {
       if (!ready) return;
       dt = THREE.MathUtils.clamp(dt, 0, 0.05); now = t; frame++;
       if (!fx.parent) group.add(fx);
-      const { mates, giant } = s;
+      const { mates, giant, job } = s;
       rings.count = bobbers.count = 0; foamN = 0;
 
-      // mực trước: dây của mọi người cần điểm cắm của khung này
+      // việc chung và mực trước: dây của mọi người cần điểm cắm của khung này
+      // (dấu tiếp sức lấy chỗ người ở khung trước, lệch một khung không thấy được)
+      jobsView().update(dt, t, s);
       if (giant && giant.k > 0) {
         if (!squid) { squid = new Squid(assets); fx.add(squid.group); }
         let target: THREE.Vector3 | null = null;
@@ -174,16 +188,19 @@ export function createCrewView(assets: Assets): CrewView {
         squid.update(dt, t, giant, target, addFoam);
       } else if (squid) { squid.dispose(); squid = null; }
 
-      for (let i = 0; i < mates.length; i++) updateMate(dt, t, mates[i], s, mates, giant);
+      for (let i = 0; i < mates.length; i++) updateMate(dt, t, mates[i], s, mates, giant, job);
       rigs.forEach(sweep);
 
       let mine = false;
       if (giant && squid) for (let i = 0; i < giant.lines.length; i++) if (giant.lines[i].id === s.me) mine = true;
-      if (mine) {
+      let hauling = false;
+      if (job?.k === 'crate') for (let i = 0; i < job.lines.length; i++) if (job.lines[i].id === s.me) hauling = true;
+      if (mine || hauling) {
         if (!own) { own = new FishLine(); fx.add(own.mesh); }
-        strand(own, s.mine, squid!.anchor, 0.05);
+        if (mine) strand(own, s.mine, squid!.anchor, 0.05);
+        else strand(own, s.mine, jobsView().anchor, sagOf(job as Extract<Job, { k: 'crate' }>, s.me));
       }
-      if (own) own.mesh.visible = mine;
+      if (own) own.mesh.visible = mine || hauling;
 
       updateChum(t, s.chum);
       for (let i = 0; i < POINTS; i++) {
@@ -209,9 +226,12 @@ export function createCrewView(assets: Assets): CrewView {
     },
     emote(id, n) { rigs.get(id)?.emote(n); },
     scoop(id) { rigs.get(id)?.scoop(); },
+    loot(kind, x, z) { if (ready) jobsView().loot(kind, x, z); },
+    feast() { if (ready) jobsView().feast(); },
     clear() {
       for (const id of [...rigs.keys()]) drop(id);
       if (own) { own.mesh.removeFromParent(); own.mesh.geometry.dispose(); (own.mesh.material as THREE.Material).dispose(); own = null; } squid?.dispose(); squid = null;
+      jobs?.dispose(); jobs = null;
       for (const m of points) { m.left = 0; m.mesh.visible = false; }
       zone.visible = false; foam.count = rings.count = bobbers.count = crumbs.count = shades.count = 0;
       group.remove(fx);

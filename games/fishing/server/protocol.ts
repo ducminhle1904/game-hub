@@ -2,13 +2,14 @@
 import { clamp } from '@hub/core/math.ts';
 import { int, isObj, num } from '@hub/core/server/validate.ts';
 import type { Obj } from '@hub/core/server/validate.ts';
-import { BAITS, RODS } from '../src/sim/data.ts';
+import { BAITS, RODS, SPECIES } from '../src/sim/data.ts';
+import { kgOf, valueOf } from '../src/sim/economy.ts';
 import { ISLE_IDS } from '../src/sim/island.ts';
 import { LEGEND_IDS } from '../src/sim/legends.ts';
-import type { BaitId, FishAction, IsleId, LegendId, RodId, Weather } from '../src/contracts.ts';
+import type { BaitId, Catch, FishAction, IsleId, LegendId, RodId, SpeciesId, Weather } from '../src/contracts.ts';
 import type { ClientMsg, FightPose, Pose, PoseKind } from '../shared/coop.ts';
 
-const KINDS: PoseKind[] = ['walk', 'charge', 'wait', 'fight', 'help', 'giant', 'busy'];
+const KINDS: PoseKind[] = ['walk', 'charge', 'wait', 'fight', 'help', 'giant', 'dig', 'busy'];
 const ACTIONS: FishAction[] = ['rest', 'pull', 'dive', 'puff', 'jump', 'anchor', 'thrash', 'tired'];
 const WEATHERS: Weather[] = ['clear', 'cloudy', 'rain', 'storm', 'fog'];
 
@@ -36,8 +37,16 @@ function pose(v: unknown): Pose | null {
     reel: v.reel === true, steer: n(v.steer, -1, 1), lower: v.lower === true,
     lure: isObj(l) && num(l.x) && num(l.z) ? { x: at(l.x), y: n(l.y, -20, 50), z: at(l.z) } : null,
     boat: isObj(b) && num(b.x) && num(b.z) ? { x: at(b.x), z: at(b.z), h: n(b.h, -1e4, 1e4), v: n(b.v, -20, 20) } : null,
-    aboard: int(v.aboard, 0, 1e9) ?? 0, help: int(v.help, 0, 1e9) ?? 0, f: fightPose(v.f),
+    aboard: int(v.aboard, 0, 1e9) ?? 0, help: int(v.help, 0, 1e9) ?? 0, f: fightPose(v.f), crew: int(v.crew, 0, 1e6) ?? 0,
   };
+}
+const species = (v: unknown): SpeciesId | null => (typeof v === 'string' && Object.hasOwn(SPECIES, v) ? (v as SpeciesId) : null);
+/** Con cá đem tặng: kẹp cỡ và cân theo loài, giá tính lại, không tin số máy gửi. */
+function gift(v: unknown): Catch | null {
+  const id = isObj(v) ? species(v.species) : null;
+  if (!id || !isObj(v)) return null;
+  const sp = SPECIES[id], cm = n(v.cm, sp.cm[0], sp.cm[1], sp.cm[0]);
+  return { species: id, cm, kg: n(v.kg, kgOf(id, sp.cm[0]), sp.kgMax, kgOf(id, cm)), value: valueOf(id, cm) };
 }
 export function parseSettings(s: unknown): { isle: IsleId; hour: number; day: number; weather: Weather } {
   const o: Obj = isObj(s) ? s : {};
@@ -59,6 +68,8 @@ export function parseGame(m: Obj): ClientMsg | null {
     case 'missed': { const from = int(m.from, 0, 1e9); return from === null ? null : { t: 'missed', from }; }
     case 'chum': case 'point': { const s = spot(m); return s && { t: m.t, ...s }; }
     case 'emote': { const e = int(m.n, 0, 3); return e === null ? null : { t: 'emote', n: e }; }
+    case 'pot': { const s = species(m.species); return s && { t: 'pot', species: s }; }
+    case 'gift': { const to = int(m.to, 0, 1e9), c = gift(m.c); return to === null || !c ? null : { t: 'gift', to, c }; }
     case 'sail': return oneOf(ISLE_IDS, m.isle) ? { t: 'sail', isle: m.isle } : null;
     case 'vote': return { t: 'vote', on: m.on === true };
     default: return null;

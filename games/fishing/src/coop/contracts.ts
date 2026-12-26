@@ -1,7 +1,7 @@
 // Hợp đồng giữa các module chơi chung ở trình duyệt. Trạng thái và tin nhắn ở shared/coop.ts.
 import type * as THREE from 'three';
 import type { Boat, Catch, IsleId, SaveData } from '../contracts.ts';
-import type { FightPose, GiantState, PState, RoomInfo, RoomListing, Zone } from '../../shared/coop.ts';
+import type { FightPose, GiantState, Job, Order, PotState, PState, RoomInfo, RoomListing, Zone } from '../../shared/coop.ts';
 
 /** Một người chơi khác, đã nội suy. */
 export interface Mate extends PState { name: string; skin: number; away: boolean; /** thứ tự trong phòng, để chọn màu giống HUD */ order: number }
@@ -11,9 +11,11 @@ export interface CrewView {
   group: THREE.Group;
   /** tải nhân vật, chỉ gọi khi vào phòng lần đầu */ load(): Promise<void>;
   /** gọi mỗi khung, không cấp phát. me = id mình; mine = đầu cần của mình, để vẽ dây tới mực; boat = thuyền mình đang lái, order = thứ tự của mình trong phòng, để đặt bạn đi nhờ */
-  update(dt: number, t: number, s: { mates: readonly Mate[]; me: number; order: number; boat: Boat | null; mine: THREE.Vector3; chum: Zone | null; giant: GiantState | null; camera: THREE.Camera }): void;
+  update(dt: number, t: number, s: { mates: readonly Mate[]; me: number; order: number; boat: Boat | null; mine: THREE.Vector3; chum: Zone | null; giant: GiantState | null; job: Job | null; pot: PotState; /** giờ server */ now: number; camera: THREE.Camera }): void;
   /** cột sáng đánh dấu chỗ có cá, tự tắt sau 6 giây */ point(x: number, z: number, color: number): void;
   emote(id: number, n: number): void; /** vung vợt */ scoop(id: number): void;
+  /** đào được kho báu, kéo được thùng: hiện chiến lợi phẩm ở đó vài giây */ loot(kind: 'crate' | 'chest', x: number, z: number): void;
+  /** nồi canh chín: khói thơm bung ra */ feast(): void;
   /** rời phòng: dọn hết */ clear(): void;
 }
 /** Màu từng người (vòng dưới chân, tên, dấu chỉ), theo thứ tự trong phòng. */
@@ -24,7 +26,9 @@ export interface CoopHud {
   mates: readonly Mate[]; meter: number; streak: number; streakEnds: number; giant: GiantState | null;
   voyage: { isle: IsleId; name: string; left: number; mine: boolean; voted: boolean; yes: number; all: number } | null;
   /** đang kéo cùng ai: trận của người đó */ helping: { name: string; f: FightPose } | null;
-  /** đang mắc dây vào mực: dây của mình */ line: { tension: number; wear: number } | null;
+  order: Order | null; job: Job | null; pot: PotState;
+  /** số việc chung mình đã xong */ crew: number; /** m tới kho báu, chỉ có khi đang tìm */ chest: number | null;
+  /** đang mắc dây vào mực hoặc thùng: dây của mình */ line: { tension: number; wear: number } | null;
 }
 export interface CoopUiEvents {
   /** mở màn chơi chung: bắt đầu kết nối và hỏi danh sách phòng */ open(): void; close(): void; refresh(): void;
