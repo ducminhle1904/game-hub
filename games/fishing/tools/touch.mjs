@@ -173,6 +173,50 @@ async function fit(me, name, sizes = SIZES, redo = null) {
   }
 }
 
+/** Mọi chữ lớn game có thể hô, lấy thẳng từ dữ liệu nên thêm việc, trùm hay cá huyền thoại mới là tự được xét. */
+const shoutList = async () => {
+  const c = await import('/games/fishing/shared/coop.ts'), { SPECIES } = await import('/games/fishing/src/sim/data.ts'), up = (s) => s.toLocaleUpperCase('vi');
+  return [...Object.values(c.JOBS).map((j) => [up(j.name), 'good']), ...Object.values(c.GIANTS).map((g) => [`${up(g.name)}!`, 'good']), ...c.RANKS.map(([, n]) => [up(n), 'good']), ...Object.values(SPECIES).filter((s) => s.legend).map((s) => [up(s.name), 'good']),
+    ['NÓ NỔI GIẬN!', 'good'], ['GIẬT CẦN!', 'good'], ['ĐỨT DÂY!', 'bad'], ['SỔNG MẤT!', 'bad'], ['HỤT RỒI!', 'soft']];
+};
+/** Hô từng chữ rồi dừng hoạt ảnh ở lúc to nhất và lúc đứng yên: chữ phải nằm trọn trong vùng an toàn, không chạm khối nào, không bị gì vẽ đè. Trong màn che kín (sạp, tạm dừng) thì chỉ tránh nút. */
+const measureShouts = async ([BLOCKS, list, sel]) => {
+  const e = document.querySelector(sel), bad = [], frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); let small = 99, big = 0;
+  const probe = document.createElement('i'); probe.style.cssText = 'position:fixed;visibility:hidden;inset:var(--safe)'; document.body.append(probe); const safe = probe.getBoundingClientRect(); probe.remove();
+  const solid = (q) => { const s = getComputedStyle(q); return s.visibility !== 'hidden' && (!/, 0\)$|transparent/.test(s.backgroundColor) || q.closest('svg')); };
+  for (const [text, tone] of list) {
+    if (tone) { window.game.ui.shout(text, tone); for (const a of e.getAnimations({ subtree: true })) a.pause(); } await frame(); // dừng ngay, máy có khựng thì chữ cũng chưa tan
+    // khối khác vừa đổi cỡ (hiệu lệnh, đồng hồ) thì chữ xếp lại sau chừng 150 ms: chỗ nào còn đè sau đó mới là lỗi
+    const old = bad.length; for (let round = 0; round < 2; round++) { if (round) { if (bad.length === old) break; bad.length = old; await new Promise((r) => setTimeout(r, 220)); }
+    for (const k of tone ? [0.22, 0.5, 0.75] : [1]) {
+      if (tone) for (const a of e.getAnimations({ subtree: true })) { a.pause(); a.currentTime = k * (tone === 'bad' ? 1200 : tone === 'soft' ? 650 : 900); }
+      const range = document.createRange(); range.selectNodeContents(e); const x = tone ? range.getBoundingClientRect() : e.getBoundingClientRect(), y = e.getBoundingClientRect(), r = { l: x.left, r: x.right, t: y.top, b: y.bottom };
+      const px = parseFloat(getComputedStyle(e.querySelector('b') ?? e).fontSize), at = `“${text}” lúc ${k}`; small = Math.min(small, px); big = Math.max(big, px);
+      if (r.r - r.l < 20) { bad.push(`không hiện: ${at}`); continue; }
+      if (r.l < safe.left - 1 || r.r > safe.right + 1 || r.t < safe.top - 1 || r.b > safe.bottom + 1) bad.push(`tràn: ${at} [${[r.l, r.t, r.r, r.b].map(Math.round)}]`);
+      const modal = !!document.querySelector('.modal:not(.off), .shop:not(.off)');
+      const seen = [...new Set(BLOCKS.flatMap((s) => [...document.querySelectorAll(s)]))].filter((q) => q !== e && !q.contains(e) && !e.contains(q) && q.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!modal || q.matches('button, input, .home')));
+      for (const q of seen) { const b = q.getBoundingClientRect(), w = Math.min(r.r, b.right) - Math.max(r.l, b.left), h = Math.min(r.b, b.bottom) - Math.max(r.t, b.top); if (w > 2 && h > 2) bad.push(`đè: ${at} × ${q.className || q.tagName}“${(q.innerText ?? '').replace(/\s+/g, ' ').slice(0, 20)}” (${Math.round(w)}x${Math.round(h)})`); }
+      const all = document.createElement('style'); all.textContent = '* { pointer-events: auto !important; }'; document.head.append(all);
+      for (const u of [0.06, 0.28, 0.5, 0.72, 0.94]) { const over = document.elementsFromPoint(r.l + (r.r - r.l) * u, (r.t + r.b) / 2), i = over.findIndex((q) => e.contains(q)), top = over.slice(0, Math.max(0, i)).find(solid); if (top) bad.push(`bị che: ${at} bởi ${top.className?.baseVal ?? top.className}`); }
+      all.remove();
+    } }
+  }
+  return { bad: [...new Set(bad)], small, big };
+};
+/** Xét mọi chữ lớn ở bốn cỡ màn. sel khác .shout thì xét đúng phần tử đang hiện (bảng tên đảo). */
+async function shouts(me, name, { sizes = SIZES, redo = null, sel = '.shout' } = {}) {
+  const list = sel === '.shout' ? await me.G(shoutList) : [['bảng đảo', '']], long = list.toSorted((a, b) => b[0].length - a[0].length)[0];
+  for (const s of sizes) {
+    await me.size(s); if (redo) await redo(s); await sleep(250);
+    const { bad, small, big } = await me.G(measureShouts, [[...BLOCKS, '.luck', '.charge', '.isle-banner', '.modal:not(.off) button', '.shout'], list, sel]);
+    if (small < 18) bad.push(`chữ nhỏ quá: ${small.toFixed(1)}px`);
+    if (sel === '.shout') await me.G(async ([[text, tone]]) => { window.game.ui.shout(text, tone); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); for (const a of document.querySelector('.shout').getAnimations()) { a.pause(); a.currentTime = 450; } }, [long]);
+    await me.shot(`${name}-${s[0]}`); check(`${name} ${s[0]}x${s[1]}: ${list.length} chữ, cỡ ${small.toFixed(0)}-${big.toFixed(0)}px`, !bad.length, bad.length ? `${bad.length} chỗ\n    ${bad.slice(0, 6).join('\n    ')}` : '');
+    await me.G(() => { for (const a of document.querySelector('.shout').getAnimations({ subtree: true })) a.finish(); });
+  }
+}
+
 const RICH = stock({ coins: 9000, isle: 'bay', boat: true, charts: ['bay', 'frost'], rods: ['bamboo', 'carbon'], rod: 'bamboo', baits: { worm: 0, shrimp: 9, lure: 3, spinner: 0, glow: 2 }, bucket: ['tang', 'clownfish', 'snapper', 'crab'].map((s) => fish(s)), log: { tang: { n: 3, bestCm: 28 }, snapper: { n: 1, bestCm: 40 }, kingSword: { n: 1, bestCm: 300 } } });
 
 const scenes = {
@@ -338,6 +382,45 @@ const scenes = {
       if (spot.chest) { await A.hold(3, '.g-pill', 'đào'); await sleep(300); check('giữ để đào ngay trong danh sách mở', await B.until(() => window.game.coop.mates[0].k === 'dig', null, 2000)); await A.T.up(3); }
       await A.tap('.g-pill', 'Đánh dấu'); check(`${name}: chọn xong thì tự gom lại`, await A.G(() => !document.querySelector('#ui').classList.contains('g-all')));
     }
+  },
+  /** chữ lớn giữa màn lúc đi lại: đủ việc chung, nhiều nút, phiếu, menu, sạp, bảng tên đảo */
+  async shouts() {
+    const [A, B] = await pair(), ids = await Promise.all([A, B].map((m) => m.G(() => window.game.coop.id))); let job = 'chest', vote = false; const n0 = 900;
+    const here = { x: 3, z: -3.7 };
+    A.link.edit = (m) => {
+      if (m.t !== 's') return; const ends = m.now + 60, b = m.p.find((o) => o.id === ids[1]); m.w.pot = { by: [], kinds: [], cool: 0 };
+      m.w.job = { n: n0, ends, k: job, ...{ chest: { ...here, dig: 0, on: 0 }, relay: { ids: [ids[0], ids[1], ids[0], ids[1]], i: 0 }, rush: { x: 0, z: -34, have: 1, goal: 4 }, crate: { x: 0, y: 0, z: -40, far: 0.8, warn: 0, surge: false, lines: [] }, ring: { x: 4, z: -36, spotter: ids[0], by: 0 } }[job] };
+      m.w.voyage = vote ? { isle: 'frost', by: ids[1], yes: [ids[1]], ends: m.now + 15 } : null;
+      if (b) Object.assign(b, { x: here.x + 0.8, y: 1, z: here.z, k: 'fight', f: { fish: 1, x: here.x, y: -0.5, z: here.z - 4, h: 0, dist: 5, tension: 0.3, stamina: 0.3, action: 'rest', warn: null, pull: 0 } });
+    };
+    await A.G(({ x, z }) => { const P = window.game.player; P.pos.set(x, 1, z); P.yaw = 0; P.pitch = -0.27; }, here); await sleep(600);
+    // đúng đường thật: server báo có việc mới, tên việc nào cũng phải đọc được
+    for (job of ['rush', 'relay', 'crate', 'ring', 'chest']) {
+      await sleep(250); A.link.send({ t: 'ev', l: [{ e: 'job', k: 'start', job, id: 0 }] }); await sleep(260); const got = await A.G(() => document.querySelector('.shout').innerText), { bad } = await A.G(measureShouts, [BLOCKS, [[got, '']], '.shout']);
+      await A.shot(`viec-${job}`); check(`việc ${job}: hô tên, đọc được khi đang chạy`, got.length > 3 && !bad.length, `${got} ${bad.join(' ; ')}`);
+    }
+    for (job of ['relay', 'crate', 'chest']) await shouts(A, `80-viec-${job}`);
+    vote = true; await sleep(200); await shouts(A, '81-phieu'); vote = false; await sleep(200);
+    await A.tap('.g-more'); await shouts(A, '82-mo-het-nut', { redo: async () => { if (!(await A.G(() => document.querySelector('#ui').classList.contains('g-all')))) await A.tap('.g-more'); } }); await A.tap('.g-more');
+    await A.tap('.g-top[aria-label="Biểu cảm"]'); await shouts(A, '83-bieu-cam'); await A.tap('.g-top[aria-label="Biểu cảm"]');
+    await A.tap('.g-top[aria-label="Chat"]'); await shouts(A, '84-go-chat'); await A.tap('.co-chat .btn', 'Đóng');
+    await A.G(() => { const P = window.game.player; P.pos.set(4.4, 1, -7.6); P.yaw = -0.5; }); await sleep(300); if (!(await A.at('.g-pill', 'Mở sạp'))) await A.tap('.g-more'); await A.tap('.g-pill', 'Mở sạp'); await sleep(300); await shouts(A, '85-sap'); await A.tap('.shop .btn', 'Đóng');
+    await A.tap('.g-top[aria-label="Tạm dừng"]'); await sleep(200); await shouts(A, '86-tam-dung'); await A.tap('.main .btn', 'Câu tiếp'); await sleep(200);
+    // bảng tên đảo: hiện 3,5 giây sau khi cập bến, giữ lại để đo
+    await A.G(() => { const b = document.querySelector('.isle-banner'); b.innerHTML = '<small>Cập bến</small><b>Vịnh Hoàng Hôn</b>'; b.classList.remove('off'); }); await sleep(500); await shouts(A, '87-bang-dao', { sel: '.isle-banner' }); await shouts(A, '88-bang-dao-va-chu');
+  },
+  /** chữ lớn lúc đang bận tay: hướng dẫn, chờ cá, trận thường và huyền thoại, phiếu giữa trận, thẻ cá, đấu trùm */
+  async shoutfight() {
+    const N = await open(); await shouts(N, '90-huong-dan'); await N.p.close();
+    const [A, B] = await pair(), ids = await Promise.all([A, B].map((m) => m.G(() => window.game.coop.id))); let vote = true;
+    A.link.edit = (m) => { if (m.t === 's' && vote) m.w.voyage = { isle: 'frost', by: ids[1], yes: [ids[1]], ends: m.now + 15 }; };
+    await A.G(() => { const P = window.game.player; P.pos.set(-0.6, 1, -26.4); P.yaw = 0; P.pitch = -0.2; }); await B.G(() => window.game.player.pos.set(0.6, 1, -26.4));
+    const calm = async () => { await A.T.up(3); await A.until(() => window.game.phase === 'walk', null, 7000); }, battle = (sp, cm) => async () => { await calm(); await A.G(([sp, cm]) => { window.game.save.taught = []; window.game.demo(sp, cm, 'escaped', 0, -36, 6000); }, [sp, cm]); await A.hold(3, '.g-main'); await sleep(500); };
+    await shouts(A, '91-tran-phieu', { redo: battle('snapper', 40) }); await shouts(A, '92-huyen-thoai-phieu', { redo: battle('kingSword', 300) }); vote = false; await calm();
+    await A.G(() => window.game.demo('snapper', 40)); await A.until(() => document.querySelector('.catch .btn'), null, 8000); await sleep(900); await shouts(A, '93-the-ca'); await A.tap('.catch .btn', 'Bỏ vào xô'); await sleep(900);
+    if (check('quăng được', await A.cast(500))) await shouts(A, '94-cho-ca', { redo: async () => { if (await A.phase() !== 'wait') { await A.until(() => window.game.phase === 'walk', null, 3000); await A.cast(500); } } }); if (await A.phase() === 'wait') await A.tap('.g-reel');
+    await say(B, '/muc'); await A.until(() => window.game.coop.shared.giant?.k >= 1, null, 12000); await shouts(A, '95-trum-noi', { sizes: [SIZES[0], SIZES[2]] }); vote = true;
+    if (check('mắc dây vào trùm', await snag(A))) await shouts(A, '96-dau-trum-phieu');
   },
   /** phiếu đi đảo tới đúng lúc đang kéo cá */
   async votefight() {
