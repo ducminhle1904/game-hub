@@ -77,6 +77,8 @@
 /* Màn thấp (điện thoại nằm ngang): đơn còn một dòng, bảng việc gọn lại */
 @media (max-height: 500px) {
   .ui .co-obody, .ui .co-roster em { display: none; }
+  .ui .co-giant { top: .5em; gap: .4em; }
+  .ui .co-giant .co-cue { font-size: 1.45em; line-height: 1.25; padding: .15em .6em; }
   .ui .co-order:not(.mini) .co-osum { display: inline; }
   .ui .co-job { top: .5em; gap: .3em; font-size: .85em; }
   .ui .co-m { font-size: 1.8em; }
@@ -109,7 +111,7 @@
 .ui .co-hp span { font: 700 1em var(--num); }
 .ui .co-hp .co-bar { height: .9em; background: #ffffff30; }
 .ui .co-hp em { background: var(--coral); }
-.ui .co-giant .co-cue { max-width: 100%; }
+.ui .co-giant .co-cue { max-width: 100%; text-wrap: balance; }
 .ui .co-heave { width: 70%; height: 1.1em; }
 .ui .co-heave em { background: var(--leaf); }
 /* thông báo và gợi ý của game né bảng mực */

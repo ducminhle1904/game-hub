@@ -7,7 +7,7 @@ Chơi một mình chạy hoàn toàn ở trình duyệt, không cần server. Ch
 - Model: thêm vào `packages/assets/tools/polypizza-list.mjs` rồi chạy `pnpm --filter @hub/assets polypizza`.
 - Máy chơi thử bằng chuột và phím thật (Chrome, có GPU), ảnh ra `shots/play/`. Chạy server riêng không HMR để trang không tự tải lại giữa chừng:
   `PORT=5201 NO_HMR=1 pnpm exec vite --bypass-lock` (ở gốc repo) rồi `node tools/play.mjs <kịch bản>`. Chạy `perf` và `isles` một mình (có đo FPS), các kịch bản khác chạy song song được: `fish` (thêm `<cổng> <đảo> <giờ> <cần>`), `island`, `gear`, `sail`, `save`, `tutor` (người mới theo hướng dẫn), `legend <cổng> <đảo>` (trận huyền thoại tới đoạn kết).
-- Máy chơi chung: 2 đến 4 trình duyệt, máy khách qua proxy trễ. `COOP_DEV=1 PORT=5202 pnpm --filter @hub/server start` và `PORT=5201 SERVER_PORT=5202 NO_HMR=1 pnpm exec vite --bypass-lock` (ở gốc repo), rồi `node tools/duo.mjs 5201 60 [see share scoop chum giant boat net solo order relay crate cratedrop ring chest pot gift]`, mỗi đợt 3 kịch bản. `perf` và `perfjob` (đang có việc chung) chạy một mình. `COOP_DEV` bật lệnh chat `/muc` (gọi mực), `/viec rush|relay|crate|ring|chest` (mở việc), `/don` (xong đơn), `/noi` (nguội nồi).
+- Máy chơi chung: 2 đến 4 trình duyệt, máy khách qua proxy trễ. `COOP_DEV=1 PORT=5202 pnpm --filter @hub/server start` và `PORT=5201 SERVER_PORT=5202 NO_HMR=1 pnpm exec vite --bypass-lock` (ở gốc repo), rồi `node tools/duo.mjs 5201 60 [see share scoop chum giant giantfrost giantember giantruins boat net solo order relay crate cratedrop ring chest pot gift]`, mỗi đợt 3 kịch bản. `perf` và `perfjob` (đang có việc chung) chạy một mình. `COOP_DEV` bật lệnh chat `/muc` (gọi trùm của đảo), `/viec rush|relay|crate|ring|chest` (mở việc), `/don` (xong đơn), `/noi` (nguội nồi).
 - Chụp một trang: `node tools/shot.mjs shots/x.png '/dev-world.html?v=dock'` (cần `pnpm dev` đang chạy). Trang xem thử: `gallery.html`, `dev-world.html`, `dev-rig.html`, `dev-ui.html`, `dev-coop-ui.html`, `dev-crew.html`.
 
 ## Quy ước
@@ -36,7 +36,8 @@ Hiện tượng và hành vi theo đời thật, hình khối vẫn mềm và t�
 
 ## Chơi chung
 - `shared/coop.ts` là hợp đồng tin nhắn và số cân bằng, `src/coop/contracts.ts` là hợp đồng giữa các phần ở trình duyệt.
-- Server giữ đảo, giờ, đàn cá, chuỗi cá, mực và phiếu đi đảo. Máy người chơi giữ vị trí, trận kéo cá, thuyền và save của mình, để không trễ và để tiến độ không phụ thuộc server.
+- Mỗi đảo một trùm (`GIANTS` ở `shared/coop.ts`): vịnh Mực, băng Kỳ Lân (`freeze`), lửa Cua (`heat`), phế tích Rùa (`turn`). Luật và số đòn ở `sim/giant.ts`, khung chung cho cả bốn; lời nhắc theo vai ở `coop/ui.ts`; hình mỗi con một file `coop/view-*.ts` theo `coop/boss.ts`. Sửa luật thì chạy `tests/giant.test.ts` và phần mực của `tests/coop-sim.test.ts` (bot đo thời lượng). Tên trùm được chép lại ở `apps/hub/ui/account.ts`.
+- Server giữ đảo, giờ, đàn cá, chuỗi cá, trùm và phiếu đi đảo. Máy người chơi giữ vị trí, trận kéo cá, thuyền và save của mình, để không trễ và để tiến độ không phụ thuộc server.
 - `main.ts` dùng một đường code cho cả hai chế độ: `coop.school` có cùng giao diện `School` với `createSchool()`. Chỗ khác nhau thì hỏi `coop.on`.
 - `isle` là đảo đang đứng, `save.isle` là đảo để quay về khi chơi một mình. Khách chưa có hải đồ vẫn theo phòng nhưng `save.isle` không đổi.
 - Một server chạy nhiều phòng ở các đảo khác nhau trong khi `setIsle` là biến toàn cục: mọi lời gọi mô phỏng ở `server/room.ts` phải nằm trong `withIsle`.

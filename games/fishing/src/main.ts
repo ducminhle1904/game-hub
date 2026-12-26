@@ -7,7 +7,7 @@ import { clamp, damp, wrap } from '@hub/core/math.ts';
 import { loadAssets } from './assets.ts';
 import { createAudio } from './audio/index.ts';
 import { CHEST, EMOTES, GIANT, GIANTS, GIFT_R, HELP_R, JOBS, POT, POT_AT, SCOOP_DIST, SCOOP_R, SCOOP_STAMINA, SEND, rankOf } from '../shared/coop.ts';
-import type { CoopEvent, PState, Pose } from '../shared/coop.ts';
+import type { CoopEvent, PState, Pose, GiantState } from '../shared/coop.ts';
 import { SEAT_EYE, createBoatView, seatOf } from './boatview.ts';
 import type { Angler, BaitId, Boat, Catch, Clock, FishAgent, LegendId, TutorSignal, Fight, HudState, IsleId, Phase, RigState } from './contracts.ts';
 import { createFishView } from './fishview.ts';
@@ -67,7 +67,7 @@ const tutor = createTutor(save);
 const coop = createSession({ profile: loadProfile, bait: () => save.bait, joined, left, reconnected: () => dropAction(), events: onEvent, chat: onChat, room: onRoom });
 const crew = createCrewView(assets); let crewReady: Promise<void> | null = null;
 /** id người mình kéo cùng; id chủ thuyền mình đi nhờ; 0 = không */
-let helping = 0, ride = 0, lobby = false, sendT = 0, listT = 0, striking = 0, chumWait = 0, sailed = 0, giantT = 0, offIsle = 0, carry = 0;
+let helping = 0, ride = 0, lobby = false, sendT = 0, listT = 0, striking = 0, chumWait = 0, sailed = 0, giantT = 0, offIsle = 0, carry = 0, /** số lần nhấp chuột trái từ lúc mắc dây, để đập băng */ taps = 0, /** đòn trùm đang thấy, để kêu đúng một lần */ bossAct = '';
 const rideBoat: Boat = { x: 0, z: 0, heading: 0, speed: 0 };
 const mateOf = (id: number) => coop.mates.find((o) => o.id === id);
 const nameOf = (id: number) => coop.room?.players.find((o) => o.id === id)?.name ?? 'Ai đó';
@@ -442,7 +442,7 @@ function onJob(e: Extract<CoopEvent, { e: 'job' }>) {
 }
 /** Mắc dây vào vật chung (mực, thùng): chỉ nhận khi đang chờ cá, đang bận thì bảo server thu dây. */
 function hookShared() {
-  if (phase === 'pause' || phase === 'wait' || phase === 'flight') { setAct('giant'); lureOut = false; fly = null; reelSoon = false; giantT = 0; audio.play('phase'); bump(1); }
+  if (phase === 'pause' || phase === 'wait' || phase === 'flight') { setAct('giant'); lureOut = false; fly = null; reelSoon = false; giantT = 0; taps = 0; steerMouse = 0; audio.play('phase'); bump(1); }
   else coop.send({ t: 'reel' });
 }
 function snapShared(tip: string) { ui.shout('ĐỨT DÂY!', 'bad'); audio.play('snap'); rig.snap(); rig.jerk(0.8); bump(0.7); dropAction(); ui.toast(tip, 'info'); }
@@ -508,6 +508,14 @@ function onLanded(e: Extract<CoopEvent, { e: 'landed' }>) {
   }
   if (mine || share) store();
   if (!mine) coopUi.catchCard(nameOf(e.by), e.c, { shared: share, bonus: share ? e.bonus : 0, streak: e.streak, net: e.net ? nameOf(e.net) : null });
+}
+/** Tiếng cho ba đòn riêng: lúc báo, lúc vỡ băng hoặc lật được. */
+function bossCues(g: GiantState | null) {
+  const now = g?.warn?.action ?? g?.action ?? '';
+  if (now === bossAct) return;
+  if (g?.warn && (now === 'freeze' || now === 'heat' || now === 'turn')) audio.play('warn');
+  else if (now === 'tired' && (bossAct === 'freeze' || bossAct === 'turn')) { audio.play('phase'); world.splash(g!.x, g!.z, 1); bump(1); }
+  bossAct = now;
 }
 function onGiant(e: Extract<CoopEvent, { e: 'giant' }>) {
   const mine = e.id === coop.id;
@@ -581,7 +589,8 @@ function sendPose(act: Phase) {
   pose.x = player.pos.x; pose.y = player.pos.y; pose.z = player.pos.z; pose.yaw = player.yaw; pose.pitch = player.pitch; pose.v = player.speed; pose.rod = save.rod;
   pose.k = act === 'fight' ? 'fight' : act === 'giant' ? 'giant' : helping ? 'help' : act === 'charge' ? 'charge' : act === 'wait' || act === 'flight' ? 'wait' : act === 'walk' && phase !== 'pause' ? (digging ? 'dig' : 'walk') : 'busy';
   pose.crew = save.crew;
-  pose.reel = mouseL && (act === 'fight' || act === 'giant' || !!helping); pose.steer = act === 'fight' ? rs.steer : 0; pose.lower = lower && (act === 'fight' || act === 'giant');
+  pose.reel = mouseL && (act === 'fight' || act === 'giant' || !!helping); // trùm chỉ cần biết đang ghì phía nào: làm tròn để khỏi gửi số lẻ
+  pose.steer = act === 'fight' ? rs.steer : act === 'giant' && Math.abs(rs.steer) > 0.4 ? Math.sign(rs.steer) : 0; pose.taps = taps; pose.lower = lower && (act === 'fight' || act === 'giant');
   pose.lure = lureOut ? { x: lure.x, y: lure.y, z: lure.z } : null;
   pose.boat = boat ? { x: boat.x, z: boat.z, h: boat.heading, v: boat.speed } : null;
   pose.aboard = aboard ? coop.id : ride; pose.help = helping;
@@ -604,6 +613,7 @@ function coopStep(dt: number) {
   }
   coop.frame(dt);
   if (!coop.on) return;
+  bossCues(coop.shared!.giant);
   const j = coop.shared!.job;
   if (j && 'x' in j) { spot.x = j.x; spot.z = j.z; }
   const turn = j?.k === 'relay' && j.ids[j.i] === coop.id;
@@ -666,6 +676,7 @@ canvas.addEventListener('mousedown', (e) => {
   if (document.pointerLockElement !== canvas && phase !== 'caught') { lock(); if (!noLock) return; } // cú bấm đầu chỉ để bắt lại chuột
   if (e.button === 2 && phase === 'wait') { rig.jerk(0.25); world.ripple(lure.x, lure.z, 0.8); schoolEvents(school.twitch(me.id)); dip = Math.max(dip, 0.25); return; }
   if (e.button !== 0) return; mouseL = true;
+  if (phase === 'giant') taps++;
   if (helping) return;
   if (phase === 'walk' && iso < 0.02) { if ((aboard && Math.abs(boat!.speed) > 1) || (ride && Math.abs(rideBoat.speed) > 1)) { ui.toast('Dừng thuyền rồi hãy quăng', 'info'); return; } charge = 0; chargeUp = true; audio.play('charge'); go('charge'); }
   else if (phase === 'wait') { retrieveT = 0; strike(); }
@@ -764,6 +775,9 @@ function step(real: number) {
       const g = coop.shared?.giant, j = coop.shared?.job;
       if (g) aimAt(g.x, 1.5, g.z, dt, 3, 0); else if (j?.k === 'crate') aimAt(j.x, 0.6, j.z, dt, 3, 0);
     }
+    // ghì cần khi đấu trùm (đòn turn); hết pha thì thẳng lại
+    if (phase === 'giant' && coop.shared?.giant) { rs.steer = clamp(axis('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft') + steerMouse, -1, 1); steerMouse *= Math.exp(-1.1 * dt); }
+    else if (act !== 'fight') rs.steer = 0;
     if (phase === 'fight' && fight) aimAt(fight.fish.x, 0.1, fight.fish.z, dt, 3.2, 0);
     for (const e of clock.update(dt)) { if (e === 'thunder') audio.play('thunder'); }
     if (leap && (leap.t -= dt) <= 0) landInHand();

@@ -20,7 +20,30 @@ const SEAT = 0.63;
 /** camera lọt vào đầu người khác thì ẩn người đó; hai ngưỡng để khỏi nhấp nháy */
 const HIDE = 0.75, SHOW = 0.85;
 const BOSS = { squid: Squid, narwhal: Narwhal, crab: Crab, turtle: Turtle };
+/** màu dây: bình thường; dây bị đóng băng; dây tới nhịp và dây còn lại khi dây nóng */
+const LINE = 0xf6ecd0, ICE = 0x7fe9ff, HOT = 0xff9a1a, COLD = 0x8a1f14;
+const lineColor = (g: GiantState, id: number) => (g.action === 'freeze' && g.target === id ? ICE : g.action === 'heat' ? (g.target === id ? HOT : COLD) : LINE);
 const FOAM = 220, CRUMBS = 30, SHADES = 9, POINTS = 4, POINT_SEC = 6, MAX = 4;
+
+/** giọt bọt: một ô vuông, pháp tuyến hướng lên để nhận màu nắng và trời như mặt nước */
+function dropletGeometry(): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(2.3, 2.3), n = g.getAttribute('normal');
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+  return g;
+}
+/** tròn mềm, luôn quay về camera; dùng ánh sáng cảnh nên ban đêm không trắng loá */
+function dropletMaterial(): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ color: 0xeefcff, emissive: 0x161c24, transparent: true, depthWrite: false });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = 'varying vec2 vDrop;\n' + s.vertexShader.replace('#include <project_vertex>', `vDrop = position.xy / 1.15;
+vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0);
+mvPosition.xy += position.xy * length(instanceMatrix[0].xyz);
+gl_Position = projectionMatrix * mvPosition;`);
+    s.fragmentShader = 'varying vec2 vDrop;\n' + s.fragmentShader.replace('#include <alphamap_fragment>', 'diffuseColor.a *= 0.8 * (1.0 - smoothstep(0.2, 1.0, length(vDrop)));');
+  };
+  m.customProgramCacheKey = () => 'droplet';
+  return m;
+}
 
 export function createCrewView(assets: Assets): CrewView {
   const group = new THREE.Group(), fx = new THREE.Group();
@@ -35,7 +58,7 @@ export function createCrewView(assets: Assets): CrewView {
   const rings = inst(new THREE.RingGeometry(0.36, 0.5, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), MAX);
   rings.setColorAt(0, color); rings.renderOrder = 3;
   const bobbers = inst(bobberGeometry(), assets.solid, MAX);
-  const foam = inst(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xeefcff, transparent: true, opacity: 0.85, depthWrite: false }), FOAM);
+  const foam = inst(dropletGeometry(), dropletMaterial(), FOAM);
   foam.renderOrder = 3;
   const crumbs = inst(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ color: 0xc58a4a }), CRUMBS);
   // bóng cá tụ: hình thoi dẹt có đuôi
@@ -122,6 +145,7 @@ export function createCrewView(assets: Assets): CrewView {
 
     const f = m.f, line = rig.line.mesh;
     line.visible = false;
+    rig.line.color.set(giant && m.k === 'giant' ? lineColor(giant, m.id) : LINE);
     if (f && m.k === 'fight') {
       strand(rig.line, rig.tip, end.set(f.x, Math.max(f.y, waveY(f.x, f.z, t) - 0.3), f.z), (1 - Math.min(1, f.tension * 1.4)) * 0.5);
       line.visible = true;
@@ -202,6 +226,7 @@ export function createCrewView(assets: Assets): CrewView {
       if (job?.k === 'crate') for (let i = 0; i < job.lines.length; i++) if (job.lines[i].id === s.me) hauling = true;
       if (mine || hauling) {
         if (!own) { own = new FishLine(); fx.add(own.mesh); }
+        own.color.set(mine ? lineColor(giant!, s.me) : LINE);
         if (mine) strand(own, s.mine, boss!.anchor, 0.05);
         else strand(own, s.mine, jobsView().anchor, sagOf(job as Extract<Job, { k: 'crate' }>, s.me));
       }

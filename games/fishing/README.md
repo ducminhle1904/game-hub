@@ -50,7 +50,11 @@ Cả phòng chung đàn cá, giờ và thời tiết. Xu, đồ và sổ cá là
 - **Đơn hàng thuyền trưởng:** cả phòng gom một đơn ba dòng, ai cũng góp thì thưởng thêm một nửa.
 - **Việc bất chợt:** đàn cá về, câu tiếp sức, thùng hàng trôi, chiếc nhẫn vàng, kho báu chôn giấu.
 - **Nồi canh chung:** mỗi người góp một con cá, cả phòng được may mắn.
-- **Mực Khổng Lồ:** câu đủ nhiều thì nó nổi lên, cần ít nhất hai người.
+- **Trùm của đảo:** câu đủ nhiều thì nó nổi lên, cần ít nhất hai người.
+  - **Mực Khổng Lồ** (Vịnh Hoàng Hôn): lao vào một người, lặn, ghì chặt.
+  - **Kỳ Lân Biển** (Đảo Băng Tâm): đóng băng một người, bạn bè nhấp chuột liên tục để đập băng.
+  - **Cua Dung Nham** (Đảo Hỏa Sơn): dây nóng, mỗi nhịp chỉ một người được cuốn.
+  - **Rùa Cổ Thành** (Đảo Cổ Thành): cả nhóm cùng ghì cần sang một phía (<kbd>A</kbd> / <kbd>D</kbd>) để lật ngửa nó.
 
 ## Điều khiển
 
@@ -92,4 +96,4 @@ Cấu trúc mã nguồn, quy ước khi sửa và cách cho máy tự chơi th�
 
 ## Giấy phép
 
-Mã nguồn theo [giấy phép MIT](../../LICENSE). Phần lớn model 3D là CC0 của Quaternius, lấy từ [poly.pizza](https://poly.pizza). Hải đăng, thuyền chèo, Mực Khổng Lồ, đồ cầu cảng và rạn san hô tự dựng bằng Blender, script ở [`packages/assets/tools/heroes`](../../packages/assets/tools/heroes). Danh sách đầy đủ ở [CREDITS.md](../../packages/assets/CREDITS.md). Nhạc và tiếng động do code tạo ra khi chạy.
+Mã nguồn theo [giấy phép MIT](../../LICENSE). Phần lớn model 3D là CC0 của Quaternius, lấy từ [poly.pizza](https://poly.pizza). Hải đăng, thuyền chèo, bốn con trùm, đồ cầu cảng và rạn san hô tự dựng bằng Blender, script ở [`packages/assets/tools/heroes`](../../packages/assets/tools/heroes). Danh sách đầy đủ ở [CREDITS.md](../../packages/assets/CREDITS.md). Nhạc và tiếng động do code tạo ra khi chạy.

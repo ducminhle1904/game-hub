@@ -4,6 +4,6 @@
   "players": "1 đến 4 người",
   "cover": "docs/images/bay.webp",
   "shots": [{"src": "docs/images/bay.webp", "name": "Vịnh Hoàng Hôn"}, {"src": "docs/images/frost.webp", "name": "Đảo Băng Tâm"}, {"src": "docs/images/ember.webp", "name": "Đảo Hỏa Sơn"}, {"src": "docs/images/ruins.webp", "name": "Đảo Cổ Thành"}],
-  "how": ["Nhìn bóng cá dưới nước rồi quăng mồi đúng chỗ.", "Đợi phao chìm hẳn thì giật cần.", "Cuốn cá, buông khi dây quá căng.", "Bán cá lấy xu để mua cần, mồi và sang đảo mới.", "Rủ bạn kéo cùng, vợt cá và săn Mực Khổng Lồ.", "Cả phòng cùng góp đơn hàng, làm việc bất chợt và nấu nồi canh chung."],
+  "how": ["Nhìn bóng cá dưới nước rồi quăng mồi đúng chỗ.", "Đợi phao chìm hẳn thì giật cần.", "Cuốn cá, buông khi dây quá căng.", "Bán cá lấy xu để mua cần, mồi và sang đảo mới.", "Rủ bạn kéo cùng, vợt cá và săn trùm của từng đảo.", "Cả phòng cùng góp đơn hàng, làm việc bất chợt và nấu nồi canh chung."],
   "keys": [["WASD và chuột", "Đi và nhìn, lái thuyền"], ["Giữ rồi thả chuột trái", "Quăng cần"], ["Chuột phải", "Nhử cá"], ["R", "Thu dây về"], ["E", "Tương tác, bỏ cá vào xô, kéo cùng bạn, góp cá vào nồi canh"], ["Giữ E", "Đào kho báu cùng bạn"], ["F", "Thả cá về biển, vợt cá giúp bạn"], ["T", "Tặng cá cho bạn đứng gần"], ["C", "Thả mồi chung"], ["G", "Đánh dấu chỗ có cá"], ["6 đến 9", "Biểu cảm"], ["Enter", "Chat"], ["1 đến 5", "Đổi mồi"], ["B, M, Esc", "Sổ cá, bản đồ và đi đảo khác, tạm dừng"]]
 }

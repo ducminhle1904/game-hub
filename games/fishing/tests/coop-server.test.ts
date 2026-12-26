@@ -134,6 +134,21 @@ describe('server chơi chung', () => {
     await until(() => a.events.find((e) => e.e === 'giant' && e.k === 'hook' && e.id === a.id), 3000);
     await until(() => a.last('s')?.w.giant?.lines.some((l) => l.id === a.id));
   });
+  it('phòng đổi đảo thì trùm biến mất; đảo nào trùm nấy', async () => {
+    const { a, b, room } = await pair();
+    a.send({ t: 'sail', isle: 'frost' });
+    await a.ev('voyage');
+    b.send({ t: 'vote', on: true });
+    await until(() => room.isle === 'frost');
+    room.meter = 1;
+    await until(() => a.last('s')?.w.giant?.kind === 'narwhal');
+    a.events.length = 0;
+    a.send({ t: 'sail', isle: 'ember' });
+    await a.ev('voyage');
+    b.send({ t: 'vote', on: true });
+    await until(() => room.isle === 'ember' && a.last('s')?.w.isle === 'ember' && a.last('s')?.w.giant === null);
+    expect(room.meter).toBe(0);
+  });
   it('gói rác không làm chết server', async () => {
     for (const m of [{ t: 'me', p: null }, { t: 'me', p: { x: 'a' } }, { t: 'cast', x: NaN }, { t: 'end' }, { t: 'sail', isle: 'mars' }, { t: 'emote', n: {} }])
       expect(parseGame(m as never)).toBeNull();
