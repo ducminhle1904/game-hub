@@ -12,7 +12,7 @@ import { NodeIO, Document, Logger } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, dedup, resample, weld, unweld, meshopt, mergeDocuments, unpartition } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
-import { PROPS, ACTORS, SOFT, LOD, RECOLOR } from './polypizza-list.mjs';
+import { PROPS, ACTORS, ACTOR_COLOR, SOFT, LOD, RECOLOR, FAR_ONLY } from './polypizza-list.mjs';
 import { coarser } from './lod.mjs';
 
 await MeshoptDecoder.ready; await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
@@ -20,6 +20,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const OUT = process.env.OUT_DIR, RAW = process.env.RAW_DIR ?? '.assets-raw';
 const glbDir = OUT ?? 'public/models/polypizza';
 fs.mkdirSync(glbDir, { recursive: true });
+const lum = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 const toLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
 async function sampler(mat) {
@@ -171,7 +172,8 @@ async function props() {
     for (let i = 0; i < near.P.length / 3; i++) packed.set([...near.P.subarray(i * 3, i * 3 + 3), ...near.N.subarray(i * 3, i * 3 + 3), ...near.C.subarray(i * 3, i * 3 + 3)], i * 9);
     if (job.kieu !== 'sac' && job.kieu !== 'san') fit(packed, box);
     const mesh = { data: packed, idx: near.idx }, tris = near.idx.length / 3;
-    add(name, compact(mesh, mesh.idx));
+    if (!FAR_ONLY.has(name)) add(name, compact(mesh, mesh.idx));
+    else if (tris <= 1500) throw new Error(`FAR_ONLY mà không có bản ~far: ${name}`);
     const b = box ?? bounds(mesh.data, 9);
     catalog[name] = { size: [0, 1, 2].map((k) => +(b.mx[k] - b.mn[k]).toFixed(2)), tris };
     if (tris > 1500) {
@@ -191,8 +193,9 @@ async function props() {
   fs.writeFileSync(OUT ? `${OUT}/polypizza.json` : 'polypizza.json', JSON.stringify(catalog));
 }
 
-/** Pháp tuyến mượt theo góc cho model có xương: hàn theo vị trí, mặt lệch quá 60 độ thì giữ cạnh. Không đụng xương, trọng số. */
-function smooth(d, mesh) {
+/** Pháp tuyến mượt theo góc cho model có xương: hàn theo vị trí, mặt lệch quá 60 độ thì giữ cạnh (cá thân tròn ít mặt: 80 độ cho khỏi gãy mảng). Không đụng xương, trọng số. */
+const ROUND_FISH = new Set(['butterfly', 'tang', 'yellowtang', 'parrotfish', 'blobfish', 'snapper']);
+function smooth(d, mesh, cos) {
   const prims = mesh.listPrimitives(), tris = [], at = new Map();
   let size = 0;
   for (const p of prims) for (const v of p.getAttribute('POSITION').getMax([])) size = Math.max(size, Math.abs(v));
@@ -210,11 +213,42 @@ function smooth(d, mesh) {
   const normals = new Map(prims.map((p) => [p, new Float32Array(p.getAttribute('POSITION').getCount() * 3)]));
   for (const t of tris) t.keys.forEach((k, c) => {
     const n = [0, 0, 0];
-    for (const o of at.get(k)) if (t.unit[0] * o.unit[0] + t.unit[1] * o.unit[1] + t.unit[2] * o.unit[2] > 0.5) for (let q = 0; q < 3; q++) n[q] += o.n[q];
+    for (const o of at.get(k)) if (t.unit[0] * o.unit[0] + t.unit[1] * o.unit[1] + t.unit[2] * o.unit[2] > cos) for (let q = 0; q < 3; q++) n[q] += o.n[q];
     const l = Math.hypot(...n) || 1;
     normals.get(t.p).set(n[0] || n[1] || n[2] ? n.map((x) => x / l) : t.unit, (t.i + c) * 3);
   });
   for (const p of prims) p.setAttribute('NORMAL', d.createAccessor().setType('VEC3').setArray(normals.get(p)).setBuffer(d.getRoot().listBuffers()[0]));
+}
+
+/** Mực gốc có một dấu X đen làm mắt: bỏ đi, gắn hai mắt tròn có đốm sáng ở hai bên. Model tĩnh, không xương. */
+function squidEyes(d, p, color) {
+  const pos = p.getAttribute('POSITION'), nor = p.getAttribute('NORMAL'), P = [], N = [], C = [], keep = [], cross = [];
+  for (let i = 0; i < pos.getCount(); i++) { P.push(...pos.getElement(i, [])); N.push(...nor.getElement(i, [])); C.push(...color.subarray(i * 3, i * 3 + 3)); }
+  const dark = (v) => lum(C.slice(v * 3, v * 3 + 3)) < 0.03, idx = p.getIndices();
+  for (let i = 0; i < idx.getCount(); i += 3) { const t = [0, 1, 2].map((k) => idx.getScalar(i + k)); (t.every(dark) ? cross : keep).push(...t); }
+  if (!cross.length) throw new Error('không thấy mắt mực');
+  const { mn, mx } = bounds(cross.flatMap((v) => P.slice(v * 3, v * 3 + 3)));
+  const cx = (mn[0] + mx[0]) / 2, cy = (mn[1] + mx[1]) / 2, z = (mn[2] + mx[2]) / 2, r = (mx[0] - mn[0]) * 0.46;
+  // chỏm cầu dẹt: các vòng [bán kính, độ nổi] từ chân (lún vào thân) tới đỉnh; s = bên nào
+  const dome = (s, x, y, base, rad, rings, seg, rgb) => {
+    const first = P.length / 3;
+    for (const [k, h] of [...rings, [0, rings.at(-1)[1] * 1.12]]) for (let a = 0; a < (k ? seg : 1); a++) {
+      const t = (a / seg) * 2 * Math.PI;
+      P.push(x + rad * k * Math.cos(t), y + rad * k * Math.sin(t), s * (base + rad * h)); N.push(0, 0, s); C.push(...rgb);
+    }
+    const tri = (a, b, c) => keep.push(...(s > 0 ? [a, b, c] : [a, c, b]));
+    rings.forEach((_, j) => { for (let a = 0; a < seg; a++) {
+      const o = first + j * seg, u = o + a, v = o + ((a + 1) % seg);
+      if (j === rings.length - 1) tri(u, v, o + seg);
+      else { tri(u, v, v + seg); tri(u, v + seg, u + seg); }
+    } });
+  };
+  for (const s of [1, -1]) {
+    dome(s, cx, cy, z, r, [[1, -0.25], [0.87, 0.22], [0.5, 0.4]], 10, [0.012, 0.012, 0.012]);
+    dome(s, cx - s * r * 0.3, cy - r * 0.36, z + r * 0.43, r * 0.24, [[1, -0.2]], 6, [0.85, 0.9, 0.95]); // đốm sáng phía trên
+  }
+  const A = (type, arr) => d.createAccessor().setType(type).setArray(arr).setBuffer(d.getRoot().listBuffers()[0]);
+  p.setAttribute('POSITION', A('VEC3', new Float32Array(P))).setAttribute('NORMAL', A('VEC3', new Float32Array(N))).setAttribute('COLOR_0', A('VEC3', new Float32Array(C))).setIndices(A('SCALAR', new Uint32Array(keep)));
 }
 
 async function actors() {
@@ -226,16 +260,18 @@ async function actors() {
     const d = quiet(await io.read(file)), root = d.getRoot();
     const mat = d.createMaterial('solid').setRoughnessFactor(0.7).setMetallicFactor(0);
     for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) {
-      const c = await bakeColor(p);
+      const c = await bakeColor(p), paint = ACTOR_COLOR[name];
+      if (paint) for (let i = 0; i < c.length; i += 3) c.set(paint([c[i], c[i + 1], c[i + 2]]), i);
       p.setAttribute('COLOR_0', d.createAccessor().setType('VEC3').setArray(c).setBuffer(root.listBuffers()[0])).setMaterial(mat);
       for (const s of p.listSemantics()) if (/^(TEXCOORD|TANGENT|COLOR_[1-9])/.test(s)) p.setAttribute(s, null);
+      if (name === 'squid') squidEyes(d, p, c);
     }
     for (const a of root.listAnimations()) { const n = a.getName().split('|').pop().replace(/^Swim(\.\d+)?$/, 'Swimming_Normal').replace(/^Swim_Fast$/, 'Swimming_Fast'); if (keep.test(n)) a.setName(`${name}|${n}`); else a.dispose(); }
     const sc = root.listScenes()[0], g = d.createNode(name);
     for (const c of sc.listChildren()) { sc.removeChild(c); g.addChild(c); }
     sc.addChild(g);
     await d.transform(unweld());
-    for (const mesh of root.listMeshes()) smooth(d, mesh);
+    for (const mesh of root.listMeshes()) smooth(d, mesh, ROUND_FISH.has(name) ? 0.17 : 0.5);
     await d.transform(weld(), prune({  keepAttributes: true }), resample());
     mergeDocuments(doc, d);
   }

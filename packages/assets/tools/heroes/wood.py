@@ -1,7 +1,7 @@
 """Hòm, thùng, ván cầu, cọc cầu."""
 import math
 import random
-from _lib import box, lathe, mesh, tube
+from _lib import box, circle, lathe, mesh, tube
 
 WOOD, WOOD_L, WOOD_D, GAP, IRON, ROPE = 0xb9804a, 0xcd955a, 0x80502f, 0x4a2e22, 0x5e5666, 0xd9b878
 
@@ -96,5 +96,38 @@ def post():
     return o
 
 
+def bench():
+    """Ghế dài 1,7 m. Tựa lưng ở phía -Y, mặt ngồi cao 0,42 m; ván tựa và tay vịn gác lên cọc."""
+    kw = dict(bevel=0.012, shade=(0.85, 1.1))
+    o = []
+    for x in (-0.79, 0.79):
+        o.append(box((0.09, 0.09, 0.81), (x, -0.26, 0.405), WOOD_D, **kw))  # cọc sau, đỡ ván tựa
+        o.append(box((0.09, 0.09, 0.51), (x, 0.215, 0.255), WOOD_D, **kw))  # cọc trước
+        o.append(box((0.07, 0.42, 0.07), (x, -0.02, 0.34), WOOD_D, **kw))  # xà đỡ mặt ngồi
+        o.append(box((0.12, 0.62, 0.05), (x, 0, 0.53), WOOD, **kw))  # tay vịn
+    for i, y in enumerate((-0.155, 0.02, 0.195)):
+        o.append(box((1.6, 0.165, 0.055), (0, y, 0.4), (WOOD, WOOD_L, WOOD)[i], **kw))
+    for z, c in ((0.6, WOOD), (0.75, WOOD_L)):
+        o.append(box((1.68, 0.055, 0.12), (0, -0.2, z), c, **kw))
+    return o
+
+
+def bucket():
+    """Xô gỗ cao 0,28 m, quai sắt lên tới 0,42 m. Thân chia nhiều vòng thẳng hàng: kit rút còn 40% tam giác
+    thì ăn vào các vòng thừa đó trước, quai không gãy."""
+    n, k = 12, 8
+    at = lambda t, r0, r1, z0, z1: (r0 + (r1 - r0) * t, z0 + (z1 - z0) * t)
+    o = [lathe([at(i / k, 0.116, 0.15, 0, 0.28) for i in range(k + 1)], n, WOOD, top=False, angle=35, shade=(0.8, 1.12))]
+    o.append(lathe([(0.15, 0.28), (0.128, 0.28)], n, WOOD_L, top=False, angle=35, shade=(1, 1)))
+    o.append(lathe([at(i / 3, 0.128, 0.107, 0.28, 0.05) for i in range(4)], n, WOOD_D, top=False, angle=35, shade=(1, 1)))
+    o.append(mesh(circle(0.107, 0.05, n), [tuple(range(n))], WOOD_D, shade=(1, 1)))
+    for z in (0.06, 0.22):
+        r = 0.116 + 0.034 * z / 0.28
+        o.append(lathe([(r - 0.002, z - 0.022), (r + 0.008, z), (r - 0.002, z + 0.022)], n, IRON, top=False, angle=60))
+    path = [(0, 0.146 * math.cos(math.pi * i / 6), 0.25 + 0.155 * math.sin(math.pi * i / 6)) for i in range(7)]
+    o.append(tube(path, 0.015, 4, IRON))
+    return o
+
+
 def build():
-    return {'crate2': crate(), 'barrel3': barrel(), 'plankA': plank(1), 'plankB': plank(2), 'plankC': plank(3), 'dockPost': post()}
+    return {'crate2': crate(), 'barrel3': barrel(), 'plankA': plank(1), 'plankB': plank(2), 'plankC': plank(3), 'dockPost': post(), 'bench': bench(), 'bucket': bucket()}

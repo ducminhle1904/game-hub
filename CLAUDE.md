@@ -37,5 +37,6 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 6. Có đoạn code giống game khác thì chuyển vào core, đừng chép.
 
 ## Asset
+- Dựng hay sửa model tự dựng: dùng skill `blender-model`. Soi khe hở và chụp ảnh một file: `.claude/skills/blender-model/scripts/hero.sh packages/assets/tools/heroes/<tên>.py --mode grey|bevel|final`.
 - `pnpm --filter @hub/assets polypizza`: tải model từ poly.pizza, làm mềm bằng Blender, gộp cùng model tự dựng ở `tools/heroes/*.py` (hàm `build()` trả tên -> object; mét, Z lên, mặt trước -Y, màu ở thuộc tính `Col`). Blender chạy qua `uv`, hoặc đặt `BPY_PYTHON`; `RAW_DIR` là chỗ chứa file tải về. Dựng lại phải ra file trùng từng byte.
 - `pnpm --filter @hub/assets kaykit <thư mục pack>`, `... audio <kenney> <opengameart>`: dựng từ pack gốc, không nằm trong git. Trên máy này pack ở `~/git/game-assets-raw/`. KayKit tải lại được từ `github.com/KayKit-Game-Assets`.

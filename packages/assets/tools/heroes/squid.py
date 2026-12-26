@@ -101,7 +101,7 @@ def spot(z, a, size, tone):
     u = n.orthogonal().normalized()
     w = n.cross(u)
     seg = 8
-    verts = [c + (u * cos(2 * pi * j / seg) + w * sin(2 * pi * j / seg)) * size * k + n * lift for k, lift in ((1.0, -0.012), (0.66, 0.045)) for j in range(seg)] + [c + n * 0.062]
+    verts = [c + (u * cos(2 * pi * j / seg) + w * sin(2 * pi * j / seg)) * size * k + n * lift for k, lift in ((1.0, -0.03), (0.66, 0.045)) for j in range(seg)] + [c + n * 0.062]
     faces = [(j, (j + 1) % seg, (j + 1) % seg + seg, j + seg) for j in range(seg)] + [(j + seg, (j + 1) % seg + seg, 2 * seg) for j in range(seg)]
     return mesh('dom', verts, faces, lambda v: tone, lambda m: n)
 
