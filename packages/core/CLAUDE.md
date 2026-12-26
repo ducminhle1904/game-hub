@@ -13,9 +13,10 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 | `audio/` | Nhạc cụ tổng hợp, chặn đỉnh |
 | `ui/` | Tạo phần tử DOM, font, nền trang |
 | `net/` | Giao thức chung, `Net` (nối lại, đồng hồ), `Predictor`, `Remotes` |
-| `server/` | `startHost`, `Room`, `Player`, file tĩnh, kiểm tra gói tin |
+| `cloud.ts` | Đồng bộ save trong localStorage với cloud, hỏi giữ bên nào khi hai máy cùng đổi |
+| `server/` | `lane` (phòng, phiên, vòng lặp), `Room`, `Player`, kiểm tra gói tin; `startHost` và file tĩnh cho Node |
 
-`server/` chỉ chạy ở Node, `net/client.ts` chỉ chạy ở trình duyệt.
+`server/host.ts` và `server/static.ts` chỉ chạy ở Node, phần còn lại của `server/` chạy cả trên Cloudflare Workers. `net/client.ts` và `cloud.ts` chỉ chạy ở trình duyệt.
 
 ## Đồ hoạ
 - Không dựng lại composer mỗi lần đổi map: `dispose()` của các pass không trả hết render target. Từng rò từ 155 lên 1.649 texture sau 24 trận.

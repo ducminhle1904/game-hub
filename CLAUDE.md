@@ -9,13 +9,14 @@ Nhiều game low poly chạy trên trình duyệt, chung một site, một serve
 | `packages/core/` | Thứ nhiều game cùng dùng: đồ hoạ, nạp model, âm thanh, UI, mạng, phòng. Có `CLAUDE.md` riêng |
 | `packages/assets/` | Model, âm thanh và script dựng chúng. Ra địa chỉ `/models/...`, `/sfx/...` |
 | `apps/hub/` | Trang sảnh: biển 3D mỗi game một đảo, phòng đang mở, hồ sơ, thành tích. Tự liệt kê `games/*/game.json` |
-| `apps/server/` | Một tiến trình: phục vụ `dist/` và WebSocket `/ws/<id>` |
+| `apps/server/` | Bản chạy ở máy, một tiến trình Node: phục vụ `dist/` và WebSocket `/ws/<id>` |
+| `apps/cloud/` | Bản trên Cloudflare: phòng chơi, tài khoản, lưu tiến độ. Có `CLAUDE.md` riêng |
 
 Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `games/`, game không import từ game khác.
 
 ## Lệnh (ở gốc repo)
 - `pnpm dev`: Vite 5180 + server 5181, tự nạp lại. `pnpm play`: build rồi chơi ở 5181.
-- Kiểm tra đúng gói vừa sửa: `pnpm --filter @hub/<fishing|prop-hunt|core|server|hub> typecheck`, thêm `test` với ba gói đầu. Sửa core thì chạy cả hai game.
+- Kiểm tra đúng gói vừa sửa: `pnpm --filter @hub/<fishing|prop-hunt|core|cloud|server|hub> typecheck`, thêm `test` với bốn gói đầu. Sửa core thì chạy cả hai game.
 - Chạy song song bản đang mở: đặt `PORT` và `SERVER_PORT` khác, `NO_HMR=1 pnpm exec vite --bypass-lock` nếu máy chơi thử. Tắt bằng đúng PID, đừng `pkill`: người dùng hoặc worker khác có thể đang chơi.
 - `pnpm build` ghi đè `dist/` mà server đang phục vụ. Có người đang chơi thì đừng build.
 
@@ -30,7 +31,7 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 ## Thêm game
 1. `games/<id>/` có `package.json` (`@hub/<id>`), `tsconfig.json`, `index.html`, `game.json` (tên, mô tả, số người, ảnh bìa trong `docs/images/`), `CLAUDE.md`. Trang và thẻ ở hub tự có.
 2. Đồ hoạ: `createPipeline` của core, đưa preset và chỉnh màu riêng vào.
-3. Nhiều người chơi: xuất một `GameDef` (xem `games/prop-hunt/server/index.ts`) rồi thêm vào danh sách trong `apps/server/index.ts`.
+3. Nhiều người chơi: xuất một `GameDef` (xem `games/prop-hunt/server/def.ts`) rồi thêm vào danh sách trong `apps/server/index.ts` và `apps/cloud/src/games.ts`. Code đó chạy cả trên Node lẫn Workers nên không dùng API riêng của Node.
 4. Ở sảnh (không bắt buộc): `hub/isle.ts` dựng đảo của game, thiếu thì hiện đảo cát cắm cờ; `hub/progress.ts` trả số liệu và thành tích; model của đảo thêm vào `packages/assets/tools/build-hub.mjs`. Đổi cảnh biển thì chụp lại ảnh tĩnh bằng `apps/hub/scene/capture.mjs`.
 5. Tên và nhân vật đọc từ `@hub/core/profile.ts`, gọi `visit('<id>')` khi vào trang. Vào thẳng phòng bằng `/<id>/?room=MÃ`.
 6. Có đoạn code giống game khác thì chuyển vào core, đừng chép.
