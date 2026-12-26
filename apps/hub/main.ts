@@ -6,6 +6,7 @@ import { setupAccount } from './ui/account.ts';
 import { feats } from './ui/feats.ts';
 import { games } from './ui/games.ts';
 import { icon } from './ui/icon.ts';
+import { setupInstall } from './ui/install.ts';
 import { setupProfile } from './ui/me.ts';
 import { setupRooms } from './ui/rooms.ts';
 import { setupSea } from './ui/sea.ts';
@@ -16,6 +17,7 @@ const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector
 
 const sea = setupSea(games);
 setupProfile();
+setupInstall();
 setupRooms(sea.count);
 $('#games').append(...games.map(showcase));
 
