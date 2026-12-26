@@ -107,9 +107,12 @@ html[data-input=touch] .ph .game {
   & .banner { top: 56px; min-width: 0; width: max-content; max-width: calc(100% - 16px); padding: 6px 12px 8px; rotate: none; }
   & .banner-head strong { font-size: 24px; }
   & .banner-head > .ic { width: 36px; height: 36px; }
-  & .blind .card { width: 300px; padding: 8px 16px; }
-  & .blind-ic .ic { width: 40px; height: 40px; }
-  & .blind b { font-size: 52px; }
+  /* bịt mắt: từ trên xuống là thanh giờ, câu đầu trận (50 đến 114px), rồi thẻ */
+  &.blinded .announce { top: 50px; }
+  & .blind { padding: calc(118px + var(--safe-t)) 0 calc(6px + var(--safe-b)); }
+  & .blind .card { width: 340px; padding: 6px 12px; gap: 2px; }
+  & .blind-ic { display: none; }
+  & .blind b { font-size: 48px; }
 
   /* chat: ô gõ nằm trên cùng để bàn phím ảo không che */
   & .game-chat { left: 4px; bottom: auto; top: 146px; width: 210px; font-size: 14px; }
@@ -167,11 +170,17 @@ html[data-input=touch] .ph .toast:nth-last-child(n + 3) { display: none; }
 
     /* sảnh: cả trang cuộn dọc, nút bắt đầu ghim ở góc */
     & .lobby { grid-template: max-content max-content max-content / minmax(0, 5fr) minmax(0, 7fr); gap: 8px; padding: 6px 8px 64px; overflow-y: auto; pointer-events: auto; align-content: start; }
-    & .lobby-top { gap: 6px; }
+    & .lobby-top { flex-wrap: wrap; gap: 6px; }
+    & .code-card { flex: 1; justify-content: center; }
+    & .lan-card { order: 1; flex-basis: 100%; } /* địa chỉ LAN dài hơn nửa màn, cho hẳn một hàng */
     & .lobby-top > .btn { font-size: 14px; }
     & .lobby-top .card { padding: 0 8px; min-height: 44px; }
+    & .lobby-top .lan-card { padding: 2px 8px 4px; }
     & .code { font-size: 20px; }
     & .lobby-col { gap: 8px; }
+    /* thiếu chỗ thì ping, sẵn sàng, mời ra xuống hàng dưới chứ không bóp tên */
+    & .players li { flex-wrap: wrap; justify-content: flex-end; }
+    & .players .grow { flex: 1 1 auto; white-space: nowrap; }
     & .lobby-col, & .lobby-col .card, & .maps-wrap { min-height: auto; }
     & .lobby-col:last-child { grid-column: 1 / -1; }
     & .lobby :is(.players, .maps, .steppers) { overflow: visible; }

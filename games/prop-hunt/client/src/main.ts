@@ -19,6 +19,8 @@ import { visit } from '@hub/core/profile.ts';
 import { setupPhone } from '@hub/core/input/phone.ts';
 import { isTouch } from '@hub/core/input/mode.ts';
 import { rankTaps } from './touch-logic.ts';
+import { catchUp } from './late.ts';
+import type { Late } from './late.ts';
 import { recordMatch } from '../../hub/progress.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
@@ -36,6 +38,7 @@ let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
 let stage: Stage | null = null, world: World | null = null, ambient: AmbientFx | null = null, stageKey = '', building = '', playing = false;
 const actors = new Map<number, Actor>(), decoys = new Map<number, { d: Decoy; o: THREE.Group }>(), broken = new Set<number>(), used = new Map<number, 0 | 1>();
 let lastRound: Extract<ServerMsg, { t: 'round' }> | null = null;
+/** việc tới khi vòng mới chưa chơi được: cảnh còn nạp, hoặc danh sách phòng chưa sang vòng này nên chưa biết phe */ let late: Late[] | null = null;
 let locked = false, lockYaw = 0, weapon = 0, nextFire = 0, specId = 0, whistleAt = 0, deadAt = 0, aim: V3 = { x: 0, y: 0, z: 0 }, hoverProp = -1, hoverUse = -1, xrayUntil = 0;
 const stepDist = new Map<number, number>();
 const v3 = (x: number, y: number, z: number): V3 => ({ x, y, z });
@@ -90,7 +93,7 @@ function addDecoy(d: Decoy): void { if (decoys.has(d.id)) return; const o = new 
 function toMenu(): void { if (room) history.replaceState(null, '', location.pathname); room = null;playing = false; lastRound = null; self = null; clearWorld(); ui.screen('menu'); audio.music('menu'); audio.intensity(0); hangUp(); void refreshRooms(); void showStage('apartment', 7); }
 
 async function beginRound(m: Extract<ServerMsg, { t: 'round' }>): Promise<void> {
-  lastRound = m; playing = false; locked = false; chosen = -1; weapon = 0; specId = 0; deadAt = 0; whistleAt = 0; self = null;
+  lastRound = m; late = []; playing = false; locked = false; chosen = -1; weapon = 0; specId = 0; deadAt = 0; whistleAt = 0; self = null;
   const e = mapById(m.map); ui.screen('loading'); ui.loading(0, e.name); audio.music(null);
   if (stageKey === `${m.map}:${m.seed}`) stageKey = '';
   await showStage(m.map, m.seed, (p) => ui.loading(p, e.name));
@@ -99,7 +102,26 @@ async function beginRound(m: Extract<ServerMsg, { t: 'round' }>): Promise<void> 
   for (const i of m.broken) breakProp(i, true);
   m.decoys.forEach(addDecoy); m.traps.forEach((t) => fx.addTrap(t, myTeam() === 'hunter')); m.pickups.forEach((p) => fx.addPickup(p));
   ui.loading(1, e.name); net.send({ t: 'loaded', round: m.round }); audio.music(stage.map.env.music); audio.intensity(0);
-  playing = true; ui.screen('game'); rig.distTo = rig.dist = 40;
+  playing = true; ui.screen('game'); rig.distTo = rig.dist = 40; settleLate();
+}
+function settleLate(): void {
+  if (!late || !playing || !room || room.phase === 'lobby' || room.round !== lastRound?.round) return;
+  const { apply, say } = catchUp(late, room.phase, net.time); late = null;
+  for (const { e, at } of apply) switch (e.e) {
+    case 'decoy': addDecoy(e.decoy); break;
+    case 'decoyGone': decoys.get(e.id)?.o.removeFromParent(); decoys.delete(e.id); break;
+    case 'trap': fx.addTrap(e.trap, myTeam() === 'hunter'); break;
+    case 'trapGone': fx.removeTrap(e.id); break;
+    case 'pickup': fx.addPickup(e.pickup); break;
+    case 'pickupGone': fx.removePickup(e.id); if (e.by === me && e.kind === 'xray') xrayUntil = at + 5; break;
+    case 'use': setUse(e.id, e.st, true); break;
+    case 'break': breakProp(e.i, true); break;
+    case 'kill': killFeed(e); if (e.id === me) deadAt = at; break;
+    case 'respawn': if (e.id === me) deadAt = 0; break;
+    case 'whistle': whistleAt = nextWhistle(at); break;
+    case 'announce': tension(e.k); break;
+  }
+  if (say) announce(say.k, say.n);
 }
 function breakProp(i: number, silent: boolean): void {
   if (broken.has(i) || !stage || !world) return; broken.add(i); stage.breakProp(i); world.setOn('p', i, false);
@@ -155,6 +177,7 @@ net.onMsg = (m) => {
       history.replaceState(null, '', `?room=${room.code}`);
       if (room.phase === 'lobby') { if (!was || was.phase !== 'lobby') { playing = false; lastRound = null; clearWorld(); ui.screen('lobby'); audio.music('menu'); audio.intensity(0); } void showStage(room.settings.map, 1); }
       if (was?.phase === 'hide' && room.phase === 'hunt') whistleAt = net.time + room.settings.whistle;
+      settleLate();
       break;
     }
     case 'round': void beginRound(m); break;
@@ -164,7 +187,7 @@ net.onMsg = (m) => {
       if (m.me) { const first = !self; self = m.me; if (mine) { if (first || mine.f & F.DEAD) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world, opts(mine)); weapon = mine.w; } }
       break;
     }
-    case 'ev': if (playing) for (const e of m.l) onEvent(e); break;
+    case 'ev': if (late) for (const e of m.l) late.push({ e, at: net.time }); else if (playing) for (const e of m.l) onEvent(e); break;
     case 'chat': ui.chat(m.name, m.text, m.id === me); sfx('chat'); break;
     case 'error': {
       let msg = m.msg;
@@ -181,6 +204,11 @@ net.onMsg = (m) => {
 const posOf = (id: number): V3 | null => { if (id === me && self && alive()) return pred.view; const s = remotes.at(id, net.view); return s ? v3(s.x, s.y, s.z) : null; };
 const alive = (): boolean => { const s = remotes.latest.get(me); return !!s && !(s.f & F.DEAD) && myTeam() !== 'spec'; };
 const chest = (p: V3): V3 => v3(p.x, p.y + 1, p.z);
+const nextWhistle = (at: number) => at + (room && room.ends - at < 30 ? 8 : room?.settings.whistle ?? 25);
+function killFeed(e: Extract<GameEvent, { e: 'kill' }>): void {
+  const v = player(e.id), k = player(e.by);
+  if (v) ui.feed({ killer: k && k.id !== v.id ? k.name : null, victim: v.name, how: e.how, killerTeam: k?.team ?? 'spec', victimTeam: v.team });
+}
 function onEvent(e: GameEvent): void {
   const isMe = (id: number) => id === me;
   switch (e.e) {
@@ -211,8 +239,7 @@ function onEvent(e: GameEvent): void {
       if (isMe(e.id)) { const s = posOf(e.by), p = pred.view; ui.hurt(e.dmg, s && e.by !== me ? Math.atan2(s.x - p.x, s.z - p.z) - rig.yaw + Math.PI : null); sfx('hurt'); shake(0.4); }
       actors.get(e.id)?.act('Hit_A', 0.3, 2); break;
     case 'kill': {
-      const v = player(e.id), k = player(e.by), p = posOf(e.id);
-      if (v) ui.feed({ killer: k && k.id !== v.id ? k.name : null, victim: v.name, how: e.how, killerTeam: k?.team ?? 'spec', victimTeam: v.team });
+      const v = player(e.id), p = posOf(e.id); killFeed(e);
       if (p) { fx.smoke(p, 18, 0xf4eefc, 1, 5, 0.9); fx.spark(chest(p), 24, v?.team === 'prop' ? 0x2fe0bd : 0xff6a52, 8, 0.2, 0.7); fx.symbol(v3(p.x, p.y + 1.6, p.z), '✕', '#FF6A52', 1.6); sfx('death', p); }
       if (isMe(e.id)) { deadAt = net.time; locked = false; shake(0.8); }
       break;
@@ -226,7 +253,7 @@ function onEvent(e: GameEvent): void {
     case 'pickup': fx.addPickup(e.pickup); sfx('pickupSpawn', e.pickup); break;
     case 'pickupGone': fx.removePickup(e.id); { const p = posOf(e.by); if (p) sfx('pickup', p); } if (isMe(e.by)) { ui.toast(PICKUPS[e.kind].name, 'good'); if (e.kind === 'xray') xrayUntil = net.time + 5; } break;
     case 'taunt': fx.symbol(v3(e.x, e.y + 1.6, e.z), '♪', '#FFC53D', 1.4); fx.symbol(v3(e.x, e.y + 1.9, e.z), '♫', '#6EC6FF', 1.1); fx.ring(e, 2.6, 0xffc53d, 0.7); sfx(`taunt${Math.min(7, Math.max(0, e.k % TAUNTS.length))}` as SoundKey, e, { range: 42 }); break;
-    case 'whistle': for (const p of e.at) { fx.ring(p, 4, 0xffc53d, 1.1); fx.ring(p, 2.4, 0xffe9a8, 0.8); fx.symbol(v3(p.x, p.y + 1.8, p.z), '♪', '#FFC53D', 1.5); sfx('whistle', p, { range: 46, rate: 0.92 + Math.random() * 0.18 }); } whistleAt = net.time + (room && room.ends - net.time < 30 ? 8 : room?.settings.whistle ?? 25); break;
+    case 'whistle': for (const p of e.at) { fx.ring(p, 4, 0xffc53d, 1.1); fx.ring(p, 2.4, 0xffe9a8, 0.8); fx.symbol(v3(p.x, p.y + 1.8, p.z), '♪', '#FFC53D', 1.5); sfx('whistle', p, { range: 46, rate: 0.92 + Math.random() * 0.18 }); } whistleAt = nextWhistle(net.time); break;
     case 'emote': { const n = ['Cheer', 'Interact', 'Sit_Floor_Down', 'Lie_Down'][e.k % EMOTES.length]; actors.get(e.id)?.act(n, e.k > 1 ? 3 : 1.6, 1, true); break; }
     case 'ability': {
       const K: Partial<Record<Ability, SoundKey>> = { cloak: 'cloak', swap: 'swap', shield: 'shield', rally: 'rally', drone: 'drone', random: 'morph' }; const s = K[e.k]; if (s) sfx(s, e);
@@ -249,6 +276,7 @@ function onEvent(e: GameEvent): void {
 const dist = (p: V3) => Math.hypot(p.x - rig.focus.x, p.z - rig.focus.z);
 const shake = (a: number) => { if (ui.prefs.shake && a > 0.02) rig.shake(a); };
 function dashFx(p: V3 | null): void { if (!p) return; fx.smoke(p, 8, 0xffffff, 0.5, 2.6, 0.4); sfx('dash', p); }
+const tension = (k: string) => { if (k === 'last30') audio.intensity(1); if (k === 'hunt') audio.intensity(0.35); };
 function announce(k: Extract<GameEvent, { e: 'announce' }>['k'], n?: number): void {
   const prop = myTeam() === 'prop';
   const T: Record<typeof k, [string, string, 'prop' | 'hunter' | 'neutral', SoundKey]> = {
@@ -257,7 +285,7 @@ function announce(k: Extract<GameEvent, { e: 'announce' }>['k'], n?: number): vo
     propWin: ['ĐỒ VẬT THẮNG!', 'Giả dạng hoàn hảo', 'prop', prop ? 'roundWin' : 'roundLose'], hunterWin: ['THỢ SĂN THẮNG!', 'Không món nào thoát', 'hunter', prop ? 'roundLose' : 'roundWin'],
     shuffle: ['XÁO TRỘN!', 'Mọi món đồ đổi hình', 'neutral', 'shuffle'], infected: ['BỊ BẮT!', `${n ? nameOf(n) : 'Một món đồ'} giờ là thợ săn`, 'hunter', 'lastProp'],
   };
-  const [a, b, c, s] = T[k]; if (k !== 'propWin' && k !== 'hunterWin') ui.announce(a, b, c); sfx(s); if (k === 'last30') audio.intensity(1); if (k === 'hunt') audio.intensity(0.35);
+  const [a, b, c, s] = T[k]; if (k !== 'propWin' && k !== 'hunterWin') ui.announce(a, b, c); sfx(s); tension(k);
 }
 
 // ───────── Trỏ chuột vào thế giới ─────────
