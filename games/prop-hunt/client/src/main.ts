@@ -1,6 +1,6 @@
 // Nối dây: mạng ↔ dự đoán ↔ cảnh 3D ↔ UI ↔ âm thanh.
 import * as THREE from 'three';
-import { BTN, F } from '../../shared/types.ts';
+import { F } from '../../shared/types.ts';
 import type { Ability, Act, ClientMsg, Decoy, GameEvent, Input, RoomInfo, RoomListing, SelfState, ServerMsg, SnapPlayer, Team, V3 } from '../../shared/types.ts';
 import { ABILITIES, DT, EMOTES, FX, HUMAN, HUNTER_ABILITIES, INTERP, PICKUPS, PROP_ABILITIES, TAUNTS, WEAPONS } from '../../shared/config.ts';
 import { bodyOf, isOccluder, labelOf, sizeOf } from '../../shared/catalog.ts';
@@ -16,6 +16,9 @@ import { Net } from '@hub/core/net/client.ts';
 import { Predictor, Remotes } from '@hub/core/net/predict.ts';
 import { Controls } from './controls.ts';
 import { visit } from '@hub/core/profile.ts';
+import { setupPhone } from '@hub/core/input/phone.ts';
+import { isTouch } from '@hub/core/input/mode.ts';
+import { rankTaps } from './touch-logic.ts';
 import { recordMatch } from '../../hub/progress.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
@@ -43,17 +46,19 @@ const nameOf = (id: number) => player(id)?.name ?? '???';
 const myTeam = (): Team => player(me)?.team ?? 'spec';
 
 const ui: UIApi = createUI(document.getElementById('ui')!, {
+  ctl,
   prefs: (p) => { audio.volumes(p.master, p.music, p.sfx); if (p.quality !== quality) gfx.setQuality((quality = p.quality)); net.send({ t: 'profile', name: p.name, skin: p.skin }); },
   refreshRooms: () => void refreshRooms(), create: () => enter(null), join: (code) => enter(code),
   leave: () => { net.send({ t: 'leave' }); toMenu(); }, settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
   start: () => net.send({ t: 'start' }), stop: () => net.send({ t: 'stop' }), kick: (id) => net.send({ t: 'kick', id }), chat: (text) => net.send({ t: 'chat', text }),
   taunt: (n) => act({ k: 'taunt', n }), emote: (n) => act({ k: 'emote', n }), resume: () => {},
+  scoreboard: (on) => ui.scoreboard(on), wheel: () => { if (playing && !ui.busy && alive()) ui.wheel(true); }, pause: () => { if (playing) ui.pause(); }, openChat: () => { if (playing && !ui.busy) ui.openChat(); },
   sound: (k) => audio.play(({ hover: 'uiHover', click: 'uiClick', back: 'uiBack', open: 'uiOpen', error: 'uiError' } as const)[k]),
 });
 let quality = ui.prefs.quality;
 gfx.setQuality(quality); audio.volumes(ui.prefs.master, ui.prefs.music, ui.prefs.sfx);
 ctl.busy = () => ui.busy;
-for (const ev of ['pointerdown', 'keydown'] as const) addEventListener(ev, () => audio.unlock(), { once: true });
+const phone = setupPhone();
 const sfx = (k: SoundKey, p?: V3 | null, o?: { vol?: number; rate?: number; range?: number }) => audio.play(k, p ?? null, o);
 
 // ───────── Dựng / đổi cảnh ─────────
@@ -85,7 +90,7 @@ function addDecoy(d: Decoy): void { if (decoys.has(d.id)) return; const o = new 
 function toMenu(): void { if (room) history.replaceState(null, '', location.pathname); room = null;playing = false; lastRound = null; self = null; clearWorld(); ui.screen('menu'); audio.music('menu'); audio.intensity(0); hangUp(); void refreshRooms(); void showStage('apartment', 7); }
 
 async function beginRound(m: Extract<ServerMsg, { t: 'round' }>): Promise<void> {
-  lastRound = m; playing = false; locked = false; weapon = 0; specId = 0; deadAt = 0; whistleAt = 0; self = null;
+  lastRound = m; playing = false; locked = false; chosen = -1; weapon = 0; specId = 0; deadAt = 0; whistleAt = 0; self = null;
   const e = mapById(m.map); ui.screen('loading'); ui.loading(0, e.name); audio.music(null);
   if (stageKey === `${m.map}:${m.seed}`) stageKey = '';
   await showStage(m.map, m.seed, (p) => ui.loading(p, e.name));
@@ -213,7 +218,7 @@ function onEvent(e: GameEvent): void {
       break;
     }
     case 'penalty': fx.symbol(v3(e.x, e.y + 0.6, e.z), `-${e.dmg}`, '#FF6A52', 1.2); if (isMe(e.id)) { sfx('penalty'); ui.hurt(e.dmg, null); } if (e.prop >= 0) stage?.shake(e.prop, Math.random() - 0.5, Math.random() - 0.5); break;
-    case 'morph': { const a = actors.get(e.id); a?.morphPop(); fx.smoke(e, 12, 0xfff3dc, 0.75, 3.2, 0.5); fx.spark(chest(e), 8, 0x2fe0bd, 4, 0.13, 0.4); sfx(e.d ? 'morph' : 'unmorph', e, { range: 14 }); if (isMe(e.id)) locked = false; break; }
+    case 'morph': { const a = actors.get(e.id); a?.morphPop(); fx.smoke(e, 12, 0xfff3dc, 0.75, 3.2, 0.5); fx.spark(chest(e), 8, 0x2fe0bd, 4, 0.13, 0.4); sfx(e.d ? 'morph' : 'unmorph', e, { range: 14 }); if (isMe(e.id)) { locked = false; chosen = -1; } break; }
     case 'decoy': addDecoy(e.decoy); fx.smoke(e.decoy, 8, 0xfff3dc, 0.6, 2.4, 0.45); sfx('decoy', e.decoy, { range: 14 }); break;
     case 'decoyGone': { const d = decoys.get(e.id); if (d) { d.o.removeFromParent(); decoys.delete(e.id); if (e.broke) { fx.debris(d.d.m, d.d, sizeOf(d.d.m), 14); fx.symbol(v3(d.d.x, d.d.y + 1.4, d.d.z), '?', '#FFC53D', 1.5); sfx('decoyBreak', d.d); } } break; }
     case 'trap': fx.addTrap(e.trap, myTeam() === 'hunter'); if (myTeam() === 'hunter') sfx('trapSet', e.trap); break;
@@ -262,15 +267,21 @@ function placedAt(p: V3): number { // món đồ gần điểm trúng nhất
   stage.map.placed.forEach((o, i) => { if (!o.prop || broken.has(i)) return; const [w, h, d] = sizeOf(o.m), a = (o.r * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), rx = p.x - o.x, rz = p.z - o.z; const q = Math.hypot(Math.max(0, Math.abs(rx * c - rz * s) - w / 2), Math.max(0, Math.abs(p.y - o.y - h / 2) - h / 2), Math.max(0, Math.abs(rx * s + rz * c) - d / 2)); if (q < bd) { bd = q; best = i; } }); return best;
 }
 let boxes: Solid[] = [], boxesFor: Stage | null = null;
-function pick(my: V3): void {
-  if (!stage || !world) return;
-  ndc.set((ctl.mx / innerWidth) * 2 - 1, 1 - (ctl.my / innerHeight) * 2); ray.setFromCamera(ndc, gfx.camera);
-  const o = ray.ray.origin, d = ray.ray.direction, my2 = Math.hypot(o.x - my.x, o.y - my.y, o.z - my.z), map = stage.map;
+/** Tia từ một điểm trên màn hình tới cảnh tĩnh và đồ thật. my2 = nhân vật cách camera bao xa. */
+function screenRay(sx: number, sy: number, my: V3) {
+  const map = stage!.map;
+  ndc.set((sx / innerWidth) * 2 - 1, 1 - (sy / innerHeight) * 2); ray.setFromCamera(ndc, gfx.camera);
+  const o = ray.ray.origin, d = ray.ray.direction, my2 = Math.hypot(o.x - my.x, o.y - my.y, o.z - my.z);
   if (boxesFor !== stage) { boxesFor = stage; boxes = map.placed.map((p, i) => hitOf(p.m, p.x, p.y, p.z, (p.r * Math.PI) / 180, p.s, i)); }
   // Tường đã khoét mờ quanh mình thì tia chuột cũng xuyên qua
   const hitCut = (s: Solid) => { const occ = s.kind === 'p' ? map.placed[s.ref]?.occlude : s.kind === 'w' ? s.y1 - s.y0 > 2 : false; if (!occ) return false; const t = rayBox(o, d, s, 400); return t < my2 - 1 && Math.hypot(o.x + d.x * t - my.x, o.z + d.z * t - my.z) < CUT + 3; };
-  const h = world.raycast(o, d, 400, hitCut); let t = h.t, prop = -1, soft = !h.solid;
+  const h = world!.raycast(o, d, 400, hitCut); let t = h.t, prop = -1, soft = !h.solid;
   for (let i = 0; i < boxes.length; i++) { if (!map.placed[i].prop || broken.has(i)) continue; const q = rayBox(o, d, boxes[i], t + 0.02); if (q <= t + 0.02) { t = Math.min(t, q); prop = i; soft = false; } }
+  return { o, d, my2, t, prop, soft };
+}
+function pick(my: V3): void {
+  if (!stage || !world) return;
+  const { o, d, my2, ...r } = screenRay(ctl.mx, ctl.my, my); let { t, prop, soft } = r;
   let target: Solid | null = prop >= 0 ? boxes[prop] : null;
   const asProp = myTeam() === 'prop'; // đồ vật chỉ cần trỏ vào đồ, không để đồng đội hay mồi nhử che mất
   // Đồ giả cao được khoét mờ như đồ thật nên tia chuột cũng xuyên qua như nhau
@@ -301,6 +312,36 @@ function hover(i: number): void {
   const p = stage.map.placed[i]; hoverMesh = modelMesh(p.m); hoverMesh.traverse((o) => { if (o instanceof THREE.Mesh) { o.material = hoverMat; o.castShadow = o.receiveShadow = false; } }); hoverMesh.position.set(p.x, p.y, p.z); hoverMesh.rotation.y = (p.r * Math.PI) / 180; gfx.scene.add(hoverMesh);
 }
 const inReach = (i: number, p: V3) => canReach(stage!.map.placed[i], p);
+
+// ───────── Chạm ─────────
+/** món vừa chạm vào, còn viền tới lúc chosenUntil (hoặc tới khi biến hình xong) */
+let chosen = -1, chosenUntil = 0;
+const corner = new THREE.Vector3();
+/** Món đồ người chơi muốn chạm ở (x, y): nới theo px vì món nhỏ chỉ rộng vài px, và phải nhìn thấy được. Chỉ xét đồ thật, như con trỏ chuột của đồ vật. */
+function tapProp(x: number, y: number, my: V3, near: (i: number) => boolean): number {
+  if (!stage || !world) return -1;
+  const { o, d, t, prop } = screenRay(x, y, my), exact = prop >= 0 ? prop : placedAt(v3(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)), map = stage.map, mid = new Map<number, [number, number]>();
+  const list = rankTaps(boxes.flatMap((b, i) => {
+    if (!map.placed[i].prop || broken.has(i)) return [];
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let k = 0; k < 8; k++) {
+      const lx = k & 1 ? b.hx : -b.hx, lz = k & 2 ? b.hz : -b.hz; corner.set(b.x + lx * b.c + lz * b.s, k & 4 ? b.y1 : b.y0, b.z - lx * b.s + lz * b.c).project(gfx.camera);
+      const px = ((corner.x + 1) / 2) * innerWidth, py = ((1 - corner.y) / 2) * innerHeight; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+    }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; mid.set(i, [cx, cy]);
+    return [{ i, gap: Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, y0 - y, y - y1)), mid: Math.hypot(cx - x, cy - y), near: near(i), exact: i === exact }];
+  }));
+  return list.find((q) => q.exact || screenRay(...mid.get(q.i)!, my).prop === q.i)?.i ?? -1;
+}
+/** mũi tên trên sàn khi kéo ô kỹ năng để chọn hướng ném */
+const arrow = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[-0.22, 0.6], [0.22, 0.6], [0.22, 0.86], [0.6, 0.86], [0, 1], [-0.6, 0.86], [-0.22, 0.86]].map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2fe0bd, transparent: true, opacity: 0.75, depthTest: false, side: THREE.DoubleSide, fog: false }));
+arrow.renderOrder = 21; arrow.visible = false; gfx.scene.add(arrow);
+/** Đồ vật chơi chạm không có con trỏ: ném theo hướng đang nhìn, hoặc theo hướng đang kéo từ ô kỹ năng (kéo dài thì xa hơn). */
+function propAim(p: V3): void {
+  const w = ctl.pull && ctl.toWorld(ctl.pull.x, ctl.pull.y, rig.yaw), k = w ? Math.hypot(w.x, w.z) : 0, yaw = w ? Math.atan2(w.x, w.z) : pred.m.yaw, far = w ? 3 + 11 * k : 8;
+  aim = v3(p.x + Math.sin(yaw) * far, p.y, p.z + Math.cos(yaw) * far);
+  arrow.visible = !!w; if (w) { arrow.position.set(p.x, p.y + 0.12, p.z); arrow.rotation.y = yaw; arrow.scale.set(1.6, 1, far); }
+}
 
 // ───────── Vòng lặp ─────────
 function opts(s: SnapPlayer): StepOpts {
@@ -333,11 +374,17 @@ function playInput(dt: number, s: SnapPlayer): void {
   const mv = ctl.move(rig.yaw), moving = Math.hypot(mv.x, mv.z) > 0.1;
   let yaw = pred.m.yaw; const turn = (to: number, k: number) => { let e = (to - yaw) % (Math.PI * 2); if (e > Math.PI) e -= Math.PI * 2; if (e < -Math.PI) e += Math.PI * 2; yaw += e * Math.min(1, dt * k); };
   if (hunter) turn(Math.atan2(aim.x - p.x, aim.z - p.z), 26); else if (locked) turn(lockYaw, 20); else if (moving) turn(Math.atan2(mv.x, mv.z), 14);
-  const b = (ctl.down.has('Space') ? BTN.JUMP : 0) | (ctl.down.has('ShiftLeft') || ctl.down.has('ShiftRight') ? BTN.SPRINT | (moving ? BTN.DASH : 0) : 0), typing = ui.busy;
-  pred.frame(dt, world!, opts(s), (q): Input => ({ q, b: typing ? 0 : b, mx: typing ? 0 : mv.x, mz: typing ? 0 : mv.z, yaw }), (i) => net.send({ t: 'in', i }), localStep);
+  const typing = ui.busy;
+  pred.frame(dt, world!, opts(s), (q): Input => ({ q, b: typing ? 0 : ctl.buttons(moving), mx: typing ? 0 : mv.x, mz: typing ? 0 : mv.z, yaw }), (i) => net.send({ t: 'in', i }), localStep);
   // Đồ tương tác gần nhất
   hoverUse = -1; let bd = Infinity; for (const it of stage!.map.interact) { const q = Math.hypot(it.x - p.x, it.z - p.z); if (q < it.reach && Math.abs(it.y - p.y) < 3 && q < bd && !it.locked) { bd = q; hoverUse = it.id; } }
+  const tap = ctl.takeTap();
   if (typing || !live) return;
+  if (!hunter && isTouch()) propAim(p); // kéo rồi thả gọn trong một khung vẫn ném đúng hướng
+  if (tap && !hunter) {
+    chosen = tapProp(tap.x, tap.y, p, (i) => inReach(i, p)); chosenUntil = net.time + 6;
+    if (chosen >= 0) { if (inReach(chosen, p)) act({ k: 'morph', i: chosen }); else ui.toast('Xa quá, lại gần hơn', 'bad'); }
+  }
   for (const h of hits) {
     if (h === 'KeyE' && hoverUse >= 0) act({ k: 'use', id: hoverUse });
     if (hunter) {
@@ -348,6 +395,7 @@ function playInput(dt: number, s: SnapPlayer): void {
     }
     for (const a of hunter ? HUNTER_ABILITIES : PROP_ABILITIES) if (a !== 'taunt' && h === 'Key' + ABILITIES[a].key) { const why = refusal(a, s); if (why) { note = { key: ABILITIES[a].key, text: why, until: net.time + 2 }; sfx('uiError'); } else act({ k: 'ability', a, aim }); }
   }
+  if (hits.includes('KeyF')) ctl.pull = null; // hướng ném chỉ dùng cho lần này
   if (hunter && ctl.fire && net.time >= nextFire && self) {
     const W = WEAPONS[weapon], fresh = hits.includes('LMB');
     if (W.auto || fresh) { if (self.ammo[weapon] > 0 && self.reload <= 0) { act({ k: 'fire', w: weapon, aim, at: net.view - INTERP }); nextFire = net.time + W.rate; } else if (fresh) { sfx('empty'); act({ k: 'reload' }); } }
@@ -377,37 +425,48 @@ function hud(s: SnapPlayer | null): void {
   if (hudAb.length !== list.length || hudAb[0]?.id !== list[0]) { hudAb.length = 0; for (const id of list) { const d = ABILITIES[id]; hudAb.push({ id, key: d.key, name: d.name, desc: d.desc, left: 0, total: d.cd, uses: -1 }); } }
   for (const a of hudAb) { a.left = Math.max(0, (self?.cd[a.id] ?? 0) - now); a.uses = ABILITIES[a.id].uses ? self?.uses[a.id] ?? 0 : -1; }
   let prompt: HudState['prompt'] = null; const p = pred.view;
-  const on = room.phase === 'hide' || room.phase === 'hunt';
+  const on = room.phase === 'hide' || room.phase === 'hunt', touch = isTouch(), use = on && live && hoverUse >= 0 && stage ? stage.map.interact.find((i) => i.id === hoverUse)!.label : null;
   if (on && live && note && note.until > net.time) prompt = { key: note.key, text: note.text, ok: false };
-  else if (on && live && !hunter && hoverProp >= 0 && stage) { const ok = inReach(hoverProp, p); prompt = { key: 'Chuột trái', text: ok ? `Biến thành ${labelOf(stage.map.placed[hoverProp].m)}` : 'Lại gần hơn để biến hình', ok }; }
-  else if (on && live && hoverUse >= 0 && stage) prompt = { key: 'E', text: stage.map.interact.find((i) => i.id === hoverUse)!.label, ok: true };
-  else if (on && live && !hunter && s && !s.d) prompt = { key: 'Chuột trái', text: 'Trỏ vào món đồ gần bạn rồi bấm chuột trái để biến hình', ok: true };
+  else if (on && live && !hunter && hoverProp >= 0 && stage) { const ok = inReach(hoverProp, p); prompt = { key: touch ? '' : 'Chuột trái', text: ok ? `${touch ? 'Chạm lại để biến' : 'Biến'} thành ${labelOf(stage.map.placed[hoverProp].m)}` : 'Lại gần hơn để biến hình', ok }; }
+  else if (use !== null && !touch) prompt = { key: 'E', text: use, ok: true };
+  else if (on && live && !hunter && s && !s.d) prompt = touch ? { key: '', text: 'Chạm vào món đồ gần bạn để biến hình', ok: true } : { key: 'Chuột trái', text: 'Trỏ vào món đồ gần bạn rồi bấm chuột trái để biến hình', ok: true };
   const ps = room.players.filter((q) => q.team === 'prop');
   ui.hud({
     phase: room.phase, timeLeft: room.ends ? Math.max(0, room.ends - now) : 0, round: room.round, rounds: room.settings.rounds, mode: room.settings.mode, team, alive: live, hp: s?.hp ?? 0, mhp: s?.mhp ?? 100,
     disguise: s?.d ? labelOf(s.d) : null, locked, weapon, ammo: self?.ammo ?? [], reload: self && self.reload > 0 ? Math.min(1, Math.max(0.01, 1 - self.reload / W.reload)) : 0, stamina: pred.m.stamina, dashLeft: pred.m.dashCd,
-    abilities: hudAb, propsLeft: ps.filter((q) => q.alive).length, propsTotal: ps.length, huntersLeft: room.players.filter((q) => q.team === 'hunter' && q.alive).length, prompt, spectating: !live && specId ? nameOf(specId) : null, ghost: ghost() ? { cd: Math.max(0, (self?.haunt ?? 0) - now) } : null,
+    abilities: hudAb, propsLeft: ps.filter((q) => q.alive).length, propsTotal: ps.length, huntersLeft: room.players.filter((q) => q.team === 'hunter' && q.alive).length, prompt, use, spectating: !live && specId ? nameOf(specId) : null, ghost: ghost() ? { cd: Math.max(0, (self?.haunt ?? 0) - now) } : null,
     blind: hunter && room.phase === 'hide', respawn: !live && hunter && deadAt ? Math.max(0, deadAt + 6 - now) : 0, whistleIn: room.phase === 'hunt' && whistleAt > now ? whistleAt - now : 0, ping: net.ping, fps,
   });
 }
 let stunShown = 0;
 /** đồ vật đã bị hạ còn ám được đồ (lây nhiễm thì đang chờ hồi sinh) */
 const ghost = (): boolean => !alive() && myTeam() === 'prop' && room?.phase === 'hunt' && room.settings.mode !== 'infection';
+let askT = 0;
+/** Để Tự động thì đổi mức theo máy, xét 2 giây một lần. */
+function autoQuality(dt: number): void {
+  if (!ui.prefs.auto || (askT += dt) < 2) return;
+  askT = 0; const q = gfx.suggest(); if (q) { gfx.setQuality((quality = q)); ui.autoQuality(q); }
+}
 function frame(t: number): void {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (t - last) / 1000); last = t; if (dt <= 0) return; fps += (1 / dt - fps) * 0.05; U.time.value += dt; gfx.adapt(dt);
+  const dt = Math.min(0.1, (t - last) / 1000); last = t; if (dt <= 0) return; fps += (1 / dt - fps) * 0.05; U.time.value += dt; gfx.adapt(); autoQuality(dt); phone.playing(!!room && room.phase !== 'lobby');
   const mine = remotes.latest.get(me) ?? null, live = playing && alive() && !!self && !!world;
-  rig.yawTo -= ctl.takeDrag() * 0.0065;
+  ctl.poll(dt); rig.yawTo -= ctl.takeDrag() * 0.0065; rig.distTo = Math.min(52, Math.max(22, rig.distTo / ctl.takeZoom()));
   if (playing && stage && world) {
     if (live) { playInput(dt, mine!); const p = pred.view; target.set(p.x, p.y + 1, p.z); const l = Math.min(1, Math.hypot(aim.x - p.x, aim.z - p.z) / 14) * 2.2, a = Math.atan2(aim.x - p.x, aim.z - p.z); if (myTeam() === 'hunter') target.add(new THREE.Vector3(Math.sin(a) * l, 0, Math.cos(a) * l)); }
     else { // theo dõi người còn sống, bấm chuột để đổi
       const c = [...remotes.latest.values()].filter((s) => !(s.f & (F.DEAD | F.GHOST)) && s.id !== me); const hits = ctl.take(); if (hits.includes('LMB') || !c.some((s) => s.id === specId)) specId = c.length ? c[(c.findIndex((s) => s.id === specId) + 1) % c.length].id : 0;
       const s = specId ? remotes.at(specId, net.view) : mine; if (s) target.set(s.x, s.y + 1, s.z); ctl.takeWheel();
       if (hits.includes('KeyF') && !ui.busy && ghost() && hoverProp >= 0) act({ k: 'haunt', i: hoverProp });
+      const tap = ctl.takeTap(); if (tap && ghost()) { chosen = tapProp(tap.x, tap.y, target, () => true); chosenUntil = net.time + 3; if (chosen >= 0 && (self?.haunt ?? 0) <= net.time) act({ k: 'haunt', i: chosen }); }
     }
     syncActors(dt);
     if (mine && live) { const st = mine.f & F.STUN && self!.m.stun > 1.2 ? 1 : 0; if (st && !stunShown && myTeam() === 'hunter') ui.flash(self!.m.stun); stunShown = st; }
-    rig.pitch = 0.86; rig.update(gfx.camera, target, dt); if (live) pick(pred.view);
+    rig.pitch = 0.86; rig.update(gfx.camera, target, dt);
+    if (chosen >= 0 && (net.time > chosenUntil || broken.has(chosen))) chosen = -1;
+    arrow.visible = false;
+    if (isTouch() && myTeam() !== 'hunter') { if (live) propAim(pred.view); hover(live || ghost() ? chosen : -1); }
+    else if (live) pick(pred.view);
     else if (ghost()) { // pick() tự tắt viền của người đã chết: cất viền đi, lấy điểm trỏ rồi viền lại
       const i = hoverProp, o = hoverMesh; hoverProp = -1; hoverMesh = null; pick(target); hoverProp = i; hoverMesh = o; hover(placedAt(aim));
     } else hover(-1);
@@ -416,7 +475,7 @@ function frame(t: number): void {
     const v = new THREE.Vector3(target.x, target.y, target.z).applyMatrix4(gfx.camera.matrixWorldInverse); U.cut.value.set(v.x, v.y, v.z, CUT); U.cutY.value = target.y - 0.2;
     audio.listener(target, rig.yaw); hud(mine);
   } else { // sảnh: camera lượn quanh mô hình
-    ctl.take(); ctl.takeWheel(); rig.yawTo += dt * 0.07; rig.distTo = 92; rig.pitch = 0.72; target.set(0, 0, 0); rig.update(gfx.camera, target, dt, 3); U.cut.value.w = 0; gfx.camera.far = 260; gfx.camera.updateProjectionMatrix();
+    ctl.take(); ctl.takeWheel(); ctl.takeTap(); arrow.visible = false; rig.yawTo += dt * 0.07; rig.distTo = 92; rig.pitch = 0.72; target.set(0, 0, 0); rig.update(gfx.camera, target, dt, 3); U.cut.value.w = 0; gfx.camera.far = 260; gfx.camera.updateProjectionMatrix();
   }
   if (!stage) return;
   stage.update(dt, net.time, rig.focus); fx.update(dt, U.time.value); ambient?.update(rig.focus, gfx.camera, gfx.h * gfx.pixelRatio * 0.5);

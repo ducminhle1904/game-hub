@@ -4,29 +4,33 @@ import '@fontsource/baloo-2/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import '@hub/core/ui/base.css';
 import './style.css';
+import './touch.css';
 import type { Prefs, Quality, Screen, UIApi, UIHandlers } from '../contracts.ts';
 import type { RoomInfo, RoomPlayer, RoomSettings, Mode } from '../../../shared/types.ts';
 import { MAPS, mapById } from '../../../shared/maps/index.ts';
 import { el, button, text } from '@hub/core/ui/dom.ts';
 import { loadProfile, saveProfile } from '@hub/core/profile.ts';
+import { isTouch, onInputMode } from '@hub/core/input/mode.ts';
 import { hasIcon, icon, portrait } from './icons.ts';
-import { KEYS, COMMON_KEYS, abilityKeys, MODE, PHASE, SETTINGS, SKINS, TEAM, TIPS } from './text.ts';
+import { KEYS, COMMON_KEYS, abilityKeys, TOUCH_COMMON, TOUCH_KEYS, touchAbilities, MODE, PHASE, SETTINGS, SKINS, TEAM, TIPS } from './text.ts';
 import { createGame } from './game.ts';
+import { autoFrom, firstQuality, upgradePrefs } from './quality.ts';
 import { sceneSvg } from './scenes.ts';
 
 const STORE = 'ph.prefs';
 function loadPrefs(): Prefs {
-  const d: Prefs = { name: '', skin: 0, quality: 'high', master: 0.8, music: 0.6, sfx: 1, shake: true, showFps: false };
+  const d: Prefs = { name: '', skin: 0, ...firstQuality(isTouch()), master: 0.8, music: 0.6, sfx: 1, shake: true, showFps: false };
   // tên và nhân vật là hồ sơ chung của cả hub
-  try { return { ...d, ...JSON.parse(localStorage.getItem(STORE) ?? '{}'), ...loadProfile() }; } catch { return { ...d, ...loadProfile() }; }
+  try { return { ...d, ...upgradePrefs(JSON.parse(localStorage.getItem(STORE) ?? '{}')), ...loadProfile() }; } catch { return { ...d, ...loadProfile() }; }
 }
 /** icon của map: theo MapEntry.icon hoặc id nếu trùng tên bộ SVG */
 export const mapIcon = (id: string) => { const m = mapById(id); return hasIcon(m.icon) ? m.icon : hasIcon(m.id) ? m.id : 'map'; };
 
 export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
   const prefs = loadPrefs();
+  const store = () => { try { localStorage.setItem(STORE, JSON.stringify(prefs)); } catch { /* chế độ riêng tư */ } };
   const save = () => {
-    try { localStorage.setItem(STORE, JSON.stringify(prefs)); } catch { /* chế độ riêng tư */ }
+    store();
     root.classList.toggle('show-fps', prefs.showFps);
     saveProfile(prefs);
     h.prefs(prefs);
@@ -62,6 +66,9 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
   const roomList = el('div', 'rooms scroll');
   const roomsTitle = el('span', '', 'Phòng đang mở');
   const createBtn = button('primary big', () => h.create(), icon('plus'), 'Tạo phòng');
+  // Cài ra màn hình chính thì không có nút Back của trình duyệt. style.css ẩn đi khi chơi chuột trong trình duyệt.
+  const home = el('a', 'btn home', icon('home'), 'Về sảnh');
+  home.href = '/';
   const menu = el('section', 'screen menu',
     el('div', 'menu-left',
       el('h1', 'logo', logoWord('PROP', { 2: 'morph' }), el('span', 'word', logoWord('HUNT', {}), el('b', 'aim', icon('hunter')))),
@@ -71,7 +78,7 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
         createBtn,
         el('div', 'row', codeIn, button('teal', join, 'Vào phòng'))),
       el('div', 'row',
-        button('', () => openDialog('help'), icon('help'), 'Cách chơi'),
+        home, button('', () => openDialog('help'), icon('help'), 'Cách chơi'),
         button('', () => openDialog('settings'), icon('gear'), 'Cài đặt'))),
     el('div', 'card rooms-card',
       el('div', 'row between', el('h2', '', icon('wifi'), roomsTitle), button('small', () => h.refreshRooms(), 'Làm mới')),
@@ -117,7 +124,10 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
       if (e.key === 'Enter') { send(); onDone(); }
       else if (e.key === 'Escape') { input.value = ''; onDone(); }
     });
-    return { input, box: el('div', cls, input, button('small', send, icon('send'))) };
+    const go = button('small', send, icon('send'));
+    // Safari rời ô chữ ngay khi chạm nút: bàn phím ảo sập, thẻ chat dời chỗ và cú click trượt. Gửi luôn trong touchend, ô chữ giữ nguyên để gõ tiếp
+    go.addEventListener('touchend', (e) => { if (e.cancelable) { e.preventDefault(); go.click(); } });
+    return { input, box: el('div', cls, input, go) };
   };
   const lobbyChat = chatForm('row', () => {});
   const mapCards = MAPS.map((m) => {
@@ -232,23 +242,30 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
     paint();
     return el('div', 'setting', el('span', '', label), b);
   }
+  let paintQuality = () => {};
   function settingsView() {
     const qs: [Quality, string][] = [['low', 'Thấp'], ['medium', 'Vừa'], ['high', 'Cao'], ['ultra', 'Cực cao']];
-    const btns = qs.map(([q, l]) => button('small', () => { prefs.quality = q; paint(); save(); }, l));
-    const paint = () => qs.forEach(([q], i) => btns[i].classList.toggle('teal', q === prefs.quality));
-    paint();
-    return [el('div', 'setting', el('span', '', 'Đồ hoạ'), el('div', 'row', ...btns)),
+    const auto = button('small', () => { prefs.auto = true; prefs.quality = autoFrom(prefs.quality); paintQuality(); save(); }, 'Tự động');
+    const btns = qs.map(([q, l]) => button('small', () => { prefs.quality = q; prefs.auto = false; paintQuality(); save(); }, l));
+    // để Tự động thì viền nhẹ mức đang dùng
+    paintQuality = () => { auto.classList.toggle('teal', prefs.auto); qs.forEach(([q], i) => { btns[i].classList.toggle('teal', !prefs.auto && q === prefs.quality); btns[i].classList.toggle('current', prefs.auto && q === prefs.quality); }); };
+    paintQuality();
+    return [el('div', 'setting', el('span', '', 'Đồ hoạ'), el('div', 'row', auto, ...btns)),
       slider('Âm lượng chung', 'master'), slider('Nhạc', 'music'), slider('Hiệu ứng', 'sfx'),
       toggle('Rung màn hình', 'shake'), toggle('Hiện FPS', 'showFps')];
   }
   function helpView() {
+    const touch = isTouch();
     const col = (team: 'prop' | 'hunter', intro: string) => el('div', `help-col ${team}`,
       el('h3', '', icon(team), TEAM[team]), el('p', '', intro),
-      el('dl', '', ...[...KEYS[team], ...abilityKeys(team)].flatMap(([k, v]) => [el('dt', '', el('kbd', '', k)), el('dd', '', v)])));
+      el('dl', '', ...(touch ? [...TOUCH_KEYS[team], ...touchAbilities(team)] : [...KEYS[team], ...abilityKeys(team)]).flatMap(([k, v]) => [el('dt', '', el('kbd', '', touch && hasIcon(k) ? icon(k) : k)), el('dd', '', v)])));
     return [el('div', 'help', col('prop', 'Biến thành đồ vật và sống sót tới khi hết giờ.'), col('hunter', 'Tìm và hạ hết đồ vật giả. Bắn nhầm sẽ mất máu.')),
-      el('p', 'note', COMMON_KEYS)];
+      el('p', 'note', touch ? TOUCH_COMMON : COMMON_KEYS)];
   }
+  let dialogKind = '';
+  onInputMode(() => { if (!dialog.hidden && dialogKind === 'help') dialogBody.replaceChildren(...helpView()); });
   function openDialog(k: 'help' | 'settings') {
+    dialogKind = k;
     text(dialogTitle, k === 'help' ? 'Cách chơi' : 'Cài đặt');
     dialogBody.replaceChildren(...(k === 'help' ? helpView() : settingsView()));
     dialog.hidden = false;
@@ -291,12 +308,17 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
     if (b && !b.disabled && !b.contains(e.relatedTarget as Node | null)) h.sound('hover');
   });
   root.addEventListener('click', (e) => { if ((e.target as Element).closest('button')) h.sound('click'); });
+  // Chạm ra ngoài thì Safari không tự rời ô chữ. Chừa nút: rời ô làm thẻ chat dời chỗ, cú chạm vào nút gửi sẽ trượt
+  addEventListener('pointerdown', (e) => { const a = document.activeElement; if (e.pointerType === 'touch' && a instanceof HTMLInputElement && a.type !== 'range' && !(e.target as Element).closest('button, input')) a.blur(); });
+  // Safari cuộn trang để lộ ô đang gõ và có lúc không tự cuộn về khi bàn phím ảo đóng
+  root.addEventListener('focusout', () => setTimeout(() => { if (isTouch() && !(document.activeElement instanceof HTMLInputElement)) scrollTo(0, 0); }, 100));
   // phím gõ trong ô nhập không lọt ra game
   for (const ev of ['keydown', 'keyup'] as const) root.addEventListener(ev, (e) => { if (e.target instanceof HTMLInputElement) e.stopPropagation(); });
   document.addEventListener('contextmenu', (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
 
   const api: UIApi = {
     prefs,
+    autoQuality(q) { prefs.quality = q; store(); paintQuality(); },
     screen: show,
     connected(on) { offline.hidden = on; },
     joining(what) {

@@ -26,7 +26,7 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 - Import core kèm đuôi file: `@hub/core/math.ts`. Core không cần build.
 - Phiên bản thư viện dùng chung ghi ở `catalog` trong `pnpm-workspace.yaml`, package ghi `"catalog:"`.
 - Khoá localStorage, sessionStorage phải có tên game: mọi game chung một origin.
-- GLB, mp3, `kaykit.json`, `polypizza.json`, `CREDITS.md` là file máy sinh, không sửa tay.
+- GLB, mp3, `kits.json`, `kaykit.json`, `polypizza.json`, `CREDITS.md` là file máy sinh, không sửa tay.
 
 ## Thêm game
 1. `games/<id>/` có `package.json` (`@hub/<id>`), `tsconfig.json`, `index.html`, `game.json` (tên, mô tả, số người, ảnh bìa trong `docs/images/`), `CLAUDE.md`. Trang và thẻ ở hub tự có.

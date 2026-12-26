@@ -5,11 +5,13 @@ import type { CreateSea, SeaView } from '../contracts.ts';
 import type { Game } from './games.ts';
 
 const stills = import.meta.glob<string>('../images/sea-*.webp', { eager: true, query: '?url', import: 'default' });
+/** điện thoại ở mọi chiều: chỉ dùng ảnh tĩnh, khỏi tải three.js và model. Cầm ngang thì rộng quá 768px nhưng thấp */
+const phone = matchMedia('(max-width: 767px), (pointer: coarse) and (max-height: 500px)');
 // glob để thiếu file cảnh thì trang vẫn build và chạy
 const scenes = import.meta.glob<{ createSea: CreateSea }>('../scene/index.ts');
 
 export function setupSea(games: Game[]): { night: (on: boolean) => void; count: (n: Map<string, number>) => void } {
-  const hero = document.querySelector<HTMLElement>('.hero')!, canvas = hero.querySelector('canvas')!;
+  const hero = document.querySelector<HTMLElement>('.hero')!, canvas = hero.querySelector('canvas')!, bar = hero.querySelector<HTMLElement>('.top')!;
   const img = hero.querySelector<HTMLImageElement>('.sea img')!, source = hero.querySelector('source')!;
   let view: SeaView | null = null, night = false;
 
@@ -59,7 +61,7 @@ export function setupSea(games: Game[]): { night: (on: boolean) => void; count: 
       const at = view.anchors.get(g.id);
       if (!at) continue;
       const w = a.offsetWidth, h = a.offsetHeight;
-      let x = Math.min(canvas.clientWidth - w - 8, Math.max(8, at.x - w / 2)), y = Math.max(80, at.y - h);
+      let x = Math.min(canvas.clientWidth - w - 8, Math.max(8, at.x - w / 2)), y = Math.max(bar.offsetHeight + 8, at.y - h);
       // lấn vào vùng chữ thì dời xuống hoặc sang phải, chọn đường ngắn hơn để vẫn dính đảo của mình
       if (x < keep.right && y < keep.bottom) { if (keep.bottom - y < keep.right - x) y = keep.bottom; else x = keep.right; }
       a.style.transform = `translate(${Math.ceil(x)}px, ${Math.ceil(y)}px)`;
@@ -69,7 +71,7 @@ export function setupSea(games: Game[]): { night: (on: boolean) => void; count: 
   async function load(): Promise<void> {
     const mod = Object.values(scenes)[0];
     const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (!mod || saveData || !matchMedia('(min-width: 768px)').matches) return;
+    if (!mod || saveData || phone.matches) return;
     try {
       const sea = await (await mod()).createSea(canvas, games.map((g) => g.id));
       sea.night(night);

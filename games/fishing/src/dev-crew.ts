@@ -1,6 +1,7 @@
 // Trang xem thử chơi chung: ?s=dock|help|boat|chum|giant|crate|ring|chest|relay|pot  &isle=bay|frost|ember|ruins  &h=giờ
 // crate: &warn=0..1 &surge=1 &loot=1; ring: &spot=2 (người khác thấy) &by=2; chest: &dig=0..1 &on=n &loot=1; pot: &cool=1 &feast=1
-// &a=roll|lunge|dive|heave|tired&warn=0..1  &e=0..3  &scoop=1  &away=1  &p=x,y,z&at=x,y,z&fov=
+// giant: trùm theo &isle; &a=roll|lunge|dive|heave|freeze|heat|turn|tired &warn=0..1 &k=0..1 (độ trồi) &hv=0..1 (tiến độ) &dir=-1|1
+//  &e=0..3  &scoop=1  &away=1  &p=x,y,z&at=x,y,z&fov=
 import * as THREE from 'three';
 import { loadAssets } from './assets.ts';
 import type { Env, FishAgent } from './contracts.ts';
@@ -10,7 +11,7 @@ import { createFishView } from './fishview.ts';
 import { setIsle, waveY, heightAt, type IsleId } from './sim/island.ts';
 import { createCrewView } from './coop/view.ts';
 import type { Mate } from './coop/contracts.ts';
-import { POT_AT, type GiantAction, type GiantState, type Job, type PotState, type Zone } from '../shared/coop.ts';
+import { GIANTS, POT_AT, type GiantAction, type GiantState, type Job, type PotState, type Zone } from '../shared/coop.ts';
 
 const q = new URLSearchParams(location.search), scene = q.get('s') ?? 'dock';
 const isle = (q.get('isle') ?? 'bay') as IsleId;
@@ -21,7 +22,7 @@ await crew.load();
 gfx.scene.add(crew.group, fish.group);
 
 const mate = (id: number, name: string, skin: number, o: Partial<Mate>): Mate => ({
-  id, name, skin, away: false, order: id - 1, x: 0, y: 1, z: -26, yaw: 0, pitch: 0, v: 0, k: 'busy', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: 0, ...o,
+  id, name, skin, away: false, order: id - 1, x: 0, y: 1, z: -26, yaw: 0, pitch: 0, v: 0, k: 'busy', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: 0, taps: 0, ...o,
 });
 const fight = (x: number, z: number, tension = 0.7) => ({ fish: 1, x, y: -0.3, z, h: 1.2, dist: 6, tension, stamina: 0.6, action: 'pull' as const, warn: null, pull: 0 });
 const action = (q.get('a') ?? 'roll') as GiantAction, warn = q.get('warn');
@@ -62,8 +63,8 @@ if (scene === 'giant') {
     mate(4, 'Chị Cá', 3, { x: -0.5, z: -26.6, k: 'giant', rod: 'abyss' }),
   ];
   giant = {
-    x: 0, y: 0, z: -38, h: Math.PI, k: Number(q.get('k') ?? 1), hp: 0.6, phase: 1, action: warn ? 'roll' : action,
-    warn: warn ? { action, k: Number(warn) } : null, target: action === 'lunge' ? 3 : 0, heave: 0.65, left: 30,
+    kind: GIANTS[isle].kind, dir: action === 'turn' ? (Number(q.get('dir') ?? 1) as 1 | -1) : 0, x: 0, y: 0, z: -38, h: Math.PI, k: Number(q.get('k') ?? 1), hp: 0.6, phase: 1, action: warn ? 'roll' : action,
+    warn: warn ? { action, k: Number(warn) } : null, target: action === 'lunge' || action === 'freeze' || action === 'heat' ? 3 : 0, heave: Number(q.get('hv') ?? 0.65), left: 30,
     lines: [1, 2, 3, 4].map((id) => ({ id, tension: 0.6, wear: 0.2 })),
   };
   view = [[5.5, 4.6, -22.5], [-0.3, 2.2, -34], 58];

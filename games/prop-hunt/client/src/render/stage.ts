@@ -36,10 +36,7 @@ export class Stage {
     return s;
   }
   async build(onProgress?: (p: number) => void): Promise<void> {
-    const ids = Stage.modelIds(this.map);
-    const packs = new Set([...ids].map((i) => i.split('/')[0])).size;
-    let n = 0;
-    await loadModels(ids, () => onProgress?.(++n / packs));
+    await loadModels(Stage.modelIds(this.map), onProgress);
     this.buildPlaced(); this.buildBlocks(); this.buildBase(); this.buildUses(); this.buildLights();
     for (const mv of this.map.movers) {
       const g = modelMesh(mv.m); g.scale.setScalar(mv.s); this.root.add(g); this.movers.push(g);

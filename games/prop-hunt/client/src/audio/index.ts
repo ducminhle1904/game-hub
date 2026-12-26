@@ -4,6 +4,7 @@ import type { AudioApi, SoundKey, Track } from '../contracts.ts';
 import type { V3 } from '../../../shared/types.ts';
 import { createTrack, type MusicPlayer } from './music.ts';
 import { limit } from './limit.ts';
+import { keepAudio, resumeAudio } from '@hub/core/audio/unlock.ts';
 
 const MAX_VOICES = 32;
 const RANGE = 28;
@@ -103,7 +104,7 @@ export function createAudio(): AudioApi {
 
   const api: AudioApi = {
     unlock() {
-      if (ctx) { if (ctx.state === 'suspended') void ctx.resume(); return; }
+      if (ctx) { resumeAudio(ctx); return; }
       ctx = new AudioContext();
       master = ctx.createGain(); sfx = ctx.createGain(); mus = ctx.createGain();
       const comp = ctx.createDynamicsCompressor();
@@ -182,5 +183,6 @@ export function createAudio(): AudioApi {
     intensity(v) { level = v; player?.intensity(v); },
     volumes(m, mu, s) { vol.master = m; vol.music = mu; vol.sfx = s; applyVolumes(); },
   };
+  keepAudio((gesture) => { if (gesture && !ctx) api.unlock(); return ctx; });
   return api;
 }

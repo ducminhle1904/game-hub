@@ -52,6 +52,7 @@ describe('hướng dẫn', () => {
     expect(loadSave(JSON.stringify({ v: 2, coins: 3 })).tutored).toBe(false);
     expect(loadSave(JSON.stringify({ v: 2, settings: { quality: 'low' } })).settings).toMatchObject({ auto: false, shake: true });
     expect(loadSave(JSON.stringify({ v: 2, settings: { quality: 'high' } })).settings.auto).toBe(true);
+    expect([newSave().settings, newSave(true).settings]).toMatchObject([{ quality: 'high', auto: true }, { quality: 'medium', auto: true }]);
     const s = { ...newSave(), tutored: true, ended: true, settings: { ...newSave().settings, quality: 'medium' as const, shake: false } };
     expect(loadSave(JSON.stringify(s))).toEqual(s);
   });

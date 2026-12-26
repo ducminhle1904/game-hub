@@ -94,7 +94,7 @@ async function main() {
     sell: (i) => { say('sell')(i); save.coins += (i === 'all' ? save.bucket.splice(0) : save.bucket.splice(i, 1)).reduce((s, c) => s + c.value, 0); ui.showShop(save); },
     buyBoat: () => { say('buyBoat')(); save.coins -= BOAT_PRICE; save.boat = true; ui.showShop(save); },
     buyChart: (id) => { say('buyChart')(id); save.coins -= CHART_PRICE[id]; save.charts.push(id); ui.showShop(save); },
-    skipTutor: say('skipTutor'), claim: (i) => { say('claim')(i); save.coins += save.quests[i].reward; save.quests[i].have = 0; ui.showShop(save); }, sail: say('sail'),
+    skipTutor: say('skipTutor'), home: say('home'), claim: (i) => { say('claim')(i); save.coins += save.quests[i].reward; save.quests[i].have = 0; ui.showShop(save); }, sail: say('sail'),
     buyRod: (id: RodId) => { say('buyRod')(id); save.coins -= RODS[id].price; save.rods.push(id); save.rod = id; ui.showShop(save); },
     useRod: (id) => { save.rod = id; ui.showShop(save); },
     buyBait: (id: BaitId, n) => { say('buyBait')(id, n); save.coins -= BAITS[id].price * n; save.baits[id] += n; ui.showShop(save); },

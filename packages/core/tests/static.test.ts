@@ -15,6 +15,7 @@ it('phục vụ tĩnh: MIME, nén, cache, chặn thoát thư mục', async () =>
   await mkdir(path.join(root, 'sfx'));
   await writeFile(path.join(root, 'prop-hunt', 'index.html'), '<p>ph</p>');
   await writeFile(path.join(root, 'sfx', 'a.ogg'), 'x');
+  await writeFile(path.join(root, 'app.webmanifest'), '{}');
   const s = http.createServer((q, r) => void serveStatic(q, r, root));
   await new Promise<void>((ok) => s.listen(0, ok));
   const port = (s.address() as { port: number }).port;
@@ -38,6 +39,8 @@ it('phục vụ tĩnh: MIME, nén, cache, chặn thoát thư mục', async () =>
   expect([r.code, r.h.location]).toEqual([302, '/prop-hunt/?room=ABCD']);
   expect((await get('//prop-hunt')).h.location).toBe('/prop-hunt/');
   expect((await get('/sfx/a.ogg')).h['cache-control']).toBe('no-cache');
+  // sai kiểu thì trình duyệt có thể không nhận bản cài ra màn hình chính
+  expect((await get('/app.webmanifest')).h['content-type']).toBe('application/manifest+json');
   s.close();
   await rm(root, { recursive: true });
 });

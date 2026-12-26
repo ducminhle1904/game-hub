@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { LoopFx, Pickup, Trap, V3 } from '../../../shared/types.ts';
 import { PICKUPS } from '../../../shared/config.ts';
-import { loadPack, modelMesh, partsOf } from './assets.ts';
+import { loadModels, modelMesh, partsOf } from './assets.ts';
 
 interface P { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; s0: number; s1: number; g: number; drag: number; r: number; gr: number; b: number; rx: number; ry: number; spin: number; bounce: boolean }
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -53,7 +53,7 @@ export class Fx {
   private ringGeo = new THREE.RingGeometry(0.86, 1, 56).rotateX(-Math.PI / 2); private diskGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
   private beamGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5); private noteTex = new Map<string, THREE.Texture>();
   private colors = new Map<string, THREE.Color[]>();
-  constructor() { this.root.add(this.puffs.mesh, this.sparks.mesh, this.bits.mesh); void loadPack('gear'); }
+  constructor() { this.root.add(this.puffs.mesh, this.sparks.mesh, this.bits.mesh); void loadModels(['gear/smokebomb']); }
 
   smoke(p: V3, n: number, color: THREE.ColorRepresentation = 0xffffff, size = 1, speed = 3, life = 0.7): void {
     for (let i = 0; i < n; i++) { const a = rand(0, 6.28), v = rand(0.3, 1) * speed; this.puffs.add({ x: p.x + Math.cos(a) * 0.15 * size, y: p.y + rand(0, 0.5) * size, z: p.z + Math.sin(a) * 0.15 * size, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rand(0.4, 1.4) * speed * 0.5, life: life * rand(0.7, 1.3), s0: size * rand(0.5, 1), s1: 0, drag: 3.2 }, _c.set(color).offsetHSL(0, 0, rand(-0.05, 0.05)).getHex()); }

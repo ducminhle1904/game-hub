@@ -332,7 +332,7 @@ export class Room extends BaseRoom<Player> {
       if (!this.giant) for (const p of online) if (p.hookAt && this.clock.now >= p.hookAt) { p.hookAt = 0; if (!p.fight) this.missions.hook(p.id); }
       // Đang có việc thì mực chờ việc xong mới nổi
       if (this.meter < 1 || online.length < 2 || this.missions.job) return;
-      this.giant = createGiant(GIANT.spot, this.rng, online.length);
+      this.giant = createGiant(GIANT.spot, this.rng, online.length, this.isle);
       say('near');
     }
     const g = this.giant, inputs = new Map<number, GiantInput>();

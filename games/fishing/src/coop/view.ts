@@ -8,19 +8,47 @@ import { FishLine } from '../rig/line.ts';
 import { waveY } from '../sim/island.ts';
 import { MATE_COLORS, type CrewView, type Mate } from './contracts.ts';
 import { MateRig, loadSkins } from './view-mate.ts';
+import type { BossView } from './boss.ts';
 import { Squid } from './view-squid.ts';
+import { Narwhal } from './view-narwhal.ts';
+import { Crab } from './view-crab.ts';
+import { Turtle } from './view-turtle.ts';
 import { createJobsView, type JobsView } from './view-jobs.ts';
 
 /** mặt ghế trên thuyền */
 const SEAT = 0.63;
 /** camera lọt vào đầu người khác thì ẩn người đó; hai ngưỡng để khỏi nhấp nháy */
 const HIDE = 0.75, SHOW = 0.85;
+const BOSS = { squid: Squid, narwhal: Narwhal, crab: Crab, turtle: Turtle };
+/** màu dây: bình thường; dây bị đóng băng; dây tới nhịp và dây còn lại khi dây nóng */
+const LINE = 0xf6ecd0, ICE = 0x7fe9ff, HOT = 0xff9a1a, COLD = 0x8a1f14;
+const lineColor = (g: GiantState, id: number) => (g.action === 'freeze' && g.target === id ? ICE : g.action === 'heat' ? (g.target === id ? HOT : COLD) : LINE);
 const FOAM = 220, CRUMBS = 30, SHADES = 9, POINTS = 4, POINT_SEC = 6, MAX = 4;
+
+/** giọt bọt: một ô vuông, pháp tuyến hướng lên để nhận màu nắng và trời như mặt nước */
+function dropletGeometry(): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(2.3, 2.3), n = g.getAttribute('normal');
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
+  return g;
+}
+/** tròn mềm, luôn quay về camera; dùng ánh sáng cảnh nên ban đêm không trắng loá */
+function dropletMaterial(): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ color: 0xeefcff, emissive: 0x161c24, transparent: true, depthWrite: false });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = 'varying vec2 vDrop;\n' + s.vertexShader.replace('#include <project_vertex>', `vDrop = position.xy / 1.15;
+vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0);
+mvPosition.xy += position.xy * length(instanceMatrix[0].xyz);
+gl_Position = projectionMatrix * mvPosition;`);
+    s.fragmentShader = 'varying vec2 vDrop;\n' + s.fragmentShader.replace('#include <alphamap_fragment>', 'diffuseColor.a *= 0.8 * (1.0 - smoothstep(0.2, 1.0, length(vDrop)));');
+  };
+  m.customProgramCacheKey = () => 'droplet';
+  return m;
+}
 
 export function createCrewView(assets: Assets): CrewView {
   const group = new THREE.Group(), fx = new THREE.Group();
   const rigs = new Map<number, MateRig>(), boats = new Map<number, THREE.Mesh>();
-  let ready = false, frame = 0, squid: Squid | null = null, now = 0, jobs: JobsView | null = null;
+  let ready = false, frame = 0, boss: BossView | null = null, now = 0, jobs: JobsView | null = null;
   const look = { x: 0, y: 0, z: 0, visible: false };
   const rigOf = (id: number) => { const r = rigs.get(id)?.root; if (!r) return null; look.x = r.position.x; look.y = r.position.y; look.z = r.position.z; look.visible = r.visible; return look; };
 
@@ -30,7 +58,7 @@ export function createCrewView(assets: Assets): CrewView {
   const rings = inst(new THREE.RingGeometry(0.36, 0.5, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), MAX);
   rings.setColorAt(0, color); rings.renderOrder = 3;
   const bobbers = inst(bobberGeometry(), assets.solid, MAX);
-  const foam = inst(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xeefcff, transparent: true, opacity: 0.85, depthWrite: false }), FOAM);
+  const foam = inst(dropletGeometry(), dropletMaterial(), FOAM);
   foam.renderOrder = 3;
   const crumbs = inst(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ color: 0xc58a4a }), CRUMBS);
   // bóng cá tụ: hình thoi dẹt có đuôi
@@ -66,7 +94,7 @@ export function createCrewView(assets: Assets): CrewView {
   function strand(l: FishLine, a: THREE.Vector3, b: THREE.Vector3, sag: number): void {
     l.lay(a, b, sag); l.commit();
   }
-  let own: FishLine | null = null; // dây của mình tới mực hoặc thùng
+  let own: FishLine | null = null; // dây của mình tới trùm hoặc thùng
 
   function drop(id: number): void {
     rigs.get(id)?.dispose(); rigs.delete(id);
@@ -117,6 +145,7 @@ export function createCrewView(assets: Assets): CrewView {
 
     const f = m.f, line = rig.line.mesh;
     line.visible = false;
+    rig.line.color.set(giant && m.k === 'giant' ? lineColor(giant, m.id) : LINE);
     if (f && m.k === 'fight') {
       strand(rig.line, rig.tip, end.set(f.x, Math.max(f.y, waveY(f.x, f.z, t) - 0.3), f.z), (1 - Math.min(1, f.tension * 1.4)) * 0.5);
       line.visible = true;
@@ -126,8 +155,8 @@ export function createCrewView(assets: Assets): CrewView {
         const life = (t * 2.2 + j * 0.618) % 1, a = j * 2.4 + m.id, r = 0.15 + life * (wild ? 0.9 : 0.5);
         addFoam(f.x + Math.cos(a) * r, y + Math.sin(life * Math.PI) * (wild ? 0.55 : 0.16), f.z + Math.sin(a) * r, (wild ? 0.1 : 0.065) * (1 - life * 0.7));
       }
-    } else if (m.k === 'giant' && giant && squid) {
-      strand(rig.line, rig.tip, squid.anchor, 0.05); line.visible = true;
+    } else if (m.k === 'giant' && giant && boss) {
+      strand(rig.line, rig.tip, boss.anchor, 0.05); line.visible = true;
     } else if (m.k === 'giant' && job?.k === 'crate') {
       strand(rig.line, rig.tip, jobsView().anchor, sagOf(job, m.id)); line.visible = true;
     } else if (m.lure && (m.k === 'wait' || m.k === 'charge' || m.k === 'walk')) {
@@ -177,27 +206,28 @@ export function createCrewView(assets: Assets): CrewView {
       const { mates, giant, job } = s;
       rings.count = bobbers.count = 0; foamN = 0;
 
-      // việc chung và mực trước: dây của mọi người cần điểm cắm của khung này
+      // việc chung và trùm trước: dây của mọi người cần điểm cắm của khung này
       // (dấu tiếp sức lấy chỗ người ở khung trước, lệch một khung không thấy được)
       jobsView().update(dt, t, s);
       if (giant && giant.k > 0) {
-        if (!squid) { squid = new Squid(assets); fx.add(squid.group); }
+        if (!boss) { boss = new BOSS[giant.kind](assets); fx.add(boss.group); }
         let target: THREE.Vector3 | null = null;
         if (giant.target === s.me) target = aimAt.copy(s.camera.position).setY(s.camera.position.y - 1.65);
         else for (let i = 0; i < mates.length; i++) if (mates[i].id === giant.target) target = aimAt.set(mates[i].x, mates[i].y, mates[i].z);
-        squid.update(dt, t, giant, target, addFoam);
-      } else if (squid) { squid.dispose(); squid = null; }
+        boss.update(dt, t, giant, target, addFoam);
+      } else if (boss) { boss.dispose(); boss = null; }
 
       for (let i = 0; i < mates.length; i++) updateMate(dt, t, mates[i], s, mates, giant, job);
       rigs.forEach(sweep);
 
       let mine = false;
-      if (giant && squid) for (let i = 0; i < giant.lines.length; i++) if (giant.lines[i].id === s.me) mine = true;
+      if (giant && boss) for (let i = 0; i < giant.lines.length; i++) if (giant.lines[i].id === s.me) mine = true;
       let hauling = false;
       if (job?.k === 'crate') for (let i = 0; i < job.lines.length; i++) if (job.lines[i].id === s.me) hauling = true;
       if (mine || hauling) {
         if (!own) { own = new FishLine(); fx.add(own.mesh); }
-        if (mine) strand(own, s.mine, squid!.anchor, 0.05);
+        own.color.set(mine ? lineColor(giant!, s.me) : LINE);
+        if (mine) strand(own, s.mine, boss!.anchor, 0.05);
         else strand(own, s.mine, jobsView().anchor, sagOf(job as Extract<Job, { k: 'crate' }>, s.me));
       }
       if (own) own.mesh.visible = mine || hauling;
@@ -230,7 +260,7 @@ export function createCrewView(assets: Assets): CrewView {
     feast() { if (ready) jobsView().feast(); },
     clear() {
       for (const id of [...rigs.keys()]) drop(id);
-      if (own) { own.mesh.removeFromParent(); own.mesh.geometry.dispose(); (own.mesh.material as THREE.Material).dispose(); own = null; } squid?.dispose(); squid = null;
+      if (own) { own.mesh.removeFromParent(); own.mesh.geometry.dispose(); (own.mesh.material as THREE.Material).dispose(); own = null; } boss?.dispose(); boss = null;
       jobs?.dispose(); jobs = null;
       for (const m of points) { m.left = 0; m.mesh.visible = false; }
       zone.visible = false; foam.count = rings.count = bobbers.count = crumbs.count = shades.count = 0;

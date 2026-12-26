@@ -1,4 +1,4 @@
-// Trang dev: /fishing/dev-coop-ui.html?s=lobby|empty|offline|hud|help|giant|giant-me|heave|vote|chat|invite |order|order-done|rush|relay|relay-me|crate|crate-solo|crate-pull|crate-warn|crate-surge|ring|ring-me|ring-by|chest|chest-near|chest-dig|chest-wait|pot|job-fight (&tutor=1: kèm thẻ hướng dẫn)
+// Trang dev: /fishing/dev-coop-ui.html?s=lobby|empty|offline|hud|help|giant|giant-me|heave|freeze|freeze-me|heat|heat-me|turn (&soon=1: lúc báo trước)|vote|chat|invite |order|order-done|rush|relay|relay-me|crate|crate-solo|crate-pull|crate-warn|crate-surge|ring|ring-me|ring-by|chest|chest-near|chest-dig|chest-wait|pot|job-fight (&tutor=1: kèm thẻ hướng dẫn)
 import bg from '../docs/images/bay.webp';
 import type { HudState } from './contracts.ts';
 import type { CoopHud, Mate } from './coop/contracts.ts';
@@ -19,16 +19,21 @@ const host = document.querySelector<HTMLElement>('#ui')!;
 const save = newSave();
 const ui = createUi(host, {
   play: say('play'), resume: say('resume'), keep: say('keep'), free: say('free'), close: say('close'), reset: say('reset'), settings: say('settings'), sell: say('sell'),
-  buyBoat: say('buyBoat'), buyChart: say('buyChart'), skipTutor: say('skipTutor'), claim: say('claim'), sail: say('sail'), buyRod: say('buyRod'), useRod: say('useRod'), buyBait: say('buyBait'), useBait: say('useBait'), coop: say('coop'),
+  buyBoat: say('buyBoat'), buyChart: say('buyChart'), skipTutor: say('skipTutor'), home: say('home'), claim: say('claim'), sail: say('sail'), buyRod: say('buyRod'), useRod: say('useRod'), buyBait: say('buyBait'), useBait: say('useBait'), coop: say('coop'),
 });
-const coop = createCoopUi(host, { open: say('open'), close: say('close'), refresh: say('refresh'), profile: say('profile'), create: say('create'), join: say('join'), leave: say('leave'), chat: say('chat') });
+const coop = createCoopUi(host, { open: say('open'), close: say('close'), refresh: say('refresh'), profile: say('profile'), create: say('create'), join: say('join'), leave: say('leave'), chat: say('chat'), vote: say('vote') });
 
 const names = ['Lộc', 'An', 'Bảo Ngọc Phương Nam', 'Tí'];
-const room: RoomInfo = { code: 'KQ7M', host: 1, isle: 'bay', players: names.map((name, i) => ({ id: i + 1, name, skin: i, ready: false, bot: false, ping: 40, away: i === 3 })) };
-const mate = (id: number, k: Mate['k']): Mate => ({ id, order: id - 1, name: names[id - 1], skin: id - 1, away: id === 4, k, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, v: 0, rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: [0, 4, 12, 60][id - 1] });
-const giant: GiantState = { x: 0, y: 0, z: -38, h: 0, k: 1, hp: 0.62, phase: 1, action: 'lunge', warn: null, target: state === 'giant-me' ? 1 : 2, heave: 0.55, lines: [], left: 83 };
+const BOSS: Record<string, Partial<GiantState>> = { freeze: { kind: 'narwhal', action: 'freeze' }, heat: { kind: 'crab', action: 'heat' }, turn: { kind: 'turtle', action: 'turn', dir: -1, target: 0 } };
+const special = BOSS[state.replace('-me', '')];
+const isle = !special ? 'bay' : special.kind === 'narwhal' ? 'frost' : special.kind === 'crab' ? 'ember' : 'ruins';
+const room: RoomInfo = { code: 'KQ7M', host: 1, isle, players: names.map((name, i) => ({ id: i + 1, name, skin: i, ready: false, bot: false, ping: 40, away: i === 3 })) };
+const mate = (id: number, k: Mate['k']): Mate => ({ id, order: id - 1, name: names[id - 1], skin: id - 1, away: id === 4, k, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, v: 0, rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: [0, 4, 12, 60][id - 1], taps: 0 });
+const giant: GiantState = { kind: 'squid', dir: 0, x: 0, y: 0, z: -38, h: 0, k: 1, hp: 0.62, phase: 1, action: 'lunge', warn: null, target: state.endsWith('-me') ? 1 : 2, heave: 0.55, lines: [], left: 83 };
 if (state === 'heave') Object.assign(giant, { action: 'heave', target: 0 });
-const isGiant = state === 'giant' || state === 'giant-me' || state === 'heave';
+if (special) Object.assign(giant, special, { lines: [1, 2].map((id) => ({ id, tension: 0.5, wear: 0.2 })) });
+if (params.has('soon')) giant.warn = { action: giant.action as Exclude<GiantState['action'], 'roll' | 'tired'>, k: 0.5 };
+const isGiant = state === 'giant' || state === 'giant-me' || state === 'heave' || !!special;
 
 const order: Order = { n: 1, by: [1, 3], ends: 100 + 431, reward: 90, lines: [
   { kind: 'species', species: 'clownfish', min: 0, goal: 3, have: 1 }, { kind: 'big', species: null, min: 5, goal: 2, have: 2 }, { kind: 'night', species: null, min: 0, goal: 2, have: 0 },
@@ -85,7 +90,7 @@ async function main() {
       coop.catchCard('Tí', { species: 'clownfish', cm: 11, kg: 0.07, value: 13 }, { shared: false, bonus: 0, streak: 1, net: null });
     }
     if (state === 'chat') coop.openChat();
-    if (isGiant) ui.hint('Mực đã nổi ngoài đầu cầu!');
+    if (isGiant) ui.hint('Trùm đã nổi ngoài đầu cầu!');
     if (job) ui.hint('Thuyền trưởng gọi cả nhóm!');
   }
   await document.fonts.ready;

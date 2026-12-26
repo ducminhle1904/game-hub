@@ -1,7 +1,8 @@
 // Chơi chung thật: 2–4 trình duyệt, người thứ hai trở đi qua proxy trễ, thao tác bằng phím và chuột.
 // node tools/duo.mjs [cổng] [trễ mỗi chiều ms] [kịch bản…]   (không nêu kịch bản = chạy mọi kịch bản song song; nhiều máy thì nên nêu từng đợt 3 cái)
+// Trùm đảo khác (giant là Mực ở vịnh): giantfrost giantember giantruins.
 // Nhiệm vụ chung: order relay crate cratedrop ring chest pot gift.
-// Cần server chạy với COOP_DEV=1 (lệnh chat /muc gọi mực, /viec <tên> mở việc, /don xong đơn, /noi nguội nồi). `perf` (đo FPS) chạy riêng.
+// Cần server chạy với COOP_DEV=1 (lệnh chat /muc gọi mực, /viec <tên> mở việc, /don xong đơn, /noi nguội nồi). `perf` (đo FPS, ISLE=frost để đo trùm đảo khác) chạy riêng.
 import net from 'node:net';
 import tls from 'node:tls';
 import fs from 'node:fs';
@@ -10,7 +11,7 @@ import { chromium } from 'playwright-core';
 
 const [port = '5261', lag = '60', ...want] = process.argv.slice(2), dir = process.env.SHOTS ?? 'shots/duo';
 fs.mkdirSync(dir, { recursive: true });
-const ALL = ['see', 'share', 'scoop', 'chum', 'giant', 'boat', 'net', 'solo', 'order', 'relay', 'crate', 'cratedrop', 'ring', 'chest', 'pot', 'gift'];
+const ALL = ['see', 'share', 'scoop', 'chum', 'giant', 'giantfrost', 'giantember', 'giantruins', 'boat', 'net', 'solo', 'order', 'relay', 'crate', 'cratedrop', 'ring', 'chest', 'pot', 'gift'];
 if (want.length !== 1) {
   const run = (s) => new Promise((done) => {
     const c = spawn(process.execPath, [process.argv[1], port, lag, s]); let out = '';
@@ -155,7 +156,60 @@ async function duo(o = {}, o2 = {}) {
 }
 const stock = (...species) => ({ v: 3, coins: 0, tutored: true, bucket: species.map((s) => ({ species: s, cm: s === 'clownfish' ? 10 : 15, kg: 0.1, value: 12 })) });
 
+/** Đấu trùm ở một đảo bằng phím và chuột thật: xử đúng đòn riêng rồi hạ nó. */
+async function bossFight(isle, kind, special, reward) {
+  const [A, code] = await host({ save: { v: 3, coins: 0, tutored: true, isle, charts: ['bay', isle] } }), B = await guest(code);
+  const xu = (p) => G(p, () => window.game.save.coins), before = [await xu(A), await xu(B)];
+  await place(A, -0.6, -26.4, 0, -38); await place(B, 0.6, -26.4, 0, -38);
+  await cmd(A, '/muc');
+  check('trùm đúng loài nổi lên', await until(A, (k) => window.game.coop.shared.giant?.kind === k, kind), await G(A, () => `${window.game.coop.shared.isle} ${window.game.coop.shared.giant?.kind}`));
+  await sleep(2500); await shot(A, 'rise-A');
+  const castIn = async (p) => {
+    for (let i = 0; i < 8; i++) {
+      await G(p, () => { const g = window.game, s = g.coop.shared.giant, P = g.player.pos; if (s) g.player.yaw = Math.atan2(-(s.x - P.x), -(s.z - P.z)); g.player.pitch = -0.1; });
+      if (await cast(p, 450 + i * 80)) { if (await until(p, () => window.game.phase === 'giant', null, 2500)) return true; await press(p, 'r'); }
+    }
+    return false;
+  };
+  check('cả hai mắc dây', (await Promise.all([castIn(A), castIn(B)])).every(Boolean));
+  await sleep(600); await shot(A, 'hooked-A'); await shot(B, 'hooked-B');
+  const mine = new Map([A, B].map((p) => [p, { held: false, key: null }]));
+  const hold = async (p, want) => { const m = mine.get(p); if (want !== m.held) { m.held = want; await (want ? p.mouse.down() : p.mouse.up()); } };
+  const lean = async (p, key) => { const m = mine.get(p); if (key === m.key) return; if (m.key) await p.keyboard.up(m.key); if (key) await p.keyboard.down(key); m.key = key; };
+  let met = 0, good = 0, prev = '', snaps = 0, shots = new Set();
+  const t = Date.now();
+  while (Date.now() - t < 150000) {
+    for (const p of [A, B]) {
+      const s = await G(p, () => { const c = window.game.coop, g = c.shared.giant, l = g?.lines.find((l) => l.id === c.id); return g && { a: g.action, w: g.warn?.action, mine: g.target === c.id, dir: g.dir, heave: g.heave, n: g.lines.length, t: l?.tension, phase: window.game.phase }; });
+      if (!s) continue;
+      if (p === A && s.a !== prev) {
+        if (s.a === special) met++;
+        // đập băng, lật rùa: gỡ được thì nó đuối ngay; dây nóng: qua hết nhịp mà không ai đứt
+        if (prev === special && s.a === (special === 'heat' ? 'roll' : 'tired')) good++;
+        prev = s.a;
+      }
+      const tag = s.w === special ? 'soon' : s.a === special ? 'act' : null, name = tag && `${tag}-${p === A ? 'A' : 'B'}`;
+      if (name && !shots.has(name) && (tag === 'soon' || s.heave > 0.2)) { shots.add(name); await shot(p, name); }
+      if (s.phase === 'walk') { snaps++; await hold(p, false); await lean(p, null); await castIn(p); continue; }
+      if (s.a === 'freeze' && !s.mine) { await hold(p, false); await p.mouse.down(); await p.mouse.up(); continue; }
+      await lean(p, s.a === 'turn' || s.w === 'turn' ? (s.dir < 0 ? 'a' : 'd') : null);
+      await hold(p, !(s.a === 'freeze' || s.a === 'dive' || (s.a === 'lunge' && s.mine) || (s.a === 'heat' && !s.mine) || s.t > 0.72));
+    }
+    if (!(await G(A, () => window.game.coop.shared.giant))) break;
+    await sleep(20);
+  }
+  for (const p of [A, B]) { await hold(p, false); await lean(p, null); }
+  check(`gặp đòn ${special} và xử đúng`, met >= 1 && good >= 1, `${good}/${met} lần, đứt ${snaps}, ${((Date.now() - t) / 1000).toFixed(0)}s`);
+  check('hạ được trùm', await until(A, () => window.game.save.giants === 1) && await until(B, () => window.game.save.giants === 1));
+  const got = [await xu(A) - before[0], await xu(B) - before[1]];
+  check('cả hai nhận đúng xu', got.every((c) => c === reward), got.join(' / '));
+  await sleep(600); await shot(A, 'won-A'); await shot(B, 'won-B');
+}
+
 const scenes = {
+  giantfrost: () => bossFight('frost', 'narwhal', 'freeze', 210),
+  giantember: () => bossFight('ember', 'crab', 'heat', 290),
+  giantruins: () => bossFight('ruins', 'turtle', 'turn', 385),
   async order() {
     const [A, B] = await duo();
     check('cả hai thấy đơn ba dòng', (await both(A, B, (p) => until(p, () => window.game.coop.shared.order?.lines.length === 3))).every(Boolean));
@@ -517,7 +571,7 @@ const scenes = {
     }
   },
   async perf() {
-    const [A, code] = await host({ size: [1600, 900] });
+    const isle = process.env.ISLE ?? 'bay', [A, code] = await host({ size: [1600, 900], save: { v: 3, coins: 0, tutored: true, isle, charts: ['bay', isle] } });
     const others = [];
     for (const [i, name] of ['B', 'C', 'D'].entries()) others.push(await guest(code, { name, size: [480, 270] }));
     const all = [A, ...others];
@@ -534,7 +588,7 @@ const scenes = {
     await G(A, () => { window.game.crew.group.visible = false; }); const base = await measure(); await G(A, () => { window.game.crew.group.visible = true; });
     console.log('  không vẽ hình co-op:', base.calls, 'draw,', base.tris, 'tri → co-op thêm', m.calls - base.calls, 'draw,', m.tris - base.tris, 'tri');
     await shot(A, 'giant-4');
-    check('4 người + mực giữ 60 FPS ở 1600x900', m.fps >= 57, JSON.stringify(m));
+    check(`4 người + trùm ở ${isle} giữ 60 FPS ở 1600x900`, m.fps >= 57, JSON.stringify(m));
     check('ngân sách: < 100 draw, < 175k tam giác', m.calls < 100 && m.tris < 175000, `${m.calls} draw, ${m.tris} tri, ${await G(A, () => window.game.coop.shared.giant?.lines.length)} dây`);
   },
 };

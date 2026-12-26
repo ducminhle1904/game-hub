@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Vịnh Trò Chơi",
+  "short_name": "Vịnh Trò Chơi",
+  "description": "Sảnh game low poly cho nhóm bạn: câu cá, trốn tìm giả dạng đồ vật.",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#176073",
+  "theme_color": "#176073",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

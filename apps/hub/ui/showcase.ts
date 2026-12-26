@@ -1,5 +1,6 @@
 // Trang riêng của từng game. Hai kiểu bố cục xen kẽ để các game không trông như một khuôn.
 import { button, el } from '@hub/core/ui/dom.ts';
+import { isTouch, onInputMode } from '@hub/core/input/mode.ts';
 import { visit } from '@hub/core/profile.ts';
 import type { Game } from './games.ts';
 
@@ -23,9 +24,17 @@ function gallery(g: Game): { big: HTMLElement; strip: HTMLElement | null } {
 
 /** máy tính hiện hẳn, điện thoại gập lại cho đỡ dài */
 const wide = matchMedia('(min-width: 768px)');
-function keyList(keys: Game['keys']): HTMLDetailsElement {
-  const head = el('summary', '', el('h3', '', 'Phím bấm'));
-  const d = el('details', 'keys', head, el('dl', '', ...keys.flatMap(([k, v]) => [el('dt', '', el('kbd', '', k)), el('dd', '', v)])));
+function keyList(g: Game): HTMLDetailsElement {
+  const title = el('h3'), head = el('summary', '', title), list = el('dl');
+  const d = el('details', 'keys', head, list);
+  // theo thứ đang dùng: chạm hay chuột và phím
+  const paint = () => {
+    const touch = isTouch() && g.touch !== g.keys;
+    title.textContent = touch ? 'Thao tác chạm' : 'Phím bấm';
+    list.replaceChildren(...(touch ? g.touch : g.keys).flatMap(([k, v]) => [el('dt', '', el('kbd', '', k)), el('dd', '', v)]));
+  };
+  onInputMode(paint);
+  paint();
   const fit = () => { d.open = wide.matches; head.tabIndex = wide.matches ? -1 : 0; };
   wide.addEventListener('change', fit);
   fit();
@@ -40,7 +49,7 @@ export function showcase(g: Game, i: number): HTMLElement {
   title.id = `h-${g.id}`;
   const head = el('div', 'head', title, el('p', '', g.tagline), el('p', 'players', g.players));
   const how = g.how.length ? el('div', 'how', el('h3', '', 'Cách chơi'), el('ul', '', ...g.how.map((s) => el('li', '', s)))) : null;
-  const keys = g.keys.length ? keyList(g.keys) : null;
+  const keys = g.keys.length ? keyList(g) : null;
   const sec = i % 2 === 0
     // ảnh và cách chơi bên trái, tên và phím bên phải; điện thoại xếp dọc theo đúng thứ tự này
     ? el('section', 'card game split', el('div', 'media', big, strip), head, how, el('div', 'info', keys, play))

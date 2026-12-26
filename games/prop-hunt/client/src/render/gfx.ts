@@ -50,7 +50,8 @@ export class Gfx {
       ao: (p) => ({ color: 0x1b1230, aoRadius: 1.5, distanceFalloff: 1.1, intensity: 2.6, halfRes: p.ao === 'Performance' }),
       bloom: { intensity: 0.75, luminanceThreshold: 0.95, luminanceSmoothing: 0.25, mipmapBlur: true, radius: 0.72 },
       grade: () => { this.gradeFx = new GradeEffect(0, 0); this.grade(); return this.gradeFx; },
-      adapt: { minScale: 0.55, avg: 16, hold: 0 },
+      // "Cực cao" chỉ do người chơi chọn, không tự lên
+      adapt: { minScale: 0.55, hold: 0, levels: ['low', 'medium', 'high'] },
     });
     this.renderer = this.pipe.renderer;
     const g = new THREE.BufferGeometry();
@@ -94,7 +95,9 @@ export class Gfx {
   }
   get pixelRatio(): number { return this.pipe.pixelRatio; }
   /** Độ phân giải động. */
-  adapt(dt: number): void { this.pipe.adapt(dt); }
+  adapt(): void { this.pipe.adapt(); }
+  /** Mức nên chuyển sang khi để Tự động, null = giữ nguyên. */
+  suggest(): Quality | null { return this.pipe.suggest(); }
   setQuality(q: Quality): void {
     const { shadow } = PRESETS[q];
     this.sun.shadow.mapSize.set(shadow, shadow);
