@@ -179,9 +179,12 @@ const shoutList = async () => {
   return [...Object.values(c.JOBS).map((j) => [up(j.name), 'good']), ...Object.values(c.GIANTS).map((g) => [`${up(g.name)}!`, 'good']), ...c.RANKS.map(([, n]) => [up(n), 'good']), ...Object.values(SPECIES).filter((s) => s.legend).map((s) => [up(s.name), 'good']),
     ['NÓ NỔI GIẬN!', 'good'], ['GIẬT CẦN!', 'good'], ['ĐỨT DÂY!', 'bad'], ['SỔNG MẤT!', 'bad'], ['HỤT RỒI!', 'soft']];
 };
-/** Hô từng chữ rồi dừng hoạt ảnh ở lúc to nhất và lúc đứng yên: chữ phải nằm trọn trong vùng an toàn, không chạm khối nào, không bị gì vẽ đè. Trong màn che kín (sạp, tạm dừng) thì chỉ tránh nút. */
+/** Hô từng chữ rồi dừng hoạt ảnh ở lúc to nhất và lúc đứng yên: chữ phải nằm trọn trong vùng an toàn, không chạm khối nào hay chữ nào khác trên trang, không bị gì vẽ đè. Chỉ được ẩn khi có bảng đang che. */
 const measureShouts = async ([BLOCKS, list, sel]) => {
-  const e = document.querySelector(sel), bad = [], frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); let small = 99, big = 0;
+  const e = document.querySelector(sel), bad = [], frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); let small = 99, big = 0, hidden = 0;
+  const PANEL = '.sheet, .album, .sea, .scroll, .ledger';
+  /** mọi chữ đang thấy trên trang, cắt theo khung cuộn */
+  const texts = () => { const out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const n = walk.currentNode, q = n.parentElement; if (!n.data.trim() || e.contains(n) || !q.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue; const g = document.createRange(); g.selectNodeContents(n); const b = g.getBoundingClientRect(), pad = b.height * 0.12 /* hộp dòng của phông cao hơn nét chữ */, c = { l: b.left, t: b.top + pad, r: b.right, b: b.bottom - pad }; for (let o = q; o && o !== document.body; o = o.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(o).overflow)) { const k = o.getBoundingClientRect(); c.l = Math.max(c.l, k.left); c.t = Math.max(c.t, k.top); c.r = Math.min(c.r, k.right); c.b = Math.min(c.b, k.bottom); } if (c.r - c.l > 1 && c.b - c.t > 1) out.push([n.data.trim().slice(0, 20), c]); } return out; };
   const probe = document.createElement('i'); probe.style.cssText = 'position:fixed;visibility:hidden;inset:var(--safe)'; document.body.append(probe); const safe = probe.getBoundingClientRect(); probe.remove();
   const solid = (q) => { const s = getComputedStyle(q); return s.visibility !== 'hidden' && (!/, 0\)$|transparent/.test(s.backgroundColor) || q.closest('svg')); };
   for (const [text, tone] of list) {
@@ -190,29 +193,31 @@ const measureShouts = async ([BLOCKS, list, sel]) => {
     const old = bad.length; for (let round = 0; round < 2; round++) { if (round) { if (bad.length === old) break; bad.length = old; await new Promise((r) => setTimeout(r, 220)); }
     for (const k of tone ? [0.22, 0.5, 0.75] : [1]) {
       if (tone) for (const a of e.getAnimations({ subtree: true })) { a.pause(); a.currentTime = k * (tone === 'bad' ? 1200 : tone === 'soft' ? 650 : 900); }
+      if (getComputedStyle(e).visibility === 'hidden') { hidden++; if (![...document.querySelectorAll(PANEL)].some((q) => q.checkVisibility())) bad.push(`ẩn mất dù không có bảng: “${text}”`); break; }
       const range = document.createRange(); range.selectNodeContents(e); const x = tone ? range.getBoundingClientRect() : e.getBoundingClientRect(), y = e.getBoundingClientRect(), r = { l: x.left, r: x.right, t: y.top, b: y.bottom };
       const px = parseFloat(getComputedStyle(e.querySelector('b') ?? e).fontSize), at = `“${text}” lúc ${k}`; small = Math.min(small, px); big = Math.max(big, px);
       if (r.r - r.l < 20) { bad.push(`không hiện: ${at}`); continue; }
       if (r.l < safe.left - 1 || r.r > safe.right + 1 || r.t < safe.top - 1 || r.b > safe.bottom + 1) bad.push(`tràn: ${at} [${[r.l, r.t, r.r, r.b].map(Math.round)}]`);
-      const modal = !!document.querySelector('.modal:not(.off), .shop:not(.off)');
-      const seen = [...new Set(BLOCKS.flatMap((s) => [...document.querySelectorAll(s)]))].filter((q) => q !== e && !q.contains(e) && !e.contains(q) && q.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!modal || q.matches('button, input, .home')));
+      const seen = [...new Set(BLOCKS.flatMap((s) => [...document.querySelectorAll(s)]))].filter((q) => q !== e && !q.contains(e) && !e.contains(q) && q.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+      for (const [t, c] of texts()) { const w = Math.min(r.r, c.r) - Math.max(r.l, c.l), h = Math.min(r.b, c.b) - Math.max(r.t, c.t); if (w > 2 && h > 2) bad.push(`đè chữ: ${at} × “${t}” (${Math.round(w)}x${Math.round(h)})`); }
       for (const q of seen) { const b = q.getBoundingClientRect(), w = Math.min(r.r, b.right) - Math.max(r.l, b.left), h = Math.min(r.b, b.bottom) - Math.max(r.t, b.top); if (w > 2 && h > 2) bad.push(`đè: ${at} × ${q.className || q.tagName}“${(q.innerText ?? '').replace(/\s+/g, ' ').slice(0, 20)}” (${Math.round(w)}x${Math.round(h)})`); }
       const all = document.createElement('style'); all.textContent = '* { pointer-events: auto !important; }'; document.head.append(all);
       for (const u of [0.06, 0.28, 0.5, 0.72, 0.94]) { const over = document.elementsFromPoint(r.l + (r.r - r.l) * u, (r.t + r.b) / 2), i = over.findIndex((q) => e.contains(q)), top = over.slice(0, Math.max(0, i)).find(solid); if (top) bad.push(`bị che: ${at} bởi ${top.className?.baseVal ?? top.className}`); }
       all.remove();
     } }
   }
-  return { bad: [...new Set(bad)], small, big };
+  return { bad: [...new Set(bad)], small, big, hidden };
 };
-/** Xét mọi chữ lớn ở bốn cỡ màn. sel khác .shout thì xét đúng phần tử đang hiện (bảng tên đảo). */
-async function shouts(me, name, { sizes = SIZES, redo = null, sel = '.shout' } = {}) {
+/** Xét mọi chữ lớn ở bốn cỡ màn. full: bảng này có thể phủ kín màn nên được ẩn chữ, còn lại thì chữ nào cũng phải hiện. sel khác .shout thì xét đúng phần tử đang hiện (bảng tên đảo). */
+async function shouts(me, name, { sizes = SIZES, redo = null, sel = '.shout', full = false } = {}) {
   const list = sel === '.shout' ? await me.G(shoutList) : [['bảng đảo', '']], long = list.toSorted((a, b) => b[0].length - a[0].length)[0];
   for (const s of sizes) {
     await me.size(s); if (redo) await redo(s); await sleep(250);
-    const { bad, small, big } = await me.G(measureShouts, [[...BLOCKS, '.luck', '.charge', '.isle-banner', '.modal:not(.off) button', '.shout'], list, sel]);
+    const { bad, small, big, hidden } = await me.G(measureShouts, [[...BLOCKS, '.luck', '.charge', '.isle-banner', '.modal:not(.off) button', '.shout', '.scroll'], list, sel]);
+    if (hidden && !full) bad.push(`còn chỗ mà ẩn ${hidden} chữ`);
     if (small < 18) bad.push(`chữ nhỏ quá: ${small.toFixed(1)}px`);
     if (sel === '.shout') await me.G(async ([[text, tone]]) => { window.game.ui.shout(text, tone); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); for (const a of document.querySelector('.shout').getAnimations()) { a.pause(); a.currentTime = 450; } }, [long]);
-    await me.shot(`${name}-${s[0]}`); check(`${name} ${s[0]}x${s[1]}: ${list.length} chữ, cỡ ${small.toFixed(0)}-${big.toFixed(0)}px`, !bad.length, bad.length ? `${bad.length} chỗ\n    ${bad.slice(0, 6).join('\n    ')}` : '');
+    await me.shot(`${name}-${s[0]}`); check(`${name} ${s[0]}x${s[1]}: ${list.length} chữ, ${hidden === list.length ? 'ẩn cả vì bảng phủ kín' : `cỡ ${small.toFixed(0)}-${big.toFixed(0)}px${hidden ? `, ẩn ${hidden}` : ''}`}`, !bad.length, bad.length ? `${bad.length} chỗ\n    ${bad.slice(0, 6).join('\n    ')}` : '');
     await me.G(() => { for (const a of document.querySelector('.shout').getAnimations({ subtree: true })) a.finish(); });
   }
 }
@@ -383,7 +388,7 @@ const scenes = {
       await A.tap('.g-pill', 'Đánh dấu'); check(`${name}: chọn xong thì tự gom lại`, await A.G(() => !document.querySelector('#ui').classList.contains('g-all')));
     }
   },
-  /** chữ lớn giữa màn lúc đi lại: đủ việc chung, nhiều nút, phiếu, menu, sạp, bảng tên đảo */
+  /** chữ lớn giữa màn lúc đi lại: đủ việc chung, nhiều nút, phiếu, menu, bảng tên đảo */
   async shouts() {
     const [A, B] = await pair(), ids = await Promise.all([A, B].map((m) => m.G(() => window.game.coop.id))); let job = 'chest', vote = false; const n0 = 900;
     const here = { x: 3, z: -3.7 };
@@ -404,10 +409,26 @@ const scenes = {
     await A.tap('.g-more'); await shouts(A, '82-mo-het-nut', { redo: async () => { if (!(await A.G(() => document.querySelector('#ui').classList.contains('g-all')))) await A.tap('.g-more'); } }); await A.tap('.g-more');
     await A.tap('.g-top[aria-label="Biểu cảm"]'); await shouts(A, '83-bieu-cam'); await A.tap('.g-top[aria-label="Biểu cảm"]');
     await A.tap('.g-top[aria-label="Chat"]'); await shouts(A, '84-go-chat'); await A.tap('.co-chat .btn', 'Đóng');
-    await A.G(() => { const P = window.game.player; P.pos.set(4.4, 1, -7.6); P.yaw = -0.5; }); await sleep(300); if (!(await A.at('.g-pill', 'Mở sạp'))) await A.tap('.g-more'); await A.tap('.g-pill', 'Mở sạp'); await sleep(300); await shouts(A, '85-sap'); await A.tap('.shop .btn', 'Đóng');
-    await A.tap('.g-top[aria-label="Tạm dừng"]'); await sleep(200); await shouts(A, '86-tam-dung'); await A.tap('.main .btn', 'Câu tiếp'); await sleep(200);
     // bảng tên đảo: hiện 3,5 giây sau khi cập bến, giữ lại để đo
     await A.G(() => { const b = document.querySelector('.isle-banner'); b.innerHTML = '<small>Cập bến</small><b>Vịnh Hoàng Hôn</b>'; b.classList.remove('off'); }); await sleep(500); await shouts(A, '87-bang-dao', { sel: '.isle-banner' }); await shouts(A, '88-bang-dao-va-chu');
+  },
+  /** chữ lớn lúc đang mở bảng: còn chỗ ngoài bảng thì hiện ở đó, bảng phủ kín thì ẩn, đóng bảng vẫn thấy việc chung */
+  async shoutpanel() {
+    const put = (m, x, z, yaw = 0) => m.G(([x, z, yaw]) => { const P = window.game.player; P.pos.set(x, 1, z); P.yaw = yaw; }, [x, z, yaw]);
+    const L = await open({ title: true }); await L.tap('.t-btns .btn', 'Chơi cùng'); await sleep(900); await shouts(L, 'a0-sanh-chung', { full: true }); await L.p.close();
+    const [A, B] = await pair(), top = (n) => A.tap(`.g-top[aria-label="${n}"]`);
+    // việc mới tới đúng lúc bảng đang mở, rồi đóng bảng
+    await top('Tạm dừng'); await sleep(200); await say(B, '/viec chest'); await A.until(() => window.game.coop.shared.job?.k === 'chest', null, 4000); await sleep(150);
+    check('tạm dừng: có việc mới mà chữ lớn không đè bảng', !(await A.G(measureShouts, [BLOCKS, [[await A.G(() => document.querySelector('.shout').textContent), '']], '.shout'])).bad.length); await A.shot('viec-luc-tam-dung');
+    await A.tap('.main .btn', 'Câu tiếp'); await sleep(400); const left = await A.G(() => ['.co-job', '.co-chat'].map((s) => [...document.querySelectorAll(`${s} *`)].some((q) => q.checkVisibility() && /Kho báu chôn giấu/.test(q.innerText ?? '')))); check('đóng bảng: khung việc và dòng chat vẫn báo việc', left.every(Boolean), JSON.stringify(left)); await A.shot('viec-sau-khi-dong');
+    // bảng mở ra khi chữ đang hiện
+    await A.G(() => window.game.ui.shout('KHO BÁU CHÔN GIẤU')); await sleep(120); await top('Tạm dừng'); await sleep(200); const mid = await A.G(measureShouts, [BLOCKS, [['KHO BÁU CHÔN GIẤU', '']], '.shout']); check('mở bảng lúc chữ đang hiện: không đè', !mid.bad.filter((b) => !b.startsWith('không hiện')).length, mid.bad.join(' ; '));
+    await shouts(A, 'a1-tam-dung', { full: true }); await A.tap('.main .link'); await shouts(A, 'a2-xoa-du-lieu', { full: true }); await A.tap('.confirm .btn', 'Thôi'); await A.tap('.main .btn', 'Cách chơi'); await shouts(A, 'a3-cach-choi', { full: true }); await A.tap('.help .btn', 'Quay lại'); await A.tap('.main .btn', 'Câu tiếp'); await sleep(200);
+    await top('Sổ cá'); await shouts(A, 'a4-so-ca', { full: true }); await A.tap('.album .btn', 'Đóng'); await sleep(200);
+    await top('Bản đồ'); await sleep(2300); await shouts(A, 'a5-ban-do'); await A.tap('.map-cap button'); await A.until(() => window.game.iso === 0);
+    await put(A, 4.4, -7.6, -0.5); await sleep(300); if (!(await A.at('.g-pill', 'Mở sạp'))) await A.tap('.g-more'); await A.tap('.g-pill', 'Mở sạp'); await sleep(300); await shouts(A, 'a6-sap'); await A.tap('.shop .btn', 'Đóng'); await A.p.close(); await B.p.close();
+    const C = await open({ save: RICH }); await put(C, 0.9, -20); await sleep(200); await C.tap('.g-pill', 'Lên thuyền'); await C.G(() => Object.assign(window.game.boat, { x: 0, z: -60, speed: 0, heading: 0 })); await sleep(300); await C.tap('.g-pill', 'Mở hải đồ'); await sleep(300); await shouts(C, 'a7-hai-do', { full: true }); await C.p.close();
+    const E = await open({ save: stock({ ...RICH, log: Object.fromEntries(['kingSword', 'ghostShark', 'fireAngler', 'starManta', 'tang'].map((k) => [k, { n: 1, bestCm: 200 }])) }) }); await E.G(() => window.game.demo('tang', 24)); await E.until(() => document.querySelector('.catch .btn'), null, 6000); await sleep(300); await E.tap('.catch .btn', 'Bỏ vào xô'); await sleep(3200); check('đoạn kết', await E.phase() === 'ending'); await shouts(E, 'a8-man-ket');
   },
   /** chữ lớn lúc đang bận tay: hướng dẫn, chờ cá, trận thường và huyền thoại, phiếu giữa trận, thẻ cá, đấu trùm */
   async shoutfight() {

@@ -10,7 +10,7 @@ const BIG = ['.isle-banner', '.shout'];
 /** Hết chỗ thì những thứ này ẩn tạm tới khi hô xong, theo thứ tự. */
 const YIELD = ['.isle-banner', '.co-left > *'];
 /** Chữ lớn tránh những thứ này; thông báo và chat thì ngược lại, chúng nhường chữ lớn. */
-const SOLID = `${FIXED}, .purse, .luck, .clock, .charge, .touch-base, .g-emotes, .co-chat.typing, .catch .stamp, .shop .ledger, .ui button, .ui input, .ui .home`;
+const SOLID = `${FIXED}, .purse, .luck, .clock, .charge, .touch-base, .g-emotes, .co-chat.typing, .catch .stamp, .shop .ledger, .co-lobby, .sheet, .album, .sea, .scroll, .map-cap, .isle-bar p, .ui button, .ui input, .ui .home`;
 /** cỡ chữ thử lần lượt so với cỡ trong CSS */ const SIZES = [1, 0.85, 0.72, 0.6, 0.5, 0.42];
 /** hoạt ảnh ui-shout: nảy to nhất 118%, trôi lên lúc tan, nghiêng 2 độ nên dài thì chiếm thêm chiều cao, cao thì chiếm thêm bề ngang */ const POP = 1.2, RISE = 1.3, TILT = 0.05;
 /** px giữa hai chỗ thử */ const STEP = 8;
@@ -33,7 +33,11 @@ function place(e: HTMLElement, solid: readonly Box[]): Box | null {
   for (const k of SIZES) for (const two of pop > 1 && text.includes(' ') ? [false, true] : [false]) {
     e.style.fontSize = `${base * k}px`; e.style.whiteSpace = ''; e.style.width = '';
     const line = e.offsetHeight;
-    if (two) { const full = e.offsetWidth; e.style.whiteSpace = 'normal'; e.style.width = 'min-content'; e.style.width = `${Math.max(e.offsetWidth + 1, Math.ceil(full * 0.65))}px`; if (e.offsetHeight > line * 2.2) continue; }
+    if (two) {
+      const full = e.offsetWidth; e.style.whiteSpace = 'normal'; e.style.width = 'min-content'; const word = e.offsetWidth + 1;
+      // hẹp nhất mà vẫn chỉ hai dòng
+      if (![0.52, 0.58, 0.65, 0.75].some((part) => { e.style.width = `${Math.max(word, Math.ceil(full * part))}px`; return e.offsetHeight <= line * 2.2; })) continue;
+    }
     const w = e.offsetWidth, h = e.offsetHeight, W = pop > 1 ? w * POP + h * TILT : w, H = pop > 1 ? h * RISE + w * TILT : h; let best: Box | null = null, far = Infinity;
     for (let top = area.top; top + H <= area.bottom; top += STEP) for (let left = area.left; left + W <= area.right; left += STEP) {
       const d = Math.hypot(left + W / 2 - midX, top + H / 2 - midY); if (d >= far) continue;
@@ -43,7 +47,7 @@ function place(e: HTMLElement, solid: readonly Box[]): Box | null {
     e.style.left = `${best.left - area.left + (W - w) / 2}px`; e.style.top = `${best.top - area.top + (H - h) / 2}px`;
     placed.set(e, { key, box: best }); return best;
   }
-  placed.delete(e); return null;
+  placed.delete(e); e.style.visibility = 'hidden'; return null; // bảng phủ kín màn: thà không hiện còn hơn đè lên chữ của bảng
 }
 /** Xếp chữ lớn đang hiện, trả về chỗ chúng chiếm. */
 export function placeBig(root: HTMLElement): Box[] {
@@ -59,7 +63,7 @@ export function placeBig(root: HTMLElement): Box[] {
     for (const e of root.querySelectorAll(s)) e.classList.add('g-drop');
     out.length = 0; b = place(shout, solid());
   }
-  if (b) out.push(b);
+  if (b) out.push(b); else for (const e of root.querySelectorAll(YIELD.join())) e.classList.remove('g-drop');
   return out;
 }
 /** Về lại chỗ trong CSS: đổi sang chuột và phím. */

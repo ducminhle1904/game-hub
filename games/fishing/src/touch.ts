@@ -74,10 +74,11 @@ export function createTouch(root: HTMLElement, o: TouchDeps) {
   const show = (k: string, e: Element, on: boolean) => { if (changed(k, on)) e.classList.toggle('g-no', !on); };
 
   // Có thông báo hay dòng chat mới thì xếp lại trước khi kịp vẽ; phần còn lại (nút hiện, đổi cỡ màn) xét vài lần mỗi giây
-  // Màn đang che (sạp, tạm dừng…) thì chỉ còn chữ lớn cần tránh nút
+  // Bảng đang che (sạp, tạm dừng…) thì chỉ còn chữ lớn cần xếp
   const fit = () => { if (last.on) settle(root); else if (isTouch()) placeBig(root); else resetBig(root); };
   new MutationObserver((l) => { if (l.some((m) => (m.target as Element).closest('.notices, .co-chat, .shout, .isle-banner'))) fit(); }).observe(root, { childList: true, subtree: true });
   let fitAt = 0;
+  const refit = () => { if (performance.now() > fitAt) { fitAt = performance.now() + 150; fit(); } };
 
   return {
     stick: stick.v,
@@ -92,7 +93,7 @@ export function createTouch(root: HTMLElement, o: TouchDeps) {
       const act = !on ? 'none' : s.helping ? 'help' : s.phase;
       if (changed('act', act)) { root.dataset.act = act; fitAt = 0; }
       if (changed('coop', s.coop)) root.classList.toggle('g-coop', s.coop);
-      if (!on) return;
+      if (!on) return refit();
       const m = s.phase === 'fight' || s.phase === 'giant' || s.helping ? 'reel' : s.phase === 'charge' ? 'charge' : wait || s.phase === 'flight' ? (s.bite ? 'bite' : 'wait') : 'cast';
       if (changed('main', m)) { [icon.innerHTML, label.textContent] = MAIN[m]; main.el.dataset.k = m; }
       show('stick', stick.el, walk || s.phase === 'charge' || s.phase === 'fight' || s.phase === 'giant');
@@ -113,7 +114,7 @@ export function createTouch(root: HTMLElement, o: TouchDeps) {
         if (changed(`t:${id}`, p.d.text)) { p.text.textContent = p.d.text; p.b.el.setAttribute('aria-label', p.d.text); }
         if (changed(`h:${id}`, !!p.d.hot)) p.b.el.classList.toggle('hot', !!p.d.hot);
       }
-      if (performance.now() > fitAt) { fitAt = performance.now() + 150; fit(); }
+      refit();
     },
   };
 }
