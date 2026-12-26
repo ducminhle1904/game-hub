@@ -46,6 +46,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
 
   // số đèn giữ cố định để shader không phải biên dịch lại khi đổi đảo
   const fireLight = new THREE.PointLight(0xff8a3a, 14, 11, 1.8), shopLight = new THREE.PointLight(0xffb366, 7, 8, 1.8);
+  /** chìm nổi cùng đảo nhưng không bao giờ ẩn: ẩn đảo mà mất đèn là số đèn đổi */ const lights = new THREE.Group();
   const spare = [new THREE.PointLight(0xffffff, 0, 8), new THREE.PointLight(0xffffff, 0, 8)];
 
   // thuyền trưởng và mèo có mặt ở mọi đảo
@@ -58,7 +59,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
     actor.root.traverse((o) => { o.castShadow = false; });
     return { actor, home: 0, a: 0, to: 0, wait: i * 1.3, walking: false, inset: 0.9 + i * 0.25 };
   });
-  isle.add(captain.root, cat.root, flames, fireLight, shopLight, ...spare, ...crabs.map((c) => c.actor.root));
+  isle.add(captain.root, cat.root, flames, ...crabs.map((c) => c.actor.root)); lights.add(fireLight, shopLight, ...spare); group.add(lights);
   group.add(sky.dome, sky.clouds, sky.islets, sky.ship, isle, water.sea, water.wall, ...splash.meshes, ...weather.meshes, gulls.mesh, hearts.mesh, wildlife.group, bits.mesh, bits.paper, omen.group, ambient.fish, bait.mesh);
   isle.add(reef.group);
 
@@ -206,6 +207,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
       const e = k * k * (3 - 2 * k);
       isle.scale.set(1 - 0.3 * e, 1 - 0.5 * e, 1 - 0.3 * e);
       isle.position.y = -18 * e;
+      lights.scale.copy(isle.scale); lights.position.copy(isle.position);
       isle.visible = k < 0.995;
       water.uniforms.uSwap.value = e;
       gfx.renderer.shadowMap.needsUpdate = true;

@@ -33,7 +33,7 @@ import { LEGEND_IDS, activeLegend, allLegends } from './sim/legends.ts';
 import { claimQuest, onCatchQuests, questText, refillQuests } from './sim/quests.ts';
 import { createSchool } from './sim/school.ts';
 import { createTutor } from './sim/tutor.ts';
-import { boatStick, fightStick, walkStick } from './stick.ts';
+import { boatStick, fightStick, stillFighting, walkStick } from './stick.ts';
 import { createUi } from './ui/index.ts';
 import { createTouch, type Deed } from './touch.ts'; // sau ui/ và coop/: touch.css đè lên CSS của chúng
 import { createWorld } from './world/index.ts';
@@ -69,7 +69,7 @@ let boat: Boat | null = save.boat ? mooring() : null, aboard = false, throttle =
 let slowT = 0, slowK = 1, shake = 0, legend: LegendId | null = null, omenSeen: LegendId | null = null, suggestT = 0, endingDue = false, travelled = 0, looked = 0, partyT = 0;
 const tutor = createTutor(save);
 // ─── chơi chung ───
-const coop = createSession({ profile: loadProfile, bait: () => save.bait, joined, left, reconnected: () => dropAction(), events: onEvent, chat: onChat, room: onRoom });
+const coop = createSession({ profile: loadProfile, bait: () => save.bait, joined, left, reconnected() { me.id = coop.id; dropAction(); }, events: onEvent, chat: onChat, room: onRoom });
 const crew = createCrewView(assets); let crewReady: Promise<void> | null = null;
 /** id người mình kéo cùng; id chủ thuyền mình đi nhờ; 0 = không */
 let helping = 0, ride = 0, lobby = false, sendT = 0, listT = 0, striking = 0, chumWait = 0, sailed = 0, giantT = 0, offIsle = 0, carry = 0, /** số lần nhấp chuột trái từ lúc mắc dây, để đập băng */ taps = 0, /** đòn trùm đang thấy, để kêu đúng một lần */ bossAct = '';
@@ -153,12 +153,23 @@ const rehearse = () => {
   };
   visit(gfx.scene, true); gfx.render(0); for (const f of undo) f();
 };
-const prepare = () => { fishView.prepare(Object.values(SPECIES).filter((sp) => sp.isles.includes(isle)).map((sp) => sp.id)); gfx.renderer.compile(gfx.scene, gfx.camera); rehearse(); };
+/** Cảnh được vẽ vào bộ đệm màu tuyến tính: phải đặt sẵn một cái, không thì three biên dịch nhầm biến thể vẽ thẳng ra màn hình. */
+const linear = new THREE.WebGLRenderTarget(1, 1);
+/** Bắt đầu biên dịch shader của đảo hiện tại, chưa chờ xong. */
+const prepare = () => { fishView.prepare(Object.values(SPECIES).filter((sp) => sp.isles.includes(isle)).map((sp) => sp.id)); gfx.renderer.setRenderTarget(linear); gfx.renderer.compile(gfx.scene, gfx.camera); gfx.renderer.setRenderTarget(null); };
+/** Đảo mới: chưa có shader mà vẽ thì luồng chính đứng nhiều giây, tới mức server tưởng rớt mạng. Nên giữ hình cũ, chờ biên dịch xong mới vẽ. */
+let warming = false, warmN = 0;
+function warm() {
+  const n = ++warmN; warming = true; prepare();
+  // compileAsync của three chỉ chờ một biến thể mỗi vật liệu, nên tự hỏi từng shader
+  const wait = () => { if (n !== warmN) return; if (gfx.renderer.info.programs!.some((p) => !(p as unknown as { isReady(): boolean }).isReady())) { setTimeout(wait, 10); return; } rehearse(); warming = false; };
+  wait();
+}
 function setSail(id: IsleId) { ui.showChart(null); ui.showMap(null); sailTo = id; sailT = 0; swapped = false; isoTo = 1; audio.play('horn'); go('sail'); lock(); }
 /** Dựng đảo mới và đưa mình về cầu. save.isle chỉ đổi sang đảo mình có hải đồ. */
 function arrive(id: IsleId) {
   isle = id; if (save.charts.includes(id)) save.isle = id;
-  setIsle(id); world.rebuild(); prepare(); school = coop.on ? coop.school : createSchool(); boat = save.boat ? mooring() : null; aboard = false; ride = 0; throttle = 0;
+  setIsle(id); world.rebuild(); warm(); school = coop.on ? coop.school : createSchool(); boat = save.boat ? mooring() : null; aboard = false; ride = 0; throttle = 0;
   toSpawn(); player.yaw = 0; player.pitch = -0.12; store();
 }
 /** Đổi đảo khi sa bàn đang che: chìm đảo cũ, dựng đảo mới, nổi lên. */
@@ -337,6 +348,8 @@ function coopPrompt(): string | null {
 /** Việc của các phím F, T, C, G: cảm ứng hiện mỗi việc một nút. */
 function coopDeeds(): Deed[] {
   const l: Deed[] = []; if (!coop.on || helping || (phase !== 'walk' && phase !== 'wait')) return l;
+  // đang chờ cá cắn cũng qua kéo cùng được: thu dây rồi qua (đang đi lại thì nút nằm trong deeds)
+  const h = phase === 'wait' && canHelp(); if (h) l.push({ id: 'help', text: `Kéo cùng ${h.name}`, run() { reelIn(); helping = h.id; audio.play('click'); } });
   const o = canScoop(); if (o) l.push({ id: 'scoop', text: scoopReady(o) ? `Vợt cá cho ${o.name}!` : `Vợt cá (đợi ${o.name})`, hot: scoopReady(o), run: scoopKey });
   if (phase === 'walk') {
     const to = giftTo(); if (to) l.push({ id: 'gift', text: giftText(to), run: giftKey });
@@ -682,7 +695,7 @@ const touch = createTouch(document.querySelector<HTMLElement>('#ui')!, {
   jump() { if (canJump()) player.jump(); }, twitch, reelIn: letGo, book: toggleBook, map: toggleMap, pause, chat() { if (coopUi.openChat()) drop(); }, emote,
 });
 onInputMode(drop);
-const stick = { x: 0, y: 0 };
+const stick = { x: 0, y: 0 }; let stickHeld = false;
 const lowering = () => keys.has('KeyS') || keys.has('ArrowDown') || keys.has('Space') || fightStick(touch.stick).lower;
 
 addEventListener('keydown', (e) => {
@@ -818,7 +831,8 @@ function step(real: number) {
     const free = (phase === 'walk' || phase === 'charge') && !coopUi.typing && !digging;
     move.x = free ? axis('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft') : 0; move.y = free ? axis('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown') : 0;
     let run = keys.has('ShiftLeft');
-    if (free) { if (aboard) boatStick(touch.stick, stick); else run = walkStick(touch.stick, stick) || run; move.x = clamp(move.x + stick.x, -1, 1); move.y = clamp(move.y + stick.y, -1, 1); }
+    stickHeld = stillFighting(stickHeld, act === 'fight' || act === 'giant', touch.stick);
+    if (free && !stickHeld) { if (aboard) boatStick(touch.stick, stick); else run = walkStick(touch.stick, stick) || run; move.x = clamp(move.x + stick.x, -1, 1); move.y = clamp(move.y + stick.y, -1, 1); }
     if (phase === 'charge') { move.x *= 0.4; move.y *= 0.4; charge += (chargeUp ? 1 : -1) * dt / 1.15; if (charge >= 1) { charge = 1; chargeUp = false; } if (charge <= 0.05 && !chargeUp) chargeUp = true; }
     if (phase === 'shop') aimAt(POI.shop.x, 1.9, POI.shop.z, dt, 5, -0.42);
     if (phase === 'giant') {
@@ -897,10 +911,10 @@ function step(real: number) {
 }
 
 let last = performance.now();
-function frame(now: number) { const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); gfx.render(dt); requestAnimationFrame(frame); }
+function frame(now: number) { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!warming) step(dt); if (!warming) gfx.render(dt); requestAnimationFrame(frame); }
 
 rig.setRod(save.rod); rig.setBait(save.bait); applySettings(); ui.showTitle(true, !!raw);
-prepare();
+prepare(); rehearse();
 visit('fishing');
 const invite = new URLSearchParams(location.search).get('room')?.toUpperCase();
 if (invite) { openLobby(); coop.join(invite); }

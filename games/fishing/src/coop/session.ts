@@ -1,7 +1,7 @@
 // Phiên chơi chung ở trình duyệt: nối máy chủ, giữ phòng và người chơi khác, đồng hồ bám server và đàn cá chạy bằng snapshot.
 import { Net } from '@hub/core/net/client.ts';
 import { Remotes } from '@hub/core/net/predict.ts';
-import { INTERP } from '../../shared/coop.ts';
+import { GIVE_UP, INTERP } from '../../shared/coop.ts';
 import type { ClientMsg, CoopEvent, FishState, PState, RoomInfo, RoomListing, ServerMsg, Shared } from '../../shared/coop.ts';
 import { createFollower } from '../sim/clock.ts';
 import { LEGEND_IDS } from '../sim/legends.ts';
@@ -9,8 +9,8 @@ import { SPECIES } from '../sim/data.ts';
 import type { BaitId, School, SchoolEvent } from '../contracts.ts';
 import type { Mate } from './contracts.ts';
 
-/** giây mất máy chủ thì thôi chờ, về chơi một mình; giây chờ trả lời khi xin vào phòng */
-const GIVE_UP = 10, JOIN_WAIT = 8;
+/** giây chờ trả lời khi xin vào phòng */
+const JOIN_WAIT = 8;
 
 export interface SessionHooks {
   profile(): { name: string; skin: number };
@@ -42,7 +42,7 @@ export function createSession(h: SessionHooks): Session {
   const net = new Net<ClientMsg, ServerMsg>('fishing');
   let online = true, asking = false, sent = '', sentAt = 0;
   let up = false, id = 0, room: RoomInfo | null = null, shared: Shared | null = null, on = false, lan: string[] = [];
-  let list: RoomListing[] = [], error: string | null = null, want = '', creating: object | null = null, busy = false, busyT = 0, downT = 0, leaving = false, resumed = false, lost = false;
+  let list: RoomListing[] = [], error: string | null = null, want = '', creating: object | null = null, busy = false, busyT = 0, downT = 0, frameAt = 0, leaving = false, resumed = false, lost = false;
   const remotes = new Remotes<PState>({ interp: INTERP, snap: 6, hold: INTERP });
   const mates: Mate[] = [], cache = new Map<number, Mate>();
   const clock = createFollower({ hour: 17, weather: 'clear' });
@@ -118,11 +118,13 @@ export function createSession(h: SessionHooks): Session {
       case 'welcome':
         id = m.id; lan = m.lan; resumed = m.resumed;
         // Bỏ phòng lúc mất mạng rồi tạo phòng khác: server còn giữ chỗ cũ thì trả lại
-        if (m.resumed && creating) { leaving = true; send({ t: 'leave' }); ask(); } else if (!m.resumed) { if (room) want = room.code; ask(); }
+        if (m.resumed && creating) { leaving = true; send({ t: 'leave' }); ask(); } else { if (!m.resumed && room) want = room.code; ask(); }
         break;
       case 'room':
         if (!m.room) { if (leaving) leaving = false; else if (room && !busy) drop('Bạn đã rời phòng.'); break; }
         if (leaving) break;
+        // Bỏ phòng lúc mất mạng rồi vào phòng khác: server trả lại chỗ cũ trước, chờ phòng vừa xin
+        if (want && m.room.code !== want) { resumed = false; break; }
         net.follow(m.room.code);
         room = m.room; want = ''; creating = null; error = null;
         h.room();
@@ -211,7 +213,10 @@ export function createSession(h: SessionHooks): Session {
       // Vào phòng (link, F5) lúc server tắt thì cứ chờ; tạo phòng thì báo để người chơi bấm lại
       if (busy && (busyT += dt) > JOIN_WAIT && (up || creating)) { reset(); error = 'Máy chủ không trả lời, thử lại nhé.'; }
       if (!room) return;
-      downT = up ? 0 : downT + dt;
+      // Giờ thật, vì dt bị chặn trên khi máy chậm. Tab ẩn thì không có khung hình: khoảng đó không tính, để lúc hiện lại còn kịp nối
+      const t = performance.now() / 1000;
+      downT = up ? 0 : downT + Math.min(1, t - frameAt);
+      frameAt = t;
       if (downT > GIVE_UP) { downT = 0; drop('Mất máy chủ. Bạn chơi tiếp một mình.'); return; }
       const view = net.view;
       mates.length = 0;

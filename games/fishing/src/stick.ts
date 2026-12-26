@@ -14,6 +14,8 @@ export function walkStick(v: Vec, out: { x: number; y: number }): boolean {
   out.x = v.x * k; out.y = v.y * k;
   return d >= 0.95;
 }
+/** Trận vừa hết mà ngón còn đẩy cần để ghìm: chưa tính là đi hay lái cho tới khi cần về giữa, không thì trôi khỏi chỗ đang đứng. */
+export const stillFighting = (held: boolean, fighting: boolean, v: Vec): boolean => (held || fighting) && (v.x !== 0 || v.y !== 0);
 /** Thuyền: x = lái, y = ga. */
 export function boatStick(v: Vec, out: { x: number; y: number }): void { [out.x, out.y] = axes(v); }
 /** Trận kéo cá: ngang = ghìm, kéo xuống = hạ cần. Hạ và ghìm cùng lúc được, như giữ hai phím. */
