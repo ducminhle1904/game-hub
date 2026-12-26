@@ -62,8 +62,8 @@ const hud = (o: Partial<HudState>): HudState => ({
 });
 const frame = (o: Partial<HudState>) => { const h = hud(o); ui.screen('game'); ui.hud(h); ui.hud(h); };
 function feed() {
-  ui.feed({ killer: 'Thuỳ Dương', victim: 'Bé Ngỗng', how: 'Nỏ liên thanh', killerTeam: 'hunter', victimTeam: 'prop' });
-  ui.feed({ killer: null, victim: 'Hữu Phước', how: 'Bắn nhầm đồ thật', killerTeam: 'prop', victimTeam: 'hunter' });
+  ui.feed({ killer: 'Thuỳ Dương', victim: 'Bé Ngỗng', how: 'bow', killerTeam: 'hunter', victimTeam: 'prop' });
+  ui.feed({ killer: null, victim: 'Hữu Phước', how: 'penalty', killerTeam: 'prop', victimTeam: 'hunter' });
   ui.chat('Thuỳ Dương', 'Ra đây đi nào, mình thấy cái ghế rồi!', false);
   ui.chat('Đức Mạnh', 'Còn lâu nhé 😜', true);
 }

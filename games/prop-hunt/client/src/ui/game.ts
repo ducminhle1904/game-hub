@@ -7,7 +7,7 @@ import { isTouch, onInputMode } from '@hub/core/input/mode.ts';
 import { TAP_SLOP } from '@hub/core/input/logic.ts';
 import { createPad, type Role } from '../touch.ts';
 import { icon } from './icons.ts';
-import { MODE, PHASE, TEAM, TIPS } from './text.ts';
+import { killName, MODE, PHASE, TEAM, TIPS } from './text.ts';
 
 interface Deps {
   chatForm(cls: string, onDone: () => void): { input: HTMLInputElement; box: HTMLElement };
@@ -26,9 +26,15 @@ export function createGame(h: UIHandlers, d: Deps) {
   const pad = createPad(h.ctl);
   /** Chạm chỗ `ok` trong e (nhấn và nhả tại chỗ) thì gọi fn. Không dùng click: cú click của lần chạm vừa mở e cũng rơi vào e, và ngón đang giữ cần đi thì trình duyệt không sinh click. */
   function onTap(e: HTMLElement, fn: (at: Element) => void) {
-    let id = -1, x = 0, y = 0;
-    e.addEventListener('pointerdown', (v) => { if (v.pointerType !== 'mouse') { id = v.pointerId; x = v.clientX; y = v.clientY; } });
-    e.addEventListener('pointerup', (v) => { if (v.pointerId === id && Math.hypot(v.clientX - x, v.clientY - y) <= TAP_SLOP) fn(v.target as Element); if (v.pointerId === id) id = -1; });
+    e.addEventListener('pointerdown', (d) => {
+      if (d.pointerType === 'mouse') return;
+      // Bảng điểm có thể dựng lại lúc đang chạm: Safari gửi sự kiện nhấc tới phần tử cũ đã gỡ, Chrome gửi tới thứ đang nằm dưới ngón. Nghe cả hai nơi
+      const at = d.target as Element, off = new AbortController();
+      for (const w of [at, window]) {
+        w.addEventListener('pointerup', (v) => { const u = v as PointerEvent; if (u.pointerId !== d.pointerId) return; off.abort(); if (Math.hypot(u.clientX - d.clientX, u.clientY - d.clientY) <= TAP_SLOP) fn(at); }, { signal: off.signal });
+        w.addEventListener('pointercancel', (v) => { if ((v as PointerEvent).pointerId === d.pointerId) off.abort(); }, { signal: off.signal });
+      }
+    });
   }
 
   // ───── khối HUD ─────
@@ -399,7 +405,7 @@ export function createGame(h: UIHandlers, d: Deps) {
     feed(k: Parameters<UIApi['feed']>[0]) {
       const li = el('li', '',
         k.killer !== null && el('b', k.killerTeam, k.killer),
-        el('span', 'how', icon(WEAPONS.some((w) => w.id === k.how || w.name === k.how) ? (WEAPONS.find((w) => w.name === k.how)?.id ?? k.how) : 'skull'), k.how),
+        el('span', 'how', icon(WEAPONS.some((w) => w.id === k.how) ? k.how : 'skull'), killName(k.how)),
         el('b', k.victimTeam, k.victim));
       feed.append(li);
       while (feed.children.length > 5) feed.firstChild!.remove();

@@ -1,14 +1,17 @@
 // Chơi trọn hai phe chỉ bằng chạm trên Chrome giả lập iPhone, rồi quét giao diện ở bốn cỡ màn.
-// node tools/touch.mjs <thư mục ảnh> [cổng] [menu,end,prop,ghost,hunter,gestures]
+// node tools/touch.mjs <thư mục ảnh> [cổng] [menu,end,prop,ghost,hunter,gestures,again,fair]
+// ENGINE=webkit: chạy bằng WebKit, nhân của Safari. WebKit không có CDP: chạm nhanh một ngón là chạm thật (touchscreen.tap), còn giữ, kéo và
+// nhiều ngón thì phát PointerEvent trong trang, nên không thử được cách Safari tự nhận cử chỉ, ngắt ngón hay cuộn trong các thao tác đó.
 // Trạng thái trận chỉ được ĐỌC qua window.__game. Mọi thao tác, kể cả chỉnh phòng, đều đi qua Input.dispatchTouchEvent.
-import { chromium } from 'playwright-core';
+import { chromium, webkit } from 'playwright-core';
 import fs from 'node:fs';
-const [dir, port = 5180, only = 'menu,end,prop,ghost,hunter,gestures'] = process.argv.slice(2);
+const [dir, port = 5180, only = 'menu,end,prop,ghost,hunter,gestures,again,fair'] = process.argv.slice(2);
 const BASE = process.env.BASE ?? `http://localhost:${port}`;
 fs.mkdirSync(dir, { recursive: true });
 /** cỡ màn và vùng an toàn (tai thỏ hai bên, thanh gạt ở đáy) */
 const SIZES = [[568, 320, 0, 0], [667, 375, 0, 0], [750, 340, 47, 21], [863, 360, 59, 21]];
-const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const WK = process.env.ENGINE === 'webkit';
+const b = WK ? await webkit.launch() : await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let fail = 0;
 const check = (n, ok, v = '') => { console.log(ok ? '✓' : '✗', n, typeof v === 'string' ? v : JSON.stringify(v)); if (!ok) fail++; return ok; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -17,22 +20,28 @@ async function open(tag, size = SIZES[1]) {
   const c = await b.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   // iPhone không có hai hàm này
   await c.addInitScript(() => { delete Element.prototype.requestPointerLock; delete Element.prototype.requestFullscreen; });
-  const p = await c.newPage(), cdp = await c.newCDPSession(p), errs = [], at = new Map();
+  const p = await c.newPage(), cdp = WK ? null : await c.newCDPSession(p), errs = [], at = new Map();
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/api\/me/.test(m.location().url) && errs.push(m.text()));
   let sent = 0; p.on('websocket', (w) => w.url().includes('/ws/') && w.on('framesent', () => sent++));
   const fire = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
   const pts = () => [...at].map(([id, q]) => ({ id, ...q }));
+  /** WebKit: phát cho đúng phần tử đã nhận ngón lúc đặt xuống, kể cả khi nó đã bị gỡ khỏi trang, như Safari làm */
+  const synth = (type, id) => p.evaluate(([type, id, x, y]) => {
+    const map = (window.__fingers ??= new Map()); if (type === 'pointerdown') map.set(id, document.elementFromPoint(x, y));
+    map.get(id)?.dispatchEvent(new PointerEvent(type, { pointerId: 100 + id, pointerType: 'touch', isPrimary: map.size === 1, clientX: x, clientY: y, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true, composed: true }));
+    if (type === 'pointerup') map.delete(id);
+  }, [type, id, at.get(id).x, at.get(id).y]);
   const g = {
     p, tag, errs, get sent() { return sent; }, wait: (ms) => p.waitForTimeout(ms), get: (f, a) => p.evaluate(f, a),
-    async down(id, x, y) { at.set(id, { x, y }); await fire('touchStart', pts()); },
-    async move(id, x, y) { at.set(id, { x, y }); await fire('touchMove', pts()); },
-    async up(id) { const q = at.get(id); at.delete(id); await fire('touchEnd', [{ id, ...q }]); },
-    async tapAt(x, y, id = 9, ms = 50) { await g.down(id, x, y); await sleep(ms); await g.up(id); },
+    async down(id, x, y) { at.set(id, { x, y }); await (WK ? synth('pointerdown', id) : fire('touchStart', pts())); },
+    async move(id, x, y) { at.set(id, { x, y }); await (WK ? synth('pointermove', id) : fire('touchMove', pts())); },
+    async up(id) { if (WK) { await synth('pointerup', id); at.delete(id); return; } const q = at.get(id); at.delete(id); await fire('touchEnd', [{ id, ...q }]); },
+    async tapAt(x, y, id = 9, ms = 50) { if (WK && !at.size) { await p.touchscreen.tap(x, y); return; } await g.down(id, x, y); await sleep(ms); await g.up(id); },
     /** kéo id từ chỗ đang đặt một đoạn */ async drag(id, dx, dy, n = 6, ms = 16) { const q = { ...at.get(id) }; for (let i = 1; i <= n; i++) { await g.move(id, q.x + (dx * i) / n, q.y + (dy * i) / n); await sleep(ms); } },
     async box(sel) { const q = p.locator(sel).filter({ visible: true }).first(); await q.evaluate((e) => { for (let s = e.parentElement; s; s = s.parentElement) if (/auto|scroll/.test(getComputedStyle(s).overflowY)) { const r = e.getBoundingClientRect(); if (r.top < 50 || r.bottom > innerHeight - 70) e.scrollIntoView({ block: 'center' }); break; } }, null, { timeout: 5000 }); const r = await q.boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; },
     async tap(sel, id = 9) { const q = await g.box(sel); await g.tapAt(q.x, q.y, id); await sleep(90); },
     shot: (n) => p.screenshot({ path: `${dir}/${tag}-${n}.png` }),
-    async size(s) { await p.setViewportSize({ width: s[0], height: s[1] }); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: s[2], right: s[2], bottom: s[3], top: 0 } }); await sleep(260); },
+    async size(s) { await p.setViewportSize({ width: s[0], height: s[1] }); if (!WK) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: s[2], right: s[2], bottom: s[3], top: 0 } }); else if (p.url() !== 'about:blank') await p.evaluate(([l, b]) => { const r = document.documentElement.style; for (const [k, v] of [['l', l], ['r', l], ['b', b]]) r.setProperty(`--safe-${k}`, `${v}px`); }, [s[2], s[3]]); await sleep(260); },
     /** quét màn đang hiện ở cả bốn cỡ */
     async sweep(name, root, only4 = SIZES) {
       const now = p.viewportSize(), bad = [];
@@ -275,7 +284,10 @@ async function hunter() {
       const st = await g.get(() => { const G = __game; let x = false; G.gfx.scene.traverse((s) => { if (s.isSprite && s.renderOrder === 22 && s.visible) x = true; }); return { x }; }); if (outside(await g.get(() => ({ ...__game.aim })), o) > 0.15 || st.x) continue; // tâm phải nằm trên món (chưa vỡ) và không có dấu ✕ báo bị chắn
       const m0 = await g.get(() => __game.log.length); await g.tap('.t-fire', 6); await g.wait(w === 3 ? 900 : 350); shots++;
       const e = await g.get(([m0, id]) => __game.log.slice(m0).filter((e) => (e.e === 'shot' && e.id === id) || e.e === 'boom' || (e.e === 'proj' && e.id === id)), [m0, ID]);
-      const pts = e.flatMap((v) => (v.e === 'shot' ? v.hits : v.e === 'boom' ? [v] : [])), d = Math.min(99, ...pts.map((v) => outside(v, o))); if (d < 0.4) good++; note.push(`${o.m.split('/')[1]} ${d.toFixed(2)}m`); await g.wait(w === 2 ? 900 : 700);
+      const pts = e.flatMap((v) => (v.e === 'shot' ? v.hits : v.e === 'boom' ? [v] : [])), d = Math.min(99, ...pts.map((v) => outside(v, o)));
+      // Nỏ liên thanh và nỏ hoa cải có độ toả ngẫu nhiên: xét chỗ đường đạn đi sát món nhất, cho lệch đúng bằng độ toả ở cự ly đó
+      const path = Math.min(d, ...e.filter((v) => v.e === 'shot').flatMap((v) => v.hits.flatMap((q) => { const a = v.via ?? v.from; return Array.from({ length: 60 }, (_, i) => outside({ x: a.x + ((q.x - a.x) * i) / 59, y: a.y + ((q.y - a.y) * i) / 59, z: a.z + ((q.z - a.z) * i) / 59 }, o)); })));
+      if (path < 0.4 + [0.02, 0.13, 0, 0][w] * q0.d) good++; note.push(`${o.m.split('/')[1]} ${path.toFixed(2)}m`); await g.wait(w === 2 ? 900 : 700);
     }
     check(`[hunter] ${names[w]}: chọn bằng cách chạm ô, bắn trúng món đã ngắm`, on === w && good > 0 && good === shots, `${good}/${shots} phát: ${note.join(', ')}`);
   }
@@ -304,6 +316,73 @@ async function gestures() {
   check('[gestures] không lỗi trình duyệt', !g.errs.length, g.errs.slice(0, 3).join(' | '));
 }
 
-const parts = { menu, end, prop, ghost, hunter, gestures };
+
+// ───────── Bấm lại lần hai: không nút nào kẹt ─────────
+async function again() {
+  const g = await open('again'), { p } = g, H = SIZES[1][1];
+  await lobby(g, 'Làng', { 'Thời gian trốn': 60, 'Thời gian săn': 300, 'Số thợ săn': 1, 'Thêm bot cho đủ': 6 }); await start(g, 'prop'); await watch(g); await g.wait(400);
+  const l = (await items(g)).filter((q) => q.wy < 1); if (l[0].d > 6) { await walkTo(g, { x: l[0].wx, z: l[0].wz }, 3); await g.wait(500); }
+  for (const q0 of (await items(g)).filter((q) => q.d < 6.5).slice(0, 4)) { const q = (await items(g)).find((e) => e.i === q0.i); if (!q) continue; await g.tapAt(q.x, q.y); await g.wait(500); if ((await me(g)).d) break; await g.wait(900); }
+  check('[again] chạm món đồ để biến hình', !!(await me(g)).d, (await me(g)).d ?? '');
+  const seen = []; for (let i = 0; i < 8; i++) { await g.tap('.t-lock'); await g.wait(260); seen.push(!!((await me(g)).f & 32)); } check('[again] khoá, mở khoá hướng 8 lần liền', seen.every((v, i) => v === (i % 2 === 0)), seen.map((v) => (v ? 'khoá' : 'mở')).join(' '));
+  /** bấm hai lần: lần đầu dùng được, lần hai dùng được nữa hoặc báo còn hồi chiêu, tức là nút vẫn nhận ngón */
+  const twice = async (id, label, first = true) => {
+    const n = async () => (await events(g, 'ability')).filter((e) => e.k === id && e.id === ID).length, said = () => g.get((t) => document.querySelector('.prompt:not([hidden])')?.innerText.includes(t) ?? false, label), sel = `.token[aria-label="${label}"]`;
+    const a = await n(); await g.tap(sel); await g.wait(300); const c = await n(); await g.wait(500); await g.tap(sel); await g.wait(250); const two = (await n()) > c || (await said());
+    const stuck = await g.get((s) => document.querySelector(s).classList.contains('on'), sel); check(`[again] ô ${label}: bấm hai lần đều nhận`, (!first || c > a) && two && !stuck, `lần 1 ${c > a ? 'dùng' : 'không dùng'}, lần 2 ${two ? 'nhận' : 'không nhận'}`);
+  };
+  let ID = await g.get(() => __game.me);
+  for (const [id, label] of [['decoy', 'Mồi nhử'], ['random', 'Ngẫu nhiên'], ['flash', 'Bom choáng'], ['cloak', 'Tàng hình'], ['shield', 'Hoá đá']]) await twice(id, label);
+  await walkTo(g, { x: (await me(g)).x + 3, z: (await me(g)).z }, 1, 900); await twice('swap', 'Hoán đổi');
+  const shown = (s) => g.get((q) => !document.querySelector(q).hidden, s), pair = [];
+  for (let i = 0; i < 2; i++) { await g.tap('.token[aria-label="Khiêu khích"]'); await g.wait(200); const o = await shown('.wheel'); await g.tap('.wheel-item.taunt:has-text("Bíp")'); await g.wait(200); pair.push(o, !(await shown('.wheel'))); await g.wait(400); } check('[again] bánh xe mở, chọn, hai lượt', pair.every(Boolean) && (await events(g, 'taunt')).filter((e) => e.k === 2).length >= 1);
+  pair.length = 0; for (let i = 0; i < 2; i++) { await g.tap('.t-score'); await g.wait(200); pair.push(await shown('.score')); await g.tapAt(20, 360); await g.wait(200); pair.push(!(await shown('.score'))); } check('[again] bảng điểm mở, đóng, hai lượt', pair.every(Boolean));
+  // Bảng dựng lại đúng lúc ngón đang đặt: sự kiện nhấc tới phần tử đã gỡ
+  await g.tap('.t-score'); await g.wait(200); const tb = await g.box('.score td'); await g.down(7, tb.x, tb.y); await g.get(() => { const s = document.querySelector('.score'); s.replaceChildren(...[...s.childNodes].map((n) => n.cloneNode(true))); }); await g.up(7); await g.wait(150); check('[again] bảng điểm dựng lại lúc đang chạm vẫn đóng được', !(await shown('.score')));
+  pair.length = 0; for (let i = 0; i < 2; i++) { await g.tap('.t-chat'); await g.wait(250); pair.push(await g.get(() => document.activeElement.tagName === 'INPUT')); await g.tapAt(330, 210); await g.wait(500); pair.push(!(await shown('.chat-input')) && (await g.get(() => document.activeElement.tagName !== 'INPUT'))); } check('[again] chat mở, chạm ngoài đóng, hai lượt', pair.every(Boolean), pair.join());
+  // Đổi phe: trận mới, đứng bên thợ săn
+  await g.tap('.t-pause'); await g.tap('.pause-card .btn.primary'); await p.waitForFunction(() => __game.room.phase === 'lobby', null, { timeout: 10000 }); await g.wait(400);
+  for (const [label, n, d] of [['Thời gian trốn', 10, 1], ['Số thợ săn', 5, 2]]) for (let k = 0; k < 20; k++) { const row = `.stepper:has-text("${label}")`; if ((parseInt(await p.locator(`${row} output`).textContent()) || 0) === n) break; await g.tap(`${row} button:nth-of-type(${d})`); await g.wait(120); }
+  await start(g, 'hunter'); ID = await g.get(() => __game.me); await g.get(() => { __game.log.length = 0; }); await p.waitForFunction(() => __game.room.phase === 'hunt', null, { timeout: 20000 }); await g.wait(400);
+  const got = []; for (let r = 0; r < 2; r++) for (const [i, w] of ['Nỏ liên thanh', 'Nỏ hoa cải', 'Nỏ hạng nặng', 'Gậy cầu phép'].entries()) { await g.tap(`.weapon[aria-label="${w}"]`); await g.wait(200); got.push(await g.get(([w, i]) => document.querySelector(`.weapon[aria-label="${w}"]`).classList.contains('sel') && document.querySelectorAll('.weapon.sel').length === 1 && __game.remotes.latest.get(__game.me).w === i, [w, i])); } check('[again] bốn ô vũ khí, mỗi ô bấm hai lượt', got.every(Boolean), got.join());
+  for (const [id, label] of [['scan', 'Sóng dò'], ['grenade', 'Lựu đạn'], ['trap', 'Bẫy kẹp'], ['drone', 'Chim mồi'], ['rally', 'Thần tốc'], ['hammer', 'Bổ rìu']]) await twice(id, label);
+  // Đi, ngắm, bắn cùng lúc, hai lượt
+  await g.tap('.weapon[aria-label="Nỏ liên thanh"]'); for (let r = 0; r < 2; r++) { await g.tap('.t-reload'); await g.wait(1700); const fb = await g.box('.t-fire'), a = await me(g); await g.down(1, 110, H - 90); await g.move(1, r ? 170 : 50, H - 90); await g.down(6, fb.x, fb.y); await g.down(3, 380, 170); await g.drag(3, r ? -90 : 90, 0, 20, 30); const c = await me(g); await g.up(3); await g.up(6); await g.up(1); await g.wait(250); const e = await g.get(() => ({ v: Math.hypot(__game.ctl.walk.x, __game.ctl.walk.y), f: __game.ctl.fire })); check(`[again] đi + ngắm + bắn, lượt ${r + 1}`, far(a, c) > 1 && Math.abs(c.cx - a.cx) > 40 && a.ammo[0] - c.ammo[0] >= 3 && !e.v && !e.f, `đi ${far(a, c).toFixed(1)}m, tâm ${(c.cx - a.cx).toFixed(0)}px, ${a.ammo[0] - c.ammo[0]} phát, nhả hết`); }
+  check('[again] không lỗi trình duyệt', !g.errs.length, g.errs.slice(0, 3).join(' | '));
+}
+
+// ───────── Đồ thật và người giả dạng: nhìn từ tâm ngắm phải như nhau ─────────
+async function fair() {
+  const [A, B] = await Promise.all([open('fair-a'), open('fair-b')]); await lobby(A, 'Làng', { 'Thời gian trốn': 40, 'Thời gian săn': 300, 'Số thợ săn': 1, 'Thêm bot cho đủ': 0 });
+  const code = await A.get(() => __game.room.code); await B.tap('.code-in'); await B.p.keyboard.insertText(code); await B.tap('.menu .btn.teal'); await B.p.waitForFunction(() => __game.room?.players.length === 2, null, { timeout: 10000 }); await B.wait(300);
+  await B.tap('.actions .btn.teal'); await A.tap('.actions .btn.primary'); await Promise.all([A, B].map((g) => g.p.waitForFunction(() => __game.playing && __game.self, null, { timeout: 40000 }))); await A.wait(500);
+  const [h, q] = (await team(A)) === 'hunter' ? [A, B] : [B, A]; await watch(q); await watch(h);
+  // Đồ vật biến thành món M rồi đứng cạnh chính món M đó
+  let o = null; const list = (await items(q)).filter((e) => e.wy < 0.3 && /barrel|crate|sack|box|bucket/i.test(e.m)); for (const e of list.slice(0, 6)) { await walkTo(q, { x: e.wx, z: e.wz }, 2.6, 7000); await q.wait(500); const n = (await items(q)).find((x) => x.i === e.i); if (!n) continue; await q.tapAt(n.x, n.y); await q.wait(500); if ((await me(q)).d === e.m) { o = e; break; } await q.wait(900); }
+  if (!check('[fair] đồ vật biến thành đúng món đứng cạnh', !!o, o?.m ?? '')) return; await q.tap('.t-lock'); await q.wait(300); const f = await me(q), real = { x: o.wx, z: o.wz }, gap = far(f, real);
+  await h.p.waitForFunction(() => __game.room.phase === 'hunt', null, { timeout: 45000 });
+  // Thợ săn tới đường trung trực của hai món, cách khoảng 6 mét
+  const mid = { x: (f.x + real.x) / 2, z: (f.z + real.z) / 2 }, n = { x: -(f.z - real.z) / gap, z: (f.x - real.x) / gap }; let d1 = 99, d2 = 0;
+  for (const k of [6, -6, 5, -5, 7, -7, 4, -4]) { await walkTo(h, { x: mid.x + n.x * k, z: mid.z + n.z * k }, 0.35, 12000); await h.wait(600); const m = await me(h); d1 = far(m, real); d2 = far(m, f); if (Math.abs(d1 - d2) < 0.5 && d1 < 10) break; }
+  const id = await q.get(() => __game.me); if (!check('[fair] thợ săn đứng cách đều hai món', Math.abs(d1 - d2) < 0.5 && d1 < 10, `món thật ${d1.toFixed(2)}m, người giả dạng ${d2.toFixed(2)}m, hai món cách nhau ${gap.toFixed(2)}m`)) return;
+  await h.get(() => { __game.buzz = 0; navigator.vibrate = () => { __game.buzz++; return true; }; });
+  const spot = (who) => h.get(([who, id, i]) => { const G = __game, s = who === 'giả' ? G.remotes.latest.get(id) : G.stage.map.placed[i], C = G.gfx.camera, v = C.position.clone().set(s.x, s.y + 0.35, s.z).project(C); return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight]; }, [who, id, o.i]);
+  /** mọi thứ trên màn có thể đổi theo món đang trỏ: tâm, chữ nhắc, lớp HUD, viền sáng và dấu trong cảnh 3D, rung máy, góc camera */
+  const look = () => h.get(() => {
+    const G = __game, e = document.querySelector('.cross'), c = getComputedStyle(e), sprites = []; let meshes = 0, mats = [];
+    G.gfx.scene.traverse((s) => { if (s.isSprite && s.renderOrder === 22) sprites.push(s.visible); if (s.isMesh && s.material?.transparent && s.material.color?.getHex?.() === 0x2fe0bd && s.visible) meshes++; });
+    return JSON.stringify({ tâm: [e.className, c.display, c.width, c.height, c.opacity, c.filter, c.backgroundImage.length, c.animationName, e.children.length], nhắc: document.querySelector('.prompt').hidden ? '' : document.querySelector('.prompt').innerText, lớpHUD: document.querySelector('.game').className, thân: document.body.className, conTrỏ: getComputedStyle(document.getElementById('view')).cursor.length, dấuChắn: sprites, viềnSáng: meshes, rung: G.buzz, camera: [+G.rig.yawTo.toFixed(4), G.rig.distTo], dấuTrúng: document.querySelectorAll('.mark').length, sốVậtTrongCảnh: G.gfx.scene.children.length });
+  });
+  const on = async (who, how) => { for (let k = 0; k < 3; k++) { const [x, y] = await spot(who); if (how === 'chạm') await aimAt(h, x, y); else await h.p.mouse.move(x, y); await h.wait(500); } const a = await h.get(() => ({ ...__game.aim })), c = who === 'giả' ? { ...(await me(q)), m: o.m, r: ((await me(q)).yaw * 180) / Math.PI } : await h.get((i) => ({ ...__game.stage.map.placed[i] }), o.i); return { v: await look(), off: outside(a, c) }; };
+  /** kéo chậm đều 40px ngang qua món: có hút hay dính thì quãng đi sẽ hụt hoặc lệch */
+  const sweep = async (who) => { const [x, y] = await spot(who); await aimAt(h, x - 20, y); await h.wait(300); const [ax] = await h.get(() => [__game.ctl.mx]); await h.down(3, 330, 180); await h.move(3, 341, 180); await sleep(60); const a = await h.get(() => [__game.ctl.mx, __game.ctl.my]); for (let i = 1; i <= 40; i++) { await h.move(3, 341 + i, 180); await sleep(25); } await sleep(60); const c = await h.get(() => [__game.ctl.mx, __game.ctl.my]); await h.up(3); await sleep(400); const z = await h.get(() => [__game.ctl.mx, __game.ctl.my]); return { đi: +(c[0] - a[0]).toFixed(3), lệchDọc: +(c[1] - a[1]).toFixed(3), trôiSauNhấc: +Math.hypot(z[0] - c[0], z[1] - c[1]).toFixed(3) }; };
+  const tr = await on('thật', 'chạm'), tf = await on('giả', 'chạm'); await h.shot('tam-tren-do-gia'); check('[fair] tâm đã nằm trên món thật và trên người giả dạng', tr.off < 0.2 && tf.off < 0.3, `cách hộp ${tr.off.toFixed(2)}m và ${tf.off.toFixed(2)}m`);
+  check('[fair] chạm: mọi thứ trên màn như nhau', tr.v === tf.v, tr.v === tf.v ? tr.v : `\n    thật ${tr.v}\n    giả  ${tf.v}`);
+  const s1 = await sweep('thật'), s2 = await sweep('giả'); check('[fair] kéo tâm ngang qua: quãng đi như nhau, không hút, không trôi', JSON.stringify(s1) === JSON.stringify(s2) && !s1.trôiSauNhấc && !s1.lệchDọc, `thật ${JSON.stringify(s1)}, giả ${JSON.stringify(s2)}`);
+  const mr = await on('thật', 'chuột'), mf = await on('giả', 'chuột'); check('[fair] chuột: mọi thứ trên màn như nhau', mr.v === mf.v && mr.off < 0.2 && mf.off < 0.3, mr.v === mf.v ? mr.v : `\n    thật ${mr.v}\n    giả  ${mf.v}`);
+  check('[fair] không lỗi trình duyệt', ![...A.errs, ...B.errs].length, [...A.errs, ...B.errs].slice(0, 3).join(' | '));
+}
+
+const parts = { menu, end, prop, ghost, hunter, gestures, again, fair };
 await Promise.all(only.split(',').map((k) => parts[k]().catch((e) => check(`[${k}] chạy hết kịch bản`, false, e.stack.slice(0, 700)))));
 await b.close(); console.log(fail ? `${fail} mục hỏng` : 'mọi mục đạt'); process.exit(fail ? 1 : 0);

@@ -9,7 +9,7 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 | Phát triển | `pnpm dev` ở gốc repo, mở http://localhost:5180/prop-hunt/ |
 | Kiểm tra kiểu, test | `pnpm typecheck`, `pnpm test tests/<file>.test.ts` |
 | Hai người chơi, trễ mạng, rớt rồi nối lại | `node tools/duo.mjs <thư mục ảnh> village 60 <cổng>` |
-| Chơi hai phe chỉ bằng chạm, quét giao diện bốn cỡ điện thoại | `node tools/touch.mjs <thư mục ảnh> <cổng> [menu,end,prop,ghost,hunter,gestures]` (mỗi phần 1 đến 2 phút, nên chạy từng phần song song) |
+| Chơi hai phe chỉ bằng chạm, quét giao diện bốn cỡ điện thoại | `node tools/touch.mjs <thư mục ảnh> <cổng> [menu,end,prop,ghost,hunter,gestures,again,fair]` (mỗi phần 1 đến 2 phút, chạy song song tối đa 3 phần; `ENGINE=webkit` để thử nhân của Safari) |
 | Đo cân bằng bot | `npx tsx tools/balance.ts --rounds 960 --level 1` (khoảng 45 giây) |
 | Tạo lại hộp trúng đạn | `npx tsx tools/build-hitboxes.mjs`, bắt buộc khi đổi model |
 | Tạo lại bộ model theo map | `npx tsx tools/build-kits.ts`, bắt buộc khi đổi model hoặc thêm món vào map |
@@ -33,6 +33,7 @@ Game trốn tìm giả dạng đồ vật, chơi trong mạng LAN. Góc nhìn is
 - `controls.ts` có hai nguồn nhập: bàn phím chuột và lớp chạm (`touch.ts` đổ vào qua `ctl.poll`). `main.ts` đọc `ctl` như nhau, chỉ rẽ nhánh `isTouch()` ở chỗ đồ vật chọn món (chạm món chứ không có con trỏ) và ở chữ nhắc.
 - Ô kỹ năng, ô vũ khí trong `ui/game.ts` là nút của lớp chạm ở cả hai chế độ; bản chuột tắt bằng `pointer-events: none`. Lớp chạm dùng class `on` cho nút đang nhấn, nên trạng thái riêng của nút phải đặt tên khác (`sel`, `ok`).
 - Trong trận đừng dùng `click`: đang giữ cần đi thì trình duyệt không sinh `click` cho ngón thứ hai. Dùng nút của lớp chạm hoặc `onTap`.
+- Ruột nút không được nhận ngón (`pointer-events: none`): Safari gửi sự kiện nhấc tới đúng phần tử đã chạm, phần tử đó bị thay giữa chừng thì nút kẹt.
 - **Không trợ giúp ngắm:** không hút tâm, không đổi hình tâm hay rung theo thứ đang trỏ. Phản hồi khi ngắm phải đi chung đường `pick()` với chuột, vì mọi khác biệt giữa đồ thật và đồ giả đều thành cách dò.
 - Kiểu dáng bản chạm nằm hết ở `ui/touch.css`, khung nhỏ nhất là 568x320 sau khi trừ vùng an toàn.
 

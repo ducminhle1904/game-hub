@@ -124,7 +124,10 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
       if (e.key === 'Enter') { send(); onDone(); }
       else if (e.key === 'Escape') { input.value = ''; onDone(); }
     });
-    return { input, box: el('div', cls, input, button('small', send, icon('send'))) };
+    const go = button('small', send, icon('send'));
+    // Safari rời ô chữ ngay khi chạm nút: bàn phím ảo sập, thẻ chat dời chỗ và cú click trượt. Gửi luôn trong touchend, ô chữ giữ nguyên để gõ tiếp
+    go.addEventListener('touchend', (e) => { if (e.cancelable) { e.preventDefault(); go.click(); } });
+    return { input, box: el('div', cls, input, go) };
   };
   const lobbyChat = chatForm('row', () => {});
   const mapCards = MAPS.map((m) => {
@@ -305,6 +308,8 @@ export function createUI(root: HTMLElement, h: UIHandlers): UIApi {
     if (b && !b.disabled && !b.contains(e.relatedTarget as Node | null)) h.sound('hover');
   });
   root.addEventListener('click', (e) => { if ((e.target as Element).closest('button')) h.sound('click'); });
+  // Chạm ra ngoài thì Safari không tự rời ô chữ. Chừa nút: rời ô làm thẻ chat dời chỗ, cú chạm vào nút gửi sẽ trượt
+  addEventListener('pointerdown', (e) => { const a = document.activeElement; if (e.pointerType === 'touch' && a instanceof HTMLInputElement && a.type !== 'range' && !(e.target as Element).closest('button, input')) a.blur(); });
   // Safari cuộn trang để lộ ô đang gõ và có lúc không tự cuộn về khi bàn phím ảo đóng
   root.addEventListener('focusout', () => setTimeout(() => { if (isTouch() && !(document.activeElement instanceof HTMLInputElement)) scrollTo(0, 0); }, 100));
   // phím gõ trong ô nhập không lọt ra game

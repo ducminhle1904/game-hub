@@ -17,6 +17,8 @@ html[data-input=touch] :is(input:not([type=range]), textarea, select) { font-siz
 .touch-layer { position: fixed; inset: 0; pointer-events: none; -webkit-user-select: none; user-select: none; }
 .touch-layer[hidden], .rotate-gate[hidden] { display: none; }
 .touch-stick, .touch-drag, .touch-btn { position: absolute; pointer-events: auto; touch-action: none; }
+/* ngón phải trúng chính cái nút: hình bên trong bị thay lúc đang chạm thì Safari mất sự kiện nhấc ngón và nút kẹt luôn */
+.touch-btn > * { pointer-events: none; }
 .touch-base { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 50%; background: #17393f40; border: 2px solid #fff4dcb0; box-sizing: border-box; opacity: 0; pointer-events: none; }
 .touch-stick.on .touch-base { opacity: 1; }
 .touch-base i { position: absolute; inset: 27%; border-radius: 50%; background: #fff4dce0; }

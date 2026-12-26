@@ -1,5 +1,5 @@
 // Chữ tiếng Việt dùng chung.
-import { ABILITIES, HUNTER_ABILITIES, PROP_ABILITIES } from '../../../shared/config.ts';
+import { ABILITIES, HUNTER_ABILITIES, PROP_ABILITIES, WEAPONS } from '../../../shared/config.ts';
 import type { Ability, Mode, Phase, RoomSettings, Team } from '../../../shared/types.ts';
 
 /** khớp với client/src/controls.ts và main.ts; phím kỹ năng lấy từ ABILITIES */
@@ -30,6 +30,13 @@ export const MODE: Record<Mode, [string, string]> = {
   infection: ['Lây nhiễm', 'Prop bị hạ sẽ gia nhập phe thợ săn.'],
   chaos: ['Hỗn loạn', 'Đồ vật bị xáo hình bất ngờ giữa trận.'],
 };
+/** Bị hạ vì gì: mã `how` trong sự kiện `kill` của server → chữ ở dòng hạ gục. tests/labels.test.ts dò mã mới trong server/. */
+const HOW: Record<string, string> = {
+  ...Object.fromEntries(WEAPONS.map((w) => [w.id, w.name])),
+  ...Object.fromEntries((['grenade', 'flash', 'trap', 'hammer'] as const).map((k) => [k, ABILITIES[k].name])),
+  barrel: 'Thùng nổ', mover: 'Bị tông', zone: 'Vùng nguy hiểm', penalty: 'Bắn nhầm đồ thật',
+};
+export const killName = (how: string): string => HOW[how] ?? 'Tai nạn';
 export const SKINS = ['Hiệp sĩ', 'Chiến binh', 'Pháp sư', 'Đạo tặc', 'Áo choàng'];
 export const TIPS = [
   'Đứng cạnh đồ cùng loại thì khó bị phát hiện hơn.',

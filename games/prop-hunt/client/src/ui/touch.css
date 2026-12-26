@@ -8,6 +8,7 @@ html[data-input=touch] .ph {
   & small, & kbd, & .lbl, & .note, & .empty, & .chip, & .ping, & .log, & .btn.small, & .stepper, & table, & th,
   & .players :is(strong, small), & .btn.skin, & .how-steps small, & .map-card small, & .mode-card small, & .btn.kick, & .help-col dl, & .step span, & .feed li, & .perf { font-size: max(12px, .8em); }
   & .btn, & .field { min-height: 44px; }
+  & .btn > * { pointer-events: none; } /* sảnh thay ruột nút mỗi lần phòng đổi, xem .touch-btn trong core */
   & .btn.small { min-width: 44px; white-space: nowrap; }
   & input[type=range] { height: 44px; }
   & .setting { padding: 3px 0 5px; }
