@@ -179,7 +179,7 @@ def build():
     out.append(sweep('songMui', stem, 0.05, 0.05, lambda v, f: lin(0x996840)))
     out.append(sweep('songDay', [(0, 0.3, -2.04), (0, 0.04, -1.3), (0, 0.015, -0.4), (0, 0.02, 1.0)], 0.045, 0.035, lambda v, f: lin(0x5c2f1a), seg=6))
     # ghế: hai ván ngang đúng chỗ cũ, sàn mũi nhỏ
-    for z, w, d in ((-0.75, 1.82, 0.34), (0.85, 1.6, 0.3)):
+    for z, w, d in ((-0.75, 1.93, 0.34), (0.85, 1.6, 0.3)):
         out.append(box('ghe', 0, 0.6, z, w, 0.075, d, 0xb08155))
     rows = [[P(u * inner_x(s, 0.73), 0.73, s[0]) for u in (-1, 0, 1)] for s in STATIONS[-4:]]
     verts, faces = grid(rows)

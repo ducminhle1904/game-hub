@@ -8,6 +8,22 @@ from _lib import lin
 
 TAU = math.tau
 
+# chỗ chạm của bộ phận chính, cho hero.sh soi
+ON = {}
+for s, stags, leaves, pipes_n, tents in [('', 6, 10, 5, (11, 8, 4)), ('Lo', 4, 5, 3, (9, 5))]:
+    ON.update({f'stag{k}{s}': [f'stagBase{s}'] for k in range(stags)})
+    ON.update({f'leaf{k}{s}': [f'kelpStem{s}'] for k in range(leaves)})
+    ON.update({f'pipe{k}{s}': [f'pipeBase{s}'] for k in range(pipes_n)})
+    ON.update({f'tent{q}_{k}{s}': [f'dome{s}'] for q, c in enumerate(tents) for k in range(c)})
+    ON.update({f'vein{k}{s}': [f'web{s}'] for k in range(9 if not s else 5)})
+    ON[f'fanRim{s}'] = [f'web{s}']
+ON.update({f'wart{k}': ['cucBody'] for k in range(5)})
+
+
+def named(o, name, lo=False):
+    o.name = name + ('Lo' if lo else '')
+    return o
+
 
 def mix(a, b, t):
     """Trộn hai màu sRGB, trả màu tuyến tính."""
@@ -81,7 +97,10 @@ def sweep(path, radius, n, color, flat=1.0, cap=2, head=False, **kw):
     frames = []
     for j, p in enumerate(P):
         d = (P[min(j + 1, len(P) - 1)] - P[max(j - 1, 0)]).normalized()
-        side = d.orthogonal().normalized() if abs(d.z) > 0.95 else d.cross(Vector((0, 0, 1))).normalized()
+        if frames:  # dời khung theo đường cong, đổi công thức giữa chừng làm ống bị vặn gãy
+            side = (side - d * side.dot(d)).normalized()
+        else:
+            side = d.orthogonal().normalized() if abs(d.z) > 0.95 else d.cross(Vector((0, 0, 1))).normalized()
         frames.append((p, d, side, side.cross(d), radius(j / (len(P) - 1)), j / (len(P) - 1)))
 
     def dome(fr, sign):
@@ -96,8 +115,8 @@ def sweep(path, radius, n, color, flat=1.0, cap=2, head=False, **kw):
         frames = front[::-1] + frames
     rows, tags = [], []
     for p, d, side, up, r, t in frames:
-        rows.append([p + (side * math.cos(a) + up * math.sin(a) * flat) * r for a in (TAU * i / n for i in range(n))])
-        tags += [(t, TAU * i / n) for i in range(n)]
+        rows.append([p + (side * math.cos(a) + up * math.sin(a) * flat) * r for a in (-TAU * i / n for i in range(n))])  # quay ngược để mặt hướng ra ngoài
+        tags += [(t, -TAU * i / n % TAU) for i in range(n)]
     tags += [(0.0, 0.0)] * (nose is not None) + [(1.0, 0.0)]
     paint = (lambda i, c: color(*tags[i])) if callable(color) else color
     return skin(rows, paint, start=nose if head else None, end=tip, **kw)
@@ -114,14 +133,15 @@ def ball(r, at, color, n=10, m=4, sz=None, bottom=False, **kw):
 def stag(lo):
     n, out = 4 if lo else 6, []
     fade = lambda t, a: mix(0xff5f55, 0xffdfa8, (t - 0.35) / 0.65)
-    out.append(ball(0.13, (0, 0, 0.02), 0xe8564e, n=6 if lo else 12, m=2 if lo else 3, sz=0.1))
+    rings = [(0.16, -0.022), (0.15, 0.06)] if lo else [(0.16, -0.022), (0.17, 0.035), (0.13, 0.09)]
+    out.append(named(lathe(rings, 6 if lo else 12, 0xe8564e, top=0.13), 'stagBase', lo))
     for k in range(4 if lo else 6):
         a = k * 2.4
         d = Vector((math.cos(a), math.sin(a), 0))
         h = 0.5 + 0.25 * (k % 3) / 2
         mid = d * 0.15 + Vector((0, 0, h * 0.55))
-        path = spline([d * 0.05, mid, d * 0.3 + Vector((0, 0, h))], 1 if lo else 3)
-        out.append(sweep(path, lambda t: 0.078 - 0.033 * t, n, fade, cap=1 if lo else 2))
+        path = spline([d * 0.03 + Vector((0, 0, 0.05)), mid, d * 0.3 + Vector((0, 0, h))], 1 if lo else 3)
+        out.append(named(sweep(path, lambda t: 0.078 - 0.033 * t, n, fade, cap=1 if lo else 2), f'stag{k}', lo))
         if not lo:
             twig = spline([mid, mid + Vector((-d.y * 0.11, d.x * 0.11, 0.07)), mid + Vector((-d.y * 0.15, d.x * 0.15, 0.2))], 2)
             out.append(sweep(twig, lambda t: 0.05 - 0.016 * t, 5, lambda t, a: mix(0xff6a58, 0xffdfa8, t), cap=2))
@@ -148,24 +168,29 @@ def brain(lo):
 
 
 def fan(lo):
-    R = lambda a: 0.6 + 0.045 * math.sin(a * 13)
+    R = lambda a: 0.58 + 0.04 * math.sin(a * 13)
+    wave = lambda a, k: 0.012 * math.sin(a * 5) * k  # phiến lượn, gân và viền đi theo
+    at = lambda a, r, k, y=0.0: Vector((math.sin(a) * r, wave(a, k) + y, 0.14 + math.cos(a) * r))
     out = [sweep([(0, 0, 0), (0, 0, 0.18)], lambda t: 0.07 - 0.02 * t, 5 if lo else 8, 0xa0469c, cap=1)]
     N = 5 if lo else 9
     for k in range(N):
         a = math.radians(-62 + 124 * k / (N - 1))
-        tip = Vector((math.sin(a) * 0.56, 0, 0.16 + math.cos(a) * 0.56))
-        path = spline([(0, 0, 0.14), tip * 0.55 + Vector((math.sin(a * 3) * 0.02, 0, 0.09)), tip], 1 if lo else 3)
-        out.append(sweep(path, lambda t: 0.034 - 0.014 * t, 4 if lo else 5, lambda t, a: mix(0xc04cb4, 0xffb4ee, t), cap=1))
-    # màng quạt: lưới cong, mép lượn
-    na, nr = (8, 2) if lo else (32, 4)
-    v = []
-    for j in range(nr + 1):
-        for i in range(na + 1):
-            a = math.radians(-70 + 140 * i / na)
-            r = 0.05 + (R(a) - 0.05) * j / nr
-            v.append(Vector((math.sin(a) * r, 0.012 * math.sin(a * 5) * j / nr, 0.14 + math.cos(a) * r)))
-    f = [(j * (na + 1) + i, j * (na + 1) + i + 1, (j + 1) * (na + 1) + i + 1, (j + 1) * (na + 1) + i) for j in range(nr) for i in range(na)]
-    out.append(soft(v, f, lambda i, c: mix(0x8c3490, 0xd866c6, math.hypot(c.x, c.z - 0.14) / 0.6)))
+        path = [at(a, 0.0, 0), at(a, 0.28, 0.5), at(a, 0.53, 1)]
+        if not lo:
+            path = spline(path, 2)
+        out.append(named(sweep(path, lambda t: 0.032 - 0.014 * t, 3 if lo else 5, lambda t, a: mix(0xd45cc6, 0xffb4ee, t), cap=1), f'vein{k}', lo))
+    na, nr = (4, 1) if lo else (18, 3)
+    angs = [math.radians(-70 + 140 * i / na) for i in range(na + 1)]
+    v = [at(a, 0.05 + (R(a) - 0.05) * j / nr, j / nr, side) for side in (-0.012, 0.012) for j in range(nr + 1) for a in angs]
+    half, f = (nr + 1) * (na + 1), []
+    for j in range(nr):
+        for i in range(na):
+            q = (j * (na + 1) + i, j * (na + 1) + i + 1, (j + 1) * (na + 1) + i + 1, (j + 1) * (na + 1) + i)
+            f += [q[::-1], tuple(x + half for x in q)]
+    out.append(named(soft(v, f, lambda i, c: mix(0x8c3490, 0xd866c6, math.hypot(c.x, c.z - 0.14) / 0.6)), 'web', lo))
+    # viền dày: cạnh trái, cung trên, cạnh phải
+    rim = [at(angs[0], 0.05, 0)] + [at(a, R(a), 1) for a in angs] + [at(angs[-1], 0.05, 0)]
+    out.append(named(sweep(rim, lambda t: 0.024, 3 if lo else 5, lambda t, a: 0xc653b8, cap=1), 'fanRim', lo))
     return out
 
 
@@ -186,8 +211,13 @@ def table(lo):
 
 
 def pipes(lo):
-    n, out = 8 if lo else 14, []
-    for x, y, h, r in [(0, 0, 0.62, 0.1), (0.19, 0.06, 0.44, 0.085), (-0.15, 0.13, 0.36, 0.08), (-0.08, -0.17, 0.5, 0.075), (0.14, -0.15, 0.26, 0.07)][:3 if lo else 5]:
+    n, out = 7 if lo else 12, []
+    base = lathe([(1.0, 0), (0.85, 0.05)] if lo else [(1.0, 0), (0.97, 0.035), (0.8, 0.065)], 6 if lo else 12, lambda i, c: mix(0x3c2a78, 0x6a52c8, c.z / 0.07), top=0.075)
+    cx, cy, rx, ry = (0.02, 0.045, 0.23, 0.15) if lo else (0.02, -0.005, 0.23, 0.2)
+    for p in base.data.vertices:
+        p.co.x, p.co.y = cx + p.co.x * rx, cy + p.co.y * ry
+    out.append(named(base, 'pipeBase', lo))
+    for k, (x, y, h, r) in enumerate([(0, 0, 0.62, 0.1), (0.19, 0.06, 0.44, 0.085), (-0.15, 0.13, 0.36, 0.08), (-0.08, -0.17, 0.5, 0.075), (0.14, -0.15, 0.26, 0.07)][:3 if lo else 5]):
         # vách ngoài -> môi dày cuộn tròn -> lòng ống
         lip = [(r * (1.0 + 0.27 * math.cos(a)), h + r * 0.27 * math.sin(a)) for a in ([0, math.pi / 2, math.pi] if lo else [math.pi * k / 6 for k in (-1, 0, 1.5, 3, 4.5, 6)])]
         rings = [(r * 0.78, 0), (r * 0.9, h * 0.45), (r, h * 0.82)] + lip + [(r * 0.66, h * 0.78), (r * 0.5, h * 0.55)]
@@ -198,12 +228,12 @@ def pipes(lo):
                 return mix(0x8a6cff, 0x2c1a5c, (h - c.z) / (h * 0.25))
             return mix(0x7a5cf0, 0xd4c2ff, (c.z - h * 0.7) / (h * 0.32))
 
-        out.append(lathe(rings, n, tone, at=(x, y, 0), top=h * 0.5))
+        out.append(named(lathe(rings, n, tone, at=(x, y, 0), top=h * 0.5), f'pipe{k}', lo))
     return out
 
 
 def anemone(lo):
-    out = [ball(0.24, (0, 0, 0.05), lambda i, c: mix(0x8c2a5c, 0xd04a86, c.z / 0.2), n=8 if lo else 18, m=2 if lo else 4, sz=0.17)]
+    out = [named(ball(0.24, (0, 0, 0.05), lambda i, c: mix(0x8c2a5c, 0xd04a86, c.z / 0.2), n=8 if lo else 18, m=2 if lo else 4, sz=0.17), 'dome', lo)]
     rings = [(9, 0.19, 0.19, 0.17)] + ([(5, 0.07, 0.27, 0.04)] if lo else [(11, 0.2, 0.17, 0.17), (8, 0.12, 0.25, 0.09), (4, 0.045, 0.29, 0.03)])
     if not lo:
         rings = rings[1:]
@@ -213,8 +243,9 @@ def anemone(lo):
             d = Vector((math.cos(a), math.sin(a), 0))
             base = d * r + Vector((0, 0, 0.15 if q == 0 else 0.19))
             end = base + d * lean + Vector((0, 0, h - 0.035 * (k % 3)))
-            path = [base, end] if lo else spline([base, base + d * lean * 0.35 + Vector((0, 0, h * 0.65)), end], 2)
-            out.append(sweep(path, lambda t: 0.042 - 0.012 * t, 4 if lo else 5, lambda t, a: mix(0xff6fa8, 0xfff2c4, t), cap=1))
+            root = base - d * 0.02 - Vector((0, 0, 0.05))
+            path = [root, end] if lo else spline([root, base + d * lean * 0.35 + Vector((0, 0, h * 0.65)), end], 2)
+            out.append(named(sweep(path, lambda t: 0.042 - 0.012 * t, 4 if lo else 5, lambda t, a: mix(0xff6fa8, 0xfff2c4, t), cap=1), f'tent{q}_{k}', lo))
     return out
 
 
@@ -271,7 +302,7 @@ def clam(lo):
                 row.append(p)
             rows.append(row)
         ribs = lambda i, c: mix(0xf2a0c6, 0x9ee0ee, 0.5 + 0.8 * math.sin(math.atan2(c.x, 0.22 - c.y) * 14))
-        out.append(skin(rows, ribs, start=Vector((0, 0.2, 0.155)), end=Vector((0, 0.2, 0.155))))
+        out.append(skin([r[::-1] for r in rows] if top else rows, ribs, start=Vector((0, 0.2, 0.155)), end=Vector((0, 0.2, 0.155))))
     out.append(ball(0.075, (0, 0.0, 0.11), 0xfff6ee, n=8 if lo else 14, m=2 if lo else 4, bottom=True))
     return out
 
@@ -280,30 +311,41 @@ def cucumber(lo):
     path = spline([(-0.22, 0, 0.085), (-0.08, 0.045, 0.095), (0.09, 0.02, 0.095), (0.22, -0.05, 0.08)], 1 if lo else 4)
     out = [sweep(path, lambda t: 0.068 + 0.024 * math.sin(math.pi * t), 6 if lo else 14, lambda t, a: mix(0xb8482f, 0xf29c6c, t), cap=1 if lo else 3, head=True)]
     if not lo:
-        out += [ball(0.026, (x, y, z), 0xffc49a, n=8, m=3) for x, y, z in [(-0.15, 0.02, 0.165), (-0.04, 0.03, 0.18), (0.08, 0.01, 0.18), (-0.1, -0.03, 0.14), (0.02, 0.08, 0.14)]]
+        named(out[0], 'cucBody')
+        # (vị trí dọc thân, góc lệch khỏi đỉnh lưng)
+        for k, (t, a) in enumerate([(0.17, 0.0), (0.42, -0.15), (0.68, 0.1), (0.3, 0.75), (0.56, -0.7)]):
+            j = round(t * (len(path) - 1))
+            d = (path[j + 1] - path[j - 1]).normalized()
+            side = d.cross(Vector((0, 0, 1))).normalized()
+            r = 0.068 + 0.024 * math.sin(math.pi * t)
+            p = path[j] + (side * math.sin(a) + side.cross(d) * math.cos(a)) * (r - 0.004)
+            out.append(named(ball(0.026, p, 0xffc49a, n=8, m=3), f'wart{k}'))
     return out
 
 
 def kelp(lo):
-    """Rong bẹ cao 2 m: thân lượn và lá dài thuôn uốn mềm."""
+    """Rong bẹ cao 2 m: thân lượn và lá dày thuôn uốn mềm."""
     m = 5 if lo else 10
     stem = spline([(0.12 * math.sin(j * 1.3), 0.08 * math.cos(j * 1.7), 2.0 * j / m) for j in range(m + 1)], 1 if lo else 2)
-    out = [sweep(stem, lambda t: 0.033 - 0.015 * t, 4 if lo else 6, 0x6d7a2a, cap=1)]
-    seg = 3 if lo else 7
+    out = [named(sweep(stem, lambda t: 0.04 - 0.018 * t, 3 if lo else 6, 0x6d7a2a, cap=0 if lo else 1), 'kelpStem', lo)]
+    seg = 2 if lo else 4
     for j in range(1, m + 1):
         a = j * 2.4
         d, s = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
-        p = stem[j * (1 if lo else 2)] - Vector((0, 0, 0.08))
-        mid = spline([p, p + d * 0.16 + Vector((0, 0, 0.1)), p + d * 0.27 + Vector((0, 0, 0.27)), p + d * 0.36 + Vector((0, 0, 0.47))], 4)
+        # gốc lá nội suy trên trục thân nên không hở
+        i = j * (1 if lo else 2)
+        p = stem[i - 1].lerp(stem[i], 0.8 if lo else 0.6)
+        mid = spline([p, p + d * 0.16 + Vector((0, 0, 0.1)), p + d * 0.27 + Vector((0, 0, 0.27)), p + d * 0.38 + Vector((0, 0, 0.47))], 4)
         mid = [mid[round(k * (len(mid) - 1) / seg)] for k in range(seg + 1)]
-        v = []
-        for k, c in enumerate(mid):
-            t = k / seg
-            w = 0.1 * math.sin(math.pi * t ** 0.8) ** 0.7 if 0 < k < seg else 0.004
-            ripple = Vector((0, 0, 0.012 * math.sin(k * 2.1)))
-            v += [c - s * w + ripple, c + Vector((0, 0, -0.018 if w > 0.01 else 0)), c + s * w - ripple]
-        f = [(k * 3 + i, k * 3 + i + 1, k * 3 + 3 + i + 1, k * 3 + 3 + i) for k in range(seg) for i in range(2)]
-        out.append(soft(v, f, lambda i, c, j=j: mix(0x72902c, 0xc4d458 if j % 2 else 0xa8c044, (i // 3) / seg)))
+        # tiết diện hình thoi (mép, sống trên, mép, sống dưới), hai đầu chụm lại
+        rows = []
+        for k in range(1, seg):
+            w = 0.13 * math.sin(math.pi * (k / seg) ** 0.8) ** 0.7
+            c, ripple = mid[k], Vector((0, 0, 0.012 * math.sin(k * 2.1)))
+            n = s.cross(mid[k + 1] - mid[k - 1]).normalized()
+            rows.append([c - s * w + ripple, c - n * 0.024, c + s * w - ripple, c + n * 0.024])
+        tone = lambda i, c, j=j, z=p.z: mix(0x72902c, 0xc4d458 if j % 2 else 0xa8c044, (c.z - z) / 0.47)
+        out.append(named(skin(rows, tone, start=mid[0], end=mid[-1]), f'leaf{j - 1}', lo))
     return out
 
 
@@ -346,11 +388,13 @@ def column(lo):
     flute = lambda a, j: 1 - (0 if lo else 0.045 * (1 - math.cos(10 * a)))
     stone = lambda i, c: mix(0x9a9884, 0xd2cfb8, c.z / 1.1)
     out = [lathe([(0.34, 0), (0.37, 0.03), (0.37, 0.12), (0.34, 0.15), (0.3, 0.16), (0.28, 0.19)], 12 if lo else 24, stone, top=0.19),
-           lathe([(0.262, 0.17), (0.25, 0.6), (0.24, 1.02)], n, stone, wave=flute)]
+           ]
     # đầu gãy: mép nghiêng bo tròn
     rows = []
     for r, dz in [(0.24, -0.02), (0.232, 0.012), (0.205, 0.028), (0.12, 0.022)]:
         rows.append([Vector((r * math.cos(a) * (flute(a, 0) if dz < 0 else 0.97), r * math.sin(a) * (flute(a, 0) if dz < 0 else 0.97), 1.04 + 0.11 * math.sin(a + 0.7) * r / 0.24 + dz)) for a in (TAU * i / n for i in range(n))])
+    shaft = [[Vector((r * math.cos(a) * flute(a, 0), r * math.sin(a) * flute(a, 0), z)) for a in (TAU * i / n for i in range(n))] for r, z in [(0.262, 0.17), (0.25, 0.6)]]
+    out.append(skin(shaft + [rows[0]], stone))
     out.append(skin(rows, 0xd6d3bc, end=Vector((0, 0, 1.07))))
     if not lo:
         out += [ball(0.13, (0.2, -0.14, 0.5), 0xff8a5c, n=14, m=5, sz=0.1, bottom=True),
