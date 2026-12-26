@@ -6,7 +6,7 @@ import { cloudSave } from '../hub/progress.ts';
 import { clamp, damp, wrap } from '@hub/core/math.ts';
 import { loadAssets } from './assets.ts';
 import { createAudio } from './audio/index.ts';
-import { CHEST, EMOTES, GIANT, GIFT_R, HELP_R, JOBS, POT, POT_AT, SCOOP_DIST, SCOOP_R, SCOOP_STAMINA, SEND, rankOf } from '../shared/coop.ts';
+import { CHEST, EMOTES, GIANT, GIANTS, GIFT_R, HELP_R, JOBS, POT, POT_AT, SCOOP_DIST, SCOOP_R, SCOOP_STAMINA, SEND, rankOf } from '../shared/coop.ts';
 import type { CoopEvent, PState, Pose } from '../shared/coop.ts';
 import { SEAT_EYE, createBoatView, seatOf } from './boatview.ts';
 import type { Angler, BaitId, Boat, Catch, Clock, FishAgent, LegendId, TutorSignal, Fight, HudState, IsleId, Phase, RigState } from './contracts.ts';
@@ -511,14 +511,14 @@ function onLanded(e: Extract<CoopEvent, { e: 'landed' }>) {
 }
 function onGiant(e: Extract<CoopEvent, { e: 'giant' }>) {
   const mine = e.id === coop.id;
-  if (e.k === 'near') { ui.shout('MỰC KHỔNG LỒ!'); audio.play('omen'); coopUi.line(null, 'Mực Khổng Lồ nổi lên ngoài đầu cầu!', null); }
+  if (e.k === 'near') { ui.shout(`${GIANTS[isle].name.toLocaleUpperCase('vi')}!`); audio.play('omen'); coopUi.line(null, `${GIANTS[isle].name} nổi lên ngoài đầu cầu!`, null); }
   else if (e.k === 'hook' && mine) hookShared();
   else if (e.k === 'snap' && mine) snapShared('Quăng lại vào vòng để mắc dây tiếp');
   else if (e.k === 'phase') { ui.shout('NÓ NỔI GIẬN!'); audio.play('phase'); bump(1); }
   else if (e.k === 'win') {
     dropAction(); world.celebrate(GIANT.spot.x, GIANT.spot.z, true); audio.play('legend'); audio.play('firework');
-    if (e.share.includes(coop.id)) { save.coins += GIANT.reward; save.giants++; store(); ui.toast(`Hạ được ${GIANT.name}! +${GIANT.reward} xu`, 'good'); }
-  } else if (e.k === 'gone') { dropAction(); ui.toast(`${GIANT.name} lặn mất rồi`, 'bad'); }
+    if (e.share.includes(coop.id)) { save.coins += GIANTS[isle].reward; save.giants++; store(); ui.toast(`Hạ được ${GIANTS[isle].name}! +${GIANTS[isle].reward} xu`, 'good'); }
+  } else if (e.k === 'gone') { dropAction(); ui.toast(`${GIANTS[isle].name} lặn mất rồi`, 'bad'); }
 }
 function onEvent(e: CoopEvent) {
   switch (e.e) {
@@ -574,7 +574,7 @@ function coopHud(): CoopHud | null {
   hud.chest = d === null ? null : d <= CHEST.r ? Math.min(Math.floor(CHEST.r), Math.round(d)) : Math.max(Math.ceil(CHEST.r), Math.round(d));
   return hud;
 }
-const pose: Pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, v: 0, k: 'walk', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: 0 };
+const pose: Pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, v: 0, k: 'walk', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: 0, taps: 0 };
 /** Gửi tư thế của mình đều đặn để người khác vẽ. */
 function sendPose(act: Phase) {
   const f = fight, lower = keys.has('KeyS') || keys.has('ArrowDown') || keys.has('Space');

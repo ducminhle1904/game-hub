@@ -2,17 +2,14 @@
 import * as THREE from 'three';
 import { vivid } from '@hub/core/render/env.ts';
 import { damp, wrap } from '@hub/core/math.ts';
-import { type GiantAction, type GiantState } from '../../shared/coop.ts';
+import type { GiantState } from '../../shared/coop.ts';
 import type { Assets } from '../contracts.ts';
 import { waveY } from '../sim/island.ts';
-import { merge, paint } from '../rig/geo.ts';
+import { BossFx, WARN_COLOR, nightGlow, type BossView, type Foam } from './boss.ts';
 
 const BODY = 6, ARMS = 10, SEG = 20, SIDE = 10;
 // màu da khớp với heroes/squid.py
 const SKIN = new THREE.Color(0xc2477f), SKIN_DARK = new THREE.Color(0x80235c), BELLY = new THREE.Color(0xf3a2b6);
-export const WARN_COLOR: Record<GiantAction, THREE.Color> = {
-  roll: new THREE.Color(0), lunge: new THREE.Color(0xff2a1a), dive: new THREE.Color(0x2a9dff), heave: new THREE.Color(0xffb31a), tired: new THREE.Color(0),
-};
 
 // giác hút: hai hàng, mỗi hàng ROW cái; mỗi cái là một vành nổi 8 cạnh lõm giữa
 const ROW = 8, CUP = 8, CUP_V = CUP * 2 + 1;
@@ -45,22 +42,7 @@ function armGeometry(): THREE.BufferGeometry {
   return g;
 }
 
-/** Dạ quang: chỗ nào gần như không được chiếu (ban đêm) thì da tự ửng theo màu của nó, viền sáng hơn để đọc được dáng.
- * Tự đo độ sáng nhận được nên ban ngày không đổi, khỏi cần biết giờ. */
-function nightGlow(m: THREE.MeshStandardMaterial, amount: { value: number }): void {
-  const patch = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (s, r) => {
-    patch.call(m, s, r);
-    s.uniforms.uGlow = amount;
-    s.fragmentShader = 'uniform float uGlow;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `float lit = dot(outgoingLight - totalEmissiveRadiance, vec3(.3, .59, .11)) / max(dot(diffuseColor.rgb, vec3(.3, .59, .11)), .02);
-float rim = 1.0 - abs(dot(normal, normalize(vViewPosition)));
-outgoingLight += diffuseColor.rgb * uGlow * (1.0 - smoothstep(.2, .55, lit)) * (.13 + .55 * rim * rim);
-#include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => `${key}|glow`;
-}
-
-export class Squid {
+export class Squid implements BossView {
   readonly group = new THREE.Group();
   /** chỗ dây câu cắm vào */ readonly anchor = new THREE.Vector3();
   private body = new THREE.Group();
@@ -69,8 +51,7 @@ export class Squid {
   /** 0 khi đang chớp màu báo đòn, để màu đó không bị pha */ private glow = { value: 1 };
   private eyeMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   private arms: THREE.Mesh;
-  private ring: THREE.Mesh; private ringU = { color: { value: new THREE.Color() }, arc: { value: 1 }, alpha: { value: 0 } };
-  private marker: THREE.Mesh;
+  private fx = new BossFx();
   private aim = 0; private sink = 0; private lift = 0; private tilt = 0; private face = 0; private first = true;
 
   constructor(assets: Assets) {
@@ -81,23 +62,7 @@ export class Squid {
     this.eyes.add(new THREE.Mesh(assets.prop('giantSquidEyes').clone(), this.eyeMat)); this.body.add(this.eyes);
     this.arms = new THREE.Mesh(armGeometry(), this.mat); /* không đổ bóng, giữ ngân sách tam giác */ this.arms.frustumCulled = false;
 
-    // vòng báo đòn trên mặt nước; arc < 1 khi là thanh tiến độ cùng cuốn
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: this.ringU,
-      vertexShader: `varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-      fragmentShader: `varying vec2 p; uniform vec3 color; uniform float arc, alpha;
-        void main(){ float a = fract(atan(p.x, -p.y) / 6.28318 + 1.0); gl_FragColor = vec4(color, a <= arc ? alpha : alpha * 0.18);
-          #include <colorspace_fragment>
-        }`,
-    }));
-    this.ring.frustumCulled = false; this.ring.renderOrder = 3;
-    // mũi tên đỏ trên đầu người bị nhắm, và vệt trên mặt nước hướng tới họ
-    this.marker = new THREE.Mesh(merge([
-      paint(new THREE.ConeGeometry(0.28, 0.55, 5).rotateX(Math.PI), 0xff2a1a),
-      paint(new THREE.BoxGeometry(0.16, 0.45, 0.16).translate(0, 0.52, 0), 0xff2a1a),
-    ]), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, depthTest: false, transparent: true }));
-    this.marker.renderOrder = 19;
-    this.group.add(this.body, this.arms, this.ring, this.marker);
+    this.group.add(this.body, this.arms, this.fx.group);
   }
 
   private p0 = new THREE.Vector3(); private p1 = new THREE.Vector3(); private p2 = new THREE.Vector3(); private c = new THREE.Vector3();
@@ -126,8 +91,7 @@ export class Squid {
     }
   }
 
-  /** foam(x, y, z, cỡ) để toé nước; target = chỗ người bị nhắm, null = không */
-  update(dt: number, t: number, g: GiantState, target: THREE.Vector3 | null, foam: (x: number, y: number, z: number, s: number) => void): void {
+  update(dt: number, t: number, g: GiantState, target: THREE.Vector3 | null, foam: Foam): void {
     const act = g.warn?.action ?? g.action, warn = g.warn ? g.warn.k : 0, water = waveY(g.x, g.z, t), ease = damp(6, dt);
     const toT = target ? Math.atan2(target.x - g.x, target.z - g.z) : Math.PI - g.h;
     if (this.first) { this.first = false; this.face = toT; }
@@ -216,26 +180,12 @@ export class Squid {
       foam(g.x + Math.cos(a) * r, water + Math.sin(life * Math.PI) * (dive ? 1.3 : 0.35), g.z + Math.sin(a) * r, (dive ? 0.26 : 0.13) * (1 - life * 0.8));
     }
 
-    const u = this.ringU;
-    this.ring.visible = k > 0.05 && (!!g.warn || heave);
-    if (this.ring.visible) {
-      u.color.value.copy(WARN_COLOR[act]); u.arc.value = g.warn ? 1 : g.heave; u.alpha.value = 0.9;
-      // vòng co vào dần: hết co là đòn ra
-      this.ring.position.set(g.x, water + 0.3, g.z); this.ring.scale.setScalar(g.warn ? 7.5 - warn * 3 + Math.sin(t * 12) * 0.12 : 4.8);
-    }
-    this.marker.visible = lunge && !!target;
-    if (this.marker.visible) {
-      this.marker.position.set(target!.x, target!.y + 2.75 + Math.abs(Math.sin(t * 8)) * 0.25, target!.z);
-      this.marker.rotation.y = t * 3;
-      // bọt chạy thành vệt từ mực tới người đó
-      const dx = target!.x - g.x, dz = target!.z - g.z;
-      for (let i = 0; i < 14; i++) { const q = (i / 14 + t * 1.5) % 1; foam(g.x + dx * q, water + 0.15, g.z + dz * q, 0.2 * (1 - q * 0.5)); }
-    }
+    this.fx.update(t, g, target, water, foam);
   }
 
   dispose(): void {
     this.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-    this.mat.dispose(); this.eyeMat.dispose(); (this.ring.material as THREE.Material).dispose(); (this.marker.material as THREE.Material).dispose();
+    this.mat.dispose(); this.eyeMat.dispose(); this.fx.dispose();
     this.group.removeFromParent();
   }
 }

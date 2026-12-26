@@ -12,12 +12,20 @@ export const SCOOP_R = 5, SCOOP_DIST = 6.5, SCOOP_STAMINA = 0.5;
 export const CHUM = { r: 6, sec: 45 };
 /** Chuỗi cá: người khác nhau câu nối tiếp trong `sec` giây. Mỗi bậc thưởng thêm `bonus` giá cá bằng xu. */
 export const STREAK = { sec: 60, max: 5, bonus: 0.1 };
-/** Thanh gọi mực khổng lồ: mỗi con cá, mỗi bậc chuỗi, mỗi lần thả mồi chung. Chỉ đầy khi có từ 2 người. */
+/** Thanh gọi trùm: mỗi con cá, mỗi bậc chuỗi, mỗi lần thả mồi chung. Chỉ đầy khi có từ 2 người. */
 export const METER = { fish: 0.08, streak: 0.02, chum: 0.1 };
-export const GIANT = { name: 'Mực Khổng Lồ', reward: 160, castR: 6, spot: { x: 0, z: -38 } };
+/** Trùm: quăng cách nó không quá castR thì mắc dây; chỗ nổi lên chung cho mọi đảo vì khu đầu cầu giống nhau. */
+export const GIANT = { castR: 6, spot: { x: 0, z: -38 } };
+/** Mỗi đảo một trùm. short: tên gọi tắt trong HUD; acts: các đòn nó dùng, đòn cuối là đòn riêng của nó (mực thì không có). Xu = 160 × ISLE_PAY, làm tròn. */
+export const GIANTS: Record<IsleId, { kind: GiantKind; name: string; short: string; reward: number; acts: readonly GiantAttack[] }> = {
+  bay: { kind: 'squid', name: 'Mực Khổng Lồ', short: 'mực', reward: 160, acts: ['lunge', 'dive', 'heave'] },
+  frost: { kind: 'narwhal', name: 'Kỳ Lân Biển', short: 'kỳ lân', reward: 210, acts: ['lunge', 'dive', 'freeze'] },
+  ember: { kind: 'crab', name: 'Cua Dung Nham', short: 'cua', reward: 290, acts: ['lunge', 'heave', 'heat'] },
+  ruins: { kind: 'turtle', name: 'Rùa Cổ Thành', short: 'rùa', reward: 385, acts: ['dive', 'heave', 'turn'] },
+};
 /** Đơn hàng chung: một đơn dài một ngày game; `gap` giây nghỉ giữa hai đơn; ai cũng góp thì thưởng nhân `all`. */
 export const ORDER = { sec: 720, gap: 20, all: 1.5 };
-/** Việc chung bất chợt: chờ `gap` giây (ngẫu nhiên trong khoảng) sau việc trước, chỉ khi có từ 2 người và không có mực. Xu mỗi người, nhân hệ số đảo; bait = số mồi tặng thêm. */
+/** Việc chung bất chợt: chờ `gap` giây (ngẫu nhiên trong khoảng) sau việc trước, chỉ khi có từ 2 người và không có trùm. Xu mỗi người, nhân hệ số đảo; bait = số mồi tặng thêm. */
 export const JOB_GAP: readonly [number, number] = [90, 150];
 export const JOBS = {
   /** đàn cá về một vùng nước: cả nhóm bắt đủ số con */ rush: { name: 'Đàn cá về', sec: 90, coins: 60, bait: 0 },
@@ -42,7 +50,7 @@ export const rankOf = (done: number): string => RANKS.findLast(([n]) => done >= 
 /** Nhân vật; số thứ tự là `skin`, cùng thứ tự với Prop Hunt vì hai game chung hồ sơ */ export const SKINS = ['Knight', 'Barbarian', 'Mage', 'Rogue', 'Rogue_Hooded'] as const;
 
 /** Tư thế để người khác vẽ. */
-export type PoseKind = 'walk' | 'charge' | 'wait' | 'fight' | 'help' | /** mắc dây vào vật chung: mực hoặc thùng hàng */ 'giant' | /** đang giữ E đào kho báu */ 'dig' | 'busy';
+export type PoseKind = 'walk' | 'charge' | 'wait' | 'fight' | 'help' | /** mắc dây vào vật chung: trùm hoặc thùng hàng */ 'giant' | /** đang giữ E đào kho báu */ 'dig' | 'busy';
 /** Client tự quyết vị trí của mình (chơi hợp tác, không cần chống gian lận), gửi đều SEND. */
 export interface Pose {
   x: number; y: number; z: number; yaw: number; pitch: number; /** m/s */ v: number;
@@ -53,18 +61,26 @@ export interface Pose {
   /** id người mình đang kéo cùng, 0 = không */ help: number;
   /** trận của mình, máy mình tính */ f: FightPose | null;
   /** số việc chung đã xong, để hiện cấp bậc */ crew: number;
+  /** số lần nhấp chuột từ lúc mắc dây vào trùm; server tính theo hiệu số nên không sót nhịp dù gói tin thưa */ taps: number;
 }
 export interface FightPose { fish: number; x: number; y: number; z: number; h: number; dist: number; tension: number; stamina: number; action: FishAction; warn: FishAction | null; pull: number }
 export interface PState extends Pose { id: number }
 
 export interface FishState extends FishAgent { /** người mà nó đang để ý hoặc mắc câu, 0 = không */ by: number }
-/** roll: nằm yên; lunge: lao về phía `target`, người đó phải thả, người khác cuốn mạnh; dive: cả nhóm thả; heave: cả nhóm phải cuốn cùng lúc mới gỡ được. */
-export type GiantAction = 'roll' | 'lunge' | 'dive' | 'heave' | 'tired';
+export type GiantKind = 'squid' | 'narwhal' | 'crab' | 'turtle';
+/** lunge: lao về phía `target`, người đó phải thả, người khác cuốn mạnh; dive: cả nhóm thả; heave: cả nhóm phải cuốn cùng lúc mới gỡ được.
+ * freeze (kỳ lân): dây của `target` đông cứng, người đó buông tay, người khác nhấp chuột liên tục để đập băng; không kịp thì đứt dây.
+ * heat (cua): dây nóng, từng nhịp chỉ `target` được cuốn, người khác phải thả; hết nhịp thì đổi người.
+ * turn (rùa): nó xoay mình, cả nhóm phải cùng ghì cần về phía `dir` thì mới lật được nó. */
+export type GiantAttack = 'lunge' | 'dive' | 'heave' | 'freeze' | 'heat' | 'turn';
+export type GiantAction = 'roll' | GiantAttack | 'tired';
 export interface GiantLine { id: number; /** 0..1 */ tension: number; /** 0..1, 1 = đứt */ wear: number }
 export interface GiantState {
+  kind: GiantKind;
   x: number; y: number; z: number; h: number; /** 0..1 độ trồi lên */ k: number; /** 0..1 */ hp: number; phase: number;
   action: GiantAction; warn: { action: GiantAction; k: number } | null; /** 0 = không nhắm ai */ target: number;
-  /** 0..1 tiến độ khi cả nhóm đang cùng cuốn trong heave */ heave: number;
+  /** 0..1. heave: tiến độ cùng cuốn; freeze: phần băng đã vỡ; turn: phần đã lật; heat: phần đã qua của nhịp hiện tại */ heave: number;
+  /** turn: phía phải ghì cần, -1 = trái (A), 1 = phải (D); lúc khác 0 */ dir: -1 | 0 | 1;
   lines: GiantLine[]; /** giây còn lại trước khi bỏ đi */ left: number;
 }
 export interface Zone { x: number; z: number; /** giây còn lại */ left: number }

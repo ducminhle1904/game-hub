@@ -29,7 +29,7 @@ const WEAR_AT = 0.75, WEAR = 5, MEND = 0.03;
 export function createGiant(spot: { x: number; z: number }, rng: () => number = Math.random, crew = 2): Giant {
   const lines: GiantLine[] = [], veterans = new Set<number>(), events: GiantEvent[] = [];
   const warn = { action: 'lunge' as GiantAction, k: 0 };
-  const state: GiantState = { x: spot.x, y: -3, z: spot.z, h: 0, k: 0, hp: 1, phase: 0, action: 'roll', warn: null, target: 0, heave: 0, lines, left: LIMIT };
+  const state: GiantState = { kind: 'squid', dir: 0, x: spot.x, y: -3, z: spot.z, h: 0, k: 0, hp: 1, phase: 0, action: 'roll', warn: null, target: 0, heave: 0, lines, left: LIMIT };
   const size = Math.max(2, crew);
   const rand = (a: number, b: number) => a + (b - a) * rng();
   let time = 0, timer = rand(...CALM[0]), idle = 0, done = false, last: GiantAction = 'roll';

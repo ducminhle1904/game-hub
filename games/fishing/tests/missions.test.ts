@@ -13,7 +13,7 @@ import { mulberry32 } from './bots.ts';
 afterAll(() => setIsle('bay'));
 beforeEach(() => setIsle('bay'));
 
-const pose = (p: Partial<Pose> = {}): Pose => ({ x: 0, y: 1, z: -26, yaw: 0, pitch: 0, v: 0, k: 'walk', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: 0, ...p });
+const pose = (p: Partial<Pose> = {}): Pose => ({ x: 0, y: 1, z: -26, yaw: 0, pitch: 0, v: 0, k: 'walk', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: 0, taps: 0, ...p });
 function setup(n = 2, seed = 1) {
   const clock = { now: 0 }, events: CoopEvent[] = [];
   const who: Member[] = Array.from({ length: n }, (_, i) => ({ id: i + 1, pose: pose(), lure: null, fight: null }));

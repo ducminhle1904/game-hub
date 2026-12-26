@@ -37,7 +37,7 @@ function pose(v: unknown): Pose | null {
     reel: v.reel === true, steer: n(v.steer, -1, 1), lower: v.lower === true,
     lure: isObj(l) && num(l.x) && num(l.z) ? { x: at(l.x), y: n(l.y, -20, 50), z: at(l.z) } : null,
     boat: isObj(b) && num(b.x) && num(b.z) ? { x: at(b.x), z: at(b.z), h: n(b.h, -1e4, 1e4), v: n(b.v, -20, 20) } : null,
-    aboard: int(v.aboard, 0, 1e9) ?? 0, help: int(v.help, 0, 1e9) ?? 0, f: fightPose(v.f), crew: int(v.crew, 0, 1e6) ?? 0,
+    aboard: int(v.aboard, 0, 1e9) ?? 0, help: int(v.help, 0, 1e9) ?? 0, f: fightPose(v.f), crew: int(v.crew, 0, 1e6) ?? 0, taps: int(v.taps, 0, 1e6) ?? 0,
   };
 }
 const species = (v: unknown): SpeciesId | null => (typeof v === 'string' && Object.hasOwn(SPECIES, v) ? (v as SpeciesId) : null);

@@ -25,7 +25,7 @@ async function client(token = `token-${Date.now()}-${n++}-xxxxxxxx`) {
     ev: <K extends CoopEvent['e']>(e: K, ms?: number) => until(() => events.find((x): x is Extract<CoopEvent, { e: K }> => x.e === e), ms),
     me: (p: Partial<Pose> = {}) => c.send({
       t: 'me', legends: [], luck: false,
-      p: { x: 0, y: 1, z: -27, yaw: 0, pitch: 0, v: 0, k: 'walk', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: 0, ...p },
+      p: { x: 0, y: 1, z: -27, yaw: 0, pitch: 0, v: 0, k: 'walk', rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: 0, taps: 0, ...p },
     }),
   };
   ws.onmessage = (e) => { const m = JSON.parse(String(e.data)) as ServerMsg; log.push(m); if (m.t === 'ev') events.push(...m.l); };

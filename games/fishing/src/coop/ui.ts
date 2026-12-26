@@ -28,7 +28,7 @@ function helpCue(action: FishAction, warn: FishAction | null, tension: number): 
   return ['CUỐN!', 'go'];
 }
 
-const SOON: Record<GiantAction, string> = { roll: 'Nó sắp nằm yên', lunge: 'Nó sắp lao tới!', dive: 'Nó sắp lặn!', heave: 'Sắp phải cùng kéo!', tired: 'Nó sắp đuối' };
+const SOON: Record<GiantAction, string> = { roll: 'Nó sắp nằm yên', lunge: 'Nó sắp lao tới!', dive: 'Nó sắp lặn!', heave: 'Sắp phải cùng kéo!', tired: 'Nó sắp đuối', freeze: 'Nó sắp phà băng!', heat: 'Dây sắp nóng!', turn: 'Nó sắp xoay mình!' };
 function giantCue(action: GiantAction, target: number, me: number, victim: string, tension: number): Cue {
   if (action === 'lunge') return target === me ? ['NÓ LAO VÀO BẠN, THẢ RA!', 'stop'] : [target ? `NÓ LAO VÀO ${victim.toLocaleUpperCase('vi')}, KÉO MẠNH!` : 'NÓ LAO TỚI!', 'go'];
   if (action === 'dive') return ['NÓ LẶN, CẢ NHÓM THẢ!', 'stop'];

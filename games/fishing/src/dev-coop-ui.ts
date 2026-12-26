@@ -25,8 +25,8 @@ const coop = createCoopUi(host, { open: say('open'), close: say('close'), refres
 
 const names = ['Lộc', 'An', 'Bảo Ngọc Phương Nam', 'Tí'];
 const room: RoomInfo = { code: 'KQ7M', host: 1, isle: 'bay', players: names.map((name, i) => ({ id: i + 1, name, skin: i, ready: false, bot: false, ping: 40, away: i === 3 })) };
-const mate = (id: number, k: Mate['k']): Mate => ({ id, order: id - 1, name: names[id - 1], skin: id - 1, away: id === 4, k, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, v: 0, rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: [0, 4, 12, 60][id - 1] });
-const giant: GiantState = { x: 0, y: 0, z: -38, h: 0, k: 1, hp: 0.62, phase: 1, action: 'lunge', warn: null, target: state === 'giant-me' ? 1 : 2, heave: 0.55, lines: [], left: 83 };
+const mate = (id: number, k: Mate['k']): Mate => ({ id, order: id - 1, name: names[id - 1], skin: id - 1, away: id === 4, k, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, v: 0, rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: [0, 4, 12, 60][id - 1], taps: 0 });
+const giant: GiantState = { kind: 'squid', dir: 0, x: 0, y: 0, z: -38, h: 0, k: 1, hp: 0.62, phase: 1, action: 'lunge', warn: null, target: state === 'giant-me' ? 1 : 2, heave: 0.55, lines: [], left: 83 };
 if (state === 'heave') Object.assign(giant, { action: 'heave', target: 0 });
 const isGiant = state === 'giant' || state === 'giant-me' || state === 'heave';
 
