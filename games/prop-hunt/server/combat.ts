@@ -1,8 +1,10 @@
 // Bắn, đạn bay, nổ, phạt bắn nhầm, bù trễ.
 import { FX, HUMAN, MAX_REWIND, SCORE, WEAPONS } from '../shared/config.ts';
-import { hitBound, hitOf, hitSolid, rayBox } from '../shared/world.ts';
+import { hitOf, hitSolid, rayBox } from '../shared/world.ts';
 import type { Solid } from '../shared/world.ts';
 import { bodyOf } from '../shared/catalog.ts';
+import { rayProp, stepThrown, traceStill } from '../shared/flight.ts';
+import type { Thrown } from '../shared/flight.ts';
 import { AIM_EPS, aimShot, aimedAt, sameHit } from '../shared/aim.ts';
 import type { Key } from '../shared/aim.ts';
 import type { GameEvent, V3 } from '../shared/types.ts';
@@ -11,7 +13,7 @@ import type { Player, Snapshot } from './player.ts';
 
 export interface Proj { pid: number; owner: number; kind: 'orb' | 'grenade' | 'flash'; x: number; y: number; z: number; vx: number; vy: number; vz: number; born: number; /** cầu phép: món đang trỏ, nòng tới điểm ngắm (m), vị trí nòng */ on?: Key; reach?: number; from?: V3; /** bay vòng: tới via (cách from một đoạn len) thì đổi hướng dir */ arc?: { via: V3; dir: V3; len: number; dist: number } }
 
-const GRAV = 18, BOUNCE = 0.45, DT = 1 / 60;
+const DT = 1 / 60;
 type Kind = Extract<GameEvent, { e: 'shot' }>['hits'][number]['k'];
 interface Target { t: number; k: Kind; solid: Solid | null; player?: Player; decoy?: number; placed?: number }
 
@@ -31,24 +33,9 @@ export function rewind(p: Player, t: number): Snapshot {
   return h[0];
 }
 
-/** Tia vs đồ giả: thử hộp bao trước, trúng mới dựng các hộp con (trace chạy rất dày). */
-function rayProp(o: V3, d: V3, m: string, x: number, y: number, z: number, yaw: number, ref: number, max: number): number {
-  return rayBox(o, d, hitBound(m, x, y, z, yaw, 1, ref), max) === Infinity ? Infinity : rayBox(o, d, hitOf(m, x, y, z, yaw, 1, ref), max);
-}
-/** Vật đầu tiên trên tia: người chơi prop, mồi nhử, thế giới, đồ không chắn. */
+/** Vật đầu tiên trên tia: vật đứng yên (xem traceStill) rồi tới người chơi prop. */
 function trace(g: Game, o: V3, d: V3, range: number, at: number): Target {
-  const w = g.world.raycast(o, d, range);
-  let best: Target = { t: w.t, k: w.t < range ? 'world' : 'none', solid: w.solid };
-  if (w.solid?.kind === 'p') { best.placed = w.solid.ref; if (g.map.placed[w.solid.ref].prop) best.k = 'prop'; }
-  for (const s of g.soft) {
-    if (g.broken.has(s.ref)) continue;
-    const t = rayBox(o, d, s, best.t);
-    if (t < best.t) best = { t, k: 'prop', solid: s, placed: s.ref };
-  }
-  for (const dc of g.decoys) {
-    const t = rayProp(o, d, dc.m, dc.x, dc.y, dc.z, dc.yaw, dc.id, best.t);
-    if (t < best.t) best = { t, k: 'decoy', solid: null, decoy: dc.id };
-  }
+  let best: Target = traceStill(g.world, g.soft, g.broken, g.decoys, o, d, range);
   for (const p of g.host.players.values()) {
     if (!p.active || p.team !== 'prop') continue;
     const s = rewind(p, at);
@@ -194,42 +181,26 @@ export function launch(g: Game, p: Player, kind: Proj['kind'], from: V3, v: V3, 
   g.projs.push({ pid, owner: p.id, kind, ...from, vx: v.x, vy: v.y, vz: v.z, born: g.now });
   g.emit({ e: 'proj', pid, id: p.id, kind, ...from, vx: v.x, vy: v.y, vz: v.z, at: g.now, ...(turn && { turn }) });
 }
-/** Pháp tuyến mặt hộp gần điểm va nhất. */
-function normalAt(s: Solid | null, h: V3): V3 {
-  if (!s) return { x: 0, y: 1, z: 0 };
-  const rx = h.x - s.x, rz = h.z - s.z, lx = rx * s.c - rz * s.s, lz = rx * s.s + rz * s.c;
-  const ex = Math.abs(Math.abs(lx) - s.hx), ez = Math.abs(Math.abs(lz) - s.hz), ey = Math.min(Math.abs(h.y - s.y0), Math.abs(h.y - s.y1));
-  if (ey <= ex && ey <= ez) return { x: 0, y: h.y > (s.y0 + s.y1) / 2 ? 1 : -1, z: 0 };
-  const nx = ex < ez ? Math.sign(lx) : 0, nz = ex < ez ? 0 : Math.sign(lz);
-  return { x: nx * s.c + nz * s.s, y: 0, z: -nx * s.s + nz * s.c };
-}
 export function stepProjectiles(g: Game): void {
   for (let i = g.projs.length - 1; i >= 0; i--) {
     const q = g.projs[i], age = g.now - q.born;
-    if (q.kind !== 'orb') q.vy -= GRAV * DT;
-    const sp = Math.hypot(q.vx, q.vy, q.vz);
-    if (q.arc && Math.hypot(q.x - q.from!.x, q.z - q.from!.z) >= q.arc.len - 1e-6) {
-      const { via, dir, dist } = q.arc;
-      Object.assign(q, via, { vx: dir.x * sp, vy: dir.y * sp, vz: dir.z * sp, from: via, reach: dist, arc: undefined });
-    }
-    const len = q.arc ? Math.min(sp * DT, q.arc.len - Math.hypot(q.x - q.from!.x, q.z - q.from!.z)) : sp * DT;
-    const d = norm(q.vx, q.vy, q.vz), o = { x: q.x, y: q.y, z: q.z };
-    const free = trace(g, o, d, len, g.now), hit = free.t < len, t = hit ? favour(g, free, o, d, q.on, shapeOf(g, g.now, q.on)) : free;
-    q.x += d.x * t.t; q.y += d.y * t.t; q.z += d.z * t.t;
-    let boom = false;
-    if (q.kind === 'orb') boom = hit || age * sp > WEAPONS[3].range;
-    else if (q.kind === 'flash') boom = hit || age > 3;
+    let boom: boolean, hit: Target | null;
+    if (q.kind !== 'orb') ({ boom, hit } = stepThrown(q as Thrown, age, (o, d, len) => trace(g, o, d, len, g.now)));
     else {
-      boom = age >= FX.grenade.fuse;
-      if (hit && !boom) {
-        const n = normalAt(t.solid, q), vn = q.vx * n.x + q.vy * n.y + q.vz * n.z;
-        q.vx = (q.vx - 2 * vn * n.x) * BOUNCE; q.vy = (q.vy - 2 * vn * n.y) * BOUNCE; q.vz = (q.vz - 2 * vn * n.z) * BOUNCE;
-        q.x += n.x * 0.03; q.y += n.y * 0.03; q.z += n.z * 0.03;
+      const sp = Math.hypot(q.vx, q.vy, q.vz);
+      if (q.arc && Math.hypot(q.x - q.from!.x, q.z - q.from!.z) >= q.arc.len - 1e-6) {
+        const { via, dir, dist } = q.arc;
+        Object.assign(q, via, { vx: dir.x * sp, vy: dir.y * sp, vz: dir.z * sp, from: via, reach: dist, arc: undefined });
       }
+      const len = q.arc ? Math.min(sp * DT, q.arc.len - Math.hypot(q.x - q.from!.x, q.z - q.from!.z)) : sp * DT;
+      const d = norm(q.vx, q.vy, q.vz), o = { x: q.x, y: q.y, z: q.z };
+      const free = trace(g, o, d, len, g.now), blocked = free.t < len, t = blocked ? favour(g, free, o, d, q.on, shapeOf(g, g.now, q.on)) : free;
+      q.x += d.x * t.t; q.y += d.y * t.t; q.z += d.z * t.t;
+      boom = blocked || age * sp > WEAPONS[3].range; hit = blocked ? t : null;
     }
     if (!boom) continue;
     g.projs.splice(i, 1);
-    explode(g, q, hit ? t : null);
+    explode(g, q, hit);
   }
 }
 function explode(g: Game, q: Proj, t: Target | null): void {

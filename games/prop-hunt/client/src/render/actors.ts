@@ -36,6 +36,34 @@ function soften(m: THREE.Material): void {
   s.userData.soft = true; s.roughness = 0.55; vivid(s, VIVID.model);
 }
 const tinted = new Map<string, THREE.Material>();
+/** Bản trong suốt của vật liệu, cho tàng hình. `transparent` đổi là đổi shader nên phải là vật liệu riêng, biên dịch sẵn. */
+function ghost(base: THREE.Material): THREE.Material {
+  const m = base.clone(); m.onBeforeCompile = base.onBeforeCompile; m.customProgramCacheKey = base.customProgramCacheKey; m.transparent = true; m.depthWrite = false;
+  return m;
+}
+/** Mờ cả nhóm mesh tới a; bóng đổ tắt khi quá mờ. a ≥ 0,99: trả y như cũ. */
+function fade(meshes: THREE.Mesh[], a: number): void {
+  for (const o of meshes) {
+    const u = o.userData as { base?: THREE.Material; ghost?: THREE.Material; cast?: boolean };
+    if (a >= 0.99) { if (u.base && o.material !== u.base) { o.material = u.base; o.castShadow = u.cast!; } continue; }
+    if (!u.base) { u.base = o.material as THREE.Material; u.cast = o.castShadow; }
+    o.material = u.ghost ??= ghost(u.base); o.material.opacity = a; o.castShadow = u.cast! && a > 0.6;
+  }
+}
+const meshesOf = (o: THREE.Object3D): THREE.Mesh[] => { const l: THREE.Mesh[] = []; o.traverse((c) => { if (c instanceof THREE.Mesh) l.push(c); }); return l; };
+const dropGhosts = (meshes: THREE.Mesh[]) => { for (const o of meshes) (o.userData.ghost as THREE.Material | undefined)?.dispose(); };
+const warmed = new Map<string, THREE.Material>();
+/** Mồi biến thể trong suốt cho đồ giả dạng lúc nạp cảnh; giữ vật liệu mồi mãi để chương trình shader không bị thả. */
+export function ghostProps(ids: Iterable<string>): THREE.Group {
+  const g = new THREE.Group();
+  for (const id of ids) for (const o of meshesOf(modelMesh(id, isOccluder(id)))) {
+    const base = o.material as THREE.Material;
+    let m = warmed.get(base.uuid); if (!m) warmed.set(base.uuid, (m = ghost(base)));
+    o.material = m; g.add(o);
+  }
+  return g;
+}
+
 /** Mesh đồ giả dạng/mồi nhử giống hệt đồ thật: cùng màu nhuộm, vật cao cũng khoét mờ. Vật liệu nhuộm tạo một lần rồi dùng lại. */
 export function propMesh(id: string, tint?: number): THREE.Group {
   const g = modelMesh(id, isOccluder(id));
@@ -82,12 +110,15 @@ export class Actor {
   private ring: THREE.Mesh;
   private mixer: THREE.AnimationMixer | null = null;
   private low: Layer | null = null; private up: Layer | null = null;
-  private guns: THREE.Object3D[] = []; private hand: THREE.Object3D | null = null;
+  private guns: THREE.Object3D[] = [];
   private look = ''; private d: string | null | undefined = undefined; private tint: number | undefined;
   private action = 0; private actName = ''; private axeT = 0;
   private hop = 0; private pop = 0; private cloaked = 0; private lastDead = false;
   private px = 0; private pz = 0; private sp = 0; private vx = 0; private vz = 0;
   private bodyMats: THREE.Material[] = [];
+  private bodyMeshes: THREE.Mesh[] = []; private guiseMeshes: THREE.Mesh[] = [];
+  /** Biên dịch sẵn shader của nhân vật trước khi đưa vào cảnh; main.ts gắn vào. */
+  static warm: (o: THREE.Object3D) => Promise<unknown> = () => Promise.resolve();
   s: ActorState;
   constructor(s: ActorState) {
     this.s = s; this.px = s.x; this.pz = s.z;
@@ -99,20 +130,28 @@ export class Actor {
     const s = this.s, list = s.team === 'hunter' ? HUNTER_SKINS : PROP_SKINS, name = list[s.skin % list.length];
     const [ch, ...src] = await Promise.all([loadChar(name), ...GUNS.map((g) => loadChar(g.char))]);
     if (this.look !== key || this.gone) return;
-    this.dropLook();
-    const m = cloneSkinned(ch.scene);
-    this.body.clear(); this.guns = []; this.hand = null; this.bodyMats = [];
+    const m = cloneSkinned(ch.scene), mats: THREE.Material[] = [], guns: THREE.Object3D[] = [];
+    let hand = null as THREE.Object3D | null;
     m.traverse((o) => {
-      if (/handslot.?r$/.test(o.name)) this.hand = o;
+      if (/handslot.?r$/.test(o.name)) hand = o;
       if (o instanceof THREE.Mesh) {
         if (!(o instanceof THREE.SkinnedMesh) && !/Cape|Hat|Helmet|Hood|Cloak|Eyes|Jaw|Head|Skull/.test(o.name)) o.visible = false; // giấu đồ cầm tay mặc định
-        o.material = (o.material as THREE.Material).clone(); delete o.material.userData.soft; soften(o.material); this.bodyMats.push(o.material);
+        o.material = (o.material as THREE.Material).clone(); delete o.material.userData.soft; soften(o.material); mats.push(o.material);
       }
     });
-    if (this.hand && s.team === 'hunter') src.forEach((c, i) => {
+    if (hand && s.team === 'hunter') src.forEach((c, i) => {
       const g = c.scene.getObjectByName(GUNS[i].node)?.clone(); if (!g) return;
-      g.scale.setScalar(GUNS[i].scale); g.visible = false; g.traverse((o) => { o.castShadow = true; if (o instanceof THREE.Mesh) soften(o.material as THREE.Material); }); this.hand!.add(g); this.guns[i] = g;
+      g.scale.setScalar(GUNS[i].scale); g.visible = false; g.traverse((o) => { o.castShadow = true; if (o instanceof THREE.Mesh) soften(o.material as THREE.Material); }); hand!.add(g); guns[i] = g;
     });
+    // mồi cả bản đặc lẫn bản trong suốt, để bật tàng hình giữa trận không phải biên dịch
+    const meshes = meshesOf(m), solid = Actor.warm(m);
+    fade(meshes, 0.5);
+    const clear = Actor.warm(m);
+    fade(meshes, 1);
+    await Promise.all([solid, clear]);
+    if (this.look !== key || this.gone) { dropGhosts(meshes); for (const x of mats) x.dispose(); m.traverse((o) => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); }); return; }
+    this.dropLook();
+    this.body.clear(); this.guns = guns; this.bodyMats = mats; this.bodyMeshes = meshes;
     this.body.add(m);
     this.mixer = new THREE.AnimationMixer(m);
     const owner = name.startsWith('Skeleton') ? 's' : 'h';
@@ -122,6 +161,7 @@ export class Actor {
   /** Bỏ bộ da cũ: mỗi bản clone có Skeleton (boneTexture trên GPU) và vật liệu riêng; hình học, texture là của cache nên để yên. */
   private dropLook(): void {
     this.body.traverse((o) => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); });
+    dropGhosts(this.bodyMeshes);
     for (const m of this.bodyMats) m.dispose();
     this.mixer?.stopAllAction();
   }
@@ -142,9 +182,9 @@ export class Actor {
   }
   private setGuise(d: string | null, tint?: number): void {
     this.applyAlpha(1); // trả vật liệu gốc trước khi bỏ mesh cũ
-    this.d = d; this.tint = tint; this.guise.clear(); this.overlay = null; this.overKey = '';
+    dropGhosts(this.guiseMeshes); this.d = d; this.tint = tint; this.guise.clear(); this.overlay = null; this.overKey = ''; this.guiseMeshes = [];
     if (!d) return;
-    this.guise.add(propMesh(d, tint));
+    const g = propMesh(d, tint); this.guiseMeshes = meshesOf(g); this.guise.add(g);
   }
   private overKey = '';
 
@@ -200,18 +240,7 @@ export class Actor {
 
     if (!hidden) this.animate(dt, s, dead);
   }
-  private applyAlpha(a: number): void {
-    const on = a < 0.99;
-    for (const m of this.bodyMats) { m.transparent = on; m.opacity = a; m.depthWrite = !on; }
-    if (!this.d) return;
-    for (const c of this.guise.children) if (c !== this.overlay) c.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      const base = (o.userData.base ??= o.material) as THREE.MeshStandardMaterial;
-      if (!on) { if (o.material !== base) { (o.material as THREE.Material).dispose(); o.material = base; o.castShadow = true; } return; }
-      if (o.material === base) { const m = base.clone(); m.onBeforeCompile = base.onBeforeCompile; m.customProgramCacheKey = base.customProgramCacheKey; m.transparent = true; o.material = m; }
-      (o.material as THREE.Material).opacity = a; o.castShadow = a > 0.6;
-    });
-  }
+  private applyAlpha(a: number): void { fade(this.bodyMeshes, a); fade(this.guiseMeshes, a); }
   private animate(dt: number, s: ActorState, dead: boolean): void {
     if (!this.mixer || !this.low || !this.up) return;
     const hunter = s.team === 'hunter', { low, up } = this;
@@ -242,5 +271,5 @@ export class Actor {
     this.mixer.update(dt);
   }
   private dropTag(): void { if (this.tag) { this.tag.material.map?.dispose(); this.tag.material.dispose(); this.tag.removeFromParent(); this.tag = null; } }
-  dispose(): void { this.gone = true; this.dropTag(); this.applyAlpha(1); this.dropLook(); this.ring.geometry.dispose(); (this.ring.material as THREE.Material).dispose(); this.root.removeFromParent(); }
+  dispose(): void { this.gone = true; this.dropTag(); this.applyAlpha(1); dropGhosts(this.guiseMeshes); this.dropLook(); this.ring.geometry.dispose(); (this.ring.material as THREE.Material).dispose(); this.root.removeFromParent(); }
 }

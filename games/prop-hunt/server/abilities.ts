@@ -121,7 +121,7 @@ export function doAbility(g: Game, p: Player, a: Ability, aim: V3, n?: number): 
   }
   p.cd[a] = now + def.cd;
   if (def.uses) p.uses[a]!--;
-  g.emit({ e: 'ability', id: p.id, k: a, x: m.x, y: m.y, z: m.z });
+  g.emit({ e: 'ability', id: p.id, k: a, x: m.x, y: m.y, z: m.z, ...(a === 'drone' && { aim: { x: aim.x, y: aim.y, z: aim.z } }) });
   return true;
 }
 function hammer(g: Game, p: Player, aim: V3): void {

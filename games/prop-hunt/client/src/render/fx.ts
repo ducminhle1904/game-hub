@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import type { LoopFx, Pickup, Trap, V3 } from '../../../shared/types.ts';
 import { PICKUPS } from '../../../shared/config.ts';
+import { advance, flight } from '../../../shared/flight.ts';
+import type { Flight, Hit } from '../../../shared/flight.ts';
 import { loadModels, modelMesh, partsOf } from './assets.ts';
 
 interface P { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; s0: number; s1: number; g: number; drag: number; r: number; gr: number; b: number; rx: number; ry: number; spin: number; bounce: boolean }
@@ -40,10 +42,12 @@ function free(root: THREE.Object3D, ...keep: THREE.BufferGeometry[]): void {
   root.traverse((o) => { if (!(o instanceof THREE.Mesh)) return; if (!keep.includes(o.geometry)) o.geometry.dispose(); (o.material as THREE.Material).dispose(); });
 }
 interface Timed { o: THREE.Mesh; t: number; life: number; from: number; to: number; op: number }
-interface Proj { o: THREE.Object3D; kind: string; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; /** cầu phép bay vòng: đổi hướng sau s giây */ turn?: { s: number; vx: number; vy: number; vz: number } }
+interface Proj { o: THREE.Object3D; kind: string; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; /** cầu phép bay vòng: đổi hướng sau s giây */ turn?: { s: number; vx: number; vy: number; vz: number }; /** lựu đạn, bom choáng */ fly?: Flight }
 
 export class Fx {
   readonly root = new THREE.Group();
+  /** Tia vào vật đứng yên của cảnh đang chơi; main.ts gắn vào. Mặc định chỉ có sàn. */
+  cast: (o: V3, d: V3, len: number) => Hit = (o, d, len) => ({ t: d.y < 0 ? Math.min(len, -o.y / d.y) : len, solid: null });
   private puffs = new Pool(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshLambertMaterial(), 420, true);
   private sparks = new Pool(new THREE.OctahedronGeometry(0.5, 0), new THREE.MeshBasicMaterial({ toneMapped: false }), 520, false);
   private bits = new Pool(new THREE.BoxGeometry(1, 0.6, 0.8), new THREE.MeshLambertMaterial(), 320, true);
@@ -110,7 +114,8 @@ export class Fx {
     let o: THREE.Object3D;
     if (kind === 'orb') { o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xb78bff).multiplyScalar(2.4), toneMapped: false })); }
     else { try { o = modelMesh('gear/smokebomb'); } catch { o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 0), new THREE.MeshLambertMaterial({ color: 0x333344 })); } o.scale.setScalar(kind === 'flash' ? 1 : 1.25); }
-    this.root.add(o); this.projs.set(pid, { o, kind, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, t: 0, turn });
+    this.root.add(o); this.projs.set(pid, { o, kind, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, t: 0, turn, fly: kind === 'orb' ? undefined : flight({ kind, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z }) });
+    o.position.set(p.x, p.y, p.z);
   }
   projEnd(pid: number): void { const p = this.projs.get(pid); if (p) { if (p.kind === 'orb') free(p.o); p.o.removeFromParent(); } this.projs.delete(pid); }
   addTrap(t: Trap, mine: boolean): void {
@@ -152,8 +157,8 @@ export class Fx {
     for (const l of this.loops.values()) { l.acc += dt * RATE[l.kind]; while (l.acc > 1) { l.acc--; this.emit(l.kind, l.p); } }
     for (const p of this.projs.values()) {
       p.t += dt; if (p.turn && p.t >= p.turn.s) { p.vx = p.turn.vx; p.vy = p.turn.vy; p.vz = p.turn.vz; p.turn = undefined; }
-      const g = p.kind === 'orb' ? 0 : 18; p.vy -= g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      if (p.y < 0.2 && p.vy < 0 && p.kind !== 'orb') { p.y = 0.2; p.vy *= -0.45; p.vx *= 0.7; p.vz *= 0.7; }
+      if (p.fly) advance(p.fly, dt, this.cast, p);
+      else { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; }
       p.o.position.set(p.x, p.y, p.z); p.o.rotation.x += dt * 9;
       this.sparks.add({ x: p.x, y: p.y, z: p.z, life: 0.3, s0: p.kind === 'orb' ? 0.24 : 0.1, s1: 0, vx: rand(-0.5, 0.5), vz: rand(-0.5, 0.5) }, _c.set(p.kind === 'orb' ? 0xb78bff : 0xffd27a).multiplyScalar(1.6).clone());
     }

@@ -4,6 +4,7 @@ import { F } from '../../shared/types.ts';
 import type { Ability, Act, ClientMsg, Decoy, GameEvent, Input, RoomInfo, RoomListing, SelfState, ServerMsg, SnapPlayer, Team, V3 } from '../../shared/types.ts';
 import { ABILITIES, DT, EMOTES, FX, HUMAN, HUNTER_ABILITIES, INTERP, INTERP_MAX, PICKUPS, PROP_ABILITIES, TAUNTS, WEAPONS } from '../../shared/config.ts';
 import { bodyOf, isOccluder, labelOf, sizeOf } from '../../shared/catalog.ts';
+import { isSoft, traceStill } from '../../shared/flight.ts';
 import { World, hitOf, hitSolid, newMove, rayBox, solidsOfModel, step } from '../../shared/world.ts';
 import { aimShot, aimedAt, inReach as canReach } from '../../shared/aim.ts';
 import type { Cast, Key } from '../../shared/aim.ts';
@@ -25,7 +26,7 @@ import { recordMatch } from '../../hub/progress.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
 import { AmbientFx } from './render/ambient.ts';
-import { Actor, TEAM_COLOR, propMesh } from './render/actors.ts';
+import { Actor, TEAM_COLOR, ghostProps, propMesh } from './render/actors.ts';
 import { Fx } from './render/fx.ts';
 import { loadChar, loadModels, modelMesh } from './render/assets.ts';
 import { U } from './render/materials.ts';
@@ -33,6 +34,7 @@ import { U } from './render/materials.ts';
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), net = new Net<ClientMsg, ServerMsg>('prop-hunt'), pred = new Predictor({ step, dt: DT, snap: 3, start: newMove({ x: 0, y: 0, z: 0 }), batch: 3 }), remotes = new Remotes<SnapPlayer>({ interp: INTERP, max: INTERP_MAX, snap: 3 }), ctl = new Controls(canvas), audio = createAudio();
 gfx.scene.add(fx.root);
+Actor.warm = (o) => gfx.warm(o);
 
 let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
 let stage: Stage | null = null, world: World | null = null, ambient: AmbientFx | null = null, stageKey = '', playing = false;
@@ -82,10 +84,12 @@ async function buildStage(id: string, seed: number, mine: Loading): Promise<void
   if (loading !== mine) { next.dispose(); return; }
   stage?.dispose(); ambient?.dispose(); ambient = null; clearWorld();
   stage = next; world = new World(map); stageKey = mine.key; loading = null;
+  const w = world, soft = map.placed.flatMap((p, i) => (isSoft(p) ? [hitOf(p.m, p.x, p.y, p.z, (p.r * Math.PI) / 180, p.s, i)] : []));
+  fx.cast = (o, d, len) => traceStill(w, soft, broken, [...decoys.values()].map((q) => q.d), o, d, len);
   gfx.scene.add(next.root); gfx.setEnv(map.env);
   if (map.env.ambient !== 'none') { ambient = new AmbientFx(map.env.ambient); gfx.scene.add(ambient.points); }
   for (const it of map.interact) setUse(it.id, it.init, true);
-  await gfx.renderer.compileAsync(gfx.scene, gfx.camera);
+  await Promise.all([gfx.renderer.compileAsync(gfx.scene, gfx.camera), gfx.warm(ghostProps(new Set(map.placed.filter((p) => p.prop).map((p) => p.m))))]);
 }
 function clearWorld(): void {
   for (const a of actors.values()) a.dispose(); actors.clear(); for (const d of decoys.values()) d.o.removeFromParent(); decoys.clear();
@@ -266,7 +270,7 @@ function onEvent(e: GameEvent): void {
     case 'emote': { const n = ['Cheer', 'Interact', 'Sit_Floor_Down', 'Lie_Down'][e.k % EMOTES.length]; actors.get(e.id)?.act(n, e.k > 1 ? 3 : 1.6, 1, true); break; }
     case 'ability': {
       const K: Partial<Record<Ability, SoundKey>> = { cloak: 'cloak', swap: 'swap', shield: 'shield', rally: 'rally', drone: 'drone', random: 'morph' }; const s = K[e.k]; if (s) sfx(s, e);
-      if (e.k === 'shield') { fx.ring(e, 1.8, 0xffa05c, 0.5); fx.smoke(e, 8, 0xb9b0a4, 0.7, 2, 0.6); } else if (e.k === 'cloak') fx.spark(chest(e), 16, 0xb79bff, 4, 0.14, 0.6, -2); else if (e.k === 'rally') { fx.ring(e, FX.rally.r, 0xffc53d, 0.7); actors.get(e.id)?.act('Cheer', 0.9, 1.6); } else if (e.k === 'drone') { fx.ring(e, FX.drone.r, 0x6ec6ff, 0.9); fx.ring(e, FX.drone.r, 0x6ec6ff, 0.9, true); fx.symbol(v3(e.x, e.y + 2, e.z), '♪', '#6EC6FF', 1.6); }
+      if (e.k === 'shield') { fx.ring(e, 1.8, 0xffa05c, 0.5); fx.smoke(e, 8, 0xb9b0a4, 0.7, 2, 0.6); } else if (e.k === 'cloak') fx.spark(chest(e), 16, 0xb79bff, 4, 0.14, 0.6, -2); else if (e.k === 'rally') { fx.ring(e, FX.rally.r, 0xffc53d, 0.7); actors.get(e.id)?.act('Cheer', 0.9, 1.6); } else if (e.k === 'drone') { const c = e.aim ?? e; fx.ring(c, FX.drone.r, 0x6ec6ff, 0.9); fx.ring(c, FX.drone.r, 0x6ec6ff, 0.9, true); fx.symbol(v3(c.x, c.y + 2, c.z), '♪', '#6EC6FF', 1.6); }
       break;
     }
     case 'scan': fx.ring(e, e.r, 0xff8a6a, 0.9); fx.ring(e, e.r, 0xff6a52, 0.7, true); fx.ring(e, e.r * 0.6, 0xffc53d, 0.6); sfx('scan', e); if (e.found.length && (isMe(e.id) || myTeam() === 'hunter')) { sfx('scanHit', e); for (const p of e.found) fx.symbol(v3(p.x, p.y + 2, p.z), '!', '#FF6A52', 1.8); } break;

@@ -169,7 +169,7 @@ export type GameEvent =
   | { e: 'taunt'; id: number; k: number; x: number; y: number; z: number }
   | { e: 'whistle'; at: V3[] }
   | { e: 'emote'; id: number; k: number }
-  | { e: 'ability'; id: number; k: Ability; x: number; y: number; z: number }
+  | { e: 'ability'; id: number; k: Ability; x: number; y: number; z: number; /** drone: tâm vùng hiệu lực */ aim?: V3 }
   | { e: 'scan'; id: number; x: number; y: number; z: number; r: number; found: V3[] }
   | { e: 'swing'; id: number; x: number; y: number; z: number }
   | { e: 'use'; id: number; st: 0 | 1; by: number }
