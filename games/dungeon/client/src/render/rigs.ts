@@ -102,6 +102,16 @@ export class Layer {
   stop(): void { for (const p of this.list) p.a.stop(); this.list.length = 0; this.cur = null; this.name = ''; }
 }
 
+/** Tốc độ lùi của bàn chân lúc nó ở sát đất (m/s): trung bình, bỏ hết khung chân đang nhấc. Mỗi phần tử là đường đi của một bàn chân, mẫu cách nhau dt giây; 0 = không đo được. */
+export function contactSpeed(feet: { y: number; z: number }[][], dt: number): number {
+  let sum = 0, n = 0;
+  for (const path of feet) {
+    const floor = Math.min(...path.map((p) => p.y)) + 0.03;
+    for (let i = 1; i < path.length; i++) if (path[i].y < floor && path[i - 1].y < floor) { sum += (path[i - 1].z - path[i].z) / dt; n++; }
+  }
+  return n ? Math.max(0, sum / n) : 0;
+}
+
 /** Tốc độ mặt đất (m/s ở scale 1) mà clip đi hay chạy ứng với: đo bàn chân đang chạm đất lùi nhanh bao nhiêu, để chân không trượt. */
 export function strideSpeed(file: string, clip: string): number {
   const src = scenes.get(file), c = clips.get(clip);
@@ -110,15 +120,11 @@ export function strideSpeed(file: string, clip: string): number {
   mixer.clipAction(c.low).play();
   const feet: THREE.Object3D[] = [];
   root.traverse((o) => { if (/^toes\.?[lr]$/.test(o.name)) feet.push(o); });
-  const N = 40, dt = c.low.duration / N, at = feet.map(() => new THREE.Vector3()), prev = feet.map(() => new THREE.Vector3());
-  let sum = 0, n = 0;
+  const N = 120, dt = c.low.duration / N, paths = feet.map((): THREE.Vector3[] => []);
   for (let i = 0; i <= N; i++) {
-    mixer.setTime(i * dt); root.updateMatrixWorld(true);
-    feet.forEach((f, k) => f.getWorldPosition(at[k]));
-    const k = at[0]?.y < at[1]?.y ? 0 : 1;
-    // chỉ lấy lúc bàn chân đang đẩy về sau
-    if (i && at[k] && prev[k].z - at[k].z > 0) { sum += (prev[k].z - at[k].z) / dt; n++; }
-    at.forEach((v, j) => prev[j].copy(v));
+    // đúng cuối clip thì mixer quay về đầu, nên dừng ngay trước đó
+    mixer.setTime(Math.min(i * dt, c.low.duration - 1e-6)); root.updateMatrixWorld(true);
+    feet.forEach((f, k) => paths[k].push(f.getWorldPosition(new THREE.Vector3())));
   }
-  return n ? sum / n : 4;
+  return contactSpeed(paths, dt) || 4;
 }

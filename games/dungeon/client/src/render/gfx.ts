@@ -5,7 +5,7 @@ import { createPipeline, type Preset as BasePreset } from '@hub/core/render/pipe
 import { createEnvMap, type EnvMap } from '@hub/core/render/env.ts';
 import { damp } from '@hub/core/math.ts';
 import type { FloorData, V2 } from '../../../shared/types.ts';
-import type { GfxApi, Quality, RigApi } from '../contracts.ts';
+import type { GfxApi, Prefs, Quality, RigApi } from '../contracts.ts';
 import { VOID } from './stage-env.ts';
 import { U } from './cutaway.ts';
 
@@ -179,6 +179,11 @@ export class Gfx implements GfxApi {
   }
 }
 const R = new THREE.Vector3(), Up = new THREE.Vector3();
+
+/** Chỗ lọc duy nhất của mọi cú rung: theo thanh "Rung màn hình" và "Giảm chuyển động". */
+export const filterShake = (rig: Pick<RigApi, 'shake'>, prefs: () => Pick<Prefs, 'shake' | 'calm'>): Pick<RigApi, 'shake'> => ({
+  shake(a: number, dir?: V2): void { const p = prefs(), k = p.shake * (p.calm ? 0.3 : 1); if (k > 0.01) rig.shake(a * k, dir); },
+});
 
 /** Camera nhìn chéo bám nhân vật: xoay quanh trục đứng, nghiêng cố định, rung theo hướng đòn. */
 export class IsoRig implements RigApi {

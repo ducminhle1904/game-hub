@@ -100,7 +100,7 @@ export class Actor {
   /** đổ bóng thật: anh hùng và vua. Quái thường chỉ có bóng tròn để giữ dưới 90 draw call */ readonly shadow: boolean;
   id = 0; key = ''; stamp = 0; st = 0; act = 0;
   x = 0; z = 0; yaw = 0; px = 0; pz = 0; vx = 0; vz = 0;
-  flash = 0; frost = 0; stop = 0; kx = 0; kz = 0; rise = 0; roll = 0; fuse = 0;
+  flash = 0; /** còn mấy giây nữa quái to mới được chớp lại */ flashWait = 0; frost = 0; stop = 0; kx = 0; kz = 0; rise = 0; roll = 0; fuse = 0;
   /** đòn đang diễn: giây còn lại, clip, cả thân */ busy = 0; atkHit = 0; full = false;
   /** giây còn diễn biểu cảm, và biểu cảm số mấy */ emo = 0; emoN = 0;
   /** 0..1 di vật đã toả đủ vòng quanh vai */ spread = 1;
@@ -150,7 +150,7 @@ export class Actor {
   }
   reset(x: number, z: number, yaw: number): void {
     this.x = this.px = x; this.z = this.pz = z; this.yaw = yaw; this.vx = this.vz = this.kx = this.kz = 0;
-    this.flash = this.frost = this.stop = this.rise = this.busy = this.dying = this.roll = this.fuse = this.st = this.act = this.emo = 0;
+    this.flash = this.flashWait = this.frost = this.stop = this.rise = this.busy = this.dying = this.roll = this.fuse = this.st = this.act = this.emo = 0;
     this.spread = 1; this.carrying = false; this.holding?.reset();
     this.down = this.split = this.full = false; this.setLook(this.def === FOES.lurker ? 4 : 0);
     if (this.band) this.band.visible = false;
@@ -188,6 +188,7 @@ export class Actor {
     const d = Math.exp(-14 * dt); this.kx *= d; this.kz *= d;
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw), sc = this.def.scale;
     this.body.position.x = (this.kx * c - this.kz * s) / sc; this.body.position.z = (this.kx * s + this.kz * c) / sc;
+    this.flashWait -= dt;
     this.flash = Math.max(0, this.flash - dt * 7); this.u.uFlash.value = Math.min(1, this.flash);
     return Math.hypot(this.vx, this.vz);
   }
@@ -354,7 +355,9 @@ export class Actors implements ActorsApi {
       const a = this.fs.get(e.id);
       if (!a) return;
       // vua to và bị cả nhóm đánh liên tục: chớp nhẹ thôi, không thì thành khối trắng chói mắt
-      a.flash = (e.heavy || e.crit ? 1 : 0.65) * (a.def.scale >= 2 ? 0.35 : 1);
+      // và cách nhau ít nhất nửa giây, không thì bị đánh dồn là nháy quá 3 lần một giây
+      const big = a.def.scale >= 2;
+      if (!big || a.flashWait <= 0) { a.flash = (e.heavy || e.crit ? 1 : 0.65) * (big ? 0.35 : 1); if (big) a.flashWait = 0.5; }
       const by = this.ps.get(e.by), dx = a.x - (by?.x ?? e.x), dz = a.z - (by?.z ?? e.z), d = Math.hypot(dx, dz) || 1;
       const k = (e.heavy ? 0.45 : 0.22) / Math.max(1, ENEMIES[ENEMY_KINDS[this.snapF.get(e.id)?.[1] ?? 0]].mass * 0.5);
       a.kx = (dx / d) * k; a.kz = (dz / d) * k;

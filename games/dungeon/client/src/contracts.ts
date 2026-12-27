@@ -60,7 +60,7 @@ export interface ActorsApi {
   clear(): void;
 }
 // ── render/fx.ts: class Fx implements FxApi ──
-export interface FxCtx { actors: ActorsApi; stage: StageApi; rig: RigApi; me: number; clsOf(id: number): ClassId; /** giờ server để vẽ */ now(): number }
+export interface FxCtx { actors: ActorsApi; stage: StageApi; rig: Pick<RigApi, 'shake'>; me: number; clsOf(id: number): ClassId; /** giờ server để vẽ */ now(): number }
 export interface FxApi {
   readonly root: THREE.Group;
   event(e: GameEvent, c: FxCtx): void;

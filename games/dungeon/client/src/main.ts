@@ -32,7 +32,7 @@ import { loadModels } from './render/assets.ts';
 import { Camp } from './render/camp.ts';
 import { warmObjs } from './render/stage-batch.ts';
 import { Fx } from './render/fx.ts';
-import { Gfx, IsoRig } from './render/gfx.ts';
+import { Gfx, IsoRig, filterShake } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
 import { createUI } from './ui/index.ts';
 
@@ -95,8 +95,10 @@ const info = (id: number) => room?.players.find((p) => p.id === id);
 const nameOf = (id: number) => info(id)?.name ?? 'Đồng đội';
 const clsOf = (id: number): ClassId => mates.latest.get(id)?.cls ?? info(id)?.cls ?? 'warrior';
 const mine = (): SnapPlayer | null => mates.latest.get(me) ?? null;
+const shaker = filterShake(rig, () => ui.prefs);
+const shake = (a: number, dir?: V2) => shaker.shake(a, dir);
 const ctx: FxCtx = {
-  actors, get stage() { return stage!; }, rig, get me() { return me; }, clsOf,
+  actors, get stage() { return stage!; }, rig: shaker, get me() { return me; }, clsOf,
   // vẽ báo trước sớm hơn một nhịp mạng: bước né bấm bây giờ tới server trễ chừng đó
   now: () => net.time + net.ping / 2000,
 };
@@ -356,7 +358,6 @@ function onRoom(e: Extract<GameEvent, { k: 'room' }>, silent: boolean): void {
 }
 const TRACKS: Partial<Record<FloorRoom['kind'], Track>> = { fight: 'fight', puzzle: 'puzzle', boss: 'boss', camp: 'camp', secret: 'explore' };
 const HINTS: Record<PuzzleKind, string> = { plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.' };
-const shake = (a: number, dir?: V2) => { const k = ui.prefs.shake * (ui.prefs.calm ? 0.3 : 1); if (k > 0.01) rig.shake(a * k, dir); };
 
 // ───────── Điều khiển ─────────
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v = new THREE.Vector3(), v2 = new THREE.Vector3();
