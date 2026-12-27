@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { Actors } from '../client/src/render/actors.ts';
+import { Fx } from '../client/src/render/fx.ts';
 import { filterShake, IsoRig } from '../client/src/render/gfx.ts';
 import { contactSpeed } from '../client/src/render/rigs.ts';
 import { SeerGrid } from '../client/src/render/stage-grid.ts';
+import { cleave } from '../shared/config.ts';
+import { Teles } from '../client/src/render/tele.ts';
 import { Ribbons } from '../client/src/render/trails.ts';
 
 // core gắn nghe sự kiện trang ngay lúc import
@@ -74,5 +77,38 @@ describe('phần hình', () => {
     const shape = (seed: number) => { const r = Object.assign(Object.create(Ribbons.prototype) as object, { path: new Float32Array(64 * 3) }) as unknown as Ribbons; r.zigzag(0, 0, 0, 5, 0, 0, 1, seed); return Array.from(r.path); };
     expect(shape(7)).toEqual(shape(7));
     expect(shape(8)).not.toEqual(shape(7));
+  });
+  it('đòn bị khiên chặn thì thân không chớp, vẫn giật lùi', () => {
+    const fs = new Map<number, unknown>(), a = { def: { scale: 1 }, flash: 0, flashWait: 0, st: 0, busy: 1, x: 0, z: 0, kx: 0, kz: 0 };
+    fs.set(1, a);
+    const actors = Object.assign(Object.create(Actors.prototype) as object, { fs, ps: new Map(), snapF: new Map() }) as unknown as Actors;
+    actors.event({ k: 'hit', id: 1, dmg: 0, by: 2, x: 1, z: 1, blocked: true } as Parameters<Actors['event']>[0]);
+    expect(a.flash).toBe(0);
+    expect(Math.hypot(a.kx, a.kz)).toBeGreaterThan(0);
+  });
+  it('vệt chém của chiến binh đúng bằng vùng trúng mà server dùng', () => {
+    const drawn = (n: number) => {
+      let got: { r: number; arc: number } | null = null;
+      const fx = Object.assign(Object.create(Fx.prototype) as object, { soft: true, v: new THREE.Vector3(), slash: { play: (_x: number, _y: number, _z: number, _yaw: number, o: { r: number; arc: number }) => { got = o; } }, after: () => {} });
+      (fx as unknown as { skill(e: unknown, c: unknown): void }).skill({ k: 'skill', id: 1, s: 'a', n, q: 0, x: 0, z: 0, ax: 0, az: 1 }, { clsOf: () => 'warrior', actors: { hand: () => new THREE.Vector3() } });
+      const o = got as unknown as { r: number; arc: number };
+      return { k: 'cone', r: o.r, a: o.arc };
+    };
+    for (const n of [0, 1, 2]) expect(drawn(n)).toEqual(cleave(n));
+  });
+  it('vòng báo bị huỷ thì phần đầy đứng lại và mờ dần, vòng nổ thật thì đầy lên', () => {
+    const run = (hit: boolean) => {
+      const t = new Teles(), c = () => (t.mesh.geometry.getAttribute('iC').array as Float32Array);
+      t.add({ k: 'tele', tid: 1, kind: 'danger', shape: { k: 'circle', r: 2 }, x: 0, z: 0, yaw: 0, t0: 0, t1: 1 } as Parameters<Teles['add']>[0]);
+      t.update(0.5, 0.5, () => {}); t.end(1, hit); t.update(0.1, 0.6, () => {});
+      const fill = c()[2], alpha = c()[3];
+      t.update(0.1, 0.7, () => {});
+      return { fill, alpha, later: c()[3] };
+    };
+    const off = run(false), boom = run(true);
+    expect(off.fill).toBeCloseTo(0.5);
+    expect(off.later).toBeLessThan(off.alpha);
+    expect(off.later).toBeGreaterThan(0);
+    expect(boom.fill).toBe(1);
   });
 });

@@ -10,7 +10,7 @@ import type { ActorsApi, ViewPlayer } from '../contracts.ts';
 import { BONE_MAT, boneHand } from './keeper.ts';
 import { actorMaterial, makeUniforms, type ActorUniforms } from './actor-material.ts';
 import { Holding } from './holding.ts';
-import { FOES, HEROES, Layer, instance, loadRigs, strideSpeed, type Def } from './rigs.ts';
+import { FOES, HEROES, Layer, clipLength, instance, loadRigs, strideSpeed, type Def } from './rigs.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { SH, Sprites } from './particles.ts';
 import { Orbit } from './orbit.ts';
@@ -201,6 +201,9 @@ export class Actor {
   }
 }
 
+/** quái đứng cạnh nhau thở lệch nhịp: chỗ bắt đầu clip đứng tính theo id, quay phim lại vẫn y như cũ */
+const idlePhase = (a: Actor): number => ((a.id * 0.618034) % 1) * clipLength(a.def.idle);
+
 export class Actors implements ActorsApi {
   readonly root = new THREE.Group();
   /** vòng màu dưới chân; trại đứng trên bệ nên tắt, bóng tròn đi theo độ cao */ floorMarks = true;
@@ -307,7 +310,7 @@ export class Actors implements ActorsApi {
       let a = this.fs.get(s[0]);
       if (!a) {
         const kind = ENEMY_KINDS[s[1]];
-        a = this.take(kind, FOES[kind], kind === 'lurker'); a.id = s[0]; a.reset(s[2], s[3], s[4]); a.both(a.def.idle, 0.01);
+        a = this.take(kind, FOES[kind], kind === 'lurker'); a.id = s[0]; a.reset(s[2], s[3], s[4]); a.both(a.def.idle, 0.01, 1, false, false, idlePhase(a));
         if (this.spawned.delete(s[0]) || s[6] & EF.SPAWN) this.appear(a);
         this.fs.set(s[0], a);
       }
@@ -357,7 +360,8 @@ export class Actors implements ActorsApi {
       // vua to và bị cả nhóm đánh liên tục: chớp nhẹ thôi, không thì thành khối trắng chói mắt
       // chớp cách nhau, không thì bị đánh dồn là nháy quá 3 lần một giây (quái to nửa giây)
       const big = a.def.scale >= 2;
-      if (a.flashWait <= 0) { a.flash = (e.heavy || e.crit ? 1 : 0.65) * (big ? 0.35 : 1); a.flashWait = big ? 0.5 : 0.34; }
+      // bị khiên chặn thì thân không chớp: chỉ còn tia và vòng ở khiên
+      if (!e.blocked && a.flashWait <= 0) { a.flash = (e.heavy || e.crit ? 1 : 0.65) * (big ? 0.35 : 1); a.flashWait = big ? 0.5 : 0.34; }
       const by = this.ps.get(e.by), dx = a.x - (by?.x ?? e.x), dz = a.z - (by?.z ?? e.z), d = Math.hypot(dx, dz) || 1;
       const k = (e.heavy ? 0.45 : 0.22) / Math.max(1, ENEMIES[ENEMY_KINDS[this.snapF.get(e.id)?.[1] ?? 0]].mass * 0.5);
       a.kx = (dx / d) * k; a.kz = (dz / d) * k;
@@ -675,10 +679,12 @@ export class Actors implements ActorsApi {
       if (st & EF.GROGGY) { a.both('Hit_B', 0.2, 0.25, true); this.stars(a); }
       else if (!a.split && !(a.busy > 0 && a.full)) {
         const move = this.locomote(a, speed, false, a.def.idle);
-        a.low.play(move.clip, 0.2, move.rate);
+        // `at` chỉ có tác dụng lúc clip bắt đầu
+        const at = move.clip === a.def.idle ? idlePhase(a) : 0;
+        a.low.play(move.clip, 0.2, move.rate, false, false, at);
         if (a.busy <= 0) {
           if (st & EF.BLOCK) a.up!.play('Blocking', 0.12);
-          else a.up!.play(move.clip, 0.2, move.rate);
+          else a.up!.play(move.clip, 0.2, move.rate, false, false, at);
         }
       }
       if (a.split && a.busy <= 0) a.root.visible = false;

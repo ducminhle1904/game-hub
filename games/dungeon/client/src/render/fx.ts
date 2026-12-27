@@ -1,7 +1,7 @@
 // Đổi mỗi GameEvent thành hiệu ứng: đòn đánh, phép ba nguyên tố, phản ứng đôi, vùng trên sàn, đạn, dây sáng.
 // Mọi thứ lấy từ bể cố định; không tạo mesh hay đèn khi đang đánh.
 import * as THREE from 'three';
-import { CLASSES } from '../../../shared/config.ts';
+import { CLASSES, cleave } from '../../../shared/config.ts';
 import type { Elem, GameEvent, ReactKind, V2, ZoneKind } from '../../../shared/types.ts';
 import type { FxApi, FxCtx } from '../contracts.ts';
 import { Particles, SH, type Sprites } from './particles.ts';
@@ -188,9 +188,11 @@ export class Fx implements FxApi {
     if (cls === 'warrior') {
       if (e.s === 'a') {
         const n = e.n % 3, heavy = n === 2;
-        const o = n === 0 ? { r: 2.6, arc: 2.3, color: 0x58a8ff, dur: 0.26, roll: 0.35, flip: 1 as const }
-          : n === 1 ? { r: 2.7, arc: 2.5, color: 0x6fd0ff, dur: 0.26, roll: -0.35, flip: -1 as const }
-            : { r: 3.4, arc: 3.1, color: 0xffb648, dur: 0.38, flip: 1 as const };
+        // vệt đúng bằng vùng trúng (chưa kể bán kính thân quái); nghiêng ít thôi, nghiêng nhiều là mép hụt vào
+        const { r, a: arc } = cleave(n);
+        const o = n === 0 ? { r, arc, color: 0x58a8ff, dur: 0.26, roll: 0.2, flip: 1 as const }
+          : n === 1 ? { r, arc, color: 0x6fd0ff, dur: 0.26, roll: -0.2, flip: -1 as const }
+            : { r, arc, color: 0xffb648, dur: 0.38, flip: 1 as const };
         this.slash.play(e.x, heavy ? 0.75 : 1.05, e.z, yaw, o);
         // chơi chung: đòn thường của phe mình nhạt đi một nửa
         if (!this.soft) this.slash.play(e.x, heavy ? 0.45 : 0.9, e.z, yaw, { ...o, r: o.r * 0.8, dur: o.dur * 1.25, color: heavy ? 0xff6a20 : 0x3a6ad8 });
@@ -243,6 +245,9 @@ export class Fx implements FxApi {
       else if (e.s === 'b') {
         const b = this.solid.shards.spawn(e.x, 1.6, e.z, 0.45, 0x241a2e);
         b.vx = (e.ax - e.x) / 0.45; b.vz = (e.az - e.z) / 0.45; b.vy = 4; b.grav = 22; b.spin = 12; b.sx = b.sy = b.sz = 0.28;
+        // bình tối gần như chìm vào nền: quầng hổ phách bám theo cùng đường bay, phần đuôi nhỏ dần chỉ hướng
+        const { x, z } = e, vx = b.vx, vz = b.vz;
+        for (let i = 0; i < 12; i++) { const t = i * 0.037; this.after(t, () => this.puff(SH.GLOW, x + vx * t, 1.6 + 4 * t - 11 * t * t, z + vz * t, 1, 0, 0xffd890, 0xb86818, 0.8, 0.16)); }
       } else if (e.s === 'q') {
         this.mark(DE.AIM, e.ax, e.az, 4.2, 3, 0.55, 0xffb020, 1, true, 0.2, 3);
         this.puff(SH.GLOW, e.ax, 1, e.az, 3, 0.3, 0xfff0c0, 0xff9a20, 2, 0.3);
@@ -350,7 +355,13 @@ export class Fx implements FxApi {
       case 'zoneEnd': { const z = this.zones.get(e.zid); if (z) z.dying = 0.001; break; }
       case 'hit': {
         const y = 1.15, el = e.el, c1 = el ? ELEM[el][1] : e.blocked ? 0x70c0ff : 0xff9a40;
-        if (e.blocked) { this.sparks(e.x, y, e.z, 10, 6, 0xffffff, 0x70c0ff); this.puff(SH.RING, e.x, y, e.z, 1, 0, 0xd0f0ff, 0x70c0ff, 1.1, 0.2); return; }
+        if (e.blocked) {
+          // đặt ở mặt khiên phía người đánh, không thì tia chìm trong thân quái
+          const out = (c.actors.head(e.id, true, this.v)?.y ?? 2.4) * 0.4, by = c.actors.head(e.by, false, this.v);
+          const dx = by ? by.x - e.x : 0, dz = by ? by.z - e.z : 1, d = Math.hypot(dx, dz) || 1, x = e.x + (dx / d) * out, z = e.z + (dz / d) * out;
+          this.sparks(x, y, z, 10, 6, 0xffffff, 0x70c0ff); this.puff(SH.RING, x, y, z, 1, 0, 0xd0f0ff, 0x70c0ff, 1.5, 0.25);
+          return;
+        }
         this.puff(SH.GLOW, e.x, y, e.z, 1, 0, 0xffffff, c1, e.heavy || e.crit ? 1.9 : 1.1, 0.14);
         this.sparks(e.x, y, e.z, e.heavy ? 14 : 6, e.heavy ? 8 : 5.5, el ? ELEM[el][0] : 0xfff4d0, c1, 0.07);
         this.chips(e.x, y, e.z, e.kill ? 12 : e.heavy ? 4 : 2, e.kill ? 6 : 4, 0xe8ddc4, e.kill ? 0.13 : 0.08);
@@ -366,7 +377,16 @@ export class Fx implements FxApi {
         break;
       case 'heal': {
         const p = c.actors.head(e.id, false, this.v);
-        if (p) { this.puff(SH.PLUS, p.x, 0.7, p.z, 6, 0.55, 0xd8ffc8, 0x30d870, 0.26, 0.9, { up: 1.7, delay: 0.25 }); this.puff(SH.GLOW, p.x, 0.6, p.z, 2, 0.2, 0x90ffb0, 0x20a060, 1.5, 0.45, { up: 1 }); }
+        if (p) {
+          // dấu cộng trên đỉnh đầu, giữ cỡ và bay lên chậm; suối và dây hồi từng nhịp nhỏ thì chỉ một dấu
+          const big = e.n >= 8;
+          for (let i = 0; i < (big ? 3 : 1); i++) {
+            const s = this.parts.spec(SH.PLUS, 0xc8ffb0, 0x28e060), side = i ? (i === 1 ? -0.45 : 0.45) : 0;
+            s.x = p.x + side; s.y = p.y + (i ? 0.05 : 0.3); s.z = p.z; s.vy = 0.8; s.drag = 0; s.life = 0.9; s.s0 = s.s1 = (big ? 0.62 : 0.4) * (i ? 0.7 : 1); s.add = false;
+            this.parts.emit();
+          }
+          this.puff(SH.GLOW, p.x, 0.25, p.z, 2, 0.2, 0x90ffb0, 0x20a060, 1.5, 0.45, { up: 1 });
+        }
         break;
       }
       case 'down': case 'ghost': case 'up': {

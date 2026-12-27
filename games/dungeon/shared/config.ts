@@ -153,3 +153,9 @@ export const BOONS: Record<string, BoonDef> = {
   duoHunt: { name: 'Săn đôi', desc: 'Dấu của bạn hồi 8 máu cho cả nhóm khi nổ.', cls: 'archer', duo: 'warrior' },
 };
 export const EMOTES = ['Chào', 'Cảm ơn', 'Lại đây', 'Cứu tôi', 'Hay quá', 'Đợi chút'] as const;
+
+/** Vùng trúng của nhát chém thứ n (0..2) trong chuỗi ba nhịp: server tính trúng, client vẽ vệt theo đúng hình này. */
+export function cleave(n: number): Extract<Shape, { k: 'cone' }> {
+  const c = CLASSES.warrior.skills.a.shape as Extract<Shape, { k: 'cone' }>;
+  return n === 2 ? { k: 'cone', r: c.r + 0.5, a: c.a + 0.6 } : c;
+}

@@ -36,6 +36,8 @@ const LOWER = /^(root|hips|upperleg|lowerleg|foot|toes)/;
 const clips = new Map<string, { low: THREE.AnimationClip; up: THREE.AnimationClip }>();
 const scenes = new Map<string, THREE.Object3D>();
 
+export const clipLength = (name: string): number => clips.get(name)?.low.duration ?? 0;
+
 export async function loadRigs(defs: Def[], onProgress?: (p: number) => void): Promise<void> {
   let done = 0;
   const tick = () => onProgress?.(++done / (defs.length + 1));
