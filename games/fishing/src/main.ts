@@ -30,6 +30,7 @@ import { BUCKET_MAX, addCatch, buyBait, buyBoat, buyChart, buyRod, importSave, l
 import { createFight } from './sim/fight.ts';
 import { createNudge } from './sim/nudge.ts';
 import { fightHands, type Hand, type Hands } from './ui/cue.ts';
+import { crateHands, giantHands } from './coop/cue.ts';
 import { ISLES, OBSTACLES, POI, heightAt, onDeck, setIsle, waveY } from './sim/island.ts';
 import { LEGEND_IDS, activeLegend, allLegends } from './sim/legends.ts';
 import { claimQuest, onCatchQuests, questText, refillQuests } from './sim/quests.ts';
@@ -69,8 +70,12 @@ let iso = 1, isoTo = 1, isoSpin = 0, stepDist = 0, fovKick = 0, chargeUp = true,
 const lure = new THREE.Vector3(); let lureOut = false;
 /** tay đang cần làm trong trận cá, để biết lúc nào rê chuột là nhầm */
 const nudge = createNudge(), want: Hands = { hand: 'hold', side: 0, lower: false, soon: false };
-/** trận trùm chưa có lời nhắc hai tay: 'free' nên không nhắc rê chuột */
-const giantHand = (): Hand => 'free';
+/** tay đang cần làm trên dây vào trùm hoặc thùng hàng */
+const bossWant: Hands = { hand: 'hold', side: 0, lower: false, soon: false };
+const giantHand = (): Hand => {
+  const g = coop.shared?.giant, j = coop.shared?.job, l = myLine();
+  return !l ? 'free' : g ? giantHands(g, coop.id, l.tension, bossWant.hand, bossWant).hand : j?.k === 'crate' ? crateHands(j, bossWant).hand : 'free';
+};
 const handNow = (): Hand => (phase === 'giant' ? giantHand() : fight ? fightHands(fight, want.hand, want).hand : 'free');
 let boat: Boat | null = save.boat ? mooring() : null, aboard = false, throttle = 0, sailTo: IsleId | null = null, sailT = 0, swapped = false, saveT = 0;
 let slowT = 0, slowK = 1, shake = 0, legend: LegendId | null = null, omenSeen: LegendId | null = null, suggestT = 0, endingDue = false, travelled = 0, looked = 0, partyT = 0;
