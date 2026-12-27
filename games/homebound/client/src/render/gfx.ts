@@ -1,13 +1,14 @@
-// Renderer, mặt trời có bóng khoá texel, đèn bán cầu, ánh sáng môi trường, sương, vòm trời và chỉnh màu.
+// Renderer, nắng theo giờ có bóng khoá texel, đèn bán cầu, ánh sáng môi trường, sương, vòm trời, chớp và chỉnh màu.
 import * as THREE from 'three';
 import { Effect } from 'postprocessing';
 import { createPipeline, type Preset as BasePreset } from '@hub/core/render/pipeline.ts';
 import { skyProbe, type SkyProbe } from '@hub/core/render/env.ts';
-import { clamp } from '@hub/core/math.ts';
+import { damp } from '@hub/core/math.ts';
 import type { V3 } from '../../../shared/types.ts';
-import type { GfxApi, Quality } from '../contracts.ts';
+import type { GfxApi, Quality, Sky } from '../contracts.ts';
+import { SEE } from './bend.ts';
 import { U } from './materials.ts';
-import { createDome, SUN, TONES } from './sky.ts';
+import { createDome, newTone, toneAt, SKY, SUN } from './sky.ts';
 
 export { Rig } from './rig.ts';
 
@@ -17,17 +18,20 @@ const PRESETS: Record<Quality, Preset> = {
   medium: { dpr: 1.25, shadow: 2048, ext: 28, ao: null, bloom: true, msaa: 2 },
   high: { dpr: 1.5, shadow: 2048, ext: 30, ao: 'Low', bloom: true, msaa: 4 },
 };
+/** bóng chỉ đổi hướng khi nắng lệch quá chừng này (rad), rồi trượt êm tới đó */
+const STEP = 0.035;
 
 class GradeEffect extends Effect {
-  constructor() {
-    super('HomeGrade', `void mainImage(const in vec4 i, const in vec2 uv, out vec4 o) {
+  constructor(shade: THREE.Uniform<number>) {
+    super('HomeGrade', `uniform float shade;
+void mainImage(const in vec4 i, const in vec2 uv, out vec4 o) {
   vec3 c = clamp(i.rgb, 0., 1.); float l = dot(c, vec3(.2126,.7152,.0722));
   c = mix(vec3(l), c, 1.1); c = (c - .5) * 1.04 + .5;
-  // bóng ngả tím, vùng sáng ngả vàng ấm
-  c += vec3(.02, .006, .045) * (1. - smoothstep(0., .5, l)); c *= mix(vec3(1.), vec3(1.035, 1.0, .965), smoothstep(.35, .9, l));
+  // bóng ngả tím (nhiều lúc chiều tối), vùng sáng ngả vàng ấm
+  c += vec3(.02, .006, .045) * shade * (1. - smoothstep(0., .5, l)); c *= mix(vec3(1.), vec3(1.035, 1.0, .965), smoothstep(.35, .9, l));
   vec2 q = uv - .5; c *= 1. - .28 * smoothstep(.14, .65, dot(q, q) * 1.5);
   o = vec4(clamp(c, 0., 1.), i.a);
-}`);
+}`, { uniforms: new Map([['shade', shade]]) });
     this.inputColorSpace = THREE.SRGBColorSpace;
   }
 }
@@ -45,7 +49,12 @@ export class Gfx implements GfxApi {
   private dome = createDome();
   private pipe: ReturnType<typeof createPipeline<Quality, Preset>>;
   private probe: SkyProbe;
-  private k = -1; private envAt = -1;
+  private tone = newTone();
+  private shade = new THREE.Uniform(1);
+  private envAt = '';
+  private want = new THREE.Vector3(0, 1, 0);
+  private aim = SUN.clone();
+  private last = 0; private inside = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.pipe = createPipeline({
@@ -53,39 +62,47 @@ export class Gfx implements GfxApi {
       size: () => [window.innerWidth, window.innerHeight],
       ao: (p) => ({ color: 0x241445, aoRadius: 1.1, distanceFalloff: 1, intensity: 2.2, halfRes: p.ao === 'Low', transparencyAware: false }),
       bloom: { intensity: 0.8, luminanceThreshold: 1, luminanceSmoothing: 0.2, mipmapBlur: true, radius: 0.7 },
-      grade: () => new GradeEffect(),
+      grade: () => new GradeEffect(this.shade),
       adapt: { minScale: 0.6, hold: 0, levels: ['low', 'medium', 'high'] },
     });
     this.renderer = this.pipe.renderer;
+    this.renderer.toneMappingExposure = 1.06;
     this.probe = skyProbe(this.renderer);
     this.scene.fog = this.fog;
     this.sun.castShadow = true;
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.06; this.sun.shadow.radius = 3;
     this.scene.add(this.dome, this.sun, this.sun.target, this.hemi, this.rim, this.fill);
-    this.rim.position.set(-SUN.x, 0.35, -SUN.z);
-    this.night(0);
+    this.sky({ clock: 0.56, night: 0, storm: 0, inside: false });
     this.setQuality('high');
   }
-  night(k: number): void {
-    k = clamp(k, 0, 1);
-    if (k === this.k) return;
-    this.k = k; U.night.value = k;
-    const u = this.dome.material.uniforms, mix = (out: THREE.Color, t: THREE.Color[]) => out.copy(t[0]).lerp(t[1], k);
-    mix(u.horizon.value, TONES.horizon); mix(u.mid.value, TONES.mid); mix(u.top.value, TONES.top); mix(u.sun.value, TONES.sun);
-    this.fog.color.copy(u.horizon.value); this.fog.near = 34 - 10 * k; this.fog.far = 190 - 40 * k;
-    mix(this.sun.color, TONES.sun); this.sun.intensity = 3.4 - 2.1 * k;
-    mix(this.hemi.color, TONES.hemiSky); mix(this.hemi.groundColor, TONES.hemiGround); this.hemi.intensity = 1.4 + 0.3 * k;
-    this.rim.intensity = 0.45 + 0.55 * k; this.fill.intensity = 0.7 * k;
-    this.renderer.toneMappingExposure = 1.06;
+  sky(s: Sky): void {
+    const now = performance.now() / 1000, dt = Math.min(0.1, now - this.last);
+    this.last = now; this.inside = s.inside;
+    const t = toneAt(s.clock, s.storm, this.tone);
+    U.night.value = s.night; U.storm.value = s.storm;
+    SKY.horizon.value.copy(t.horizon); SKY.mid.value.copy(t.mid); SKY.top.value.copy(t.top); SKY.sun.value.copy(t.sun); SKY.day.value = t.day;
+    // chớp thưa: mỗi 7 giây một lượt, khoảng nửa số lượt có chớp, nháy hai nhịp
+    const slot = Math.floor(now / 7), u = now - slot * 7 - ((slot * 7919) % 50) / 10;
+    SKY.flash.value = s.storm > 0.6 && (slot * 31) % 5 < 3 && u > 0 && u < 0.5 ? s.storm * Math.max(Math.exp(-u * 18), u > 0.18 ? Math.exp(-(u - 0.18) * 12) : 0) : 0;
+    const inside = s.inside;
+    this.dome.visible = !inside;
+    this.fog.color.copy(t.horizon); this.fog.near = inside ? 1e6 : t.near; this.fog.far = inside ? 2e6 : t.far;
+    this.sun.color.copy(t.sun); this.sun.intensity = inside ? 0 : t.sunI;
+    this.hemi.color.copy(t.hemiSky); this.hemi.groundColor.copy(t.hemiGround); this.hemi.intensity = inside ? 0.6 : t.hemiI + SKY.flash.value * 3;
+    this.rim.intensity = inside ? 0 : t.rimI; this.fill.intensity = inside ? 0 : t.fillI;
+    this.shade.value = t.shade;
+    this.want.set(Math.sin(t.az) * Math.cos(t.el), Math.sin(t.el), Math.cos(t.az) * Math.cos(t.el));
+    if (this.aim.angleTo(this.want) > STEP) this.aim.copy(this.want);
+    // lần đầu hoặc nhảy giờ thì đặt thẳng, không thì trượt êm
+    SUN.lerp(this.aim, SUN.angleTo(this.aim) > 0.3 ? 1 : damp(3, dt)).normalize();
+    this.rim.position.set(-SUN.x, 0.35, -SUN.z);
     // dựng lại môi trường theo bậc: mỗi khung thì tốn
-    const step = Math.round(k * 16) / 16;
-    if (step !== this.envAt) {
-      this.envAt = step;
-      this.scene.environment = this.probe.update({
-        sky: u.mid.value, horizon: u.horizon.value, ground: this.hemi.groundColor, sunColor: u.sun.value, sunDir: [SUN.x, SUN.y, SUN.z],
-      });
+    const key = `${Math.round(s.clock * 48)}|${Math.round(s.storm * 6)}|${inside}`;
+    if (key !== this.envAt) {
+      this.envAt = key;
+      this.scene.environment = this.probe.update({ sky: t.mid, horizon: t.horizon, ground: t.hemiGround, sunColor: t.sun, sunDir: [SUN.x, SUN.y, SUN.z] });
     }
-    this.scene.environmentIntensity = 0.3 + 0.3 * k;
+    this.scene.environmentIntensity = inside ? 0.25 : t.envI;
   }
   get pixelRatio(): number { return this.pipe.pixelRatio; }
   adapt(): void { this.pipe.adapt(); }
@@ -102,13 +119,14 @@ export class Gfx implements GfxApi {
     const { ext, shadow } = this.pipe.preset, texel = (ext * 2) / shadow;
     this.camera.getWorldDirection(F);
     this.fill.position.set(-F.x, 0.6, -F.z);
-    F.y = 0; F.normalize().multiplyScalar(ext * 0.45).add(focus as THREE.Vector3);
+    F.y = 0; F.normalize().multiplyScalar(this.inside ? 0 : ext * 0.45).add(focus as THREE.Vector3);
     R.set(0, 1, 0).cross(SUN).normalize(); Up.copy(SUN).cross(R);
     const a = Math.round(F.dot(R) / texel) * texel, b = Math.round(F.dot(Up) / texel) * texel;
     this.sun.target.position.set(0, 0, 0).addScaledVector(R, a).addScaledVector(Up, b).addScaledVector(SUN, F.dot(SUN));
     this.sun.position.copy(this.sun.target.position).addScaledVector(SUN, 70);
     this.sun.target.updateMatrixWorld();
     this.pipe.render(dt);
+    SEE.value.w = 0; // khung sau Rig không chạy (menu, phim) thì không tan gì
   }
 }
 const R = new THREE.Vector3(), Up = new THREE.Vector3(), F = new THREE.Vector3();

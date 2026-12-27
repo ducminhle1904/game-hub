@@ -12,13 +12,21 @@ export class Controls {
   private dx = 0; private dy = 0;
   /** UI đang chiếm chuột, phím */ busy: () => boolean = () => false;
   /** Esc hoặc mất khoá con trỏ trong lúc chơi */ onPause: () => void = () => {};
+  /** phím 1..4: dùng TOOLS[i] */ onTool: (i: number) => void = () => {};
+  /** Tab hoặc B: mở ba lô */ onBag: () => void = () => {};
+  /** Enter lúc đang chơi (màn mở đầu); lúc chiếu phim UI tự nhận */ onSkip: () => void = () => {};
 
   constructor(private readonly canvas: HTMLElement) {
     addEventListener('keydown', (e) => {
-      if (this.busy()) return;
+      // UI vừa dùng phím này để đóng bảng
+      if (e.defaultPrevented || this.busy()) return;
       if (e.code === 'Escape') { if (!e.repeat) this.onPause(); return; }
       if (e.code === 'Space') e.preventDefault();
-      if (!e.repeat) this.press(e.code);
+      const tool = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
+      if (e.code === 'Tab' || e.code === 'KeyB') { e.preventDefault(); if (!e.repeat) this.onBag(); }
+      else if (e.code === 'Enter') { if (!e.repeat) this.onSkip(); }
+      else if (tool >= 0) { if (!e.repeat) this.onTool(tool); }
+      else if (!e.repeat) this.press(e.code);
     });
     addEventListener('keyup', (e) => this.down.delete(e.code));
     canvas.addEventListener('mousedown', (e) => {

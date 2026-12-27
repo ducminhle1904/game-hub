@@ -1,11 +1,12 @@
-// Hiệu ứng: bể hạt cỡ cố định trên 5 InstancedMesh (đạn, chớp nòng, hạt văng, bụi, sóng cắm lõi).
+// Hiệu ứng: bể hạt cỡ cố định (đạn, chớp, hạt văng, bụi, sóng, vật ném vòng cung) và các vòng báo ôm đất. Chỉ vẽ bể đang có hạt.
 import * as THREE from 'three';
 import type { V3 } from '../../../shared/types.ts';
 import type { FxApi } from '../contracts.ts';
 import { bend } from './bend.ts';
+import { Drape, patchGrid, type Height } from './drape.ts';
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3(), C = new THREE.Color();
-const FWD = new THREE.Vector3(0, 0, 1), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+const HOT = new THREE.Color(0xff2a12), RINGS = 16, LOBS = 8, FWD = new THREE.Vector3(0, 0, 1), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 interface Item { p: THREE.Vector3; v: THREE.Vector3; q: THREE.Quaternion; t: number; life: number; size: number; len: number }
 type Shape = (it: Item, k: number, scale: THREE.Vector3) => void;
@@ -49,21 +50,73 @@ class Pool {
   }
 }
 
+/** vòng báo trên đất: viền đúng tầm, vòng trong lớn dần tới đúng lúc */
+interface Warn { t: number; sec: number; x: number; y: number; z: number; r: number; color: THREE.Color }
+interface Lob { t: number; sec: number; from: THREE.Vector3; to: THREE.Vector3; k: 'spit' | 'boom'; trail: number }
+
 const glow = () => new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 
 export class Fx implements FxApi {
   readonly root = new THREE.Group();
   // chia nhiều đốt để vệt đạn dài cong theo mặt đất
   private readonly bolts = new Pool(new THREE.BoxGeometry(1, 1, 1, 1, 1, 12), glow(), 16, (it, k, s) => s.set(it.size * (1 - k * 0.7), it.size * (1 - k * 0.7), it.len));
-  private readonly flashes = new Pool(new THREE.OctahedronGeometry(1), glow(), 8, (it, k, s) => s.setScalar(it.size * (1 - k)));
-  private readonly sparks = new Pool(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ toneMapped: false }), 180, (it, k, s) => s.setScalar(it.size * (1 - k * k)), 11);
+  private readonly flashes = new Pool(new THREE.OctahedronGeometry(1), glow(), 40, (it, k, s) => s.setScalar(it.size * (1 - k)));
+  private readonly sparks = new Pool(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ toneMapped: false }), 240, (it, k, s) => s.setScalar(it.size * (1 - k * k)), 11);
   private readonly puffs = new Pool(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false }), 64, (it, k, s) => s.setScalar(it.size * (0.5 + k) * (1 - k * k * k)));
-  private readonly rings = new Pool(new THREE.RingGeometry(0.86, 1, 64, 1).rotateX(-Math.PI / 2), glow(), 4, (it, k, s) => { const r = 0.5 + (1 - (1 - k) ** 2) * it.size; s.set(r, 1, r); });
+  private readonly rings = new Pool(new THREE.RingGeometry(0.86, 1, 64, 1).rotateX(-Math.PI / 2), glow(), 8, (it, k, s) => { const r = 0.5 + (1 - (1 - k) ** 2) * it.size; s.set(r, 1, r); });
   private readonly all = [this.bolts, this.flashes, this.sparks, this.puffs, this.rings];
+  private readonly balls = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), bend(new THREE.MeshBasicMaterial({ toneMapped: false })), LOBS);
+  private readonly drape = new Drape(patchGrid(48, 1, (u, v) => [Math.cos(u * Math.PI * 2) * (0.86 + 0.14 * v), Math.sin(u * Math.PI * 2) * (0.86 + 0.14 * v)]), RINGS * 2, { opacity: 0.75, toneMapped: false });
+  private readonly warns: Warn[] = Array.from({ length: RINGS }, () => ({ t: 0, sec: 1, x: 0, y: 0, z: 0, r: 1, color: new THREE.Color() }));
+  private readonly lobs: Lob[] = Array.from({ length: LOBS }, () => ({ t: 0, sec: 1, from: new THREE.Vector3(), to: new THREE.Vector3(), k: 'spit' as const, trail: 0 }));
+  private nextWarn = 0; private nextLob = 0;
 
-  constructor() { for (const p of this.all) this.root.add(p.mesh); (this.rings.mesh.material as THREE.Material).side = THREE.DoubleSide; }
+  constructor() {
+    for (const p of this.all) this.root.add(p.mesh);
+    (this.rings.mesh.material as THREE.Material).side = THREE.DoubleSide;
+    this.balls.frustumCulled = false; this.balls.visible = false;
+    this.balls.setColorAt(0, C.set(0xffffff));
+    for (let i = 0; i < LOBS; i++) this.balls.setMatrixAt(i, ZERO);
+    for (let i = 0; i < RINGS * 2; i++) this.drape.hide(i);
+    this.root.add(this.balls, this.drape.mesh);
+  }
+  ground(h: Height): void { this.drape.height = h; }
 
-  private spray(p: V3, n: number, color: number, gain: number, speed: number, up: number, size: number): void {
+  private warn(p: V3, r: number, sec: number, color: THREE.Color): void {
+    const w = this.warns[this.nextWarn];
+    this.nextWarn = (this.nextWarn + 1) % RINGS;
+    w.t = w.sec = sec; w.x = p.x; w.y = p.y; w.z = p.z; w.r = r; w.color.copy(color);
+  }
+  ring(p: V3, r: number, sec: number): void { this.warn(p, r, sec, HOT); }
+  lob(k: 'spit' | 'boom', from: V3, to: V3, sec: number, r: number): void {
+    const l = this.lobs[this.nextLob];
+    this.nextLob = (this.nextLob + 1) % LOBS;
+    l.t = l.sec = sec; l.k = k; l.trail = 0; l.from.set(from.x, from.y, from.z); l.to.set(to.x, to.y, to.z);
+    this.balls.setColorAt(this.balls.instanceColor ? this.lobs.indexOf(l) : 0, C.set(k === 'spit' ? 0xc58bff : 0xff8a2c).multiplyScalar(1.5));
+    this.balls.instanceColor!.needsUpdate = true;
+    this.warn(to, r, sec, C.set(k === 'spit' ? 0xb45cff : 0xff7a1e));
+  }
+  boom(p: V3, r: number): void {
+    P.set(p.x, p.y + 0.4, p.z);
+    this.flashes.add(0.22, r * 0.55, C.set(0xffc060).multiplyScalar(1.6)).p.copy(P);
+    this.spray(P, 30, 0xffa030, 2, r * 2, 6, 0.11);
+    this.spray(P, 14, 0x6a5a6a, 1, r * 1.3, 5, 0.14);
+    this.puff(p, 12, 0xd8c8b0, r * 0.14);
+    this.rings.add(0.45, r, C.set(0xffb060)).p.set(p.x, p.y + 0.2, p.z);
+  }
+  chips(p: V3, color: string, n = 8): void { this.spray(p, n, color, 1.1, 2.2, 3.2, 0.09); }
+  sparkle(p: V3, color: string): void {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + Math.random(), it = this.flashes.add(0.5 + Math.random() * 0.3, 0.09 + Math.random() * 0.06, C.set(color).multiplyScalar(1.8));
+      it.p.set(p.x + Math.cos(a) * 0.3, p.y + 0.2 + Math.random() * 0.5, p.z + Math.sin(a) * 0.3); it.v.set(0, 0.8, 0);
+    }
+  }
+  steam(p: V3): void {
+    const it = this.puffs.add(0.9 + Math.random() * 0.4, 0.2 + Math.random() * 0.12, C.set(0xf2f4ff));
+    it.p.set(p.x + (Math.random() - 0.5) * 0.3, p.y, p.z + (Math.random() - 0.5) * 0.3); it.v.set((Math.random() - 0.5) * 0.3, 1.3, (Math.random() - 0.5) * 0.3);
+  }
+
+  private spray(p: V3, n: number, color: THREE.ColorRepresentation, gain: number, speed: number, up: number, size: number): void {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, r = speed * (0.3 + Math.random() * 0.7);
       const it = this.sparks.add(0.25 + Math.random() * 0.3, size * (0.6 + Math.random() * 0.8), C.set(color).multiplyScalar(gain));
@@ -108,5 +161,36 @@ export class Fx implements FxApi {
     this.spray(P, 40, 0x9ffff0, 2, 4, 6, 0.07);
     this.flashes.add(0.35, 1.6, C.set(0x8ffff0)).p.copy(P);
   }
-  update(dt: number, _cam: THREE.PerspectiveCamera): void { for (const p of this.all) p.update(dt); }
+  update(dt: number, _cam: THREE.PerspectiveCamera): void {
+    let flying = 0;
+    for (const [i, l] of this.lobs.entries()) {
+      if (l.t <= 0) continue;
+      l.t -= dt;
+      const k = Math.min(1, 1 - l.t / l.sec);
+      if (l.t <= 0) {
+        this.balls.setMatrixAt(i, ZERO);
+        // cục nhựa vỡ thành vũng; hạt nổ để main gọi boom
+        if (l.k === 'spit') { this.spray(l.to, 16, 0xc58bff, 1.4, 3, 3, 0.09); this.flashes.add(0.12, 0.6, C.set(0xc58bff)).p.copy(l.to); }
+      } else {
+        P.lerpVectors(l.from, l.to, k); P.y += Math.sin(Math.PI * k) * (1.2 + l.from.distanceTo(l.to) * 0.18);
+        this.balls.setMatrixAt(i, M.compose(P, Q.setFromAxisAngle(FWD, k * 9), S.setScalar(l.k === 'spit' ? 0.24 : 0.17)));
+        if ((l.trail -= dt) <= 0) { l.trail = 0.05; this.flashes.add(0.18, 0.1, C.set(l.k === 'spit' ? 0x9a4cff : 0xffc060)).p.copy(P); }
+        flying++;
+      }
+      this.balls.instanceMatrix.needsUpdate = true;
+    }
+    this.balls.visible = flying > 0;
+    let top = 0;
+    for (const [i, w] of this.warns.entries()) {
+      if (w.t <= 0) continue;
+      w.t -= dt;
+      if (w.t <= 0) { this.drape.hide(i * 2); this.drape.hide(i * 2 + 1); continue; }
+      const k = 1 - w.t / w.sec;
+      this.drape.place(i * 2, w.x, w.y, w.z, 0, w.r, w.r); this.drape.tint(i * 2, w.color);
+      this.drape.place(i * 2 + 1, w.x, w.y, w.z, 0, w.r * k, w.r * k); this.drape.tint(i * 2 + 1, w.color);
+      top = i + 1;
+    }
+    this.drape.show(top * 2);
+    for (const p of this.all) p.update(dt);
+  }
 }

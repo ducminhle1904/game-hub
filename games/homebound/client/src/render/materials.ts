@@ -1,10 +1,11 @@
 // Vật liệu chung của cảnh: uốn cong, bù độ tươi, đung đưa, đèn thở, và đưa GLB về hình phẳng để gộp.
 import * as THREE from 'three';
 import { vivid } from '@hub/core/render/env.ts';
-import { bend } from './bend.ts';
+import { bend, bendPoint } from './bend.ts';
+import { BEND } from '../../../shared/config.ts';
 
-/** t: giây; night: 0..1. Mọi shader của cảnh dùng chung, Stage.update ghi. */
-export const U = { t: { value: 0 }, night: { value: 0 } };
+/** t: giây; night, storm: 0..1. Mọi shader của cảnh dùng chung, Stage.update ghi. */
+export const U = { t: { value: 0 }, night: { value: 0 }, storm: { value: 0 } };
 
 /** vá begin_vertex và khai báo đầu shader, giữ khoá chương trình riêng */
 export function patch<M extends THREE.Material>(m: M, key: string, fn: (s: THREE.WebGLProgramParametersWithUniforms) => void): M {
@@ -19,11 +20,13 @@ export const solid = (o: THREE.MeshStandardMaterialParameters = {}, color = 1.22
 const swayCode = (amp: number) => `#include <begin_vertex>
 #ifdef USE_BATCHING
 { float ph = batchingMatrix[3].x * .37 + batchingMatrix[3].z * .53; float h = max(position.y, 0.); float a = ${amp.toFixed(4)} * h * h;
-  transformed.x += (sin(uT * 1.15 + ph + h * .6) + .35 * sin(uT * 2.7 + ph * 2.)) * a; transformed.z += cos(uT * .9 + ph * 1.3 + h * .5) * a; }
+  float g = 1. + 2.5 * uStorm, f = uT * (1.15 + 1.6 * step(.5, uStorm));
+  transformed.x += (sin(f + ph + h * .6) + .35 * sin(uT * 2.7 + ph * 2.)) * a * g; transformed.z += cos(uT * .9 + ph * 1.3 + h * .5) * a * g;
+  transformed.xz += (inverse(mat3(batchingMatrix)) * vec3(.82, 0., .57)).xz * a * 5. * uStorm; } // bão: rạp theo gió
 #endif`;
 const addSway = (amp: number) => (s: THREE.WebGLProgramParametersWithUniforms) => {
-  s.uniforms.uT = U.t;
-  s.vertexShader = `uniform float uT;\n${s.vertexShader.replace('#include <begin_vertex>', swayCode(amp))}`;
+  s.uniforms.uT = U.t; s.uniforms.uStorm = U.storm;
+  s.vertexShader = `uniform float uT, uStorm;\n${s.vertexShader.replace('#include <begin_vertex>', swayCode(amp))}`;
 };
 /** cây đung đưa; trả cả vật liệu bóng để bóng lắc theo, không sinh vân trên tán */
 export function swaying(amp: number): { mat: THREE.MeshStandardMaterial; depth: THREE.MeshDepthMaterial } {
@@ -76,4 +79,70 @@ export function block(w: number, h: number, color: number, y = 0): THREE.BufferG
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   g.setIndex([...Array(a.length / 3).keys()]);
   return g;
+}
+
+// ── Loại món theo ô cho các BatchedMesh: ngoài khung nhìn hoặc khuất sau chân trời cong thì bỏ, xa thì đổi bản thưa ──
+export interface CullPart { mesh: THREE.BatchedMesh; id: number; near: number; far: number }
+/** x, y, z: tâm khối; rad: bán kính; hide: quãng bỏ hẳn; lod: quãng đổi bản thưa */
+export interface CullItem { x: number; y: number; z: number; rad: number; hide: number; lod: number; parts: CullPart[] }
+interface Kept extends CullItem { far: boolean; on: boolean }
+interface Cell { x: number; z: number; y: number; r: number; top: number; items: Kept[]; on: boolean }
+const CELL = 24, SHADOW = 48;
+export class Culler {
+  private cells = new Map<string, Cell>();
+  private list: Cell[] = [];
+  private frustum = new THREE.Frustum();
+  private vp = new THREE.Matrix4();
+  private sphere = new THREE.Sphere();
+  private eye = new THREE.Vector3();
+  add(it: CullItem): void {
+    const i = Math.floor(it.x / CELL), k = Math.floor(it.z / CELL), key = `${i},${k}`;
+    let c = this.cells.get(key);
+    if (!c) { c = { x: (i + 0.5) * CELL, z: (k + 0.5) * CELL, y: it.y, r: 0, top: -99, items: [], on: true }; this.cells.set(key, c); this.list.push(c); }
+    c.items.push({ ...it, far: false, on: true });
+    c.top = Math.max(c.top, it.y + it.rad);
+    c.r = Math.max(c.r, Math.hypot(it.x - c.x, it.z - c.z, it.y - c.y) + it.rad);
+  }
+  attach(mesh: THREE.BatchedMesh): void {
+    mesh.perObjectFrustumCulled = false; mesh.sortObjects = false; mesh.frustumCulled = false;
+    const self = this;
+    mesh.onBeforeRender = function (renderer, scene, camera, geometry, material, group) {
+      self.run(camera);
+      THREE.BatchedMesh.prototype.onBeforeRender.call(this, renderer, scene, camera, geometry, material, group);
+    };
+    mesh.onBeforeShadow = function (...a: Parameters<THREE.BatchedMesh['onBeforeShadow']>) {
+      self.run(null);
+      THREE.BatchedMesh.prototype.onBeforeShadow.apply(this, a);
+    };
+  }
+  /** camera null: lượt vẽ bóng, chỉ lấy quanh người chơi */
+  private run(camera: THREE.Camera | null): void {
+    const eye = this.eye;
+    if (camera) { eye.setFromMatrixPosition(camera.matrixWorld); this.frustum.setFromProjectionMatrix(this.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
+    const own = Math.sqrt(Math.max(0, eye.y + 3) / BEND) + 8;
+    for (const c of this.list) {
+      const d = Math.hypot(c.x - eye.x, c.z - eye.z), near = Math.max(0, d - c.r);
+      let on = near < own + Math.sqrt(Math.max(0, c.top + 3) / BEND) && (camera !== null || near < SHADOW);
+      // độ cong chênh nhau trong một ô nên nới bán kính theo quãng
+      if (on && camera) on = this.seen(c.x, c.y, c.z, c.r + 2 * BEND * d * c.r);
+      if (!on && !c.on) continue;
+      c.on = on;
+      for (const it of c.items) {
+        const dist = Math.hypot(it.x - eye.x, it.z - eye.z);
+        let shown = on && dist < it.hide && (camera !== null || dist < SHADOW);
+        if (shown && camera) shown = dist - it.rad < own + Math.sqrt(Math.max(0, it.y + it.rad + 3) / BEND) && this.seen(it.x, it.y, it.z, it.rad);
+        const far = it.far ? dist > it.lod - 3 : dist > it.lod + 3, swap = far !== it.far, show = shown !== it.on;
+        if (!swap && !show) continue;
+        for (const p of it.parts) {
+          if (show) p.mesh.setVisibleAt(p.id, shown);
+          if (swap) p.mesh.setGeometryIdAt(p.id, far ? p.far : p.near);
+        }
+        it.far = far; it.on = shown;
+      }
+    }
+  }
+  private seen(x: number, y: number, z: number, r: number): boolean {
+    this.sphere.center.set(x, y, z); bendPoint(this.sphere.center, this.eye); this.sphere.radius = r;
+    return this.frustum.intersectsSphere(this.sphere);
+  }
 }

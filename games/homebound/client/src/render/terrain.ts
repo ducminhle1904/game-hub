@@ -1,13 +1,13 @@
-// Đất một lưới (dày gần lối mòn và trại, thưa ngoài rìa), vòng sáng khi có điện, và cỏ 3D quanh camera.
+// Đất chia mảng trong một BatchedMesh (dày gần lối và nơi đến, mảng khuất thì bỏ), vòng sáng khi có điện, và cỏ 3D quanh camera.
 import * as THREE from 'three';
 import { clamp, rng, smooth } from '@hub/core/math.ts';
-import { CAMP_R, RIM, WORLD_R, type MapData } from '../../../shared/map.ts';
+import { CAMP_R, CRATER, POND, RIM, WORLD_R, type MapData } from '../../../shared/map.ts';
 import type { V3 } from '../../../shared/types.ts';
-import { U, patch, solid } from './materials.ts';
+import { Culler, U, patch, solid } from './materials.ts';
 import { bend } from './bend.ts';
 import { vivid } from '@hub/core/render/env.ts';
 
-const CHUNK = 16, SPAN = 11; // 22 x 22 mảng, phủ ±176 m: xa hơn chân trời cong nên không bao giờ thấy mép
+const CHUNK = 24, SPAN = 10; // phủ ±240 m: xa hơn chân trời cong nên không bao giờ thấy mép
 /** vòng sáng từ ổ cắm (bán kính, độ sáng) và đèn hắt lên đất (x, z, bán kính, độ sáng) */
 export const POWER = { wave: { value: new THREE.Vector2(-9, 0) }, pools: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) } };
 
@@ -19,6 +19,8 @@ const noise = (x: number, z: number) => Math.sin(x * 0.11 + 1.3) * Math.cos(z * 
 function tone(map: MapData, x: number, z: number, y: number, slope: number, out: THREE.Color): THREE.Color {
   const n = noise(x, z), m = noise(z * 2.1 + 40, x * 1.9 - 17), r = Math.hypot(x, z);
   out.copy(G[1]).lerp(G[0], smooth(0.05, 0.9, n)).lerp(G[2], smooth(0.1, 0.95, m) * 0.85 + smooth(2, 5, y) * 0.3 * (1 - smooth(RIM - 8, RIM, r)));
+  const reg = regions(map, x, z), pick = smooth(0.05, 0.9, n);
+  for (const key of ['swamp', 'turtle', 'old'] as const) if (reg[key] > 0) out.lerp(TMP.copy(AREA[key][0]).lerp(AREA[key][1], pick).lerp(AREA[key][2], smooth(0.1, 0.95, m) * 0.8), reg[key]);
   out.lerp(YARD, (1 - smooth(CAMP_R - 4, CAMP_R + 1, r + n * 1.6)) * 0.75);
   const rock = Math.max(smooth(0.55, 0.95, slope), smooth(RIM - 1, RIM + 4, r + n * 2.5));
   if (rock > 0) {
@@ -31,15 +33,24 @@ function tone(map: MapData, x: number, z: number, y: number, slope: number, out:
 }
 const TMP = new THREE.Color();
 
-/** rãnh trượt sau khoang: gốc và hướng; chạy theo tiếp tuyến mép bản đồ, ra xa đầu lối */
-export function skidOf(map: MapData): THREE.Vector4 {
-  const w = map.camp.find((c) => c.m === 'wreck')!, r = Math.hypot(w.x, w.z);
-  return new THREE.Vector4(w.x, w.z, -w.z / r, w.x / r);
+/** mức thuộc từng vùng 0..1, để mỗi nơi một sắc thái: đầm, đồi Rùa, trại cũ */
+export function regions(map: MapData, x: number, z: number): { swamp: number; turtle: number; old: number } {
+  const { swamp, turtle, old } = map.spots, k = (c: { x: number; z: number }) => 1 - smooth(24, 56, Math.hypot(x - c.x, z - c.z) + noise(x, z) * 7);
+  REG.swamp = k(swamp); REG.turtle = k(turtle); REG.old = k(old);
+  return REG;
 }
-/** đường người hay đi: từ ổ cắm tới cửa các nhà */
-const trailsOf = (map: MapData) => ['dome', 'pod', 'garden', 'rover'].map((m) => { const p = map.camp.find((c) => c.m === m)!, k = 1 - DOOR[m] / Math.hypot(p.x, p.z); return new THREE.Vector2(p.x * k, p.z * k); });
-/** quãng từ tâm nhà ra tới cửa */
-export const DOOR: Record<string, number> = { dome: 5.5, pod: 2.6, garden: 3.8, rover: 1.8 };
+const REG = { swamp: 0, turtle: 0, old: 0 };
+const AREA = {
+  swamp: [C(0x3b3470), C(0x56407e), C(0x2f5a70)], turtle: [C(0xc9b65a), C(0xa9a84e), C(0xe0cc74)], old: [C(0x5f7f9a), C(0x4f6890), C(0x8098a8)],
+} as const;
+
+/** rãnh trượt sau khoang: gốc và hướng; chạy theo tiếp tuyến vòng tròn quanh trại */
+export function skidOf(map: MapData): THREE.Vector4 {
+  const w = map.props.find((c) => c.m === 'wreck')!, r = Math.hypot(w.x, w.z), side = w.x < 0 ? -1 : 1;
+  return new THREE.Vector4(w.x, w.z, (-w.z / r) * side, (w.x / r) * side);
+}
+/** đường người hay đi trong trại: từ ổ cắm tới cửa khoang, kho, bàn, nhà vòm, vườn */
+const trailsOf = (map: MapData) => [map.bed, map.store, map.sites.bench, map.sites.dome].map((p) => new THREE.Vector2(p.x * 0.85, p.z * 0.85));
 
 /** độ cao đất kể cả núi xa sau vách (chỗ không ai tới được) */
 export function ground(map: MapData, x: number, z: number): number {
@@ -47,11 +58,20 @@ export function ground(map: MapData, x: number, z: number): number {
   return map.height(x, z) + far * Math.max(0, Math.sin(x * 0.07 + 2) * Math.cos(z * 0.06 - 1) + 0.6 * Math.sin((x + z) * 0.13)) * 9;
 }
 
-// cỡ ô của từng mảng: 1 m gần lối mòn và trại, 2 m trong vùng chơi, 4 m ở vách, 8 m ngoài xa
+// cỡ ô của từng mảng: 1 m gần lối mòn và nơi đến, 2 m trong vùng chơi, 4 m ở vách, 8 m ngoài xa
+const sizes = new WeakMap<MapData, Map<number, number>>();
 function cellSize(map: MapData, i: number, k: number): number {
-    if (i < -SPAN || i >= SPAN || k < -SPAN || k >= SPAN) return 8;
-    const x = (i + 0.5) * CHUNK, z = (k + 0.5) * CHUNK, r = Math.hypot(x, z);
-    return r < CAMP_R + 12 || map.pathDist(x, z) < 15 ? 1 : r < RIM + 10 ? 2 : r < 115 ? 4 : 8;
+  if (i < -SPAN || i >= SPAN || k < -SPAN || k >= SPAN) return 8;
+  let memo = sizes.get(map);
+  if (!memo) sizes.set(map, (memo = new Map()));
+  const key = (i + SPAN) * 64 + k + SPAN;
+  let s = memo.get(key);
+  if (s === undefined) {
+    const x = (i + 0.5) * CHUNK, z = (k + 0.5) * CHUNK, r = Math.hypot(x, z), by = (c: { x: number; z: number }, d: number) => Math.hypot(x - c.x, z - c.z) < d + 14;
+    s = r < CAMP_R + 16 || map.pathDist(x, z) < 15 || by(map.spots.old, CRATER) || by(map.spots.swamp, POND) || by(map.spots.turtle, 8) ? 1 : r < RIM - 12 ? 2 : r < WORLD_R + 30 ? 4 : 8;
+    memo.set(key, s);
+  }
+  return s;
 }
 /** độ cao của chính mặt lưới đang vẽ (khác map.height ở chỗ lưới thưa) */
 export function meshHeight(map: MapData, x: number, z: number): number {
@@ -62,13 +82,22 @@ export function meshHeight(map: MapData, x: number, z: number): number {
   return o + (b - o) * (1 - u) + (a - o) * (1 - v);
 }
 
-export function buildTerrain(map: MapData): THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> {
+export function buildTerrain(map: MapData): THREE.BatchedMesh {
   const step = (i: number, k: number) => cellSize(map, i, k);
-  const pos: number[] = [], nor: number[] = [], col: number[] = [], path: number[] = [], stone: number[] = [], idx: number[] = [], c = new THREE.Color(), n = new THREE.Vector3();
-  const H = (x: number, z: number) => ground(map, x, z);
+  const chunks: { g: THREE.BufferGeometry; x: number; z: number; lo: number; hi: number }[] = [], c = new THREE.Color(), n = new THREE.Vector3();
+  // độ cao được hỏi lặp nhiều lần ở cùng điểm
+  const memo = new Map<number, number>(), H = (x: number, z: number) => {
+    const key = Math.round(x * 2) * 4096 + Math.round(z * 2);
+    let h = memo.get(key);
+    if (h === undefined) memo.set(key, (h = ground(map, x, z)));
+    return h;
+  };
   for (let i = -SPAN; i < SPAN; i++) for (let k = -SPAN; k < SPAN; k++) {
-    const s = step(i, k), N = CHUNK / s, x0 = i * CHUNK, z0 = k * CHUNK, base = pos.length / 3;
+    if (Math.hypot((i + 0.5) * CHUNK, (k + 0.5) * CHUNK) > SPAN * CHUNK) continue;
+    const s = step(i, k), N = CHUNK / s, x0 = i * CHUNK, z0 = k * CHUNK;
     const side = [step(i - 1, k), step(i + 1, k), step(i, k - 1), step(i, k + 1)];
+    const pos: number[] = [], nor: number[] = [], col: number[] = [], path: number[] = [], stone: number[] = [], idx: number[] = [];
+    let lo = 1e9, hi = -1e9;
     for (let b = 0; b <= N; b++) for (let a = 0; a <= N; a++) {
       const x = x0 + a * s, z = z0 + b * s;
       let y = H(x, z);
@@ -76,20 +105,21 @@ export function buildTerrain(map: MapData): THREE.Mesh<THREE.BufferGeometry, THR
       const t = a === 0 ? side[0] : a === N ? side[1] : 0, q = b === 0 ? side[2] : b === N ? side[3] : 0;
       if (t > s && z % t !== 0) { const z1 = Math.floor(z / t) * t; y = H(x, z1) + (H(x, z1 + t) - H(x, z1)) * ((z - z1) / t); }
       else if (q > s && x % q !== 0) { const x1 = Math.floor(x / q) * q; y = H(x1, z) + (H(x1 + q, z) - H(x1, z)) * ((x - x1) / q); }
-      const e = Math.max(0.6, s * 0.5), dx = (H(x + e, z) - H(x - e, z)) / (2 * e), dz = (H(x, z + e) - H(x, z - e)) / (2 * e);
+      const e = s === 1 ? 0.5 : s * 0.5, dx = (H(x + e, z) - H(x - e, z)) / (2 * e), dz = (H(x, z + e) - H(x, z - e)) / (2 * e);
       n.set(-dx, 1, -dz).normalize();
-      pos.push(x, y, z); nor.push(n.x, n.y, n.z);
+      pos.push(x, y, z); nor.push(n.x, n.y, n.z); lo = Math.min(lo, y); hi = Math.max(hi, y);
       tone(map, x, z, y, Math.hypot(dx, dz), c); col.push(c.r, c.g, c.b);
       path.push(Math.min(9, map.pathDist(x, z)));
-      stone.push(smooth(RIM - 1, RIM + 4, Math.hypot(x, z)));
-      if (a < N && b < N) { const v = base + b * (N + 1) + a; idx.push(v, v + N + 1, v + 1, v + 1, v + N + 1, v + N + 2); }
+      stone.push(Math.max(smooth(RIM - 1, RIM + 4, Math.hypot(x, z)), smooth(0.9, 1.5, Math.hypot(dx, dz))));
+      if (a < N && b < N) { const v = b * (N + 1) + a; idx.push(v, v + N + 1, v + 1, v + 1, v + N + 1, v + N + 2); }
     }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aPath', new THREE.Float32BufferAttribute(path, 1));
+    g.setAttribute('aStone', new THREE.Float32BufferAttribute(stone, 1));
+    g.setIndex(idx);
+    chunks.push({ g, x: x0 + CHUNK / 2, z: z0 + CHUNK / 2, lo, hi });
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aPath', new THREE.Float32BufferAttribute(path, 1));
-  g.setAttribute('aStone', new THREE.Float32BufferAttribute(stone, 1));
-  g.setIndex(idx);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 });
   patch(m, 'homeGround', (s) => {
     Object.assign(s.uniforms, { uPath: { value: PATH }, uWave: POWER.wave, uPools: POWER.pools, uSkid: { value: skidOf(map) }, uTrail: { value: trailsOf(map) } });
@@ -106,8 +136,8 @@ ${s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragmen
   pc = mix(pc, uPath * vec3(1.14, 1.12, 1.08), (1. - smoothstep(.2, .6, d)) * step(.4, vn(vW * 1.9)));
   pc *= mix(1., .72, smoothstep(.75, 1.15, d)) * (.94 + .12 * vn(vW * 7.));
   diffuseColor.rgb *= .92 + .16 * fine;
-  diffuseColor.rgb = mix(diffuseColor.rgb, pc, lane * (1. - smoothstep(60., 70., length(vW))));
-  float yard = 1. - smoothstep(11., 14., length(vW));
+  diffuseColor.rgb = mix(diffuseColor.rgb, pc, lane * (1. - smoothstep(128., 138., length(vW))));
+  float yard = 1. - smoothstep(15., 19., length(vW));
   if (yard > 0.) {
     diffuseColor.rgb *= 1. + yard * (step(.62, vn(vW * 1.6 + 3.)) * .09 - step(.66, vn(vW * .9 + 11.)) * .12);
     float print = 0.;
@@ -135,24 +165,42 @@ if (vStone > 0.) { // khối đá vát: ô Voronoi lệch nhau, mỗi ô nghiên
   for (int i = 0; i < 6; i++) { vec4 p = uPools[i]; if (p.w > 0.) { float k = max(0., 1. - length(vW - p.xy) / p.z); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.5, .85, .35) * k * k * p.w; } } }`)}`;
   });
   bend(m); vivid(m, 1.18);
-  const mesh = new THREE.Mesh(g, m);
-  mesh.receiveShadow = true; mesh.frustumCulled = false; // đất không đổ bóng: sườn xiên tự đổ sinh vân sọc
+  let v = 0, ix = 0;
+  for (const ch of chunks) { v += ch.g.attributes.position.count; ix += ch.g.index!.count; }
+  const mesh = new THREE.BatchedMesh(chunks.length, v, ix, m), culler = new Culler();
+  for (const ch of chunks) {
+    const geo = mesh.addGeometry(ch.g), id = mesh.addInstance(geo);
+    ch.g.dispose();
+    culler.add({ x: ch.x, y: (ch.lo + ch.hi) / 2, z: ch.z, rad: Math.hypot(CHUNK * 0.71, (ch.hi - ch.lo) / 2), hide: 1e9, lod: 1e9, parts: [{ mesh, id, near: geo, far: geo }] });
+  }
+  culler.attach(mesh);
+  mesh.receiveShadow = true; // đất không đổ bóng: sườn xiên tự đổ sinh vân sọc
   return mesh;
 }
 
 // ── Cỏ: một lưới khóm lặp quanh camera, độ cao và màu đọc từ ảnh dữ liệu của bản đồ ──
-const TEX = 384, EXT = 96, WIN = 40, SIDE = 112;
+const TEX = 448, EXT = 156, WIN = 40, SIDE = 112;
 export interface Grass { mesh: THREE.InstancedMesh; update(walkers: readonly V3[]): void; dispose(): void }
 
 export function buildGrass(map: MapData): Grass {
   const data = new Uint16Array(TEX * TEX * 4), hd = new Uint16Array(TEX * TEX * 2), c = new THREE.Color(), half = THREE.DataUtils.toHalfFloat, skid = skidOf(map);
+  /** chỗ trụi cỏ: công trình, đồ đứng yên */
+  const bare: [{ x: number; z: number }, number][] = [
+    ...Object.values(map.sites).map((p): [{ x: number; z: number }, number] => [p, p.rad + 0.5]), [map.dock, 2.4], [map.store, 1.5], [map.bed, 1.2],
+    ...map.plots.map((p): [{ x: number; z: number }, number] => [p, 1.1]),
+    ...map.props.map((p): [{ x: number; z: number }, number] => [p, p.m === 'turtle' ? 7 : p.m === 'ruinDome' ? 4 : p.m.startsWith('ruin') || p.m === 'wreck' || p.m === 'pod' ? 2.4 : 0.9]),
+  ];
   for (let j = 0; j < TEX; j++) for (let i = 0; i < TEX; i++) {
     const x = ((i + 0.5) / TEX) * EXT * 2 - EXT, z = ((j + 0.5) / TEX) * EXT * 2 - EXT, y = map.height(x, z), r = Math.hypot(x, z);
     const slope = Math.hypot(map.height(x + 0.5, z) - y, map.height(x, z + 0.5) - y) * 2;
     tone(map, x, z, y, slope, c);
     const patchy = smooth(-0.7, 0.5, noise(x * 1.7 + 9, z * 1.7));
     let dens = smooth(1.15, 1.65, map.pathDist(x, z)) * (1 - smooth(0.8, 1.2, slope)) * (1 - smooth(RIM - 3, RIM, r)) * (0.75 + 0.25 * patchy) * (0.3 + 0.7 * smooth(CAMP_R - 3, CAMP_R + 3, r));
-    if (map.camp.some((p) => Math.hypot(p.x - x, p.z - z) < (p.m === 'dome' ? 5.3 : p.m === 'garden' ? 3.4 : p.m === 'dock' ? 2.4 : p.m === 'wreck' ? 2.6 : 1.6))) dens = 0;
+    if (bare.some(([b, d]) => Math.abs(x - b.x) < d && Math.abs(z - b.z) < d && Math.hypot(b.x - x, b.z - z) < d)) dens = 0;
+    // đầm: dưới nước không có cỏ; trại cũ đất đá thưa cỏ
+    const reg = regions(map, x, z);
+    if (map.water && y < map.water.y + 0.08 && Math.hypot(x - map.water.x, z - map.water.z) < map.water.r) dens = 0;
+    dens *= 1 - 0.6 * reg.old;
     // lòng rãnh trượt cháy trụi
     const along = (x - skid.x) * skid.z + (z - skid.y) * skid.w, across = Math.abs((x - skid.x) * -skid.w + (z - skid.y) * skid.z);
     if (along > -2 && along < 13 && across < 2.3 * (1 - smooth(5, 16, along) * 0.75)) dens = 0;

@@ -10,8 +10,11 @@
 <body>
   <canvas id="view"></canvas>
   <div id="bar">
-    <label>Đêm <input id="night" type="range" min="0" max="1" step="0.01" value="0"></label>
-    <button id="power">Điện</button>
+    <label>Giờ <input id="clock" type="range" min="0" max="0.999" step="0.005" value="0.25"></label>
+    <label>Bão <input id="storm" type="range" min="0" max="1" step="0.05" value="0"></label>
+    <label>Hạt giống <input id="seed" type="number" style="width:5em"></label>
+    <button id="go-camp">Trại</button><button id="go-core">Khoang rơi</button><button id="go-old">Trại cũ</button><button id="go-swamp">Đầm</button><button id="go-turtle">Rùa</button>
+    <button id="turtle">Rùa thức</button>
     <select id="q"><option>low</option><option>medium</option><option selected>high</option></select>
     <span id="info"></span>
   </div>

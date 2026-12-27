@@ -51,7 +51,7 @@ describe('bước đi', () => {
     expect(w.rayGround({ x: 0, y: 1, z: 0 }, { x: 0.6, y: -0.8, z: 0 }, 50)).toBeCloseTo(1.25, 2);
   });
   it('lõi nằm đất cản đường, nhảy lên đứng được, bị chồng thì dạt ra từ từ, đang cầm thì không cản', () => {
-    const w = new World(flat()), core = { x: 0, z: 3 }, opts = { ...free, core };
+    const w = new World(flat()), core = { x: 0, z: 3 }, opts = { ...free, cores: [core] };
     const m = newMove({ x: 0, z: 0 });
     for (let k = 0; k < 120; k++) step(w, m, input(k, { mz: 1, b: BTN.RUN }), opts);
     expect(m.z).toBeCloseTo(3 - CORE.r - BODY.r, 2);

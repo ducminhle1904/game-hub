@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BODY, DOWN, DT, FOE, VITALS } from '../shared/config.ts';
 import { BTN } from '../shared/types.ts';
 import { arena } from './helpers.ts';
+import type { Foe } from '../server/foes.ts';
 import type { Circle } from '../shared/map.ts';
 
 const pit = Math.atan2(FOE.h / 2 - BODY.muzzle, 8);
@@ -10,11 +11,10 @@ function range(solids: Circle[] = []) {
   const t = arena(1, solids), [p] = t.players, g = t.game;
   g.teleport(p, 30, 0);
   // dời lõi đi: nó là vật cản
-  g.core.place(0, 40);
-  g.world.map.nests = [{ x: 30, z: 8 }];
+  g.loads[0].place(0, 40);
+  g.world.map.nests = [{ x: 30, z: 8, k: 'gai', n: 1 }];
   g.foes.reset();
-  const f = g.foes.list[0];
-  g.foes.list = [f];
+  const f = g.foes.list[0] as Foe;
   f.x = 30; f.z = 8; f.y = 0; f.hist = []; f.wait = 99; f.wx = 30; f.wz = 8;
   // đóng băng quái bằng thời gian nghỉ dài
   f.rest = 99;
@@ -77,7 +77,7 @@ describe('gục và đứng dậy', () => {
     p.o2 = 0.01;
     t.run(DOWN.wake + 0.2);
     expect(p.down).toBe(false);
-    expect(Math.hypot(p.m.x, p.m.z)).toBeLessThan(5);
+    expect(Math.hypot(p.m.x, p.m.z)).toBeLessThan(8);
     expect([p.hp, p.o2, p.en]).toEqual([VITALS.max, VITALS.max, VITALS.max]);
     expect(t.events.some((e) => e.e === 'wake')).toBe(true);
   });

@@ -1,117 +1,231 @@
-// Hai Chrome thật cùng phòng, người thứ hai qua proxy trễ. node tools/duo.mjs <thư mục ảnh> <cổng dev> [trễ mỗi chiều ms]
+// Hai máy Chrome thật cùng phòng (máy B qua proxy trễ), người thứ ba vào ngang: cả hành trình rút gọn, lưu, mở lại, F5, Esc.
+// Server game chạy ngay trong script nên máy thử dịch được người và kho tới từng chặng; việc làm thì làm bằng phím và input thật.
+//   PORT=5578 SERVER_PORT=5678 NO_HMR=1 pnpm exec vite --bypass-lock      (ở gốc repo, chỉ vite)
+//   pnpm exec tsx tools/duo.mjs <thư mục ảnh> 5578 5678 [trễ mỗi chiều ms]
 import net from 'node:net';
 import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { startHost } from '@hub/core/server/host.ts';
+import { homebound } from '../server/def.ts';
+import { DT } from '../shared/config.ts';
+import { itemIndex, siteIndex } from '../shared/data.ts';
+import { buildShip, POD } from '../shared/ship.ts';
 
-const [dir = '/tmp/homebound-duo', port = 5180, lag = 60] = process.argv.slice(2);
+const [dir = '/tmp/homebound-duo', port = '5578', serverPort = '5678', lag = '60'] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
+const rooms = [];
+await startHost({ port: +serverPort, root: fileURLToPath(new URL('../../../dist', import.meta.url)), games: [{ ...homebound, room: (...a) => { const r = homebound.room(...a); rooms.push(r); return r; } }] });
+
 // trễ đều một chiều, giữ đúng thứ tự gói
 const pipe = (a, b) => {
   const l = []; let on = false;
   const run = () => { const h = l[0]; if (!h) return void (on = false); on = true; setTimeout(() => { l.shift(); h.f(); run(); }, Math.max(0, h.at - Date.now())); };
-  const put = (f) => { l.push({ f, at: Date.now() + +lag + Math.random() * 10 }); if (!on) run(); };
+  const put = (f) => { l.push({ f, at: Date.now() + +lag }); if (!on) run(); };
   a.on('data', (d) => put(() => b.writable && b.write(d))); a.on('end', () => put(() => b.end())); a.on('close', () => put(() => b.destroy())); a.on('error', () => {});
 };
 const proxy = net.createServer({ allowHalfOpen: true }, (c) => { const s = net.connect({ host: 'localhost', port: +port, allowHalfOpen: true }); c.setNoDelay(); s.setNoDelay(); pipe(c, s); pipe(s, c); }).listen(0);
 await new Promise((r) => proxy.once('listening', r));
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 const errs = [];
 let fail = 0;
 const check = (name, ok, v = '') => { console.log(ok ? '✓' : '✗', name, v); if (!ok) fail++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const urlA = `http://localhost:${port}/homebound/`, urlB = `http://localhost:${proxy.address().port}/homebound/`;
 
-/** lái trong trang theo window.__do: đi theo lối, bắn, cầm, đi lệch */
-function autopilot() {
-  const P = __game.path, len = P.slice(1).map((b, i) => Math.hypot(b.x - P[i].x, b.z - P[i].z));
-  const along = (p) => { let best = 1e9, s = 0, at = 0; len.forEach((L, i) => { const a = P[i], b = P[i + 1], t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / L / L)), d = Math.hypot(p.x - a.x - (b.x - a.x) * t, p.z - a.z - (b.z - a.z) * t); if (d < best) { best = d; at = s + L * t; } s += L; }); return at; };
-  const point = (s) => { for (let i = 0; i < len.length; i++) { if (s <= len[i] || i === len.length - 1) { const a = P[i], b = P[i + 1], t = Math.max(0, Math.min(1, s / len[i])); return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }; } s -= len[i]; } };
-  window.__do = { kind: 'idle' };
-  let tap = 0, stuck = 0, lx = 0, lz = 0, side = 1;
-  setInterval(() => {
-    const G = __game, D = window.__do;
-    if (!G.playing) return;
-    const m = G.pred.m, c = G.core;
-    let mx = 0, mz = 0, b = 0, at = null, yaw = G.rig.yaw;
-    const go = (p, stop = 0.3) => { const d = Math.hypot(p.x - m.x, p.z - m.z); if (d > stop) { mx = (p.x - m.x) / d; mz = (p.z - m.z) / d; yaw = Math.atan2(mx, mz); } };
-    if (D.kind === 'out') {
-      const f = G.foes.filter((f) => f.st !== 5 && Math.hypot(f.x - m.x, f.z - m.z) < 12).sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0];
-      if (f) { at = { x: f.x, y: f.y + 0.55, z: f.z }; yaw = Math.atan2(f.x - m.x, f.z - m.z); b = 8; }
-      else if (Math.hypot(c.x - m.x, c.z - m.z) > 3) { go(point(along(m) + 3)); if (D.run) b = 1; }
-    } else if (D.kind === 'grab') {
-      const holding = c.a === G.me || c.b === G.me;
-      if (!holding) { if (Math.hypot(c.x - m.x, c.z - m.z) > 1.3) go(c); else b = tap++ % 8 < 2 ? 16 : 0; }
-    } else if (D.kind === 'carry' || D.kind === 'apart') {
-      if (along(c) < 2.5) go({ x: 0, z: 0 }); else go(point(along(c) - 3));
-      const mate = G.snap.p.find((p) => p.id !== G.me && (p.id === c.a || p.id === c.b));
-      if (mate) { const d = Math.hypot(mate.x - m.x, mate.z - m.z) || 1, k = (d - 2) * 0.7; mx += ((mate.x - m.x) / d) * k; mz += ((mate.z - m.z) / d) * k; }
-      if (D.kind === 'apart') { mx = -mx; mz = -mz; }
-    }
-    if ((mx || mz) && Math.hypot(m.x - lx, m.z - lz) < 0.02) { if (++stuck > 20) { const a = Math.atan2(mx, mz) + 1.6 * side; mx = Math.sin(a); mz = Math.cos(a); if (stuck > 45) { stuck = 0; side = -side; } } } else if (stuck <= 20) stuck = 0;
-    lx = m.x; lz = m.z;
-    const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
-    G.bot = { b, mx, mz, at, yaw, pitch: -0.12 };
-  }, 33);
-}
-
-async function open(url) {
-  const ctx = await browser.newContext({ viewport: { width: 960, height: 600 } }), g = await ctx.newPage();
-  g.net = { out: 0, in: 0 };
-  g.on('pageerror', (e) => errs.push(e.message)); g.on('console', (m) => m.type() === 'error' && !/WebSocket/.test(m.text()) && errs.push(m.text()));
-  g.on('websocket', (w) => { if (!w.url().includes('/ws/')) return; w.on('framesent', () => g.net.out++); w.on('framereceived', (f) => { g.net.in += Buffer.byteLength(f.payload); }); });
-  await g.goto(`${url}/homebound/`);
-  await g.waitForFunction(() => window.__game?.map, null, { timeout: 60000 });
+async function open(name, url) {
+  const g = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
+  g.name = name; g.net = { sent: 0, size: { w: [0, 0], s: [0, 0] } };
+  g.on('pageerror', (e) => errs.push(`${name}: ${e.stack}`)); g.on('console', (m) => m.type() === 'error' && errs.push(`${name}: ${m.text()}`));
+  g.on('websocket', (ws) => {
+    if (!ws.url().includes('/ws/')) return;
+    ws.on('framesent', () => g.net.sent++);
+    ws.on('framereceived', ({ payload }) => { const k = g.net.size[String(payload).slice(6, 7)]; if (k && /^\{"t":"[ws]"/.test(payload)) { k[0]++; k[1] += Buffer.byteLength(payload); } });
+  });
+  await g.goto(url);
+  await g.waitForFunction(() => window.__game, null, { timeout: 60000 });
   return g;
 }
-const playing = async (g) => { await g.waitForFunction(() => window.__game?.playing, null, { timeout: 60000 }); await g.evaluate(autopilot); };
-const set = (g, d) => g.evaluate((d) => { window.__do = d; }, d);
-const core = (g) => g.evaluate(() => ({ a: __game.snap.c.a, b: __game.snap.c.b, x: __game.snap.c.x, z: __game.snap.c.z, docked: __game.snap.c.docked, strain: __game.snap.c.strain }));
-const until = (g, fn, ms = 90000) => g.waitForFunction(fn, null, { timeout: ms, polling: 100 }).then(() => true, () => false);
-const errors = (g) => g.evaluate(() => Object.fromEntries(Object.entries(__game.errors).map(([k, e]) => [k, { n: e.n, meanCm: +((e.sum / e.n) * 100).toFixed(2), maxCm: +(e.max * 100).toFixed(1) }])));
-const report = async (label, g) => console.log(' ', label, 'sai số dự đoán', JSON.stringify(await errors(g)), 'số lần sửa', await g.evaluate(() => __game.pred.corrections));
-const rates = async (label, sec, g) => { const o = g.net.out, i = g.net.in; await sleep(sec * 1000); const out = (g.net.out - o) / sec, inn = (g.net.in - i) / sec; console.log(' ', label, `gửi ${out.toFixed(1)} tin/s, nhận ${(inn / 1024).toFixed(1)} KiB/s`); return out; };
+const until = (g, fn, arg, ms = 30000) => g.waitForFunction(fn, arg, { timeout: ms, polling: 100 }).then(() => true, () => false);
+const playing = (g, place) => until(g, (p) => window.__game?.playing && (!p || __game.map?.place === p), place, 60000);
+const shot = (g, n) => g.screenshot({ path: `${dir}/duo-${n}.png` });
+const hold = async (g, ms, key = 'e') => { await g.keyboard.down(key); await sleep(ms); await g.keyboard.up(key); };
+const tap = (g, key = 'e') => hold(g, 120, key);
+const bot = (g, v) => g.evaluate((v) => { __game.bot = v; }, v);
+/** đi thẳng về điểm (x, z) tới khi cách `stop` mét */
+async function walk(pages, x, z, stop = 1.5, ms = 60000) {
+  const t0 = Date.now();
+  for (;;) {
+    const left = await Promise.all(pages.map((g) => g.evaluate(([x, z, stop]) => {
+      const m = __game.pos, d = Math.hypot(x - m.x, z - m.z), on = d > stop;
+      __game.bot = { b: 0, mx: on ? (x - m.x) / d : 0, mz: on ? (z - m.z) / d : 0, yaw: Math.atan2(x - m.x, z - m.z), pitch: -0.15 };
+      return on;
+    }, [x, z, stop])));
+    if (!left.some(Boolean) || Date.now() - t0 > ms) break;
+    await sleep(50);
+  }
+  for (const g of pages) await bot(g, null);
+}
+const clearErrors = (g) => g.evaluate(() => { for (const k in __game.errors) delete __game.errors[k]; });
+const totals = {};
+/** gộp sai số dự đoán của máy trễ vào bảng chung */
+async function collect(g, phase = '') {
+  console.log(`  [${phase}]`, await g.evaluate(() => Object.entries(__game.errors).map(([k, e]) => `${k} ${((e.sum / e.n) * 100).toFixed(2)}/${(e.max * 100).toFixed(1)}`).join(' ')));
+  for (const [k, e] of Object.entries(await g.evaluate(() => __game.errors))) { const t = (totals[k] ??= { n: 0, sum: 0, max: 0 }); t.n += e.n; t.sum += e.sum; t.max = Math.max(t.max, e.max); }
+  await clearErrors(g);
+}
 
-const A = await open(`http://localhost:${port}`), B = await open(`http://localhost:${proxy.address().port}`);
-await A.evaluate(() => __game.create()); await playing(A);
+// ── phòng và màn mở đầu ──
+const A = await open('A', urlA);
+await A.evaluate(() => __game.create()); await playing(A, 'ship');
 const code = await A.evaluate(() => __game.room.code);
-await B.evaluate((c) => __game.join(c), code); await playing(B);
-check('hai máy chung phòng', await until(A, () => __game.room.players.length === 2), code);
+const B = await open('B', `${urlB}?room=${code}`);
+await playing(B, 'ship');
+const room = rooms[0], game = room.game, clock = room.clock;
+const pl = (g) => g.evaluate(() => __game.me).then((id) => room.players.get(id));
+const [pa, pb] = [await pl(A), await pl(B)];
+check('hai máy chung phòng', room.players.size === 2, code);
+const put = async (p, x, z, yaw = 0) => { game.teleport(p, x, z); p.m.yaw = yaw; await sleep(500); };
+const face = (g, x, z) => g.evaluate(([x, z]) => { const m = __game.pos; __game.rig.yaw = Math.atan2(x - m.x, z - m.z); __game.pos.yaw = __game.rig.yaw; }, [x, z]);
+/** đứng cách vật `d` mét, quay mặt vào */
+const beside = async (g, p, at, d = 1.2) => { await put(p, at.x, at.z - d, 0); await face(g, at.x, at.z); };
 
-// đi ra: đi bộ (đo tin gửi), rồi chạy, bắn quái dọc đường
-await set(A, { kind: 'out' }); await set(B, { kind: 'out' });
-const [ra, rb] = await Promise.all([rates('A đi bộ', 3, A), rates('B đi bộ', 3, B)]);
-check('tin gửi khi đi thường dưới 14 mỗi giây', ra < 14 && rb < 14, `${ra.toFixed(1)} / ${rb.toFixed(1)}`);
-await set(A, { kind: 'out', run: true }); await set(B, { kind: 'out', run: true });
-const hp0 = await A.evaluate(() => __game.foes.length);
-await sleep(4000); await A.screenshot({ path: `${dir}/duo-ban.png` });
-const near = () => { const c = __game.core, m = __game.pred.m; return Math.hypot(c.x - m.x, c.z - m.z) < 4; };
-check('cả hai tới khoang rơi', (await until(A, near)) && (await until(B, near)));
-check('bắn hạ quái', (await A.evaluate(() => __game.foes.filter((f) => f.st !== 5).length)) < hp0, `còn ${await A.evaluate(() => __game.foes.length)}/${hp0}`);
+const ship = () => game.prologue.state, sm = buildShip(game.seed);
+ship().until = clock.now + 600;
+const crates = () => ship().crates.filter((c) => !c.by);
+const [ca, cb] = crates();
+await beside(A, pa, ca, 0.9); await beside(B, pb, cb, 0.9);
+await Promise.all([tap(A), tap(B)]); await sleep(600);
+check('cả hai cùng ôm thùng', ca.by === pa.id && cb.by === pb.id);
+await shot(B, 'om-thung');
+await clearErrors(B);
+await walk([A, B], 0, (await B.evaluate(() => __game.pos.z)) + 2, 0.5, 2000);
+await collect(B, 'ôm thùng trong tàu');
+for (const [p, x] of [[pa, -1], [pb, 1]]) await put(p, x, POD.z - 4);
+await walk([A, B], 0, POD.z - 1, 1.2, 8000);
+check('quăng được thùng vào khoang', ca.by === -1 && cb.by === -1, `${ca.by} ${cb.by}`);
+ship().fires.length = 0; ship().fires.push({ i: 0, hp: 1 });
+await beside(A, pa, sm.fires[0], 1.6); await hold(A, 2200);
+check('dập được lửa', !ship().fires.some((f) => f.i === 0));
+ship().leaks.length = 0; ship().leaks.push(1);
+await beside(B, pb, sm.leaks[1], 1.1); await hold(B, 3200);
+check('vá được lỗ thủng', !ship().leaks.includes(1));
 
-const both = async () => { await set(A, { kind: 'grab' }); if (!(await until(A, () => __game.snap.c.a === __game.me || __game.snap.c.b === __game.me, 30000))) return false; await set(B, { kind: 'grab' }); return until(B, () => !!(__game.snap.c.a && __game.snap.c.b), 30000); };
-check('cả hai cùng khiêng', await both(), JSON.stringify(await core(A)));
-await set(A, { kind: 'carry' }); await set(B, { kind: 'carry' });
-await rates('A khiêng', 5, A);
-await A.screenshot({ path: `${dir}/duo-khieng-A.png` }); await B.screenshot({ path: `${dir}/duo-khieng-B.png` });
-check('vẫn đang khiêng đôi sau 5 giây', !!(await core(A)).b, JSON.stringify(await core(A)));
+await B.reload(); await playing(B, 'ship');
+check('F5 trong tàu nối lại đúng người', (await B.evaluate(() => __game.me)) === pb.id && room.players.size === 2);
 
-await set(B, { kind: 'apart' });
-check('đi lệch thì tuột tay ở cả hai máy', (await until(A, () => !__game.snap.c.a && !__game.snap.c.b, 15000)) && (await until(B, () => !__game.snap.c.a, 5000)));
-await set(A, { kind: 'idle' }); await set(B, { kind: 'idle' }); await sleep(2500);
-check('khiêng tiếp', await both());
-await set(A, { kind: 'carry' }); await set(B, { kind: 'carry' });
-await sleep(4000);
+// ── phim, người thứ ba vào giữa phim ──
+await A.keyboard.press('Enter'); await sleep(1500);
+check('chủ phòng bỏ qua màn mở đầu thì có phim', !!game.cine && (await A.evaluate(() => __game.views.cine.active)) === 'crash');
+const C = await open('C', `${urlA}?room=${code}`);
+await sleep(1500); await shot(C, 'vao-giua-phim');
+check('người vào giữa phim tới được Rêu', (await playing(C, 'reu')) && (await playing(A, 'reu')) && (await playing(B, 'reu')), `${room.players.size} người`);
+await C.evaluate(() => __game.leave()); await sleep(500);
 
-await report('A', A); await report('B (trễ)', B);
-const before = await B.evaluate(() => ({ me: __game.me, code: __game.room.code }));
-await B.reload(); await playing(B);
-const after = await B.evaluate(() => ({ me: __game.me, code: __game.room.code }));
-check('F5 giữa chừng nối lại đúng người, đúng phòng', before.me === after.me && before.code === after.code, JSON.stringify(after));
-check('B khiêng lại được sau F5', await both());
-await set(A, { kind: 'carry' }); await set(B, { kind: 'carry' });
-check('cắm lõi', await until(A, () => !!__game.snap.c.docked, 150000), JSON.stringify(await core(A)));
-check('máy kia cũng thấy đã cắm', await until(B, () => !!__game.snap.c.docked, 5000));
-await set(A, { kind: 'idle' }); await set(B, { kind: 'idle' }); await sleep(3500);
-await A.screenshot({ path: `${dir}/duo-den-A.png` }); await B.screenshot({ path: `${dir}/duo-den-B.png` });
-await report('A cuối', A); await report('B cuối (sau F5)', B);
-check('không lỗi trình duyệt', !errs.length, errs.slice(0, 4).join(' | '));
+// ── dựng bàn ──
+const s = () => game.camp.s;
+for (const [id, n] of [['scrap', 20], ['berry', 2]]) s().stock[itemIndex(id)] = n;
+game.camp.dirty = true;
+const bench = game.world.map.sites.bench;
+await beside(A, pa, bench, bench.rad + 0.8); await beside(B, pb, { x: bench.x + 0.6, z: bench.z }, bench.rad + 0.8);
+await hold(A, 2500);
+check('dựng được bàn chế tạo, cả hai máy thấy', !!s().sites[siteIndex('bench')].done && (await until(B, () => __game.camp.sites[0].done === 1)));
+
+// Esc: bảng chế tạo và ba lô đóng bằng Esc mà không thành tạm dừng, Esc trong trận là tạm dừng
+const paused = (g) => g.evaluate(() => !document.querySelector('.hb-modal').hidden);
+const busy = (g) => g.evaluate(() => __game.ui.busy);
+await beside(A, pa, bench, bench.rad + 0.8);
+await tap(A); await sleep(400);
+check('E ở bàn mở bảng chế tạo', (await busy(A)) && !(await paused(A)));
+await shot(A, 'ban'); await A.keyboard.press('Escape'); await sleep(300);
+check('Esc đóng bàn, không tạm dừng', !(await busy(A)) && !(await paused(A)));
+await A.keyboard.press('b'); await sleep(600); await shot(A, 'balo');
+check('B mở ba lô', await busy(A));
+await A.keyboard.press('Escape'); await sleep(300);
+check('Esc đóng ba lô, không tạm dừng', !(await busy(A)) && !(await paused(A)));
+await A.keyboard.press('Escape'); await sleep(300);
+check('Esc trong trận là tạm dừng', await paused(A));
+await A.keyboard.press('Escape'); await sleep(300);
+check('Esc lần nữa chơi tiếp', !(await paused(A)));
+
+// ── khiêng lõi ──
+const load = game.loads[0];
+load.place(3, 26);
+await beside(A, pa, load, 1.2); await put(pb, load.x, load.z + 1.2, Math.PI);
+await face(B, load.x, load.z);
+await tap(A); await sleep(400); await tap(B); await sleep(500);
+check('cả hai cùng khiêng lõi', !!(load.a && load.b));
+await sleep(500); await clearErrors(B);
+// hai người giữ nguyên khoảng cách khi đi: mỗi người một đích lệch như lúc đứng
+const carry = async (ms) => {
+  const off = await Promise.all([A, B].map((g) => g.evaluate(() => [__game.pos.x - __game.snap.c[0].x, __game.pos.z - __game.snap.c[0].z])));
+  await Promise.all([A, B].map((g, i) => walk([g], off[i][0], off[i][1], 0.2, ms)));
+};
+await carry(5000); await shot(B, 'khieng');
+await collect(B, 'khiêng đôi');
+await carry(14000);
+await clearErrors(B);
+check('cắm lõi, đèn sáng ở cả hai máy', !!load.docked && (await until(B, () => !!__game.snap.c[0].docked)), `strain ${load.strain.toFixed(2)}`);
+await sleep(1200); await shot(A, 'co-dien');
+
+// đi thường: đo tin gửi và sai số
+await put(pa, -3, 8); await put(pb, 3, 8);
+await clearErrors(B);
+const o = [A.net.sent, B.net.sent];
+await walk([A, B], 0, 34, 0.5, 6000);
+const rate = [A.net.sent - o[0], B.net.sent - o[1]].map((n) => n / 6);
+await collect(B, 'đi bộ');
+check('đi thường gửi dưới 14 tin mỗi giây', rate.every((r) => r < 14), rate.map((r) => r.toFixed(1)).join(' / '));
+for (const g of [A, B]) await g.evaluate(() => { __game.bot = { b: 1, mx: 0.6, mz: -0.8 }; });
+await sleep(3000); await collect(B, 'chạy');
+for (const g of [A, B]) await bot(g, null);
+
+await B.reload(); await playing(B, 'reu');
+check('F5 ở Rêu nối lại đúng người, còn điện', (await B.evaluate(() => __game.me)) === pb.id && (await B.evaluate(() => !!__game.snap.c[0].docked)));
+
+// ── đêm: quái tới trại, người thứ ba vào giữa đợt ──
+await put(pa, -2, 6); await put(pb, 2, 6);
+s().day = 2; s().clock = 0.575; game.camp.plan.raided = false; game.camp.plan.storm = false; game.camp.dirty = true;
+check('quái tới trại lúc chập tối', await until(A, () => __game.camp.raid > 0, null, 60000), `${s().raid} con`);
+const C2 = await open('C', `${urlB}?room=${code}`);
+check('người vào giữa đợt tấn công thấy đúng đợt', (await playing(C2, 'reu')) && (await until(C2, () => window.__game?.camp?.raid > 0 && __game.foes.length > 0)));
+for (let k = 0; k < 120 && s().raid; k++) {
+  await Promise.all([A, B].map((g) => g.evaluate(() => {
+    const m = __game.pos, f = __game.foes.filter((f) => f.st !== 5).sort((a, b) => Math.hypot(a.x - m.x, a.z - m.z) - Math.hypot(b.x - m.x, b.z - m.z))[0];
+    if (!f) return void (__game.bot = null);
+    const d = Math.hypot(f.x - m.x, f.z - m.z), aim = { yaw: Math.atan2(f.x - m.x, f.z - m.z), pit: Math.atan2(f.y + 0.55 - m.y - 1.15, d) };
+    __game.bot = { b: d < 25 ? 8 : 0, mx: d > 9 ? (f.x - m.x) / d : 0, mz: d > 9 ? (f.z - m.z) / d : 0, yaw: aim.yaw, pitch: -0.12, aim };
+  })));
+  for (const p of [pa, pb]) p.hp = 100;
+  if (k === 25) await shot(A, 'dem-ban');
+  await sleep(250);
+}
+for (const g of [A, B]) await bot(g, null);
+check('đẩy lui được đợt tấn công', s().raid === 0, `còn ${s().raid}`);
+await C2.evaluate(() => __game.leave()); await sleep(500);
+
+// ── ngủ, lưu, đóng phòng, máy B mở lại từ bản lưu của nó ──
+s().clock = 0.68; game.camp.dirty = true;
+const bed = game.world.map.bed;
+await beside(A, pa, bed, 1.2); await beside(B, pb, { x: bed.x + 0.5, z: bed.z }, 1.2);
+await sleep(500); await tap(A); await sleep(500); await tap(B);
+check('ngủ sang ngày 3, cả hai nhận bản lưu', await until(A, () => __game.saves[0]?.day === 3) && await until(B, () => __game.saves[0]?.day === 3));
+await shot(B, 'ngay-moi');
+const journey = await B.evaluate(() => __game.saves[0].id);
+await A.evaluate(() => __game.leave()); await B.evaluate(() => __game.leave()); await sleep(800);
+await B.reload(); await B.waitForFunction(() => window.__game?.saves.length, null, { timeout: 60000 }); await sleep(500);
+await shot(B, 'menu-co-luu');
+await B.evaluate(() => __game.create(__game.saves[0]));
+await playing(B, 'reu');
+const code2 = await B.evaluate(() => __game.room.code);
+await A.evaluate((c) => __game.join(c), code2); await playing(A, 'reu');
+const back = await A.evaluate(() => ({ day: __game.camp.day, bench: __game.camp.sites[0].done, core: __game.snap.c[0].docked }));
+check('phòng mở lại từ bản lưu của máy kia giữ đúng trại', code2 !== code && back.day === 3 && back.bench === 1 && back.core === 1, JSON.stringify(back));
+check('cùng mã hành trình', (await B.evaluate(() => __game.saves[0].id)) === journey);
+await shot(A, 'choi-tiep');
+
+console.log('sai số dự đoán ở máy trễ (cm, trung bình / tối đa):', Object.entries(totals).map(([k, e]) => `${k} ${((e.sum / e.n) * 100).toFixed(2)} / ${(e.max * 100).toFixed(1)} (${e.n})`).join('; '));
+const size = (k) => { const [n, bytes] = [A, B].reduce((t, g) => [t[0] + g.net.size[k][0], t[1] + g.net.size[k][1]], [0, 0]); return `${k}: ${(bytes / n / 1024).toFixed(2)} KiB (${n} tin)`; };
+console.log('cỡ tin trung bình:', size('w'), size('s'));
+check('không lỗi trình duyệt', !errs.length, [...new Set(errs)].slice(0, 6).join(' | '));
 await browser.close(); proxy.close(); process.exit(fail ? 1 : 0);

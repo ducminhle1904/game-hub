@@ -5,8 +5,7 @@ import { BTN } from '../shared/types.ts';
 import { homebound } from '../server/def.ts';
 import { parseGame } from '../server/protocol.ts';
 import { Room } from '../server/room.ts';
-import { setup } from '../tools/bots.ts';
-import { arena, input } from './helpers.ts';
+import { arena, input, setup } from './helpers.ts';
 
 describe('mạng và phòng', () => {
   it('rớt mạng khi đang khiêng: thả lõi, đứng yên, quá hạn thì rời phòng', () => {
@@ -17,7 +16,7 @@ describe('mạng và phòng', () => {
     a.awaySince = t.clock.now;
     const x = a.m.x, o2 = a.o2;
     t.run(2, () => ({ mz: 1 }));
-    expect([g.core.a, g.core.b]).toEqual([b.id, 0]);
+    expect([g.loads[0].a, g.loads[0].b]).toEqual([b.id, 0]);
     expect(a.m.x).toBe(x);
     expect(a.o2).toBe(o2);
     t.run(AWAY_GRACE);
@@ -39,16 +38,16 @@ describe('mạng và phòng', () => {
   });
   it('save rồi restore giữ hạt giống, lõi, chỗ và chỉ số từng người', () => {
     const t = setup(2, 42), [a] = t.players, g = t.game;
-    g.teleport(a, 12, -20); a.hp = 37; a.o2 = 55; g.core.place(20, -39);
+    g.teleport(a, 12, -20); a.hp = 37; a.o2 = 55; g.loads[0].place(20, -39);
     const saved = JSON.parse(JSON.stringify(t.room.save()));
     const r = new Room('TEST', t.clock, 1);
     for (const p of t.players) { p.hp = 100; p.o2 = 100; r.players.set(p.id, p); }
     r.restore(saved);
     expect(r.game.seed).toBe(42);
-    expect([r.game.core.x, r.game.core.z, r.game.core.docked]).toEqual([20, -39, 0]);
+    expect([r.game.loads[0].x, r.game.loads[0].z, r.game.loads[0].docked]).toEqual([20, -39, 0]);
     expect([a.m.x, a.m.z, a.hp, a.o2]).toEqual([12, -20, 37, 55]);
     expect(() => r.restore(null)).not.toThrow();
-    expect(() => r.restore({ players: [null, { id: a.id, x: 'a' }], core: 3 })).not.toThrow();
+    expect(() => r.restore({ players: [null, { id: a.id, x: 'a' }], game: 3 })).not.toThrow();
   });
   it('gói tin hỏng không ném lỗi', () => {
     for (const m of [{}, { t: 'in' }, { t: 'in', i: 'x' }, { t: 'in', i: [null, 1, {}, { q: NaN, mx: 0, mz: 0, yaw: 0 }] }, { t: 'zzz' }]) expect(() => parseGame(m)).not.toThrow();

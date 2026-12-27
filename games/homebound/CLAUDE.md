@@ -1,32 +1,37 @@
 # Đường Về
 
-Sinh tồn co-op 1 đến 4 người trên hành tinh lạ, camera sau vai, có bắn quái. Server quyết định mọi thứ; chơi một mình chạy cùng code server trong trình duyệt. Lệnh và quy ước chung ở `CLAUDE.md` gốc.
+Sinh tồn co-op 1 đến 4 người, camera sau vai, có bắn quái. Server quyết định mọi thứ; chơi một mình chạy cùng code server trong trình duyệt (có robot Mít). Lệnh và quy ước chung ở `CLAUDE.md` gốc.
 
-Mới có **đợt 0**: một góc trại ở hành tinh Rêu. Vòng chơi: đi lối mòn 77 m tới khoang rơi, đưa lõi lò về cắm vào ổ, trại lên đèn. Chỉ bàn phím và chuột. Chưa có `game.json` nên sảnh không hiện, chưa thêm vào `apps/cloud/src/games.ts` nên chỉ chạy trên máy.
+**Đợt 1, vòng chơi:** tàu cháy (ôm thùng, dập lửa, vá) → phim rơi → hành tinh Rêu: đào và hái, dựng công trình, đưa lõi lò và ba phần nặng về, chống bão và đợt tấn công, ngủ qua ngày → hâm máy Tàu Nhảy, hạ Mẹ Gai, bay lên. Chỉ bàn phím và chuột. Chưa có `game.json` và chưa thêm vào `apps/cloud/src/games.ts`.
 
 ## Cấu trúc
 | Chỗ | Việc |
 |---|---|
-| `shared/types.ts`, `config.ts`, `map.ts` | Giao thức, số cân bằng, bản đồ tất định từ hạt giống (dạng hàm `height(x, z)`) |
-| `shared/world.ts` | `step()` một tick đi và va chạm, `rayGround()`: client và server gọi cùng hàm |
-| `server/` | 60 Hz, snapshot 20 Hz. Vào phòng là chơi, không có sảnh chờ |
-| `client/src/contracts.ts` | Hợp đồng giữa cảnh, nhân vật, hiệu ứng, giao diện, âm thanh và `main.ts` |
-| `client/src/play.ts` | Phần thuần của client: ngắm, dự đoán phím E, câu việc tiếp theo |
-| `packages/assets/tools/homebound/` | Dựng model: `pnpm --filter @hub/assets homebound` |
+| `shared/types.ts`, `config.ts`, `data.ts`, `state.ts` | Giao thức, số cân bằng, bảng đồ vật và công trình, `CampState` |
+| `shared/map.ts`, `ship.ts` | Hai nơi: Rêu và tàu, tất định từ hạt giống |
+| `shared/world.ts`, `use.ts` | `step()`, `rayGround()`, `useTarget()`: client và server gọi cùng hàm |
+| `server/` | 60 Hz, snapshot 20 Hz. `prologue.ts`, `camp.ts`, `parts.ts`, `loads.ts`, `foes.ts`, `robot.ts` |
+| `client/src/contracts.ts` | Hợp đồng giữa cảnh, nhân vật, hiệu ứng, giao diện, âm thanh |
+| `client/src/main.ts`, `views.ts`, `events.ts`, `play.ts`, `local.ts` | Nối mạng và khung hình; cảnh; phản hồi sự kiện; phần thuần; phòng một mình |
+| `client/src/render/` | `stage`, `camp`, `props` (Rêu), `shipstage`, `space`, `cine` (tàu, phim), `actors`, `fx` |
+| `packages/assets/tools/homebound/` | Dựng model: `pnpm --filter @hub/assets homebound`. `cockpit/`: năm món nhìn gần trong buồng lái, ra `cockpit.glb`; dựng riêng bằng `node tools/homebound/heroes.mjs cockpit` |
 
 ## Quy tắc
-- **Chân trời cong chỉ có lúc vẽ.** Luật chơi phẳng. Vật liệu trong cảnh phải qua `bend()`, nhãn trên màn hình qua `bendPoint()`, tia ngắm đi theo `flatAt()`.
-- **Đạn đi từ nòng tới điểm tâm màn hình đang chỉ**, không theo hướng camera, nên trúng đúng chỗ ngắm.
-- **Khiêng đôi:** lõi ở giữa hai người. Server chỉ ghì khi ngoài `CORE.near..far`, nên đi cùng nhịp thì không có sai số dự đoán. Client vẽ lõi theo hai người đang vẽ, không lấy từ snapshot.
-- Đòn của quái báo trước ít nhất 0,5 giây, có hình và có tiếng.
-- Tin gửi lên gộp 6 tick, đổi nút thì gửi ngay: hạn mức Cloudflare tính theo tin.
-- Số đèn cố định, nhân vật và quái nạp sẵn rồi ẩn hiện, không tạo mesh giữa trận.
-- HUD dùng vật thật 3D (ba lô, la bàn, dây cáp) vẽ trong `ui/scene3d.ts`; chữ chỉ cho tên, câu việc tiếp theo và lời nhắc.
-- Sửa `shared/` hay `server/` thì server cổng dev phải chạy lại nếu không mở bằng `pnpm dev`.
+- **Chân trời cong chỉ có lúc vẽ.** Vật liệu trong cảnh qua `bend()`, nhãn qua `bendPoint()`, tia ngắm qua `flatAt()`. Đạn đi từ nòng tới điểm tâm màn hình chỉ.
+- **Hai nơi:** tin `map` tới lúc nào cũng dựng đúng nơi và xoá dự đoán, nội suy cũ. Rêu dựng nền khi đang ở tàu.
+- **`w` và `s`:** `s` là snapshot 20 Hz (người, quái, món nặng); `w` là `CampState`, chỉ gửi khi đổi.
+- **Bản lưu ở máy người chơi** (`homebound.saves`, tối đa 3). Server gửi `save` cho mọi người; phòng mới dựng lại từ `Setup`.
+- **Phím E dự đoán ở client:** giữ E là vào `busy` ngay theo `useTarget`, không đợi snapshot.
+- **Khiêng đôi:** món ở giữa hai người; client vẽ theo hai người đang vẽ. Server chỉ ghì khi ngoài `CORE.near..far`.
+- Đòn quái báo trước ít nhất 0,5 giây; tiếng giậm, bụi, rung phát lúc chạm đất.
+- Tin gửi lên gộp 6 tick, đổi nút thì gửi ngay.
+- **Không biên dịch shader giữa trận:** số đèn cố định; cảnh dựng xong được vẽ mồi một khung với mọi vật hiện (`prime` trong `views.ts`). `ShipStage.build` không tự dọn, gọi `dispose()` trước.
+- HUD là vật thật 3D (`ui/scene3d.ts`); chữ chỉ cho tên, việc tiếp theo, lời nhắc.
+- Sửa `shared/` hay `server/` thì server phải chạy lại nếu không mở bằng `pnpm dev`.
 
 ## Thử
-- `npx tsx tools/sim.ts`: bot chơi trọn vòng ở nhóm 1 đến 4 người. Đổi số trong `config.ts` hay `map.ts` thì chạy lại.
-- `node tools/duo.mjs <thư mục ảnh> <cổng dev>`: hai Chrome, người thứ hai trễ 60 ms mỗi chiều; in sai số dự đoán và tin gửi.
-- `dev-stage.html`, `dev-actors.html`, `dev-ui.html` dưới `/homebound/`: xem riêng cảnh, nhân vật, giao diện. `window.__game` mở mọi phần cho máy thử.
+- `pnpm exec tsx tools/sim.ts`: bot (`tools/bots.ts`) chơi trọn hành trình ở nhóm 1 đến 4 người. Đổi số trong `config.ts`, `data.ts`, `map.ts` thì chạy lại. Thêm `--human` là bot giống người thường (phản xạ chậm, né hụt, chưa biết quái ở đâu): đo độ dài và độ khó bằng bảng này, bot thạo chỉ để biết không ai bị kẹt.
+- `pnpm exec tsx tools/duo.mjs <thư mục ảnh> <cổng vite> <cổng server>`: hai Chrome, máy sau trễ 60 ms mỗi chiều; cần vite chạy sẵn (lệnh ở đầu file).
+- `dev-{stage,camp,ship,actors,ui}.html` dưới `/homebound/` xem riêng từng phần. `window.__game` mở mọi phần cho máy thử.
 
-Ngân sách: 60 FPS ở 1600x900 mức `high`, dưới 160 draw call, dưới 350 nghìn tam giác tính cả bóng.
+Ngân sách: 60 FPS ở 1600x900 mức `high`, dưới 200 draw call, dưới 450 nghìn tam giác tính cả bóng, không khung nào quá 33 ms sau màn tải. Model: mỗi GLB dưới 1,2 MB, cả thư mục `packages/assets/public/models/homebound/` dưới 6 MB.
