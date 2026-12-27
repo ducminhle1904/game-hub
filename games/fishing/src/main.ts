@@ -686,7 +686,7 @@ function pause() { if (MODAL.has(phase)) return; if (phase === 'charge') { charg
 // ─── hành động: chuột, phím và nút cảm ứng cùng gọi ───
 /** Nhấn chuột trái hay nút lớn: lấy lực, giật, cuốn. */
 function press() {
-  mouseL = true; nudge.reset();
+  mouseL = true; nudge.reset(); ui.nag(false);
   if (phase === 'giant') taps++;
   if (helping) return;
   if (phase === 'walk' && iso < 0.02) { if ((aboard && Math.abs(boat!.speed) > 1) || (ride && Math.abs(rideBoat.speed) > 1)) { ui.toast('Dừng thuyền rồi hãy quăng', 'info'); return; } charge = 0; chargeUp = true; audio.play('charge'); go('charge'); }
@@ -736,7 +736,7 @@ document.addEventListener('pointerlockerror', () => { noLock = true; });
 addEventListener('mousemove', (e) => {
   // trong trận rê chuột không làm gì cả, chỉ để ý xem người chơi có đang tưởng là kéo được cá
   if (phase === 'fight' || phase === 'giant') {
-    if (!isTouch() && nudge.move(e.movementX, handNow(), mouseL)) { ui.hint('Rê chuột không kéo được cá. Hãy GIỮ chuột trái!'); hintT = 4; ui.nag(); }
+    if (!isTouch() && nudge.move(e.movementX, handNow(), mouseL)) { ui.nag(true); hintT = 4; }
     return;
   }
   if (document.pointerLockElement !== canvas && !(e.buttons & 1 && e.target === canvas)) return;

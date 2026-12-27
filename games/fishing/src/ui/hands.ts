@@ -44,5 +44,7 @@ export function createHands(parent: Element) {
       clearTimeout(nag); mouseEl.classList.add('nag');
       nag = window.setTimeout(() => mouseEl.classList.remove('nag'), 4000);
     },
+    /** làm đúng rồi thì thôi chớp */
+    calm(): void { clearTimeout(nag); mouseEl.classList.remove('nag'); },
   };
 }

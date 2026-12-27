@@ -56,6 +56,9 @@ const HOME = '<a class="btn home" href="/">Về sảnh</a>';
 /** nhắc suốt lúc cá đang cắn */
 const BITE = both(`${ICON.mouse}<span>Bấm chuột trái để giật cần</span>`, '<span>Chạm nút Giật để giật cần</span>');
 
+/** nhắc người đang rê chuột để kéo cá */
+const DRAG = 'Rê chuột không kéo được cá. Hãy GIỮ chuột trái!';
+
 export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   const ui = el(root, 'div', 'ui');
 
@@ -484,7 +487,10 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       return { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight };
     },
     stowed() { replay(bucketPair, 'hit'); },
-    nag() { hands.flash(); },
+    nag(on) {
+      if (on) { hands.flash(); this.hint(DRAG); return; }
+      hands.calm(); if (last.hint === DRAG) this.hint(null);
+    },
     pay,
     shout(text, tone = 'good') {
       shoutEl.className = 'shout';

@@ -85,7 +85,9 @@
 .ui .hands { position: relative; display: flex; justify-content: center; margin-bottom: .45em; }
 /* tấm phím nằm bên trái (tay trái), không đẩy tấm chuột đi đâu */
 .ui .cue.side { position: absolute; right: calc(100% + .4em); top: 0; bottom: 0; }
-.ui .cue { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: .4em; min-width: 9.5em; padding: .1em .8em; font: 800 1.9em/1.35 var(--num); white-space: nowrap; background: var(--paper); border-radius: .45em; box-shadow: 4px 5px 0 var(--drop); transform: rotate(-1deg); }
+.ui .cue { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: .4em; min-width: 9.5em; padding: .22em .8em; font: 800 1.9em/1.35 var(--num); white-space: nowrap; background: var(--paper); border-radius: .45em; box-shadow: 4px 5px 0 var(--drop); transform: rotate(-1deg); }
+/* flex: để dạng dòng thì chữ đứng theo baseline, lệch khỏi giữa tấm */
+.ui .cue-body { display: flex; }
 .ui .cue-body > span { display: inline-flex; align-items: center; gap: .3em; }
 .ui .cue .ic path[fill="#FFB938"] { fill: var(--paper); }
 .ui .cue-fill { position: absolute; inset: 0; z-index: -1; transform-origin: left; }
@@ -93,7 +95,7 @@
 .ui .cue[data-tone=free] { background: var(--coral); }
 .ui .cue[data-tone=side], .ui .cue[data-tone=pulse], .ui .cue[data-tone=tap] { background: var(--sun); }
 .ui .cue[data-tone=pulse], .ui .cue[data-tone=tap] { animation: ui-pump .75s steps(1) infinite; }
-.ui .cue.warn { background: var(--paper); outline: 3px dashed var(--ink); outline-offset: -6px; animation: none; }
+.ui .cue.warn { background: var(--paper); outline: 2px dashed var(--ink); outline-offset: -4px; animation: none; }
 .ui .cue.warn .cue-fill { background: var(--sun); }
 .ui .cue:not(.warn) .cue-fill { display: none; }
 .ui .cue.nag { outline: 4px solid var(--coral); outline-offset: 2px; animation: ui-nag .3s ease-in-out infinite alternate; }
