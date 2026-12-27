@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: homebound-foe-hit-stiff
+expected_outcome: |
+  Phương án chuyển động trúng đạn theo hướng đạn, có ms và biên độ, không phụ thuộc nhịp khung, không đụng luật server.
