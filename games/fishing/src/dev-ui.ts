@@ -2,6 +2,7 @@
 // thêm &isle=frost&hour=22&weather=storm để đổi trời đất
 import type { Fight, HudState, SaveData, Sfx, BaitId, RodId, Env, IsleId, Weather } from './contracts.ts';
 import { createUi } from './ui/index.ts';
+import './touch.css';
 import { createAudio, type ProceduralAudio } from './audio/index.ts';
 import { RODS, BAITS } from './sim/data.ts';
 import { newSave, BOAT_PRICE, CHART_PRICE } from './sim/economy.ts';

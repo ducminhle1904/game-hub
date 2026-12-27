@@ -97,8 +97,10 @@ html[data-input=touch] {
   /* trận: đồng hồ giữa dưới, thanh trùm giữa trên */
   .ui .fight { bottom: 4px; width: 208px; }
   .ui .fight .gauge { font-size: 11px; }
-  .ui .cue { font-size: 20px; margin-bottom: 3px; }
-  .ui .cue[data-tone=idle] { font-size: 17px; }
+  /* màn hẹp: tấm cần ảo nằm trên tấm nút, tấm nút đứng yên */
+  .ui .hands { flex-direction: column; align-items: center; gap: 3px; margin-bottom: 3px; }
+  .ui .cue { font-size: 17px; }
+  .ui .cue.side { position: relative; right: auto; bottom: auto; }
   .ui .slack { margin-bottom: 3px; font-size: 13px; line-height: 1.3; }
   .ui .boss { top: 8px; width: 34%; max-width: none; }
   .ui .boss b { font-size: 1.1em; }
