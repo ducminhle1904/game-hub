@@ -19,7 +19,8 @@ const HOT = new THREE.Color(0xff1e12);
 
 interface Slot {
   id: number; k: number; i: number; yaw: number; t: number; st: number; since: number; flash: number; hop: number; x: number; z: number; speed: number; seen: number; burst: boolean;
-  /** Nấm Con đã bị bắn (rơi đồ); Mẹ Gai: giây còn lại của cú giậm */ shot: boolean; slam: number;
+  /** Nấm Con đã bị bắn (rơi đồ); Mẹ Gai: giây còn lại của cú giậm, âm là đã chạm đất */ shot: boolean; slam: number;
+  /** Mẹ Gai: 0 không giậm, 1 chờ snapshot (vẽ trễ) tới st 2, 2 đang giậm tới khi rời st 2 và 3 */ stomp: number;
 }
 /** Con có xương: mỗi clip một action, trộn theo trọng số. */
 interface Puppet { root: THREE.Group; mixer: THREE.AnimationMixer; act: THREE.AnimationAction[]; w: number[]; glow: THREE.Color }
@@ -98,7 +99,7 @@ export class Foes {
   private readonly bit = Array.from({ length: BITS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), t: 0, s: 1 }));
   private nextBit = 0; private stamp = 0; private dt = 0;
   private height: Height | null = null;
-  private readonly slots: Slot[] = MAX.flatMap((n, k) => Array.from({ length: n }, (_, i) => ({ id: 0, k, i, yaw: 0, t: 0, st: 0, since: 0, flash: 0, hop: 0, x: 0, z: 0, speed: 0, seen: 0, burst: false, shot: false, slam: 0 })));
+  private readonly slots: Slot[] = MAX.flatMap((n, k) => Array.from({ length: n }, (_, i) => ({ id: 0, k, i, yaw: 0, t: 0, st: 0, since: 0, flash: 0, hop: 0, x: 0, z: 0, speed: 0, seen: 0, burst: false, shot: false, slam: 0, stomp: 0 })));
 
   constructor() {
     this.bits = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.11), bend(new THREE.MeshBasicMaterial({ toneMapped: false })), BITS);
@@ -170,7 +171,7 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
   }
   hit(id: number): void { for (const s of this.slots) if (s.id === id) { s.flash = 1; s.shot = true; } }
   /** Mẹ Gai sắp giậm: snapshot không nói đòn nào nên main báo qua đây */
-  slam(id: number, sec: number): void { for (const s of this.slots) if (s.id === id) s.slam = sec; }
+  slam(id: number, sec: number): void { for (const s of this.slots) if (s.id === id) { s.slam = sec; s.stomp = 1; } }
 
   private spray(x: number, y: number, z: number, n: number, speed: number, up: number, size: number, a: number, b: number): void {
     for (let i = 0; i < n; i++) {
@@ -204,12 +205,12 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
       for (const x of this.slots) { if (x.id === f.id) s = x; else if (!x.id && x.k === f.k) free ??= x; }
       if (!s) {
         if (!(s = free)) continue;
-        s.id = f.id; s.yaw = f.yaw; s.t = f.id * 0.37; s.st = f.st; s.since = 0; s.flash = 0; s.hop = f.id; s.x = f.x; s.z = f.z; s.speed = 0; s.burst = f.st === 5; s.shot = false; s.slam = 0;
+        s.id = f.id; s.yaw = f.yaw; s.t = f.id * 0.37; s.st = f.st; s.since = 0; s.flash = 0; s.hop = f.id; s.x = f.x; s.z = f.z; s.speed = 0; s.burst = f.st === 5; s.shot = false; s.slam = 0; s.stomp = 0;
         const p = this.puppets[s.k][s.i];
         if (p) { p.w.fill(0); p.w[0] = 1; }
       }
       if (s.st !== f.st) { s.st = f.st; s.since = 0; if (f.st === 4) s.flash = 1; }
-      s.seen = stamp; s.t += dt; s.since += dt; s.flash = Math.max(0, s.flash - dt * 6); s.slam = Math.max(0, s.slam - dt);
+      s.seen = stamp; s.t += dt; s.since += dt; s.flash = Math.max(0, s.flash - dt * 6); s.slam -= dt;
       s.yaw = wrap(s.yaw + wrap(f.yaw - s.yaw) * Math.min(1, 14 * dt));
       const moved = Math.hypot(f.x - s.x, f.z - s.z);
       s.speed += (Math.min(8, moved / Math.max(dt, 1e-3)) - s.speed) * Math.min(1, 8 * dt);
@@ -323,7 +324,9 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
   private boss(s: Slot, f: SnapFoe, moved: number): void {
     const p = this.puppets[ME][s.i], before = Math.floor(s.hop / Math.PI);
     s.hop += moved * 1.5;
-    const slam = s.slam > 0, gy = this.height ? this.height(f.x, f.z) : f.y;
+    if (s.stomp === 1) s.stomp = f.st === 2 ? 2 : s.slam > 0 ? 1 : 0;
+    else if (s.stomp === 2 && f.st !== 2 && f.st !== 3) s.stomp = 0;
+    const stomp = s.stomp === 2, slam = stomp && s.slam > 0, gy = this.height ? this.height(f.x, f.z) : f.y;
     let y = 0, tilt = 0, sx = 1, sy = 1, sz = 1, shake = 0, clip = 0;
     p.glow.set(0xff9010).multiplyScalar(1.1);
     if (f.st === 1) {
@@ -331,7 +334,7 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
       const h = Math.abs(Math.sin(s.hop)); y = h * 0.35; sy = 0.9 + h * 0.16; sx = sz = 1.08 - h * 0.1;
       // mỗi bước dậm đất văng bụi
       if (Math.floor(s.hop / Math.PI) !== before) this.spray(f.x, gy + 0.2, f.z, 14, 4.5, 1.2, 1.3, 0x8a7a8e, 0xb0a0a4);
-    } else if (f.st === 2 && slam) {
+    } else if (slam) {
       // giậm: nhún, bay vọt lên, đập xuống đúng lúc hết báo
       const k = 1 - s.slam / BOSS.slamTele;
       if (k < 0.3) { sy = 1 - k; sx = sz = 1 + k * 0.7; }
@@ -339,6 +342,10 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
       p.glow.set(0xff2a12).multiplyScalar(1.1 + 0.4 * Math.sin(s.t * 30));
       this.slamWarn.place(0, f.x, gy, f.z, 0, BOSS.slam, BOSS.slam); this.slamWarn.tint(0, HOT);
       this.slamWarn.place(1, f.x, gy, f.z, 0, BOSS.slam * k, BOSS.slam * k); this.slamWarn.tint(1, C.set(0xffa12a));
+    } else if (stomp) {
+      // vừa đập đất: bẹp xuống rồi nảy lại
+      const e = clamp(1 + s.slam / 0.2, 0, 1);
+      sy = 1 - 0.3 * e; sx = sz = 1 + 0.2 * e;
     } else if (f.st === 2) {
       clip = 2;
       const k = clamp(s.since / BOSS.tele, 0, 1), e = Math.min(1, k * 2);
@@ -353,8 +360,8 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
       sx = sy = sz = 1 + 0.35 * k; shake = 0.15 * clamp(s.since / 0.6, 0, 1); p.glow.setScalar(k * 3);
       if (k >= 1 && !s.burst) { s.burst = true; for (const h of [0.5, 1.5, 2.5]) this.spray(f.x, f.y + h, f.z, 24, 7, 4, 1.5, 0x6a9a4e, 0xf2d24a); }
     }
-    if (!(f.st === 2 && slam)) { this.slamWarn.hide(0); this.slamWarn.hide(1); }
-    if (f.st === 2 && !slam) this.telegraph(this.bossWarn, 0, f, clamp(s.since / BOSS.tele, 0, 1)); else this.bossWarn.hide(0);
+    if (!slam) { this.slamWarn.hide(0); this.slamWarn.hide(1); }
+    if (f.st === 2 && !stomp) this.telegraph(this.bossWarn, 0, f, clamp(s.since / BOSS.tele, 0, 1)); else this.bossWarn.hide(0);
     this.mix(p, clip, (i, len) => (i >= 2 ? s.since : s.t % len));
     p.root.visible = !s.burst;
     p.root.position.set(f.x + Math.sin(s.t * 60) * shake, f.y + y, f.z);

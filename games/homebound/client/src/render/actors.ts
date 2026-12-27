@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadGltf } from '@hub/core/assets/gltf.ts';
-import { MAX_PLAYERS } from '../../../shared/config.ts';
+import { BODY, MAX_PLAYERS } from '../../../shared/config.ts';
 import { F } from '../../../shared/types.ts';
 import { CREW, HUMANS, type ActorsApi, type Frame } from '../contracts.ts';
 import { bend, seeThrough } from './bend.ts';
@@ -142,7 +142,13 @@ export class Actors implements ActorsApi {
   muzzle(id: number, out: THREE.Vector3): THREE.Vector3 {
     const s = this.find(id);
     if (!s) return out.set(0, 0, 0);
-    if (s.crew < HUMANS) return s.rigs[s.crew].muzzle(out);
+    if (s.crew < HUMANS) {
+      const rig = s.rigs[s.crew];
+      if (s.m.arm >= 0.8) return rig.muzzle(out);
+      // tay chưa giơ: nòng còn cạnh chân, lấy điểm trước ngực theo hướng người
+      const p = rig.root.position;
+      return out.set(p.x + Math.sin(s.m.yaw) * 0.8, p.y + BODY.muzzle, p.z + Math.cos(s.m.yaw) * 0.8);
+    }
     return out.copy(s.bot.root.position).setY(s.bot.root.position.y + 0.9);
   }
   shoot(id: number): void { this.find(id)?.m.fire(); }

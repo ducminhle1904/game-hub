@@ -37,13 +37,16 @@ export function createViews(canvas: HTMLCanvasElement) {
    * Mồi một nơi: ngay trước khung thật kế tiếp, vẽ một khung có mọi vật của nơi đó (kể cả đang ẩn) để shader,
    * bóng và buffer lên GPU lúc còn màn tải. `compileAsync` không đủ: biên dịch sai biến thể và bỏ pass bóng.
    */
-  let priming: { place: Place; done: () => void } | null = null;
+  let priming: { place: Place | 'cine'; done: () => void } | null = null;
   const draw = gfx.render.bind(gfx);
   gfx.render = (dt, focus) => {
     if (priming) {
       const was: [THREE.Object3D, boolean, boolean][] = [];
       gfx.scene.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); });
-      show(priming.place); cine.root.visible = false;
+      // lượt đổ bóng dùng bộ đèn của khung TRƯỚC: phim từ không gian đáp xuống Rêu nên phải mồi cả cặp đó
+      if (priming.place === 'reu') { show('none'); cine.root.visible = false; draw(dt, focus); }
+      // phim chiếu ở hai bộ đèn: ngoài không gian ('cine', mồi ở màn tải) và trên Rêu (mồi cùng Rêu)
+      show(priming.place === 'cine' ? 'none' : priming.place); cine.root.visible = priming.place !== 'ship';
       // nhóm đang ẩn mà chứa đèn thì để yên: bật lên là đổi số đèn, ra một biến thể shader khác
       const lit = (o: THREE.Object3D): boolean => (o as THREE.Light).isLight || o.children.some(lit);
       const open = (o: THREE.Object3D): void => {
@@ -53,13 +56,14 @@ export function createViews(canvas: HTMLCanvasElement) {
       };
       gfx.scene.children.forEach(open);
       draw(dt, focus);
+      if (priming.place === 'reu') draw(dt, focus);
       for (const [o, v, c] of was) { o.visible = v; o.frustumCulled = c; }
       priming.done(); priming = null;
     }
     draw(dt, focus);
   };
   const origin = { x: 0, y: 0, z: 0 };
-  const prime = (place: Place): Promise<void> => new Promise((done) => {
+  const prime = (place: Place | 'cine'): Promise<void> => new Promise((done) => {
     priming = { place, done };
     // lúc đang tải chưa ai gọi render: tự vẽ. Có khung của main chạy trước thì nó đã mồi rồi.
     requestAnimationFrame(() => { if (priming) gfx.render(0, origin); });
@@ -108,6 +112,7 @@ export function createViews(canvas: HTMLCanvasElement) {
     gfx.render(1 / 60, p);
     actors.clear();
     for (let i = 0; i < 100; i++) fx.update(0.1, gfx.camera);
+    await chain(() => prime('cine'));
   }
 
   // ── menu: ba phi hành gia trong tàu ──

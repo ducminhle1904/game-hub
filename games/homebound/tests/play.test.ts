@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, DAY, FOE } from '../shared/config.ts';
+import { BODY, BOSS, DAY, FOE } from '../shared/config.ts';
 import { freshNodes } from '../shared/map.ts';
 import { BTN } from '../shared/types.ts';
 import type { CampState, SaveData, SelfState, SnapFoe, SnapLoad, SnapPlayer } from '../shared/types.ts';
@@ -7,6 +7,7 @@ import { newMove, World } from '../shared/world.ts';
 import { aimAngles, aimPoint, baseOpts, bearing, hudOf, mergeSaves, Predict, readSaves, shotPath, skyOf } from '../client/src/play.ts';
 import type { Seen } from '../client/src/play.ts';
 import { bendPoint } from '../client/src/render/bend.ts';
+import { Foes } from '../client/src/render/foes.ts';
 import { flat, input } from './helpers.ts';
 
 const load: SnapLoad = { k: 0, x: 30, y: 0, z: 0, vx: 0, vz: 0, a: 0, b: 0, strain: 0, docked: 0 };
@@ -88,5 +89,28 @@ describe('phần thuần của client', () => {
     expect(readSaves(JSON.stringify([s('a', 1), {}, s('b', 2)]), parse).map((x) => x.id)).toEqual(['b', 'a']);
     expect(readSaves('{không phải json', parse)).toEqual([]);
     expect(readSaves(null, parse)).toEqual([]);
+  });
+});
+
+describe('Mẹ Gai giậm khi snapshot vẽ trễ', () => {
+  it('không loé mũi tên hay dáng lao, cú lao thật sau đó vẫn báo', async () => {
+    const foes = new Foes();
+    await foes.load(); // không có model ở đây: khối thay thế
+    const v = foes as unknown as { bossWarn: { mesh: { visible: boolean; geometry: { attributes: { position: { array: Float32Array } } } } }; puppets: { root: { scale: { z: number } } }[][] };
+    const arrow = () => v.bossWarn.mesh.geometry.attributes.position.array.some((n) => n !== 0);
+    const snap = (st: SnapFoe['st']): SnapFoe[] => [{ id: 7, k: 3, x: 0, y: 0, z: 0, yaw: 0, st, hp: 1 }];
+    for (const delay of [0, 0.12, 0.25]) {
+      foes.clear(); foes.update(snap(0), 1 / 60);
+      foes.slam(7, BOSS.slamTele);
+      // server: st 2 trong slamTele, st 3 thêm 0,2 giây; client thấy trễ delay
+      for (let t = 0; t < 2; t += 1 / 60) {
+        const at = t - delay;
+        foes.update(snap(at < 0 ? 0 : at < BOSS.slamTele ? 2 : at < BOSS.slamTele + 0.2 ? 3 : 0), 1 / 60);
+        expect(arrow(), `trễ ${delay}, giây ${t.toFixed(2)}`).toBe(false);
+        expect(v.puppets[3][0].root.scale.z).toBeLessThan(1.25);
+      }
+      foes.update(snap(2), 1 / 60);
+      expect(arrow()).toBe(true);
+    }
   });
 });
