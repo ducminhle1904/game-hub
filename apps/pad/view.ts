@@ -6,7 +6,7 @@ import { isTyping } from '@hub/core/input/mode.ts';
 import type { createFeel } from '@hub/core/pad/feel.ts';
 import type { PadLink } from '@hub/core/pad/phone.ts';
 import type { PadButton, PadPic, PadUi } from '@hub/core/pad/ui.ts';
-import { el, text } from '@hub/core/ui/dom.ts';
+import { cooldown, el, text } from '@hub/core/ui/dom.ts';
 
 type Play = Extract<PadUi, { v: 'play' }>;
 type Choose = Extract<PadUi, { v: 'choose' }>;
@@ -113,7 +113,7 @@ export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, n
       if (left <= 0) { ready(k); continue; }
       k.cd.hidden = false;
       k.cd.style.setProperty('--p', `${(1 - left / k.total) * 100}%`);
-      text(k.cd, String(Math.ceil(left / 1000)));
+      text(k.cd, cooldown(left / 1000));
     }
   }
   setInterval(tick, 100);

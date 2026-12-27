@@ -8,6 +8,7 @@ import type { ObjDef, ServerMsg } from '../shared/types.ts';
 import { World } from '../shared/world.ts';
 import { CouchNet } from '../client/src/couch/net.ts';
 import { PAD } from '../client/src/couch/drive.ts';
+import type { Game } from '../server/game.ts';
 import { phone } from './couch-phone.ts';
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -34,7 +35,7 @@ function setup(n: number) {
   };
   const phones = Array.from({ length: n }, (_, i) => add(i + 1));
   const pick = (id: number, v: string) => { host.onMsg(pads.get(id)!, { t: 'pick', id: v } as { t: string }); run(DT); };
-  const start = () => { phones.forEach((_, i) => pick(i + 1, CLASS_IDS[i % 4])); phones[0].tap(PAD.go); run(0.1); };
+  const start = (first = 0) => { phones.forEach((_, i) => pick(i + 1, CLASS_IDS[(first + i) % 4])); phones[0].tap(PAD.go); run(0.1); };
   return { net, host, pads, got, phones, add, run, pick, start };
 }
 const me = (t: ReturnType<typeof setup>, pad: number) => t.net.snap!.p.find((p) => p.id === t.net.seats.get(pad)!.id)!;
@@ -53,6 +54,30 @@ describe('CouchNet', () => {
     const n = t.got.filter((m) => m.t === 's').length;
     t.run(1);
     expect(t.got.filter((m) => m.t === 's').length - n).toBe(60);
+  });
+  it('bấm Tiếng gầm sớm 0,1 giây so với lúc hồi xong thì vẫn ra đúng một lần, sớm 0,3 giây thì không', () => {
+    for (const [early, times] of [[0.1, 1], [0.3, 0]]) {
+      const t = setup(1);
+      t.start(); t.run(0.5);
+      const g = (t.net as unknown as { lane: { rooms: Map<string, { game: Game }> } }).lane.rooms.values().next().value!.game, p = g.players()[0];
+      p.cd.r = g.now + 1; t.run(1 - early);
+      const from = t.got.length;
+      t.phones[0].press(PAD.r); t.run(0.6);
+      const casts = t.got.slice(from).flatMap((m) => (m.t === 's' ? m.ev ?? [] : [])).filter((e) => e.k === 'skill' && e.s === 'r');
+      expect([early, casts.length]).toEqual([early, times]);
+    }
+  });
+  it('chuột phải của Cung thủ và Pháp sư cũng nhớ cú bấm sớm; Pháp sư bấm đúp thì đổi hai nguyên tố', () => {
+    for (const [cls, early, times] of [['archer', 0.1, 1], ['archer', 0.3, 0], ['mage', 0.1, 1], ['mage', 0.2, 1]] as const) {
+      const t = setup(1);
+      t.start(CLASS_IDS.indexOf(cls)); t.run(0.5);
+      const g = (t.net as unknown as { lane: { rooms: Map<string, { game: Game }> } }).lane.rooms.values().next().value!.game, p = g.players()[0];
+      p.cd.b = g.now + 1; t.run(1 - early);
+      const from = t.got.length;
+      t.phones[0].tap(PAD.b); t.run(0.6);
+      const casts = t.got.slice(from).flatMap((m) => (m.t === 's' ? m.ev ?? [] : [])).filter((e) => e.k === 'skill' && e.s === 'b');
+      expect([cls, early, casts.length]).toEqual([cls, early, times]);
+    }
   });
   it('mỗi ghế đi theo cần của mình ngay trong tick đó', () => {
     const t = setup(2);
