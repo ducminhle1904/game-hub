@@ -1,6 +1,6 @@
 # Model của Đường Về
 
-CC0 1.0, Quaternius, tải từ poly.pizza. Lõi lò, ổ cắm và ba lô tự dựng ở `models/*.py`.
+CC0 1.0, Quaternius, tải từ poly.pizza. Lõi lò, ổ cắm, ba lô, món đồ, mạch tài nguyên và đồ trại đợt 1 tự dựng ở `props/*.py`; tàu, rùa và vật giao diện ở `models/*.py`; năm món buồng lái ở `cockpit/*.py`. Nhà hỏng là dome và pod ở trên, bẻ và phủ rêu bằng script.
 
 - `k07`: [Round Rover](https://poly.pizza/m/ejdkcNgMpr)
 - `k14`: [Astronaut (hồng hạc)](https://poly.pizza/m/zbtPq4dOJL)
@@ -28,4 +28,6 @@ CC0 1.0, Quaternius, tải từ poly.pizza. Lõi lò, ổ cắm và ba lô tự 
 - `k76`: [Planet](https://poly.pizza/m/pHZz4EMvVM)
 - `k77`: [Base Large](https://poly.pizza/m/UyH95ZAeJ2)
 - `k78`: [Planet](https://poly.pizza/m/9g1aIbfR9Y)
+- `thief`: [Mushnub](https://poly.pizza/m/LWKmS30Xxl)
+- `robot`: [Animated Robot](https://poly.pizza/m/QCm7qe9uNJ)
 - `spiky`: [Green Spiky Blob](https://poly.pizza/m/IoWG5F9WUc)

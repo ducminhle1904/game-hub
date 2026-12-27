@@ -6,13 +6,15 @@ import path from 'node:path';
 import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import { fetchMissing, MODELS } from './homebound/fetch.mjs';
 import { read, fit, split, lod, facet, near, lin, bounds, save, out } from './homebound/lib.mjs';
-import { crew, foe } from './homebound/actors.mjs';
+import { wave1 } from './homebound/wave1.mjs';
+import { crew, foe, fly, thief, robot, boss } from './homebound/actors.mjs';
 import { built } from './dungeon/pack.mjs';
 
 await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready]);
 await fetchMissing();
 await crew();
 await foe();
+await robot();
 
 // ── Trại ──
 const camp = [];
@@ -58,7 +60,7 @@ function soot(g) {
   }
 }
 // đồ tự dựng: gốc giữ như file .py; cột chất lỏng của ba lô là node con, gốc ở đáy cột để game co theo y
-const made = new Map(built('../homebound/models'));
+const made = new Map(built('../homebound/props'));
 for (const name of ['core', 'coreGlow', 'dock', 'dockGlow', 'pack', 'packGlass', 'packHp', 'packO2', 'packEn']) {
   const g = made.get(name);
   if (!/^pack./.test(name)) { camp.push({ name, g }); continue; }
@@ -70,6 +72,10 @@ for (const name of ['core', 'coreGlow', 'dock', 'dockGlow', 'pack', 'packGlass',
   }
   camp.push({ name, g, at, parent: 'pack' });
 }
+camp.push(...(await wave1(made)));
+await boss(made);
+await fly(made);
+await thief(made);
 await save(camp, 'camp.glb');
 
 // ── Cây, cỏ, đá ──
@@ -109,5 +115,8 @@ for (const [name, key] of [['planetRing', 'k78'], ['planetLava', 'k75'], ['moon'
 }
 await save(sky, 'sky.glb');
 
-fs.writeFileSync(path.join(import.meta.dirname, 'homebound/CREDITS.md'), `# Model của Đường Về\n\nCC0 1.0, Quaternius, tải từ poly.pizza. Lõi lò, ổ cắm và ba lô tự dựng ở \`models/*.py\`.\n\n${Object.entries(MODELS).map(([k, [id, t]]) => `- \`${k}\`: [${t}](https://poly.pizza/m/${id})`).join('\n')}\n`);
+// model tự dựng của A2 (tàu, rùa, vật giao diện)
+if (fs.existsSync(path.join(import.meta.dirname, 'homebound/heroes.mjs'))) await import('./homebound/heroes.mjs');
+
+fs.writeFileSync(path.join(import.meta.dirname, 'homebound/CREDITS.md'), `# Model của Đường Về\n\nCC0 1.0, Quaternius, tải từ poly.pizza. Lõi lò, ổ cắm, ba lô, món đồ, mạch tài nguyên và đồ trại đợt 1 tự dựng ở \`props/*.py\`; tàu, rùa và vật giao diện ở \`models/*.py\`; năm món buồng lái ở \`cockpit/*.py\`. Nhà hỏng là dome và pod ở trên, bẻ và phủ rêu bằng script.\n\n${Object.entries(MODELS).map(([k, [id, t]]) => `- \`${k}\`: [${t}](https://poly.pizza/m/${id})`).join('\n')}\n`);
 console.log('tổng', (fs.readdirSync(out).reduce((s, f) => s + fs.statSync(path.join(out, f)).size, 0) / 1e6).toFixed(2), 'MB');
