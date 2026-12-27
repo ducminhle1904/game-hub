@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: homebound-shots-feel-weak
+expected_outcome: |
+  Xếp lớp phản hồi, dựa trên cái đã có, không dừng mô phỏng.
