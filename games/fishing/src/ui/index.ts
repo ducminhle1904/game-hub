@@ -112,7 +112,8 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     </div>`);
   const q = <T extends Element = HTMLElement>(s: string) => fightEl.querySelector<T>(s)!;
   const hands = createHands(fightEl), want: Hands = { hand: 'hold', side: 0, lower: false, soon: false };
-  fightEl.prepend(hands.el);
+  // nằm dưới hai lời cảnh báo: cột neo ở đáy nên cảnh báo hiện thì cột mọc lên, tấm chuột đứng yên
+  q('.gauge').before(hands.el);
   const slackEl = q('.slack'),
     needle = q<SVGElement>('.needle'), gDist = q('.g-dist'), stamRect = q<SVGElement>('#stamclip rect'), stamSvg = q<SVGElement>('.stam'), gState = q('.g-state'), gauge = q('.gauge'),
     frayEl = q('.fraying'), bandEl = q<SVGElement>('.g-band'), fishPaths = [...fightEl.querySelectorAll<SVGElement>('.stam > path')], strands = [...fightEl.querySelectorAll<SVGElement>('.strand')];
