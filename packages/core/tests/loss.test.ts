@@ -106,7 +106,11 @@ describe('dòng kỹ thuật của lời báo', () => {
     expect(says({ kind: 'blank', error: 0 })).toBe('canvas trống');
     expect(says({ kind: 'blank', error: 1286 })).toBe('canvas trống lỗi 1286');
   });
-  it('không tạo được WebGL thì nói rõ', () => {
-    expect(lossDetail({ ...facts, lostAt: null, hiddenAt: null, gpu: '' })).toBe('không tạo được WebGL · đã mất 2 lần · iOS 18.5 Chrome 143 · 844x390@3');
+  it('không tạo được WebGL thì nói rõ kiểu hỏng và lý do, lý do dài thì cắt', () => {
+    const says = (context: 'none' | 'lost' | 'alive', reason: string) => lossDetail({ ...facts, lostAt: 1, hiddenAt: null, gpu: '', cause: { kind: 'create', context, reason } });
+    expect(says('none', 'Web page caused context loss')).toBe('không tạo được WebGL · getContext trả null: Web page caused context loss · đã mất 2 lần · iOS 18.5 Chrome 143 · 844x390@3');
+    expect(says('lost', 'x')).toContain('context mất ngay khi tạo: x');
+    expect(says('alive', 'x')).toContain('có context, lỗi khởi tạo: x');
+    expect(says('none', 'a'.repeat(300)).length).toBeLessThan(180);
   });
 });

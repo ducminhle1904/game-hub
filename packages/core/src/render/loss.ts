@@ -52,18 +52,21 @@ export function iosName(ua: string): string {
   const cr = /CriOS\/(\d+)/.exec(ua)?.[1], sf = /Version\/([\d.]+)/.exec(ua)?.[1];
   return `iOS ${os.replaceAll('_', '.')}${cr ? ` Chrome ${cr}` : sf ? ` Safari ${sf}` : ''}`;
 }
+/** hỏng lúc mở trang: `none` = getContext trả null, `lost` = có context nhưng mất ngay, `alive` = context còn mà three vẫn lỗi */
+export type CreateFail = { kind: 'create'; context: 'none' | 'lost' | 'alive'; reason: string };
+const CREATE = { none: 'getContext trả null', lost: 'context mất ngay khi tạo', alive: 'có context, lỗi khởi tạo' };
 /** mất kiểu gì, giây sự kiện tới trễ; mã lỗi WebGL khi canvas trống */
-export type LossCause = { kind: 'event'; late: number } | { kind: 'silent' } | { kind: 'blank'; error: number };
-const causeName = (c: LossCause): string => (c.kind === 'silent' ? 'không có sự kiện' : c.kind === 'blank' ? `canvas trống${c.error ? ` lỗi ${c.error}` : ''}` : c.late < 1 ? 'có sự kiện' : `sự kiện trễ ${Math.round(c.late)} giây`);
+export type LossCause = { kind: 'event'; late: number } | { kind: 'silent' } | { kind: 'blank'; error: number } | CreateFail;
+const causeName = (c: LossCause): string => (c.kind === 'create' ? `không tạo được WebGL · ${CREATE[c.context]}: ${c.reason.trim().slice(0, 70)}` : c.kind === 'silent' ? 'không có sự kiện' : c.kind === 'blank' ? `canvas trống${c.error ? ` lỗi ${c.error}` : ''}` : c.late < 1 ? 'có sự kiện' : `sự kiện trễ ${Math.round(c.late)} giây`);
 export interface LossFacts {
-  level: string; /** giây từ lúc mở trang; null = không tạo được WebGL */ lostAt: number | null;
+  level: string; /** giây từ lúc mở trang */ lostAt: number;
   /** trang ẩn lần cuối lúc nào, null = chưa lần nào */ hiddenAt: number | null;
   cause: LossCause; times: number; gpu: string; ua: string; /** cỡ màn */ screen: string;
 }
 /** Dòng kỹ thuật của lời báo, vừa hai dòng ở màn 568x320. */
 export function lossDetail(f: LossFacts): string {
   // iOS hay thu hồi lúc trang ẩn mà báo sau khi đã quay lại, nên ghi khoảng cách chứ không chỉ đang ẩn hay không
-  const away = f.hiddenAt === null ? 'chưa ẩn lần nào' : `ẩn trước đó ${Math.round((f.lostAt ?? 0) - f.hiddenAt)} giây`;
-  const what = f.lostAt === null ? /* chưa chạy mức nào */ ['không tạo được WebGL', `đã mất ${f.times} lần`] : [`đồ hoạ ${f.level}`, `mất sau ${Math.round(f.lostAt)} giây`, `lần ${f.times}`, causeName(f.cause), away];
+  const away = f.hiddenAt === null ? 'chưa ẩn lần nào' : `ẩn trước đó ${Math.round(f.lostAt - f.hiddenAt)} giây`;
+  const what = f.cause.kind === 'create' ? /* chưa chạy mức nào */ [causeName(f.cause), `đã mất ${f.times} lần`] : [`đồ hoạ ${f.level}`, `mất sau ${Math.round(f.lostAt)} giây`, `lần ${f.times}`, causeName(f.cause), away];
   return [...what, iosName(f.ua), f.gpu.slice(0, 45), f.screen].filter(Boolean).join(' · ');
 }
