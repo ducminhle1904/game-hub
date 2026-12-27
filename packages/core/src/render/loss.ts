@@ -1,0 +1,54 @@
+// Trình duyệt thu hồi WebGL context: đếm số lần, chờ bao lâu, hạ mức nào, khi nào báo. Thuần, không đụng three hay DOM: `pipeline.ts` đưa sự kiện vào.
+
+/** chờ trình duyệt trả context (giây trang đang hiện) */ const WAIT = 4;
+/** mất chừng này lần trong `SPAN` giây là máy không kham nổi: dừng hẳn, đừng để hình chớp tắt mãi */ const MANY = 3, SPAN = 60;
+
+export class LossWatch {
+  /** số lần mất từ lúc mở trang */ count = 0;
+  /** đang không có context */ lost = false;
+  /** mất đi mất lại: không phục hồi nữa, chờ tải lại trang */ stuck = false;
+  private waited = 0; private recent: number[] = [];
+  /** `now`: giây từ lúc mở trang. Mất lúc trang ẩn (khoá máy, chuyển app) là chuyện thường, không tính vào mất đi mất lại. */
+  lose(now: number, hidden: boolean): void {
+    this.count++; this.lost = true; this.waited = 0;
+    if (!hidden) this.recent = [...this.recent.filter((t) => now - t < SPAN), now];
+    if (this.recent.length >= MANY) this.stuck = true;
+  }
+  restore(): void { this.lost = false; }
+  /** Gọi đều khi đang mất. Trang ẩn thì đếm lại từ đầu lúc người chơi quay lại. */
+  tick(dt: number, hidden: boolean): void { this.waited = hidden ? 0 : this.waited + dt; }
+  /** không chờ thêm nữa: hiện lời báo */
+  get failed(): boolean { return this.stuck || (this.lost && this.waited >= WAIT); }
+}
+
+/** Trần tạm của mức đồ hoạ sau sự cố. `order`: mọi mức từ nhẹ tới nặng. Không đụng mức người chơi đã lưu. */
+export class Ceiling<Q extends string> {
+  cap: Q | null; private order: readonly Q[];
+  /** `saved`: giá trị đọc từ sessionStorage, không tin được */
+  constructor(order: readonly Q[], saved: unknown) { this.order = order; this.cap = order.find((q) => q === saved) ?? null; }
+  over(q: Q): boolean { return this.cap !== null && this.order.indexOf(q) > this.order.indexOf(this.cap); }
+  /** mức được phép chạy khi game xin `q` */
+  fit(q: Q): Q { return this.over(q) ? this.cap! : q; }
+  /** mất context khi đang chạy mức `q`: từ nay thấp hơn một bậc, hết bậc thì giữ */
+  lower(q: Q): void { this.cap = this.order[Math.max(0, this.order.indexOf(q) - 1)]; }
+}
+
+/** Bản iOS và trình duyệt theo user agent, máy khác trả rỗng. Từ iOS 26 Safari ghi cứng "iPhone OS 18_…", nên kèm bản trình duyệt để đoán. */
+export function iosName(ua: string): string {
+  const os = /(?:iPhone OS|CPU OS) (\d+(?:_\d+)*)/.exec(ua)?.[1];
+  if (!os) return '';
+  const cr = /CriOS\/(\d+)/.exec(ua)?.[1], sf = /Version\/([\d.]+)/.exec(ua)?.[1];
+  return `iOS ${os.replaceAll('_', '.')}${cr ? ` Chrome ${cr}` : sf ? ` Safari ${sf}` : ''}`;
+}
+export interface LossFacts {
+  level: string; /** giây từ lúc mở trang; null = không tạo được WebGL */ lostAt: number | null;
+  /** trang ẩn lần cuối lúc nào, null = chưa lần nào */ hiddenAt: number | null;
+  times: number; gpu: string; ua: string; /** cỡ màn */ screen: string;
+}
+/** Dòng kỹ thuật của lời báo, vừa hai dòng ở màn 568x320. */
+export function lossDetail(f: LossFacts): string {
+  // iOS hay thu hồi lúc trang ẩn mà báo sau khi đã quay lại, nên ghi khoảng cách chứ không chỉ đang ẩn hay không
+  const away = f.hiddenAt === null ? 'chưa ẩn lần nào' : `ẩn trước đó ${Math.round((f.lostAt ?? 0) - f.hiddenAt)} giây`;
+  const what = f.lostAt === null ? /* chưa chạy mức nào */ ['không tạo được WebGL', `đã mất ${f.times} lần`] : [`đồ hoạ ${f.level}`, `mất sau ${Math.round(f.lostAt)} giây`, `lần ${f.times}`, away];
+  return [...what, iosName(f.ua), f.gpu.slice(0, 70), f.screen].filter(Boolean).join(' · ');
+}

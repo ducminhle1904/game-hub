@@ -52,6 +52,7 @@ export class Gfx {
       grade: () => { this.gradeFx = new GradeEffect(0, 0); this.grade(); return this.gradeFx; },
       // "Cực cao" chỉ do người chơi chọn, không tự lên
       adapt: { minScale: 0.55, hold: 0, levels: ['low', 'medium', 'high'] },
+      restored: () => this.skyLight(),
     });
     this.renderer = this.pipe.renderer;
     const g = new THREE.BufferGeometry();
@@ -98,11 +99,12 @@ export class Gfx {
   adapt(): void { this.pipe.adapt(); }
   /** Mức nên chuyển sang khi để Tự động, null = giữ nguyên. */
   suggest(): Quality | null { return this.pipe.suggest(); }
-  setQuality(q: Quality): void {
+  /** picked: người chơi vừa tự chọn mức này */
+  setQuality(q: Quality, picked = false): void {
     const { shadow } = PRESETS[q];
     this.sun.shadow.mapSize.set(shadow, shadow);
     this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
-    this.pipe.setQuality(q); this.skyLight(); this.resize();
+    this.pipe.setQuality(q, picked); this.skyLight(); this.resize();
   }
   resize(): void {
     this.w = window.innerWidth; this.h = window.innerHeight;

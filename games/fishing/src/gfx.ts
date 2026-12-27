@@ -29,7 +29,8 @@ class GradeEffect extends Effect {
   }
 }
 
-export function createGfx(canvas: HTMLCanvasElement): Gfx {
+/** `o.restored`: vừa phục hồi sau khi mất context, shader chưa biên dịch lại. `o.save`: ghi tiến độ trước khi tải lại trang. */
+export function createGfx(canvas: HTMLCanvasElement, o: { restored?(): void; save?(): void } = {}): Gfx {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 600);
   scene.add(camera);
@@ -42,7 +43,7 @@ export function createGfx(canvas: HTMLCanvasElement): Gfx {
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2.5;
   scene.add(sun, sun.target, hemi);
 
-  let lost = false, shadowT = 0;
+  let shadowT = 0;
   const last = { calls: 0, tris: 0, scale: 1 };
   const pipe = createPipeline<Quality, (typeof PRESETS)[Quality]>({
     canvas, scene, camera, presets: PRESETS, level: 'high', cssSize: true,
@@ -52,6 +53,8 @@ export function createGfx(canvas: HTMLCanvasElement): Gfx {
     bloom: { intensity: 0.7, luminanceThreshold: 1.05, luminanceSmoothing: 0.2, mipmapBlur: true, radius: 0.65, levels: 5 },
     grade: () => new GradeEffect(),
     adapt: { minScale: 0.6, hold: 3, levels: ['low', 'medium', 'high'] },
+    save: o.save,
+    restored() { dropSky(); applyLevel(); o.restored?.(); },
   });
   const renderer = pipe.renderer;
   renderer.shadowMap.autoUpdate = false;
@@ -76,20 +79,21 @@ export function createGfx(canvas: HTMLCanvasElement): Gfx {
     scene.environment = probe.update(light);
   };
 
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
-  canvas.addEventListener('webglcontextrestored', () => { lost = false; dropSky(); pipe.rebuild(); renderer.shadowMap.needsUpdate = true; });
+  /** phần của game theo mức đang chạy, có thể thấp hơn mức đã chọn sau khi mất context */
+  const applyLevel = () => {
+    const { level, preset } = pipe; ATMOS.lowFx = level === 'low';
+    if (sun.shadow.mapSize.x !== preset.shadow) { sun.shadow.mapSize.setScalar(preset.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    if (level === 'low') dropSky();
+    renderer.shadowMap.needsUpdate = true;
+  };
 
   pipe.rebuild(); pipe.resize();
   return {
     renderer, scene, camera, resize: pipe.resize, suggest: pipe.suggest,
-    setQuality(q) {
-      const preset = PRESETS[q]; ATMOS.lowFx = q === 'low';
-      if (sun.shadow.mapSize.x !== preset.shadow) { sun.shadow.mapSize.setScalar(preset.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-      if (q === 'low') dropSky();
-      pipe.setQuality(q); renderer.shadowMap.needsUpdate = true;
-    },
+    get lost() { return pipe.lost; },
+    setQuality(q, picked) { pipe.setQuality(q, picked); applyLevel(); },
     render(dt) {
-      if (lost) return;
+      if (pipe.lost) return;
       if (dt > 0) pipe.adapt();
       shadowT -= dt;
       if (shadowT <= 0) { shadowT = pipe.preset.every; renderer.shadowMap.needsUpdate = true; }

@@ -78,6 +78,11 @@ export function setupSea(games: Game[]): { night: (on: boolean) => void; count: 
       sea.onHover = (id) => { canvas.style.cursor = id ? 'pointer' : ''; sea.focus(id); plates.forEach((p) => p.a.classList.toggle('hot', p.g.id === id)); };
       sea.onPick = (id) => void go(id);
       sea.onFrame = place;
+      sea.onLost = () => {
+        view = null; sea.dispose();
+        hero.classList.remove('live'); canvas.style.cursor = '';
+        for (const { a } of plates) { a.style.transform = ''; a.classList.remove('hot'); }
+      };
       view = sea;
       // đứng yên (giảm chuyển động) thì cảnh không vẽ lại: chữ đổi độ rộng phải tự đặt lại bảng
       const resized = new ResizeObserver(() => { measure(); place(); });

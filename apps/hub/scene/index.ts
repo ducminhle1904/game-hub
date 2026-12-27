@@ -76,6 +76,8 @@ export const createSea: CreateSea = async (canvas, ids) => {
     bloom: { mipmapBlur: true, intensity: 0.7, luminanceThreshold: 0.95, luminanceSmoothing: 0.1, radius: 0.6 },
     grade: () => new HueSaturationEffect({ saturation: 0.12 }),
     adapt: { minScale: 0.6, hold: 3, levels: ['low', 'high'] },
+    restored: () => { dirty = true; },
+    failed: () => view.onLost?.(),
   });
   const { renderer } = pipe;
   renderer.shadowMap.autoUpdate = false;
@@ -304,7 +306,7 @@ export const createSea: CreateSea = async (canvas, ids) => {
   const sized = new ResizeObserver(() => { layout(); wake(); });
 
   const view: SeaView = {
-    anchors, onFrame: null, onHover: null, onPick: null,
+    anchors, onFrame: null, onHover: null, onPick: null, onLost: null,
     focus(id) { if (id !== focused) { focused = id; target = nodes.find((n) => n.id === id) ?? null; wake(); } },
     enter(id) {
       const node = nodes.find((n) => n.id === id);
@@ -319,7 +321,8 @@ export const createSea: CreateSea = async (canvas, ids) => {
       for (const g of geos.values()) g.dispose();
       sun.shadow.map?.dispose();
       for (const e of envs) e?.dispose();
-      renderer.dispose(); renderer.forceContextLoss();
+      entering?.done(); // trang đang chờ camera bay xong để sang game
+      pipe.dispose(); renderer.dispose(); renderer.forceContextLoss();
     },
   };
 

@@ -50,7 +50,7 @@ const myTeam = (): Team => player(me)?.team ?? 'spec';
 
 const ui: UIApi = createUI(document.getElementById('ui')!, {
   ctl,
-  prefs: (p) => { audio.volumes(p.master, p.music, p.sfx); if (p.quality !== quality) gfx.setQuality((quality = p.quality)); net.send({ t: 'profile', name: p.name, skin: p.skin }); },
+  prefs: (p) => { audio.volumes(p.master, p.music, p.sfx); if (p.quality !== quality || p.auto !== auto) gfx.setQuality((quality = p.quality), !p.auto); auto = p.auto; net.send({ t: 'profile', name: p.name, skin: p.skin }); },
   refreshRooms: () => void refreshRooms(), create: () => enter(null), join: (code) => enter(code),
   leave: () => { net.send({ t: 'leave' }); toMenu(); }, settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
   start: () => net.send({ t: 'start' }), stop: () => net.send({ t: 'stop' }), kick: (id) => net.send({ t: 'kick', id }), chat: (text) => net.send({ t: 'chat', text }),
@@ -58,7 +58,7 @@ const ui: UIApi = createUI(document.getElementById('ui')!, {
   scoreboard: (on) => ui.scoreboard(on), wheel: () => { if (playing && !ui.busy && alive()) ui.wheel(true); }, pause: () => { if (playing) ui.pause(); }, openChat: () => { if (playing && !ui.busy) ui.openChat(); },
   sound: (k) => audio.play(({ hover: 'uiHover', click: 'uiClick', back: 'uiBack', open: 'uiOpen', error: 'uiError' } as const)[k]),
 });
-let quality = ui.prefs.quality;
+let quality = ui.prefs.quality, auto = ui.prefs.auto;
 gfx.setQuality(quality); audio.volumes(ui.prefs.master, ui.prefs.music, ui.prefs.sfx);
 ctl.busy = () => ui.busy;
 const phone = setupPhone();

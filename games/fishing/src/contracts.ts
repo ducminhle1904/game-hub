@@ -130,7 +130,8 @@ export interface WorldView {
 }
 export interface Gfx {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
-  setQuality(q: Quality): void; resize(): void; render(dt: number): void;
+  /** picked: người chơi vừa tự chọn mức này */ setQuality(q: Quality, picked?: boolean): void; resize(): void; render(dt: number): void;
+  /** trình duyệt đang giữ mất WebGL context, chưa vẽ được */ readonly lost: boolean;
   /** nắng, trăng, sương, độ phơi sáng theo giờ và thời tiết */ setEnv(e: Env): void;
   /** đo vài giây gần nhất: mức chất lượng nên chuyển sang, null = giữ nguyên */ suggest(): Quality | null;
   stats(): { calls: number; tris: number; scale: number };
