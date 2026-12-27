@@ -2,7 +2,7 @@
 
 Sinh tồn co-op 1 đến 4 người, camera sau vai, có bắn quái. Server quyết định mọi thứ; chơi một mình chạy cùng code server trong trình duyệt (có robot Mít). Lệnh và quy ước chung ở `CLAUDE.md` gốc.
 
-**Đợt 1, vòng chơi:** tàu cháy (ôm thùng, dập lửa, vá) → phim rơi → hành tinh Rêu: đào và hái, dựng công trình, đưa lõi lò và ba phần nặng về, chống bão và đợt tấn công, ngủ qua ngày → hâm máy Tàu Nhảy, hạ Mẹ Gai, bay lên. Chỉ bàn phím và chuột. Chưa có `game.json` và chưa thêm vào `apps/cloud/src/games.ts`.
+**Đợt 1, vòng chơi:** tàu cháy (ôm thùng, dập lửa, vá) → phim rơi → hành tinh Rêu: đào và hái, dựng công trình, đưa lõi lò và ba phần nặng về, chống bão và đợt tấn công, ngủ qua ngày → hâm máy Tàu Nhảy, hạ Mẹ Gai, bay lên. Chỉ bàn phím và chuột.
 
 ## Cấu trúc
 | Chỗ | Việc |

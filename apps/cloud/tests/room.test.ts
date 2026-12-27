@@ -129,3 +129,19 @@ it('Hầm Ngục: vào tầng, nhận snapshot, object khởi động lại thì
   const back = await until(() => again.last('floor'));
   expect([back.n, back.seed]).toEqual([floor.n, floor.seed]);
 });
+
+it('Đường Về: vào tàu, nhận snapshot, object khởi động lại thì chơi tiếp đúng hành tinh và đúng nơi', async () => {
+  const a = await host('homebound');
+  a.c.send({ t: 'skip' });
+  const map = await until(() => a.c.log.findLast((m) => m.t === 'map' && m.place === 'reu'), 20_000);
+  await until(() => a.c.log.filter((m) => m.t === 's').length > 5);
+  // có người vào thì phòng lưu ngay, khỏi đợi kỳ lưu 15 giây; phải thấy bản lưu của hành tinh rồi mới tắt object
+  const b = await client('homebound', `room=${a.code}`);
+  b.send({ t: 'join', code: a.code });
+  await until(() => runInDurableObject(E.ROOMS.getByName(`homebound:${a.code}`), async (_, state) =>
+    ((await state.storage.get('room')) as any)?.data.rooms[0].state.game.save));
+  await abortAllDurableObjects();
+  const again = await client('homebound', `room=${a.code}`, a.c.token);
+  const back = await until(() => again.last('map'));
+  expect([back.place, back.seed]).toEqual(['reu', map.seed]);
+});

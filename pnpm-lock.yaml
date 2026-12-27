@@ -83,6 +83,9 @@ importers:
       '@hub/fishing':
         specifier: workspace:*
         version: link:../../games/fishing
+      '@hub/homebound':
+        specifier: workspace:*
+        version: link:../../games/homebound
       '@hub/prop-hunt':
         specifier: workspace:*
         version: link:../../games/prop-hunt
