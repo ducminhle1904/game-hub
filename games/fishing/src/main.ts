@@ -823,7 +823,7 @@ function step(real: number) {
   coopStep(real);
   const clear = !MODAL.has(phase) && iso <= 0.03 && !lobby && !coopUi.typing && !phone.covered, tap = clear && isTouch();
   touch.update({ on: clear, phase, coop: coop.on, helping: !!helping, jump: canJump(), bite: dipHold, deeds: tap ? [...deeds(), ...coopDeeds()] : NONE });
-  const playing = phase !== 'pause' || coop.on; // chơi chung thì tạm dừng không dừng thế giới
+  const playing = (phase !== 'pause' && !gfx.lost) || coop.on; // mất hình thì dừng như tạm dừng; chơi chung thì không dừng thế giới
   phone.playing(playing && phase !== 'title');
   const act: Phase = phase === 'pause' && coop.on ? back : phase;
   if (playing) {

@@ -7,7 +7,7 @@ import { N8AOPostPass } from 'n8ao';
 import { showLost } from '../ui/lost.ts';
 import { rebuildEnvMaps } from './env.ts';
 import { Governor } from './governor.ts';
-import { Ceiling, LossWatch } from './loss.ts';
+import { Ceiling, LossWatch, lossDetail } from './loss.ts';
 
 export interface Preset { dpr: number; ao: 'Performance' | 'Low' | 'Medium' | null; bloom: boolean; msaa: number; tilt?: boolean; smaa?: SMAAPreset; /** cỡ bóng đổ lớn nhất của mức này: sau sự cố core tự hạ đèn trong cảnh xuống cỡ này */ shadow?: number }
 export interface PipelineOptions<Q extends string, P extends Preset> {
@@ -35,25 +35,37 @@ const readLoss = (): { cap?: unknown; times?: unknown } => { try { return JSON.p
 
 export function createPipeline<Q extends string, P extends Preset>(o: PipelineOptions<Q, P>) {
   const { scene, camera } = o;
-  const renderer = new THREE.WebGLRenderer({ canvas: o.canvas, antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.info.autoReset = false;
-
-  const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   const past = readLoss(), { levels } = o.adapt, watch = new LossWatch(), off = new AbortController();
   // mức ngoài danh sách tự chuyển là mức nặng hơn, chỉ do người chơi chọn
   const top = new Ceiling<Q>([...levels, ...(Object.keys(o.presets) as Q[]).filter((q) => !levels.includes(q))], past.cap);
   let times = typeof past.times === 'number' ? past.times : 0;
+  let gpu = '', hiddenAt: number | null = null;
+  const seconds = () => performance.now() / 1000;
+  const detail = (lostAt: number | null) => lossDetail({ level, lostAt, hiddenAt, times, gpu, ua: navigator.userAgent, screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}` });
+  const reload = () => { o.save?.(); location.reload(); };
+  /** `asked`: mức game xin, `level`: mức đang chạy sau khi áp trần */
+  let asked = o.level, level = top.fit(asked);
+  let renderer: THREE.WebGLRenderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: o.canvas, antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' }); } catch (e) {
+    // trình duyệt từ chối, hay gặp khi tải lại sau sự cố. Trang có `failed` tự lo khi hàm này ném lỗi
+    if (!o.failed) showLost(detail(null), () => location.reload());
+    throw e;
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = seconds(); }, { signal: off.signal });
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.info.autoReset = false;
+
+  const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+  gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   const remember = () => { try { sessionStorage.setItem(lossKey(), JSON.stringify({ cap: top.cap, times })); } catch { /* chế độ riêng tư */ } };
   /** Hỏi thẳng context: sự kiện tới trễ hơn lúc mất thật, mà dựng shader hay composer trong khoảng đó là ném lỗi, đủ làm chết vòng lặp của game. */
   const down = () => watch.stuck || watch.lost || gl.isContextLost();
   const compile = renderer.compile;
   renderer.compile = (...a) => (down() ? new Set() : compile.apply(renderer, a));
 
-  /** `asked`: mức game xin, `level`: mức đang chạy sau khi áp trần */
-  let asked = o.level, suggested: Q | null = null, drawn = false;
-  let level = top.fit(asked), preset = o.presets[level], composer: EffectComposer | null = null, lastFrame = 0, work = 0;
+  let suggested: Q | null = null, drawn = false;
+  let preset = o.presets[level], composer: EffectComposer | null = null, lastFrame = 0, work = 0;
   const gov = new Governor<Q>({ ...o.adapt, level });
   const buf = new THREE.Vector2();
   /** Chỉ đổi cỡ các bộ đệm vẽ, canvas giữ nguyên: ghi `canvas.width` bắt luồng chính chờ GPU vẽ hết hàng đợi (90-220 ms khi máy đang quá tải, đúng lúc cần đổi). Pass cuối tự phóng hình lên cỡ canvas. */
@@ -106,12 +118,11 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
     if (told || !watch.failed) return;
     told = true;
     if (o.failed) { o.failed(); return; }
-    const detail = `đồ hoạ ${level} · mất sau ${Math.round(lostAt)} giây · lần ${times} · ${gpu} · ${innerWidth}x${innerHeight}@${devicePixelRatio}`;
-    hide = showLost(detail, () => { o.save?.(); location.reload(); });
+    hide = showLost(detail(lostAt), reload);
   };
   const TICK = 0.25;
   o.canvas.addEventListener('webglcontextlost', () => {
-    lostAt = performance.now() / 1000; watch.lose(lostAt, document.hidden); times++;
+    lostAt = seconds(); watch.lose(lostAt, document.hidden); times++;
     top.lower(level); remember(); // ghi ngay: iOS có thể tự tải lại trang
     clearInterval(timer); timer = window.setInterval(() => { watch.tick(TICK, document.hidden); report(); }, TICK * 1000);
     report();

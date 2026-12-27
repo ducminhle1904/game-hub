@@ -32,3 +32,23 @@ export class Ceiling<Q extends string> {
   /** mất context khi đang chạy mức `q`: từ nay thấp hơn một bậc, hết bậc thì giữ */
   lower(q: Q): void { this.cap = this.order[Math.max(0, this.order.indexOf(q) - 1)]; }
 }
+
+/** Bản iOS và trình duyệt theo user agent, máy khác trả rỗng. Từ iOS 26 Safari ghi cứng "iPhone OS 18_…", nên kèm bản trình duyệt để đoán. */
+export function iosName(ua: string): string {
+  const os = /(?:iPhone OS|CPU OS) (\d+(?:_\d+)*)/.exec(ua)?.[1];
+  if (!os) return '';
+  const cr = /CriOS\/(\d+)/.exec(ua)?.[1], sf = /Version\/([\d.]+)/.exec(ua)?.[1];
+  return `iOS ${os.replaceAll('_', '.')}${cr ? ` Chrome ${cr}` : sf ? ` Safari ${sf}` : ''}`;
+}
+export interface LossFacts {
+  level: string; /** giây từ lúc mở trang; null = không tạo được WebGL */ lostAt: number | null;
+  /** trang ẩn lần cuối lúc nào, null = chưa lần nào */ hiddenAt: number | null;
+  times: number; gpu: string; ua: string; /** cỡ màn */ screen: string;
+}
+/** Dòng kỹ thuật của lời báo, vừa hai dòng ở màn 568x320. */
+export function lossDetail(f: LossFacts): string {
+  // iOS hay thu hồi lúc trang ẩn mà báo sau khi đã quay lại, nên ghi khoảng cách chứ không chỉ đang ẩn hay không
+  const away = f.hiddenAt === null ? 'chưa ẩn lần nào' : `ẩn trước đó ${Math.round((f.lostAt ?? 0) - f.hiddenAt)} giây`;
+  const what = f.lostAt === null ? /* chưa chạy mức nào */ ['không tạo được WebGL', `đã mất ${f.times} lần`] : [`đồ hoạ ${f.level}`, `mất sau ${Math.round(f.lostAt)} giây`, `lần ${f.times}`, away];
+  return [...what, iosName(f.ua), f.gpu.slice(0, 70), f.screen].filter(Boolean).join(' · ');
+}
