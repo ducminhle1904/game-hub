@@ -6,7 +6,7 @@ import type { Elem, GameEvent, ReactKind, V2, ZoneKind } from '../../../shared/t
 import type { FxApi, FxCtx } from '../contracts.ts';
 import { Particles, SH, type Sprites } from './particles.ts';
 import { Decals, DE } from './fx-decals.ts';
-import { Ribbons, Slashes } from './trails.ts';
+import { Ribbons, Slashes, hash } from './trails.ts';
 import { Teles } from './tele.ts';
 import { makeSolids } from './fx-solids.ts';
 import { CUES } from '../../../shared/tricks.ts';
@@ -18,7 +18,7 @@ type Skill = Extract<GameEvent, { k: 'skill' }>;
 type Look = Extract<GameEvent, { k: 'proj' }>['look'];
 interface Mark { on: boolean; t: number; life: number; x: number; z: number; r0: number; r1: number; type: number; color: number; a: number; add: boolean; seed: number; spin: number; fade: number }
 interface Proj { on: boolean; pid: number; x: number; z: number; dx: number; dz: number; yaw: number; speed: number; left: number; look: Look; foe: boolean; seed: number }
-interface Bolt { on: boolean; t: number; life: number; ax: number; ay: number; az: number; bx: number; by: number; bz: number; w: number; color: number; jag: number }
+interface Bolt { on: boolean; t: number; life: number; ax: number; ay: number; az: number; bx: number; by: number; bz: number; w: number; color: number; jag: number; seed: number }
 interface Zone { kind: ZoneKind; x: number; z: number; r: number; born: number; until: number; dying: number; acc: number }
 interface Meteor { on: boolean; t: number; dur: number; x: number; z: number }
 
@@ -47,7 +47,7 @@ export class Fx implements FxApi {
   private solid = makeSolids();
   private marks: Mark[] = Array.from({ length: 96 }, () => ({ on: false, t: 0, life: 1, x: 0, z: 0, r0: 1, r1: 1, type: 0, color: 0, a: 1, add: true, seed: 0, spin: 0, fade: 0.3 }));
   private projs: Proj[] = Array.from({ length: 64 }, () => ({ on: false, pid: 0, x: 0, z: 0, dx: 0, dz: 0, yaw: 0, speed: 0, left: 0, look: 'arrow' as Look, foe: false, seed: 0 }));
-  private bolts: Bolt[] = Array.from({ length: 40 }, () => ({ on: false, t: 0, life: 1, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0, w: 0.1, color: 0, jag: 0.5 }));
+  private bolts: Bolt[] = Array.from({ length: 40 }, () => ({ on: false, t: 0, life: 1, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0, w: 0.1, color: 0, jag: 0.5, seed: 0 }));
   private meteors: Meteor[] = Array.from({ length: 6 }, () => ({ on: false, t: 0, dur: 1, x: 0, z: 0 }));
   private zones = new Map<number, Zone>();
   private later: { t: number; fn: () => void }[] = [];
@@ -94,7 +94,7 @@ export class Fx implements FxApi {
   }
   private bolt(ax: number, ay: number, az: number, bx: number, by: number, bz: number, life: number, w: number, color = 0x9a6cff, jag = 0.6): void {
     const b = this.bolts.find((k) => !k.on) ?? this.bolts[0];
-    b.on = true; b.t = 0; b.life = life; b.ax = ax; b.ay = ay; b.az = az; b.bx = bx; b.by = by; b.bz = bz; b.w = w; b.color = color; b.jag = jag;
+    b.on = true; b.t = 0; b.life = life; b.ax = ax; b.ay = ay; b.az = az; b.bx = bx; b.by = by; b.bz = bz; b.w = w; b.color = color; b.jag = jag; b.seed = Math.floor(Math.random() * 1e4);
   }
   private sparks(x: number, y: number, z: number, n: number, speed: number, c0: number, c1: number, size = 0.09): void {
     const P = this.parts;
@@ -297,8 +297,9 @@ export class Fx implements FxApi {
     }
     if (duo) {
       // hai người cùng làm: thêm vòng vàng kép, tia và sao bay lên
-      this.mark(DE.RUNE, x, z, 1.5, 4.6, 1, 0xffc840, 0.7, true, 0.45, 2.5);
-      this.after(0.12, () => this.mark(DE.SHOCK, x, z, 1, 6.5, 0.6, 0xffd860, 0.9));
+      // nhỏ và mờ để không che màu nguyên tố; bung cùng lúc với vòng chính, bung trễ thì màn hình sáng thêm một nhịp
+      this.mark(DE.RUNE, x, z, 0.9, 2.8, 0.7, 0xffc840, 0.25, true, 0.45, 2.5);
+      this.mark(DE.SHOCK, x, z, 0.6, 3.9, 0.42, 0xffd860, 0.15);
       this.puff(SH.STAR, x, 0.4, z, 26, 2, 0xfff8d0, 0xffb020, 0.45, 1.2, { up: 4.5, delay: 0.15 });
       this.bolt(x, 0, z, x, 8, z, 0.5, 0.7, 0xffc040, 0);
     }
@@ -548,8 +549,10 @@ export class Fx implements FxApi {
       b.t += dt;
       if (b.t >= b.life) { b.on = false; continue; }
       const k = 1 - b.t / b.life;
-      R.zigzag(b.ax, b.ay, b.az, b.bx, b.by, b.bz, b.jag);
-      R.add(b.w * (0.4 + 0.6 * k), b.color, k * (b.jag ? 0.75 + Math.random() * 0.25 : 0.7), b.jag ? 1 : 0);
+      // đổi hình 10 lần một giây chứ không phải mỗi khung: máy 144 Hz không nháy dày hơn
+      const step = b.seed + Math.floor(b.t * 10);
+      R.zigzag(b.ax, b.ay, b.az, b.bx, b.by, b.bz, b.jag, step);
+      R.add(b.w * (0.4 + 0.6 * k), b.color, k * (b.jag ? 0.75 + hash(step) * 0.25 : 0.7), b.jag ? 1 : 0);
     }
     for (const [key, t] of this.tethers) {
       if (--t.live < 0) { this.tethers.delete(key); continue; }

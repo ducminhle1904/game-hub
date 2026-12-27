@@ -52,16 +52,19 @@ export class Ribbons {
     for (const a of [this.pos, this.col]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * PTS * 2 * a.itemSize); a.needsUpdate = true; }
   }
   /** tia gãy khúc từ a tới b vào `path` */
-  zigzag(ax: number, ay: number, az: number, bx: number, by: number, bz: number, jag: number): void {
+  zigzag(ax: number, ay: number, az: number, bx: number, by: number, bz: number, jag: number, seed: number): void {
     const p = this.path;
     for (let i = 0; i < PTS; i++) {
       const u = i / (PTS - 1), j = i === 0 || i === PTS - 1 ? 0 : jag * (i % 3 === 0 ? 1 : 0.35);
-      p[i * 3] = ax + (bx - ax) * u + (Math.random() - 0.5) * j;
-      p[i * 3 + 1] = ay + (by - ay) * u + (Math.random() - 0.5) * j;
-      p[i * 3 + 2] = az + (bz - az) * u + (Math.random() - 0.5) * j;
+      p[i * 3] = ax + (bx - ax) * u + (hash(seed + i * 3.1) - 0.5) * j;
+      p[i * 3 + 1] = ay + (by - ay) * u + (hash(seed + i * 5.7) - 0.5) * j;
+      p[i * 3 + 2] = az + (bz - az) * u + (hash(seed + i * 7.9) - 0.5) * j;
     }
   }
 }
+
+/** số giả ngẫu nhiên 0..1 theo hạt giống */
+export const hash = (n: number): number => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
 
 // ── Vệt chém ──
 interface Arc { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; t: number; dur: number }

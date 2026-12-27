@@ -4,6 +4,7 @@ import { Actors } from '../client/src/render/actors.ts';
 import { filterShake, IsoRig } from '../client/src/render/gfx.ts';
 import { contactSpeed } from '../client/src/render/rigs.ts';
 import { SeerGrid } from '../client/src/render/stage-grid.ts';
+import { Ribbons } from '../client/src/render/trails.ts';
 
 // core gắn nghe sự kiện trang ngay lúc import
 vi.hoisted(() => { const g = globalThis as Record<string, unknown>; g.addEventListener ??= () => {}; g.screen ??= {}; g.document ??= { addEventListener: () => {} }; });
@@ -42,7 +43,7 @@ describe('phần hình', () => {
       expect(moved({ shake: 1, calm: true }, a)).toBeCloseTo(moved(null, a * 0.3));
     }
   });
-  it('quái to bị đánh dồn chớp tối đa 2 lần một giây, quái thường vẫn chớp mỗi đòn', () => {
+  it('bị đánh dồn: quái to chớp tối đa 2 lần một giây, quái thường tối đa 3', () => {
     const flashes = (scale: number) => {
       const fs = new Map<number, unknown>(), actors = Object.assign(Object.create(Actors.prototype) as object, { fs, ps: new Map(), snapF: new Map() }) as unknown as Actors, a = { def: { scale }, flash: 0, flashWait: 0, st: 0, busy: 1, x: 0, z: 0, kx: 0, kz: 0 };
       fs.set(1, a);
@@ -56,6 +57,22 @@ describe('phần hình', () => {
       }
       return n;
     };
-    expect([flashes(2.5), flashes(1)]).toEqual([2, 8]);
+    expect([flashes(2.5), flashes(1)]).toEqual([2, 3]);
+  });
+  it('trúng đòn liên tiếp thì giật lại sau chừng 0,1 s, không ngắt dáng ra đòn hay choáng', () => {
+    const played = (name: string, busy: number) => {
+      const fs = new Map<number, unknown>(), up = { name, n: 0, play(c: string) { this.name = c; this.n++; } };
+      const actors = Object.assign(Object.create(Actors.prototype) as object, { fs, ps: new Map(), snapF: new Map() }) as unknown as Actors;
+      fs.set(1, { def: { scale: 1 }, up, flash: 0, flashWait: 0, st: 0, busy, x: 0, z: 0, kx: 0, kz: 0 });
+      actors.event({ k: 'hit', id: 1, dmg: 12, by: 2, x: 1, z: 1 } as Parameters<Actors['event']>[0]);
+      return up.n;
+    };
+    // vừa bắt đầu giật, đã giật 0,1 s, đang vung đòn, đang choáng, đứng yên
+    expect([played('Hit_A', 0.28), played('Hit_A', 0.2), played('2H_Melee_Attack_Chop', 0.2), played('Hit_B', 0.1), played('Idle', 0)]).toEqual([0, 1, 0, 0, 1]);
+  });
+  it('tia sét giữ hình theo hạt giống, không đổi mỗi khung', () => {
+    const shape = (seed: number) => { const r = Object.assign(Object.create(Ribbons.prototype) as object, { path: new Float32Array(64 * 3) }) as unknown as Ribbons; r.zigzag(0, 0, 0, 5, 0, 0, 1, seed); return Array.from(r.path); };
+    expect(shape(7)).toEqual(shape(7));
+    expect(shape(8)).not.toEqual(shape(7));
   });
 });

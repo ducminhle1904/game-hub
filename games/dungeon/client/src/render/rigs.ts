@@ -14,7 +14,7 @@ export const HEROES: Record<ClassId, Def> = {
   warrior: hero('hero_warrior'), mage: hero('hero_mage'), archer: hero('hero_archer'), healer: hero('hero_healer'),
 };
 const foe = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<Def> = {}): Def =>
-  ({ file, scale, head: 2.4 * scale, blob: 0.75 * scale, glow, rim: 0x8a5a9a, skinned: true, atk, idle: 'Idle_Combat', walk: 'Walking_D_Skeletons', run: 'Running_C', ...o });
+  ({ file, scale, head: 2.4 * scale, blob: 0.75 * scale, glow, rim: 0x8a5a9a, skinned: true, atk, /* Walking_D sải quá ngắn so với tốc độ trong config, chân trượt */ idle: 'Idle_Combat', walk: 'Running_B', run: 'Running_C', ...o });
 const chop: Atk = { clip: '1H_Melee_Attack_Chop', hit: 0.55 }, slash: Atk = { clip: '1H_Melee_Attack_Slice_Diagonal', hit: 0.42 }, sweep: Atk = { clip: '1H_Melee_Attack_Slice_Horizontal', hit: 0.45 };
 const big: Atk = { clip: '2H_Melee_Attack_Chop', hit: 0.8 }, wide: Atk = { clip: '2H_Melee_Attack_Slice', hit: 0.5 }, spin: Atk = { clip: '2H_Melee_Attack_Spin', hit: 1.0 };
 const jump: Atk = { clip: '1H_Melee_Attack_Jump_Chop', hit: 0.75 };
@@ -24,7 +24,7 @@ export const FOES: Record<EnemyKind, Def> = {
   guard: foe('foe_guard', 1.02, 0x55d8ff, [sweep, { clip: 'Block_Attack', hit: 0.4 }]),
   caster: foe('foe_caster', 0.95, 0xd46bff, [{ clip: 'Spellcast_Shoot', hit: 0.4 }, { clip: 'Spellcast_Raise', hit: 1.1 }]),
   skull: foe('foe_skull', 1.15, 0xffffff, [], { skinned: false, head: 1.3, blob: 0.5 }),
-  brute: foe('foe_brute', 1.55, 0xff4a2a, [big, spin, jump], { walk: 'Walking_D_Skeletons', run: 'Walking_D_Skeletons' }),
+  brute: foe('foe_brute', 1.55, 0xff4a2a, [big, spin, jump], { walk: 'Running_B', run: 'Running_B' }),
   king: foe('foe_king', 2.5, 0xd27aff, [big, wide, spin, jump, { clip: 'Spellcast_Summon', hit: 2.4 }, { clip: 'Taunt_Longer', hit: 1.4 }], { head: 6.6, blob: 2, rim: 0xa050ff, walk: 'Walking_D_Skeletons', run: 'Walking_D_Skeletons' }),
   pile: foe('foe_pile', 1.25, 0x58c8ff, [], { skinned: false, head: 1.6, blob: 1.2, rim: 0x3a9aff }),
   mimic: foe('foe_minion', 0.95, 0xff5a7a, [chop, slash]),
