@@ -28,7 +28,7 @@ export interface Host {
   changed(): void;
   ended(win: boolean, stats: RunStats[]): void;
 }
-export interface GameOpts { seed?: () => number; parts?: (sim: Sim) => Parts; /** ép một trò ('blind', 'senses'…), câu đố ('veil', 'realms') hoặc một màn ('relics', 'whisper', 'win', 'lose') để thử */ force?: string }
+export interface GameOpts { seed?: () => number; parts?: (sim: Sim) => Parts; /** ép một trò ('blind', 'senses'…), câu đố ('veil', 'realms') hoặc một màn ('relics', 'whisper', 'win', 'lose') để thử */ force?: string; /** nhiều người chơi chung một màn hình, điện thoại làm tay cầm: bỏ mọi trò và câu đố phải giấu màn hình, snapshot mỗi tick */ couch?: boolean }
 
 const EMPTY_AFTER = Math.round(0.25 * TICK), MAX_QUEUE = 24, MAX_CREDIT = 12, HISTORY = 20;
 const WIPE_DELAY = 1.5, BURN_TICK = 0.5, EMOTE_GAP = 1;
@@ -78,6 +78,7 @@ export class Game implements Sim {
   party(): Player[] { return this.players(); }
   realmOf(room: number): number { return this.floor.rooms.find((r) => r.id === room)?.realm ?? 0; }
   get force(): string { return this.opts.force ?? ''; }
+  get couch(): boolean { return !!this.opts.couch; }
   anyHas(boon: string): boolean { return this.players().some((p) => p.has(boon)); }
   changed(): void { this.host.changed(); }
   rand(): number { return this.random(); }
@@ -144,9 +145,9 @@ export class Game implements Sim {
     this.ev({ k: 'room', id: r.id, what, n: 0 });
     for (const part of this.parts.list) part.cleared?.(r);
   }
-  seer(p: Player, room: number, safe: number[] | null): void {
+  seer(p: Player, room: number, safe: number[] | null, altar?: boolean): void {
     p.seer = !!safe;
-    p.out?.(JSON.stringify({ t: 'seer', room, safe }));
+    p.out?.(JSON.stringify({ t: 'seer', room, safe, altar: altar || undefined }));
   }
 
   place(p: Player, realm: number, at: V2): void {
@@ -174,6 +175,8 @@ export class Game implements Sim {
     this.souls = SOULS.start; this.started = this.now; this.over = null;
     // ép câu đố: dò hạt tới khi có tầng chứa nó
     if (this.force === 'veil' || this.force === 'realms') for (let k = 0; k < 200; k++, this.seed++) if ([1, 2, 3].some((n) => this.build(n, this.seed, 1).rooms.some((r) => r.puzzle?.kind === this.force))) break;
+    // chung màn hình: không tầng nào có câu đố phải giấu màn hình
+    if (this.couch) for (let k = 0; k < 200 && [1, 2, 3].some((n) => this.build(n, this.seed, 1).rooms.some((r) => r.puzzle?.kind === 'veil' || r.puzzle?.kind === 'realms')); k++) this.seed++;
     this.memo = { seen: [], last: 0, taken: new Map(), pact: null };
     for (const p of this.players()) { p.boons = []; p.stats = newStats(); p.ready = false; }
     this.enterFloor(1);
@@ -416,7 +419,7 @@ export class Game implements Sim {
       h.t = this.now; h.x = f.x; h.z = f.z;
       f.hist.push(h);
     }
-    if (this.ticks % SNAP_EVERY === 0) this.sendSnapshot();
+    if (this.couch || this.ticks % SNAP_EVERY === 0) this.sendSnapshot();
   }
 
   private flags(p: Player): number {

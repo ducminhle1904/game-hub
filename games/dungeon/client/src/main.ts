@@ -1,10 +1,11 @@
-// Nối dây: mạng (hoặc phòng chạy tại chỗ) ↔ dự đoán ↔ cảnh, nhân vật, hiệu ứng ↔ giao diện, âm thanh.
+// Nối dây: mạng (hoặc phòng chạy tại chỗ, hay chơi chung một màn hình) ↔ dự đoán ↔ cảnh, nhân vật, hiệu ứng ↔ giao diện, âm thanh.
 import * as THREE from 'three';
 import { Net } from '@hub/core/net/client.ts';
 import { Predictor, Remotes } from '@hub/core/net/predict.ts';
 import { visit } from '@hub/core/profile.ts';
+import { openPads } from '@hub/core/pad/screen.ts';
 import { trace } from '../../shared/beam.ts';
-import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, FLOORS, INPUT_BATCH, INTERP, MOVE, USE_RANGE } from '../../shared/config.ts';
+import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, FLOORS, INPUT_BATCH, INTERP, MOVE } from '../../shared/config.ts';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { stepOpts } from '../../shared/pace.ts';
 import type { PaceIn } from '../../shared/pace.ts';
@@ -17,6 +18,13 @@ import type { CampView, FxCtx, HudMate, HudSkill, HudState, Tag, Track, TrickVie
 import { SENSES } from '../../shared/tricks.ts';
 import { Controls } from './controls.ts';
 import { LocalNet } from './local.ts';
+import { findUse } from './use.ts';
+import { createMarks } from './couch/marks.ts';
+import { CouchNet } from './couch/net.ts';
+import { createCouchScreen } from './couch/screen.ts';
+import type { CouchHud } from './couch/screen.ts';
+import { GroupCam, ZOOM } from './couch/view.ts';
+import { setHeroes } from './render/cutaway.ts';
 import { Actors } from './render/actors.ts';
 import { loadModels } from './render/assets.ts';
 import { Camp } from './render/camp.ts';
@@ -29,7 +37,8 @@ import { createUI } from './ui/index.ts';
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), camp = new Camp(fx), actors = new Actors(), audio = createAudio(), ctl = new Controls(canvas);
 const online = new Net<ClientMsg, ServerMsg>('dungeon'), local = new LocalNet();
-let net: Net<ClientMsg, ServerMsg> | LocalNet = online;
+const couch = new CouchNet(openPads, { force: new URLSearchParams(location.search).get('thu') ?? undefined }), marks = createMarks(), groupCam = new GroupCam();
+let net: Net<ClientMsg, ServerMsg> | LocalNet | CouchNet = online;
 /** input đã ra Húc khiên: phát lại tới đó thì lao lại */
 const bashes = new Set<number>();
 const pred = new Predictor<World, ReturnType<typeof newMove>, Input, PaceIn, { dashed: boolean }>({
@@ -42,7 +51,7 @@ const pred = new Predictor<World, ReturnType<typeof newMove>, Input, PaceIn, { d
 });
 interface FoeView { id: number; x: number; y: number; z: number; yaw: number; e: SnapEnemy }
 const mates = new Remotes<SnapPlayer>({ interp: INTERP, snap: 3 }), foes = new Remotes<FoeView>({ interp: INTERP, snap: 4 });
-gfx.scene.add(fx.root, actors.root, camp.root);
+gfx.scene.add(fx.root, actors.root, camp.root, marks.root);
 
 let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
 let floor: FloorData | null = null, world: World | null = null, stage: Stage | null = null, stageKey = '';
@@ -55,13 +64,24 @@ let hoverFoe = 0, fps = 60, last = performance.now(), here = -1, active: FloorRo
 const ui = createUI({
   prefs: (p) => { audio.volume(p); if (p.quality !== quality) gfx.setQuality((quality = p.quality)); if (room) net.send({ t: 'profile', name: p.name, skin: 0 }); },
   solo: (level) => { net = local; goal = ''; local.open(); pendingLevel = level; },
-  create: () => enter(null), join: (code) => enter(code), leave: () => { net.send({ t: 'leave' }); toMenu(); }, refreshRooms: () => void refreshRooms(),
+  create: () => enter(null), couch: () => openCouch(), join: (code) => enter(code), leave: () => { net.send({ t: 'leave' }); toMenu(); }, refreshRooms: () => void refreshRooms(),
   demo: (s) => { if (camping && room) camp.demo(s); },
   cls: (c) => { save('dungeon.cls', c); net.send({ t: 'cls', c }); }, settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
   start: () => net.send({ t: 'start' }), kick: (id) => net.send({ t: 'kick', id }), chat: (text) => net.send({ t: 'chat', text }),
   pick: (i) => { picked = i; net.send({ t: 'pick', i }); audio.play('pick'); camp.take(i); showDraft(); }, hover: (i) => camp.hover(i), emote: (n) => net.send({ t: 'emote', n }), again: () => net.send({ t: 'again' }), resume: () => { local.paused = false; },
   sound: (k) => audio.play(({ hover: 'uiHover', click: 'uiClick', back: 'uiBack', open: 'uiOpen', error: 'uiError' } as const)[k]),
 });
+const couchUi = createCouchScreen(couch, {
+  leave: () => toMenu(), level: (level) => couch.send({ t: 'settings', settings: { level } }),
+  resume: () => { couch.paused = false; }, stop: () => { couch.paused = false; couch.send({ t: 'stop' }); },
+});
+couch.ctx = () => ({ world, camYaw: rig.yaw, aspect: innerWidth / innerHeight, objs: { [Symbol.iterator]: () => objs.values() }, live: playing, grid: couchGrid() });
+couch.onMsg = onMsg;
+function couchGrid() { const r = floor?.rooms.find((q) => q.puzzle?.kind === 'seer'), z = r?.puzzle; return r && z?.kind === 'seer' ? { room: r.id, nx: z.nx, nz: z.nz } : null; }
+couch.onWhere = (id) => actors.beacon(id);
+camp.tint = (id) => (couch.on ? couch.colorOf(id) : undefined);
+/** chơi chung: quái vừa trúng đòn lúc nào, để chỉ khi đó mới hiện máu */
+const struck = new Map<number, number>();
 let quality = ui.prefs.quality, pendingLevel: 0 | 1 | 2 | null = null;
 gfx.setQuality(quality); audio.volume(ui.prefs);
 ctl.busy = () => ui.busy;
@@ -110,7 +130,7 @@ async function compile(): Promise<void> {
   await ready;
 }
 actors.relics((id) => (id === me ? self?.boons : info(id)?.boons) ?? []);
-function clearView(): void { mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); fx.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; }
+function clearView(): void { marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); fx.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; }
 /** trại trước cổng hầm: nền của menu và sảnh, nạp một lần rồi giữ suốt trang */
 let camping = false, campAt: CampView = 'menu', campReady: Promise<void> | null = null;
 function dropStage(): void { stage?.dispose(); stage?.root.removeFromParent(); stage = null; floor = null; world = null; }
@@ -131,13 +151,23 @@ function toCamp(v: CampView): void {
 /** rời tầng, kể cả tầng còn đang tải dở (nối lại đúng lúc chọn phép thì server gửi tầng rồi gửi luôn vòng chọn) */
 function halt(): void { playing = false; loading = null; stageKey = ''; }
 function seats(): void {
-  if (room) camp.seats(room.players.map((p) => ({ id: p.id, cls: p.cls, ready: draft ? draft.done.includes(p.id) : !!p.ready, me: p.id === me, away: !!p.away })), net === local);
+  if (room) camp.seats(room.players.map((p) => ({ id: p.id, cls: p.cls, ready: draft ? draft.done.includes(p.id) : !!p.ready, // trại cần một chỗ "của mình" để xếp đủ bốn bệ: chơi chung thì giao cho chủ phòng
+    me: p.id === (couch.on ? room!.host : me), away: !!p.away })), net === local);
 }
 function toMenu(): void {
   if (room) history.replaceState(null, '', location.pathname);
-  room = null; draft = null; picked = null; playing = false; loading = null; self = null; held = []; settle(); online.close(); local.close(); net = online; ui.connected(true);
+  room = null; draft = null; picked = null; playing = false; loading = null; self = null; held = []; settle(); online.close(); local.close(); couch.close(); couchUi.show(false); actors.seats = null; fx.soft = false; struck.clear(); net = online; ui.connected(true);
   stageKey = ''; // tầng đang tải dở thì bỏ
   clearView(); ui.screen('menu'); audio.track('menu'); void refreshRooms(); camp.demo(null); camp.seats([], true); toCamp('menu');
+}
+// ───────── Chơi chung một màn hình ─────────
+/** không có "mình": me = 0, mỗi ghế là một điện thoại */
+function openCouch(): void {
+  toMenu(); history.replaceState(null, '', '?chung');
+  net = couch; me = 0; actors.seats = (id) => couch.colorOf(id); fx.soft = true; couch.open(); couchUi.show(true); couchLobby();
+}
+function couchLobby(): void {
+  playing = false; loading = null; draft = null; self = null; clearView(); ui.screen('dive'); audio.track('menu'); camp.seats([], false); toCamp('lobby');
 }
 const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó vỡ vụn.', 'Dũng sĩ giơ khiên che được cả người đứng ngay phía sau.', 'Vũng dầu gặp lửa thì bốc cháy lan.', 'Gục thì đừng thoát: đồng đội giữ E để cứu, qua phòng là sống lại.', 'Tường nứt gặp thùng nổ thì sao nhỉ?', 'Thanh vàng dưới máu boss đầy thì nó choáng, dồn đòn lúc đó.'];
 /** cảnh xuống cầu thang chạy ít nhất chừng này (ms), kẻo tải nhanh thì chỉ loé qua */
@@ -172,6 +202,7 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
   const late = held; held = [];
   late.forEach((s, i) => snapshot(s, i < late.length - 1));
   const p = mine(); if (p) rig.snap(p);
+  groupCam.reset();
 }
 function setObj(s: ObjState, snap = false): void {
   const o = objs.get(s[0]); if (!o) return;
@@ -217,6 +248,12 @@ function onMsg(m: ServerMsg): void {
       break;
     }
     case 'room': {
+      if (couch.on) {
+        const was = room; room = m.room;
+        if (!room || (room.phase === 'lobby' && was && was.phase !== 'lobby')) couchLobby();
+        if (room && room.phase !== 'floor') seats();
+        break;
+      }
       if (!m.room) { if (quit) quit = false; else if (room) toMenu(); break; }
       if (quit) break;
       const was = room; room = m.room;
@@ -234,12 +271,12 @@ function onMsg(m: ServerMsg): void {
     case 'draft': {
       const fresh = !draft; draft = m; halt();
       if (picked !== null && !m.done.includes(me)) picked = null;
-      if (fresh) { clearView(); camp.offer(m.list, m.whisper?.boon ?? null); toCamp('relics'); ui.screen('draft'); audio.track('camp'); }
-      seats(); showDraft(); break;
+      if (fresh) { clearView(); camp.offer(m.list, m.whisper?.boon ?? null); toCamp('relics'); ui.screen(couch.on ? 'dive' : 'draft'); audio.track('camp'); }
+      seats(); if (!couch.on) showDraft(); break;
     }
     case 'seer': stage?.safe(m.room, m.safe); break;
     case 'mind': mind = m.m; break;
-    case 'over': halt(); draft = null; clearView(); seats(); toCamp(m.win ? 'win' : 'lose'); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); recordRun(m, me); break;
+    case 'over': halt(); draft = null; clearView(); seats(); toCamp(m.win ? 'win' : 'lose'); if (couch.on && room) ui.room(room, room.host, false); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); if (!couch.on) recordRun(m, me); break;
     case 'chat': ui.chat(m.name, m.text, m.id === me); audio.play('chat'); break;
     case 'error': ui.toast(m.msg, 'bad'); audio.play('uiError'); if (!room) { history.replaceState(null, '', location.pathname); toMenu(); } break;
   }
@@ -259,7 +296,7 @@ function snapshot(m: Extract<ServerMsg, { t: 's' }>, silent = false): void {
   mates.push(m.now, m.p); foes.push(m.now, m.e.map((e) => ({ id: e[0], x: e[2], y: 0, z: e[3], yaw: e[4], e })));
   foesLeft = m.e.length;
   const first = !self; self = m.me;
-  if (first) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world!, pace(mine()));
+  if (couch.on) { /* không dự đoán: luật chạy ngay trong trang */ } else if (first) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world!, pace(mine()));
   for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); } else onEvent(e); }
 }
 const at = (id: number, foe: boolean): V2 | null => (foe ? foes.at(id, net.view) : id === me && self ? pred.view : mates.at(id, net.view));
@@ -283,6 +320,7 @@ function onEvent(e: GameEvent): void {
     case 'spike': stage?.spike(e.i); break;
     case 'hit': {
       const p = screen(e.x, 1.5, e.z), own = e.by === me;
+      if (couch.on && e.dmg > 0) struck.set(e.id, performance.now());
       if (p && e.dmg > 0) ui.number(p.x, p.y, String(Math.round(e.dmg)), e.blocked ? 'block' : e.crit ? 'crit' : own ? 'mine' : 'dmg'); else if (p && e.blocked && own) ui.number(p.x, p.y, 'Chặn', 'block');
       if (own && e.dmg > 0) { const c = clsOf(me); actors.hitstop({ player: c === 'warrior' ? me : undefined, foe: e.id }, e.heavy || e.crit ? 0.08 : 0.04); if (e.heavy) shake(0.25); }
       break;
@@ -292,7 +330,7 @@ function onEvent(e: GameEvent): void {
     case 'hurt':
       if (e.id === me && e.dmg > 0) { const p = pred.view; ui.hurt(Math.min(1, e.dmg / 40), e.fx !== undefined && e.fz !== undefined ? Math.atan2(e.fx - p.x, e.fz - p.z) - rig.yaw + Math.PI : null); shake(Math.min(0.6, 0.15 + e.dmg / 60)); }
       break;
-    case 'down': if (e.id === me) ui.toast('Bạn gục rồi, chờ đồng đội tới cứu.', 'bad'); else ui.toast(`${nameOf(e.id)} gục, lại gần giữ E để cứu.`, 'bad'); break;
+    case 'down': if (e.id === me) ui.toast('Bạn gục rồi, chờ đồng đội tới cứu.', 'bad'); else ui.toast(`${nameOf(e.id)} gục, lại gần giữ ${couch.on ? 'nút Cứu' : 'E'} để cứu.`, 'bad'); break;
     case 'ghost': if (e.id === me) ui.toast('Bạn là hồn ma: chuột trái thổi chậm quái, qua phòng là sống lại.', 'info'); break;
     case 'wipe': ui.announce('Cả nhóm gục', `Còn ${e.souls} lửa hồn`, 'bad'); active = null; break;
     case 'mark': { const w = nameOf(e.id); if (e.id !== me) ui.toast(e.e ? `${w}: đánh con này!` : `${w}: lại chỗ này!`, 'info'); break; }
@@ -395,6 +433,7 @@ function playInput(dt: number, s: SnapPlayer): void {
 }
 ctl.onKey = (c, up, e) => {
   if (!playing) return;
+  if (couch.on) { if (c === 'Escape' && !up) couch.paused = !couch.paused; return; }
   if (c === 'Escape' && !up) { const on = ui.pause(); local.paused = on && net === local; }
   else if (c === 'Enter' && !up && !ui.busy && net === online) { ui.openChat(); e.preventDefault(); }
   else if (c === 'KeyT') { if (up) ui.wheel(false); else if (!ui.busy) ui.wheel(true); }
@@ -402,8 +441,6 @@ ctl.onKey = (c, up, e) => {
 
 // ───────── HUD ─────────
 const skills: HudSkill[] = ([['a', 'Chuột trái'], ['b', 'Chuột phải'], ['q', 'Q'], ['r', 'R']] as const).map(([slot, key]) => ({ slot, key, name: '', left: 0, total: 1, held: false }));
-const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', brazier: 'Thắp lửa', candle: 'Dập nến', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới' };
-const usable = (o: ObjDef) => !!USE_TEXT[o.kind] && (o.kind === 'stairs' ? o.st === 1 : o.kind === 'mirror' ? true : o.kind === 'candle' ? o.st === 1 : o.kind === 'glass' ? o.st !== 2 : o.st === 0);
 let near: ObjDef | null = null, tagList: Tag[] = [], mateList: HudMate[] = [];
 function goalText(): string | null {
   const r = active; if (!r) return null;
@@ -425,17 +462,25 @@ function gateList(): TrickView['gates'] {
   if (!mind.left) return [];
   return (floor!.pockets.cell?.gates ?? []).flatMap((id) => { const o = objs.get(id), p = o && screen(o.x, 2.6, o.z); return o && p ? [{ obj: id, cue: o.v, st: o.st, x: p.x, y: p.y }] : []; });
 }
+/** thêm nhãn quái vào tagList, trả thanh máu boss */
+function foeTags(): HudState['boss'] {
+  let boss: HudState['boss'] = null;
+  for (const { e } of foes.latest.values()) {
+    const kind = ENEMY_KINDS[e[1]];
+    if (kind === 'king') { boss = { name: ENEMIES.king.name, hp: e[5] / 1000, stagger: e[8] / 100, phase: bossPhase, immune: !!(e[6] & 64) }; continue; }
+    const h = actors.head(e[0], true, v2), sc = h && screen(h.x, h.y + 0.25, h.z);
+    const elite = !!ENEMIES[kind].elite, quiet = couch.on && !elite && performance.now() - (struck.get(e[0]) ?? -1e9) > 2000;
+    // trạng thái phản ứng vẫn phải thấy dù thanh máu đã ẩn
+    if (sc?.in && !(quiet && !e[6])) tagList.push({ id: e[0], foe: true, x: sc.x, y: sc.y, hp: e[5] / 1000, st: e[6], elite, bare: quiet });
+  }
+  return boss;
+}
 function hud(s: SnapPlayer): void {
   const now = net.time, p = pred.view, down = !!(s.st & (PF.DOWN | PF.GHOST | PF.STUCK)), c = CLASSES[s.cls];
   for (const k of skills) { const d = c.skills[k.slot]; k.name = d.name; k.total = Math.max(0.01, d.cd); k.left = Math.max(0, Math.max(self!.cd[k.slot], localCd[k.slot]) - now); k.held = !!(k.slot === 'a' ? ctl.lmb : k.slot === 'b' ? ctl.rmb : false); }
-  near = null; let prompt: HudState['prompt'] = null, bd = USE_RANGE;
-  if (!down) {
-    for (const q of mates.latest.values()) if (q.id !== me && q.st & PF.DOWN && Math.hypot(q.x - p.x, q.z - p.z) < USE_RANGE) prompt = { key: 'E', text: `Giữ để cứu ${nameOf(q.id)}`, hold: q.up ?? 0 };
-    if (!prompt && s.carry) prompt = { key: 'E', text: 'Đặt xuống, chuột trái để ném', hold: 0 };
-    if (!prompt) for (const o of objs.values()) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd && usable(o)) { bd = d; near = o; } }
-    if (near) prompt = { key: 'E', text: near.kind === 'glass' && near.st === 1 ? `Giữ để kéo ${nameOf(near.v)} ra khỏi gương` : USE_TEXT[near.kind]!, hold: 0 };
-    if (!prompt && s.st & PF.VEIL) prompt = { key: 'E', text: 'Cởi khăn', hold: 0 };
-  }
+  const use = down ? null : findUse(s, p, mates.latest.values(), objs.values(), nameOf);
+  near = use?.obj ?? null;
+  const prompt: HudState['prompt'] = use && { key: 'E', text: use.text, hold: use.hold };
   stage!.highlight(near?.id ?? null);
   tagList = []; mateList = [];
   for (const q of mates.latest.values()) {
@@ -449,13 +494,7 @@ function hud(s: SnapPlayer): void {
     mateList.push({ id: q.id, name: nameOf(q.id), cls: q.cls, hp: q.hp, mhp: q.mhp, sh: q.sh, st: q.st, down: q.down ?? 0, up: q.up ?? 0, ping: info(q.id)?.ping ?? 0, off });
   }
   ui.tricks({ what: trick, mind, st: s.st, now, gone: goneList(s), gates: gateList() });
-  let boss: HudState['boss'] = null;
-  for (const { e } of foes.latest.values()) {
-    const kind = ENEMY_KINDS[e[1]];
-    if (kind === 'king') { boss = { name: ENEMIES.king.name, hp: e[5] / 1000, stagger: e[8] / 100, phase: bossPhase, immune: !!(e[6] & 64) }; continue; }
-    const h = actors.head(e[0], true, v2), sc = h && screen(h.x, h.y + 0.25, h.z);
-    if (sc?.in) tagList.push({ id: e[0], foe: true, x: sc.x, y: sc.y, hp: e[5] / 1000, st: e[6], elite: !!ENEMIES[kind].elite });
-  }
+  const boss = foeTags();
   ui.tags(tagList);
   const r = floor!.rooms.find((q) => q.id === here);
   ui.hud({
@@ -467,12 +506,12 @@ function hud(s: SnapPlayer): void {
 
 // ───────── Vòng lặp ─────────
 const cam: V2 = { x: 0, z: 0 }, view: ViewPlayer[] = [], foeView: SnapEnemy[] = [], a3 = new THREE.Vector3(), b3 = new THREE.Vector3();
-function sync(s: SnapPlayer): void {
+function sync(s: SnapPlayer | null): void {
   view.length = foeView.length = 0;
   // ở câu đố hai cõi, đồng đội bên kia hiện thành bóng mờ ở chỗ tương ứng bên này
-  const z = active?.puzzle ?? floor!.rooms.find((r) => r.puzzle?.kind === 'realms' && (r.id === here || r.puzzle.twin === here))?.puzzle, realm = s.re ?? 0;
+  const z = active?.puzzle ?? floor!.rooms.find((r) => r.puzzle?.kind === 'realms' && (r.id === here || r.puzzle.twin === here))?.puzzle, realm = s?.re ?? 0;
   for (const id of mates.latest.keys()) {
-    if (id === me) { const p = pred.view; view.push({ ...s, x: p.x, z: p.z, yaw: pred.m.yaw }); } else {
+    if (s && id === me) { const p = pred.view; view.push({ ...s, x: p.x, z: p.z, yaw: pred.m.yaw }); } else {
       const q = mates.at(id, net.view), l = mates.latest.get(id)!, other = (l.re ?? 0) !== realm;
       if (!q || (other && z?.kind !== 'realms')) continue;
       const k = other && z?.kind === 'realms' ? (realm ? 1 : -1) : 0;
@@ -498,11 +537,66 @@ function aimRing(s: SnapPlayer): void {
   const p = pred.view, d = Math.hypot(aim.x - p.x, aim.z - p.z), f = d > k.range ? k.range / d : 1;
   fx.aim({ x: p.x + (aim.x - p.x) * f, z: p.z + (aim.z - p.z) * f, r: sh.r, ok: ready(k === c.r ? 'r' : 'q') });
 }
+/** một khung trong tầng khi chơi chung: camera ôm nhóm, ai cũng có vòng, nhãn tên */
+/** bảng tên đứng sát nhau thì xếp chồng lên, không đè */
+function stack(list: Tag[]): void {
+  const w = Math.max(110, innerWidth * 0.07), h = Math.max(36, innerHeight * 0.036);
+  list.sort((a, b) => b.y - a.y);
+  for (let i = 1; i < list.length; i++) for (let k = 0; k < i; k++) if (Math.abs(list[i].x - list[k].x) < w && Math.abs(list[i].y - list[k].y) < h) { list[i].y = list[k].y - h; k = -1; }
+}
+/** ai ra ngoài khung quá nửa giây thì có mũi tên ở mép màn chỉ về phía họ */
+const outFor = new Map<number, number>();
+function offscreen(list: readonly { id: number; x: number; z: number }[], dt: number) {
+  const w = innerWidth, h = innerHeight, m = 60;
+  return list.flatMap((q) => {
+    const p = v2.set(q.x, 1, q.z).project(gfx.camera), out = Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || p.z > 1;
+    const t = out ? (outFor.get(q.id) ?? 0) + dt : 0;
+    outFor.set(q.id, t);
+    if (t < 0.5) return [];
+    const x = (p.x * 0.5 + 0.5) * w, y = (0.5 - p.y * 0.5) * h;
+    return [{ x: Math.min(w - m, Math.max(m, x)), y: Math.min(h - m, Math.max(m, y)), angle: Math.atan2(y - h / 2, x - w / 2), color: couch.colorOf(q.id) ?? '#ffffff', name: nameOf(q.id) }];
+  });
+}
+function couchFrame(dt: number): CouchHud {
+  sync(null);
+  const here3 = view.filter((q) => !q.ho && !q.re), anchors = here3.filter((q) => !(q.st & PF.AWAY));
+  const fresh = groupCam.dist;
+  const fight = active;
+  groupCam.update(anchors.length ? anchors : here3, dt, rig.yaw, innerWidth / innerHeight, { foes: fight ? [...foes.latest.values()].map(({ e }) => ({ x: e[2], z: e[3] })) : [], room: fight, zoom: ZOOM[couch.zoom] });
+  cam.x = groupCam.x; cam.z = groupCam.z; rig.distTo = groupCam.dist;
+  if (jump || !fresh) { jump = false; rig.snap(cam); }
+  gfx.sight(0, false); gfx.shade('none'); audio.muffle(false);
+  rig.update(gfx.camera, cam, dt);
+  for (const q of here3) { const r = floor!.rooms.find((o) => q.x >= o.x0 && q.x <= o.x1 && q.z >= o.z0 && q.z <= o.z1); if (r) { here = r.id; stage!.reveal(r.id); } }
+  actors.update(dt, net.time, gfx.camera); ties(); fx.aim(null);
+  audio.listener(cam, rig.yaw); stage!.highlight(null);
+  stage!.update(dt, net.time, cam, gfx.camera);
+  setHeroes(here3, gfx.camera);
+  const seats = new Map([...couch.seats.values()].map((x) => [x.id, x]));
+  marks.set(view.flatMap((q) => {
+    const seat = seats.get(q.id);
+    return q.ho || !seat ? [] : [{ x: q.x, z: q.z, yaw: q.yaw, color: couch.colorOf(q.id) ?? '#ffffff', ring: seat.ring, target: couch.targetOf(seat) }];
+  }));
+  tagList = [];
+  for (const q of view) {
+    const h = q.ho ? null : actors.head(q.id, false, v2), sc = h && screen(h.x, h.y + 0.3, h.z);
+    const seat = seats.get(q.id), saved = q.st & PF.REVIVING ? view.find((o) => o.st & PF.DOWN && o.up && Math.hypot(o.x - q.x, o.z - q.z) < 3) : undefined;
+    const act = seat?.use?.replace(/^Giữ để /, '').replace(/^./, (c) => c.toUpperCase());
+    if (sc?.in) tagList.push({ act, prog: saved?.up, id: q.id, foe: false, x: sc.x, y: sc.y, name: nameOf(q.id), hp: q.hp / q.mhp, sh: q.sh / q.mhp, st: q.st, elite: false, color: parseInt((couch.colorOf(q.id) ?? '#ffffff').slice(1), 16), bare: q.hp >= q.mhp && !q.sh });
+  }
+  stack(tagList);
+  const arrows = offscreen(view.filter((q) => !q.ho && !q.re), dt);
+  const boss = foeTags();
+  ui.tags(tagList);
+  const r = floor!.rooms.find((q) => q.id === here);
+  return { arrows, now: net.time, floor: `Tầng ${floor!.n}/${FLOORS} · ${r?.name ?? floor!.name}`, souls: room?.souls ?? 0, goal: couch.seeing ? `${couch.seeing} đang thấy đường, nghe ${couch.seeing} chỉ` : goalText(), boss, players: [...mates.latest.values()] };
+}
 function frame(t: number): void {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (t - last) / 1000); last = t;
   if (dt <= 0) return;
-  fps += (1 / dt - fps) * 0.05; gfx.adapt(); local.tick(dt);
+  fps += (1 / dt - fps) * 0.05; gfx.adapt(); local.tick(dt); couch.tick(dt);
+  let couchHud: CouchHud | null = null;
   const s = mine();
   rig.yawTo -= ctl.takeDrag() * 0.0065 + ((ctl.down.has('KeyZ') ? 1 : 0) - (ctl.down.has('KeyC') ? 1 : 0)) * dt * 2.2 * (ui.busy ? 0 : 1);
   if (playing && stage && world && self && s) {
@@ -520,10 +614,16 @@ function frame(t: number): void {
     actors.update(dt, net.time, gfx.camera); ties(); aimRing(s);
     audio.listener(p, rig.yaw); hud(s);
     stage.update(dt, net.time, p, gfx.camera);
+  } else if (couch.on && playing && stage && world && mates.latest.size) {
+    ctl.take();
+    const wheel = Math.sign(ctl.takeWheel());
+    if (wheel) couch.setZoom(couch.zoom + wheel);
+    couchHud = couchFrame(dt);
   } else {
     ctl.take(); ctl.takeWheel();
-    if (camping) { camp.update(dt, t / 1000, gfx.camera); actors.update(dt, t / 1000, gfx.camera); if (room) ui.seats(camp.marks()); if (draft) ui.relics(camp.relicMarks()); }
+    if (camping) { camp.update(dt, t / 1000, gfx.camera); actors.update(dt, t / 1000, gfx.camera); if (room && !couch.on) ui.seats(camp.marks()); if (draft) ui.relics(camp.relicMarks()); }
   }
+  if (couch.on) { if (!couchHud) ui.tags([]); couchUi.frame(couchHud); }
   // đang biên dịch shader của tầng: giữ nguyên khung đen
   if (loading && !camping) return;
   if (!stage && !camping) return;
@@ -536,7 +636,7 @@ addEventListener('resize', () => gfx.resize()); gfx.resize();
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
 visit('dungeon');
 const linked = new URLSearchParams(location.search).get('room')?.toUpperCase();
-toMenu(); if (linked) enter(linked, false);
+toMenu(); if (linked) enter(linked, false); else if (new URLSearchParams(location.search).has('chung')) openCouch();
 requestAnimationFrame(frame);
 // Móc cho máy chơi thử
-Object.assign(window, { __game: { camp, get camping() { return camping; }, pred, mates, foes, objs, gfx, rig, ctl, actors, fx, local, aim, get net() { return net; }, get room() { return room; }, get self() { return self; }, get me() { return me; }, get stage() { return stage; }, get floor() { return floor; }, get world() { return world; }, get playing() { return playing; }, get active() { return active; }, get draft() { return draft; }, get fps() { return fps; } } });
+Object.assign(window, { __game: { couch, camp, get camping() { return camping; }, pred, mates, foes, objs, gfx, rig, ctl, actors, fx, local, aim, get net() { return net; }, get room() { return room; }, get self() { return self; }, get me() { return me; }, get stage() { return stage; }, get floor() { return floor; }, get world() { return world; }, get playing() { return playing; }, get active() { return active; }, get draft() { return draft; }, get fps() { return fps; } } });

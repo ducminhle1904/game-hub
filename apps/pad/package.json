@@ -1,0 +1,17 @@
+{
+  "name": "@hub/pad",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@hub/core": "workspace:*",
+    "uqr": "catalog:"
+  },
+  "devDependencies": {
+    "playwright-core": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

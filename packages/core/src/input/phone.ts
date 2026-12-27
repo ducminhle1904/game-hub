@@ -11,15 +11,15 @@ export interface Phone {
 }
 
 /** Gọi một lần khi mở trang. onCover: lời nhắc xoay vừa hiện (true) hay vừa ẩn (false); lúc hiện thì điều khiển đang giữ đã được nhả. */
-export function setupPhone(o: { onCover?: (on: boolean) => void } = {}): Phone {
+export function setupPhone(o: { onCover?: (on: boolean) => void; /** trang chỉ có tay cầm: nhắc xoay không phụ thuộc đang cảm ứng hay chuột */ always?: boolean } = {}): Phone {
   autoFullscreen();
   // Safari có cử chỉ phóng to riêng, không theo touch-action ở mọi bản
   addEventListener('gesturestart', (e) => e.preventDefault());
-  const covered = rotateGate(o.onCover), playing = keepAwake();
+  const covered = rotateGate(o.onCover, o.always), playing = keepAwake();
   return { get covered() { return covered(); }, playing };
 }
 
-function rotateGate(onCover?: (on: boolean) => void): () => boolean {
+function rotateGate(onCover?: (on: boolean) => void, always = false): () => boolean {
   const art = el('div', 'rotate-art'), gate = el('div', 'rotate-gate', art, el('b', '', 'Xoay ngang máy để chơi'), el('span', '', 'Nếu màn hình không xoay theo, hãy tắt khoá xoay của máy.'));
   art.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><g class="rotate-phone"><rect x="38" y="16" width="44" height="88" rx="9"/><path d="M54 25h12M54 96h12"/></g><path d="M100 34A46 46 0 0 0 78 15M88 12l-11 2 5 10M20 86a46 46 0 0 0 22 19M32 108l11-2-5-10"/></svg>';
   gate.setAttribute('role', 'alert'); gate.hidden = true; document.body.append(gate);
@@ -27,7 +27,7 @@ function rotateGate(onCover?: (on: boolean) => void): () => boolean {
   const check = () => {
     const type = screen.orientation?.type;
     portrait = isPortrait(innerWidth, innerHeight, isTyping(), type ? type.startsWith('portrait') : null, portrait);
-    const next = isTouch() && portrait; if (next === on) return;
+    const next = (always || isTouch()) && portrait; if (next === on) return;
     on = next; gate.hidden = !on; if (on) interrupt(); onCover?.(on);
   };
   addEventListener('resize', check); addEventListener('orientationchange', check); screen.orientation?.addEventListener?.('change', check);

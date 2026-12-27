@@ -9,6 +9,7 @@ Nhiều game low poly chạy trên trình duyệt, chung một site, một serve
 | `packages/core/` | Thứ nhiều game cùng dùng: đồ hoạ, nạp model, âm thanh, UI, mạng, phòng. Có `CLAUDE.md` riêng |
 | `packages/assets/` | Model, âm thanh và script dựng chúng. Ra địa chỉ `/models/...`, `/sfx/...` |
 | `apps/hub/` | Trang sảnh: biển 3D mỗi game một đảo, phòng đang mở, hồ sơ, thành tích. Tự liệt kê `games/*/game.json` |
+| `apps/pad/` | Trang tay cầm điện thoại `/pad/`, trang đo `/pad/dev-screen.html` (chỉ bản dev), tự kiểm `tools/check.mjs` |
 | `apps/server/` | Bản chạy ở máy, một tiến trình Node: phục vụ `dist/` và WebSocket `/ws/<id>` |
 | `apps/cloud/` | Bản trên Cloudflare: phòng chơi, tài khoản, lưu tiến độ. Có `CLAUDE.md` riêng, cách deploy ở `docs/DEPLOY.md` |
 

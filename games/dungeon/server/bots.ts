@@ -71,6 +71,8 @@ export class Bot {
   }
 
   // ── Việc cơ bản ──
+  /** thứ tự trong nhóm, từ 1: dùng để đứng so le. Không dùng id vì lane đánh số cộng dồn qua các phòng. */
+  private get nth(): number { return [...this.g.all()].indexOf(this.p) + 1; }
   face(x: number, z: number): void { const o = this.out; o.ax = x; o.az = z; o.yaw = yawTo(this.p.m.x, this.p.m.z, x, z); }
   /** đi tới (x,z), dừng cách `stop`; true = đã tới */
   go(x: number, z: number, stop = 0.3): boolean {
@@ -187,8 +189,8 @@ export class Bot {
       if (next) {
         const z = next.puzzle;
         // hành lang chông: dừng trước lưới, đừng đi vào giữa phòng
-        const mz = z?.kind === 'seer' ? (z.dir === 1 ? next.z0 + 1.8 : next.z1 - 1.8) : (next.z0 + next.z1) / 2 + (this.p.id > 2 ? 1.2 : 0);
-        this.go((next.x0 + next.x1) / 2 + (this.p.id % 2 ? 1 : -1), mz, z?.kind === 'seer' ? 0.4 : 1);
+        const mz = z?.kind === 'seer' ? (z.dir === 1 ? next.z0 + 1.8 : next.z1 - 1.8) : (next.z0 + next.z1) / 2 + (this.nth > 2 ? 1.2 : 0);
+        this.go((next.x0 + next.x1) / 2 + (this.nth % 2 ? 1 : -1), mz, z?.kind === 'seer' ? 0.4 : 1);
         return;
       }
       goal = [...g.objs.values()].find((o) => o.kind === 'stairs' && o.st === 1) ?? null;
@@ -333,7 +335,7 @@ export class Bot {
     if (archer) {
       if (p === archer) {
         if (this.go(altar.x - 1.6, altar.z, 0.6)) { this.face(lever.x, lever.z); this.out.b |= BTN.A; }
-      } else this.go(altar.x - 3 - p.id, altar.z, 1);
+      } else this.go(altar.x - 3 - this.nth, altar.z, 1);
       return;
     }
     const centre = (i: number): V2 => ({ x: z.x0 + ((i % z.nx) + 0.5) * s, z: z.z0 + (Math.floor(i / z.nx) + 0.5) * s });
@@ -341,7 +343,7 @@ export class Bot {
     const past = z.dir === 1 ? row >= z.nz : row < 0;
     if (p !== walker) {
       // đứng né sang bên, nhường bục cho người dò đường
-      this.go(altar.x - 2.5 - p.id, altar.z - z.dir * 0.3, 0.5);
+      this.go(altar.x - 2.5 - this.nth, altar.z - z.dir * 0.3, 0.5);
       return;
     }
     if (past) { if (this.go(lever.x, lever.z, 1.8)) { this.face(lever.x, lever.z); this.tap(BTN.USE); } return; }

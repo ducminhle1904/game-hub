@@ -6,6 +6,8 @@ import { defineConfig, type Plugin } from 'vite';
 const root = fileURLToPath(new URL('.', import.meta.url));
 const games = readdirSync(`${root}games`).filter((g) => existsSync(`${root}games/${g}/index.html`));
 const HUB = 'apps/hub/index.html';
+/** địa chỉ /<id>/ -> thư mục; pad là tay cầm điện thoại, không phải game */
+const dirs = new Map([...games.map((g) => [g, `games/${g}`] as const), ['pad', 'apps/pad'] as const]);
 
 /** Địa chỉ đẹp ở cả bản dev lẫn bản build, trong khi HTML vẫn nằm trong thư mục của từng game. */
 const pages: Plugin = {
@@ -15,9 +17,9 @@ const pages: Plugin = {
       const [path, query] = req.url!.split('?'), q = query === undefined ? '' : `?${query}`;
       const [, id, file] = /^\/([\w-]+)(\/[\w-]+\.html|\/)?$/.exec(path) ?? [];
       if (path === '/') req.url = `/${HUB}${q}`;
-      else if (games.includes(id)) {
+      else if (dirs.has(id)) {
         if (!file) { res.writeHead(302, { location: `/${id}/${q}` }); return void res.end(); }
-        req.url = `/games/${id}${file === '/' ? '/index.html' : file}${q}`;
+        req.url = `/${dirs.get(id)}${file === '/' ? '/index.html' : file}${q}`;
       }
       next();
     });
@@ -33,7 +35,7 @@ const pages: Plugin = {
     }).map(([name, content]) => ({ tag: 'meta', attrs: { name, content } })),
   ].map((t) => ({ ...t, injectTo: 'head' as const })),
   generateBundle: { order: 'post', handler(_, bundle) {
-    for (const f of Object.values(bundle)) if (f.fileName.endsWith('.html')) f.fileName = f.fileName === HUB ? 'index.html' : f.fileName.replace(/^games\//, '');
+    for (const f of Object.values(bundle)) if (f.fileName.endsWith('.html')) f.fileName = f.fileName === HUB ? 'index.html' : f.fileName.replace(/^(games|apps)\//, '');
   } },
 };
 
@@ -45,6 +47,6 @@ export default defineConfig({
   server: { host: true, port, strictPort: true, proxy: { '/api': `http://localhost:${server}`, '/ws': { target: `ws://localhost:${server}`, ws: true } }, ...(process.env.NO_HMR ? { hmr: false } : {}) },
   build: {
     target: 'es2022', outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 2000,
-    rollupOptions: { input: [HUB, ...games.map((g) => `games/${g}/index.html`)].map((f) => root + f) },
+    rollupOptions: { input: [HUB, ...[...dirs.values()].map((d) => `${d}/index.html`)].map((f) => root + f) },
   },
 });

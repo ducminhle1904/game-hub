@@ -11,7 +11,7 @@ export class LocalNet {
   private lane: Lane | null = null; private link: Link | null = null; private inbox: string[] = []; private t = 0; private beat = 0;
   open(): void {
     this.close();
-    this.lane = lane(makeDungeon(new URLSearchParams(location.search).get('thu') ?? undefined)); this.t = 0; this.beat = 0; this.paused = false;
+    this.lane = lane(makeDungeon({ force: new URLSearchParams(location.search).get('thu') ?? undefined })); this.t = 0; this.beat = 0; this.paused = false;
     this.link = this.lane.connect({ send: (s) => { this.inbox.push(s); }, close: () => {}, open: true, backlog: () => 0 });
     this.onState(true);
   }

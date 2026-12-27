@@ -23,7 +23,7 @@ export function createParts(s: Sim): Parts {
   const foes = new Foes(s, new Nav(s)), puzzles = new Puzzles(s), veil = new VeilPuzzle(s, foes), realms = new RealmsPuzzle(s);
   const coffin = new Coffin(s, foes), mimic = new Mimic(s, foes), crypt = new Crypt(s, foes), capture = new Capture(s, foes, { coffin, mimic });
   const tricks = [capture, coffin, mimic, crypt, new Illusion(s), new Senses(s)];
-  const boss = new Boss(s, foes, crypt);
+  const boss = new Boss(s, foes, s.couch ? null : crypt); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;

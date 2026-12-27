@@ -37,10 +37,12 @@ export class Director implements Part {
   private draw(r: FloorRoom): Trick | null {
     const s = this.s;
     if (r.kind !== 'fight') return null; // boss tự gọi trò của nó
-    const forced = this.tricks.find((t) => t.id === s.force);
+    // chung màn hình: các trò khác phải giấu màn hình của người bị nhắm
+    const tricks = s.couch ? this.tricks.filter((t) => t.id === 'coffin') : this.tricks;
+    const forced = tricks.find((t) => t.id === s.force);
     if (forced) return forced;
     const i = s.floor.rooms.filter((q) => q.kind === 'fight').findIndex((q) => q.id === r.id);
-    const deck = (DECK[`${s.n}:${i}`] ?? []).map((id) => this.tricks.find((t) => t.id === id)).filter((t): t is Trick => !!t);
+    const deck = (DECK[`${s.n}:${i}`] ?? []).map((id) => tricks.find((t) => t.id === id)).filter((t): t is Trick => !!t);
     const fresh = deck.filter((t) => !s.memo.seen.includes(t.id)), pool = fresh.length ? fresh : deck;
     return pool.length ? pool[Math.floor(s.rand() * pool.length)] : null;
   }

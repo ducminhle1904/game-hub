@@ -1,0 +1,113 @@
+/* Theo bản duyệt khung 844x390: mọi cỡ tính theo --u, một đơn vị của khung đó trong vùng an toàn. */
+:root { --ink: #2a1f3d; --cream: #fff3dc; --bg: #1b1230; --zone: #2a1d47; --well: #3b2a61; --me: #9a6cf0; --sun: #ffc53d;
+  /* --vw, --vh: vùng nhìn thấy thật, view.ts đặt; --fit < 1 khi phải thu cả cụm */
+  --wide: calc(var(--vw, 100vw) - var(--safe-l) - var(--safe-r)); --tall: calc(var(--vh, 100dvh) - var(--safe-t) - var(--safe-b));
+  --u: calc(min(var(--wide) / 844, var(--tall) / 390) * var(--fit, 1)); }
+body { background: var(--bg); color: var(--cream); font: 800 16px/1.2 'Baloo 2', system-ui, sans-serif; }
+
+.deck, .touch-layer { position: fixed; inset: auto; left: var(--safe-l); top: var(--safe-t); width: var(--wide); height: var(--tall); }
+.deck > * { position: absolute; }
+[hidden] { display: none !important; }
+.zone { left: calc(14 * var(--u)); top: calc(14 * var(--u)); bottom: calc(14 * var(--u)); width: calc(372 * var(--u)); border-radius: calc(34 * var(--u)); background: var(--zone); }
+.who { left: calc(34 * var(--u)); top: calc(32 * var(--u)); display: flex; align-items: center; gap: 8px; max-width: calc(330 * var(--u)); white-space: nowrap; overflow: hidden; font-size: max(15px, calc(19 * var(--u))); }
+.map { left: calc(392 * var(--u)); bottom: calc(22 * var(--u)); width: calc(112 * var(--u)); height: calc(112 * var(--u)); display: grid; place-items: center; pointer-events: none; }
+.board { display: grid; gap: 2px; }
+.board i { border-radius: 3px; background: var(--well); }
+.board i.on { background: var(--sun); }
+.who.tappable { z-index: 2; pointer-events: auto; touch-action: none; min-height: 56px; min-width: 56px; }
+.who .dot { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--me); border: 3px solid var(--ink); }
+.avatar { flex: none; width: calc(50 * var(--u)); height: calc(50 * var(--u)); border-radius: calc(17 * var(--u)); background: var(--me); border: 3px solid var(--ink); overflow: hidden; }
+.avatar .pic { width: 100%; height: 100%; }
+.bar { display: block; width: calc(124 * var(--u)); height: calc(13 * var(--u)); margin-top: 5px; border-radius: 9px; background: #0005; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 9px; background: #7fdca4; }
+.pic { display: block; background-repeat: no-repeat; }
+.route { right: calc(84 * var(--u) + 14px); top: calc(22 * var(--u)); padding: 8px 14px; border-radius: 15px; background: var(--zone); font-size: max(13px, calc(15 * var(--u))); }
+/* đường thẳng là bình thường, không cần nói */
+.route:not([data-route=relay]) { visibility: hidden; }
+
+/* cần: tâm theo bản duyệt */
+.walk { left: calc(14 * var(--u)); top: calc(78 * var(--u)); bottom: calc(14 * var(--u)); width: calc(372 * var(--u)); }
+.walk .touch-base { left: calc(166 * var(--u)); top: calc(178 * var(--u)); opacity: 1; background: var(--well); border: 0; }
+.walk .touch-base i { inset: 26%; background: var(--me); border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink), inset 0 5px 0 #ffffff59; }
+.walk.side .touch-base { left: calc(178 * var(--u)); top: calc(172 * var(--u)); }
+.walk.side .touch-base i { inset: 29%; z-index: 1; }
+/* ba mũi tên: trái, phải, xuống */
+.walk.side .touch-base::before, .walk.side .touch-base::after { content: ''; position: absolute; top: calc(50% - 9px); border: 9px solid transparent; opacity: .75; }
+.walk.side .touch-base::before { left: 10px; border-right-color: var(--cream); border-left-width: 0; }
+.walk.side .touch-base::after { right: 10px; border-left-color: var(--cream); border-right-width: 0; }
+.walk.side::after { content: ''; position: absolute; left: calc(178 * var(--u) - 9px); top: calc(172 * var(--u) + var(--reach) - 19px); border: 9px solid transparent; border-top-color: var(--cream); border-bottom-width: 0; opacity: .75; }
+.walk.side { --reach: max(60px, min(110px, calc(100 * var(--u)))); }
+
+.touch-btn.key { --k: 1; --shift: 0; display: grid; place-items: center; width: max(56px, calc(var(--s) * var(--k) * var(--u))); height: max(56px, calc(var(--s) * var(--k) * var(--u))); right: calc((var(--r) * var(--k) + var(--shift)) * var(--u)); bottom: calc(var(--b) * var(--k) * var(--u));
+  box-sizing: border-box; border-radius: 50%; background: var(--cream); border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink); color: var(--ink); font-size: max(13px, calc(17 * var(--u))); line-height: 1.05; text-align: center; }
+.touch-btn.key.on { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink), 0 0 0 7px #ffffff2e; }
+.face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 2px; }
+.face .pic { width: calc(var(--pic) * var(--k) * var(--u)); height: calc(var(--pic) * var(--k) * var(--u)); }
+.pictured .face { font-size: max(12px, calc(13 * var(--u))); }
+.touch-btn.key.off > .face { opacity: .4; }
+.cd { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; padding-top: 4px; color: #fff; font-size: calc(34 * var(--u)); background: radial-gradient(#2a1f3dd9 0 60%, #0000 61%), conic-gradient(var(--sun) 0 var(--p), #5a4b78 var(--p)); }
+
+.slot-main { --s: 138; --r: 26; --b: 26; --pic: 84; }
+.touch-btn.key.slot-main { background: var(--sun); font-size: max(18px, calc(24 * var(--u))); }
+.touch-btn.key.slot-main.pictured .face { font-size: max(14px, calc(16 * var(--u))); }
+.slot-a { --s: 88; --r: 187; --b: 56; --pic: 52; }
+.slot-b { --s: 92; --r: 143; --b: 150; --pic: 54; }
+.slot-c { --s: 88; --r: 268; --b: 148; --pic: 54; }
+.slot-d { --s: 92; --r: 47; --b: 188; --pic: 56; }
+
+.touch-btn.key.slot-act { left: calc(408 * var(--u)); top: calc(24 * var(--u)); right: auto; bottom: auto; width: auto; max-width: calc(300 * var(--u)); height: max(56px, calc(56 * var(--u))); padding: 0 18px 0 10px; border-radius: 40px; background: var(--sun); white-space: nowrap; overflow: hidden; --pic: 42; }
+.slot-act .face { flex-direction: row; gap: 8px; }
+.touch-btn.key.slot-act .face { font-size: max(14px, calc(17 * var(--u))); }
+
+/* nút tạm dừng: nhìn 44, vùng chạm 56 */
+.touch-btn.key.slot-menu { right: calc(20 * var(--u) - 6px); top: calc(22 * var(--u) - 6px); bottom: auto; width: 56px; height: 56px; border: 0; background: none; box-shadow: none; }
+.slot-menu .face { width: 44px; height: 44px; padding: 0; border-radius: 15px; background: var(--zone); }
+.pause { width: 14px; height: 16px; border: solid var(--cream); border-width: 0 5px; border-radius: 2px; box-sizing: border-box; }
+
+/* chỉ có nút lớn: to, giữa nửa phải, có vòng đo bao quanh */
+.solo .touch-btn.key.slot-main { --s: 192; --r: 148; --b: 99; font-size: max(20px, calc(26 * var(--u))); }
+.gauge { position: absolute; right: calc(86 * var(--u)); bottom: calc(32 * var(--u)); width: calc(316 * var(--u)); height: calc(316 * var(--u)); fill: none; stroke-width: 24; stroke-linecap: round; pointer-events: none; }
+.gauge .track { stroke: var(--well); stroke-dasharray: 270 360; }
+.gauge .fill { stroke: #7fdca4; }
+.gauge .warn { stroke: #ff7a5c; }
+.gauge .tip { fill: var(--cream); stroke: var(--ink); stroke-width: 4; }
+
+/* không có cần: vùng nút ra giữa bề ngang */
+.nostick .touch-btn.key { --k: 1.2; --shift: 193; }
+.nostick.solo .touch-btn.key.slot-main { --k: 1; --shift: 0; --r: 326; }
+.nostick.solo .gauge { right: calc(264 * var(--u)); }
+.nostick .touch-btn.key.slot-act { --shift: 0; left: calc(34 * var(--u)); top: calc(90 * var(--u)); }
+.nostick .touch-btn.key.slot-menu { --shift: 0; }
+
+.stage { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(10 * var(--u)); padding: calc(14 * var(--u)); box-sizing: border-box; text-align: center; }
+.stage h1 { margin: 0; font-size: max(20px, calc(28 * var(--u))); line-height: 1.15; }
+.stage p { margin: 0; max-width: 30em; }
+.stage > .pic { width: calc(96 * var(--u)); height: calc(96 * var(--u)); }
+.cards { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: calc(12 * var(--u)); width: min(100%, calc(var(--cols) * 260 * var(--u))); }
+.pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: max(72px, calc(120 * var(--u))); padding: 6px; border: 3px solid var(--ink); border-radius: calc(24 * var(--u)); background: var(--cream); box-shadow: 0 5px 0 var(--ink); color: var(--ink); font: 800 max(12px, calc(14 * var(--u))) / 1.15 'Baloo 2', system-ui, sans-serif; touch-action: manipulation; }
+.pick b { font-size: max(15px, calc(20 * var(--u))); }
+.pick span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pick .pic { width: calc(56 * var(--u)); height: calc(56 * var(--u)); }
+.pick.picked { background: var(--sun); transform: translateY(3px); box-shadow: 0 2px 0 var(--ink), 0 0 0 5px var(--cream); }
+.pick.off { opacity: .45; }
+.touch-btn > .haptic { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: auto; touch-action: none; }
+
+.flash { position: fixed; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 0 10px var(--sun); opacity: 0; }
+.flash.on { animation: flash .35s ease-out; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+
+.sheet { position: fixed; inset: 0; z-index: 10; display: flex; padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l)); overflow: auto; background: #1b1230e6; }
+.sheet[hidden] { display: none; }
+.card { margin: auto; width: min(340px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 28px; background: var(--zone); text-align: center; }
+.card b { font-size: 24px; }
+.field { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.field input { min-width: 0; height: 52px; padding: 0 16px; border: 3px solid var(--ink); border-radius: 18px; background: var(--cream); color: var(--ink); font: 800 20px 'Baloo 2', system-ui, sans-serif; }
+.field input.code { text-align: center; text-transform: uppercase; letter-spacing: .3em; font-size: 28px !important; }
+.big { min-height: 60px; border: 3px solid var(--ink); border-radius: 30px; background: var(--sun); box-shadow: 0 6px 0 var(--ink); color: var(--ink); font: 800 22px 'Baloo 2', system-ui, sans-serif; margin-bottom: 6px; }
+.big:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+/* màn ngang thấp: thẻ gọn lại để không phải cuộn */
+@media (max-height: 420px) { .card { gap: 10px; padding: 14px 20px; } .field input { height: 44px; } .big { min-height: 52px; } }
+/* nhãn muốn xuống dòng ở đâu thì đặt '\n' ở đó */
+.face span { white-space: pre-line; }
+/* máy nhỏ: hình và chữ thu thêm để chữ không lòi khỏi nút tròn */
+@media (max-height: 340px) { .touch-btn.key.pictured .face { font-size: 11px; } .touch-btn.key:not(.slot-act) .face .pic { width: calc(var(--pic) * var(--k) * var(--u) * .84); height: calc(var(--pic) * var(--k) * var(--u) * .84); } }

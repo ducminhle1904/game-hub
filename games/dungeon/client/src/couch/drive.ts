@@ -1,0 +1,169 @@
+// Một tay cầm -> một Input mỗi tick: đi theo camera, tự ngắm khi chạm, ngắm tay khi kéo. Thuần: không DOM, không three.js.
+import type { PadView } from '@hub/core/pad/wire.ts';
+import { CLASSES, DT, THROW } from '../../../shared/config.ts';
+import type { SkillDef } from '../../../shared/config.ts';
+import { BTN, EF, ENEMY_KINDS, PF } from '../../../shared/types.ts';
+import type { Input, ObjDef, Slot, SnapEnemy, SnapPlayer, V2 } from '../../../shared/types.ts';
+import type { World } from '../../../shared/world.ts';
+
+/** số nút trong gói */
+export const PAD = { main: 0, dash: 1, b: 2, q: 3, r: 4, act: 5, menu: 6, where: 7, go: 8, alt: 9 } as const;
+const BITS = [BTN.A, BTN.DASH, BTN.B, BTN.Q, BTN.R, BTN.USE];
+/** quái đáng đánh trước: tính như gần hơn ngần này mét */
+const RANK: Partial<Record<(typeof ENEMY_KINDS)[number], number>> = { caster: 3, shooter: 3, skull: 2 };
+/** nút có kéo để ngắm: điện thoại về 0 mỗi lần nhấn một nút này */
+const AIMS: number[] = [PAD.main, PAD.q, PAD.r];
+const SLOT_AT: Record<number, 'q' | 'r'> = { [PAD.q]: 'q', [PAD.r]: 'r' };
+
+export interface DriveCtx { self: SnapPlayer; players: readonly SnapPlayer[]; foes: readonly SnapEnemy[]; world: Pick<World, 'los'>; camYaw: number; /** món đang muốn nhấc: quay mặt về nó */ grab?: V2 | null; /** đồ vật trong tầng, để tự ngắm phiến đá khi ném thùng và cần gạt, chậu lửa khi không có quái */ objs?: Iterable<ObjDef> }
+export interface DriveOut { i: Omit<Input, 'q'>; /** vòng ngắm đang giữ */ ring: { x: number; z: number; r: number; slot: 'q' | 'r' } | null }
+
+/** hướng trên màn hình (x phải, y lên) -> trên sàn theo góc camera */
+export function camDir(x: number, y: number, yaw: number): V2 {
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  return { x: x * c - y * s + 0, z: -x * s - y * c + 0 };
+}
+const turnTo = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export class Drive {
+  /** cú nhấn chưa phát và bit đã phát ở tick trước: hai cú liền nhau phải thành hai lần cạnh lên */
+  private queued: number[] = [0, 0, 0, 0, 0, 0];
+  private last = 0;
+  private owner = -1;
+  /** chiêu đặt tầm xa đang giữ: ra lúc nhả */
+  private armed = new Map<number, { x: number; y: number; cancel: boolean }>();
+  private face = 0; private grabT = 0;
+  /** quái đang bám khi giữ đánh */
+  target = 0;
+  /** chỗ quái đứng ở tick trước và vận tốc ước từ đó: đạn bay cần đón đầu */
+  private seen = new Map<number, { x: number; z: number; vx: number; vz: number }>();
+
+  /** bỏ hết cú bấm chưa phát (đổi giai đoạn, mất kết nối) */
+  reset(view?: PadView): void {
+    for (let i = 0; i < 12; i++) while (view?.takePress(i)) { /* bỏ */ }
+    this.queued.fill(0); this.last = 0; this.armed.clear(); this.owner = -1; this.face = this.grabT = 0; this.target = 0; this.seen.clear();
+  }
+
+  step(view: PadView, c: DriveCtx): DriveOut {
+    for (const e of c.foes) {
+      const o = this.seen.get(e[0]);
+      if (!o) this.seen.set(e[0], { x: e[2], z: e[3], vx: 0, vz: 0 });
+      else {
+        o.vx = (e[2] - o.x) / DT; o.vz = (e[3] - o.z) / DT; o.x = e[2]; o.z = e[3];
+        // nhảy chỗ (dịch chuyển, hồi sinh) không phải là đang chạy
+        if (Math.hypot(o.vx, o.vz) > 15) o.vx = o.vz = 0;
+      }
+    }
+    const me = c.self, def = CLASSES[me.cls].skills, stick = Math.hypot(view.x, view.y);
+    const move = camDir(view.x, view.y, c.camYaw), over = Math.hypot(move.x, move.z);
+    if (over > 1) { move.x /= over; move.z /= over; }
+    const hint = stick > 0.1 ? Math.atan2(move.x, move.z) : me.yaw;
+
+    const casts: { slot: 'q' | 'r'; at: V2 }[] = [];
+    let ring: DriveOut['ring'] = null, pressedB = false, b = 0;
+    for (let k = 0; k < BITS.length; k++) {
+      let fresh = 0;
+      while (view.takePress(k)) fresh++;
+      if (fresh && AIMS.includes(k)) this.owner = k;
+      const slot = SLOT_AT[k], placed = slot && !me.carry && !(me.st & PF.GHOST) && def[slot].range !== undefined;
+      if (placed) {
+        let a = this.armed.get(k);
+        if (fresh && !a) this.armed.set(k, (a = { x: 0, y: 0, cancel: false }));
+        if (!a) continue;
+        if (this.owner === k) {
+          if (view.ax || view.ay) { a.x = view.ax; a.y = view.ay; a.cancel = false; } else if (a.x || a.y) a.cancel = true; // kéo về giữa = thôi
+        }
+        const at = this.aim(c, slot, a.x, a.y, hint), sh = def[slot].shape;
+        if (view.held(k)) { if (!a.cancel) ring = { ...at, r: sh?.k === 'circle' ? sh.r : 0.7, slot }; continue; }
+        this.armed.delete(k);
+        if (a.cancel) continue;
+        casts.push({ slot, at });
+        b |= BITS[k];
+        continue;
+      }
+      this.queued[k] = Math.min(3, this.queued[k] + fresh);
+      const was = this.last & BITS[k];
+      if (this.queued[k] > 0) {
+        if (!was) { b |= BITS[k]; this.queued[k]--; if (k === PAD.b) pressedB = true; if (slot) casts.push({ slot, at: this.ahead(me, hint, 1) }); }
+      } else if (view.held(k)) b |= BITS[k];
+    }
+    this.last = b;
+
+    // một Input chỉ có một điểm ngắm: chiêu vừa ra được ưu tiên
+    const manual = this.owner === PAD.main && view.held(PAD.main);
+    let at: V2 | null = casts[0]?.at ?? null;
+    if (!at && pressedB) at = this.aim(c, 'b', 0, 0, hint);
+    if (!at && b & BTN.A) at = this.aim(c, 'a', manual ? view.ax : 0, manual ? view.ay : 0, hint);
+    if (!at && b & BTN.B) at = this.aim(c, 'b', 0, 0, hint);
+    if (!(b & BTN.A)) this.target = 0;
+    if (casts.length) this.face = 0.45; else if (b & (BTN.A | BTN.B)) this.face = Math.max(this.face, 0.2);
+    if (b & BTN.USE && c.grab) this.grabT = 0.3;
+
+    let yaw = me.yaw;
+    const toward = (p: V2) => Math.atan2(p.x - me.x, p.z - me.z);
+    const goal = at ?? this.ahead(me, hint, 4);
+    if (this.face > 0) yaw = at ? toward(at) : me.yaw;
+    else if (this.grabT > 0 && c.grab) yaw = toward(c.grab);
+    else if (stick > 0.1) yaw = me.yaw + turnTo(me.yaw, hint) * Math.min(1, DT * 14);
+    this.face = Math.max(0, this.face - DT); this.grabT = Math.max(0, this.grabT - DT);
+    return { i: { b, mx: r2(move.x), mz: r2(move.z), yaw: Math.round(yaw * 1000) / 1000, ax: r2(goal.x), az: r2(goal.z) }, ring };
+  }
+
+  private ahead(me: V2, yaw: number, d: number): V2 { return { x: me.x + Math.sin(yaw) * d, z: me.z + Math.cos(yaw) * d }; }
+
+  /** đồ vật chưa dùng gần nhất và gần hướng đang chỉ, trong tầm và không bị tường che */
+  private mark(c: DriveCtx, kind: ObjDef['kind'], reach: number, hint: number): V2 | null {
+    const me = c.self;
+    let best: V2 | null = null, bs = Infinity;
+    for (const o of c.objs ?? []) {
+      if (o.kind !== kind || o.st !== 0) continue;
+      const d = Math.hypot(o.x - me.x, o.z - me.z);
+      if (d > reach + 0.6 || !c.world.los(me, o)) continue;
+      const s = d + Math.abs(turnTo(hint, Math.atan2(o.x - me.x, o.z - me.z))) * 2;
+      if (s < bs) { bs = s; best = { x: o.x, z: o.z }; }
+    }
+    return best;
+  }
+
+  /** điểm ngắm của một chiêu: kéo (ax, ay) thì ngắm tay, không thì tự ngắm */
+  private aim(c: DriveCtx, slot: Slot, ax: number, ay: number, hint: number): V2 {
+    const me = c.self, d: SkillDef = me.carry ? { ...CLASSES[me.cls].skills.a, range: THROW.range, shape: undefined } : CLASSES[me.cls].skills[slot];
+    /** chiêu đặt vùng: kéo dài bao nhiêu thì xa bấy nhiêu */
+    const placed = d.range !== undefined && d.shape?.k === 'circle';
+    const reach = d.range ?? (d.shape?.k === 'cone' ? d.shape.r + 1.5 : 6);
+    if (ax || ay) {
+      const v = camDir(ax, ay, c.camYaw), l = Math.hypot(v.x, v.z) || 1, k = (placed ? Math.min(1, l) * reach : reach) / l;
+      return { x: me.x + v.x * k, z: me.z + v.z * k };
+    }
+    if (me.cls === 'healer' && !me.carry && (slot === 'b' || slot === 'q')) {
+      let best: SnapPlayer | null = slot === 'q' ? me : null;
+      for (const q of c.players) {
+        if (q.id === me.id || q.ho || q.st & (PF.DOWN | PF.GHOST | PF.AWAY) || Math.hypot(q.x - me.x, q.z - me.z) > reach) continue;
+        if (!best || q.hp / q.mhp < best.hp / best.mhp) best = q;
+      }
+      return best ? { x: best.x, z: best.z } : { x: me.x, z: me.z };
+    }
+    // ném thùng: phiến đá còn trống gần hướng đang chỉ
+    if (me.carry) { const p = this.mark(c, 'plate', reach, hint); if (p) return p; }
+    let best: SnapEnemy | null = null, bs = Infinity, keep: SnapEnemy | null = null, ks = Infinity;
+    for (const e of c.foes) {
+      const dist = Math.hypot(e[2] - me.x, e[3] - me.z);
+      if (dist > reach + 0.6 || !c.world.los(me, { x: e[2], z: e[3] })) continue;
+      // gần và gần hướng đang chỉ; quái còn khiên hay chưa trồi lên xong để sau cùng
+      let s = dist + Math.abs(turnTo(hint, Math.atan2(e[2] - me.x, e[3] - me.z))) * 2 + (e[6] & (EF.IMMUNE | EF.SPAWN) ? 20 : 0) - (RANK[ENEMY_KINDS[e[1]]] ?? 0);
+      // chiêu đặt vùng: chỗ đông quái đáng hơn chỗ gần
+      if (placed) for (const f of c.foes) if (f !== e && Math.hypot(f[2] - e[2], f[3] - e[3]) <= (d.shape as { r: number }).r) s -= 3;
+      if (s < bs) { bs = s; best = e; }
+      if (e[0] === this.target) { keep = e; ks = s; }
+    }
+    if (slot === 'a') { if (keep && ks < bs + 1.5) best = keep; this.target = best?.[0] ?? 0; }
+    if (best) {
+      const v = this.seen.get(best[0]), t = d.speed ? Math.min(0.6, Math.hypot(best[2] - me.x, best[3] - me.z) / d.speed) : placed ? d.delay ?? 0 : 0;
+      return { x: best[2] + (v?.vx ?? 0) * t, z: best[3] + (v?.vz ?? 0) * t };
+    }
+    // hết quái: cung thủ ngắm cần gạt xa, pháp sư hệ lửa ngắm chậu chưa cháy
+    const thing = slot === 'a' && !me.carry ? me.cls === 'archer' ? this.mark(c, 'lever', 22, hint) : me.cls === 'mage' && me.el === 'fire' ? this.mark(c, 'brazier', 14, hint) : null : null;
+    return thing ?? this.ahead(me, hint, placed ? reach * 0.6 : reach);
+  }
+}

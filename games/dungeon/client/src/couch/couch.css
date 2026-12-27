@@ -1,0 +1,47 @@
+/* màn hình lớn khi chơi chung: đọc được từ xa, không có HUD của một người */
+body.couch .dg .hud { display: none; }
+.dg .couch-ui { position: absolute; inset: 0; font-size: 1.1em; }
+.dg .couch-ui .card { position: absolute; background: #fff3dcf2; border: 2px solid var(--ink); border-radius: .8em; box-shadow: 0 .2em 0 var(--ink); }
+.dg .couch-ui button { pointer-events: auto; }
+.dg .clobby { left: 50%; bottom: 1em; translate: -50% 0; padding: .9em 1.2em; display: flex; align-items: center; gap: 1.2em; white-space: nowrap; }
+.dg .cq { width: 13em; height: 13em; background: #fff; border-radius: .5em; }
+.dg .cq svg { width: 100%; height: 100%; }
+.dg .cinfo { display: flex; flex-direction: column; align-items: center; gap: .4em; }
+.dg .ccode { font-size: 2.4em; letter-spacing: .15em; }
+.dg .clist { min-width: 13em; display: flex; flex-direction: column; gap: .25em; }
+.dg .cwho { display: flex; align-items: center; gap: .5em; }
+.dg .cwho b { content: ''; width: 1em; height: 1em; flex: none; border-radius: 50%; background: var(--c); border: 2px solid var(--ink); }
+.dg .cwho small { margin-left: auto; }
+.dg .crow { display: flex; gap: .4em; }
+.dg .crow .btn.on { background: var(--sun); }
+.dg .cbanner { left: 50%; top: 1em; translate: -50%; padding: .6em 1.4em; font-size: 1.5em; font-weight: 800; white-space: nowrap; }
+.dg .ctop { position: absolute; top: .7em; left: 50%; translate: -50%; display: flex; flex-direction: column; align-items: center; gap: .5em; width: 34em; }
+.dg .couch-ui .ctop .card { position: static; padding: .25em .9em; }
+.dg .cwhere { display: flex; gap: 1.2em; font-weight: 800; }
+.dg .cboss { align-self: stretch; text-align: center; }
+.dg .cgoal { font-weight: 700; }
+.dg .cmates { position: absolute; left: 0; right: 0; bottom: .8em; display: flex; justify-content: center; gap: 1em; }
+.dg .couch-ui .cmate { position: relative; width: 14em; padding: .4em .7em; display: grid; grid-template-columns: auto 1fr; column-gap: .5em; align-items: center; border-bottom: .4em solid var(--c); }
+.dg .cmate small, .dg .cmate .cmeter { grid-column: 1 / -1; font-weight: 700; }
+.dg .cmate.down { background: #ffd2c6; }
+.dg .cmeter { display: block; height: .7em; background: var(--deep); border-radius: .4em; overflow: hidden; }
+.dg .cmeter i { display: block; height: 100%; background: var(--ok); }
+.dg .cpause { left: 50%; top: 50%; translate: -50% -50%; padding: 1.2em 2em; display: flex; flex-direction: column; align-items: center; gap: .7em; }
+
+/* bảng tên đọc được từ cuối phòng */
+body.couch .dg .tagx:not(.foe) strong { font-size: max(24px, 2.3vh); line-height: 1.15; padding: 0 .45em; color: var(--ink) !important; background: var(--c); border: 3px solid var(--ink); border-radius: 1em; text-shadow: none; }
+body.couch .dg .numbers b { font-size: 1.05em; }
+body.couch .dg .numbers .n-crit, body.couch .dg .numbers .n-react { font-size: 1.5em; }
+.dg .cmate .cface { grid-row: span 2; width: 2.8em; height: 2.8em; border-radius: 50%; background-color: var(--c); border: 2px solid var(--ink); }
+.dg .cmate .cmeter { margin-top: .25em; }
+.dg .cult { width: .8em; height: .8em; margin-left: auto; border-radius: 50%; background: #3b2d55; border: 2px solid var(--ink); }
+.dg .cult.on { background: var(--sun); }
+.dg .couch-ui .cbanner { display: flex; flex-direction: column; align-items: center; gap: .3em; }
+.dg .cbanner .crow { gap: 1em; font-size: .8em; }
+.dg .cbanner .cwho small { margin-left: 0; }
+.dg .cboxed { left: 50%; top: 7em; translate: -50%; padding: .5em 1.2em; font-size: 1.4em; font-weight: 800; white-space: nowrap; }
+.dg .carrow { position: absolute; left: -1.5em; top: -1.5em; width: 3em; height: 3em; display: grid; place-items: center; border-radius: 50%; background: var(--c); border: 3px solid var(--ink); color: var(--ink); }
+.dg .carrow b { font-size: 1.6em; line-height: 1; }
+.dg .carrow span { position: absolute; font-weight: 800; white-space: nowrap; top: 100%; color: var(--cream); text-shadow: 0 0 4px #000, 0 0 4px #000; }
+body.couch .dg .tagx .act { font-size: 20px; font-weight: 800; white-space: nowrap; padding: 0 .5em; border-radius: 1em; background: var(--cream); color: var(--ink); border: 2px solid var(--ink); }
+body.couch .dg .tagx .act.busy { background: linear-gradient(90deg, var(--sun) var(--p), var(--cream) 0); }
