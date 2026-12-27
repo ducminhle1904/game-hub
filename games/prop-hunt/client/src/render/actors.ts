@@ -81,6 +81,9 @@ export function propMesh(id: string, tint?: number): THREE.Group {
 
 /** Tốc độ đất (m/s) mà Running_A khớp ở nhịp 1, đo ở ngón chân. */
 const STRIDE = 4.45;
+/** Running_Strafe_*: bước chéo STRAFE_ANGLE so với hướng nhìn, khớp ở STRAFE m/s khi nhịp 1. */
+const STRAFE = 4.33, STRAFE_ANGLE = 1.045, TWIST_MAX = 0.7;
+const UP = new THREE.Vector3(0, 1, 0), _axis = new THREE.Vector3(), _quat = new THREE.Quaternion();
 
 class Layer {
   private cur: THREE.AnimationAction | null = null; name = '';
@@ -121,6 +124,8 @@ export class Actor {
   private hop = 0; private sway = 0; private still = 0; private pop = 0; private cloaked = 0; private lastDead = false;
   private px = 0; private pz = 0; private sp = 0; private vx = 0; private vz = 0;
   private bodyMats: THREE.Material[] = [];
+  /** đi ngang: hông chân xoay thêm cho khớp hướng bước, cột sống vặn ngược lại để đầu và súng giữ hướng */
+  private twist = 0; private twistTo = 0; private spine: THREE.Object3D | null = null; private spineWas = new THREE.Quaternion();
   private bodyMeshes: THREE.Mesh[] = []; private guiseMeshes: THREE.Mesh[] = [];
   /** Biên dịch sẵn shader của nhân vật trước khi đưa vào cảnh; main.ts gắn vào. */
   static warm: (o: THREE.Object3D) => Promise<unknown> = () => Promise.resolve();
@@ -157,6 +162,7 @@ export class Actor {
     if (this.look !== key || this.gone) { dropGhosts(meshes); for (const x of mats) x.dispose(); m.traverse((o) => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); }); return; }
     this.dropLook();
     this.body.clear(); this.guns = guns; this.bodyMats = mats; this.bodyMeshes = meshes;
+    this.spine = m.getObjectByName('spine') ?? null; if (this.spine) this.spineWas.copy(this.spine.quaternion);
     this.body.add(m);
     this.mixer = new THREE.AnimationMixer(m);
     const owner = name.startsWith('Skeleton') ? 's' : 'h';
@@ -264,7 +270,7 @@ export class Actor {
     if (dead) { if (!this.lastDead) { low.play('Death_A', 0.08, 1.2, true); up.play('Death_A', 0.08, 1.2, true); } }
     else {
       const c = Math.cos(s.yaw), n = Math.sin(s.yaw), fwd = this.vx * n + this.vz * c, side = this.vx * c - this.vz * n;
-      let base = hunter ? 'Idle' : 'Unarmed_Idle', rate = 1;
+      let base = hunter ? 'Idle' : 'Unarmed_Idle', rate = 1, turn = 0;
       if (s.f & F.STUN) base = 'Hit_B';
       else if (!(s.f & F.GROUND)) base = 'Jump_Idle';
       else if (s.f & F.DASH) base = 'Dodge_Forward';
@@ -272,10 +278,11 @@ export class Actor {
         const strafe = Math.abs(side) > Math.abs(fwd) * 1.2;
         base = strafe ? (side > 0 ? 'Running_Strafe_Left' : 'Running_Strafe_Right') : 'Running_A';
         // nhịp theo sải chân thật của clip; đi lùi là chạy tua ngược
-        // clip đi ngang bước chéo 60° nên đổi nhịp không hết trượt: giữ nhịp cũ
-        rate = strafe ? Math.max(0.7, this.sp / 6) : this.sp / STRIDE;
+        rate = this.sp / (strafe ? STRAFE : STRIDE);
         if (!strafe && fwd < -0.5) rate = -rate;
+        if (strafe) turn = THREE.MathUtils.clamp(Math.atan2(side, fwd) - Math.sign(side) * STRAFE_ANGLE, -TWIST_MAX, TWIST_MAX);
       }
+      this.twistTo = turn;
       const full = this.action > 0 && !!this.actName && this.sp < 0.7;
       if (this.action > 0 && this.actName && this.sp >= 0.7) this.action = 0;
       if (!full) low.play(base, 0.13, rate);
@@ -286,7 +293,15 @@ export class Actor {
       }
     }
     this.lastDead = dead;
+    // mixer chỉ ghi xương khi giá trị clip đổi, nên trả cột sống về trước rồi mới vặn lại
+    this.spine?.quaternion.copy(this.spineWas);
     this.mixer.update(dt);
+    this.twist += ((dead ? 0 : this.twistTo) - this.twist) * damp(10, dt);
+    this.body.rotation.y = s.yaw + this.twist;
+    const spine = this.spine; if (!spine) return;
+    this.spineWas.copy(spine.quaternion);
+    spine.parent!.getWorldQuaternion(_quat).invert();
+    spine.quaternion.premultiply(_quat.setFromAxisAngle(_axis.copy(UP).applyQuaternion(_quat), -this.twist));
   }
   private dropTag(): void { if (this.tag) { this.tag.material.map?.dispose(); this.tag.material.dispose(); this.tag.removeFromParent(); this.tag = null; } }
   dispose(): void { this.gone = true; this.dropTag(); this.applyAlpha(1); dropGhosts(this.guiseMeshes); this.dropLook(); this.ring.geometry.dispose(); (this.ring.material as THREE.Material).dispose(); this.root.removeFromParent(); }

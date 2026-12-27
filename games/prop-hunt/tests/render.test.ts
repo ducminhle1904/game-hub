@@ -14,7 +14,7 @@ const mesh = () => { const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE
 vi.mock('../client/src/render/assets.ts', () => ({
   loadModels: () => Promise.resolve(), partsOf: () => [],
   modelMesh: () => new THREE.Group().add(mesh()),
-  loadChar: () => { const scene = new THREE.Group(), body = mesh(); body.name = 'Head'; return Promise.resolve({ scene: scene.add(body), clips: new Map() }); },
+  loadChar: () => { const scene = new THREE.Group(), body = mesh(); body.name = 'Head'; const spine = new THREE.Object3D(); spine.name = 'spine'; return Promise.resolve({ scene: scene.add(body, spine), clips: new Map() }); },
 }));
 
 describe('đồ ném phía vẽ', () => {
@@ -80,6 +80,18 @@ describe('đồ ném, bẫy, vật phẩm', () => {
     for (const m of mine) m.addEventListener('dispose', dropped);
     fx.projEnd(1); fx.removeTrap(2); fx.removePickup(3); fx.clear();
     expect(dropped).not.toHaveBeenCalled();
+  });
+});
+
+describe('đi ngang', () => {
+  it('hông xoay cho khớp hướng bước, cột sống giữ hướng nhìn, thôi đi thì về 0', async () => {
+    const a = new Actor({ id: 4, team: 'hunter', skin: 0, name: 'D', x: 0, y: 0, z: 0, yaw: 0, d: null, f: F.GROUND, w: 0, hp: 100, mhp: 100 });
+    a.update(DT, 0, 'prop', false, false); await new Promise((r) => setTimeout(r));
+    const body = a.root.children[0], spine = a.root.getObjectByName('spine')!, q = new THREE.Quaternion(), e = new THREE.Euler();
+    const yaw = () => e.setFromQuaternion(spine.getWorldQuaternion(q), 'YXZ').y;
+    const run = (v: number) => { for (let i = 0; i < 60; i++) { a.s.x += v * DT; a.update(DT, 0, 'prop', false, false); expect(yaw()).toBeCloseTo(0, 5); } };
+    for (const side of [1, -1]) { run(6 * side); expect(body.rotation.y).toBeCloseTo(side * (Math.PI / 2 - 1.045), 2); }
+    run(0); expect(body.rotation.y).toBeCloseTo(0, 2);
   });
 });
 
