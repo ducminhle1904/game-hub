@@ -53,7 +53,7 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 
 ## Mạng
 - `clock.now` là giờ mô phỏng tính bằng giây, bỏ bớt tick khi máy đơ. Đừng thay bằng `Date.now()`.
-- Client dùng `net.time` cho hồi chiêu, `net.view` để vẽ người khác. Lệnh cần bù trễ gửi `net.view - INTERP`, đúng mốc của `Remotes.at`.
+- Client dùng `net.time` cho hồi chiêu, `net.view` để vẽ người khác. Lệnh cần bù trễ gửi `net.view - remotes.delay`, đúng mốc của `Remotes.at`. `Remotes` có `max` thì độ lùi tự co giãn theo độ muộn của snapshot (truyền `net.view` cho `push`, gọi `tick` mỗi khung); không có `max` thì `delay` luôn bằng `interp`.
 - Client và server phải chạy cùng một hàm `step`, đặt ở `shared/` của game.
 - Snapshot của game đặt `t: 's'` kèm `now`, để đồng hồ bám theo.
 - Mất Wi-Fi không sinh sự kiện `close`. `Net` ping mỗi giây và coi là đứt sau khoảng 6 giây im lặng; server cắt sau 8 giây. Giữ cả hai phía.
