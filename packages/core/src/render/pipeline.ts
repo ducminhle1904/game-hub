@@ -4,9 +4,12 @@
 import * as THREE from 'three';
 import { BloomEffect, Effect, EffectComposer, EffectPass, KernelSize, RenderPass, SMAAEffect, SMAAPreset, TiltShiftEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+import { showLost } from '../ui/lost.ts';
+import { rebuildEnvMaps } from './env.ts';
 import { Governor } from './governor.ts';
+import { Ceiling, LossWatch } from './loss.ts';
 
-export interface Preset { dpr: number; ao: 'Performance' | 'Low' | 'Medium' | null; bloom: boolean; msaa: number; tilt?: boolean; smaa?: SMAAPreset }
+export interface Preset { dpr: number; ao: 'Performance' | 'Low' | 'Medium' | null; bloom: boolean; msaa: number; tilt?: boolean; smaa?: SMAAPreset; /** cỡ bóng đổ lớn nhất của mức này: sau sự cố core tự hạ đèn trong cảnh xuống cỡ này */ shadow?: number }
 export interface PipelineOptions<Q extends string, P extends Preset> {
   canvas: HTMLCanvasElement; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
   presets: Record<Q, P>; level: Q;
@@ -19,7 +22,16 @@ export interface PipelineOptions<Q extends string, P extends Preset> {
   grade(): Effect;
   /** `levels`: các mức được đề nghị chuyển qua lại, từ nhẹ tới nặng */
   adapt: { minScale: number; hold: number; levels: readonly Q[] };
+  /** Vừa phục hồi sau khi mất context, có thể ở mức thấp hơn: dựng lại thứ riêng của game (render target tự vẽ, ánh sáng theo mức). Hậu kỳ, bóng đổ, `createEnvMap` core đã lo. */
+  restored?(): void;
+  /** ghi tiến độ, ngay trước khi tải lại trang từ lời báo */
+  save?(): void;
+  /** không phục hồi được: có hàm này thì gọi nó thay cho lời báo */
+  failed?(): void;
 }
+/** sự cố của trang này trong tab, theo tên game trên địa chỉ */
+const lossKey = () => `${location.pathname.split('/')[1] || 'hub'}.gfx-loss`;
+const readLoss = (): { cap?: unknown; times?: unknown } => { try { return JSON.parse(sessionStorage.getItem(lossKey()) ?? '{}') ?? {}; } catch { return {}; } };
 
 export function createPipeline<Q extends string, P extends Preset>(o: PipelineOptions<Q, P>) {
   const { scene, camera } = o;
@@ -28,13 +40,27 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.info.autoReset = false;
 
-  let level = o.level, preset = o.presets[level], composer: EffectComposer | null = null, lastFrame = 0, work = 0;
+  const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  const past = readLoss(), { levels } = o.adapt, watch = new LossWatch(), off = new AbortController();
+  // mức ngoài danh sách tự chuyển là mức nặng hơn, chỉ do người chơi chọn
+  const top = new Ceiling<Q>([...levels, ...(Object.keys(o.presets) as Q[]).filter((q) => !levels.includes(q))], past.cap);
+  let times = typeof past.times === 'number' ? past.times : 0;
+  const remember = () => { try { sessionStorage.setItem(lossKey(), JSON.stringify({ cap: top.cap, times })); } catch { /* chế độ riêng tư */ } };
+  /** Hỏi thẳng context: sự kiện tới trễ hơn lúc mất thật, mà dựng shader hay composer trong khoảng đó là ném lỗi, đủ làm chết vòng lặp của game. */
+  const down = () => watch.stuck || watch.lost || gl.isContextLost();
+  const compile = renderer.compile;
+  renderer.compile = (...a) => (down() ? new Set() : compile.apply(renderer, a));
+
+  /** `asked`: mức game xin, `level`: mức đang chạy sau khi áp trần */
+  let asked = o.level, suggested: Q | null = null, drawn = false;
+  let level = top.fit(asked), preset = o.presets[level], composer: EffectComposer | null = null, lastFrame = 0, work = 0;
   const gov = new Governor<Q>({ ...o.adapt, level });
   const buf = new THREE.Vector2();
   /** Chỉ đổi cỡ các bộ đệm vẽ, canvas giữ nguyên: ghi `canvas.width` bắt luồng chính chờ GPU vẽ hết hàng đợi (90-220 ms khi máy đang quá tải, đúng lúc cần đổi). Pass cuối tự phóng hình lên cỡ canvas. */
   const fitBuffers = () => {
     renderer.getDrawingBufferSize(buf).multiplyScalar(gov.scale).floor();
-    const c = composer!;
+    const c = composer;
+    if (!c) return;
     for (const t of [c.inputBuffer, c.outputBuffer, ...c.passes]) t.setSize(buf.x, buf.y);
     (c as unknown as { depthRenderTarget: THREE.WebGLRenderTarget | null }).depthRenderTarget?.setSize(buf.x, buf.y);
   };
@@ -43,7 +69,16 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, preset.dpr)); renderer.setSize(w, h, !o.cssSize);
     fitBuffers();
   };
+  /** Game đặt cỡ bóng theo mức nó xin, trần thì chỉ core biết. `all`: mất context, mọi bản đồ bóng đều phải vẽ lại. */
+  const fitShadows = (all: boolean) => scene.traverse((l) => {
+    const s = (l as THREE.DirectionalLight).isLight ? (l as THREE.DirectionalLight).shadow : undefined;
+    if (!s) return;
+    const big = preset.shadow !== undefined && s.mapSize.x > preset.shadow;
+    if (big) s.mapSize.setScalar(preset.shadow!);
+    if (big || all) { s.map?.dispose(); s.map = null; renderer.shadowMap.needsUpdate = true; }
+  });
   const build = () => {
+    if (down()) return; // có lại context thì dựng
     composer?.dispose();
     const [w, h] = o.size();
     composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: preset.msaa });
@@ -65,6 +100,31 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
     fit();
   };
 
+  // ── mất context. three nghe trước (gắn trong hàm tạo): nó xin trình duyệt trả lại, và lúc được trả thì dựng lại phần của nó trước phần này ──
+  let lostAt = 0, timer = 0, hide: (() => void) | null = null, told = false;
+  const report = () => {
+    if (told || !watch.failed) return;
+    told = true;
+    if (o.failed) { o.failed(); return; }
+    const detail = `đồ hoạ ${level} · mất sau ${Math.round(lostAt)} giây · lần ${times} · ${gpu} · ${innerWidth}x${innerHeight}@${devicePixelRatio}`;
+    hide = showLost(detail, () => { o.save?.(); location.reload(); });
+  };
+  const TICK = 0.25;
+  o.canvas.addEventListener('webglcontextlost', () => {
+    lostAt = performance.now() / 1000; watch.lose(lostAt, document.hidden); times++;
+    top.lower(level); remember(); // ghi ngay: iOS có thể tự tải lại trang
+    clearInterval(timer); timer = window.setInterval(() => { watch.tick(TICK, document.hidden); report(); }, TICK * 1000);
+    report();
+  }, { signal: off.signal });
+  o.canvas.addEventListener('webglcontextrestored', () => {
+    watch.restore(); clearInterval(timer);
+    if (watch.stuck) return;
+    hide?.(); hide = null; told = false;
+    level = top.fit(asked); preset = o.presets[level]; gov.setLevel(level);
+    rebuildEnvMaps(renderer, scene); fitShadows(true); build();
+    o.restored?.();
+  }, { signal: off.signal });
+
   return {
     renderer,
     get level() { return level; }, get preset() { return preset; }, get scale() { return gov.scale; },
@@ -72,8 +132,16 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
     get stuck() { return gov.stuck; },
     /** số điểm ảnh của bộ đệm vẽ trên một điểm CSS: dùng cho cỡ hạt, bề dày nét. `renderer.getPixelRatio()` là của canvas */
     get pixelRatio() { return renderer.getPixelRatio() * gov.scale; },
-    setQuality(q: Q) { level = q; preset = o.presets[q]; gov.setLevel(q); build(); },
-    /** dựng lại composer ở mức và độ phân giải đang có (mất context) */
+    /**
+     * Mức game muốn chạy. Sau sự cố thì `level` có thể thấp hơn, tới khi người chơi tự chọn mức: core hiểu là vậy khi đang chơi mà mức xin đổi khác,
+     * không phải do `suggest`. `picked`: chắc chắn là người chơi chọn, dùng khi chọn đúng mức đang xin.
+     */
+    setQuality(q: Q, picked = false) {
+      if (top.cap !== null && (picked || (drawn && q !== asked && q !== suggested))) { top.cap = null; remember(); }
+      asked = q; suggested = null; level = top.fit(q); preset = o.presets[level]; gov.setLevel(level);
+      fitShadows(false); build();
+    },
+    /** dựng lại composer ở mức và độ phân giải đang có */
     rebuild() { gov.restart(); build(); },
     resize() {
       const [w, h] = o.size();
@@ -84,10 +152,14 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
     adapt() {
       const now = Number(document.timeline.currentTime), ms = now - lastFrame;
       lastFrame = now;
+      if (down()) return;
       if (ms > 0 && gov.frame(ms, work)) fitBuffers();
     },
     /** mức nên chuyển sang theo vài giây gần nhất, null = giữ nguyên; game hỏi khoảng 2 giây một lần khi để Tự động */
-    suggest: () => gov.suggest(),
-    render(dt: number) { const t = performance.now(); renderer.info.reset(); composer!.render(dt); work = performance.now() - t; },
+    suggest() { const q = gov.suggest(); return (suggested = q !== null && top.over(q) ? null : q); },
+    render(dt: number) { if (down()) return; drawn = true; const t = performance.now(); renderer.info.reset(); composer!.render(dt); work = performance.now() - t; },
+    /** đang không vẽ được */ get lost() { return down(); },
+    /** Trang tự bỏ cảnh: gọi trước `forceContextLoss()` để không bị coi là sự cố. */
+    dispose() { off.abort(); clearInterval(timer); hide?.(); },
   };
 }

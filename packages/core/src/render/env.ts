@@ -5,11 +5,12 @@ export interface SkyLight {
   sky: THREE.ColorRepresentation; horizon: THREE.ColorRepresentation; ground: THREE.ColorRepresentation;
   sunColor: THREE.ColorRepresentation; sunDir: readonly [number, number, number];
 }
-export interface EnvMap { texture: THREE.Texture; dispose(): void }
+export interface EnvMap { /** đổi sau khi mất context: đọc lại mỗi lần cần, đừng chép ra */ readonly texture: THREE.Texture; dispose(): void }
 
 export interface SkyProbe {
   /** dựng lại PMREM theo màu trời mới; texture trả về lần trước bị huỷ */
   update(o: SkyLight): THREE.Texture;
+  /** kết quả lần dựng cuối */ readonly texture: THREE.Texture | null;
   /** trả generator và cảnh trời, giữ texture cuối */
   release(): void;
   dispose(): void;
@@ -39,6 +40,7 @@ void main(){ vec3 d = normalize(p); vec3 c = mix(horizon, sky, smoothstep(0., .7
       const old = rt; rt = gen.fromScene(scene, 0.03); old?.dispose();
       return rt.texture;
     },
+    get texture() { return rt?.texture ?? null; },
     release,
     dispose() { release(); rt?.dispose(); rt = null; },
   };
@@ -46,9 +48,24 @@ void main(){ vec3 d = normalize(p); vec3 c = mix(horizon, sky, smoothstep(0., .7
 
 /** Dựng một lần. Gán vào `scene.environment` hoặc `material.envMap`; đổi cảnh thì `dispose()` bản cũ. */
 export function createEnvMap(renderer: THREE.WebGLRenderer, o: SkyLight): EnvMap {
-  const probe = skyProbe(renderer), texture = probe.update(o);
-  probe.release();
-  return { texture, dispose: probe.dispose };
+  const build = () => { const p = skyProbe(renderer); p.update(o); p.release(); return p; };
+  let probe = build();
+  const all = made.get(renderer) ?? new Set();
+  made.set(renderer, all);
+  const redo = () => { probe.dispose(); probe = build(); };
+  const env: EnvMap = { get texture() { return probe.texture!; }, dispose() { all.delete(entry); probe.dispose(); } }, entry = { env, redo };
+  all.add(entry);
+  return env;
+}
+/** các ánh sáng trời đang dùng của từng renderer */
+const made = new WeakMap<THREE.WebGLRenderer, Set<{ env: EnvMap; redo(): void }>>();
+/** Mất context là mất nội dung PMREM, three không tự vẽ lại được: dựng lại mọi `createEnvMap` còn dùng. `pipeline.ts` gọi. */
+export function rebuildEnvMaps(renderer: THREE.WebGLRenderer, scene: THREE.Scene): void {
+  for (const { env, redo } of made.get(renderer) ?? []) {
+    const used = scene.environment === env.texture;
+    redo();
+    if (used) scene.environment = env.texture;
+  }
 }
 
 /**
