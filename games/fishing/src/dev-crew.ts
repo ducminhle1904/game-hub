@@ -113,7 +113,7 @@ addEventListener('resize', () => gfx.resize());
 
 // cá đang mắc câu của người khác: vẽ như cá đang bơi (fishview chỉ dành model 'hooked' cho trận của mình)
 const agents: FishAgent[] = mates.filter((m) => m.f).map((m) => ({ id: m.id, species: 'grouper', cm: 70, kg: 4, x: m.f!.x, y: m.f!.y, z: m.f!.z, heading: m.f!.h, speed: 3, state: 'wander', by: 0 }));
-const state = { mates, me: 1, order: 0, boat: null, mine: new THREE.Vector3(1.6, 3, -25), chum, giant, job, pot, now: 10, camera: cam };
+const state = { mates, me: 1, order: 0, boat: null, mine: new THREE.Vector3(1.6, 3, -25), helping: 0, chum, giant, job, pot, now: 10, camera: cam };
 const info = document.getElementById('info')!;
 let t = 0, last = performance.now(), frames = 0;
 const stats = () => new Promise<{ calls: number; tris: number }>((done) => {

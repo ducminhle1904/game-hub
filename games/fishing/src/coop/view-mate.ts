@@ -153,7 +153,7 @@ export class MateRig {
   private arms: Arm[];
   private mat: THREE.MeshStandardMaterial; private rodMat: THREE.MeshStandardMaterial;
   private rod: THREE.Mesh; private rodId: RodId | null = null; private net: THREE.Mesh; private shovel: THREE.Mesh; private tag: THREE.Sprite | null = null;
-  private lean = 0; private pace = 0; private bend = -1; private tagColor = -1; private away = false; private emoteN = 0; private emoteT = 0; private scoopT = 0; private tagName = '';
+  private lean = 0; private pace = 0; private bend = -1; /** lực uốn cần khi giữ dây trùm, thùng; -1 = không giữ */ private load = -1; private tagColor = -1; private away = false; private emoteN = 0; private emoteT = 0; private scoopT = 0; private tagName = '';
   private skin: Skin;
 
   constructor(assets: Assets, readonly skinNo: number) {
@@ -206,8 +206,8 @@ export class MateRig {
     p.needsUpdate = true; this.bend = k;
   }
 
-  /** s.root đã được đặt vị trí và hướng; sit = đang ngồi thuyền */
-  update(dt: number, t: number, m: Mate, color: number, sit: boolean): void {
+  /** s.root đã được đặt vị trí và hướng; sit = đang ngồi thuyền; tension = lực căng dây vào trùm hay thùng, không tìm thấy dây thì bỏ trống */
+  update(dt: number, t: number, m: Mate, color: number, sit: boolean, tension?: number): void {
     const k = m.k, hauling = k === 'fight' || k === 'help' || k === 'giant', renamed = m.name !== this.tagName || color !== this.tagColor;
     if (renamed) { this.tagName = m.name; this.tagColor = color; this.dropTag(); this.root.add((this.tag = nameTag(m.name, color))); }
     this.tag!.position.y = sit ? 1.45 : 2.05;
@@ -232,6 +232,9 @@ export class MateRig {
     for (let i = 0; i < this.bones.length; i++) this.rest[i].copy(this.bones[i].quaternion);
 
     const pull = m.f ? m.f.tension : k === 'giant' ? 0.75 : 0.5;
+    // server gửi lực căng theo nhịp: làm mượt cho cần khỏi giật
+    const load = tension ?? pull;
+    this.load = k !== 'giant' ? -1 : this.load < 0 ? load : this.load + (load - this.load) * damp(10, dt);
     const dig = k === 'dig' && !sit, stroke = Math.sin(t * 5.5); // một nhát xúc chừng 1,1 giây
     this.lean += ((dig ? 0.45 + stroke * 0.18 : hauling && !sit ? -0.16 - pull * 0.16 : 0) - this.lean) * damp(8, dt);
     const dance = emote === 3 ? t * 8 : 0;
@@ -266,7 +269,7 @@ export class MateRig {
       this.rod.position.copy(gR).addScaledVector(dir, -BUTT - 0.08);
       // +Z của cần quay xuống dưới để ngọn cong về phía dây kéo
       this.rod.rotation.set(Math.PI / 2 - pitch, 0, 0);
-      const bend = hauling ? 0.25 + pull * 0.6 : k === 'wait' ? 0.08 : 0;
+      const bend = hauling ? 0.25 + (this.load < 0 ? pull : this.load) * 0.6 : k === 'wait' ? 0.08 : 0;
       this.bendRod(bend);
       gL.copy(gR).addScaledVector(dir, -0.2); gL.x += 0.1;
       this.tip.set(0, ROD_LEN - bend * 0.25, bend * 0.75).applyQuaternion(this.rod.quaternion).add(this.rod.position);
