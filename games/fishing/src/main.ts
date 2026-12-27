@@ -225,7 +225,10 @@ function strike() {
   else if (f) hook(f); else if (busy) early();
 }
 function early() { ui.toast('Giật sớm quá, cá giật mình!', 'bad'); dip = 0; learn('early'); }
+/** giây đã giữ cuốn trong trận này, để hướng dẫn chuyển sang bước ghìm cá */
+let reelHeld = 0;
 function hook(f: FishAgent) {
+  reelHeld = 0;
   fight = createFight(f, { x: player.pos.x, z: player.pos.z }, RODS[save.rod], Math.random, !coop.on && !!tutor.step);
   dip = 0; dipHold = false; want.hand = 'hold'; fovKick = 1; useUpBait(); world.splash(f.x, f.z, 0.7); audio.play('splash', { at: f }); slow(0.22, 0.25); bump(0.6); go('fight'); learn('hook');
   if (SPECIES[f.species].legend) { ui.shout(SPECIES[f.species].name.toLocaleUpperCase('vi')); audio.play('phase'); bump(1.4); }
@@ -896,6 +899,7 @@ function step(real: number) {
     if (act === 'fight' && fight) {
       const steer = clamp(axis('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft') + fightStick(touch.stick).steer, -1, 1), lower = lowering();
       const f = fight; rs.steer = steer; rs.lower = lower;
+      if (mouseL && reelHeld < 1.5 && (reelHeld += dt) >= 1.5) learn('reeled');
       for (const e of f.step(dt, { reel: mouseL, steer, lower }, coop.on ? crewHelp() : undefined)) {
         if (e === 'warn') { audio.play('warn'); const a = f.warn?.action; if (a && a in LESSONS && !(a === 'pull' && !coop.on && tutor.step)) teach(a); }
         else if (e === 'phase') { ui.shout('NÓ NỔI GIẬN!'); audio.play('phase'); world.splash(f.fish.x, f.fish.z, 1); bump(1.2); slow(0.35, 0.35); rig.jerk(0.6); }
