@@ -14,7 +14,7 @@ Sinh tồn co-op 1 đến 4 người, camera sau vai, có bắn quái. Server qu
 | `client/src/contracts.ts` | Hợp đồng giữa cảnh, nhân vật, hiệu ứng, giao diện, âm thanh |
 | `client/src/main.ts`, `views.ts`, `events.ts`, `play.ts`, `local.ts` | Nối mạng và khung hình; cảnh; phản hồi sự kiện; phần thuần; phòng một mình |
 | `client/src/render/` | `stage`, `camp`, `props` (Rêu), `shipstage`, `space`, `cine` (tàu, phim), `actors`, `fx` |
-| `packages/assets/tools/homebound/` | Dựng model: `pnpm --filter @hub/assets homebound`. `cockpit/`: năm món nhìn gần trong buồng lái, ra `cockpit.glb`; dựng riêng bằng `node tools/homebound/heroes.mjs cockpit` |
+| `packages/assets/tools/homebound/` | Dựng model: `pnpm --filter @hub/assets homebound`. `cockpit/`: năm món nhìn gần trong buồng lái, ra `cockpit.glb`; dựng riêng bằng `node tools/homebound/heroes.mjs cockpit`. Đồ trại và ba mạch đào ở `camp/*.py` |
 
 ## Quy tắc
 - **Chân trời cong chỉ có lúc vẽ.** Vật liệu trong cảnh qua `bend()`, nhãn qua `bendPoint()`, tia ngắm qua `flatAt()`. Đạn đi từ nòng tới điểm tâm màn hình chỉ.

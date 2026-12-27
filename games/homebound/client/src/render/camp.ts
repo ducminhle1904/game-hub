@@ -51,6 +51,8 @@ export class Camp implements CampApi {
   private hops: { body: number; x: number; y: number; z: number; t: number }[] = [];
   private laidLamps: { x: number; z: number }[] = [];
   private dock: { body: number; glow: number } = { body: 0, glow: 0 };
+  /** phần quay của ra đa: càng, chảo, đầu thu; đế đứng yên */
+  private dish: { body: number; glow: number } = { body: -1, glow: -1 };
   private radarYaw = 0;
   private sources: Lamp[] = [];
   private lights: THREE.PointLight[] = [];
@@ -82,6 +84,7 @@ export class Camp implements CampApi {
       if (g) glows.set(name, g);
     };
     for (const d of SITES) if (d.id !== 'fuel' && d.id !== 'frame') take(camp, MODEL[d.id][0], MODEL[d.id][1], MODEL[d.id][2], MODEL[d.id][3]);
+    take(camp, 'radarDish', 1.6, 0.3, 0xc8c0b8);
     take(camp, 'dock', 1.8, 0.35, 0x8a90a8); take(camp, 'plot', 1.7, 0.25, 0x6a4a3a); take(jump, 'pad', 8.4, 0.12, 0x7a809c);
     take(nodes, 'sprout', 0.2, 0.3, 0x7cc46a);
     for (const id of TOOLS) take(nodes, `n_${id}`, 0.7, 0.8, new THREE.Color(ITEMS[itemIndex(id)].color).getHex());
@@ -109,6 +112,7 @@ export class Camp implements CampApi {
       const real = d.id !== 'fuel' && d.id !== 'frame';
       let shape: THREE.BufferGeometry | null = null;
       if (d.id === 'frame') shape = jump('jsFrame') ?? frameBlock();
+      else if (d.id === 'radar') shape = joined([bodies.get(name)!.clone(), bodies.get('radarDish')!.clone()]);
       else if (real) shape = bodies.get(name)!.clone();
       // khung to hơn model thật một chút để không chớp lúc dựng
       ghostParts.push(shape && shape.applyMatrix4(mat4(p.x, y, p.z, yaw, 1.01)));
@@ -143,6 +147,7 @@ export class Camp implements CampApi {
     this.hoops.frustumCulled = false;
     this.root.add(this.hoops);
 
+    this.dish = { body: this.body.add('radarDish'), glow: glowOf('radarDish') };
     this.dock = { body: this.body.add('dock'), glow: glowOf('dock') };
     this.body.place(this.dock.body, mat4(map.dock.x, seat(map.dock.x, map.dock.z), map.dock.z));
     if (this.dock.glow >= 0) this.glow.place(this.dock.glow, mat4(map.dock.x, seat(map.dock.x, map.dock.z), map.dock.z));
@@ -218,11 +223,11 @@ export class Camp implements CampApi {
     };
     this.sources = [src(map.dock.x, map.dock.z, 0.9, 0xffc060, 8, 5, () => true)];
     const pod = map.props.find((p) => p.m === 'pod'), wreck = map.props.find((p) => p.m === 'wreck');
-    if (pod) this.sources.push(src(pod.x, pod.z, 2, 0xffb45a, 24, 6.5, () => true, 2.4));
+    if (pod) this.sources.push(src(pod.x, pod.z, 2, 0xffb45a, 24, 6.5, () => true, 3.6));
     if (wreck) this.sources.push(src(wreck.x, wreck.z, 2, 0xff7a30, 16, 0, () => true, 0, true));
     SITES.forEach((d, i) => {
       const l = LIGHT[d.id];
-      if (l) this.sources.push(src(map.sites[d.id].x, map.sites[d.id].z, ...l, () => this.sites[i].done, { dome: 5.6, garden: 3.6, radar: 1.2 }[d.id as 'dome'] ?? 0));
+      if (l) this.sources.push(src(map.sites[d.id].x, map.sites[d.id].z, ...l, () => this.sites[i].done, { bench: 1.1, dome: 5.6, garden: 3.6, radar: 1.2 }[d.id as 'dome'] ?? 0));
     });
     for (let i = 0; i < LAMP.max; i++) this.sources.push(src(0, 0, 0.9, 0xffd257, 10, 4, () => i < this.laidLamps.length, 0, true));
     this.lights = Array.from({ length: 6 }, () => keep(new THREE.PointLight(0xffffff, 0, 16, 1.7)));
@@ -386,16 +391,24 @@ void main(){ vec2 q = normalize(vD.xz + 1e-5) * acos(clamp(vD.y, -1., 1.)) * 12.
       this.ghost.set(i, st.ghost < 0.01 ? 0 : st.ghost);
       if (i === FRAME) this.animShip(t, dt, st, k);
       if (st.body < 0) continue;
-      if (!st.done || k <= 0) { this.body.hide(st.body); if (st.glow >= 0) this.glow.hide(st.glow); continue; }
+      const dish = SITES[i].id === 'radar' ? this.dish : null;
+      if (!st.done || k <= 0) {
+        for (const p of [st, dish]) if (p) { this.body.hide(p.body); if (p.glow >= 0) this.glow.hide(p.glow); }
+        continue;
+      }
       // lớn dần từ đất, vượt đà một chút
       const grow = k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2, wide = 0.6 + 0.4 * smooth(0, 0.6, k);
-      const spin = SITES[i].id === 'radar' && this.on && r > 12 ? (this.radarYaw += dt * 0.7) : 0;
-      const m = mat4(st.x, st.y, st.z, st.yaw + spin, wide, Math.max(0.02, grow), wide);
-      this.body.place(st.body, m);
-      if (st.glow >= 0) {
-        this.glow.place(st.glow, m);
-        const on = lit(Math.hypot(st.x, st.z)), flash = k < 1 ? (1 - k) * 3 : 0, g = on * (0.45 + 0.55 * night);
-        this.glow.mesh.setColorAt(st.glow, C.setRGB(0.05 + g * 2.4 + flash, 0.07 + g * 1.35 + flash, 0.16 + g * 0.3 + flash));
+      const on = lit(Math.hypot(st.x, st.z)), flash = k < 1 ? (1 - k) * 3 : 0, g = on * (0.45 + 0.55 * night);
+      C.setRGB(0.05 + g * 2.4 + flash, 0.07 + g * 1.35 + flash, 0.16 + g * 0.3 + flash);
+      const put = (p: { body: number; glow: number }, yaw: number) => {
+        const m = mat4(st.x, st.y, st.z, yaw, wide, Math.max(0.02, grow), wide);
+        this.body.place(p.body, m);
+        if (p.glow >= 0) { this.glow.place(p.glow, m); this.glow.mesh.setColorAt(p.glow, C); }
+      };
+      put(st, st.yaw);
+      if (dish) {
+        if (this.on && r > 12) this.radarYaw += dt * 0.7; // mất điện thì đứng lại tại chỗ
+        put(dish, st.yaw + this.radarYaw);
       }
     }
 

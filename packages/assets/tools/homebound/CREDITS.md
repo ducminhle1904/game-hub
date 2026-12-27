@@ -1,6 +1,6 @@
 # Model của Đường Về
 
-CC0 1.0, Quaternius, tải từ poly.pizza. Lõi lò, ổ cắm, ba lô, món đồ, mạch tài nguyên và đồ trại đợt 1 tự dựng ở `props/*.py`; tàu, rùa và vật giao diện ở `models/*.py`; năm món buồng lái ở `cockpit/*.py`. Nhà hỏng là dome và pod ở trên, bẻ và phủ rêu bằng script.
+CC0 1.0, Quaternius, tải từ poly.pizza. Lõi lò, ổ cắm, ba lô, món đồ, cây hái được, luống đất và cột anten đổ tự dựng ở `props/*.py`; công trình ở trại, kho đồ và ba mạch quặng, tinh thể, xác tàu ở `camp/*.py`; tàu, rùa và vật giao diện ở `models/*.py`; năm món buồng lái ở `cockpit/*.py`. Nhà hỏng là `k77` và `k60`, bẻ và phủ rêu bằng script.
 
 - `k07`: [Round Rover](https://poly.pizza/m/ejdkcNgMpr)
 - `k14`: [Astronaut (hồng hạc)](https://poly.pizza/m/zbtPq4dOJL)
@@ -20,10 +20,8 @@ CC0 1.0, Quaternius, tải từ poly.pizza. Lõi lò, ổ cắm, ba lô, món đ
 - `k57`: [House Open](https://poly.pizza/m/5UyIxT1CkJ)
 - `k59`: [Tree Swirl](https://poly.pizza/m/czV0Ck0h2G)
 - `k60`: [House Single](https://poly.pizza/m/w8v6HfZzpE)
-- `k61`: [Roof Radar](https://poly.pizza/m/V7XQDxF8JC)
 - `k62`: [Tree Swirl](https://poly.pizza/m/iLxXSXIx2t)
 - `k67`: [Plant](https://poly.pizza/m/VwXvoIpCHP)
-- `k70`: [Geodesic Dome](https://poly.pizza/m/T7Ge6maWq4)
 - `k75`: [Planet](https://poly.pizza/m/18Uxrb2dIc)
 - `k76`: [Planet](https://poly.pizza/m/pHZz4EMvVM)
 - `k77`: [Base Large](https://poly.pizza/m/UyH95ZAeJ2)

@@ -10,8 +10,8 @@ export const MODELS = {
   k26: ['s0joFFrQoy', 'Plant'], k27: ['HtpdTh3Ld6', 'Rock'], k29: ['b7gRkv0cEa', 'Rock'], k31: ['d2VWOdthtR', 'Rock Large'], k33: ['R2UjZAX3By', 'Rock'],
   k39: ['ah89Y79JdT', 'Solar Panel'], k42: ['Db4UVcNWnF', 'Grass'], k44: ['1dh0EFL5gl', 'Pickup Crate'], k45: ['jhvntkgHU3', 'Pickup Jar'],
   k48: ['0bVHWZZnNg', 'Tree Light'], k56: ['om4BJAL82T', 'Tree Light'], k57: ['5UyIxT1CkJ', 'House Open'], k59: ['czV0Ck0h2G', 'Tree Swirl'],
-  k60: ['w8v6HfZzpE', 'House Single'], k61: ['V7XQDxF8JC', 'Roof Radar'], k62: ['iLxXSXIx2t', 'Tree Swirl'], k67: ['VwXvoIpCHP', 'Plant'],
-  k70: ['T7Ge6maWq4', 'Geodesic Dome'], k75: ['18Uxrb2dIc', 'Planet'], k76: ['pHZz4EMvVM', 'Planet'], k77: ['UyH95ZAeJ2', 'Base Large'], k78: ['9g1aIbfR9Y', 'Planet'],
+  k60: ['w8v6HfZzpE', 'House Single'], k62: ['iLxXSXIx2t', 'Tree Swirl'], k67: ['VwXvoIpCHP', 'Plant'],
+  k75: ['18Uxrb2dIc', 'Planet'], k76: ['pHZz4EMvVM', 'Planet'], k77: ['UyH95ZAeJ2', 'Base Large'], k78: ['9g1aIbfR9Y', 'Planet'],
   thief: ['LWKmS30Xxl', 'Mushnub'], robot: ['QCm7qe9uNJ', 'Animated Robot'],
   spiky: ['IoWG5F9WUc', 'Green Spiky Blob'],
 };
