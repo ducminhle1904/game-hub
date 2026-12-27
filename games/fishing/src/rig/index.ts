@@ -87,7 +87,7 @@ export function createRig(assets: Assets): RigView {
     }
     rodMesh.geometry = s.geo; rest = s.rest;
   }
-  const bend = V(0, 0, 0), tipLocal = V(0, 0, 0);
+  const bend = V(0, 0, 0), aim = V(0, 0, -1), rel = V(0, 0, 0), STRAIGHT = V(0, 0, -1), tipLocal = V(0, 0, 0);
   const TOP = LEN - BUTT;
   /** độ võng tại độ cao y (hệ cần) */
   const curve = (y: number) => { const s = Math.max(0, (y - 0.12) / (TOP - 0.12)); return s * s * (0.35 + 0.65 * s); };
@@ -203,7 +203,7 @@ export function createRig(assets: Assets): RigView {
     // vừa thu dây: phao lướt trên mặt nước về gần rồi nhấc lên đầu cần (chỉ là hình, luật chơi đã sang 'walk')
     if (s.lure) { last.copy(s.lure); wasOut = s.phase === 'wait'; back = null; }
     else if (wasOut) { wasOut = false; const d = Math.hypot(last.x - tip.x, last.z - tip.z); if (s.phase === 'walk' && d > 1) back = { t: 0, skim: THREE.MathUtils.clamp(d / 14, 0.25, 1.2), from: last.clone() }; }
-    if (back && (s.phase !== 'walk' || (back.t += dt) > back.skim + LIFT)) back = null;
+    if (back && (s.phase !== 'walk' || s.helping || (back.t += dt) > back.skim + LIFT)) back = null;
     const sx = swayX.step(0, dt), sy = swayY.step(0, dt);
     // ngồi thuyền: không lắc theo bước chân; tốc độ thuyền đo từ camera
     const walk = s.aboard ? 0 : s.walk;
@@ -255,13 +255,13 @@ export function createRig(assets: Assets): RigView {
     placeArm(armR, handR, WRIST_R, ELBOW_R); placeArm(armL, handL, WRIST_L, ELBOW_L);
     root.updateWorldMatrix(true, true);
 
-    // độ cong: hướng về phía phao, chiếu vuông góc trục cần
-    const amount = bendS.step(s.lure ? (fighting ? 0.05 + tension * 0.3 + tension * tension * 0.4 : 0.015) : 0.01, dt);
-    if (s.lure) rod.worldToLocal(bend.copy(line.bent ? line.touch : s.lure)); // vướng mép cầu thì cần cong về chỗ dây tì
-    else bend.set(0, 0, -1);
-    bend.y = 0;
-    if (bend.lengthSq() < 1e-4) bend.set(0, 0, -1);
-    bend.normalize().multiplyScalar(amount);
+    // độ cong: hướng về phía đầu kia của dây (phao, hay trùm, thùng, cá của bạn), chiếu vuông góc trục cần
+    const load = s.pulled ? s.pulled.tension : fighting && s.lure ? tension : -1;
+    const amount = bendS.step(load >= 0 ? 0.05 + load * 0.3 + load * load * 0.4 : s.lure ? 0.015 : 0.01, dt);
+    const at = s.pulled ? s.pulled.at : s.lure ? (line.bent ? line.touch : s.lure) : null; // vướng mép cầu thì cần cong về chỗ dây tì
+    if (at) { rod.worldToLocal(rel.copy(at)).setY(0); if (rel.lengthSq() < 1e-4) aim.copy(STRAIGHT); else aim.copy(rel).normalize(); }
+    else aim.lerp(STRAIGHT, damp(6, dt)).normalize(); // hết dây: xoay dần về thẳng trước, khỏi nảy sang bên
+    bend.copy(aim).multiplyScalar(amount);
     bend.x += shake * 1.5 + THREE.MathUtils.clamp(whipX.step(0, dt), -0.12, 0.12);
     bend.z += THREE.MathUtils.clamp(whipY.step(0, dt), -0.12, 0.12);
     applyBend();
@@ -286,7 +286,7 @@ export function createRig(assets: Assets): RigView {
       lure = last;
     }
     // người chơi quăng lại (hay làm việc khác) thì bỏ diễn ngay
-    if (snapT >= 0 && (s.lure || (s.phase !== 'walk' && s.phase !== 'pause') || (snapT += dt) > SNAP)) snapT = -1;
+    if (snapT >= 0 && (s.lure || s.helping || (s.phase !== 'walk' && s.phase !== 'pause') || (snapT += dt) > SNAP)) snapT = -1;
     if (popT >= 0 && (!s.lure || (popT += dt) > 1.4)) popT = -1;
     const air = !!lure && lure.y > 0.25;
     if (lure) {
@@ -310,8 +310,8 @@ export function createRig(assets: Assets): RigView {
       bait.quaternion.setFromUnitVectors(UP, tmp.copy(tip).sub(hang).normalize());
     }
     bobber.visible = !!lure;
-    // kéo trùm hay thùng: dây do coop/view vẽ từ đầu cần, không treo thêm mồi với dây chờ
-    const hooked = fighting && !s.lure;
+    // kéo trùm, thùng hay kéo cùng bạn: dây do coop/view vẽ từ đầu cần, không treo thêm mồi với dây chờ
+    const hooked = s.helping || (fighting && !s.lure);
     bait.visible = !hooked && (!lure || air) && !caught && c < 0.15;
     line.mesh.visible = !hooked && !caught && (!!lure || c < 0.15);
 

@@ -814,7 +814,7 @@ function aimAt(x: number, y: number, z: number, dt: number, speed: number, offYa
 }
 
 // ─── vòng lặp ───
-const rs: RigState = { phase, charge: 0, lure: null, tension: 0, reeling: false, steer: 0, lower: false, dip: 0, walk: 0, aboard: false };
+const rs: RigState = { phase, charge: 0, lure: null, tension: 0, reeling: false, steer: 0, lower: false, dip: 0, walk: 0, aboard: false, helping: false, pulled: null };
 const hs: HudState = { phase, coins: 0, bucket: 0, rod: RODS.bamboo, bait: BAITS.worm, baitLeft: 0, charge: 0, castDist: 0, fight: null, prompt: null, luck: 0, env, isle: save.isle, quests: save.quests, boatSpeed: null, tutor: null };
 const tv: NonNullable<HudState['tutor']> = { step: tutor.step!, x: 0, y: 0, off: false, show: false }, tp = new THREE.Vector3();
 /** Chiếu đích hướng dẫn lên màn hình, kẹp vào mép nếu ở ngoài khung. */
@@ -934,10 +934,10 @@ function step(real: number) {
   moveCamera(playing ? real : 0);
   const mode: Phase = iso > 0.03 ? (phase === 'title' ? 'title' : 'map') : phase === 'pause' ? back : phase;
   const line = mode === 'giant' ? myLine() : undefined;
-  rs.phase = mode === 'giant' ? 'fight' : mode; rs.charge = charge; rs.lure = lureOut ? lure : null; rs.tension = fight?.tension ?? line?.tension ?? 0; rs.reeling = (!!fight || mode === 'giant' || !!helping) && mouseL; rs.dip = dip; rs.walk = aboard || player.air ? 0 : player.speed; rs.aboard = aboard || !!ride;
+  rs.phase = mode === 'giant' ? 'fight' : mode; rs.charge = charge; rs.lure = lureOut ? lure : null; rs.tension = fight?.tension ?? line?.tension ?? 0; rs.reeling = (!!fight || mode === 'giant' || !!helping) && mouseL; rs.dip = dip; rs.walk = aboard || player.air ? 0 : player.speed; rs.aboard = aboard || !!ride; rs.helping = helping > 0; rs.pulled = coop.on ? crew.pulled : null; // crew.update chạy sau nên trễ một khung
   rig.update(playing ? dt : 0, time, rs);
   fishView.update(playing ? dt : 0, time, school.agents, fight, fight ? hooked : null);
-  if (coop.on) crew.update(playing ? dt : 0, time, { mates: coop.mates, me: coop.id, order: orderOf(coop.id), boat: inBoat(), mine: rig.tip, chum: coop.shared!.chum, giant: coop.shared!.giant, job: coop.shared!.job, pot: coop.shared!.pot, now: coop.now, camera: gfx.camera });
+  if (coop.on) crew.update(playing ? dt : 0, time, { mates: coop.mates, me: coop.id, order: orderOf(coop.id), boat: inBoat(), mine: rig.tip, helping, chum: coop.shared!.chum, giant: coop.shared!.giant, job: coop.shared!.job, pot: coop.shared!.pot, now: coop.now, camera: gfx.camera });
   gfx.setEnv(env); world.update(playing ? dt : 0, time, gfx.camera, env, school.agents); boatView.update(playing ? dt : 0, time, boat, aboard, throttle);
   const rod = RODS[save.rod];
   hs.phase = phase === 'walk' && iso > 0.03 ? 'title' : phase; hs.coins = save.coins; hs.bucket = save.bucket.length - (stowing > 0 && !freed ? 1 : 0); hs.rod = rod; hs.bait = BAITS[save.bait]; hs.baitLeft = save.bait === 'worm' ? Infinity : save.baits[save.bait];

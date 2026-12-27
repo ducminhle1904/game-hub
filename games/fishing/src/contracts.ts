@@ -138,10 +138,12 @@ export interface Gfx {
   stats(): { calls: number; tris: number; scale: number };
 }
 
+export interface Pulled { at: THREE.Vector3; /** 0..1 */ tension: number }
 export interface RigState {
   phase: Phase; /** lực quăng 0..1 */ charge: number;
   /** vị trí phao/mồi trong thế giới; null = mồi treo ở đầu cần */ lure: THREE.Vector3 | null;
-  tension: number; reeling: boolean; steer: number; lower: boolean; /** đang ngồi thuyền */ aboard: boolean;
+  tension: number; reeling: boolean; steer: number; lower: boolean; /** đang ngồi thuyền */ aboard: boolean; /** đang kéo cùng bạn: dây nối tới cá của bạn */ helping: boolean;
+  /** dây do coop/view vẽ từ đầu cần (trùm, thùng, cá của bạn): điểm dây chạy tới và lực căng để uốn cần; không có thì null */ pulled: Pulled | null;
   /** 0..1 cú nhấp phao khi cá rỉa/cắn */ dip: number; /** tốc độ đi bộ m/s, để lắc tay */ walk: number;
 }
 export interface RigView {

@@ -96,6 +96,8 @@ html[data-input=touch] {
     #ui[data-act=fight] .tutor { width: calc(50% - 122px); }
     #ui[data-act=fight] .tutor .captain { display: none; }
   }
+  /* cần ảo hiện ở chỗ đặt ngón, bán kính 48px: thẻ dạy đấu cá còn đó thì vùng cần bắt đầu thấp hơn đáy thẻ (cao nhất 107px) một bán kính */
+  #ui:has(.tutor:not(.off):is([data-step=fight], [data-step=steer])) .g-stick { top: calc(var(--safe-t) + var(--top) + 157px); }
   .ui.menu .tutor { width: calc(32% - var(--pad)); top: var(--pad); }
   .ui.menu .tutor .captain { display: none; }
 
