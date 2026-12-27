@@ -3,7 +3,7 @@ import '@hub/core/ui/fonts.ts';
 import '@fontsource/baloo-2/700.css';
 import '@hub/core/ui/base.css';
 import './ui.css';
-import type { Ui, UiEvents, Fight, FishAction, Quality, SaveData, Catch, HudState, IsleId, Env, Quest, LegendId, BaitId } from '../contracts.ts';
+import type { Ui, UiEvents, Quality, SaveData, Catch, HudState, IsleId, Env, Quest, LegendId, BaitId } from '../contracts.ts';
 import { BAITS, SPECIES } from '../sim/data.ts';
 import { ISLES } from '../sim/island.ts';
 import { ICON, FISH_SHAPE, fishSvg } from './icons.ts';
@@ -11,6 +11,9 @@ import { createShop } from './shop.ts';
 import { createBook, createChart, createIsleBar } from './screens.ts';
 import { createTutorView } from './tutor.ts';
 import { createEnding } from './ending.ts';
+import { createHands } from './hands.ts';
+import { fightHands, type Hands } from './cue.ts';
+import { RED } from '../sim/fight.ts';
 import { legendOf, hex } from './legends.ts';
 import { questText } from '../sim/quests.ts';
 import { el, num, kbd, both, put, onTap } from './util.ts';
@@ -22,8 +25,6 @@ const WEATHER = { clear: ['Trời quang', null], cloudy: ['Nhiều mây', 'cloud
 const pt = (v: number, r: number) => `${(120 - Math.cos(v * Math.PI) * r).toFixed(1)} ${(120 - Math.sin(v * Math.PI) * r).toFixed(1)}`;
 const arc = (a: number, b: number, r = 100) => `M${pt(a, r)}A${r} ${r} 0 0 1 ${pt(b, r)}`;
 
-/** Vùng đỏ: dây bắt đầu mòn, khớp với sim/fight.ts. */
-const RED = 0.72;
 /** Sợi thừng i đứt khi wear vượt BREAK[i] tại điểm AT[i]; sợi cuối giữ tới khi đứt hẳn. */
 const BREAK = [0.1, 0.25, 0.4, 0.6, 0.8], AT = [0.66, 0.6, 0.72, 0.56, 0.68];
 /** Đoạn sợi xoắn chạy dọc cung đồng hồ từ a tới b. */
@@ -44,34 +45,19 @@ const ROPE = [0, 1, 2, 3, 4, 5].map((i) => {
   return `<g class="strand">${fibre(twist(i, 0, a) + twist(i, b, 1), '')}${fibre(twist(i, a, b), 'whole')}${fibre(ends, 'ends')}</g>`;
 }).join('');
 
-interface Cue { text: string; icon: string; tone: 'go' | 'stop' | 'steer' | 'idle' | 'pump' }
 /** hình "giữ" và "nhả" theo cách đang chơi */
 const HOLD = both(ICON.mouse, ICON.tap), LET_GO = both(ICON.mouseUp, ICON.tapUp);
-const CUE = {
-  left: { text: 'GHÌM TRÁI', icon: ICON.left, tone: 'steer' },
-  right: { text: 'GHÌM PHẢI', icon: ICON.right, tone: 'steer' },
-  stop: { text: 'THẢ TAY!', icon: LET_GO, tone: 'stop' },
-  lower: { text: 'HẠ CẦN!', icon: ICON.down, tone: 'stop' },
-  hard: { text: 'KÉO MẠNH!', icon: HOLD, tone: 'go' },
-  reel: { text: 'CUỐN DÂY', icon: HOLD, tone: 'idle' },
-  brace: { text: 'COI CHỪNG!', icon: ICON.warn, tone: 'idle' },
-  pump: { text: 'NHẤP CUỐN!', icon: HOLD, tone: 'pump' },
-  hold: { text: 'GIỮ VỪA TAY', icon: HOLD, tone: 'steer' },
-} satisfies Record<string, Cue>;
-
-function cueFor(action: FishAction, f: Fight, warning: boolean): Cue {
-  if (action === 'jump') return CUE.lower;
-  if (f.tension > RED) return CUE.stop;
-  if (action === 'tired') return CUE.hard;
-  if (action === 'anchor') return CUE.pump;
-  if (action === 'thrash') return CUE.hold;
-  if (action === 'puff' || action === 'dive') return CUE.stop;
-  if (action === 'pull') return f.pull < -0.25 ? CUE.right : f.pull > 0.25 ? CUE.left : warning ? CUE.brace : CUE.stop;
-  return CUE.reel;
-}
+/** lý do phải nhấp, ghi ngay trên đồng hồ */
+const WHY: Partial<Record<string, string>> = { anchor: 'Nó bám đáy', thrash: 'Giữ kim trong vạch vàng' };
 
 /** Cài ra màn hình chính thì không có nút Back, nên game phải có đường về sảnh. Máy tính trong trình duyệt không hiện, xem touch.css. */
 const HOME = '<a class="btn home" href="/">Về sảnh</a>';
+
+/** nhắc suốt lúc cá đang cắn */
+const BITE = both(`${ICON.mouse}<span>Bấm chuột trái để giật cần</span>`, '<span>Chạm nút Giật để giật cần</span>');
+
+/** nhắc người đang rê chuột để kéo cá */
+const DRAG = 'Rê chuột không kéo được cá. Hãy GIỮ chuột trái!';
 
 export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   const ui = el(root, 'div', 'ui');
@@ -101,7 +87,6 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
 
   // ─── Đấu cá ───
   const fightEl = el(hud, 'div', 'fight off', `
-    <div class="cue" role="status" aria-live="assertive"><i class="cue-fill"></i><span class="cue-icon"></span><span class="cue-text"></span></div>
     <div class="slack off">${ICON.warn}DÂY CHÙNG</div>
     <div class="slack fraying off" role="alert">${ICON.warn}DÂY SẮP ĐỨT</div>
     <div class="gauge">
@@ -120,7 +105,9 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       </div>
     </div>`);
   const q = <T extends Element = HTMLElement>(s: string) => fightEl.querySelector<T>(s)!;
-  const cueEl = q('.cue'), cueFill = q('.cue-fill'), cueIcon = q('.cue-icon'), cueText = q('.cue-text'), slackEl = q('.slack'),
+  const hands = createHands(fightEl), want: Hands = { hand: 'hold', side: 0, lower: false, soon: false };
+  fightEl.prepend(hands.el);
+  const slackEl = q('.slack'),
     needle = q<SVGElement>('.needle'), gDist = q('.g-dist'), stamRect = q<SVGElement>('#stamclip rect'), stamSvg = q<SVGElement>('.stam'), gState = q('.g-state'), gauge = q('.gauge'),
     frayEl = q('.fraying'), bandEl = q<SVGElement>('.g-band'), fishPaths = [...fightEl.querySelectorAll<SVGElement>('.stam > path')], strands = [...fightEl.querySelectorAll<SVGElement>('.strand')];
 
@@ -140,6 +127,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     <div class="legend by-touch"><span>Cần bên trái để đi</span><span>Kéo bên phải để nhìn</span><span>Nút lớn: giữ rồi thả để quăng, chạm để giật, giữ để cuốn</span></div>
     <div class="legend by-keys">
       <span>${kbd('W')}${kbd('A')}${kbd('S')}${kbd('D')} đi lại</span><span>${kbd('Space')} nhảy</span><span>${ICON.mouse} giữ rồi thả để quăng</span><span>${kbd('R')} thu dây</span>
+      <span>${ICON.mouse} bấm chuột trái để giật cần</span><span>${ICON.mouse} giữ để cuốn</span><span>${kbd('A')}${kbd('D')} ghìm cá</span>
       <span>${kbd('E')} tương tác</span><span>${kbd('M')} bản đồ</span><span>${kbd('B')} sổ cá</span><span>${kbd('Esc')} tạm dừng</span>
     </div>`);
   const playBtn = title.querySelector('button')!;
@@ -156,11 +144,11 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   // ─── Tạm dừng ───
   const slider = (k: string, label: string, min: number, max: number) => `<label class="row"><span>${label}</span><input type="range" data-k="${k}" min="${min}" max="${max}" step="0.05"><output></output></label>`;
   const HELP: [string, string, string][] = [
-    [HOLD, 'CUỐN DÂY / KÉO MẠNH', both('Giữ chuột trái', 'Giữ nút Cuốn')], [LET_GO, 'THẢ TAY', both('Nhả chuột cho dây bớt căng', 'Nhả nút cho dây bớt căng')],
-    [ICON.left + ICON.right, 'GHÌM TRÁI / PHẢI', both('A / D hoặc rê chuột ngược hướng cá', 'Đẩy cần trái sang ngang, ngược hướng cá')], [ICON.down, 'HẠ CẦN', both('Giữ S hoặc Space khi cá nhảy', 'Kéo cần trái xuống khi cá nhảy')],
-    [HOLD, 'NHẤP CUỐN', 'Bấm giữ ngắn rồi nhả, theo nhịp'], [HOLD, 'GIỮ VỪA TAY', 'Nhấp guồng, giữ kim trong vạch vàng'],
+    [HOLD, both('GIỮ CHUỘT TRÁI', 'GIỮ NÚT CUỐN'), 'Cuốn dây, kéo cá vào'], [LET_GO, both('THẢ CHUỘT', 'THẢ NÚT CUỐN'), 'Cho dây bớt căng, khi cá lặn hay phồng mình'],
+    [ICON.left + ICON.right, 'GHÌM TRÁI / PHẢI', both('Giữ A hoặc D ngược hướng cá chạy', 'Đẩy cần ảo sang ngang, ngược hướng cá')], [ICON.down, 'HẠ CẦN', both('Giữ S hoặc Space khi cá nhảy', 'Kéo cần ảo xuống khi cá nhảy')],
+    [HOLD, 'NHẤP TỪNG NHỊP', 'Giữ ngắn rồi thả, khi cá bám đáy hoặc lắc đầu'], [HOLD, 'NHẤP LIÊN TỤC', 'Bấm thả thật nhanh, khi được nhắc'],
   ];
-  const KEYS: [string, string][] = [['W A S D', 'đi, lái thuyền'], ['Space', 'nhảy'], ['Chuột trái', 'quăng, giật'], ['Chuột phải', 'nhử mồi'], ['R', 'thu dây'], ['1–5', 'đổi mồi'], ['E', 'tương tác'], ['M', 'bản đồ, đi đảo khác'], ['B', 'sổ cá'], ['T', 'bỏ hướng dẫn'], ['Esc', 'tạm dừng']];
+  const KEYS: [string, string][] = [['W A S D', 'đi, lái thuyền'], ['Space', 'nhảy'], ['Chuột trái', 'quăng, giật, cuốn'], ['Chuột phải', 'nhử mồi'], ['R', 'thu dây'], ['1–5', 'đổi mồi'], ['E', 'tương tác'], ['M', 'bản đồ, đi đảo khác'], ['B', 'sổ cá'], ['T', 'bỏ hướng dẫn'], ['Esc', 'tạm dừng']];
   const PADS: [string, string][] = [['Cần trái', 'đi, đẩy hết cỡ là chạy, lái thuyền'], ['Kéo cảnh', 'nhìn quanh'], ['Nút lớn', 'quăng, giật, cuốn'], ['Nhử', 'giật nhẹ mồi gọi cá'], ['Thu dây', 'cuốn dây về'], ['Ô mồi', 'đổi mồi'], ['Nút việc', 'mở sạp, lên thuyền…'], ['Góc phải', 'sổ cá, bản đồ, tạm dừng']];
   const toggle = (k: string, label: string) => `<div class="row quality"><span>${label}</span><button type="button" class="switch" data-t="${k}" role="switch"></button></div>`;
   const pause = el(ui, 'div', 'pause modal off', `<div class="sheet" role="dialog" aria-label="Tạm dừng"><div class="help off">
@@ -402,9 +390,10 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       const left = s.bait.price === 0 ? -1 : s.baitLeft;
       if (changed('left', left)) { bleft.textContent = left < 0 ? '∞' : `×${left}`; bleft.classList.toggle('empty', left === 0); }
       if (changed('luck', s.luck > 0.05)) luckEl.classList.toggle('off', !(s.luck > 0.05));
-      if (changed('prompt', s.prompt)) {
-        promptEl.classList.toggle('off', !s.prompt);
-        if (s.prompt) {
+      if (changed('prompt', s.bite ? BITE : s.prompt)) {
+        promptEl.classList.toggle('off', !s.bite && !s.prompt);
+        if (s.bite) promptEl.innerHTML = BITE;
+        else if (s.prompt) {
           const m = /^(\S{1,5}) · (.+)$/.exec(s.prompt);
           promptEl.textContent = m ? '' : s.prompt;
           if (m) { el(promptEl, 'kbd', '').textContent = m[1]; el(promptEl, 'span', '').textContent = m[2]; }
@@ -421,7 +410,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
 
       const f = s.phase === 'fight' ? s.fight : null;
       if (changed('fighting', !!f)) {
-        fightEl.classList.toggle('off', !f); reticle.classList.toggle('off', !!f); tens = f ? f.tension : 0;
+        fightEl.classList.toggle('off', !f); reticle.classList.toggle('off', !!f); tens = f ? f.tension : 0; want.hand = 'hold';
         // lúc đấu cá chỉ giữ lại đồng hồ
         hud.classList.toggle('busy', !!f);
         if (!f) { boss.classList.add('off'); ui.classList.remove('bossing'); last.boss = last.seg = undefined; }
@@ -435,11 +424,9 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       const shake = danger && !calm.matches ? Math.sin(clock * 61) * Math.max(0, tens - RED) * 9 : 0;
       const deg = Math.round((tens * 180 + shake) * 2) / 2;
       if (changed('deg', deg)) needle.setAttribute('transform', `rotate(${deg} 120 120)`);
-      const zone = danger ? 2 : f.tension > 0.4 ? 1 : 0;
-      if (changed('zone', zone)) {
-        gState.textContent = ['NHẸ', 'VỪA TAY', 'VÙNG ĐỎ!'][zone];
-        gauge.classList.toggle('danger', zone === 2);
-      }
+      const zone = danger ? 2 : f.tension > 0.4 ? 1 : 0, why = danger ? '' : WHY[f.warn ? f.warn.action : f.action] ?? '';
+      if (changed('zone', zone)) gauge.classList.toggle('danger', zone === 2);
+      if (changed('state', why || zone)) { gState.textContent = why || ['NHẸ', 'VỪA TAY', 'VÙNG ĐỎ!'][zone]; gState.classList.toggle('why', !!why); }
       const dm = Math.round(f.dist * 10);
       if (changed('dist', dm)) gDist.textContent = `${num(dm / 10, 1)} m`;
       const st = Math.round(Math.min(1, Math.max(0, f.stamina)) * 66);
@@ -473,13 +460,7 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       if (changed('broken', broken)) for (let i = 0; i < strands.length; i++) strands[i].classList.toggle('broken', i < broken);
       const fraying = f.wear > 0.6;
       if (changed('fraying', fraying)) frayEl.classList.toggle('off', !fraying);
-      // đang ở vùng đỏ thì "THẢ TAY" hiện đặc, không còn là báo trước
-      const warning = !!f.warn && (!danger || f.warn.action === 'jump');
-      const cue = cueFor(f.warn ? f.warn.action : f.action, f, warning);
-      if (changed('cue', cue)) { cueText.textContent = cue.text; cueIcon.innerHTML = cue.icon; cueEl.dataset.tone = cue.tone; }
-      if (changed('warning', warning)) cueEl.classList.toggle('warn', warning);
-      const k = warning && f.warn ? Math.round(f.warn.k * 50) / 50 : 1;
-      if (changed('k', k)) cueFill.style.transform = `scaleX(${k})`;
+      hands.set(fightHands(f, want.hand, want), f.warn?.k ?? 1);
       const slack = f.slack > 0.2;
       if (changed('slack', slack)) slackEl.classList.toggle('off', !slack);
     },
@@ -506,12 +487,17 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       return { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight };
     },
     stowed() { replay(bucketPair, 'hit'); },
+    nag(on) {
+      if (on) { hands.flash(); this.hint(DRAG); return; }
+      hands.calm(); if (last.hint === DRAG) this.hint(null);
+    },
     pay,
     shout(text, tone = 'good') {
       shoutEl.className = 'shout';
       void shoutEl.offsetWidth;
-      if (tone === 'bad') shoutEl.replaceChildren(...Array.from(text, (ch, i) => { const c = document.createElement('i'); c.textContent = ch; c.style.setProperty('--i', String(i)); return c; }));
-      else shoutEl.textContent = text;
+      put(shoutEl, text);
+      // lời hai cách nói thì tách chữ trong từng bản
+      if (tone === 'bad') for (const e of typeof text === 'string' ? [shoutEl] : shoutEl.children) e.replaceChildren(...Array.from(e.textContent!, (ch, i) => { const c = document.createElement('i'); c.textContent = ch; c.style.setProperty('--i', String(i)); return c; }));
       shoutEl.className = `shout go ${tone}`;
     },
   };

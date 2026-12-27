@@ -82,16 +82,25 @@
 .ui .g-state { font: 700 .95em/1.2 var(--num); }
 .ui .gauge.danger .g-mid { background: var(--coral); }
 .ui .gauge.danger .s-back { fill: var(--paper) !important; }
-.ui .cue { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: .4em; min-width: 9.5em; margin-bottom: .45em; padding: .1em .8em; font: 800 1.9em/1.35 var(--num); white-space: nowrap; background: var(--paper); border-radius: .45em; box-shadow: 4px 5px 0 var(--drop); transform: rotate(-1deg); }
-.ui .cue-icon { display: inline-flex; }
-.ui .cue-icon path[fill="#FFB938"] { fill: var(--paper); }
+.ui .hands { position: relative; display: flex; justify-content: center; margin-bottom: .45em; }
+/* tấm phím nằm bên trái (tay trái), không đẩy tấm chuột đi đâu */
+.ui .cue.side { position: absolute; right: calc(100% + .4em); top: 0; bottom: 0; }
+.ui .cue { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: .4em; min-width: 9.5em; padding: .22em .8em; font: 800 1.9em/1.35 var(--num); white-space: nowrap; background: var(--paper); border-radius: .45em; box-shadow: 4px 5px 0 var(--drop); transform: rotate(-1deg); }
+/* flex: để dạng dòng thì chữ đứng theo baseline, lệch khỏi giữa tấm */
+.ui .cue-body { display: flex; }
+.ui .cue-body > span { display: inline-flex; align-items: center; gap: .3em; }
+.ui .cue .ic path[fill="#FFB938"] { fill: var(--paper); }
 .ui .cue-fill { position: absolute; inset: 0; z-index: -1; transform-origin: left; }
-.ui .cue[data-tone=go] { background: #B9D68C; }
-.ui .cue[data-tone=stop] { background: var(--coral); }
-.ui .cue[data-tone=steer] { background: var(--sun); }
-.ui .cue[data-tone=idle] { font-size: 1.4em; }
-.ui .cue.warn { background: var(--paper); outline: 3px dashed var(--ink); outline-offset: -6px; }
+.ui .cue[data-tone=hold] { background: #B9D68C; }
+.ui .cue[data-tone=free] { background: var(--coral); }
+.ui .cue[data-tone=side], .ui .cue[data-tone=pulse], .ui .cue[data-tone=tap] { background: var(--sun); }
+.ui .cue[data-tone=pulse], .ui .cue[data-tone=tap] { animation: ui-pump .75s steps(1) infinite; }
+.ui .cue.warn { background: var(--paper); outline: 2px dashed var(--ink); outline-offset: -4px; animation: none; }
 .ui .cue.warn .cue-fill { background: var(--sun); }
+.ui .cue:not(.warn) .cue-fill { display: none; }
+.ui .cue.nag { outline: 4px solid var(--coral); outline-offset: 2px; animation: ui-nag .3s ease-in-out infinite alternate; }
+@keyframes ui-nag { to { scale: 1.12; } }
+.ui .g-state.why { font-size: .8em; line-height: 1.15; text-align: center; }
 .ui .slack { display: flex; align-items: center; gap: .4em; margin-bottom: .4em; padding: .1em .8em; font: 800 1.1em/1.5 var(--num); background: var(--sun); border-radius: .3em; box-shadow: 3px 4px 0 var(--drop); animation: ui-bob .6s ease-in-out infinite alternate; }
 
 /* Tiêu đề */
@@ -233,12 +242,11 @@
 .ui.menu .isle-banner { display: none; }
 
 /* Trận câu mốc 2 */
-.ui .cue[data-tone=pump] { background: var(--sun); animation: ui-pump .75s steps(1) infinite; }
 .ui .g-band path { fill: none; stroke: var(--sun); stroke-width: 6; stroke-linecap: round; }
 .ui .g-band path:last-child { stroke: var(--ink); stroke-width: 3; }
 .ui .s-line { fill: none !important; stroke: var(--ink) !important; stroke-width: 3.5; stroke-linejoin: round; }
 /* nhịp khớp sim/fight.ts: giữ 0,4 s rồi nhả 0,35 s */
-@keyframes ui-pump { 0% { scale: 1.12; background: var(--coral); } 53% { scale: 1; background: var(--paper); } }
+@keyframes ui-pump { 0% { scale: 1.12; background: var(--sun); } 53% { scale: 1; background: var(--paper); } }
 
 /* Sổ tem */
 .ui .album { width: min(94%, 74em); height: 92vh; display: flex; flex-direction: column; gap: .8em; background: var(--shade); border-radius: .6em; padding: 1em 1.2em; box-shadow: 8px 10px 0 var(--drop); }
