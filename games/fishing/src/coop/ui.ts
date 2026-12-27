@@ -4,56 +4,48 @@ import type { CoopUi, CoopUiEvents, CoopHud, Mate } from './contracts.ts';
 import { MATE_COLORS } from './contracts.ts';
 import type { GiantAction, GiantState } from '../../shared/coop.ts';
 import { GIANTS, STREAK, rankOf } from '../../shared/coop.ts';
-import type { FishAction, Words } from '../contracts.ts';
+import type { Words } from '../contracts.ts';
 import { SPECIES } from '../sim/data.ts';
 import { ISLES } from '../sim/island.ts';
 import { ICON, fishSvg } from '../ui/icons.ts';
 import { isTouch, onInputMode } from '@hub/core/input/mode.ts';
 import { el, num, kbd, both, onTap, put } from '../ui/util.ts';
+import { createHands } from '../ui/hands.ts';
+import type { Hand, Hands } from '../ui/cue.ts';
+import { crateHands, giantHands, helpHands } from './cue.ts';
 import { createLobby, DOWN, renderInvite } from './ui-lobby.ts';
 import { createJobsHud } from './ui-jobs.ts';
 
-/** Dây bắt đầu mòn, khớp với sim/fight.ts. */
-const RED = 0.72;
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 const DOING = { walk: 'đang dạo', charge: 'đang quăng', wait: 'chờ cá cắn', fight: 'đang kéo cá!', help: 'đang kéo cùng', dig: 'đang đào', busy: 'đang bận' } as const;
-type Tone = 'go' | 'stop' | 'idle';
-type Cue = [text: string, tone: Tone];
 const doing = (m: Mate, crate: boolean, boss: string) => (m.away ? 'mất kết nối' : m.aboard && m.k === 'walk' ? 'đi thuyền' : m.k !== 'giant' ? DOING[m.k] : crate ? 'kéo thùng' : `đấu ${boss}`);
 
-function helpCue(action: FishAction, warn: FishAction | null, tension: number): Cue {
-  if (tension > RED) return ['THẢ!', 'stop'];
-  const wild = (a: FishAction) => a === 'pull' || a === 'dive' || a === 'puff' || a === 'jump' || a === 'thrash';
-  if (wild(action)) return ['THẢ!', 'stop'];
-  if (warn && wild(warn)) return ['SẮP VÙNG!', 'idle'];
-  return ['CUỐN!', 'go'];
-}
-
-const SOON: Record<GiantAction, string> = { roll: 'Nó sắp nằm yên', lunge: 'Nó sắp lao tới!', dive: 'Nó sắp lặn!', heave: 'Sắp phải cùng kéo!', tired: 'Nó sắp đuối', freeze: 'Nó sắp phà băng!', heat: 'Dây sắp nóng!', turn: 'Nó sắp xoay mình!' };
+const SOON: Record<GiantAction, string> = { roll: 'Nó sắp nằm yên', lunge: 'Nó sắp lao tới!', dive: 'Nó sắp lặn!', heave: 'Nó sắp gồng mình!', tired: 'Nó sắp đuối', freeze: 'Nó sắp phà băng!', heat: 'Dây sắp nóng!', turn: 'Nó sắp xoay mình!' };
 const upper = (s: string) => s.toLocaleUpperCase('vi');
-const side = (dir: number) => (dir < 0 ? 'TRÁI' : 'PHẢI'), sideKey = (dir: number) => (dir < 0 ? 'GIỮ A' : 'GIỮ D');
-/** Lời báo trước. Đòn riêng nói rõ vai của mình để còn một giây mà chuẩn bị. */
-function soonCue(action: GiantAction, g: GiantState, me: number, victim: string): Words {
-  const mine = g.target === me, alone = g.lines.length < 2, who = upper(victim);
-  if (action === 'freeze') return !mine ? `SẮP ĐÓNG BĂNG ${who}, CHUẨN BỊ NHẤP!` : alone ? 'SẮP ĐÓNG BĂNG, CHUẨN BỊ NHẤP!' : 'BẠN SẮP BỊ ĐÓNG BĂNG, CHUẨN BỊ BUÔNG!';
-  if (action === 'heat') return mine ? 'DÂY SẮP NÓNG, BẠN CUỐN TRƯỚC!' : `DÂY SẮP NÓNG, ${who} CUỐN TRƯỚC!`;
-  if (action === 'turn') return { keys: `SẮP XOAY! CHUẨN BỊ GHÌ ${side(g.dir)} (${sideKey(g.dir)})`, touch: `SẮP XOAY! CHUẨN BỊ ĐẨY CẦN ẢO SANG ${side(g.dir)}` };
+const side = (dir: number) => (dir < 0 ? 'TRÁI' : 'PHẢI');
+/** Lời báo trước: chỉ nói chuyện gì sắp xảy ra và với ai, việc của tay thì hai tấm nhắc lo. */
+function soonCue(action: GiantAction, g: GiantState, me: number, victim: string): string {
+  const mine = g.target === me, who = upper(victim);
+  if (action === 'freeze') return mine ? 'BẠN SẮP BỊ ĐÓNG BĂNG!' : `SẮP ĐÓNG BĂNG ${who}!`;
+  if (action === 'heat') return mine ? 'DÂY SẮP NÓNG, NHỊP ĐẦU CỦA BẠN!' : `DÂY SẮP NÓNG, NHỊP ĐẦU CỦA ${who}!`;
+  if (action === 'turn') return `SẮP XOAY! CHUẨN BỊ GHÌ SANG ${side(g.dir)}!`;
   return SOON[action];
 }
-function giantCue(g: GiantState, me: number, victim: string, tension: number): [Words, Cue[1]] {
-  const { action, target } = g;
-  if (action === 'freeze') {
-    if (g.lines.length < 2) return [{ keys: 'NHẤP CHUỘT ĐẬP BĂNG!', touch: 'NHẤP NÚT CUỐN ĐẬP BĂNG!' }, 'go'];
-    return target === me ? ['BẠN BỊ ĐÓNG BĂNG, BUÔNG TAY!', 'stop'] : [{ keys: `NHẤP CHUỘT ĐẬP BĂNG CHO ${upper(victim)}!`, touch: `NHẤP NÚT CUỐN ĐẬP BĂNG CHO ${upper(victim)}!` }, 'go'];
-  }
-  if (action === 'heat') return target === me ? ['TỚI NHỊP BẠN, CUỐN!', 'go'] : [target ? `DÂY NÓNG, THẢ! TỚI NHỊP ${upper(victim)}` : 'DÂY NÓNG, CẢ NHÓM THẢ!', 'stop'];
-  if (action === 'turn') return [{ keys: `GHÌ SANG ${side(g.dir)}! (${sideKey(g.dir)})`, touch: `ĐẨY CẦN ẢO SANG ${side(g.dir)}!` }, 'go'];
-  if (action === 'lunge') return target === me ? ['NÓ LAO VÀO BẠN, THẢ RA!', 'stop'] : [target ? `NÓ LAO VÀO ${upper(victim)}, KÉO MẠNH!` : 'NÓ LAO TỚI!', 'go'];
-  if (action === 'dive') return ['NÓ LẶN, CẢ NHÓM THẢ!', 'stop'];
-  if (action === 'heave') return ['CẢ NHÓM CÙNG KÉO!', 'go'];
-  if (tension > RED) return ['DÂY CĂNG, THẢ!', 'stop'];
-  return action === 'tired' ? ['NÓ ĐUỐI, KÉO MẠNH!', 'go'] : ['CUỐN DÂY', 'idle'];
+/** Lời trên đỉnh lúc đòn đang diễn ra: chuyện gì, với ai. */
+function giantCue(g: GiantState, me: number, victim: string, hand: Hand): Words {
+  const { action, target } = g, mine = target === me, who = upper(victim);
+  if (action === 'freeze') return g.lines.length < 2 ? 'ĐẬP BĂNG!' : mine ? 'BẠN BỊ ĐÓNG BĂNG!' : `ĐẬP BĂNG CHO ${who}!`;
+  if (action === 'heat') return mine ? 'TỚI NHỊP BẠN!' : target ? `DÂY NÓNG! TỚI NHỊP ${who}` : 'DÂY NÓNG!';
+  if (action === 'turn') return `CẢ NHÓM CÙNG GHÌ SANG ${side(g.dir)}!`;
+  if (action === 'lunge') return mine ? 'NÓ LAO VÀO BẠN!' : target ? `NÓ LAO VÀO ${who}!` : 'NÓ LAO TỚI!';
+  if (action === 'dive') return 'NÓ LẶN!';
+  if (action === 'heave') return HEAVE;
+  if (action === 'tired') return 'NÓ ĐUỐI RỒI!';
+  return hand === 'free' ? 'DÂY CĂNG QUÁ!' : 'CUỐN DÂY';
 }
+const HEAVE: Words = { keys: 'CẢ NHÓM CÙNG GIỮ CHUỘT!', touch: 'CẢ NHÓM CÙNG GIỮ NÚT CUỐN!' };
+/** màu chữ trên đỉnh đi theo tấm chuột */
+const TONE: Record<Hand, string> = { hold: 'go', free: 'stop', tap: 'tap', pulse: 'tap' };
 
 export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
   const ui = el(root, 'div', 'ui coop');
@@ -72,10 +64,11 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
   const jobs = createJobsHud(left, hud);
 
   // ─── Kéo cùng ───
-  const help = el(hud, 'div', 'co-action co-help off', `<p class="co-cue" role="status" aria-live="assertive"></p>
-    <div class="co-box"><b class="co-who"></b><div class="co-gauge"><span>Sức căng</span><i class="co-bar co-tension"><em></em><u></u></i><span>Sức cá</span><i class="co-bar co-stam"><em></em></i></div>
+  const help = el(hud, 'div', 'co-action co-help off', `<div class="co-box"><b class="co-who"></b><div class="co-gauge"><span>Sức căng</span><i class="co-bar co-tension"><em></em><u></u></i><span>Sức cá</span><i class="co-bar co-stam"><em></em></i></div>
     <small>${both(`Giữ ${ICON.mouse} để cuốn, nhả để thả`, 'Giữ nút Cuốn, nhả để thả')}</small></div>`);
-  const helpCueEl = q(help, '.co-cue'), helpWho = q(help, '.co-who'), helpTension = q(help, '.co-tension em'), helpStam = q(help, '.co-stam em');
+  const helpHandsUi = createHands(help), helpWant: Hands = { hand: 'hold', side: 0, lower: false, soon: false };
+  help.prepend(helpHandsUi.el);
+  const helpWho = q(help, '.co-who'), helpTension = q(help, '.co-tension em'), helpStam = q(help, '.co-stam em');
 
   // ─── Trùm của đảo: tên đặt theo đảo ở update ───
   const giant = el(hud, 'div', 'co-giant off', `<div class="co-hp"><div class="co-rhead"><b></b><span class="co-phase"></span><span class="co-time"></span></div><i class="co-bar" role="meter"><em></em></i></div>
@@ -83,6 +76,8 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
     <i class="co-bar co-heave off" aria-label="Tiến độ gỡ đòn"><em></em></i>`);
   const bossName = q(giant, '.co-hp b'), hpRole = q(giant, '.co-hp .co-bar'), phaseEl = q(giant, '.co-phase'), timeEl = q(giant, '.co-time'), hpBar = q(giant, '.co-hp em'), gCue = q(giant, '.co-cue'), gFill = q(gCue, '.co-fill'), gText = q(gCue, 'span'), heave = q(giant, '.co-heave'), heaveBar = q(heave, 'em');
   const line = el(hud, 'div', 'co-action co-line off', `<div class="co-box"><b>Dây của bạn</b><div class="co-gauge"><span>Sức căng</span><i class="co-bar co-tension"><em></em><u></u></i><span>Độ mòn</span><i class="co-bar co-wear"><em></em></i></div></div>`);
+  const lineHandsUi = createHands(line), lineWant: Hands = { hand: 'hold', side: 0, lower: false, soon: false };
+  line.prepend(lineHandsUi.el);
   const lineTension = q(line, '.co-tension em'), lineWear = q(line, '.co-wear em');
 
   // ─── Phiếu đi đảo ───
@@ -166,9 +161,7 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
     if (h) {
       txt('who', helpWho, `Kéo cùng ${h.name}`);
       bar('ht', helpTension, h.f.tension); bar('hs', helpStam, h.f.stamina);
-      const [t, tone] = helpCue(h.f.action, h.f.warn, h.f.tension);
-      txt('hc', helpCueEl, t);
-      if (changed('htone', tone)) helpCueEl.dataset.tone = tone;
+      helpHandsUi.set(helpHands(h.f.action, h.f.warn, h.f.tension, helpWant), 1);
     }
 
     const g = s.giant;
@@ -177,6 +170,9 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
     if (changed('giantOn', !!g)) ui.classList.toggle('giant', !!g);
     show('line', line, (!!g || s.job?.k === 'crate') && !!s.line);
     if (s.line) { bar('lt', lineTension, s.line.tension); bar('lw', lineWear, s.line.wear); }
+    // hai tấm nhắc trên dây của mình: trùm trước, không thì thùng hàng
+    if (s.line && g) lineHandsUi.set(giantHands(g, s.me, s.line.tension, lineWant.hand, lineWant), g.warn?.k ?? 1);
+    else if (s.line && s.job?.k === 'crate') lineHandsUi.set(crateHands(s.job, lineWant), s.job.warn);
     if (!g) return vote_(s);
     txt('phase', phaseEl, `Hiệp ${g.phase + 1}`);
     const sec = Math.max(0, Math.ceil(g.left));
@@ -185,7 +181,9 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
     let victim = '';
     for (const p of players) if (p.id === g.target) victim = p.name;
     const warn = s.line ? g.warn : null;
-    const [t, tone]: [Words, Cue[1]] = !s.line ? ['Quăng vào vòng để mắc dây!', 'idle'] : warn ? [soonCue(warn.action, g, s.me, victim), 'idle'] : giantCue(g, s.me, victim, s.line.tension);
+    const t: Words = !s.line ? 'Quăng vào vòng để mắc dây!' : warn ? soonCue(warn.action, g, s.me, victim) : giantCue(g, s.me, victim, lineWant.hand);
+    // có bên phải ghìm thì chữ vàng: đỏ theo tấm chuột "thả" dễ đọc thành "dừng"
+    const tone = !s.line || warn ? 'idle' : lineWant.side ? 'tap' : TONE[lineWant.hand];
     if (changed('gc', typeof t === 'string' ? t : t.keys)) put(gText, t);
     if (changed('gtone', tone)) gCue.dataset.tone = tone;
     show('gwarn', gFill, !!warn);
@@ -207,6 +205,7 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
   }
 
   return {
+    nag(what) { if (what) lineHandsUi.flash(what === 'left' || what === 'right'); else lineHandsUi.calm(); },
     showLobby(s) { lobby.show(s); ui.classList.toggle('lobbying', !!s); },
     update(_dt, s) {
       if (changed('room', !!s)) {

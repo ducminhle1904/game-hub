@@ -9,17 +9,17 @@ const send = (t: ReturnType<typeof createTutor>, ...s: TutorSignal[]) => s.map((
 describe('hướng dẫn', () => {
   it('đi đủ các bước', () => {
     const { save, t } = make(), ids = [t.step!.id];
-    for (const s of ['look', 'move', 'cast', 'nibble', 'hook', 'land', 'keep', 'shop', 'sell'] as TutorSignal[]) {
+    for (const s of ['look', 'move', 'cast', 'nibble', 'hook', 'reeled', 'land', 'keep', 'shop', 'sell'] as TutorSignal[]) {
       if (s === 'keep') save.bucket.push({ species: 'fishA', cm: 8, kg: 0.1, value: 10 });
       if (t.signal(s)) ids.push(t.step?.id ?? 'xong');
     }
-    expect(ids).toEqual(['look', 'cast', 'wait', 'strike', 'fight', 'keep', 'shop', 'sell', 'xong']);
+    expect(ids).toEqual(['look', 'cast', 'wait', 'strike', 'fight', 'steer', 'keep', 'shop', 'sell', 'xong']);
     expect(t.step).toBeNull();
   });
   it('giật sớm nhắc lại, sổng quay về quăng, tín hiệu sớm thì nhảy bước, xô trống thì câu lại', () => {
     const { t } = make();
     expect(send(t, 'cast')).toEqual([true]);
-    expect([t.step!.id, t.step!.n, t.step!.of, t.step!.target]).toEqual(['wait', 3, 8, 'lure']);
+    expect([t.step!.id, t.step!.n, t.step!.of, t.step!.target]).toEqual(['wait', 3, 9, 'lure']);
     const text = t.step!.text;
     expect(t.signal('early')).toBe(false);
     expect([t.step!.id, t.step!.text !== text]).toEqual(['wait', true]);
@@ -39,6 +39,17 @@ describe('hướng dẫn', () => {
     }
     send(t, 'hook');
     expect([t.signal('reel'), t.step!.id]).toEqual([false, 'fight']);
+  });
+  it('giữ cuốn đủ lâu mới sang ghìm cá, sổng lúc ghìm thì quăng lại', () => {
+    const { t } = make();
+    send(t, 'cast', 'nibble');
+    expect([t.signal('reeled'), t.step!.id]).toEqual([false, 'strike']);
+    send(t, 'hook');
+    expect([t.signal('reeled'), t.step!.id]).toEqual([true, 'steer']);
+    expect([t.signal('reeled'), t.signal('hook'), t.step!.id]).toEqual([false, false, 'steer']);
+    expect([t.signal('lose'), t.step!.id]).toEqual([true, 'cast']);
+    send(t, 'hook', 'land'); // bắt được trước bước ghìm
+    expect(t.step!.id).toBe('keep');
   });
   it('bỏ qua, save đã xong', () => {
     const { t } = make();

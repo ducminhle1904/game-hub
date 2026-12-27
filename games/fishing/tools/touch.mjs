@@ -177,7 +177,7 @@ async function fit(me, name, sizes = SIZES, redo = null) {
 const shoutList = async () => {
   const c = await import('/games/fishing/shared/coop.ts'), { SPECIES } = await import('/games/fishing/src/sim/data.ts'), up = (s) => s.toLocaleUpperCase('vi');
   return [...Object.values(c.JOBS).map((j) => [up(j.name), 'good']), ...Object.values(c.GIANTS).map((g) => [`${up(g.name)}!`, 'good']), ...c.RANKS.map(([, n]) => [up(n), 'good']), ...Object.values(SPECIES).filter((s) => s.legend).map((s) => [up(s.name), 'good']),
-    ['NÓ NỔI GIẬN!', 'good'], ['GIẬT CẦN!', 'good'], ['ĐỨT DÂY!', 'bad'], ['SỔNG MẤT!', 'bad'], ['HỤT RỒI!', 'soft']];
+    ['NÓ NỔI GIẬN!', 'good'], ['CHẠM NÚT GIẬT!', 'good'], ['ĐỨT DÂY!', 'bad'], ['SỔNG MẤT!', 'bad'], ['HỤT RỒI!', 'soft']];
 };
 /** Hô từng chữ rồi dừng hoạt ảnh ở lúc to nhất và lúc đứng yên: chữ phải nằm trọn trong vùng an toàn, không chạm khối nào hay chữ nào khác trên trang, không bị gì vẽ đè. Chỉ được ẩn khi có bảng đang che. */
 const measureShouts = async ([BLOCKS, list, sel]) => {

@@ -310,8 +310,10 @@ export function createRig(assets: Assets): RigView {
       bait.quaternion.setFromUnitVectors(UP, tmp.copy(tip).sub(hang).normalize());
     }
     bobber.visible = !!lure;
-    bait.visible = (!lure || air) && !caught && c < 0.15;
-    line.mesh.visible = !caught && (!!lure || c < 0.15);
+    // kéo trùm hay thùng: dây do coop/view vẽ từ đầu cần, không treo thêm mồi với dây chờ
+    const hooked = fighting && !s.lure;
+    bait.visible = !hooked && (!lure || air) && !caught && c < 0.15;
+    line.mesh.visible = !hooked && !caught && (!!lure || c < 0.15);
 
     if (snapT >= 0) return whipLine(t);
     const dist = tip.distanceTo(end), slack = 1 - THREE.MathUtils.clamp(fighting ? tension * 1.4 : air ? 0.8 : 0.15, 0, 1);

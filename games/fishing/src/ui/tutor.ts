@@ -30,7 +30,7 @@ export function createTutorView(ui: HTMLElement, ev: UiEvents) {
       // cùng một bước vẫn có thể đổi lời, ví dụ vừa giật sớm
       if (t && t.step !== step) {
         const passed = !!step && t.step.n > step.n;
-        step = t.step; h.textContent = t.step.title; put(p, t.step.touch ? { keys: t.step.text, touch: t.step.touch } : t.step.text);
+        step = t.step; card.dataset.step = step.id; h.textContent = t.step.title; put(p, t.step.touch ? { keys: t.step.text, touch: t.step.touch } : t.step.text);
         dots.innerHTML = Array.from({ length: t.step.of }, (_, i) => `<i class="${i < t.step.n - 1 ? 'done' : i === t.step.n - 1 ? 'now' : ''}"></i>`).join('');
         dots.setAttribute('aria-label', `Bước ${t.step.n} trên ${t.step.of}`);
         card.classList.remove('stamp-in'); void card.offsetWidth; card.classList.add('stamp-in');

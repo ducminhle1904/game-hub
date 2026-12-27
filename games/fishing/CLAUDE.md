@@ -18,6 +18,7 @@ Chơi một mình chạy hoàn toàn ở trình duyệt, không cần server. Ch
 - Mỗi lúc chỉ có một đảo, đặt ở gốc toạ độ. Đổi đảo: `setIsle(id)` → `world.rebuild()` → tạo lại `school`. `POI`, `DECKS`, `OBSTACLES`, `heightAt` luôn nói về đảo hiện tại, đừng chép ra biến riêng lúc import.
 - Mọi đảo dùng chung đầu cầu (bờ cách tâm 8 m ở phía bắc) và vị trí sạp, mèo, bến thuyền. Cảnh riêng nằm ở `src/world/isles/`, đồ dùng chung ở `src/world/kit.ts`.
 - Đổi `SaveData` thì `loadSave` phải đọc được mọi bản cũ, kèm test.
+- `src/ui/cue.ts` là nguồn duy nhất cho việc mỗi tay phải làm trong trận. Lời nhắc phải gọi đúng nút thật (chuột trái, `A` `D` `S`); rê chuột không bao giờ được tác động gì trong trận.
 - `src/sim/` là logic thuần: không three.js, không DOM, ngẫu nhiên qua `rng` truyền vào.
 - Hình mẫu là Pirate Kit của Quaternius: khối đầy, mép bo, màu ấm. Model lấy của Quaternius (CC0); không có món cần thì dựng bằng Blender trong `packages/assets/tools/heroes/`.
 - Cây, bụi, cỏ, đá đi qua `world/flora.ts` (BatchedMesh, ba bậc chi tiết theo khoảng cách). Đồ khác đặt bằng `kit.prop`, tự gộp vào lưới tĩnh. `SLIM` trong `kit.ts` rút bớt tam giác: đừng rút món ở sát mắt người chơi như cọc, ván, thùng trên cầu.

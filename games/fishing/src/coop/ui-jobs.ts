@@ -24,7 +24,7 @@ function jobCue(s: CoopHud): Cue {
   if (j.k === 'relay') return j.ids[j.i] === s.me ? ['TỚI LƯỢT BẠN!', 'go'] : [`Lượt của ${nameIn(s, j.ids[j.i])}, lại kéo giúp!`, 'idle'];
   if (j.k === 'crate') {
     if (!s.line) return ['Quăng dây vào thùng!', 'idle'];
-    if (j.surge) return ['THẢ!', 'stop'];
+    if (j.surge) return ['SÓNG GIẬT!', 'stop'];
     if (j.warn > 0) return ['SÓNG SẮP GIẬT!', 'idle'];
     return j.lines.length < 2 ? ['Cần thêm người cùng cuốn!', 'idle'] : ['CÙNG CUỐN!', 'go'];
   }
