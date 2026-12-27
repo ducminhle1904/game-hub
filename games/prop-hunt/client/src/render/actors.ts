@@ -26,6 +26,8 @@ const GUNS: { char: string; node: string; scale: number }[] = [
   { char: 'Rogue', node: '1H_Crossbow', scale: 1 }, { char: 'Rogue', node: '2H_Crossbow', scale: 0.95 }, { char: 'Rogue', node: '2H_Crossbow', scale: 1.25 }, { char: 'Mage', node: '2H_Staff', scale: 1 },
   { char: 'Barbarian', node: '2H_Axe', scale: 1 },
 ];
+/** giây để cú nhún của đồ giả nổi lên và lắng hẳn; nổi chậm hơn để khung đầu không nhảy quá 5 cm */
+const SWAY_IN = 0.2, SWAY_OUT = 0.12, HOLD = 0.02;
 const revealMat = new THREE.MeshBasicMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false, fog: false });
 const allyMat = new THREE.MeshBasicMaterial({ color: 0x2fe0bd, transparent: true, opacity: 0.28, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false });
 
@@ -113,7 +115,7 @@ export class Actor {
   private guns: THREE.Object3D[] = [];
   private look = ''; private d: string | null | undefined = undefined; private tint: number | undefined;
   private action = 0; private actName = ''; private axeT = 0;
-  private hop = 0; private pop = 0; private cloaked = 0; private lastDead = false;
+  private hop = 0; private sway = 0; private still = 0; private pop = 0; private cloaked = 0; private lastDead = false;
   private px = 0; private pz = 0; private sp = 0; private vx = 0; private vz = 0;
   private bodyMats: THREE.Material[] = [];
   private bodyMeshes: THREE.Mesh[] = []; private guiseMeshes: THREE.Mesh[] = [];
@@ -199,8 +201,8 @@ export class Actor {
     if (!this.root.visible) { this.px = s.x; this.pz = s.z; return; }
     const ivx = (s.x - this.px) / Math.max(dt, 1e-3), ivz = (s.z - this.pz) / Math.max(dt, 1e-3);
     this.px = s.x; this.pz = s.z;
-    const k = damp(16, dt);
-    if (Math.hypot(ivx, ivz) < 40) { this.vx += (ivx - this.vx) * k; this.vz += (ivz - this.vz) * k; }
+    const k = damp(16, dt), was = this.sp, raw = Math.hypot(ivx, ivz);
+    if (raw < 40) { this.vx += (ivx - this.vx) * k; this.vz += (ivz - this.vz) * k; }
     this.sp = Math.hypot(this.vx, this.vz);
     this.root.position.set(s.x, s.y, s.z);
 
@@ -208,11 +210,21 @@ export class Actor {
     const hidden = !!this.d;
     this.body.visible = !hidden; this.guise.visible = hidden;
     if (hidden) {
-      const moving = this.sp > 0.6 && !!(s.f & F.GROUND);
-      this.hop = moving ? this.hop + dt * (6 + this.sp * 1.1) : 0;
-      const h = moving ? Math.abs(Math.sin(this.hop)) : 0, low = Math.min(1, 1.2 / Math.max(...sizeOf(this.d!)));
-      this.guise.rotation.set(moving ? Math.sin(this.hop) * 0.10 * low : 0, s.yaw, moving ? Math.cos(this.hop) * 0.12 * low : 0, 'YXZ');
-      this.guise.position.y = h * 0.28 * low;
+      // hình đứng quá HOLD mới lắng: máy 144 Hz có khung người chưa nhúc nhích
+      if (s.f & F.GROUND && raw > 0.6) {
+        // tích phân đúng của tốc độ đã làm mềm, để 30 và 144 khung/giây cùng pha
+        const gap = this.still < HOLD ? this.still : 0;
+        this.hop += (dt + gap) * 6 + 1.1 * (raw * (dt + gap) + (was - this.sp) / 16);
+        this.sway = Math.min(1, this.sway + dt / SWAY_IN); this.still = 0;
+      } else {
+        this.still = s.f & F.GROUND ? this.still + dt : HOLD + dt;
+        // dừng thì giữ pha, biên độ xuống đều về đúng 0 để khít đồ thật
+        this.sway = Math.max(0, this.sway - Math.max(0, Math.min(dt, this.still - HOLD)) / SWAY_OUT);
+        if (!this.sway) this.hop = 0;
+      }
+      const w = this.sway, low = Math.min(1, 1.2 / Math.max(...sizeOf(this.d!)));
+      this.guise.rotation.set(w * Math.sin(this.hop) * 0.10 * low, s.yaw, w * Math.cos(this.hop) * 0.12 * low, 'YXZ');
+      this.guise.position.y = w * Math.abs(Math.sin(this.hop)) * 0.28 * low;
     } else this.body.rotation.y = s.yaw;
     this.pop = Math.max(0, this.pop - dt * 3.2);
     const p = this.pop, sq = p > 0 ? 1 + Math.sin((1 - p) * Math.PI * 3) * 0.32 * p : 1;

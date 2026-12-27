@@ -7,3 +7,6 @@ export const firstQuality = (touch: boolean): Pick<Prefs, 'quality' | 'auto'> =>
 export const upgradePrefs = (p: Partial<Prefs>): Partial<Prefs> => (p.quality && p.auto === undefined ? { ...p, auto: false } : p);
 /** Chuyển sang Tự động từ mức đang dùng: Tự động không dùng tới Cực cao. */
 export const autoFrom = (q: Quality): Quality => (q === 'ultra' ? 'high' : q);
+
+/** Chỗ lọc duy nhất của rung màn hình: tắt hẳn theo cài đặt; máy bật giảm chuyển động mà vẫn để rung thì còn 30%. */
+export const shakeAmp = (a: number, on: boolean, reduced: boolean): number => (on && a > 0.02 ? a * (reduced ? 0.3 : 1) : 0);

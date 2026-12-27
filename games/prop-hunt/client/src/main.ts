@@ -12,6 +12,7 @@ import type { Solid, StepOpts, StepOut } from '../../shared/world.ts';
 import { buildMap, mapById } from '../../shared/maps/index.ts';
 import type { HudState, SoundKey, UIApi } from './contracts.ts';
 import { createUI } from './ui/index.ts';
+import { shakeAmp } from './ui/quality.ts';
 import { createAudio } from './audio/index.ts';
 import { Net } from '@hub/core/net/client.ts';
 import { Predictor, Remotes } from '@hub/core/net/predict.ts';
@@ -89,7 +90,7 @@ async function buildStage(id: string, seed: number, mine: Loading): Promise<void
   gfx.scene.add(next.root); gfx.setEnv(map.env);
   if (map.env.ambient !== 'none') { ambient = new AmbientFx(map.env.ambient); gfx.scene.add(ambient.points); }
   for (const it of map.interact) setUse(it.id, it.init, true);
-  await Promise.all([gfx.renderer.compileAsync(gfx.scene, gfx.camera), gfx.warm(ghostProps(new Set(map.placed.filter((p) => p.prop).map((p) => p.m))))]);
+  await Promise.all([gfx.warm(gfx.scene), gfx.warm(fx.warmGroup()), gfx.warm(ghostProps(new Set(map.placed.filter((p) => p.prop).map((p) => p.m))))]);
 }
 function clearWorld(): void {
   for (const a of actors.values()) a.dispose(); actors.clear(); for (const d of decoys.values()) d.o.removeFromParent(); decoys.clear();
@@ -258,8 +259,8 @@ function onEvent(e: GameEvent): void {
       break;
     }
     case 'penalty': fx.symbol(v3(e.x, e.y + 0.6, e.z), `-${e.dmg}`, '#FF6A52', 1.2); if (isMe(e.id)) { sfx('penalty'); ui.hurt(e.dmg, null); } if (e.prop >= 0) stage?.shake(e.prop, Math.random() - 0.5, Math.random() - 0.5); break;
-    case 'morph': { const a = actors.get(e.id); a?.morphPop(); fx.smoke(e, 12, 0xfff3dc, 0.75, 3.2, 0.5); fx.spark(chest(e), 8, 0x2fe0bd, 4, 0.13, 0.4); sfx(e.d ? 'morph' : 'unmorph', e, { range: 14 }); if (isMe(e.id)) { locked = false; chosen = -1; } break; }
-    case 'decoy': addDecoy(e.decoy); fx.smoke(e.decoy, 8, 0xfff3dc, 0.6, 2.4, 0.45); sfx('decoy', e.decoy, { range: 14 }); break;
+    case 'morph': { const a = actors.get(e.id); a?.morphPop(); if (!hidden(e.id)) { fx.smoke(e, 12, 0xfff3dc, 0.75, 3.2, 0.5); fx.spark(chest(e), 8, 0x2fe0bd, 4, 0.13, 0.4); } sfx(e.d ? 'morph' : 'unmorph', e, { range: 14 }); if (isMe(e.id)) { locked = false; chosen = -1; } break; }
+    case 'decoy': addDecoy(e.decoy); dust(e.decoy.owner, e.decoy, 8, 0xfff3dc, 0.6, 2.4, 0.45); sfx('decoy', e.decoy, { range: 14 }); break;
     case 'decoyGone': { const d = decoys.get(e.id); if (d) { d.o.removeFromParent(); decoys.delete(e.id); if (e.broke) { fx.debris(d.d.m, d.d, sizeOf(d.d.m), 14); fx.symbol(v3(d.d.x, d.d.y + 1.4, d.d.z), '?', '#FFC53D', 1.5); sfx('decoyBreak', d.d); } } break; }
     case 'trap': fx.addTrap(e.trap, myTeam() === 'hunter'); if (myTeam() === 'hunter') sfx('trapSet', e.trap); break;
     case 'trapGone': fx.removeTrap(e.id); if (e.victim) { const p = posOf(e.victim); if (p) { sfx('trapSnap', p, { range: 40 }); fx.ring(p, 2.4, 0xff6a52); fx.symbol(v3(p.x, p.y + 1.8, p.z), '!', '#FF6A52', 1.8); } } break;
@@ -270,7 +271,7 @@ function onEvent(e: GameEvent): void {
     case 'emote': { const n = ['Cheer', 'Interact', 'Sit_Floor_Down', 'Lie_Down'][e.k % EMOTES.length]; actors.get(e.id)?.act(n, e.k > 1 ? 3 : 1.6, 1, true); break; }
     case 'ability': {
       const K: Partial<Record<Ability, SoundKey>> = { cloak: 'cloak', swap: 'swap', shield: 'shield', rally: 'rally', drone: 'drone', random: 'morph' }; const s = K[e.k]; if (s) sfx(s, e);
-      if (e.k === 'shield') { fx.ring(e, 1.8, 0xffa05c, 0.5); fx.smoke(e, 8, 0xb9b0a4, 0.7, 2, 0.6); } else if (e.k === 'cloak') fx.spark(chest(e), 16, 0xb79bff, 4, 0.14, 0.6, -2); else if (e.k === 'rally') { fx.ring(e, FX.rally.r, 0xffc53d, 0.7); actors.get(e.id)?.act('Cheer', 0.9, 1.6); } else if (e.k === 'drone') { const c = e.aim ?? e; fx.ring(c, FX.drone.r, 0x6ec6ff, 0.9); fx.ring(c, FX.drone.r, 0x6ec6ff, 0.9, true); fx.symbol(v3(c.x, c.y + 2, c.z), '♪', '#6EC6FF', 1.6); }
+      if (e.k === 'shield') { fx.ring(e, 1.8, 0xffa05c, 0.5); dust(e.id, e, 8, 0xb9b0a4, 0.7, 2, 0.6); } else if (e.k === 'cloak') fx.spark(chest(e), 16, 0xb79bff, 4, 0.14, 0.6, -2); else if (e.k === 'rally') { fx.ring(e, FX.rally.r, 0xffc53d, 0.7); actors.get(e.id)?.act('Cheer', 0.9, 1.6); } else if (e.k === 'drone') { const c = e.aim ?? e; fx.ring(c, FX.drone.r, 0x6ec6ff, 0.9); fx.ring(c, FX.drone.r, 0x6ec6ff, 0.9, true); fx.symbol(v3(c.x, c.y + 2, c.z), '♪', '#6EC6FF', 1.6); }
       break;
     }
     case 'scan': fx.ring(e, e.r, 0xff8a6a, 0.9); fx.ring(e, e.r, 0xff6a52, 0.7, true); fx.ring(e, e.r * 0.6, 0xffc53d, 0.6); sfx('scan', e); if (e.found.length && (isMe(e.id) || myTeam() === 'hunter')) { sfx('scanHit', e); for (const p of e.found) fx.symbol(v3(p.x, p.y + 2, p.z), '!', '#FF6A52', 1.8); } break;
@@ -280,15 +281,19 @@ function onEvent(e: GameEvent): void {
     case 'warp': for (const p of [e.from, e.to]) { fx.ring(p, 1.8, 0x8f7bff, 0.5); fx.spark(chest(p), 20, 0x9f8bff, 5, 0.16, 0.6, -3); sfx('warp', p); } if (isMe(e.id)) rig.snap(new THREE.Vector3(e.to.x, e.to.y + 1, e.to.z)); break;
     case 'respawn': { const p = posOf(e.id); if (p) { fx.ring(p, 2, 0xffc53d); fx.spark(chest(p), 16, 0xffc53d, 5, 0.16, 0.6, -2); } if (isMe(e.id)) deadAt = 0; break; }
     case 'knock': { const p = posOf(e.id); if (p) { fx.symbol(v3(p.x, p.y + 1.8, p.z), '✦', '#FFC53D', 1.4); sfx('horn', p); } if (isMe(e.id)) shake(0.7); break; }
-    case 'dash': if (!isMe(e.id)) dashFx(posOf(e.id)); break;
+    case 'dash': if (!isMe(e.id)) dashFx(e.id, posOf(e.id)); break;
     case 'jump': if (!isMe(e.id)) { const p = posOf(e.id); if (p) sfx(e.pad ? 'pad' : 'jump', p, { vol: 0.6 }); } break;
     case 'announce': announce(e.k, e.n); break;
     case 'haunt': stage?.shake(e.i, Math.random() - 0.5, Math.random() - 0.5, 1.8); sfx('knock', e, { range: 34 }); break; // không nói ai ám
   }
 }
 const dist = (p: V3) => Math.hypot(p.x - rig.focus.x, p.z - rig.focus.z);
-const shake = (a: number) => { if (ui.prefs.shake && a > 0.02) rig.shake(a); };
-function dashFx(p: V3 | null): void { if (!p) return; fx.smoke(p, 8, 0xffffff, 0.5, 2.6, 0.4); sfx('dash', p); }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const shake = (a: number) => { const k = shakeAmp(a, ui.prefs.shake, reducedMotion.matches); if (k) rig.shake(k); };
+/** Người tàng hình không tung khói bụi, với mọi người xem; tiếng thì giữ vì là phần của luật. */
+const hidden = (id: number) => !!(((remotes.latest.get(id)?.f ?? 0) | (actors.get(id)?.s.f ?? 0)) & F.CLOAK);
+const dust = (id: number, ...a: Parameters<Fx['smoke']>) => { if (!hidden(id)) fx.smoke(...a); };
+function dashFx(id: number, p: V3 | null): void { if (!p) return; dust(id, p, 8, 0xffffff, 0.5, 2.6, 0.4); sfx('dash', p); }
 const tension = (k: string) => { if (k === 'last30') audio.intensity(1); if (k === 'hunt') audio.intensity(0.35); };
 function announce(k: Extract<GameEvent, { e: 'announce' }>['k'], n?: number): void {
   const prop = myTeam() === 'prop';
@@ -397,8 +402,8 @@ function opts(s: SnapPlayer): StepOpts {
   return { body: bodyOf(s.d), hunter, extra, frozen: hunter && room?.phase === 'hide' };
 }
 function localStep(o: StepOut): void {
-  const p = pred.m; if (o.dashed) { dashFx(p); actors.get(me)?.act('Dodge_Forward', 0.25, 1.6); } if (o.padded) { sfx('pad', p); fx.ring(p, 1.8, 0x5cf2c0, 0.4); } else if (o.jumped) { sfx('jump', p, { vol: 0.7 }); fx.smoke(p, 3, 0xffffff, 0.35, 1.4, 0.3); }
-  if (o.landed > 7) { sfx('land', p, { vol: Math.min(1, o.landed / 16) }); fx.smoke(p, 5, 0xf3e6d2, 0.45, 2, 0.4); }
+  const p = pred.m; if (o.dashed) { dashFx(me, p); actors.get(me)?.act('Dodge_Forward', 0.25, 1.6); } if (o.padded) { sfx('pad', p); fx.ring(p, 1.8, 0x5cf2c0, 0.4); } else if (o.jumped) { sfx('jump', p, { vol: 0.7 }); dust(me, p, 3, 0xffffff, 0.35, 1.4, 0.3); }
+  if (o.landed > 7) { sfx('land', p, { vol: Math.min(1, o.landed / 16) }); dust(me, p, 5, 0xf3e6d2, 0.45, 2, 0.4); }
 }
 /** lời báo ngắn chiếm chỗ gợi ý, không xếp chồng như toast */
 let note: { key: string; text: string; until: number } | null = null;
@@ -462,7 +467,7 @@ function syncActors(dt: number): void {
     if (now < xrayUntil && pl.team !== team) st.f |= F.REVEAL;
     let a = actors.get(id); if (!a) { actors.set(id, (a = new Actor(st))); gfx.scene.add(a.root); }
     const mv = Math.hypot(st.x - a.s.x, st.z - a.s.z); a.s = st; a.update(dt, now, over ? 'spec' : team, id === me, !!over);
-    if (st.f & F.GROUND && !(st.f & F.DEAD) && mv < 2) { const k = (stepDist.get(id) ?? 0) + mv; if (k > 2.1) { stepDist.set(id, 0); const env = stage!.map.env.step; sfx(st.d ? 'stepCarpet' : (`step${env[0].toUpperCase()}${env.slice(1)}` as SoundKey), st, { vol: st.d ? 0.35 : id === me ? 0.4 : 0.7, range: st.d ? 12 : 24, rate: 0.9 + Math.random() * 0.2 }); if (st.f & F.SPRINT) fx.smoke(st, 2, 0xf3e6d2, 0.32, 1, 0.35); } else stepDist.set(id, k); }
+    if (st.f & F.GROUND && !(st.f & F.DEAD) && mv < 2) { const k = (stepDist.get(id) ?? 0) + mv; if (k > 2.1) { stepDist.set(id, 0); const env = stage!.map.env.step; sfx(st.d ? 'stepCarpet' : (`step${env[0].toUpperCase()}${env.slice(1)}` as SoundKey), st, { vol: st.d ? 0.35 : id === me ? 0.4 : 0.7, range: st.d ? 12 : 24, rate: 0.9 + Math.random() * 0.2 }); if (st.f & F.SPRINT) dust(id, st, 2, 0xf3e6d2, 0.32, 1, 0.35); } else stepDist.set(id, k); }
   }
 }
 const target = new THREE.Vector3(), hudAb: HudState['abilities'] = [];

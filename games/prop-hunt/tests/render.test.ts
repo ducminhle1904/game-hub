@@ -29,6 +29,59 @@ describe('đồ ném phía vẽ', () => {
   });
 });
 
+describe('đồ giả nhún', () => {
+  it.each([30, 60, 144])('%i khung/giây: không nhảy quá một nấc, dừng 0,15 s là khít đồ thật', async (hz) => {
+    const a = new Actor({ id: 2, team: 'prop', skin: 0, name: 'B', x: 0, y: 0, z: 0, yaw: 1, d: 'dun/chair', f: F.GROUND, w: 0, hp: 100, mhp: 100 });
+    a.update(1 / hz, 0, 'hunter', false, false); await new Promise((r) => setTimeout(r));
+    const g = a.root.children[1];
+    let prev = 0, jump = 0, top = 0;
+    const tick = (sec: number, v: number) => { for (let i = 0; i < Math.round(sec * hz); i++) { a.s.x += v / hz; a.update(1 / hz, 0, 'hunter', false, false); jump = Math.max(jump, Math.abs(g.position.y - prev)); prev = g.position.y; top = Math.max(top, prev); } };
+    // dừng ở nhiều pha khác nhau của cú nhún
+    for (const run of [0.6, 0.65, 0.7, 0.75]) {
+      tick(run, 4); tick(0.15 + 1 / hz, 0);
+      expect([g.position.y, g.rotation.x, g.rotation.z, g.rotation.y]).toEqual([0, 0, 0, 1]);
+    }
+    expect(top).toBeGreaterThan(0.2);
+    if (hz === 60) expect(jump).toBeLessThanOrEqual(0.05);
+  });
+});
+
+describe('đồ giả nhún giữa các máy', () => {
+  it('cùng thời điểm thì cùng độ cao và góc ở 30, 60, 144 khung/giây', async () => {
+    const trace = async (hz: number) => {
+      const a = new Actor({ id: 3, team: 'prop', skin: 0, name: 'C', x: 0, y: 0, z: 0, yaw: 0, d: 'dun/chair', f: F.GROUND, w: 0, hp: 100, mhp: 100 });
+      a.update(1 / hz, 0, 'hunter', false, false); await new Promise((r) => setTimeout(r));
+      const g = a.root.children[1], out: number[] = [];
+      for (let i = 0; i < hz; i++) { if (i < (hz * 2) / 3) a.s.x += 4 / hz; a.update(1 / hz, 0, 'hunter', false, false); if ((i + 1) % (hz / 6) === 0) out.push(g.position.y, g.rotation.x, g.rotation.z); }
+      return out;
+    };
+    const base = await trace(60);
+    for (const hz of [30, 144]) (await trace(hz)).forEach((v, i) => expect(Math.abs(v - base[i])).toBeLessThan(0.009));
+  });
+});
+
+describe('đồ ném, bẫy, vật phẩm', () => {
+  it('vệt dày như nhau ở 30, 60, 144 khung/giây', () => {
+    const count = (hz: number) => {
+      const fx = new Fx(); fx.proj(1, 'orb', { x: 0, y: 1, z: 0 }, { x: 4, y: 0, z: 0 });
+      for (let i = 0; i < hz / 5; i++) fx.update(1 / hz, 0);
+      return (fx as unknown as { sparks: { list: unknown[] } }).sparks.list.length;
+    };
+    for (const hz of [30, 144]) expect(Math.abs(count(hz) - count(60))).toBeLessThanOrEqual(1);
+    expect(count(60)).toBe(12);
+  });
+  it('dùng chung vật liệu đã mồi, bỏ đi không huỷ', () => {
+    const fx = new Fx(), used = () => { const l = new Set<THREE.Material>(); fx.root.traverse((o) => { if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh)) l.add(o.material as THREE.Material); }); return l; };
+    const warm = new Set<THREE.Material>(); fx.warmGroup().traverse((o) => { if (o instanceof THREE.Mesh) warm.add(o.material as THREE.Material); });
+    fx.proj(1, 'orb', { x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }); fx.addTrap({ id: 2, x: 0, y: 0, z: 0, owner: 0 }, true); fx.addPickup({ id: 3, kind: 'heal', x: 0, y: 0, z: 0 });
+    const mine = [...used()].filter((m) => warm.has(m)), dropped = vi.fn();
+    expect(mine.length).toBe(6); // cầu, hai của bẫy, ba của vật phẩm
+    for (const m of mine) m.addEventListener('dispose', dropped);
+    fx.projEnd(1); fx.removeTrap(2); fx.removePickup(3); fx.clear();
+    expect(dropped).not.toHaveBeenCalled();
+  });
+});
+
 describe('tàng hình', () => {
   it('người còn hình người mờ bằng vật liệu trong suốt đã mồi, hết thì trả y như cũ', async () => {
     const warmed = new Set<boolean>();

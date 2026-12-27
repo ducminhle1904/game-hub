@@ -10,6 +10,9 @@ interface P { x: number; y: number; z: number; vx: number; vy: number; vz: numbe
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 
+/** hạt vệt đồ ném mỗi giây */
+const TRAIL = 60;
+
 /** Bể hạt dùng InstancedMesh; hạt chết thu về 0. */
 class Pool {
   readonly mesh: THREE.InstancedMesh; private list: P[] = []; private max: number;
@@ -42,7 +45,7 @@ function free(root: THREE.Object3D, ...keep: THREE.BufferGeometry[]): void {
   root.traverse((o) => { if (!(o instanceof THREE.Mesh)) return; if (!keep.includes(o.geometry)) o.geometry.dispose(); (o.material as THREE.Material).dispose(); });
 }
 interface Timed { o: THREE.Mesh; t: number; life: number; from: number; to: number; op: number }
-interface Proj { o: THREE.Object3D; kind: string; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; /** cầu phép bay vòng: đổi hướng sau s giây */ turn?: { s: number; vx: number; vy: number; vz: number }; /** lựu đạn, bom choáng */ fly?: Flight }
+interface Proj { o: THREE.Object3D; kind: string; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; /** cầu phép bay vòng: đổi hướng sau s giây */ turn?: { s: number; vx: number; vy: number; vz: number }; /** lựu đạn, bom choáng */ fly?: Flight; /** hạt vệt còn nợ (hạt) */ trail: number }
 
 export class Fx {
   readonly root = new THREE.Group();
@@ -57,6 +60,16 @@ export class Fx {
   private ringGeo = new THREE.RingGeometry(0.86, 1, 56).rotateX(-Math.PI / 2); private diskGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
   private beamGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5); private noteTex = new Map<string, THREE.Texture>();
   private colors = new Map<string, THREE.Color[]>();
+  // vật liệu và hình của cầu phép, bẫy, vật phẩm: tạo một lần, không huỷ, mồi lúc nạp cảnh (warmGroup). Không đổi màu hay độ mờ lúc chạy
+  private orbGeo = new THREE.IcosahedronGeometry(0.26, 1); private orbMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xb78bff).multiplyScalar(2.4), toneMapped: false });
+  private trapGeo = { base: new THREE.TorusGeometry(0.62, 0.07, 6, 18).rotateX(Math.PI / 2), spike: new THREE.ConeGeometry(0.08, 0.26, 4), plate: new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10) };
+  private trapMats = [false, true].map((mine) => ({ metal: new THREE.MeshStandardMaterial({ color: mine ? 0x8d95a8 : 0x6c6472, roughness: 0.5 }), plate: new THREE.MeshStandardMaterial({ color: 0xff6a52, emissive: 0xff3a20, emissiveIntensity: mine ? 0.8 : 0.15 }) }));
+  private gemGeo = new THREE.OctahedronGeometry(0.36, 0); private cageGeo = new THREE.IcosahedronGeometry(0.62, 0);
+  private pickMats = new Map(Object.entries(PICKUPS).map(([k, { color: c }]) => [k, {
+    gem: new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.75, roughness: 0.3, flatShading: true }),
+    cage: new THREE.MeshBasicMaterial({ color: c, wireframe: true, transparent: true, opacity: 0.5 }),
+    halo: new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.7, depthWrite: false }),
+  }]));
   constructor() { this.root.add(this.puffs.mesh, this.sparks.mesh, this.bits.mesh); void loadModels(['gear/smokebomb']); }
 
   smoke(p: V3, n: number, color: THREE.ColorRepresentation = 0xffffff, size = 1, speed = 3, life = 0.7): void {
@@ -112,31 +125,38 @@ export class Fx {
   }
   proj(pid: number, kind: 'orb' | 'grenade' | 'flash', p: V3, v: V3, turn?: Proj['turn']): void {
     let o: THREE.Object3D;
-    if (kind === 'orb') { o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xb78bff).multiplyScalar(2.4), toneMapped: false })); }
+    if (kind === 'orb') o = new THREE.Mesh(this.orbGeo, this.orbMat);
     else { try { o = modelMesh('gear/smokebomb'); } catch { o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 0), new THREE.MeshLambertMaterial({ color: 0x333344 })); } o.scale.setScalar(kind === 'flash' ? 1 : 1.25); }
-    this.root.add(o); this.projs.set(pid, { o, kind, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, t: 0, turn, fly: kind === 'orb' ? undefined : flight({ kind, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z }) });
+    this.root.add(o); this.projs.set(pid, { o, kind, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, t: 0, trail: 0, turn, fly: kind === 'orb' ? undefined : flight({ kind, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z }) });
     o.position.set(p.x, p.y, p.z);
   }
-  projEnd(pid: number): void { const p = this.projs.get(pid); if (p) { if (p.kind === 'orb') free(p.o); p.o.removeFromParent(); } this.projs.delete(pid); }
-  addTrap(t: Trap, mine: boolean): void {
-    const g = new THREE.Group(), metal = new THREE.MeshStandardMaterial({ color: mine ? 0x8d95a8 : 0x6c6472, roughness: 0.5 });
-    const base = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.07, 6, 18).rotateX(Math.PI / 2), metal); g.add(base);
-    for (let i = 0; i < 12; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.26, 4), metal), a = (i / 12) * 6.283; c.position.set(Math.cos(a) * 0.62, 0.13, Math.sin(a) * 0.62); c.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * -0.5); g.add(c); }
-    const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0xff6a52, emissive: 0xff3a20, emissiveIntensity: mine ? 0.8 : 0.15 })); g.add(pl);
-    g.position.set(t.x, t.y + 0.05, t.z); g.traverse((o) => { o.castShadow = o.receiveShadow = true; }); this.root.add(g); this.traps.set(t.id, g);
+  projEnd(pid: number): void { this.projs.get(pid)?.o.removeFromParent(); this.projs.delete(pid); }
+  private trapMesh(mine: boolean): THREE.Group {
+    const g = new THREE.Group(), geo = this.trapGeo, { metal, plate } = this.trapMats[+mine];
+    g.add(new THREE.Mesh(geo.base, metal));
+    for (let i = 0; i < 12; i++) { const c = new THREE.Mesh(geo.spike, metal), a = (i / 12) * 6.283; c.position.set(Math.cos(a) * 0.62, 0.13, Math.sin(a) * 0.62); c.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * -0.5); g.add(c); }
+    g.add(new THREE.Mesh(geo.plate, plate));
+    g.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+    return g;
   }
-  removeTrap(id: number): void { const o = this.traps.get(id); if (o) { free(o); o.removeFromParent(); } this.traps.delete(id); }
+  addTrap(t: Trap, mine: boolean): void { const g = this.trapMesh(mine); g.position.set(t.x, t.y + 0.05, t.z); this.root.add(g); this.traps.set(t.id, g); }
+  removeTrap(id: number): void { this.traps.get(id)?.removeFromParent(); this.traps.delete(id); }
+  private pickMesh(kind: Pickup['kind']): THREE.Group {
+    const g = new THREE.Group(), m = this.pickMats.get(kind)!;
+    const gem = new THREE.Mesh(this.gemGeo, m.gem), cage = new THREE.Mesh(this.cageGeo, m.cage);
+    const halo = new THREE.Mesh(this.ringGeo, m.halo); halo.scale.setScalar(0.75); halo.position.y = 0.06;
+    gem.castShadow = true; gem.position.y = cage.position.y = 0.95; g.add(gem, cage, halo);
+    return g;
+  }
   addPickup(p: Pickup): void {
-    const g = new THREE.Group(), c = PICKUPS[p.kind].color;
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.75, roughness: 0.3, flatShading: true }));
-    const cage = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), new THREE.MeshBasicMaterial({ color: c, wireframe: true, transparent: true, opacity: 0.5 }));
-    const halo = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.7, depthWrite: false })); halo.scale.setScalar(0.75); halo.position.y = 0.06;
-    gem.castShadow = true; gem.position.y = cage.position.y = 0.95; g.add(gem, cage, halo); g.position.set(p.x, p.y, p.z); this.root.add(g); this.picks.set(p.id, { o: g, p, t: 0 });
-    this.ring(p, 1.6, c, 0.6);
+    const g = this.pickMesh(p.kind); g.position.set(p.x, p.y, p.z); this.root.add(g); this.picks.set(p.id, { o: g, p, t: 0 });
+    this.ring(p, 1.6, PICKUPS[p.kind].color, 0.6);
   }
-  removePickup(id: number): void { const k = this.picks.get(id); if (!k) return; const c = PICKUPS[k.p.kind].color; this.spark({ x: k.p.x, y: k.p.y + 0.9, z: k.p.z }, 18, c, 5, 0.16, 0.5); this.ring(k.p, 1.8, c, 0.4); this.freePick(k.o); k.o.removeFromParent(); this.picks.delete(id); }
-  /** quầng sáng dùng chung ringGeo, không được huỷ */
-  private freePick(o: THREE.Object3D): void { free(o, this.ringGeo); }
+  removePickup(id: number): void { const k = this.picks.get(id); if (!k) return; const c = PICKUPS[k.p.kind].color; this.spark({ x: k.p.x, y: k.p.y + 0.9, z: k.p.z }, 18, c, 5, 0.16, 0.5); this.ring(k.p, 1.8, c, 0.4); k.o.removeFromParent(); this.picks.delete(id); }
+  /** Mỗi thứ dùng vật liệu chung một bản, để mồi shader lúc nạp cảnh. Gọi sau khi model lựu đạn đã nạp. */
+  warmGroup(): THREE.Group {
+    return new THREE.Group().add(new THREE.Mesh(this.orbGeo, this.orbMat), this.trapMesh(false), this.trapMesh(true), ...[...this.pickMats.keys()].map((k) => this.pickMesh(k as Pickup['kind'])), modelMesh('gear/smokebomb'));
+  }
   setLoop(id: number, kind: LoopFx | null, p?: V3): void { if (kind && p) this.loops.set(id, { kind, p, acc: 0 }); else this.loops.delete(id); }
 
   private emit(k: LoopFx, p: V3): void {
@@ -156,11 +176,16 @@ export class Fx {
     const RATE: Record<LoopFx, number> = { fire: 26, water: 34, steam: 9, smoke: 8, music: 2.2, spark: 7, bubble: 10, confetti: 16, glow: 14 };
     for (const l of this.loops.values()) { l.acc += dt * RATE[l.kind]; while (l.acc > 1) { l.acc--; this.emit(l.kind, l.p); } }
     for (const p of this.projs.values()) {
+      const lx = p.x, ly = p.y, lz = p.z;
       p.t += dt; if (p.turn && p.t >= p.turn.s) { p.vx = p.turn.vx; p.vy = p.turn.vy; p.vz = p.turn.vz; p.turn = undefined; }
       if (p.fly) advance(p.fly, dt, this.cast, p);
       else { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; }
       p.o.position.set(p.x, p.y, p.z); p.o.rotation.x += dt * 9;
-      this.sparks.add({ x: p.x, y: p.y, z: p.z, life: 0.3, s0: p.kind === 'orb' ? 0.24 : 0.1, s1: 0, vx: rand(-0.5, 0.5), vz: rand(-0.5, 0.5) }, _c.set(p.kind === 'orb' ? 0xb78bff : 0xffd27a).multiplyScalar(1.6).clone());
+      // vệt 60 hạt một giây dù máy vẽ mấy khung; khung dài thì rải dọc đoạn vừa bay
+      for (p.trail += dt * TRAIL; p.trail > 0.999; ) {
+        p.trail--; const age = Math.max(0, p.trail / TRAIL), k = age / dt;
+        this.sparks.add({ x: p.x + (lx - p.x) * k, y: p.y + (ly - p.y) * k, z: p.z + (lz - p.z) * k, t: age - dt + 1 / TRAIL, life: 0.3, s0: p.kind === 'orb' ? 0.24 : 0.1, s1: 0, vx: rand(-0.5, 0.5), vz: rand(-0.5, 0.5) }, _c.set(p.kind === 'orb' ? 0xb78bff : 0xffd27a).multiplyScalar(1.6));
+      }
     }
     for (const k of this.picks.values()) { k.t += dt; const s = Math.min(1, k.t * 4); k.o.scale.setScalar(s); k.o.children[0].rotation.y = now * 2; k.o.children[1].rotation.set(now, now * 0.7, 0); k.o.children[0].position.y = 0.95 + Math.sin(now * 3) * 0.12; k.o.children[1].position.y = k.o.children[0].position.y; }
     this.rings = this.rings.filter((r) => { r.t += dt; const k = r.t / r.life, m = r.o.material as THREE.MeshBasicMaterial; if (k >= 1) { m.dispose(); r.o.removeFromParent(); return false; } const e = 1 - (1 - k) ** 3; r.o.scale.setScalar(r.from + (r.to - r.from) * e); m.opacity = r.op * (1 - k); return true; });
@@ -171,7 +196,7 @@ export class Fx {
   clear(): void {
     this.puffs.clear(); this.sparks.clear(); this.bits.clear(); this.loops.clear();
     for (const p of [...this.projs.keys()]) this.projEnd(p); for (const t of [...this.traps.keys()]) this.removeTrap(t);
-    for (const k of this.picks.values()) { this.freePick(k.o); k.o.removeFromParent(); } this.picks.clear();
+    for (const k of this.picks.values()) k.o.removeFromParent(); this.picks.clear();
     for (const r of this.rings) free(r.o, this.ringGeo, this.diskGeo); for (const b of this.beams) free(b.o, this.beamGeo); for (const n of this.notes) n.s.material.dispose();
     for (const r of this.rings) r.o.removeFromParent(); for (const b of this.beams) b.o.removeFromParent(); for (const n of this.notes) n.s.removeFromParent(); this.rings = []; this.beams = []; this.notes = [];
   }
