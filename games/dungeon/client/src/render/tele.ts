@@ -64,7 +64,7 @@ void main(){
   gl_FragColor = vec4(col, a);
 }`;
 
-interface Item { e: Tele | null; x: number; z: number; out: number; hit: boolean }
+interface Item { e: Tele | null; x: number; z: number; out: number; hit: boolean; /** độ đầy, đứng lại khi đòn bị huỷ */ k: number }
 
 function upload(x: THREE.InstancedBufferAttribute, n: number): void { x.clearUpdateRanges(); x.addUpdateRange(0, n * 4); x.needsUpdate = true; }
 
@@ -72,7 +72,7 @@ export class Teles {
   readonly mesh: THREE.Mesh;
   private geo = new THREE.InstancedBufferGeometry();
   private a: THREE.InstancedBufferAttribute; private b: THREE.InstancedBufferAttribute; private c: THREE.InstancedBufferAttribute;
-  private items: Item[] = Array.from({ length: MAX }, () => ({ e: null, x: 0, z: 0, out: 0, hit: false }));
+  private items: Item[] = Array.from({ length: MAX }, () => ({ e: null, x: 0, z: 0, out: 0, hit: false, k: 0 }));
   private time = { value: 0 };
   constructor() {
     const q = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
@@ -88,7 +88,7 @@ export class Teles {
   }
   add(e: Tele): void {
     const it = this.items.find((i) => !i.e) ?? this.items[0];
-    it.e = e; it.x = e.x; it.z = e.z; it.out = 0; it.hit = false;
+    it.e = e; it.x = e.x; it.z = e.z; it.out = 0; it.hit = false; it.k = 0;
   }
   end(tid: number, hit: boolean): { x: number; z: number; shape: Shape; yaw: number; kind: TeleKind; hit: boolean } | null {
     const it = this.items.find((i) => i.e?.tid === tid);
@@ -106,7 +106,9 @@ export class Teles {
       // đánh xong thì loé rồi tắt; quá hạn mà không có teleEnd thì tự dọn
       if (it.out > 0 || now > e.t1 + 0.4) it.out += dt;
       else if (e.follow !== undefined) follow(e.follow, it);
-      if (it.out > 0.18) { it.e = null; continue; }
+      // bị huỷ (không trúng) thì mờ lâu hơn chút, phần đầy đứng yên
+      const fade = it.hit ? 0.18 : 0.25;
+      if (it.out > fade) { it.e = null; continue; }
       const k = n++ * 4, s = e.shape;
       const A = this.a.array, B = this.b.array, C = this.c.array;
       A[k] = it.x; A[k + 1] = it.z; A[k + 2] = e.yaw; A[k + 3] = n * 0.0015;
@@ -114,8 +116,10 @@ export class Teles {
       B[k + 1] = s.k === 'cone' ? s.a : s.k === 'line' ? s.w : s.k === 'ring' ? s.r1 : 0;
       C[k] = s.k === 'circle' ? 0 : s.k === 'cone' ? 1 : s.k === 'line' ? 2 : 3;
       C[k + 1] = KIND[e.kind];
-      C[k + 2] = it.out > 0 && it.hit ? 1 : Math.min(1, Math.max(0, (now - e.t0) / Math.max(0.05, e.t1 - e.t0)));
-      C[k + 3] = Math.min(1, Math.max(0, (now - e.t0) / 0.1 + 0.2)) * Math.max(0, 1 - it.out / 0.18);
+      // dưới 0,92 thì vòng không nhấp nháy sáng như sắp nổ
+      if (!it.out) it.k = Math.min(1, Math.max(0, (now - e.t0) / Math.max(0.05, e.t1 - e.t0)));
+      C[k + 2] = it.out > 0 ? (it.hit ? 1 : Math.min(0.9, it.k)) : it.k;
+      C[k + 3] = Math.min(1, Math.max(0, (now - e.t0) / 0.1 + 0.2)) * Math.max(0, 1 - it.out / fade) ** (it.hit ? 1 : 2);
     }
     this.geo.instanceCount = n;
     upload(this.a, n); upload(this.b, n); upload(this.c, n);

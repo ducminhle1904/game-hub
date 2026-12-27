@@ -7,6 +7,7 @@ import { F } from '../shared/types.ts';
 import type { Ability, Act, Decoy, GameEvent, Input, MapData, Phase, Pickup, PickupKind, RoomSettings, ServerMsg, SnapPlayer, Team, Trap, V3 } from '../shared/types.ts';
 import type { Player } from './player.ts';
 import { detonate, fire, stepProjectiles } from './combat.ts';
+import { isSoft } from '../shared/flight.ts';
 import type { Proj } from './combat.ts';
 import { chaosShuffle, doAbility, morph, scanFrom, unmorph } from './abilities.ts';
 import { Bots } from './bots.ts';
@@ -77,7 +78,7 @@ export class Game {
     this.states = this.map.interact.map((i) => i.init); this.useAt = []; this.offAt = [];
     this.soft = []; this.hits = [];
     this.map.placed.forEach((p, i) => {
-      const soft = !p.solid && (p.prop || p.fragile || p.explosive);
+      const soft = isSoft(p);
       if (!soft && !p.prop) return;
       const s = hitOf(p.m, p.x, p.y, p.z, (p.r * Math.PI) / 180, p.s, i);
       if (soft) this.soft.push(s);

@@ -19,6 +19,9 @@ export const WARN_COLOR: Record<GiantAction, THREE.Color> = {
   freeze: new THREE.Color(0x7fe9ff), heat: new THREE.Color(0xff6a12), turn: new THREE.Color(0x9b6bff),
 };
 
+/** Cường độ phát sáng cả thân lúc báo đòn: chỉ tăng đều theo warn, không nhấp nháy. peak = độ sáng lúc đòn ra, riêng từng trùm. */
+export const warnFlash = (warn: number, peak: number): number => peak * (0.3 + 0.7 * Math.min(1, Math.max(0, warn)));
+
 /** Dạ quang: chỗ nào gần như không được chiếu (ban đêm) thì da tự ửng theo màu của nó, viền sáng hơn để đọc được dáng.
  * Tự đo độ sáng nhận được nên ban ngày không đổi, khỏi cần biết giờ. */
 export function nightGlow(m: THREE.MeshStandardMaterial, amount: { value: number }): void {

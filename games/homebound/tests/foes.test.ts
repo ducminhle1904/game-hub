@@ -1,6 +1,7 @@
 import { rng } from '@hub/core/math.ts';
 import { describe, expect, it } from 'vitest';
 import { BAY, Foes, GAI, ME, TROM } from '../server/foes.ts';
+import { Foes as FoeView } from '../client/src/render/foes.ts';
 import type { FoeHost } from '../server/parts.ts';
 import { Player } from '../server/player.ts';
 import { BOSS, DT, FLY, FOE, LAMP, SHIELD, THIEF } from '../shared/config.ts';
@@ -251,5 +252,44 @@ describe('Mẹ Gai và trúng đòn', () => {
     t.run(20);
     // máy CI dùng chung, chậm và thất thường hơn máy mình nên chỉ chặn chỗ chậm hẳn
     expect((performance.now() - start) / 1200).toBeLessThan(process.env.CI ? 1 : 0.3);
+  });
+});
+
+describe('mũi tên báo lao', () => {
+  it('mép hình trùng mép vùng server tính trúng, cả ngang lẫn dài, kể cả lao chéo', async () => {
+    const view = new FoeView();
+    await view.load(); // không có model ở đây: khối thay thế
+    const drapes = view as unknown as Record<'warn' | 'bossWarn', { mesh: { geometry: { index: { array: ArrayLike<number> }; drawRange: { count: number }; attributes: { position: { array: ArrayLike<number> } } } } }>;
+    const yaw = 0.7, fx = Math.sin(yaw), fz = Math.cos(yaw);
+    for (const [k, speed, sec, name] of [[GAI, FOE.lungeSpeed, FOE.lunge, 'warn'], [ME, BOSS.lungeSpeed, BOSS.lunge, 'bossWarn']] as const) {
+      view.clear();
+      view.update([{ id: 7, k, x: 40, y: 0, z: 0, yaw, st: 2, hp: 1 }], 1 / 60);
+      const g = drapes[name].mesh.geometry, idx = g.index.array, pos = g.attributes.position.array;
+      const hits = (x: number, z: number) => {
+        const t = one('gai', 40, 0), f = k === ME ? (t.foes as unknown as { make(k: number, x: number, z: number): typeof t.f }).make(ME, 40, 0) : t.f;
+        if (k === ME) Object.assign(t.f, { x: -60 });
+        Object.assign(f, { st: 2, move: 'lunge', t: DT / 2, yaw, slam: 99 });
+        t.move(t.p, x, z);
+        t.run(sec + 3 * DT);
+        return t.hurts.length > 0;
+      };
+      const mid = (speed * sec) / 2, ox = 40 + fx * mid, oz = fz * mid;
+      for (let i = 0; i < 24; i++) {
+        const a = yaw + (i / 24) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a);
+        let drawn = 0;
+        for (let j = 0; j < g.drawRange.count; j += 3) {
+          for (let e = 0; e < 3; e++) {
+            const p = idx[j + e] * 3, q = idx[j + ((e + 1) % 3)] * 3;
+            const ax = pos[p] - ox, az = pos[p + 2] - oz, ex = pos[q] - pos[p], ez = pos[q + 2] - pos[p + 2], den = dx * ez - dz * ex;
+            if (Math.abs(den) < 1e-9) continue;
+            const along = (ax * ez - az * ex) / den, u = (ax * dz - az * dx) / den;
+            if (u >= 0 && u <= 1) drawn = Math.max(drawn, along);
+          }
+        }
+        let lo = 0, hi = 10;
+        for (let n = 0; n < 12; n++) { const m = (lo + hi) / 2; if (hits(ox + dx * m, oz + dz * m)) lo = m; else hi = m; }
+        expect(Math.abs(drawn - lo), `loài ${k}, hướng ${i}: hình ${drawn.toFixed(2)}, trúng ${lo.toFixed(2)}`).toBeLessThanOrEqual(0.1);
+      }
+    }
   });
 });

@@ -5,7 +5,7 @@ import { damp, wrap } from '@hub/core/math.ts';
 import type { GiantState } from '../../shared/coop.ts';
 import type { Assets } from '../contracts.ts';
 import { waveY } from '../sim/island.ts';
-import { BossFx, faceDock, WARN_COLOR, nightGlow, type BossView, type Foam } from './boss.ts';
+import { BossFx, faceDock, WARN_COLOR, nightGlow, warnFlash, type BossView, type Foam } from './boss.ts';
 
 /** nửa rộng, nửa dài của mai, khớp heroes/turtle.py */
 const A = 3.75, B = 3.4;
@@ -143,7 +143,7 @@ totalEmissiveRadiance += vColor.rgb * uRune * smoothstep(.2, .35, vColor.b - vCo
     }
     this.lid.visible = this.droop > 0.05; this.lid.scale.y = this.droop * (1 + Math.sin(t * 1.3) * 0.07);
     this.eyeMat.color.setScalar(tired ? 0.75 : 1.1);
-    const flash = warned ? (0.35 + 0.65 * Math.abs(Math.sin(t * (6 + warn * 10)))) * (0.15 + warn * 0.4) : 0;
+    const flash = warned ? warnFlash(warn, 0.42) : 0;
     this.mat.emissive.copy(WARN_COLOR[act]).multiplyScalar(flash).addScalar(0.012);
     this.glow.value = warned ? Math.max(0, 1 - warn * 4) : 1;
 

@@ -38,6 +38,9 @@ const flat = (color: number, k = 1, o: THREE.MeshBasicMaterialParameters = {}) =
 const glowing = (o: THREE.MeshBasicMaterialParameters = {}) => flat(0xffffff, 1, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...o });
 
 /** hạt mềm trong shader: khói (trộn thường) và tia lửa (cộng sáng) */
+/** nhịp đèn báo động 0..1; giảm chuyển động thì sáng gần đều, thở rất chậm */
+export const alarmBeat = (t: number, danger: number, still: boolean): number => (still ? 0.7 + 0.08 * Math.sin(t * 1.2) : 0.5 + 0.5 * Math.sin(t * (4 + danger * 5)));
+
 function puffs(n: number, seed: number, spark: boolean): { points: THREE.Points; u: { uT: { value: number }; uA: { value: number } }; base: THREE.BufferAttribute } {
   const rand = rng(seed), S4 = new Float32Array(n * 4);
   for (let i = 0; i < n * 4; i++) S4[i] = rand();
@@ -261,7 +264,7 @@ export class ShipStage implements ShipStageApi {
   private alarmed(t: number, now: number, cam: V3, players: readonly SnapPlayer[], state: CampState): void {
     const ship = state.ship!, map = this.map!, still = this.still;
     const danger = THREE.MathUtils.clamp(1 - (ship.until - now) / SHIP.sec, 0, 1);
-    const beat = 0.5 + 0.5 * Math.sin(t * (still ? 1.5 : 4 + danger * 5));
+    const beat = alarmBeat(t, danger, still);
     this.alarm.color.setRGB(0.25 + beat * 2.4, 0.03, 0.02);
     // rung nhẹ, mạnh dần, giật từng đợt
     const amp = still ? 0 : (0.004 + 0.022 * danger * danger) * (0.4 + Math.max(0, Math.sin(t * 1.7) * Math.sin(t * 0.53)));
@@ -357,7 +360,8 @@ export class ShipStage implements ShipStageApi {
       const at = map.fires[f.i];
       l.position.set(at.x, 1.3, at.z); l.intensity = (6 + 5 * f.hp) * (0.85 + 0.15 * Math.sin(t * 17 + i * 3));
     }
-    const a = t * (still ? 0.6 : 3.2), r = this.lights[3], pod = this.lights[4], hall = this.lights[5];
+    // giảm chuyển động: đèn đỏ đứng yên, không quét quanh
+    const a = still ? 0.6 : t * 3.2, r = this.lights[3], pod = this.lights[4], hall = this.lights[5];
     r.position.set(cam.x + Math.cos(a) * 3, 2.8, cam.z + Math.sin(a) * 3); r.color.setHex(0xff2a1a); r.intensity = 6 + beat * 8;
     pod.position.set(0, 2.6, POD.z - 0.6); pod.color.setHex(0x50ffd8); pod.intensity = 9;
     hall.position.set(0, 3, THREE.MathUtils.clamp(cam.z - 4, -14, 8)); hall.color.setHex(0xff6a50); hall.intensity = 3 + (1 - beat) * 4;

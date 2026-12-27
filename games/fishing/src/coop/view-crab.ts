@@ -5,7 +5,7 @@ import { damp, wrap } from '@hub/core/math.ts';
 import type { GiantState } from '../../shared/coop.ts';
 import type { Assets } from '../contracts.ts';
 import { waveY } from '../sim/island.ts';
-import { BossFx, faceDock, WARN_COLOR, nightGlow, type BossView, type Foam } from './boss.ts';
+import { BossFx, faceDock, WARN_COLOR, nightGlow, warnFlash, type BossView, type Foam } from './boss.ts';
 
 /** khớp ngón trên so với cổ tay, khớp với heroes/crab.py (Y lên, +Z là trước) */
 const HINGE = new THREE.Vector3(0, 0.3, 1.1);
@@ -213,7 +213,7 @@ export class Crab implements BossView {
     const hot = Math.max(0, this.heat - 1);
     this.lavaMat.color.setRGB(Math.min(1.5, 0.12 + this.heat), this.heat * (1 + hot * 0.5), this.heat * (1 + hot * 1.2));
 
-    const flash = g.warn ? (0.3 + 0.7 * Math.abs(Math.sin(t * (6 + warn * 10)))) * (0.35 + warn * 0.65) * (heat ? 0.25 : heave ? 0.35 : 0.7) : 0;
+    const flash = g.warn ? warnFlash(warn, heat ? 0.19 : heave ? 0.26 : 0.52) : 0;
     this.mat.emissive.copy(WARN_COLOR[act]).multiplyScalar(flash).addScalar(0.012);
     this.glow.value = g.warn ? Math.max(0, 1 - warn * 4) : 1;
     this.anchor.set(0, 0.65, 2.75).applyMatrix4(this.body.matrix);

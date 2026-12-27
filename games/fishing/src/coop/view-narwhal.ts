@@ -5,7 +5,7 @@ import { damp, wrap } from '@hub/core/math.ts';
 import type { GiantState } from '../../shared/coop.ts';
 import type { Assets } from '../contracts.ts';
 import { waveY } from '../sim/island.ts';
-import { BossFx, faceDock, WARN_COLOR, nightGlow, type BossView, type Foam } from './boss.ts';
+import { BossFx, faceDock, WARN_COLOR, nightGlow, warnFlash, type BossView, type Foam } from './boss.ts';
 
 // khớp xoay, cùng toạ độ với heroes/narwhal.py (đổi sang Y lên, mặt nhìn +Z)
 const HORN_AT = [0, 0.95, 3.95] as const, HORN_UP = 0.66, HORN_LEN = 4.1, TAIL_AT = [0, 0.1, -2.6] as const, MOUTH_AT = [0, -0.45, 4.12] as const, EYE_Y = 0.62;
@@ -129,8 +129,8 @@ export class Narwhal implements BossView {
     this.eyeMat.color.setScalar(tired ? 0.8 : 1.1);
     this.tongue.visible = tired; this.tongue.rotation.z = Math.sin(t * 6) * 0.08; this.tongue.scale.y = 1 + Math.sin(t * 6) * 0.07;
 
-    // chớp màu báo đòn; freeze thì sừng sáng dần
-    const flash = g.warn ? (0.3 + 0.7 * Math.abs(Math.sin(t * (6 + warn * 10)))) * (0.35 + warn * 0.55) : 0;
+    // ửng màu báo đòn; freeze thì sừng sáng dần
+    const flash = g.warn ? warnFlash(warn, 0.68) : 0;
     this.mat.emissive.copy(WARN_COLOR[act]).multiplyScalar(freeze ? flash * 0.25 : flash).addScalar(0.012);
     this.hornMat.emissive.copy(WARN_COLOR[act]).multiplyScalar(freeze ? (g.warn ? warn * 0.9 : 0.75 + Math.sin(t * 18) * 0.15) : flash).addScalar(0.07);
     this.glow.value = g.warn ? Math.max(0, 1 - warn * 4) : 1;

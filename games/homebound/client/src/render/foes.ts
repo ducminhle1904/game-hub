@@ -4,8 +4,8 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { clamp } from '@hub/core/math.ts';
-import { BOSS, FLY, FOE } from '../../../shared/config.ts';
-import type { SnapFoe } from '../../../shared/types.ts';
+import { BOSS, FLY, FOE, lungeHalf, lungeSpan } from '../../../shared/config.ts';
+import type { SnapFoe, V3 } from '../../../shared/types.ts';
 import { bend } from './bend.ts';
 import { bake, block, solid } from './materials.ts';
 import { glowing, weld, wrap } from './crew.ts';
@@ -19,10 +19,12 @@ const HOT = new THREE.Color(0xff1e12);
 
 interface Slot {
   id: number; k: number; i: number; yaw: number; t: number; st: number; since: number; flash: number; hop: number; x: number; z: number; speed: number; seen: number; burst: boolean;
-  /** Nấm Con đã bị bắn (rơi đồ); Mẹ Gai: giây còn lại của cú giậm */ shot: boolean; slam: number;
+  /** Nấm Con đã bị bắn (rơi đồ); Mẹ Gai: giây còn lại của cú giậm, âm là đã chạm đất */ shot: boolean; slam: number;
+  /** vừa trúng: độ sáng 1..0; `jolt` cú giật; `cool` giây còn lại mới được chớp thân tiếp */ hurt: number; jolt: number; cool: number;
+  /** Mẹ Gai: 0 không giậm, 1 chờ snapshot (vẽ trễ) tới st 2, 2 đang giậm tới khi rời st 2 và 3 */ stomp: number;
 }
 /** Con có xương: mỗi clip một action, trộn theo trọng số. */
-interface Puppet { root: THREE.Group; mixer: THREE.AnimationMixer; act: THREE.AnimationAction[]; w: number[]; glow: THREE.Color }
+interface Puppet { root: THREE.Group; mixer: THREE.AnimationMixer; act: THREE.AnimationAction[]; w: number[]; glow: THREE.Color; /** sáng cả thân */ body: THREE.Color }
 const CLIPS = [[], [], ['Idle', 'Walk', 'Run', 'HitRecieve', 'Death'], ['Idle', 'Walk', 'Bite_Front', 'HitRecieve', 'Death']];
 
 /** Đóng băng dáng nghỉ của Gai thành một hình, kèm aSpike (hướng gai dựng) và aEye. */
@@ -69,12 +71,24 @@ function bakeFly(scene: THREE.Object3D): THREE.BufferGeometry {
   return mergeGeometries(geos)!;
 }
 
-/** vòng quanh chân và mũi tên chỉ hướng lao, dài đúng quãng lao */
-function arrow(r: number, reach: number): { xz: number[]; idx: number[] } {
-  // ô lưới cỡ 0,3 m trở xuống để ôm được sườn dốc
-  const shape = patchGrid(Math.round(r * 40), 1, (u, v) => [Math.cos(u * Math.PI * 2) * (r + 0.2 * v), Math.sin(u * Math.PI * 2) * (r + 0.2 * v)]);
-  patchGrid(2, 12, (u, v) => [(u - 0.5) * r * 0.6, r + 0.2 + (reach - r - 0.2) * v], shape.xz, shape.idx);
-  patchGrid(4, 3, (u, v) => [(u - 0.5) * r * 1.7 * (1 - v), reach + r * 1.1 * v], shape.xz, shape.idx);
+/**
+ * Hình báo lao: viền ngoài trùng đúng vùng trúng (viên thuốc nửa rộng `w` quanh quãng lao, xem lungeHalf),
+ * bên trong là thân và đầu mũi tên để đọc ra hướng.
+ */
+function arrow(r: number, speed: number, sec: number): { xz: number[]; idx: number[] } {
+  const w = lungeHalf(r), { from, to } = lungeSpan(speed, sec), len = to - from, half = Math.PI * w, round = 2 * (half + len);
+  /** điểm trên viên thuốc bán kính q, đi theo chiều dài cung: cạnh phải, đầu trước, cạnh trái, đầu sau */
+  const edge = (d: number, q: number): [number, number] => {
+    if (d < len) return [q, from + d];
+    if (d < len + half) { const a = (d - len) / w; return [q * Math.cos(a), to + q * Math.sin(a)]; }
+    if (d < 2 * len + half) return [-q, to - (d - len - half)];
+    const a = (d - 2 * len - half) / w;
+    return [-q * Math.cos(a), from - q * Math.sin(a)];
+  };
+  // ô lưới cỡ 0,25 m để ôm được sườn dốc
+  const shape = patchGrid(Math.ceil(round / 0.25), 1, (u, v) => edge(u * round, w - 0.16 * (1 - v)));
+  patchGrid(2, 12, (u, v) => [(u - 0.5) * w * 0.3, from + (to - from) * v], shape.xz, shape.idx);
+  patchGrid(6, 4, (u, v) => [(u - 0.5) * w * 1.3 * (1 - v), to + (w - 0.2) * v], shape.xz, shape.idx);
   return shape;
 }
 const disc = (n: number) => patchGrid(n, 2, (u, v) => [Math.cos(u * Math.PI * 2) * 0.6 * v, -Math.sin(u * Math.PI * 2) * 0.6 * v]);
@@ -89,8 +103,8 @@ export class Foes {
   private readonly gaiFx = new THREE.InstancedBufferAttribute(new Float32Array(MAX[GAI] * 2), 2);
   /** quái bay: góc cánh, cỡ bụng, độ nạp, chớp trắng */
   private readonly flyFx = new THREE.InstancedBufferAttribute(new Float32Array(MAX[BAY] * 4), 4);
-  private readonly warn = new Drape(arrow(0.72, FOE.lunge * FOE.lungeSpeed), MAX[GAI], { opacity: 0.82, toneMapped: false });
-  private readonly bossWarn = new Drape(arrow(1.7, BOSS.lunge * BOSS.lungeSpeed), 1, { opacity: 0.82, toneMapped: false });
+  private readonly warn = new Drape(arrow(FOE.r, FOE.lungeSpeed, FOE.lunge), MAX[GAI], { opacity: 0.82, toneMapped: false });
+  private readonly bossWarn = new Drape(arrow(BOSS.r, BOSS.lungeSpeed, BOSS.lunge), 1, { opacity: 0.82, toneMapped: false });
   /** vòng giậm: viền đúng tầm và đĩa lớn dần */
   private readonly slamWarn = new Drape(patchGrid(72, 2, (u, v) => [Math.cos(u * Math.PI * 2) * (0.9 + 0.1 * v), Math.sin(u * Math.PI * 2) * (0.9 + 0.1 * v)]), 2, { opacity: 0.6, toneMapped: false });
   private readonly shade = new Drape(disc(12), ALL, { color: 0x160c28, opacity: 0.4 });
@@ -98,7 +112,7 @@ export class Foes {
   private readonly bit = Array.from({ length: BITS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), t: 0, s: 1 }));
   private nextBit = 0; private stamp = 0; private dt = 0;
   private height: Height | null = null;
-  private readonly slots: Slot[] = MAX.flatMap((n, k) => Array.from({ length: n }, (_, i) => ({ id: 0, k, i, yaw: 0, t: 0, st: 0, since: 0, flash: 0, hop: 0, x: 0, z: 0, speed: 0, seen: 0, burst: false, shot: false, slam: 0 })));
+  private readonly slots: Slot[] = MAX.flatMap((n, k) => Array.from({ length: n }, (_, i) => ({ id: 0, k, i, yaw: 0, t: 0, st: 0, since: 0, flash: 0, hop: 0, x: 0, z: 0, speed: 0, seen: 0, burst: false, shot: false, slam: 0, stomp: 0, hurt: 0, jolt: 0, cool: 0 })));
 
   constructor() {
     this.bits = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.11), bend(new THREE.MeshBasicMaterial({ toneMapped: false })), BITS);
@@ -134,7 +148,7 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
         root.add(model); root.visible = false;
         const mixer = new THREE.AnimationMixer(model);
         const act = CLIPS[k].map((n) => { const clip = gltf?.animations.find((a) => a.name === n) ?? new THREE.AnimationClip(n, 1, []); const a = mixer.clipAction(clip); a.play(); a.setEffectiveWeight(0); return a; });
-        this.puppets[k].push({ root, mixer, act, w: act.map(() => 0), glow: skin.glow });
+        this.puppets[k].push({ root, mixer, act, w: act.map(() => 0), glow: skin.glow, body: skin.mat.emissive });
         this.root.add(root);
       }
     }
@@ -158,6 +172,7 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
   }
 
   clear(): void {
+    this.popped = null;
     for (const s of this.slots) if (s.id) this.drop(s);
     for (const b of this.bit) b.t = 0;
     for (let i = 0; i < ALL; i++) this.shade.hide(i);
@@ -168,9 +183,18 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
     this.bossWarn.hide(0); this.slamWarn.hide(0); this.slamWarn.hide(1);
     this.show();
   }
-  hit(id: number): void { for (const s of this.slots) if (s.id === id) { s.flash = 1; s.shot = true; } }
+  /** chỗ Mẹ Gai vừa vỡ xác, chờ phần sự kiện lấy */
+  popped: V3 | null = null;
+  hit(id: number): void {
+    for (const s of this.slots) {
+      if (s.id !== id) continue;
+      s.flash = 1; s.shot = true; s.jolt = 1;
+      // bắn liên tục 5 phát một giây: chớp thân tối đa 3 lần, Mẹ Gai to thì 2; phát ở giữa vẫn có tia
+      if (s.cool <= 0) { s.hurt = 1; s.cool = s.k === ME ? 0.5 : 0.34; }
+    }
+  }
   /** Mẹ Gai sắp giậm: snapshot không nói đòn nào nên main báo qua đây */
-  slam(id: number, sec: number): void { for (const s of this.slots) if (s.id === id) s.slam = sec; }
+  slam(id: number, sec: number): void { for (const s of this.slots) if (s.id === id) { s.slam = sec; s.stomp = 1; } }
 
   private spray(x: number, y: number, z: number, n: number, speed: number, up: number, size: number, a: number, b: number): void {
     for (let i = 0; i < n; i++) {
@@ -204,12 +228,13 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
       for (const x of this.slots) { if (x.id === f.id) s = x; else if (!x.id && x.k === f.k) free ??= x; }
       if (!s) {
         if (!(s = free)) continue;
-        s.id = f.id; s.yaw = f.yaw; s.t = f.id * 0.37; s.st = f.st; s.since = 0; s.flash = 0; s.hop = f.id; s.x = f.x; s.z = f.z; s.speed = 0; s.burst = f.st === 5; s.shot = false; s.slam = 0;
+        s.id = f.id; s.yaw = f.yaw; s.t = f.id * 0.37; s.st = f.st; s.since = 0; s.flash = 0; s.hop = f.id; s.x = f.x; s.z = f.z; s.speed = 0; s.burst = f.st === 5; s.shot = false; s.slam = 0; s.stomp = 0; s.hurt = s.jolt = s.cool = 0;
         const p = this.puppets[s.k][s.i];
         if (p) { p.w.fill(0); p.w[0] = 1; }
       }
       if (s.st !== f.st) { s.st = f.st; s.since = 0; if (f.st === 4) s.flash = 1; }
-      s.seen = stamp; s.t += dt; s.since += dt; s.flash = Math.max(0, s.flash - dt * 6); s.slam = Math.max(0, s.slam - dt);
+      s.seen = stamp; s.t += dt; s.since += dt; s.flash = Math.max(0, s.flash - dt * 6); s.slam -= dt;
+      s.hurt = Math.max(0, s.hurt - dt / (s.k === ME ? 0.15 : 0.07)); s.jolt = Math.max(0, s.jolt - dt / 0.12); s.cool -= dt;
       s.yaw = wrap(s.yaw + wrap(f.yaw - s.yaw) * Math.min(1, 14 * dt));
       const moved = Math.hypot(f.x - s.x, f.z - s.z);
       s.speed += (Math.min(8, moved / Math.max(dt, 1e-3)) - s.speed) * Math.min(1, 8 * dt);
@@ -257,20 +282,21 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
     else if (f.st === 4) { tilt = -0.55 * (1 - clamp(s.since / FOE.stagger, 0, 1) * 0.6); sy = 0.9; }
     else {
       const k = clamp(s.since / BURST, 0, 1);
-      sx = sy = sz = 1 + 0.55 * k; s.flash = k;
+      sx = sy = sz = 1 + 0.55 * k; s.flash = k; s.hurt = k / 0.5;
       if (k >= 1 && !s.burst) { s.burst = true; this.spray(f.x, f.y + 0.6, f.z, 24, 4, 3.5, 1, 0x4fae3e, 0x8ed05a); }
       if (s.burst) sx = sy = sz = 0;
     }
     P.set(f.x + Math.sin(s.t * 70) * shake, f.y + y, f.z);
     this.gai.setMatrixAt(s.i, M.compose(P, Q.setFromEuler(E.set(tilt, s.yaw, 0, 'YXZ')), S.set(sx, sy, sz)));
-    this.gaiFx.setXY(s.i, tele, s.flash);
+    this.gaiFx.setXY(s.i, tele, 0.5 * s.hurt);
     if (f.st === 5 && s.burst) this.shade.hide(s.i); else this.shade.place(s.i, f.x, f.y, f.z, s.yaw, sx, sz);
     if (f.st === 2) this.telegraph(this.warn, s.i, f, clamp(s.since / FOE.tele, 0, 1));
     else this.warn.hide(s.i);
   }
   private telegraph(drape: Drape, slot: number, f: SnapFoe, k: number): void {
-    const grow = 0.85 + 0.15 * Math.min(1, k * 3), y = this.height ? this.height(f.x, f.z) : f.y;
-    drape.place(slot, f.x, y, f.z, f.yaw, grow, grow);
+    // không phóng to dần: mép hình là mép vùng trúng ngay từ đầu
+    const y = this.height ? this.height(f.x, f.z) : f.y;
+    drape.place(slot, f.x, y, f.z, f.yaw, 1, 1);
     drape.tint(slot, C.set(0xffa12a).lerp(HOT, k));
   }
 
@@ -323,7 +349,9 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
   private boss(s: Slot, f: SnapFoe, moved: number): void {
     const p = this.puppets[ME][s.i], before = Math.floor(s.hop / Math.PI);
     s.hop += moved * 1.5;
-    const slam = s.slam > 0, gy = this.height ? this.height(f.x, f.z) : f.y;
+    if (s.stomp === 1) s.stomp = f.st === 2 ? 2 : s.slam > 0 ? 1 : 0;
+    else if (s.stomp === 2 && f.st !== 2 && f.st !== 3) s.stomp = 0;
+    const stomp = s.stomp === 2, slam = stomp && s.slam > 0, gy = this.height ? this.height(f.x, f.z) : f.y;
     let y = 0, tilt = 0, sx = 1, sy = 1, sz = 1, shake = 0, clip = 0;
     p.glow.set(0xff9010).multiplyScalar(1.1);
     if (f.st === 1) {
@@ -331,7 +359,7 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
       const h = Math.abs(Math.sin(s.hop)); y = h * 0.35; sy = 0.9 + h * 0.16; sx = sz = 1.08 - h * 0.1;
       // mỗi bước dậm đất văng bụi
       if (Math.floor(s.hop / Math.PI) !== before) this.spray(f.x, gy + 0.2, f.z, 14, 4.5, 1.2, 1.3, 0x8a7a8e, 0xb0a0a4);
-    } else if (f.st === 2 && slam) {
+    } else if (slam) {
       // giậm: nhún, bay vọt lên, đập xuống đúng lúc hết báo
       const k = 1 - s.slam / BOSS.slamTele;
       if (k < 0.3) { sy = 1 - k; sx = sz = 1 + k * 0.7; }
@@ -339,6 +367,10 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
       p.glow.set(0xff2a12).multiplyScalar(1.1 + 0.4 * Math.sin(s.t * 30));
       this.slamWarn.place(0, f.x, gy, f.z, 0, BOSS.slam, BOSS.slam); this.slamWarn.tint(0, HOT);
       this.slamWarn.place(1, f.x, gy, f.z, 0, BOSS.slam * k, BOSS.slam * k); this.slamWarn.tint(1, C.set(0xffa12a));
+    } else if (stomp) {
+      // vừa đập đất: bẹp xuống rồi nảy lại
+      const e = clamp(1 + s.slam / 0.2, 0, 1);
+      sy = 1 - 0.3 * e; sx = sz = 1 + 0.2 * e;
     } else if (f.st === 2) {
       clip = 2;
       const k = clamp(s.since / BOSS.tele, 0, 1), e = Math.min(1, k * 2);
@@ -351,10 +383,13 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
       clip = 4;
       const k = clamp((s.since - 0.6) / 0.5, 0, 1);
       sx = sy = sz = 1 + 0.35 * k; shake = 0.15 * clamp(s.since / 0.6, 0, 1); p.glow.setScalar(k * 3);
-      if (k >= 1 && !s.burst) { s.burst = true; for (const h of [0.5, 1.5, 2.5]) this.spray(f.x, f.y + h, f.z, 24, 7, 4, 1.5, 0x6a9a4e, 0xf2d24a); }
+      if (k >= 1 && !s.burst) { s.burst = true; this.popped = { x: f.x, y: gy, z: f.z }; for (const h of [0.5, 1.5, 2.5]) this.spray(f.x, f.y + h, f.z, 24, 7, 4, 1.5, 0x6a9a4e, 0xf2d24a); }
     }
-    if (!(f.st === 2 && slam)) { this.slamWarn.hide(0); this.slamWarn.hide(1); }
-    if (f.st === 2 && !slam) this.telegraph(this.bossWarn, 0, f, clamp(s.since / BOSS.tele, 0, 1)); else this.bossWarn.hide(0);
+    if (!slam) { this.slamWarn.hide(0); this.slamWarn.hide(1); }
+    if (f.st === 2 && !stomp) this.telegraph(this.bossWarn, 0, f, clamp(s.since / BOSS.tele, 0, 1)); else this.bossWarn.hide(0);
+    // trúng đạn: thân sáng lên (không đổi màu mắt báo đòn) và giật ngửa
+    p.body.setRGB(0.32, 0.29, 0.22).multiplyScalar(s.hurt);
+    tilt -= 0.09 * s.jolt; sy *= 1 - 0.05 * s.jolt;
     this.mix(p, clip, (i, len) => (i >= 2 ? s.since : s.t % len));
     p.root.visible = !s.burst;
     p.root.position.set(f.x + Math.sin(s.t * 60) * shake, f.y + y, f.z);

@@ -45,6 +45,10 @@ export class SeerGrid {
       this.runes.setColorAt(i, OFF);
       this.spikes.setMatrixAt(i, M.makeScale(0, 0, 0));
     }
+    // chông bắt đầu cỡ 0 nên three tính ra khối bao rỗng rồi cắt mất: lấy khối bao của cả lưới, nới theo chiều cao chông
+    this.tiles.computeBoundingSphere();
+    this.spikes.boundingSphere = this.tiles.boundingSphere!.clone();
+    this.spikes.boundingSphere.radius += 1;
     this.tiles.receiveShadow = true; this.spikes.castShadow = true;
     this.root.add(this.tiles, this.runes, this.spikes);
   }

@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadGltf } from '@hub/core/assets/gltf.ts';
-import { MAX_PLAYERS } from '../../../shared/config.ts';
-import { F } from '../../../shared/types.ts';
+import { BODY, MAX_PLAYERS } from '../../../shared/config.ts';
+import { F, type V3 } from '../../../shared/types.ts';
 import { CREW, HUMANS, type ActorsApi, type Frame } from '../contracts.ts';
 import { bend, seeThrough } from './bend.ts';
 import { bake, block, solid } from './materials.ts';
 import { Carry } from './carry.ts';
 import { Foes } from './foes.ts';
+import { FOE_HUES } from './fx.ts';
 import type { Height } from './drape.ts';
 import { Bot, Motion, Rig, gait, glowing, measureGun, weld } from './crew.ts';
 
@@ -22,6 +23,7 @@ export class Actors implements ActorsApi {
   readonly root = new THREE.Group();
   private readonly carry = new Carry();
   private readonly foes = new Foes();
+  private seen: Frame['foes'] = [];
   private readonly slots: Slot[] = [];
   private crew: ReadonlyMap<number, number> = new Map();
   private stamp = 0; private t = 0;
@@ -131,6 +133,7 @@ export class Actors implements ActorsApi {
     this.pack.count = this.glass.count = this.stripe.count = n; this.liquid.count = n * 3;
     for (const m of [this.pack, this.glass, this.stripe, this.liquid]) m.instanceMatrix.needsUpdate = true;
     this.stripe.instanceColor!.needsUpdate = this.liquid.instanceColor!.needsUpdate = true;
+    this.seen = f.foes;
     this.foes.update(f.foes, dt);
   }
 
@@ -142,16 +145,31 @@ export class Actors implements ActorsApi {
   muzzle(id: number, out: THREE.Vector3): THREE.Vector3 {
     const s = this.find(id);
     if (!s) return out.set(0, 0, 0);
-    if (s.crew < HUMANS) return s.rigs[s.crew].muzzle(out);
+    if (s.crew < HUMANS) {
+      const rig = s.rigs[s.crew];
+      if (s.m.arm >= 0.8) return rig.muzzle(out);
+      // tay chưa giơ: nòng còn cạnh chân, lấy điểm trước ngực theo hướng người
+      const p = rig.root.position;
+      return out.set(p.x + Math.sin(s.m.yaw) * 0.8, p.y + BODY.muzzle, p.z + Math.cos(s.m.yaw) * 0.8);
+    }
     return out.copy(s.bot.root.position).setY(s.bot.root.position.y + 0.9);
   }
   shoot(id: number): void { this.find(id)?.m.fire(); }
   hurt(id: number): void { this.find(id)?.m.hurt(); }
   foeHit(id: number): void { this.foes.hit(id); }
+  /** màu tia cho phát đạn tới `p`: theo loài con quái gần nhất */
+  hueAt(p: V3): number {
+    let best = Infinity, k = 0;
+    for (const f of this.seen) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < best) { best = d; k = f.k; } }
+    return FOE_HUES[k];
+  }
+  /** chỗ thân Mẹ Gai vừa vỡ (trả một lần) */
+  popped(): V3 | null { const p = this.foes.popped; this.foes.popped = null; return p; }
   toss(id: number): void { this.find(id)?.m.throw(); }
   /** Mẹ Gai sắp giậm (sự kiện 'slam'): không gọi thì dáng báo đòn như cú lao */
   slam(id: number, sec: number): void { this.foes.slam(id, sec); }
   clear(): void {
+    this.seen = [];
     for (const s of this.slots) this.free(s);
     if (this.pack) this.pack.count = this.glass.count = this.stripe.count = this.liquid.count = this.tool.count = 0;
     this.carry.clear(); this.foes.clear(); this.waver = 0;

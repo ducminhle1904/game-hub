@@ -1,10 +1,11 @@
 // Mọi GameEvent: có hình, có tiếng, có phản hồi trên giao diện.
 import { damp } from '@hub/core/math.ts';
-import { BOOM, FLY } from '../../shared/config.ts';
+import { BOOM, BOSS, FLY } from '../../shared/config.ts';
 import { ITEMS, LOADS, SITES, UPGRADES } from '../../shared/data.ts';
 import type { MapData } from '../../shared/map.ts';
 import type { GameEvent, MoveState, SelfState, SnapFoe, SnapLoad, SnapPlayer, V3 } from '../../shared/types.ts';
 import type { AudioApi, UIApi } from './contracts.ts';
+import { FOE_HUES } from './render/fx.ts';
 import { bearing, digging } from './play.ts';
 import type { Views } from './views.ts';
 
@@ -24,14 +25,23 @@ export function createEvents(c: EventCtx) {
   const color = (k: number) => ITEMS[k].color;
   const ground = (x: number, z: number, up = 0): V3 => ({ x, y: c.map.height(x, z) + up, z });
   const near = (p: V3, r: number) => { const m = c.who(c.me); return m ? Math.max(0, 1 - Math.hypot(p.x - m.x, p.z - m.z) / r) : 0; };
+  /** điểm đạn chạm của phát bắn ngay trước `foeHit`; hạt nổ thì không có */
+  let struck: V3 | null = null;
+  /** tia trúng đạn; Mẹ Gai to nên toé đúng chỗ đạn chạm, không thì chìm trong bụng */
+  const hitSpark = (f: V3 & { k?: number }) => {
+    const hue = FOE_HUES[f.k ?? 0];
+    if (f.k === 3 && struck) fx.splat(struck, 1.6, hue); else fx.splat({ x: f.x, y: f.y + (f.k === 3 ? BOSS.h : 0.6), z: f.z }, 1, hue);
+    struck = null;
+  };
   const on = (e: GameEvent) => {
     const mine = 'id' in e && e.id === c.me;
     switch (e.e) {
       case 'shot':
+        struck = e.hit === 'foe' ? e.to : null;
         if (mine) { if (e.hit === 'foe') { myHit = performance.now(); ui.hitmarker(false); } break; }
-        fx.bolt(e.from, e.to, e.hit); actors.shoot(e.id); audio.play('shot', e.from);
+        fx.bolt(e.from, e.to, e.hit, actors.hueAt(e.to)); actors.shoot(e.id); audio.play('shot', e.from);
         break;
-      case 'foeHit': { const f = c.foe(e.id); actors.foeHit(e.id); if (f) { fx.splat({ x: f.x, y: f.y + 0.6, z: f.z }); audio.play('hitFoe', f); } break; }
+      case 'foeHit': { const f = c.foe(e.id); actors.foeHit(e.id); if (f) { hitSpark(f); audio.play('hitFoe', f); } break; }
       case 'foeDie': audio.play('foeDie', c.foe(e.id)); if (performance.now() - myHit < 150) ui.hitmarker(true); break;
       case 'foeTele': audio.play('foeTele', c.foe(e.id)); break;
       case 'spit': fx.lob('spit', e.from, e.to, e.for, FLY.splash); audio.play('spit', e.from); break;
@@ -42,13 +52,15 @@ export function createEvents(c: EventCtx) {
         const p = { x: f.x, y: f.y, z: f.z };
         fx.ring(p, e.r, e.for); audio.play('roar', p);
         // chạm đất mới giậm, tung bụi và rung
-        later.push({ t: e.for, run: () => { audio.play('slam', p); fx.dust(p, 20); fx.land(p); c.shake(near(p, e.r + 6)); } });
+        later.push({ t: e.for, run: () => { audio.play('slam', p); fx.quake(p, e.r); c.shake(near(p, e.r + 6)); } });
         break;
       }
       case 'hurt': {
         actors.hurt(e.id); audio.play('hurt', c.who(e.id));
+        const f = c.foe(e.foe), hurt = c.who(e.id);
+        if (hurt) fx.hit(hurt, f);
         if (!mine) break;
-        const f = c.foe(e.foe), m = c.who(c.me);
+        const m = c.who(c.me);
         if (f && m) ui.hurt(bearing(m, f, c.yaw));
         c.shake(0.7);
         break;
@@ -120,6 +132,7 @@ export function createEvents(c: EventCtx) {
         const at = p ? ground(p.x, p.z, 0.8) : null;
         audio.play(e.e === 'fireOut' ? 'douse' : e.e === 'patched' ? 'patch' : 'flare', at);
         if (at && e.e !== 'flare') fx.steam(at);
+        if (at && e.e === 'patched') fx.weld(at);
         break;
       }
       case 'stowed': audio.play('stow'); ui.toast(`${mine ? 'Bạn' : c.name(e.id)} đã cất một thùng`, 'good'); break;
@@ -128,6 +141,9 @@ export function createEvents(c: EventCtx) {
     }
   };
   on.tick = (dt: number) => {
+    // thân Mẹ Gai vỡ theo hình (trễ sau sự kiện foeDie) nên hỏi phần vẽ
+    const w = actors.popped();
+    if (w) { fx.wreck(w); c.shake(0.5 * near(w, 30)); }
     for (let k = later.length - 1; k >= 0; k--) if ((later[k].t -= dt) <= 0) later.splice(k, 1)[0].run();
   };
   on.clear = () => { later.length = 0; };

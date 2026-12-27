@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, DAY, FOE } from '../shared/config.ts';
+import * as THREE from 'three';
+import { BODY, BOSS, DAY, FOE } from '../shared/config.ts';
 import { freshNodes } from '../shared/map.ts';
 import { BTN } from '../shared/types.ts';
 import type { CampState, SaveData, SelfState, SnapFoe, SnapLoad, SnapPlayer } from '../shared/types.ts';
 import { newMove, World } from '../shared/world.ts';
 import { aimAngles, aimPoint, baseOpts, bearing, hudOf, mergeSaves, Predict, readSaves, shotPath, skyOf } from '../client/src/play.ts';
 import type { Seen } from '../client/src/play.ts';
+import { twinkle } from '../client/src/render/camp.ts';
+import { alarmBeat } from '../client/src/render/shipstage.ts';
 import { bendPoint } from '../client/src/render/bend.ts';
+import { Foes } from '../client/src/render/foes.ts';
+import { Fx } from '../client/src/render/fx.ts';
 import { flat, input } from './helpers.ts';
 
 const load: SnapLoad = { k: 0, x: 30, y: 0, z: 0, vx: 0, vz: 0, a: 0, b: 0, strain: 0, docked: 0 };
@@ -88,5 +93,95 @@ describe('phần thuần của client', () => {
     expect(readSaves(JSON.stringify([s('a', 1), {}, s('b', 2)]), parse).map((x) => x.id)).toEqual(['b', 'a']);
     expect(readSaves('{không phải json', parse)).toEqual([]);
     expect(readSaves(null, parse)).toEqual([]);
+  });
+});
+
+describe('Mẹ Gai giậm khi snapshot vẽ trễ', () => {
+  it('không loé mũi tên hay dáng lao, cú lao thật sau đó vẫn báo', async () => {
+    const foes = new Foes();
+    await foes.load(); // không có model ở đây: khối thay thế
+    const v = foes as unknown as { bossWarn: { mesh: { visible: boolean; geometry: { attributes: { position: { array: Float32Array } } } } }; puppets: { root: { scale: { z: number } } }[][] };
+    const arrow = () => v.bossWarn.mesh.geometry.attributes.position.array.some((n) => n !== 0);
+    const snap = (st: SnapFoe['st']): SnapFoe[] => [{ id: 7, k: 3, x: 0, y: 0, z: 0, yaw: 0, st, hp: 1 }];
+    for (const delay of [0, 0.12, 0.25]) {
+      foes.clear(); foes.update(snap(0), 1 / 60);
+      foes.slam(7, BOSS.slamTele);
+      // server: st 2 trong slamTele, st 3 thêm 0,2 giây; client thấy trễ delay
+      for (let t = 0; t < 2; t += 1 / 60) {
+        const at = t - delay;
+        foes.update(snap(at < 0 ? 0 : at < BOSS.slamTele ? 2 : at < BOSS.slamTele + 0.2 ? 3 : 0), 1 / 60);
+        expect(arrow(), `trễ ${delay}, giây ${t.toFixed(2)}`).toBe(false);
+        expect(v.puppets[3][0].root.scale.z).toBeLessThan(1.25);
+      }
+      foes.update(snap(2), 1 / 60);
+      expect(arrow()).toBe(true);
+    }
+  });
+});
+
+describe('phản hồi trúng đạn và sóng nổ', () => {
+  it('bắn liên tục: Mẹ Gai chớp thân không quá 2 lần một giây nhưng phát nào cũng giật; Gai không quá 3 lần, đỉnh 0,5, tắt trong 80 ms', async () => {
+    const foes = new Foes();
+    await foes.load();
+    const v = foes as unknown as { puppets: { body: { r: number }; root: { rotation: { x: number } } }[][]; gaiFx: { getY(i: number): number } };
+    const snap: SnapFoe[] = [{ id: 7, k: 3, x: 0, y: 0, z: 0, yaw: 0, st: 0, hp: 1 }, { id: 8, k: 0, x: 3, y: 0, z: 0, yaw: 0, st: 0, hp: 1 }];
+    foes.update(snap, 1 / 60);
+    let flashes = 0, jolts = 0, was = 0, gai = 0, gaiWas = 0, peak = 0;
+    for (let i = 0; i < 120; i++) {
+      if (i % 12 === 0) { foes.hit(7); foes.hit(8); }
+      foes.update(snap, 1 / 60);
+      const lit = v.puppets[3][0].body.r;
+      if (lit > was + 0.05) flashes++;
+      was = lit;
+      const g = v.gaiFx.getY(0);
+      if (g > gaiWas + 0.05) gai++;
+      gaiWas = g; peak = Math.max(peak, g);
+      if (i % 12 === 0 && v.puppets[3][0].root.rotation.x < -0.05) jolts++;
+      if (i % 12 === 5) expect(g).toBe(0);
+    }
+    expect(flashes).toBeGreaterThan(0);
+    expect(flashes).toBeLessThanOrEqual(4);
+    expect(jolts).toBe(10);
+    expect(gai).toBeGreaterThanOrEqual(4); expect(gai).toBeLessThanOrEqual(6);
+    expect(peak).toBeGreaterThan(0.35); expect(peak).toBeLessThanOrEqual(0.6);
+  });
+  it('vòng nổ và sóng đất không vượt bán kính sát thương', () => {
+    const fx = new Fx(), cam = new THREE.PerspectiveCamera();
+    const v = fx as unknown as { waves: { mesh: { getMatrixAt(i: number, m: THREE.Matrix4): void } }; earth: { mesh: { geometry: { attributes: { position: { array: Float32Array } } } } } };
+    fx.boom({ x: 0, y: 0, z: 0 }, 3.6); fx.quake({ x: 0, y: 0, z: 0 }, 6);
+    const M = new THREE.Matrix4();
+    let ring = 0, earth = 0;
+    for (let i = 0; i < 60; i++) {
+      fx.update(1 / 60, cam);
+      v.waves.mesh.getMatrixAt(0, M); ring = Math.max(ring, M.elements[0]);
+      const a = v.earth.mesh.geometry.attributes.position.array;
+      for (let j = 0; j < a.length; j += 3) earth = Math.max(earth, Math.hypot(a[j], a[j + 2]));
+    }
+    expect(ring).toBeGreaterThan(3.2); expect(ring).toBeLessThanOrEqual(3.6 + 1e-6);
+    expect(earth).toBeGreaterThan(5.4); expect(earth).toBeLessThanOrEqual(6 + 1e-6);
+  });
+  it('cây chín lấp lánh cùng nhịp ở 30, 60, 144 khung', () => {
+    for (const hz of [30, 60, 144]) {
+      let n = 0;
+      // số "ngẫu nhiên" rải đều để đếm được chính xác
+      for (let i = 0; i < hz * 100; i++) if (twinkle(1 / hz, (i * 0.6180339887) % 1)) n++;
+      expect(Math.abs(n / 100 - 2.4)).toBeLessThan(0.24);
+    }
+  });
+  it('giảm chuyển động thì đèn báo động gần như không dao động, chế độ thường giữ nguyên', () => {
+    const calm = Array.from({ length: 600 }, (_, i) => alarmBeat(i / 60, 0.9, true));
+    expect(Math.max(...calm) - Math.min(...calm)).toBeLessThan(0.2);
+    expect(Math.min(...calm)).toBeGreaterThan(0.5);
+    expect(alarmBeat(1, 0.9, false)).toBeCloseTo(0.5 + 0.5 * Math.sin(8.5));
+  });
+  it('tia trúng người tắt trong 250 ms và bay về phía kẻ đánh', () => {
+    const fx = new Fx(), cam = new THREE.PerspectiveCamera(), M = new THREE.Matrix4();
+    const sparks = (fx as unknown as { sparks: { mesh: THREE.InstancedMesh; live: number } }).sparks;
+    fx.hit({ x: 0, y: 0, z: 0 }, { x: 5, y: 0, z: 0 });
+    fx.update(1 / 60, cam);
+    expect(sparks.live).toBeGreaterThan(5);
+    for (let i = 0; i < sparks.live; i++) { sparks.mesh.getMatrixAt(i, M); expect(M.elements[12]).toBeGreaterThan(0); }
+    for (let i = 0; i < 15; i++) fx.update(1 / 60, cam);
+    expect(sparks.live).toBe(0);
   });
 });

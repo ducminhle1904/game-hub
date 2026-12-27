@@ -303,7 +303,7 @@ function after(o: StepOut, state: Seen, down: boolean): void {
     if (en >= GUN.cost) {
       cool = GUN.every; en -= GUN.cost; shots.push(i.q);
       const path = shotPath(world, pred.m, i.yaw, i.pit, shownFoes);
-      actors.shoot(me); fx.bolt(actors.muzzle(me, muzzle), path.to, path.hit); audio.play('shot');
+      actors.shoot(me); fx.bolt(actors.muzzle(me, muzzle), path.to, path.hit, actors.hueAt(path.to)); audio.play('shot');
     } else if (pressed & BTN.FIRE) audio.play('empty');
   }
   if (o.jumped) audio.play('jump');

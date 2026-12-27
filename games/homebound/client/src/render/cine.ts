@@ -227,11 +227,12 @@ export class Cine implements CineApi {
         this.shake(cam, boom > 0 ? 0.3 * Math.exp(-boom * 5) : 0);
         this.fade = Math.max(1 - smooth(0, 0.2, u), smooth(1.05, 1.35, u));
       } else {
-        const w = smooth(1.35, 2.1, u);
+        // đầu ngóc dậy khi mắt còn nhắm (lia nhanh lúc sáng là loé nhiều lần); giảm chuyển động thì không lia
+        const w = this.still ? 1 : smooth(1, 2.1, u);
         cam.position.set(g.x, g.y + lerp(0.45, 1.7, w), g.z + 5);
         look.set(g.x, g.y + lerp(7, 1.2, w), g.z - 4);
-        // chớp mắt một lần khi tỉnh
-        this.fade = Math.max(1 - smooth(1.35, 1.7, u), this.still ? 0 : 0.8 * Math.max(0, 1 - Math.abs(u - 1.82) / 0.1));
+        // mở mắt một lần, chậm: chớp thêm là quá ngưỡng nháy
+        this.fade = 1 - smooth(1.35, 2.1, u);
       }
     }
     cam.lookAt(look);

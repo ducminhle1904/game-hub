@@ -1,5 +1,5 @@
 // Chiêu của bốn class. Mọi chiêu kích từ nút trong Input.
-import { CLASSES, COMBO_GAP, DOWN, MOVE } from '../shared/config.ts';
+import { CLASSES, COMBO_GAP, DOWN, MOVE, cleave } from '../shared/config.ts';
 import type { SkillDef } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { bash } from '../shared/world.ts';
@@ -56,8 +56,7 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
   switch (p.cls) {
     case 'warrior': {
       if (s === 'a') {
-        const last = n === 2, c = def.shape as Extract<Shape, { k: 'cone' }>;
-        const shape: Shape = last ? { k: 'cone', r: c.r + 0.5, a: c.a + 0.6 } : c;
+        const last = n === 2, shape: Shape = cleave(n);
         for (const f of foesIn(g, p, shape, at.x, at.z, yaw)) hurtFoe(g, f, { by: p, dmg: def.dmg * (last ? 1.7 : 1), heavy: last, from: at, push: { x: dirX, z: dirZ, v: last ? 7 : 2.5 } });
         strikeArea(g, shape, at.x, at.z, yaw, p);
       } else if (s === 'q') {

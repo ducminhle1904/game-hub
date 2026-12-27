@@ -33,6 +33,8 @@ const LIGHT: Partial<Record<SiteId, [number, number, number, number]>> = {
 interface Site { x: number; y: number; z: number; yaw: number; h: number; rad: number; body: number; glow: number; done: boolean; open: boolean; rise: number; wait: number; ghost: number; got: number[]; shown: number[]; pend: number[]; first: number; n: number }
 interface Item { site: number; kind: number; /** thay cho món thứ j0 tới j của loại này */ j0: number; j: number; a: number; y: number; r: number; /** đất dưới chỗ lơ lửng */ gy: number; body: number; glow: number; fly: number; from: THREE.Vector3; still: boolean }
 
+/** cây chín lấp lánh 2,4 lần mỗi giây, khung hình nào cũng vậy; `r` là số ngẫu nhiên 0..1 */
+export const twinkle = (dt: number, r: number): boolean => r < 2.4 * dt;
 const V = new THREE.Vector3(), C = new THREE.Color();
 
 export class Camp implements CampApi {
@@ -445,7 +447,7 @@ void main(){ vec2 q = normalize(vD.xz + 1e-5) * acos(clamp(vD.y, -1., 1.)) * 12.
     this.hoops.count = hoops; this.hoops.instanceMatrix.needsUpdate = true;
     this.ghost.update();
 
-    this.animPlots(t, s, night);
+    this.animPlots(t, dt, s, night);
     for (let i = 0; i < this.laidLamps.length; i++) if (this.lamps[i].glow >= 0) this.glow.mesh.setColorAt(this.lamps[i].glow, tone('lamp', C).multiplyScalar(shine(night)));
     for (const h of this.hops) if (h.t < 0.6) {
       h.t += dt;
@@ -502,7 +504,7 @@ void main(){ vec2 q = normalize(vD.xz + 1e-5) * acos(clamp(vD.y, -1., 1.)) * 12.
     }
   }
 
-  private animPlots(t: number, s: CampState | null, night: number): void {
+  private animPlots(t: number, dt: number, s: CampState | null, night: number): void {
     const map = this.map!, shown = this.sites[GARDEN].done;
     for (let i = 0; i < this.plots.length; i++) {
       const o = this.plots[i], p = map.plots[i], plot = s?.plots[i];
@@ -516,7 +518,7 @@ void main(){ vec2 q = normalize(vD.xz + 1e-5) * acos(clamp(vD.y, -1., 1.)) * 12.
       const m = mat4(p.x, o.y + 0.22, p.z, i, size, size, size, sway, sway * 0.6);
       this.body.place(o.crop, m);
       if (o.cropGlow >= 0 && this.glow.has(name)) { this.glow.shape(o.cropGlow, name); this.glow.place(o.cropGlow, m); this.glow.mesh.setColorAt(o.cropGlow, tone(id, C).multiplyScalar(shine(night))); }
-      if (ripe && this.rand() < 0.04) this.spawn(p.x + (this.rand() - 0.5), o.y + 0.5 + this.rand() * 0.6, p.z + (this.rand() - 0.5), 0, 0.3, 0, 0.05, 0.7, 0xfff0a0, 3);
+      if (ripe && twinkle(dt, this.rand())) this.spawn(p.x + (this.rand() - 0.5), o.y + 0.5 + this.rand() * 0.6, p.z + (this.rand() - 0.5), 0, 0.3, 0, 0.05, 0.7, 0xfff0a0, 3);
     }
   }
 

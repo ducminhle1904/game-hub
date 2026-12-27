@@ -31,6 +31,7 @@ export const ATMOS = {
   fogColor: new THREE.Color(), fogNear: 70, fogFar: 330,
   /** mặt trời, mặt trăng thật (để vẽ đĩa) và nguồn sáng đang dùng */ sun: new THREE.Vector3(), moon: new THREE.Vector3(), light: new THREE.Vector3(),
   sunPower: 2.9, hemiPower: 1.9, glintK: 1, night: 0, cloud: 0, rain: 0, wind: 0.2, fog: 0, flash: 0, overcast: 0,
+  /** phần chuyển động và chớp còn giữ: 0.3 khi người chơi bật giảm chuyển động */ motion: 1,
   /** chớp sáng pháo hoa */ burst: new THREE.Color(), burstK: 0,
   /** mức 'low': bớt hạt */ lowFx: false,
   /** tông riêng của đảo (world/ đặt khi đổi đảo) */ tint: new THREE.Color(), tintK: 0,
@@ -48,7 +49,9 @@ export function applyEnv(e: Env): void {
   let i = 1; while (i < keys.length - 1 && keys[i].el < el) i++;
   const a = keys[i - 1], b = keys[i], t = smooth(0, 1, (el - a.el) / (b.el - a.el));
   for (const n of COLS) ATMOS[n].lerpColors(a[n], b[n], t);
-  ATMOS.hour = h; ATMOS.night = e.night; ATMOS.cloud = e.cloud; ATMOS.rain = e.rain; ATMOS.wind = e.wind; ATMOS.fog = e.fog; ATMOS.flash = e.flash;
+  ATMOS.hour = h; ATMOS.night = e.night; ATMOS.cloud = e.cloud; ATMOS.rain = e.rain; ATMOS.wind = e.wind; ATMOS.fog = e.fog;
+  const flash = e.flash * ATMOS.motion;
+  ATMOS.flash = flash;
   const over = (ATMOS.overcast = smooth(0.3, 1, e.cloud)), dim = 1 - 0.3 * e.rain;
 
   ATMOS.moonLit = moonLit(moonPhase(e.day, h));
@@ -65,7 +68,7 @@ export function applyEnv(e: Env): void {
   // đêm không trăng vẫn chơi được: còn 75% đêm trăng tròn
   const floor = 1 - 0.25 * (1 - ATMOS.moonlight) * e.night;
   ATMOS.sunPower = (a.sunPower + (b.sunPower - a.sunPower) * t) * fade * (1 - 0.72 * over) * floor * Math.exp(-thick * 0.012 * warm);
-  ATMOS.hemiPower = (a.hemiPower + (b.hemiPower - a.hemiPower) * t) * (1 - 0.08 * over) * (1 - 0.15 * e.rain) * floor + e.flash * 2.2;
+  ATMOS.hemiPower = (a.hemiPower + (b.hemiPower - a.hemiPower) * t) * (1 - 0.08 * over) * (1 - 0.15 * e.rain) * floor + flash * 2.2;
   // vệt trăng trên nước mạnh yếu theo tuần trăng
   ATMOS.glintK = (a.glintK + (b.glintK - a.glintK) * t) * fade * (1 - over) * (day ? 1 : 0.15 + 0.85 * ATMOS.moonlight);
 
@@ -77,6 +80,6 @@ export function applyEnv(e: Env): void {
   ATMOS.water.multiplyScalar((1 - 0.16 * over) * (1 - 0.14 * e.rain));
   ATMOS.fogColor.copy(ATMOS.horizon).lerp(tmp.copy(ATMOS.mid).lerp(ATMOS.cloudLit, 0.5), e.fog * 0.6);
   ATMOS.fogNear = Math.max(4, 70 - 66 * e.fog - 30 * e.rain); ATMOS.fogFar = (330 - 250 * e.fog) * (1 - 0.35 * e.rain);
-  if (e.flash > 0) for (const n of ['horizon', 'mid', 'top', 'fogColor', 'water', 'cloudShade'] as const) ATMOS[n].lerp(tmp.setRGB(0.85, 0.9, 1.1), e.flash * 0.45);
+  if (flash > 0) for (const n of ['horizon', 'mid', 'top', 'fogColor', 'water', 'cloudShade'] as const) ATMOS[n].lerp(tmp.setRGB(0.85, 0.9, 1.1), flash * 0.45);
 }
 applyEnv({ day: 0, hour: 17.5, weather: 'clear', night: 0, cloud: 0.2, rain: 0, wind: 0.2, fog: 0, flash: 0 });

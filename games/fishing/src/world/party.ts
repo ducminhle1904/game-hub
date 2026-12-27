@@ -60,7 +60,7 @@ export function buildParty(bits: Bits) {
         burst = 1; ATMOS.burst.copy(COLS[s.c]);
       }
       burst = Math.max(0, burst - dt * 2.2);
-      ATMOS.burstK = burst * burst;
+      ATMOS.burstK = burst * burst * ATMOS.motion;
     },
   };
 }

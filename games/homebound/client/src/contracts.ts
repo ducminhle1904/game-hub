@@ -91,7 +91,7 @@ export interface ActorsApi {
   /** id -> chỉ số CREW */ cast(crew: ReadonlyMap<number, number>): void;
   update(f: Frame, dt: number): void;
   /** đầu nòng súng lúc này, trong thế giới phẳng */ muzzle(id: number, out: THREE.Vector3): THREE.Vector3;
-  shoot(id: number): void; hurt(id: number): void; foeHit(id: number): void; /** ném hạt nổ */ toss(id: number): void;
+  shoot(id: number): void; hurt(id: number): void; foeHit(id: number): void; /** màu tia theo loài quái gần `p` */ hueAt(p: V3): number; /** chỗ Mẹ Gai vừa vỡ xác, trả một lần */ popped(): V3 | null; /** ném hạt nổ */ toss(id: number): void;
   /** Mẹ Gai sắp giậm: nhảy lên rồi rơi xuống sau sec giây */ slam(id: number, sec: number): void;
   /** vẫy tay ở menu */ wave(id: number): void;
   /** độ cao mặt đất của bản đồ đang chơi: vòng báo đòn, vệt lê, bóng tròn ôm theo dốc */ ground(h: (x: number, z: number) => number): void;
@@ -100,8 +100,8 @@ export interface ActorsApi {
 // ── render/fx.ts: class Fx implements FxApi. Bể hạt cỡ cố định, không tạo mesh giữa trận ──
 export interface FxApi {
   readonly root: THREE.Group;
-  bolt(from: V3, to: V3, hit: 'foe' | 'ground' | 'none'): void;
-  splat(p: V3): void; dust(p: V3, n?: number): void; dock(p: V3): void; land(p: V3): void;
+  bolt(from: V3, to: V3, hit: 'foe' | 'ground' | 'none', hue?: number): void;
+  splat(p: V3, size?: number, hue?: number): void; /** Mẹ Gai vỡ xác */ wreck(p: V3): void; /** người trúng đòn, `from` là quái đánh */ hit(p: V3, from: V3 | null): void; /** sóng và bụi cú giậm */ quake(p: V3, r: number): void; /** tia lửa hàn */ weld(p: V3): void; dust(p: V3, n?: number): void; dock(p: V3): void; land(p: V3): void;
   /** vật bay vòng cung rồi rơi đúng `to` sau `sec` giây, kèm vòng báo chỗ rơi */ lob(k: 'spit' | 'boom', from: V3, to: V3, sec: number, r: number): void;
   /** vòng báo đòn nở dần tới r trong sec giây */ ring(p: V3, r: number, sec: number): void;
   boom(p: V3, r: number): void; /** mảnh nhỏ màu của món đồ */ chips(p: V3, color: string, n?: number): void; sparkle(p: V3, color: string): void; steam(p: V3): void;

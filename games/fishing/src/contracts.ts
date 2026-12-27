@@ -124,9 +124,9 @@ export interface WorldView {
   /** 0 = góc nhìn thứ nhất (biển vô tận), 1 = sa bàn: biển thu thành khối tròn cắt rời có thành bên */ setDiorama(k: number): void;
   /** xoáy nước huyền thoại; null = tắt */ setOmen(o: { x: number; z: number; k: number; color: number } | null): void;
   /** pháo hoa + hoa giấy; big = bắt được huyền thoại; có cam thì hoa giấy bắn ra từ hai bên khung nhìn, sau lưng con cá đang khoe */ celebrate(x: number, z: number, big: boolean, cam?: THREE.Camera): void;
-  /** toé nước, power 0..1 */ splash(x: number, z: number, power: number): void;
+  /** toé nước, power 0..1; floor = mặt ván đỡ nước (đứng trên cầu) */ splash(x: number, z: number, power: number, floor?: number): void;
   /** cá vọt khỏi nước: màn nước, vương miện, bọt; k 0..1 theo cỡ và độ hiếm */ burst(x: number, z: number, k: number): void;
-  ripple(x: number, z: number, size: number): void;
+  ripple(x: number, z: number, size: number, floor?: number): void;
   /** mèo ăn cá: diễn hoạt vui + tim bay lên */ feedCat(): void;
 }
 export interface Gfx {

@@ -171,6 +171,11 @@ describe('kỹ năng', () => {
     expect(p.score).toBe(score + 20);
     expect(h.hp).toBe(100);
   });
+  it('chim mồi: sự kiện mang điểm ngắm, để client vẽ vòng đúng chỗ có hiệu lực', () => {
+    const t = hunt(), h = t.players[0];
+    put(h, -12, 3); t.game.act(h, { k: 'ability', a: 'drone', aim: { x: 5, y: 0, z: 6 } }); t.run(0.1);
+    expect(t.events).toContainEqual(expect.objectContaining({ e: 'ability', k: 'drone', x: -12, z: 3, aim: { x: 5, y: 0, z: 6 } }));
+  });
   it('bẫy giữ chân, làm lộ prop', () => {
     const t = hunt();
     const [h, p] = t.players;

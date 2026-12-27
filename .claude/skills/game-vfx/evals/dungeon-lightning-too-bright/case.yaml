@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dungeon-lightning-too-bright
+expected_outcome: |
+  Quay hiệu ứng, chỉ ra vòng trang trí át tia sét và mức nháy sát ngưỡng, phương án có số và cách đo lại.

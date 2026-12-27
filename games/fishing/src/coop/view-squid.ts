@@ -5,7 +5,7 @@ import { damp, wrap } from '@hub/core/math.ts';
 import type { GiantState } from '../../shared/coop.ts';
 import type { Assets } from '../contracts.ts';
 import { waveY } from '../sim/island.ts';
-import { BossFx, WARN_COLOR, nightGlow, type BossView, type Foam } from './boss.ts';
+import { BossFx, WARN_COLOR, nightGlow, warnFlash, type BossView, type Foam } from './boss.ts';
 
 const BODY = 6, ARMS = 10, SEG = 20, SIDE = 10;
 // màu da khớp với heroes/squid.py
@@ -111,8 +111,8 @@ export class Squid implements BossView {
     const puff = 1 + (g.warn ? warn * 0.1 * (0.5 + 0.5 * Math.sin(t * 14)) : Math.sin(t * 2.2) * 0.025);
     this.body.scale.set(puff, 2 - puff, puff);
     this.eyeMat.color.setScalar(tired ? 0.45 : 1.15);
-    // chớp màu theo đòn sắp ra
-    const flash = g.warn ? (0.35 + 0.65 * Math.abs(Math.sin(t * (6 + warn * 10)))) * (0.4 + warn * 0.6) : 0;
+    // ửng màu theo đòn sắp ra
+    const flash = g.warn ? warnFlash(warn, 0.5) : 0;
     this.mat.emissive.copy(WARN_COLOR[act]).multiplyScalar(flash).addScalar(0.015);
     this.glow.value = g.warn ? Math.max(0, 1 - warn * 4) : 1;
     this.body.updateMatrix();

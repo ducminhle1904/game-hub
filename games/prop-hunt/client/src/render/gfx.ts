@@ -95,6 +95,15 @@ export class Gfx {
     this.gradeFx!.uniforms.get('sat')!.value = this.env?.saturation ?? 0.1; this.gradeFx!.uniforms.get('con')!.value = this.env?.contrast ?? 0.05;
   }
   get pixelRatio(): number { return this.pipe.pixelRatio; }
+  private warmTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+  /** Biên dịch sẵn shader cho vật sắp vào cảnh. Hậu kỳ vẽ cảnh vào render target, nên phải mồi với một cái mới ra đúng biến thể. */
+  warm(o: THREE.Object3D): Promise<unknown> {
+    const r = this.renderer, prev = r.getRenderTarget();
+    r.setRenderTarget(this.warmTarget);
+    const done = r.compileAsync(o, this.camera, this.scene);
+    r.setRenderTarget(prev);
+    return done;
+  }
   /** Độ phân giải động. */
   adapt(): void { this.pipe.adapt(); }
   /** Mức nên chuyển sang khi để Tự động, null = giữ nguyên. */

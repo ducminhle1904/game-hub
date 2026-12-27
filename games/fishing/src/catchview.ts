@@ -272,5 +272,15 @@ export function createCatchView(group: THREE.Group, d: CatchDeps) {
     }
   }
 
-  return { present, stow, update, /** model đang bận khoe */ get kind() { return shown; } };
+  /** Gắn sẵn quầng, tia và thân cá lúc khoe vào camera để biên dịch shader trước; gọi hàm trả về để dọn. */
+  function warmStage(camera: THREE.Camera, kinds: readonly Kind[], dressed: boolean): () => void {
+    if (shown) return () => {};
+    // con đang mắc câu có chỗ đứng sẵn: mồi xong trả về đúng chỗ (mất context giữa trận cũng mồi lại)
+    const homes = kinds.map((k) => k.holder.parent);
+    for (const k of kinds) { d.dress(k, dressed); body.add(k.holder); }
+    camera.add(stage);
+    return () => { kinds.forEach((k, i) => { d.dress(k, false); k.holder.removeFromParent(); homes[i]?.add(k.holder); }); stage.removeFromParent(); };
+  }
+
+  return { present, stow, update, stage: warmStage, /** model đang bận khoe */ get kind() { return shown; } };
 }

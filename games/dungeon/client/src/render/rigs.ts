@@ -14,7 +14,7 @@ export const HEROES: Record<ClassId, Def> = {
   warrior: hero('hero_warrior'), mage: hero('hero_mage'), archer: hero('hero_archer'), healer: hero('hero_healer'),
 };
 const foe = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<Def> = {}): Def =>
-  ({ file, scale, head: 2.4 * scale, blob: 0.75 * scale, glow, rim: 0x8a5a9a, skinned: true, atk, idle: 'Idle_Combat', walk: 'Walking_D_Skeletons', run: 'Running_C', ...o });
+  ({ file, scale, head: 2.4 * scale, blob: 0.75 * scale, glow, rim: 0x8a5a9a, skinned: true, atk, /* Walking_D sải quá ngắn so với tốc độ trong config, chân trượt */ idle: 'Idle_Combat', walk: 'Running_B', run: 'Running_C', ...o });
 const chop: Atk = { clip: '1H_Melee_Attack_Chop', hit: 0.55 }, slash: Atk = { clip: '1H_Melee_Attack_Slice_Diagonal', hit: 0.42 }, sweep: Atk = { clip: '1H_Melee_Attack_Slice_Horizontal', hit: 0.45 };
 const big: Atk = { clip: '2H_Melee_Attack_Chop', hit: 0.8 }, wide: Atk = { clip: '2H_Melee_Attack_Slice', hit: 0.5 }, spin: Atk = { clip: '2H_Melee_Attack_Spin', hit: 1.0 };
 const jump: Atk = { clip: '1H_Melee_Attack_Jump_Chop', hit: 0.75 };
@@ -24,7 +24,7 @@ export const FOES: Record<EnemyKind, Def> = {
   guard: foe('foe_guard', 1.02, 0x55d8ff, [sweep, { clip: 'Block_Attack', hit: 0.4 }]),
   caster: foe('foe_caster', 0.95, 0xd46bff, [{ clip: 'Spellcast_Shoot', hit: 0.4 }, { clip: 'Spellcast_Raise', hit: 1.1 }]),
   skull: foe('foe_skull', 1.15, 0xffffff, [], { skinned: false, head: 1.3, blob: 0.5 }),
-  brute: foe('foe_brute', 1.55, 0xff4a2a, [big, spin, jump], { walk: 'Walking_D_Skeletons', run: 'Walking_D_Skeletons' }),
+  brute: foe('foe_brute', 1.55, 0xff4a2a, [big, spin, jump], { walk: 'Running_B', run: 'Running_B' }),
   king: foe('foe_king', 2.5, 0xd27aff, [big, wide, spin, jump, { clip: 'Spellcast_Summon', hit: 2.4 }, { clip: 'Taunt_Longer', hit: 1.4 }], { head: 6.6, blob: 2, rim: 0xa050ff, walk: 'Walking_D_Skeletons', run: 'Walking_D_Skeletons' }),
   pile: foe('foe_pile', 1.25, 0x58c8ff, [], { skinned: false, head: 1.6, blob: 1.2, rim: 0x3a9aff }),
   mimic: foe('foe_minion', 0.95, 0xff5a7a, [chop, slash]),
@@ -35,6 +35,8 @@ const url = (f: string) => `/models/dungeon/${f}.glb`;
 const LOWER = /^(root|hips|upperleg|lowerleg|foot|toes)/;
 const clips = new Map<string, { low: THREE.AnimationClip; up: THREE.AnimationClip }>();
 const scenes = new Map<string, THREE.Object3D>();
+
+export const clipLength = (name: string): number => clips.get(name)?.low.duration ?? 0;
 
 export async function loadRigs(defs: Def[], onProgress?: (p: number) => void): Promise<void> {
   let done = 0;
@@ -102,6 +104,16 @@ export class Layer {
   stop(): void { for (const p of this.list) p.a.stop(); this.list.length = 0; this.cur = null; this.name = ''; }
 }
 
+/** Tốc độ lùi của bàn chân lúc nó ở sát đất (m/s): trung bình, bỏ hết khung chân đang nhấc. Mỗi phần tử là đường đi của một bàn chân, mẫu cách nhau dt giây; 0 = không đo được. */
+export function contactSpeed(feet: { y: number; z: number }[][], dt: number): number {
+  let sum = 0, n = 0;
+  for (const path of feet) {
+    const floor = Math.min(...path.map((p) => p.y)) + 0.03;
+    for (let i = 1; i < path.length; i++) if (path[i].y < floor && path[i - 1].y < floor) { sum += (path[i - 1].z - path[i].z) / dt; n++; }
+  }
+  return n ? Math.max(0, sum / n) : 0;
+}
+
 /** Tốc độ mặt đất (m/s ở scale 1) mà clip đi hay chạy ứng với: đo bàn chân đang chạm đất lùi nhanh bao nhiêu, để chân không trượt. */
 export function strideSpeed(file: string, clip: string): number {
   const src = scenes.get(file), c = clips.get(clip);
@@ -110,15 +122,11 @@ export function strideSpeed(file: string, clip: string): number {
   mixer.clipAction(c.low).play();
   const feet: THREE.Object3D[] = [];
   root.traverse((o) => { if (/^toes\.?[lr]$/.test(o.name)) feet.push(o); });
-  const N = 40, dt = c.low.duration / N, at = feet.map(() => new THREE.Vector3()), prev = feet.map(() => new THREE.Vector3());
-  let sum = 0, n = 0;
+  const N = 120, dt = c.low.duration / N, paths = feet.map((): THREE.Vector3[] => []);
   for (let i = 0; i <= N; i++) {
-    mixer.setTime(i * dt); root.updateMatrixWorld(true);
-    feet.forEach((f, k) => f.getWorldPosition(at[k]));
-    const k = at[0]?.y < at[1]?.y ? 0 : 1;
-    // chỉ lấy lúc bàn chân đang đẩy về sau
-    if (i && at[k] && prev[k].z - at[k].z > 0) { sum += (prev[k].z - at[k].z) / dt; n++; }
-    at.forEach((v, j) => prev[j].copy(v));
+    // đúng cuối clip thì mixer quay về đầu, nên dừng ngay trước đó
+    mixer.setTime(Math.min(i * dt, c.low.duration - 1e-6)); root.updateMatrixWorld(true);
+    feet.forEach((f, k) => paths[k].push(f.getWorldPosition(new THREE.Vector3())));
   }
-  return n ? sum / n : 4;
+  return contactSpeed(paths, dt) || 4;
 }

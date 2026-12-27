@@ -19,7 +19,7 @@ import { sceneSvg } from './scenes.ts';
 
 const STORE = 'ph.prefs';
 function loadPrefs(): Prefs {
-  const d: Prefs = { name: '', skin: 0, ...firstQuality(isTouch()), master: 0.8, music: 0.6, sfx: 1, shake: true, showFps: false };
+  const d: Prefs = { name: '', skin: 0, ...firstQuality(isTouch()), master: 0.8, music: 0.6, sfx: 1, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches, showFps: false };
   // tên và nhân vật là hồ sơ chung của cả hub
   try { return { ...d, ...upgradePrefs(JSON.parse(localStorage.getItem(STORE) ?? '{}')), ...loadProfile() }; } catch { return { ...d, ...loadProfile() }; }
 }
