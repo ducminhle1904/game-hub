@@ -5,6 +5,8 @@ import type { BaitId, Catch, FishAction, FishAgent, IsleId, LegendId, RodId, Spe
 export const TICK = 20, DT = 1 / TICK, MAX_PLAYERS = 4;
 /** giây giữa hai lần client gửi Pose */ export const SEND = 1 / 10;
 export const INTERP = 0.15;
+/** giây server giữ chỗ người rớt mạng */ export const AWAY = 60;
+/** giây máy người chơi chờ nối lại rồi mới về chơi một mình: bỏ cuộc trước server một chút, để lần nối cuối vẫn còn chỗ */ export const GIVE_UP = AWAY - 4;
 /** cộng vào cửa sổ giật cần để bù trễ mạng */ export const STRIKE_GRACE = 0.25;
 /** m: đứng gần người đang kéo để kéo cùng */ export const HELP_R = 2.6;
 /** m: từ người cầm vợt tới cá; cá phải cách người câu không quá SCOOP_DIST và đã đuối dưới SCOOP_STAMINA */

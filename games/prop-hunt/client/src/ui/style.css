@@ -285,6 +285,7 @@ b.hunter { color: #C4341D; }
 .blind b { font: 800 6em/1.1 var(--display); color: var(--hunter); }
 .blind p { font-size: .85em; border-top: .12em dashed var(--edge); padding-top: .5em; }
 .blinded :is(.hud-bottom, .hud-right, .prompt) { visibility: hidden; }
+.blinded .announce { top: 14%; } /* thẻ bịt mắt ở giữa màn, câu đầu trận nằm trọn phía trên */
 
 .game-chat { position: absolute; left: .9em; bottom: .9em; width: 21em; display: flex; flex-direction: column; gap: .5em; }
 .game-chat .log { max-height: 10em; overflow: hidden; display: flex; flex-direction: column; gap: .2em; }

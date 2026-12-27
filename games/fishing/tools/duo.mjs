@@ -533,7 +533,8 @@ const scenes = {
     check('mất mạng 5 giây rồi chơi tiếp trong phòng', await G(B, () => window.game.coop.on && window.game.coop.up && window.game.coop.mates.length === 1));
     link.dead = true; for (const s of link.socks) s.destroy();
     await sleep(1500); await shot(B, 'down-B');
-    check('máy chủ tắt hẳn: báo rồi về chơi một mình', await until(B, () => !window.game.coop.on, null, 18000));
+    // máy người chơi chờ nối lại GIVE_UP = 56 giây (shared/coop.ts)
+    check('máy chủ tắt hẳn: báo rồi về chơi một mình', await until(B, () => !window.game.coop.on, null, 64000));
     await sleep(300); await shot(B, 'solo-B');
     await B.mouse.click(640, 360); await place(B, 0, -26, 0, -36);
     check('chơi một mình tiếp được', await hook(B));

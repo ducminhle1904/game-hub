@@ -31,6 +31,7 @@ export class Game {
   broken = new Set<number>(); states: (0 | 1)[] = []; useAt: number[] = []; offAt: number[] = [];
   projs: Proj[] = [];
   /** hộp đạn cho prop/đồ vỡ không chắn đường */ soft: Solid[] = [];
+  /** hộp đạn của mọi đồ thật có thể bị ngắm */ hits: Solid[] = [];
   // Bắt đầu cao để không trùng id người chơi
   nextId = 100000;
   private nextWhistle = 0; private nextShuffle = 0; private nextPickup = 0; private nextScore = 0;
@@ -74,11 +75,13 @@ export class Game {
     this.world = new World(this.map);
     this.broken.clear(); this.decoys = []; this.traps = []; this.pickups = []; this.projs = []; this.events = []; this.said.clear();
     this.states = this.map.interact.map((i) => i.init); this.useAt = []; this.offAt = [];
-    this.soft = [];
+    this.soft = []; this.hits = [];
     this.map.placed.forEach((p, i) => {
-      if (!p.solid && (p.prop || p.fragile || p.explosive)) {
-        this.soft.push(hitOf(p.m, p.x, p.y, p.z, (p.r * Math.PI) / 180, p.s, i));
-      }
+      const soft = !p.solid && (p.prop || p.fragile || p.explosive);
+      if (!soft && !p.prop) return;
+      const s = hitOf(p.m, p.x, p.y, p.z, (p.r * Math.PI) / 180, p.s, i);
+      if (soft) this.soft.push(s);
+      if (p.prop) this.hits.push(s);
     });
     this.assignTeams();
     this.phase = 'hide';
