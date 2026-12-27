@@ -926,7 +926,7 @@ function step(real: number) {
     if (reelSoon && phase === 'wait') reelIn(); // đã qua một khung 'wait' nên cần có hình thu dây
     if (act === 'flight' && fly) {
       fly.t += dt; const k = Math.min(1, fly.t / fly.dur), p = flight(fly.from, fly.to, k); lure.set(p.x, p.y, p.z);
-      if (k >= 1) { fly = null; world.splash(lure.x, lure.z, 0.4); world.ripple(lure.x, lure.z, 1); audio.play('plop', { at: lure }); school.splash(lure.x, lure.z); setAct('wait'); }
+      if (k >= 1) { fly = null; world.splash(lure.x, lure.z, 0.55); world.ripple(lure.x, lure.z, 1.3); audio.play('plop', { at: lure }); school.splash(lure.x, lure.z); setAct('wait'); }
     }
     const waiting = phase === 'wait' || (phase === 'pause' && coop.on && back === 'wait'); // tính lại: vừa đáp nước ở trên thì đã là 'wait'
     me.x = player.pos.x; me.z = player.pos.z; me.lure = waiting ? { x: lure.x, z: lure.z, bait: save.bait } : null; me.luck = luck > 0 ? 1 : 0;

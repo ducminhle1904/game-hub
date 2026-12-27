@@ -12,7 +12,7 @@ import { buildOmen } from './omen.ts';
 import { buildParty } from './party.ts';
 import { buildReef } from './reef.ts';
 import * as bay from './dressing.ts';
-import { buildFire, buildGulls, buildHearts, buildSplash, surfaceY } from './fx.ts';
+import { buildBolt, buildFire, buildGulls, buildHearts, buildSplash, surfaceY } from './fx.ts';
 import { setLampK, setLamps } from './lamps.ts';
 import { createKit, setGlow, type Dressing, type IsleBuild, type IsleExtras, type Palette } from './kit.ts';
 import { buildSky } from './sky.ts';
@@ -53,14 +53,14 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
   const captain = makeActor(assets, 'captain', 1.7, 0.4);
   captain.root.traverse((o) => { o.castShadow = false; });
   const cat = makeActor(assets, 'cat2', 0.45);
-  const hearts = buildHearts(cat.root.position);
+  const hearts = buildHearts(cat.root.position), bolt = buildBolt();
   const crabs = [0, 1].map((i) => {
     const actor = makeActor(assets, 'crab', 0.28, 0.35);
     actor.root.traverse((o) => { o.castShadow = false; });
     return { actor, home: 0, a: 0, to: 0, wait: i * 1.3, walking: false, inset: 0.9 + i * 0.25 };
   });
   isle.add(captain.root, cat.root, flames, ...crabs.map((c) => c.actor.root)); lights.add(fireLight, shopLight, ...spare); group.add(lights);
-  group.add(sky.dome, sky.clouds, sky.islets, sky.ship, isle, water.sea, water.wall, ...splash.meshes, ...weather.meshes, gulls.mesh, hearts.mesh, wildlife.group, bits.mesh, bits.paper, omen.group, ambient.fish, bait.mesh);
+  group.add(sky.dome, sky.clouds, sky.islets, sky.ship, isle, water.sea, water.wall, ...splash.meshes, ...weather.meshes, gulls.mesh, hearts.mesh, bolt.mesh, wildlife.group, bits.mesh, bits.paper, omen.group, ambient.fish, bait.mesh);
   isle.add(reef.group);
 
   let terrain: ReturnType<typeof buildTerrain> | null = null;
@@ -138,6 +138,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
       weather.update(now, camera, ISLE === 'frost', diorama);
       splash.update(dt, now); hearts.update(dt, camera);
       camera.getWorldPosition(eye); camera.getWorldDirection(look);
+      bolt.update(dt, env.flash, eye, look);
       party.update(dt); bits.update(dt, eye); omen.update(now); ambient.update(dt, eye, diorama);
       CAUSTIC.uCauT.value = time.value; CAUSTIC.uCauK.value = Math.min(1, ATMOS.sunPower / 2.6) * (1 - ATMOS.overcast) * (1 - swap) * (1 - night * 0.6);
       const hidden = diorama > 0.3 || swap > 0;

@@ -94,7 +94,7 @@ function cloud(base: THREE.BufferGeometry, max: number, sizes: Record<string, nu
 }
 
 export function buildSplash() {
-  const ND = 480, NR = 28, NS = 6, NF = 8;
+  const ND = 1700, NR = 28, NS = 10, NF = 8; // đủ cho bốn cú cá vọt (389 giọt, 2 màn mỗi cú) cùng cú trùm lao
   // đêm xuống giọt và vòng nước tối theo, không loá như đèn
   const glow = { value: 1 };
   const quad = new THREE.PlaneGeometry(2, 2);
@@ -247,13 +247,58 @@ export function buildHearts(at: THREE.Vector3) {
       age += dt;
       for (let i = 0; i < N; i++) {
         const k = (age - i * 0.14) / 1.3, on = k > 0 && k < 1;
-        dummy.position.set(at.x + Math.sin(i * 2.4 + age * 2) * (0.1 + k * 0.2), at.y + 0.5 + k * 0.9, at.z + Math.cos(i * 1.7) * 0.18);
+        dummy.position.set(at.x + Math.sin(i * 2.4 + age * 2) * (0.1 + k * 0.2), at.y + 0.62 + k * 0.9, at.z + Math.cos(i * 1.7) * 0.18);
         dummy.quaternion.copy(cam.quaternion);
-        dummy.scale.setScalar(on ? 0.09 * Math.sin(Math.PI * Math.min(1, k * 0.85 + 0.08)) : 0);
+        dummy.scale.setScalar(on ? 0.16 * Math.sin(Math.PI * Math.min(1, k * 0.85 + 0.08)) : 0);
         dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
       }
       mesh.instanceMatrix.needsUpdate = true;
       if (age > 2.6) mesh.visible = false;
+    },
+  };
+}
+
+/** tia sét ở chân trời: dựng sẵn từ lúc nạp, mỗi lần env.flash bật thì gấp khúc lại một hình rồi tàn */
+export function buildBolt() {
+  const TRUNK = 10, BRANCH = 4, N = TRUNK + BRANCH, LIFE = 0.26, DIST = 250;
+  const pos = new THREE.BufferAttribute(new Float32Array(N * 12), 3);
+  const g = new THREE.BufferGeometry().setAttribute('position', pos);
+  g.setIndex(Array.from({ length: N }, (_, i) => [0, 1, 2, 2, 1, 3].map((v) => v + i * 4)).flat());
+  const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.45, 1.9), transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.visible = false; mesh.frustumCulled = false;
+  let age = 0, last = 0;
+  const seg = (i: number, x0: number, y0: number, x1: number, y1: number, w: number) => {
+    pos.setXYZ(i * 4, x0 - w, y0, 0); pos.setXYZ(i * 4 + 1, x0 + w, y0, 0); pos.setXYZ(i * 4 + 2, x1 - w, y1, 0); pos.setXYZ(i * 4 + 3, x1 + w, y1, 0);
+  };
+  const strike = () => {
+    let x = 0, y = 75, bx = 0, by = 0;
+    for (let i = 0; i < TRUNK; i++) {
+      const nx = x + (Math.random() - 0.5) * 11, ny = 75 * (1 - (i + 1) / TRUNK);
+      seg(i, x, y, nx, ny, 0.9 - i * 0.05); x = nx; y = ny;
+      if (i === 3) { bx = x; by = y; }
+    }
+    const side = Math.random() < 0.5 ? -1 : 1;
+    for (let i = TRUNK; i < N; i++) {
+      const nx = bx + side * (3 + Math.random() * 6), ny = by - 4 - Math.random() * 5;
+      seg(i, bx, by, nx, ny, 0.4); bx = nx; by = ny;
+    }
+    pos.needsUpdate = true;
+  };
+  return {
+    mesh,
+    update(dt: number, flash: number, eye: THREE.Vector3, look: THREE.Vector3) {
+      if (flash > last + 0.3) {
+        // trong tầm nhìn, lệch hai bên; xa hơn mọi đảo đá nên đảo che được tia
+        const a = Math.atan2(look.x, look.z) + (Math.random() - 0.5) * 0.9;
+        mesh.position.set(eye.x + Math.sin(a) * DIST, -8, eye.z + Math.cos(a) * DIST); // mép biển thấp hơn chân trời, hạ xuống kẻo chân tia hở
+        mesh.rotation.y = a + Math.PI;
+        strike(); age = 0; mesh.visible = true;
+      } else age += dt;
+      last = flash;
+      if (!mesh.visible) return;
+      mat.opacity = Math.max(0, 1 - age / LIFE) * ATMOS.motion;
+      if (age >= LIFE) mesh.visible = false;
     },
   };
 }
