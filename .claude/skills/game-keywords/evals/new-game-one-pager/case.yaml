@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: new-game-one-pager
+expected_outcome: |
+  Bản một trang có vòng chơi, bản thử nhỏ, câu tagline.

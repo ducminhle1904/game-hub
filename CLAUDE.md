@@ -17,7 +17,7 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 
 ## Lệnh (ở gốc repo)
 - `pnpm dev`: Vite 5180 + server 5181, tự nạp lại. `pnpm play`: build rồi chơi ở 5181.
-- Kiểm tra đúng gói vừa sửa: `pnpm --filter @hub/<fishing|prop-hunt|dungeon|core|cloud|server|hub> typecheck`, thêm `test` với năm gói đầu. Sửa core thì chạy cả ba game.
+- Kiểm tra đúng gói vừa sửa: `pnpm --filter @hub/<fishing|prop-hunt|dungeon|homebound|core|cloud|server|hub> typecheck`, thêm `test` với sáu gói đầu. Sửa core thì chạy cả bốn game.
 - Chạy song song bản đang mở: đặt `PORT` và `SERVER_PORT` khác, `NO_HMR=1 pnpm exec vite --bypass-lock` nếu máy chơi thử. Tắt bằng đúng PID, đừng `pkill`: người dùng hoặc worker khác có thể đang chơi.
 - `pnpm build` ghi đè `dist/` mà server đang phục vụ. Có người đang chơi thì đừng build.
 
@@ -28,6 +28,7 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 - Phiên bản thư viện dùng chung ghi ở `catalog` trong `pnpm-workspace.yaml`, package ghi `"catalog:"`.
 - Khoá localStorage, sessionStorage phải có tên game: mọi game chung một origin.
 - GLB, mp3, `kits.json`, `kaykit.json`, `polypizza.json`, `CREDITS.md` là file máy sinh, không sửa tay.
+- Chỉnh cảm giác chơi, lên ý tưởng hay viết mô tả game: dùng skill `game-keywords`.
 
 ## Thêm game
 1. `games/<id>/` có `package.json` (`@hub/<id>`), `tsconfig.json`, `index.html`, `game.json` (tên, mô tả, số người, ảnh bìa trong `docs/images/`), `CLAUDE.md`. Trang và thẻ ở hub tự có.
@@ -38,6 +39,6 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 6. Có đoạn code giống game khác thì chuyển vào core, đừng chép.
 
 ## Asset
-- Dựng hay sửa model tự dựng: dùng skill `blender-model`. Soi khe hở và chụp ảnh một file: `.claude/skills/blender-model/scripts/hero.sh packages/assets/tools/heroes/<tên>.py --mode grey|bevel|final`.
+- Dựng hay sửa model tự dựng: dùng skill `blender-model`. Soi khe hở và chụp ảnh một file: `.claude/skills/blender-model/scripts/hero.sh packages/assets/tools/heroes/<tên>.py --mode grey|bevel|final`. Đồ người chơi đứng sát thì lắp từ kho chi tiết `heroes/_kit.py`, chụp trong game rồi cho agent khác chấm mù, theo skill đó.
 - `pnpm --filter @hub/assets polypizza`: tải model từ poly.pizza, làm mềm bằng Blender, gộp cùng model tự dựng ở `tools/heroes/*.py` (hàm `build()` trả tên -> object; mét, Z lên, mặt trước -Y, màu ở thuộc tính `Col`). Blender chạy qua `uv`, hoặc đặt `BPY_PYTHON`; `RAW_DIR` là chỗ chứa file tải về. Dựng lại phải ra file trùng từng byte.
 - `pnpm --filter @hub/assets kaykit <thư mục pack>`, `... audio <kenney> <opengameart>`: dựng từ pack gốc, không nằm trong git. Trên máy này pack ở `~/git/game-assets-raw/`. KayKit tải lại được từ `github.com/KayKit-Game-Assets`.

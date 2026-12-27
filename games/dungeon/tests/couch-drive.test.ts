@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PadView, type Packet } from '@hub/core/pad/wire.ts';
 import { BTN, PF } from '../shared/types.ts';
 import type { ClassId, SnapEnemy, SnapPlayer } from '../shared/types.ts';
-import { camDir, Drive, PAD, type DriveCtx } from '../client/src/couch/drive.ts';
+import { camDir, Drive, PAD, type DriveCtx, type DriveOut } from '../client/src/couch/drive.ts';
 import { BASE, fit, FAR, GroupCam, leash, NEAR, room, ZOOM } from '../client/src/couch/view.ts';
 import { phone } from './couch-phone.ts';
 
@@ -57,6 +57,17 @@ describe('tay cầm thành Input', () => {
     const { view, p, d } = setup();
     p.press(PAD.r);
     expect(d.step(view, ctx('warrior')).i.b).toBe(BTN.R);
+  });
+  it('bấm chiêu khi sắp hồi xong thì ra đúng một lần lúc hồi xong, theo chỗ quái đứng khi đó; bấm sớm quá thì bỏ', () => {
+    for (const [cls, k, bit] of [['warrior', PAD.r, BTN.R], ['mage', PAD.q, BTN.Q]] as const) for (const [early, times] of [[6, 1], [18, 0]]) {
+      const { view, p, d } = setup(), out: DriveOut['i'][] = [];
+      p.tap(k);
+      for (let n = 0; n < 40; n++) out.push(d.step(view, ctx(cls, { foes: [foe(5, 0, n < early ? 6 : 9)], ready: () => n >= early })).i);
+      const cast = out.filter((i) => i.b & bit);
+      expect([cls, early, cast.length]).toEqual([cls, early, times]);
+      if (times) expect(out.indexOf(cast[0])).toBe(early);
+      if (times && cls === 'mage') expect(cast[0].az).toBeGreaterThanOrEqual(9);
+    }
   });
   it('trị liệu: B vào đồng đội yếu nhất trong tầm, Q đặt vào người yếu nhất kể cả mình', () => {
     const { view, p, d } = setup();

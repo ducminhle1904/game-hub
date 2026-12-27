@@ -1,5 +1,5 @@
 // Trong trận: HUD, nhãn bám theo người và quái, số bay. Cập nhật mỗi khung nên chỉ ghi DOM khi giá trị đổi.
-import { el, text } from '@hub/core/ui/dom.ts';
+import { cooldown, el, text } from '@hub/core/ui/dom.ts';
 import { BOONS, CLASSES, DOWN, SOULS, BOSS } from '../../../shared/config.ts';
 import { EF, PF, type ClassId } from '../../../shared/types.ts';
 import type { HudState, Tag, UIApi } from '../contracts.ts';
@@ -215,10 +215,10 @@ export function createHud() {
       if (changed(v.box, 'color', def.color)) v.box.style.setProperty('--c', hex(def.color));
       turn(v.box, s.total > 0 ? s.left / s.total : 0);
       // chỉ hiện số cho chiêu hồi lâu: đánh thường nhấp nháy số rất rối
-      const sec = s.left > 0 && s.total >= 1 ? Math.ceil(s.left) : 0;
-      if (changed(v.cd, 'sec', sec)) v.cd.textContent = sec ? String(sec) : '';
+      const sec = s.total >= 1 ? cooldown(s.left) : '';
+      text(v.cd, sec);
       flag(v.box, 'held', s.held);
-      flag(v.box, 'cooling', sec > 0);
+      flag(v.box, 'cooling', sec !== '');
       if (s.total >= 1 && s.left <= 0 && v.left > 0) play(v.token, [{ transform: 'scale(1.22)', filter: 'brightness(1.8)' }, { transform: 'scale(.95)' }, { transform: 'none' }], 450);
       else if (s.total >= 1 && s.left > 0 && v.left <= 0) play(v.token, [{ transform: 'translateY(.3em) scale(.92)' }, { transform: 'none' }], 220);
       v.left = s.left;

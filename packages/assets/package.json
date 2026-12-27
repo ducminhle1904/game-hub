@@ -12,7 +12,8 @@
     "camp": "node tools/build-camp.mjs",
     "objs": "node tools/build-objs.mjs",
     "relics": "node tools/build-relics.mjs",
-    "kit": "node tools/build-kit.mjs"
+    "kit": "node tools/build-kit.mjs",
+    "homebound": "node tools/build-homebound.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

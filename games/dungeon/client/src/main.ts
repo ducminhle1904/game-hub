@@ -17,6 +17,8 @@ import { createAudio } from './audio/index.ts';
 import type { CampView, FxCtx, HudMate, HudSkill, HudState, Tag, Track, TrickView, ViewPlayer } from './contracts.ts';
 import { SENSES } from '../../shared/tricks.ts';
 import { Controls } from './controls.ts';
+import { Early, keepFor, tapsB } from './early.ts';
+import type { Cast } from './early.ts';
 import { LocalNet } from './local.ts';
 import { findUse } from './use.ts';
 import { createMarks } from './couch/marks.ts';
@@ -295,7 +297,7 @@ function snapshot(m: Extract<ServerMsg, { t: 's' }>, silent = false): void {
   for (const o of m.o ?? []) setObj(o, silent);
   mates.push(m.now, m.p); foes.push(m.now, m.e.map((e) => ({ id: e[0], x: e[2], y: 0, z: e[3], yaw: e[4], e })));
   foesLeft = m.e.length;
-  const first = !self; self = m.me;
+  const first = !self; self = m.me; acked = m.ack;
   if (couch.on) { /* không dự đoán: luật chạy ngay trong trang */ } else if (first) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world!, pace(mine()));
   for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); } else onEvent(e); }
 }
@@ -371,6 +373,9 @@ function pick(): void {
   aim.x = o.x + d.x * t; aim.z = o.z + d.z * t;
 }
 const localCd: Record<Slot, number> = { a: 0, b: 0, q: 0, r: 0 };
+/** input mang chiêu đã diễn trước, và input cuối server đã xử lý */
+const castQ: Record<Slot, number> = { a: 0, b: 0, q: 0, r: 0 };
+let acked = 0;
 let combo = 0, swungAt = -9, faceUntil = 0, wasB = 0;
 /** vừa bấm nhấc món này: quay mặt về nó */
 let grab: ObjDef | null = null, grabUntil = 0;
@@ -390,7 +395,7 @@ function predict(i: Input, s: SnapPlayer): void {
     if (k === 'b' && (s.cls === 'warrior' || s.cls === 'healer')) continue;
     if (k === 'a' && s.cls === 'warrior' && i.b & BTN.B && self!.guard > 0) continue;
     const d = c.skills[k];
-    localCd[k] = now + d.cd * ((k === 'q' || k === 'r') && self!.boons.includes('haste') ? 0.8 : 1);
+    localCd[k] = now + d.cd * ((k === 'q' || k === 'r') && self!.boons.includes('haste') ? 0.8 : 1); castQ[k] = i.q;
     let n = 0;
     if (k === 'a' && s.cls === 'warrior') { combo = now - swungAt > COMBO_GAP ? 0 : (combo + 1) % 3; swungAt = now; n = combo; }
     const el: Elem | undefined = k === 'b' ? undefined : s.el;
@@ -402,20 +407,23 @@ function predict(i: Input, s: SnapPlayer): void {
     break;
   }
 }
-const TAP: Record<string, number> = { Space: BTN.DASH, ShiftLeft: BTN.DASH, MouseL: BTN.A, MouseR: BTN.B, KeyQ: BTN.Q, KeyR: BTN.R, KeyE: BTN.USE };
+const TAP: Record<string, number> = { Space: BTN.DASH, ShiftLeft: BTN.DASH, MouseL: BTN.A, MouseR: BTN.B, KeyE: BTN.USE }, CAST: Record<string, Cast> = { MouseR: 'b', KeyQ: 'q', KeyR: 'r' };
 let tapped = 0;
+const early = new Early();
+/** Gửi được cú bấm chiêu đang nhớ chưa. `localCd` là đoán nên chỉ tin tới khi server xử lý xong cú bấm đó, sau thì theo giờ của server: server mà từ chối chiêu, phím không bị khoá oan. Chậm hơn một tick vì giờ trong snapshot đã làm tròn, tới server sớm một chút là mất cú bấm. */
+const castable = (k: Cast, s: SnapPlayer) => !(wasB & BIT[k]) && !s.carry && !(s.st & (PF.DOWN | PF.STUN | PF.STUCK | PF.GHOST)) && pred.m.stun <= 0 && net.time >= (castQ[k] > acked ? localCd[k] : self!.cd[k]) + DT;
 function playInput(dt: number, s: SnapPlayer): void {
   const typing = ui.busy, hits = ctl.take(), mv = ctl.move(rig.yaw), p = pred.view, now = net.time;
   const key = (c: string) => ctl.down.has(c);
   let b = 0;
   if (!typing) {
     if (key('Space') || key('ShiftLeft')) b |= BTN.DASH;
-    if (ctl.lmb) b |= BTN.A; if (ctl.rmb) b |= BTN.B; if (key('KeyQ')) b |= BTN.Q; if (key('KeyR')) b |= BTN.R; if (key('KeyE')) b |= BTN.USE;
+    if (ctl.lmb) b |= BTN.A; if (ctl.rmb && !tapsB(s.cls)) b |= BTN.B; if (key('KeyE')) b |= BTN.USE;
     // gõ nhanh hơn một khung vẫn phải ăn: nhớ nút tới lần gửi input kế tiếp
-    for (const h of hits) tapped |= TAP[h] ?? 0;
+    for (const h of hits) { const k = CAST[h]; if (k && (k !== 'b' || tapsB(s.cls))) early.press(k, now, keepFor(s.cls, k)); else tapped |= TAP[h] ?? 0; }
     for (const h of hits) if (h === 'KeyG') { net.send({ t: 'mark', x: aim.x, z: aim.z, e: hoverFoe }); }
-  }
-  if ((b | tapped) & (BTN.A | BTN.B | BTN.Q | BTN.R)) faceUntil = Math.max(faceUntil, now + 0.2);
+  } else early.clear();
+  if ((b | tapped) & (BTN.A | BTN.B) || early.waiting) faceUntil = Math.max(faceUntil, now + 0.2);
   if (tapped & BTN.USE && near && !s.carry && (near.kind === 'crate' || near.kind === 'oil' || near.kind === 'barrel')) { grab = near; grabUntil = now + 0.3; }
   const moving = Math.hypot(mv.x, mv.z) > 0.1 && !typing, toAim = Math.atan2(aim.x - p.x, aim.z - p.z);
   let yaw = pred.m.yaw;
@@ -425,7 +433,8 @@ function playInput(dt: number, s: SnapPlayer): void {
   else { let e = ((moving ? Math.atan2(mv.x, mv.z) : toAim) - yaw) % (Math.PI * 2); if (e > Math.PI) e -= Math.PI * 2; if (e < -Math.PI) e += Math.PI * 2; yaw += e * Math.min(1, dt * 14); }
   const r1 = (n: number) => Math.round(n * 100) / 100;
   pred.frame(dt, world!, pace(s), (q) => {
-    const i: Input = { q, b: b | tapped, mx: typing ? 0 : r1(mv.x), mz: typing ? 0 : r1(mv.z), yaw: Math.round(yaw * 1000) / 1000, ax: r1(aim.x), az: r1(aim.z) };
+    const cast = early.take(now, (k) => castable(k, s));
+    const i: Input = { q, b: b | tapped | (cast ? BIT[cast] : 0), mx: typing ? 0 : r1(mv.x), mz: typing ? 0 : r1(mv.z), yaw: Math.round(yaw * 1000) / 1000, ax: r1(aim.x), az: r1(aim.z) };
     tapped = 0; predict(i, s); return i;
   }, (i) => net.send({ t: 'in', i }), (o) => {
     if (o.dashed) { const q = pred['seq'] as number; predicted.add(q); show({ k: 'dash', id: me, q }); }

@@ -209,7 +209,7 @@ def main():
         for n in parts:
             if host[n] != n or (a.prop and host[a.prop] != n):
                 continue
-            shown = [m for m in parts if host[m] == n]
+            shown = [m for m in parts if host[m] == n and not m.endswith('Edge')]  # Edge: bản sao để vẽ viền, trùng khít thân
             for m, objects in props.items():
                 for o in objects:
                     o.hide_render = m not in shown

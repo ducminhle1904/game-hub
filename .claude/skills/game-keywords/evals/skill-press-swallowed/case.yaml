@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: skill-press-swallowed
+expected_outcome: |
+  Nhận ra thiếu input buffering, có số đo, chỗ sửa ở phía tạo Input cho cả chuột phím lẫn điện thoại.

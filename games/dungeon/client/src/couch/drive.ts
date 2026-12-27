@@ -5,6 +5,8 @@ import type { SkillDef } from '../../../shared/config.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../../../shared/types.ts';
 import type { Input, ObjDef, Slot, SnapEnemy, SnapPlayer, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
+import { Early, keepFor, tapsB } from '../early.ts';
+import type { Cast } from '../early.ts';
 
 /** số nút trong gói */
 export const PAD = { main: 0, dash: 1, b: 2, q: 3, r: 4, act: 5, menu: 6, where: 7, go: 8, alt: 9 } as const;
@@ -14,8 +16,9 @@ const RANK: Partial<Record<(typeof ENEMY_KINDS)[number], number>> = { caster: 3,
 /** nút có kéo để ngắm: điện thoại về 0 mỗi lần nhấn một nút này */
 const AIMS: number[] = [PAD.main, PAD.q, PAD.r];
 const SLOT_AT: Record<number, 'q' | 'r'> = { [PAD.q]: 'q', [PAD.r]: 'r' };
+const BIT = { b: BTN.B, q: BTN.Q, r: BTN.R };
 
-export interface DriveCtx { self: SnapPlayer; players: readonly SnapPlayer[]; foes: readonly SnapEnemy[]; world: Pick<World, 'los'>; camYaw: number; /** món đang muốn nhấc: quay mặt về nó */ grab?: V2 | null; /** đồ vật trong tầng, để tự ngắm phiến đá khi ném thùng và cần gạt, chậu lửa khi không có quái */ objs?: Iterable<ObjDef> }
+export interface DriveCtx { self: SnapPlayer; players: readonly SnapPlayer[]; foes: readonly SnapEnemy[]; world: Pick<World, 'los'>; camYaw: number; /** món đang muốn nhấc: quay mặt về nó */ grab?: V2 | null; /** đồ vật trong tầng, để tự ngắm phiến đá khi ném thùng và cần gạt, chậu lửa khi không có quái */ objs?: Iterable<ObjDef>; /** chiêu đã hồi xong; thiếu thì coi như luôn sẵn sàng */ ready?: (slot: Cast) => boolean }
 export interface DriveOut { i: Omit<Input, 'q'>; /** vòng ngắm đang giữ */ ring: { x: number; z: number; r: number; slot: 'q' | 'r' } | null }
 
 /** hướng trên màn hình (x phải, y lên) -> trên sàn theo góc camera */
@@ -33,6 +36,8 @@ export class Drive {
   private owner = -1;
   /** chiêu đặt tầm xa đang giữ: ra lúc nhả */
   private armed = new Map<number, { x: number; y: number; cancel: boolean }>();
+  /** chiêu bấm khi còn hồi, và chỗ đã kéo tới (0, 0 = tự ngắm) */
+  private early = new Early(); private drag = { b: { x: 0, y: 0 }, q: { x: 0, y: 0 }, r: { x: 0, y: 0 } }; private t = 0;
   private face = 0; private grabT = 0;
   /** quái đang bám khi giữ đánh */
   target = 0;
@@ -42,7 +47,7 @@ export class Drive {
   /** bỏ hết cú bấm chưa phát (đổi giai đoạn, mất kết nối) */
   reset(view?: PadView): void {
     for (let i = 0; i < 12; i++) while (view?.takePress(i)) { /* bỏ */ }
-    this.queued.fill(0); this.last = 0; this.armed.clear(); this.owner = -1; this.face = this.grabT = 0; this.target = 0; this.seen.clear();
+    this.queued.fill(0); this.last = 0; this.armed.clear(); this.owner = -1; this.face = this.grabT = 0; this.target = 0; this.seen.clear(); this.early.clear();
   }
 
   step(view: PadView, c: DriveCtx): DriveOut {
@@ -60,7 +65,7 @@ export class Drive {
     if (over > 1) { move.x /= over; move.z /= over; }
     const hint = stick > 0.1 ? Math.atan2(move.x, move.z) : me.yaw;
 
-    const casts: { slot: 'q' | 'r'; at: V2 }[] = [];
+    this.t += DT;
     let ring: DriveOut['ring'] = null, pressedB = false, b = 0;
     for (let k = 0; k < BITS.length; k++) {
       let fresh = 0;
@@ -78,26 +83,30 @@ export class Drive {
         if (view.held(k)) { if (!a.cancel) ring = { ...at, r: sh?.k === 'circle' ? sh.r : 0.7, slot }; continue; }
         this.armed.delete(k);
         if (a.cancel) continue;
-        casts.push({ slot, at });
-        b |= BITS[k];
+        this.early.press(slot, this.t); this.drag[slot] = { x: a.x, y: a.y };
         continue;
       }
+      if (slot) { if (fresh) this.early.press(slot, this.t); continue; }
+      if (k === PAD.b && tapsB(me.cls)) { if (fresh) this.early.press('b', this.t, keepFor(me.cls, 'b')); continue; }
       this.queued[k] = Math.min(3, this.queued[k] + fresh);
       const was = this.last & BITS[k];
       if (this.queued[k] > 0) {
-        if (!was) { b |= BITS[k]; this.queued[k]--; if (k === PAD.b) pressedB = true; if (slot) casts.push({ slot, at: this.ahead(me, hint, 1) }); }
+        if (!was) { b |= BITS[k]; this.queued[k]--; if (k === PAD.b) pressedB = true; }
       } else if (view.held(k)) b |= BITS[k];
     }
+    const free = !me.carry && !(me.st & (PF.DOWN | PF.STUN | PF.STUCK | PF.GHOST));
+    const cast = this.early.take(this.t, (s) => free && !(this.last & BIT[s]) && (c.ready?.(s) ?? true));
+    if (cast) b |= BIT[cast];
     this.last = b;
 
     // một Input chỉ có một điểm ngắm: chiêu vừa ra được ưu tiên
     const manual = this.owner === PAD.main && view.held(PAD.main);
-    let at: V2 | null = casts[0]?.at ?? null;
+    let at: V2 | null = !cast ? null : cast !== 'b' && def[cast].range === undefined ? this.ahead(me, hint, 1) : this.aim(c, cast, this.drag[cast].x, this.drag[cast].y, hint);
     if (!at && pressedB) at = this.aim(c, 'b', 0, 0, hint);
     if (!at && b & BTN.A) at = this.aim(c, 'a', manual ? view.ax : 0, manual ? view.ay : 0, hint);
     if (!at && b & BTN.B) at = this.aim(c, 'b', 0, 0, hint);
     if (!(b & BTN.A)) this.target = 0;
-    if (casts.length) this.face = 0.45; else if (b & (BTN.A | BTN.B)) this.face = Math.max(this.face, 0.2);
+    if (cast && cast !== 'b') this.face = 0.45; else if (b & (BTN.A | BTN.B)) this.face = Math.max(this.face, 0.2);
     if (b & BTN.USE && c.grab) this.grabT = 0.3;
 
     let yaw = me.yaw;

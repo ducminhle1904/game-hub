@@ -260,7 +260,7 @@ export class CouchNet {
     if (press(PAD.where)) this.onWhere(s.id);
     const snap = this.snap, me = snap?.p.find((p) => p.id === s.id);
     if (!c.live || !c.world || !snap || !me) { s.drive.reset(view); s.ring = null; return; }
-    const self: DriveCtx = { self: me, players: snap.p, foes: snap.e, world: c.world, camYaw: c.camYaw, objs: c.objs };
+    const self: DriveCtx = { self: me, players: snap.p, foes: snap.e, world: c.world, camYaw: c.camYaw, objs: c.objs, ready: (k) => this.now >= (s.self?.cd[k] ?? 0) };
     if (view.held(PAD.act)) self.grab = this.grabAt(me, c);
     const out = s.drive.step(view, self);
     s.ring = out.ring;
