@@ -102,7 +102,9 @@ test('Remotes: mạng êm lại thì về sàn; đứng hẳn một lúc không 
   expect(play((i) => (i >= 90 && i < 180 ? (180 - i) * 0.033 : 0.005), 10, 0.16).peak).toBe(0.09);
   const r = new Remotes({ interp: 0.09, snap: 9, max: 0.16 });
   r.push(0, [], 0); r.push(0.033, [], 0.15); r.tick(1);
-  expect(r.delay).toBeCloseTo(0.155);
+  expect(r.delay).toBe(0.09); // muộn lẻ loi một lần (máy khựng) chưa giãn
+  r.push(0.066, [], 0.183); r.tick(1);
+  expect(r.delay).toBeCloseTo(0.155, 2);
   r.clear();
   expect(r.delay).toBe(0.09);
 });

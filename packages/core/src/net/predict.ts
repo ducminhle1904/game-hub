@@ -52,11 +52,12 @@ interface Rec<S> { t: number; s: S }
 /** độ lùi tự co giãn: tăng / hạ tối đa bao nhiêu giây mỗi giây */ const UP = 0.1, FALL = 0.01;
 /** hụt quá ngần này giây là đứng hẳn (ẩn tab, đứt mạng, máy khựng), không phải mạng chập chờn */ const STALL = 0.25;
 /** dư ra cho an toàn, giây */ const SPARE = 0.005;
+/** hai lần muộn cách nhau trong ngần này giây mới là mạng chập chờn */ const AGAIN = 5;
 export class Remotes<S extends { id: number; x: number; y: number; z: number; yaw: number }> {
   private buf = new Map<number, Rec<S>[]>(); latest = new Map<number, S>();
   private cfg: { interp: number; snap: number; hold?: number; max?: number };
   /** giây đang vẽ lùi; lệnh cần bù trễ gửi đúng số này */ delay: number;
-  private want: number; private last = Infinity; private stalled = false;
+  private want: number; private lateAt = -Infinity; private last = Infinity; private stalled = false;
   /**
    * hold: giây. Người kia gửi tư thế thưa hơn nhịp snapshot thì snapshot lặp lại tư thế cũ; bỏ bản lặp để nội suy đi đều thay vì đi rồi khựng.
    * max: giây. Có thì độ lùi tự co giãn từ interp tới max theo độ muộn của snapshot: truyền `view` cho `push` và gọi `tick` mỗi khung.
@@ -71,7 +72,10 @@ export class Remotes<S extends { id: number; x: number; y: number; z: number; ya
       if (need > -Infinity) {
         // sau lúc đứng hẳn, gói dồn về đều cũ: bỏ qua tới khi có gói tới đúng hẹn
         if (need > STALL) this.stalled = true; else if (need < interp) this.stalled = false;
-        this.want = Math.min(max, Math.max(interp, this.stalled ? 0 : need + SPARE, this.want - (now - this.last) * FALL));
+        let grow = interp;
+        // muộn lẻ loi một lần (máy khựng một nhịp) chưa tính, vài giây sau muộn lần nữa mới giãn
+        if (!this.stalled && need > interp) { if (now - this.lateAt < AGAIN) grow = need + SPARE; this.lateAt = now; }
+        this.want = Math.min(max, Math.max(grow, this.want - (now - this.last) * FALL));
       }
       this.last = now;
     }
@@ -89,5 +93,5 @@ export class Remotes<S extends { id: number; x: number; y: number; z: number; ya
     let dy = (n.s.yaw - a.s.yaw) % (Math.PI * 2); if (dy > Math.PI) dy -= Math.PI * 2; if (dy < -Math.PI) dy += Math.PI * 2;
     return { ...a.s, x: a.s.x + (n.s.x - a.s.x) * k, y: a.s.y + (n.s.y - a.s.y) * k, z: a.s.z + (n.s.z - a.s.z) * k, yaw: a.s.yaw + dy * k };
   }
-  clear(): void { this.buf.clear(); this.latest.clear(); this.delay = this.want = this.cfg.interp; this.last = Infinity; this.stalled = false; }
+  clear(): void { this.buf.clear(); this.latest.clear(); this.delay = this.want = this.cfg.interp; this.lateAt = -Infinity; this.last = Infinity; this.stalled = false; }
 }
