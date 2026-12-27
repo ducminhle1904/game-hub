@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { clamp } from '@hub/core/math.ts';
 import { BOSS, FLY, FOE, lungeHalf, lungeSpan } from '../../../shared/config.ts';
-import type { SnapFoe } from '../../../shared/types.ts';
+import type { SnapFoe, V3 } from '../../../shared/types.ts';
 import { bend } from './bend.ts';
 import { bake, block, solid } from './materials.ts';
 import { glowing, weld, wrap } from './crew.ts';
@@ -172,6 +172,7 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
   }
 
   clear(): void {
+    this.popped = null;
     for (const s of this.slots) if (s.id) this.drop(s);
     for (const b of this.bit) b.t = 0;
     for (let i = 0; i < ALL; i++) this.shade.hide(i);
@@ -182,6 +183,8 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
     this.bossWarn.hide(0); this.slamWarn.hide(0); this.slamWarn.hide(1);
     this.show();
   }
+  /** chỗ Mẹ Gai vừa vỡ xác, chờ phần sự kiện lấy */
+  popped: V3 | null = null;
   hit(id: number): void {
     for (const s of this.slots) {
       if (s.id !== id) continue;
@@ -380,7 +383,7 @@ vFly = vec3(step(2.5, aPart), aFx.z, aFx.w);`,
       clip = 4;
       const k = clamp((s.since - 0.6) / 0.5, 0, 1);
       sx = sy = sz = 1 + 0.35 * k; shake = 0.15 * clamp(s.since / 0.6, 0, 1); p.glow.setScalar(k * 3);
-      if (k >= 1 && !s.burst) { s.burst = true; for (const h of [0.5, 1.5, 2.5]) this.spray(f.x, f.y + h, f.z, 24, 7, 4, 1.5, 0x6a9a4e, 0xf2d24a); }
+      if (k >= 1 && !s.burst) { s.burst = true; this.popped = { x: f.x, y: gy, z: f.z }; for (const h of [0.5, 1.5, 2.5]) this.spray(f.x, f.y + h, f.z, 24, 7, 4, 1.5, 0x6a9a4e, 0xf2d24a); }
     }
     if (!slam) { this.slamWarn.hide(0); this.slamWarn.hide(1); }
     if (f.st === 2 && !stomp) this.telegraph(this.bossWarn, 0, f, clamp(s.since / BOSS.tele, 0, 1)); else this.bossWarn.hide(0);

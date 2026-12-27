@@ -5,7 +5,10 @@ import type { FxApi } from '../contracts.ts';
 import { bend } from './bend.ts';
 import { Drape, patchGrid, type Height } from './drape.ts';
 
+const WHITE = new THREE.Color(1, 1, 1);
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3(), C = new THREE.Color();
+/** màu tia trúng đạn theo loài: Gai, quái bay, Nấm Con, Mẹ Gai */
+export const FOE_HUES = [0x8dff6a, 0xff6ad5, 0x3aa8ff, 0xffc830];
 const HOT = new THREE.Color(0xff2a12), SHOCK = 0.6, RINGS = 16, LOBS = 8, FWD = new THREE.Vector3(0, 0, 1), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 interface Item { p: THREE.Vector3; v: THREE.Vector3; q: THREE.Quaternion; color: THREE.Color; t: number; life: number; size: number; len: number }
@@ -72,12 +75,14 @@ export class Fx implements FxApi {
   private readonly waves = new Pool(new THREE.RingGeometry(0.86, 1, 64, 1).rotateX(-Math.PI / 2), glow(), 8, (it, k, s) => { const r = it.size * (1 - (1 - k) ** 4); s.set(r, 1, r); }, 0, (k) => (1 - k) ** 2);
   private readonly all = [this.bolts, this.flashes, this.sparks, this.puffs, this.rings, this.pops, this.waves];
   private readonly balls = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), bend(new THREE.MeshBasicMaterial({ toneMapped: false })), LOBS);
+  /** viền sẫm quanh đạn vòng cung: trời và cỏ sáng vẫn thấy đạn */
+  private readonly rims = new THREE.InstancedMesh(this.balls.geometry, bend(new THREE.MeshBasicMaterial({ color: 0x1c0a26, side: THREE.BackSide })), LOBS);
   private readonly drape = new Drape(patchGrid(48, 1, (u, v) => [Math.cos(u * Math.PI * 2) * (0.86 + 0.14 * v), Math.sin(u * Math.PI * 2) * (0.86 + 0.14 * v)]), RINGS * 2, { opacity: 0.75, toneMapped: false });
   private readonly warns: Warn[] = Array.from({ length: RINGS }, () => ({ t: 0, sec: 1, x: 0, y: 0, z: 0, r: 1, color: new THREE.Color() }));
   private readonly lobs: Lob[] = Array.from({ length: LOBS }, () => ({ t: 0, sec: 1, from: new THREE.Vector3(), to: new THREE.Vector3(), k: 'spit' as const, trail: 0 }));
   /** sóng đất cú giậm: ôm địa hình, trộn thường cho ra màu đất; chỉ một Mẹ Gai nên một cái là đủ */
   private readonly earth = new Drape(patchGrid(72, 1, (u, v) => [Math.cos(u * Math.PI * 2) * (0.84 + 0.16 * v), Math.sin(u * Math.PI * 2) * (0.84 + 0.16 * v)]), 1, { opacity: 0, toneMapped: false });
-  private readonly shock = { t: 0, x: 0, y: 0, z: 0, r: 1 };
+  private readonly shock = { t: 0, x: 0, y: 0, z: 0, r: 1, alpha: 0.75 };
   private nextWarn = 0; private nextLob = 0;
 
   constructor() {
@@ -85,10 +90,10 @@ export class Fx implements FxApi {
     for (const p of [this.rings, this.waves]) (p.mesh.material as THREE.Material).side = THREE.DoubleSide;
     this.balls.frustumCulled = false; this.balls.visible = false;
     this.balls.setColorAt(0, C.set(0xffffff));
-    for (let i = 0; i < LOBS; i++) this.balls.setMatrixAt(i, ZERO);
+    this.rims.frustumCulled = false; this.rims.visible = false;
+    for (let i = 0; i < LOBS; i++) { this.balls.setMatrixAt(i, ZERO); this.rims.setMatrixAt(i, ZERO); }
     for (let i = 0; i < RINGS * 2; i++) this.drape.hide(i);
-    this.earth.tint(0, C.set(0x6e4a2c));
-    this.root.add(this.balls, this.drape.mesh, this.earth.mesh);
+    this.root.add(this.balls, this.rims, this.drape.mesh, this.earth.mesh);
   }
   ground(h: Height): void { this.drape.height = this.earth.height = h; }
 
@@ -115,11 +120,30 @@ export class Fx implements FxApi {
     this.waves.add(0.45, r, C.set(0xffb060)).p.set(p.x, p.y + 0.2, p.z);
   }
   /** cú giậm chạm đất: sóng đúng bán kính `r`, bụi bốc khắp vòng */
-  quake(p: V3, r: number): void {
-    Object.assign(this.shock, { t: SHOCK, x: p.x, y: p.y, z: p.z, r });
+  quake(p: V3, r: number, tint = 0x6e4a2c, alpha = 0.75, dust = 0xa08a6c): void {
+    Object.assign(this.shock, { t: SHOCK, x: p.x, y: p.y, z: p.z, r, alpha });
+    this.earth.tint(0, C.set(tint));
     for (let i = 0; i < 32; i++) {
-      const a = (i / 32) * Math.PI * 2 + Math.random() * 0.2, d = r * (i % 2 ? 0.82 : 0.5), it = this.puffs.add(0.35 + Math.random() * 0.25, 0.42 + Math.random() * 0.25, C.set(0xa08a6c));
+      const a = (i / 32) * Math.PI * 2 + Math.random() * 0.2, d = r * (i % 2 ? 0.82 : 0.5), it = this.puffs.add(0.35 + Math.random() * 0.25, 0.42 + Math.random() * 0.25, C.set(dust));
       it.p.set(p.x + Math.cos(a) * d, p.y + 0.15, p.z + Math.sin(a) * d); it.v.set(Math.cos(a) * 0.8, 1, Math.sin(a) * 0.8);
+    }
+  }
+  /** Mẹ Gai vỡ xác: vòng tro nhạt (không sát thương nên khác màu, mờ hơn vòng giậm), một chớp và khói */
+  wreck(p: V3): void {
+    this.quake(p, 4.5, 0xe8e2c0, 0.45, 0xb8b4a4);
+    this.pops.add(0.05, 2.3, C.set(0xfff0b0)).p.set(p.x, p.y + 1.4, p.z);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2, it = this.puffs.add(0.6 + Math.random() * 0.25, 0.7 + Math.random() * 0.4, C.set(0x8c887c));
+      it.p.set(p.x + Math.cos(a) * 0.8, p.y + 0.4 + Math.random() * 1.4, p.z + Math.sin(a) * 0.8); it.v.set(Math.cos(a) * 1.4, 0.7, Math.sin(a) * 1.4);
+    }
+  }
+  /** người trúng đòn: vài tia ở ngực, phía `from` nếu biết ai đánh, không thì toả đều */
+  hit(p: V3, from: V3 | null): void {
+    const toward = from ? Math.atan2(from.z - p.z, from.x - p.x) : null;
+    for (let i = 0; i < 9; i++) {
+      const a = toward === null ? (i / 9) * Math.PI * 2 : toward + (Math.random() - 0.5) * 1.6, speed = 1.6 + Math.random() * 1.6;
+      const it = this.sparks.add(0.15 + Math.random() * 0.08, 0.07 + Math.random() * 0.04, C.set(i % 3 ? 0xff4a1a : 0xfff0c0).multiplyScalar(1.5));
+      it.p.set(p.x + Math.cos(a) * 0.4, p.y + 1.05, p.z + Math.sin(a) * 0.4); it.v.set(Math.cos(a) * speed, 0.6 + Math.random() * 2, Math.sin(a) * speed);
     }
   }
   /** tia lửa hàn khi vá */
@@ -152,7 +176,7 @@ export class Fx implements FxApi {
     }
   }
 
-  bolt(from: V3, to: V3, hit: 'foe' | 'ground' | 'none'): void {
+  bolt(from: V3, to: V3, hit: 'foe' | 'ground' | 'none', hue?: number): void {
     D.set(to.x - from.x, to.y - from.y, to.z - from.z);
     const len = D.length();
     Q.setFromUnitVectors(FWD, D.divideScalar(len || 1));
@@ -163,11 +187,11 @@ export class Fx implements FxApi {
     }
     this.flashes.add(0.07, 0.24, C.set(0x8ffff0).multiplyScalar(1.6)).p.set(from.x, from.y, from.z);
     if (hit === 'ground') { this.spray(to, 9, 0xffc060, 2, 3, 3.5, 0.05); this.puff(to, 3, 0x9a8a9a, 0.18); }
-    else if (hit === 'foe') this.splat(to);
+    else if (hit === 'foe') this.splat(to, 1, hue);
   }
-  splat(p: V3, size = 1): void {
-    this.spray(p, Math.round(8 * size), 0x8dff6a, 1.6, 3.5, 3, 0.08 * size);
-    this.flashes.add(0.09, 0.3 * size, C.set(0xc8ff90)).p.set(p.x, p.y, p.z);
+  splat(p: V3, size = 1, hue = FOE_HUES[0]): void {
+    this.spray(p, Math.round(8 * size), hue, 1.6, 3.5, 3, 0.08 * size);
+    this.flashes.add(0.09, 0.3 * size, C.set(hue).lerp(WHITE, 0.45)).p.set(p.x, p.y, p.z);
   }
   private puff(p: V3, n: number, color: number, size: number): void {
     for (let i = 0; i < n; i++) {
@@ -195,18 +219,20 @@ export class Fx implements FxApi {
       l.t -= dt;
       const k = Math.min(1, 1 - l.t / l.sec);
       if (l.t <= 0) {
-        this.balls.setMatrixAt(i, ZERO);
+        this.balls.setMatrixAt(i, ZERO); this.rims.setMatrixAt(i, ZERO);
         // cục nhựa vỡ thành vũng; hạt nổ để main gọi boom
         if (l.k === 'spit') { this.spray(l.to, 16, 0xc58bff, 1.4, 3, 3, 0.09); this.flashes.add(0.12, 0.6, C.set(0xc58bff)).p.copy(l.to); }
       } else {
         P.lerpVectors(l.from, l.to, k); P.y += Math.sin(Math.PI * k) * (1.2 + l.from.distanceTo(l.to) * 0.18);
-        this.balls.setMatrixAt(i, M.compose(P, Q.setFromAxisAngle(FWD, k * 9), S.setScalar(l.k === 'spit' ? 0.24 : 0.17)));
+        const size = l.k === 'spit' ? 0.32 : 0.26;
+        this.balls.setMatrixAt(i, M.compose(P, Q.setFromAxisAngle(FWD, k * 9), S.setScalar(size)));
+        this.rims.setMatrixAt(i, M.compose(P, Q, S.setScalar(size * 1.4)));
         if ((l.trail -= dt) <= 0) { l.trail = 0.05; this.flashes.add(0.18, 0.1, C.set(l.k === 'spit' ? 0x9a4cff : 0xffc060)).p.copy(P); }
         flying++;
       }
-      this.balls.instanceMatrix.needsUpdate = true;
+      this.balls.instanceMatrix.needsUpdate = this.rims.instanceMatrix.needsUpdate = true;
     }
-    this.balls.visible = flying > 0;
+    this.balls.visible = this.rims.visible = flying > 0;
     let top = 0;
     for (const [i, w] of this.warns.entries()) {
       if (w.t <= 0) continue;
@@ -222,7 +248,7 @@ export class Fx implements FxApi {
     if (q.t > 0) {
       const k = 1 - (q.t -= dt) / SHOCK, size = q.r * (1 - (1 - Math.min(1, k)) ** 4);
       this.earth.place(0, q.x, q.y, q.z, 0, size, size);
-      (this.earth.mesh.material as THREE.MeshBasicMaterial).opacity = 0.75 * Math.max(0, 1 - k) ** 1.5;
+      (this.earth.mesh.material as THREE.MeshBasicMaterial).opacity = q.alpha * Math.max(0, 1 - k) ** 1.5;
       this.earth.show(q.t > 0 ? 1 : 0);
     }
     for (const p of this.all) p.update(dt);

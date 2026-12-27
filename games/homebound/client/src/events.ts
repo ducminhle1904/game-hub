@@ -5,6 +5,7 @@ import { ITEMS, LOADS, SITES, UPGRADES } from '../../shared/data.ts';
 import type { MapData } from '../../shared/map.ts';
 import type { GameEvent, MoveState, SelfState, SnapFoe, SnapLoad, SnapPlayer, V3 } from '../../shared/types.ts';
 import type { AudioApi, UIApi } from './contracts.ts';
+import { FOE_HUES } from './render/fx.ts';
 import { bearing, digging } from './play.ts';
 import type { Views } from './views.ts';
 
@@ -28,7 +29,8 @@ export function createEvents(c: EventCtx) {
   let struck: V3 | null = null;
   /** tia trúng đạn; Mẹ Gai to nên toé đúng chỗ đạn chạm, không thì chìm trong bụng */
   const hitSpark = (f: V3 & { k?: number }) => {
-    if (f.k === 3 && struck) fx.splat(struck, 1.6); else fx.splat({ x: f.x, y: f.y + (f.k === 3 ? BOSS.h : 0.6), z: f.z });
+    const hue = FOE_HUES[f.k ?? 0];
+    if (f.k === 3 && struck) fx.splat(struck, 1.6, hue); else fx.splat({ x: f.x, y: f.y + (f.k === 3 ? BOSS.h : 0.6), z: f.z }, 1, hue);
     struck = null;
   };
   const on = (e: GameEvent) => {
@@ -37,7 +39,7 @@ export function createEvents(c: EventCtx) {
       case 'shot':
         struck = e.hit === 'foe' ? e.to : null;
         if (mine) { if (e.hit === 'foe') { myHit = performance.now(); ui.hitmarker(false); } break; }
-        fx.bolt(e.from, e.to, e.hit); actors.shoot(e.id); audio.play('shot', e.from);
+        fx.bolt(e.from, e.to, e.hit, actors.hueAt(e.to)); actors.shoot(e.id); audio.play('shot', e.from);
         break;
       case 'foeHit': { const f = c.foe(e.id); actors.foeHit(e.id); if (f) { hitSpark(f); audio.play('hitFoe', f); } break; }
       case 'foeDie': audio.play('foeDie', c.foe(e.id)); if (performance.now() - myHit < 150) ui.hitmarker(true); break;
@@ -55,8 +57,10 @@ export function createEvents(c: EventCtx) {
       }
       case 'hurt': {
         actors.hurt(e.id); audio.play('hurt', c.who(e.id));
+        const f = c.foe(e.foe), hurt = c.who(e.id);
+        if (hurt) fx.hit(hurt, f);
         if (!mine) break;
-        const f = c.foe(e.foe), m = c.who(c.me);
+        const m = c.who(c.me);
         if (f && m) ui.hurt(bearing(m, f, c.yaw));
         c.shake(0.7);
         break;
@@ -137,6 +141,9 @@ export function createEvents(c: EventCtx) {
     }
   };
   on.tick = (dt: number) => {
+    // thân Mẹ Gai vỡ theo hình (trễ sau sự kiện foeDie) nên hỏi phần vẽ
+    const w = actors.popped();
+    if (w) { fx.wreck(w); c.shake(0.5 * near(w, 30)); }
     for (let k = later.length - 1; k >= 0; k--) if ((later[k].t -= dt) <= 0) later.splice(k, 1)[0].run();
   };
   on.clear = () => { later.length = 0; };

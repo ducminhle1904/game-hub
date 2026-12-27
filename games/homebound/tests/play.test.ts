@@ -7,6 +7,8 @@ import type { CampState, SaveData, SelfState, SnapFoe, SnapLoad, SnapPlayer } fr
 import { newMove, World } from '../shared/world.ts';
 import { aimAngles, aimPoint, baseOpts, bearing, hudOf, mergeSaves, Predict, readSaves, shotPath, skyOf } from '../client/src/play.ts';
 import type { Seen } from '../client/src/play.ts';
+import { twinkle } from '../client/src/render/camp.ts';
+import { alarmBeat } from '../client/src/render/shipstage.ts';
 import { bendPoint } from '../client/src/render/bend.ts';
 import { Foes } from '../client/src/render/foes.ts';
 import { Fx } from '../client/src/render/fx.ts';
@@ -157,5 +159,29 @@ describe('phản hồi trúng đạn và sóng nổ', () => {
     }
     expect(ring).toBeGreaterThan(3.2); expect(ring).toBeLessThanOrEqual(3.6 + 1e-6);
     expect(earth).toBeGreaterThan(5.4); expect(earth).toBeLessThanOrEqual(6 + 1e-6);
+  });
+  it('cây chín lấp lánh cùng nhịp ở 30, 60, 144 khung', () => {
+    for (const hz of [30, 60, 144]) {
+      let n = 0;
+      // số "ngẫu nhiên" rải đều để đếm được chính xác
+      for (let i = 0; i < hz * 100; i++) if (twinkle(1 / hz, (i * 0.6180339887) % 1)) n++;
+      expect(Math.abs(n / 100 - 2.4)).toBeLessThan(0.24);
+    }
+  });
+  it('giảm chuyển động thì đèn báo động gần như không dao động, chế độ thường giữ nguyên', () => {
+    const calm = Array.from({ length: 600 }, (_, i) => alarmBeat(i / 60, 0.9, true));
+    expect(Math.max(...calm) - Math.min(...calm)).toBeLessThan(0.2);
+    expect(Math.min(...calm)).toBeGreaterThan(0.5);
+    expect(alarmBeat(1, 0.9, false)).toBeCloseTo(0.5 + 0.5 * Math.sin(8.5));
+  });
+  it('tia trúng người tắt trong 250 ms và bay về phía kẻ đánh', () => {
+    const fx = new Fx(), cam = new THREE.PerspectiveCamera(), M = new THREE.Matrix4();
+    const sparks = (fx as unknown as { sparks: { mesh: THREE.InstancedMesh; live: number } }).sparks;
+    fx.hit({ x: 0, y: 0, z: 0 }, { x: 5, y: 0, z: 0 });
+    fx.update(1 / 60, cam);
+    expect(sparks.live).toBeGreaterThan(5);
+    for (let i = 0; i < sparks.live; i++) { sparks.mesh.getMatrixAt(i, M); expect(M.elements[12]).toBeGreaterThan(0); }
+    for (let i = 0; i < 15; i++) fx.update(1 / 60, cam);
+    expect(sparks.live).toBe(0);
   });
 });
