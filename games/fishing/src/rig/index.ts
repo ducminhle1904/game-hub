@@ -203,7 +203,7 @@ export function createRig(assets: Assets): RigView {
     // vừa thu dây: phao lướt trên mặt nước về gần rồi nhấc lên đầu cần (chỉ là hình, luật chơi đã sang 'walk')
     if (s.lure) { last.copy(s.lure); wasOut = s.phase === 'wait'; back = null; }
     else if (wasOut) { wasOut = false; const d = Math.hypot(last.x - tip.x, last.z - tip.z); if (s.phase === 'walk' && d > 1) back = { t: 0, skim: THREE.MathUtils.clamp(d / 14, 0.25, 1.2), from: last.clone() }; }
-    if (back && (s.phase !== 'walk' || (back.t += dt) > back.skim + LIFT)) back = null;
+    if (back && (s.phase !== 'walk' || s.helping || (back.t += dt) > back.skim + LIFT)) back = null;
     const sx = swayX.step(0, dt), sy = swayY.step(0, dt);
     // ngồi thuyền: không lắc theo bước chân; tốc độ thuyền đo từ camera
     const walk = s.aboard ? 0 : s.walk;
@@ -286,7 +286,7 @@ export function createRig(assets: Assets): RigView {
       lure = last;
     }
     // người chơi quăng lại (hay làm việc khác) thì bỏ diễn ngay
-    if (snapT >= 0 && (s.lure || (s.phase !== 'walk' && s.phase !== 'pause') || (snapT += dt) > SNAP)) snapT = -1;
+    if (snapT >= 0 && (s.lure || s.helping || (s.phase !== 'walk' && s.phase !== 'pause') || (snapT += dt) > SNAP)) snapT = -1;
     if (popT >= 0 && (!s.lure || (popT += dt) > 1.4)) popT = -1;
     const air = !!lure && lure.y > 0.25;
     if (lure) {
@@ -310,8 +310,8 @@ export function createRig(assets: Assets): RigView {
       bait.quaternion.setFromUnitVectors(UP, tmp.copy(tip).sub(hang).normalize());
     }
     bobber.visible = !!lure;
-    // kéo trùm hay thùng: dây do coop/view vẽ từ đầu cần, không treo thêm mồi với dây chờ
-    const hooked = fighting && !s.lure;
+    // kéo trùm, thùng hay kéo cùng bạn: dây do coop/view vẽ từ đầu cần, không treo thêm mồi với dây chờ
+    const hooked = s.helping || (fighting && !s.lure);
     bait.visible = !hooked && (!lure || air) && !caught && c < 0.15;
     line.mesh.visible = !hooked && !caught && (!!lure || c < 0.15);
 

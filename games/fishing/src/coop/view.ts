@@ -94,7 +94,11 @@ export function createCrewView(assets: Assets): CrewView {
   function strand(l: FishLine, a: THREE.Vector3, b: THREE.Vector3, sag: number): void {
     l.lay(a, b, sag); l.commit();
   }
-  let own: FishLine | null = null; // dây của mình tới trùm hoặc thùng
+  /** dây từ đầu cần tới cá đang kéo, càng căng càng ít võng */
+  function fishStrand(l: FishLine, a: THREE.Vector3, f: NonNullable<Mate['f']>, t: number): void {
+    strand(l, a, end.set(f.x, Math.max(f.y, waveY(f.x, f.z, t) - 0.3), f.z), (1 - Math.min(1, f.tension * 1.4)) * 0.5);
+  }
+  let own: FishLine | null = null; // dây của mình tới trùm, thùng hoặc cá của bạn đang kéo cùng
 
   function drop(id: number): void {
     rigs.get(id)?.dispose(); rigs.delete(id);
@@ -147,7 +151,7 @@ export function createCrewView(assets: Assets): CrewView {
     line.visible = false;
     rig.line.color.set(giant && m.k === 'giant' ? lineColor(giant, m.id) : LINE);
     if (f && m.k === 'fight') {
-      strand(rig.line, rig.tip, end.set(f.x, Math.max(f.y, waveY(f.x, f.z, t) - 0.3), f.z), (1 - Math.min(1, f.tension * 1.4)) * 0.5);
+      fishStrand(rig.line, rig.tip, f, t);
       line.visible = true;
       // toé nước quanh cá; nhảy hoặc quẫy thì mạnh hơn
       const wild = f.action === 'jump' || f.action === 'thrash', y = waveY(f.x, f.z, t);
@@ -224,13 +228,16 @@ export function createCrewView(assets: Assets): CrewView {
       if (giant && boss) for (let i = 0; i < giant.lines.length; i++) if (giant.lines[i].id === s.me) mine = true;
       let hauling = false;
       if (job?.k === 'crate') for (let i = 0; i < job.lines.length; i++) if (job.lines[i].id === s.me) hauling = true;
-      if (mine || hauling) {
+      let f: Mate['f'] = null;
+      if (s.helping) for (let i = 0; i < mates.length; i++) if (mates[i].id === s.helping) f = mates[i].f;
+      if (mine || hauling || f) {
         if (!own) { own = new FishLine(); fx.add(own.mesh); }
         own.color.set(mine ? lineColor(giant!, s.me) : LINE);
         if (mine) strand(own, s.mine, boss!.anchor, 0.05);
-        else strand(own, s.mine, jobsView().anchor, sagOf(job as Extract<Job, { k: 'crate' }>, s.me));
+        else if (hauling) strand(own, s.mine, jobsView().anchor, sagOf(job as Extract<Job, { k: 'crate' }>, s.me));
+        else fishStrand(own, s.mine, f!, t);
       }
-      if (own) own.mesh.visible = mine || hauling;
+      if (own) own.mesh.visible = mine || hauling || !!f;
 
       updateChum(t, s.chum);
       for (let i = 0; i < POINTS; i++) {

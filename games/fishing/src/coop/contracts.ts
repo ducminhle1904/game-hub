@@ -11,8 +11,8 @@ export interface Mate extends PState { name: string; skin: number; away: boolean
 export interface CrewView {
   group: THREE.Group;
   /** tải nhân vật, chỉ gọi khi vào phòng lần đầu */ load(): Promise<void>;
-  /** gọi mỗi khung, không cấp phát. me = id mình; mine = đầu cần của mình, để vẽ dây tới mực; boat = thuyền mình đang lái, order = thứ tự của mình trong phòng, để đặt bạn đi nhờ */
-  update(dt: number, t: number, s: { mates: readonly Mate[]; me: number; order: number; boat: Boat | null; mine: THREE.Vector3; chum: Zone | null; giant: GiantState | null; job: Job | null; pot: PotState; /** giờ server */ now: number; camera: THREE.Camera }): void;
+  /** gọi mỗi khung, không cấp phát. me = id mình; mine = đầu cần của mình, để vẽ dây tới mực; helping = id người mình đang kéo cùng, 0 = không; boat = thuyền mình đang lái, order = thứ tự của mình trong phòng, để đặt bạn đi nhờ */
+  update(dt: number, t: number, s: { mates: readonly Mate[]; me: number; order: number; boat: Boat | null; mine: THREE.Vector3; helping: number; chum: Zone | null; giant: GiantState | null; job: Job | null; pot: PotState; /** giờ server */ now: number; camera: THREE.Camera }): void;
   /** cột sáng đánh dấu chỗ có cá, tự tắt sau 6 giây */ point(x: number, z: number, color: number): void;
   emote(id: number, n: number): void; /** vung vợt */ scoop(id: number): void;
   /** đào được kho báu, kéo được thùng: hiện chiến lợi phẩm ở đó vài giây */ loot(kind: 'crate' | 'chest', x: number, z: number): void;

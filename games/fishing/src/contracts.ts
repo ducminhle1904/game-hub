@@ -141,7 +141,7 @@ export interface Gfx {
 export interface RigState {
   phase: Phase; /** lực quăng 0..1 */ charge: number;
   /** vị trí phao/mồi trong thế giới; null = mồi treo ở đầu cần */ lure: THREE.Vector3 | null;
-  tension: number; reeling: boolean; steer: number; lower: boolean; /** đang ngồi thuyền */ aboard: boolean;
+  tension: number; reeling: boolean; steer: number; lower: boolean; /** đang ngồi thuyền */ aboard: boolean; /** đang kéo cùng bạn: dây nối tới cá của bạn */ helping: boolean;
   /** 0..1 cú nhấp phao khi cá rỉa/cắn */ dip: number; /** tốc độ đi bộ m/s, để lắc tay */ walk: number;
 }
 export interface RigView {
