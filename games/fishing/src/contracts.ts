@@ -191,6 +191,7 @@ export interface Ui {
   /** thông báo ngắn */ toast(text: Words, tone?: 'good' | 'bad' | 'info'): void;
   /** dòng hướng dẫn theo ngữ cảnh; null = ẩn */ hint(text: Words | null): void;
   /** chữ lớn giữa màn hình vài trăm ms: "CẮN CÂU!"; bad = thua, soft = hụt nhẹ, chữ nhỏ hơn */ shout(text: Words, tone?: 'good' | 'bad' | 'soft'): void;
+  /** gỡ chữ lớn này nếu nó vẫn là chữ đang hiện */ unshout(text: Words): void;
   /** nhắc người rê chuột: tấm chuột hay tấm phím ghìm chớp kèm gợi ý; null = đã làm đúng, thôi ngay */ nag(what: Nag | null): void;
   /** tâm biểu tượng xô trên màn hình, 0..1 */ bucketAt(): { x: number; y: number }; /** cá vừa rơi vào xô: xô nảy */ stowed(): void;
   /** nhận xu: xu bay vào ví, kèm "+n" cạnh ví. Số xu tự chạy dần mỗi khi HudState.coins đổi */ pay(n: number): void;
