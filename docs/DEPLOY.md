@@ -100,7 +100,7 @@ Chạy ở gốc repo, thêm địa chỉ ở cuối nếu là bản khác:
 node apps/cloud/tools/check.mjs
 ```
 
-**Đạt:** bảy dòng đều là `✓`. Lệnh này tạo hai phòng trống, chúng tự mất. Máy có Chrome thì chạy thêm một trận hai người thật, mất khoảng một phút:
+**Đạt:** mười một dòng đều là `✓`. Lệnh này tạo bốn phòng trống, chúng tự mất. Máy có Chrome thì chạy thêm một trận hai người thật, mất khoảng một phút:
 
 ```bash
 cd games/prop-hunt && BASE=https://game-hub.ducle7144.workers.dev node tools/duo.mjs /tmp/duo

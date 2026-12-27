@@ -33,6 +33,6 @@ async function check(name, run) {
 }
 
 await Promise.all([
-  ...['/', '/fishing/', '/prop-hunt/', '/api/rooms', '/api/me'].map((p) => check(p, () => page(p))),
-  ...['fishing', 'prop-hunt'].map((g) => check(`phòng ${g}`, () => room(g))),
+  ...['/', '/fishing/', '/prop-hunt/', '/dungeon/', '/pad/', '/api/rooms', '/api/me'].map((p) => check(p, () => page(p))),
+  ...['fishing', 'prop-hunt', 'dungeon', 'pad'].map((g) => check(`phòng ${g}`, () => room(g))),
 ]);
