@@ -4,7 +4,8 @@ import type { Ability, PickupKind, RoomSettings } from './types.ts';
 export const TICK = 60;                  // Hz mô phỏng (client dự đoán cùng nhịp)
 export const DT = 1 / TICK;
 export const SNAP_EVERY = 2;             // gửi snapshot mỗi n tick → 30Hz
-export const INTERP = 0.09;              // giây client vẽ trễ người chơi khác
+export const INTERP = 0.09;              // giây client vẽ trễ người chơi khác, khi mạng đều
+export const INTERP_MAX = 0.16;          // trần khi gói tới chập chờn; cộng ping 140 ms vẫn trong MAX_REWIND
 export const MAX_REWIND = 0.3;           // bù trễ khi bắn
 export const MAX_PLAYERS = 12;
 
