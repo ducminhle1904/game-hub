@@ -1,7 +1,7 @@
 // Bốn loài: Gai và quái bay theo ổ, Nấm Con trộm kho, Mẹ Gai tới lúc hâm máy; cộng đợt tấn công vào trại.
 // Mọi đòn đều báo trước (st 2) ít nhất 0,5 giây.
 import { clamp, wrap } from '@hub/core/math.ts';
-import { BODY, BOOM, BOSS, DT, FLY, FOE, LAMP, SHIELD, THIEF } from '../shared/config.ts';
+import { BOOM, BOSS, DT, FLY, FOE, LAMP, SHIELD, THIEF, lungeHalf } from '../shared/config.ts';
 import { CAMP_R } from '../shared/map.ts';
 import type { V2, V3 } from '../shared/types.ts';
 import type { FoeBody, FoeHost, FoesApi } from './parts.ts';
@@ -287,7 +287,7 @@ export class Foes implements FoesApi {
     const boss = f.k === ME, speed = boss ? BOSS.lungeSpeed : FOE.lungeSpeed, r = KINDS[f.k].r;
     f.x += Math.sin(f.yaw) * speed * DT; f.z += Math.cos(f.yaw) * speed * DT;
     for (const p of all) {
-      if (!p.active || f.bit.has(p.id) || Math.abs(p.m.y - f.y) > 1.4 || Math.hypot(p.m.x - f.x, p.m.z - f.z) > r + BODY.r + 0.15) continue;
+      if (!p.active || f.bit.has(p.id) || Math.abs(p.m.y - f.y) > 1.4 || Math.hypot(p.m.x - f.x, p.m.z - f.z) > lungeHalf(r)) continue;
       // một cú lao chỉ trúng một người
       for (const q of all) f.bit.add(q.id);
       this.host.hurt(p, boss ? BOSS.dmg : FOE.dmg, f.id);

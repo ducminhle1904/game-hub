@@ -101,7 +101,7 @@ export interface ActorsApi {
 export interface FxApi {
   readonly root: THREE.Group;
   bolt(from: V3, to: V3, hit: 'foe' | 'ground' | 'none'): void;
-  splat(p: V3): void; dust(p: V3, n?: number): void; dock(p: V3): void; land(p: V3): void;
+  splat(p: V3, size?: number): void; /** sóng và bụi cú giậm */ quake(p: V3, r: number): void; /** tia lửa hàn */ weld(p: V3): void; dust(p: V3, n?: number): void; dock(p: V3): void; land(p: V3): void;
   /** vật bay vòng cung rồi rơi đúng `to` sau `sec` giây, kèm vòng báo chỗ rơi */ lob(k: 'spit' | 'boom', from: V3, to: V3, sec: number, r: number): void;
   /** vòng báo đòn nở dần tới r trong sec giây */ ring(p: V3, r: number, sec: number): void;
   boom(p: V3, r: number): void; /** mảnh nhỏ màu của món đồ */ chips(p: V3, color: string, n?: number): void; sparkle(p: V3, color: string): void; steam(p: V3): void;

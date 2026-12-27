@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { BODY, BOSS, DAY, FOE } from '../shared/config.ts';
 import { freshNodes } from '../shared/map.ts';
 import { BTN } from '../shared/types.ts';
@@ -8,6 +9,7 @@ import { aimAngles, aimPoint, baseOpts, bearing, hudOf, mergeSaves, Predict, rea
 import type { Seen } from '../client/src/play.ts';
 import { bendPoint } from '../client/src/render/bend.ts';
 import { Foes } from '../client/src/render/foes.ts';
+import { Fx } from '../client/src/render/fx.ts';
 import { flat, input } from './helpers.ts';
 
 const load: SnapLoad = { k: 0, x: 30, y: 0, z: 0, vx: 0, vz: 0, a: 0, b: 0, strain: 0, docked: 0 };
@@ -112,5 +114,48 @@ describe('Mẹ Gai giậm khi snapshot vẽ trễ', () => {
       foes.update(snap(2), 1 / 60);
       expect(arrow()).toBe(true);
     }
+  });
+});
+
+describe('phản hồi trúng đạn và sóng nổ', () => {
+  it('bắn liên tục: Mẹ Gai chớp thân không quá 2 lần một giây nhưng phát nào cũng giật; Gai không quá 3 lần, đỉnh 0,5, tắt trong 80 ms', async () => {
+    const foes = new Foes();
+    await foes.load();
+    const v = foes as unknown as { puppets: { body: { r: number }; root: { rotation: { x: number } } }[][]; gaiFx: { getY(i: number): number } };
+    const snap: SnapFoe[] = [{ id: 7, k: 3, x: 0, y: 0, z: 0, yaw: 0, st: 0, hp: 1 }, { id: 8, k: 0, x: 3, y: 0, z: 0, yaw: 0, st: 0, hp: 1 }];
+    foes.update(snap, 1 / 60);
+    let flashes = 0, jolts = 0, was = 0, gai = 0, gaiWas = 0, peak = 0;
+    for (let i = 0; i < 120; i++) {
+      if (i % 12 === 0) { foes.hit(7); foes.hit(8); }
+      foes.update(snap, 1 / 60);
+      const lit = v.puppets[3][0].body.r;
+      if (lit > was + 0.05) flashes++;
+      was = lit;
+      const g = v.gaiFx.getY(0);
+      if (g > gaiWas + 0.05) gai++;
+      gaiWas = g; peak = Math.max(peak, g);
+      if (i % 12 === 0 && v.puppets[3][0].root.rotation.x < -0.05) jolts++;
+      if (i % 12 === 5) expect(g).toBe(0);
+    }
+    expect(flashes).toBeGreaterThan(0);
+    expect(flashes).toBeLessThanOrEqual(4);
+    expect(jolts).toBe(10);
+    expect(gai).toBeGreaterThanOrEqual(4); expect(gai).toBeLessThanOrEqual(6);
+    expect(peak).toBeGreaterThan(0.35); expect(peak).toBeLessThanOrEqual(0.6);
+  });
+  it('vòng nổ và sóng đất không vượt bán kính sát thương', () => {
+    const fx = new Fx(), cam = new THREE.PerspectiveCamera();
+    const v = fx as unknown as { waves: { mesh: { getMatrixAt(i: number, m: THREE.Matrix4): void } }; earth: { mesh: { geometry: { attributes: { position: { array: Float32Array } } } } } };
+    fx.boom({ x: 0, y: 0, z: 0 }, 3.6); fx.quake({ x: 0, y: 0, z: 0 }, 6);
+    const M = new THREE.Matrix4();
+    let ring = 0, earth = 0;
+    for (let i = 0; i < 60; i++) {
+      fx.update(1 / 60, cam);
+      v.waves.mesh.getMatrixAt(0, M); ring = Math.max(ring, M.elements[0]);
+      const a = v.earth.mesh.geometry.attributes.position.array;
+      for (let j = 0; j < a.length; j += 3) earth = Math.max(earth, Math.hypot(a[j], a[j + 2]));
+    }
+    expect(ring).toBeGreaterThan(3.2); expect(ring).toBeLessThanOrEqual(3.6 + 1e-6);
+    expect(earth).toBeGreaterThan(5.4); expect(earth).toBeLessThanOrEqual(6 + 1e-6);
   });
 });

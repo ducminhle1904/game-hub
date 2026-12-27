@@ -65,3 +65,12 @@ export const FLY = { r: 0.5, h: 0.9, up: 2.4, hp: 40, speed: 3.6, sight: 16, kee
 export const THIEF = { r: 0.4, h: 1, hp: 60, speed: 3.2, flee: 5.6, take: 4, /** giây giữa hai lần, từ ngày 2 */ every: 150, from: 2 };
 /** Mẹ Gai: chỉ tới lúc hâm máy tàu. Lao như Gai nhưng to và lâu hơn; cứ `slamEvery` giây giậm một vòng `slam` mét. */
 export const BOSS = { r: 1.5, h: 2.8, hp: 900, perMate: 450, dmg: 30, speed: 3.4, reach: 4.2, tele: 0.9, lunge: 0.45, lungeSpeed: 11, rest: 1.6, slamEvery: 9, slam: 6, slamTele: 1.2, slamDmg: 26 };
+
+// Vùng trúng của cú lao, server tính trúng và client vẽ mũi tên chung: tâm người cách đường lao không quá `lungeHalf`.
+export const lungeHalf = (r: number) => r + BODY.r + 0.15;
+/** quãng tâm quái đi qua, từ bước đầu tới bước cuối (đếm bước như server trừ giờ) */
+export function lungeSpan(speed: number, sec: number): { from: number; to: number } {
+  let n = 0;
+  for (let t = sec; t > 0; t -= DT) n++;
+  return { from: speed * DT, to: n * speed * DT };
+}
