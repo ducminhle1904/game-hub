@@ -2,18 +2,30 @@
 
 /** chờ trình duyệt trả context (giây trang đang hiện) */ const WAIT = 4;
 /** mất chừng này lần trong `SPAN` giây là máy không kham nổi: dừng hẳn, đừng để hình chớp tắt mãi */ const MANY = 3, SPAN = 60;
+/** giây giữa hai lần xem canvas có trống không, lúc thường và lúc đang nghi; trống liền `BLANK` lần thì tin */ const LOOK = 2, LOOK_AGAIN = 0.5, BLANK = 4;
 
 export class LossWatch {
   /** số lần mất từ lúc mở trang */ count = 0;
   /** đang không có context */ lost = false;
   /** mất đi mất lại: không phục hồi nữa, chờ tải lại trang */ stuck = false;
-  private waited = 0; private recent: number[] = [];
-  /** `now`: giây từ lúc mở trang. Mất lúc trang ẩn (khoá máy, chuyển app) là chuyện thường, không tính vào mất đi mất lại. */
-  lose(now: number, hidden: boolean): void {
-    this.count++; this.lost = true; this.waited = 0;
+  private waited = 0; private blank = 0; private recent: number[] = [];
+  /** `now`: giây từ lúc mở trang. Mất lúc trang ẩn (khoá máy, chuyển app) là chuyện thường, không tính vào mất đi mất lại. Trả false nếu đang mất sẵn: sự kiện tới muộn cho cùng một lần. */
+  lose(now: number, hidden: boolean): boolean {
+    if (this.lost) return false;
+    this.count++; this.lost = true; this.waited = this.blank = 0;
     if (!hidden) this.recent = [...this.recent.filter((t) => now - t < SPAN), now];
     if (this.recent.length >= MANY) this.stuck = true;
+    return true;
   }
+  /** Alpha của khung vừa vẽ. Trả true khi vừa kết luận là canvas trống dù còn context: không có gì để phục hồi, chỉ còn cách tải lại. */
+  drew(alpha: number): boolean {
+    this.blank = alpha === 0 ? this.blank + 1 : 0;
+    if (this.stuck || this.blank < BLANK) return false;
+    this.count++; this.stuck = true;
+    return true;
+  }
+  /** giây tới lần xem canvas kế tiếp */
+  get lookIn(): number { return this.blank ? LOOK_AGAIN : LOOK; }
   restore(): void { this.lost = false; }
   /** Gọi đều khi đang mất. Trang ẩn thì đếm lại từ đầu lúc người chơi quay lại. */
   tick(dt: number, hidden: boolean): void { this.waited = hidden ? 0 : this.waited + dt; }
@@ -40,15 +52,18 @@ export function iosName(ua: string): string {
   const cr = /CriOS\/(\d+)/.exec(ua)?.[1], sf = /Version\/([\d.]+)/.exec(ua)?.[1];
   return `iOS ${os.replaceAll('_', '.')}${cr ? ` Chrome ${cr}` : sf ? ` Safari ${sf}` : ''}`;
 }
+/** mất kiểu gì, giây sự kiện tới trễ; mã lỗi WebGL khi canvas trống */
+export type LossCause = { kind: 'event'; late: number } | { kind: 'silent' } | { kind: 'blank'; error: number };
+const causeName = (c: LossCause): string => (c.kind === 'silent' ? 'không có sự kiện' : c.kind === 'blank' ? `canvas trống${c.error ? ` lỗi ${c.error}` : ''}` : c.late < 1 ? 'có sự kiện' : `sự kiện trễ ${Math.round(c.late)} giây`);
 export interface LossFacts {
   level: string; /** giây từ lúc mở trang; null = không tạo được WebGL */ lostAt: number | null;
   /** trang ẩn lần cuối lúc nào, null = chưa lần nào */ hiddenAt: number | null;
-  times: number; gpu: string; ua: string; /** cỡ màn */ screen: string;
+  cause: LossCause; times: number; gpu: string; ua: string; /** cỡ màn */ screen: string;
 }
 /** Dòng kỹ thuật của lời báo, vừa hai dòng ở màn 568x320. */
 export function lossDetail(f: LossFacts): string {
   // iOS hay thu hồi lúc trang ẩn mà báo sau khi đã quay lại, nên ghi khoảng cách chứ không chỉ đang ẩn hay không
   const away = f.hiddenAt === null ? 'chưa ẩn lần nào' : `ẩn trước đó ${Math.round((f.lostAt ?? 0) - f.hiddenAt)} giây`;
-  const what = f.lostAt === null ? /* chưa chạy mức nào */ ['không tạo được WebGL', `đã mất ${f.times} lần`] : [`đồ hoạ ${f.level}`, `mất sau ${Math.round(f.lostAt)} giây`, `lần ${f.times}`, away];
-  return [...what, iosName(f.ua), f.gpu.slice(0, 70), f.screen].filter(Boolean).join(' · ');
+  const what = f.lostAt === null ? /* chưa chạy mức nào */ ['không tạo được WebGL', `đã mất ${f.times} lần`] : [`đồ hoạ ${f.level}`, `mất sau ${Math.round(f.lostAt)} giây`, `lần ${f.times}`, causeName(f.cause), away];
+  return [...what, iosName(f.ua), f.gpu.slice(0, 45), f.screen].filter(Boolean).join(' · ');
 }
