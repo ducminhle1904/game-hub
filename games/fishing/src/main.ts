@@ -226,10 +226,11 @@ function throwLine() {
   if (!validWater(to.x, to.z)) { ui.toast('Hướng này không có nước đủ sâu', 'info'); go('walk'); return; }
   rig.swing(); audio.play('cast'); fly = { t: 0, dur: flightTime(to.dist), from: rig.tip.clone(), to }; lureOut = true; lure.copy(rig.tip); go('flight'); learn('cast');
 }
-function reelIn() { if (coop.on) coop.send({ t: 'reel' }); lureOut = false; dip = 0; dipHold = false; reelSoon = false; go('walk'); learn('reel'); }
+function reelIn() { if (coop.on) coop.send({ t: 'reel' }); ui.unshout(BITE); lureOut = false; dip = 0; dipHold = false; reelSoon = false; go('walk'); learn('reel'); }
 function useUpBait() { const b = save.bait; spendBait(save); if (save.bait !== b) { rig.setBait(save.bait); ui.toast(`Hết ${BAITS[b].name.toLowerCase()}, đổi sang ${BAITS[save.bait].name.toLowerCase()}`, 'info'); } store(); }
 function strike() {
   const busy = busyFish(false);
+  ui.unshout(BITE);
   const f = school.strike(me.id); rig.jerk(f ? 1 : 0.5); audio.play('strike');
   if (coop.on) striking = 1; // chờ server báo 'hooked'
   else if (f) hook(f); else if (busy) early();
@@ -515,7 +516,7 @@ function setRoomUrl(code: string | null) {
 function openLobby() { lobby = true; listT = 0; coop.refresh(); }
 /** Bỏ việc đang làm dở, không đụng tới thẻ cá đã bắt. */
 function dropAction() {
-  fight = null; lureOut = false; fly = null; reelSoon = false; charge = 0; dip = 0; dipHold = false; helping = 0; striking = 0; mouseL = false; coop.school.own = 0;
+  fight = null; lureOut = false; fly = null; reelSoon = false; charge = 0; dip = 0; dipHold = false; helping = 0; striking = 0; mouseL = false; coop.school.own = 0; ui.unshout(BITE);
   const p = phase === 'pause' ? back : phase;
   if (p === 'fight' || p === 'wait' || p === 'flight' || p === 'charge' || p === 'giant') setAct('walk');
 }
@@ -771,10 +772,12 @@ addEventListener('mouseup', (e) => { if (e.button === 0 && !isTouch()) release()
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('resize', () => gfx.resize());
 
+/** lời hô lúc cá cắn: đã giật hay đã bỏ thì gỡ ngay, không thì nó còn bảo bấm trong lúc tấm nhắc bảo giữ */
+const BITE = { keys: 'BẤM CHUỘT TRÁI!', touch: 'CHẠM NÚT GIẬT!' };
 function schoolEvents(ev: ReturnType<typeof school.update>) {
   for (const { type, fish } of ev) {
     if (type === 'nibble') { learn('nibble'); dip = 0.45; audio.play('nibble', { at: lure }); world.ripple(lure.x, lure.z, 0.6); rig.jerk(0.12); }
-    else if (type === 'bite') { dip = 1; dipHold = true; fovKick = 0.6; audio.play('bite', { at: lure }); ui.shout({ keys: 'BẤM CHUỘT TRÁI!', touch: 'CHẠM NÚT GIẬT!' }); world.splash(lure.x, lure.z, 0.35); }
+    else if (type === 'bite') { dip = 1; dipHold = true; fovKick = 0.6; audio.play('bite', { at: lure }); ui.shout(BITE); world.splash(lure.x, lure.z, 0.35); }
     else if (type === 'missed') { dipHold = false; dip = 0; rig.pop(); audio.play('miss', { at: lure }); world.ripple(lure.x, lure.z, 0.9); ui.shout('HỤT RỒI!', 'soft'); const gone = `${SPECIES[fish.species].name} nhả mồi mất rồi`; ui.toast({ keys: `${gone}. Phao chìm thì bấm chuột trái ngay!`, touch: `${gone}. Phao chìm thì chạm nút Giật ngay!` }, 'bad'); tellLater(gone); useUpBait(); }
     else if (type === 'spook') dip = Math.min(dip, 0.2);
   }

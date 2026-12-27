@@ -3,7 +3,7 @@ import '@hub/core/ui/fonts.ts';
 import '@fontsource/baloo-2/700.css';
 import '@hub/core/ui/base.css';
 import './ui.css';
-import type { Ui, UiEvents, Quality, SaveData, Catch, HudState, IsleId, Env, Quest, LegendId, BaitId } from '../contracts.ts';
+import type { Ui, UiEvents, Quality, SaveData, Catch, HudState, IsleId, Env, Quest, LegendId, BaitId, Words } from '../contracts.ts';
 import { BAITS, SPECIES } from '../sim/data.ts';
 import { ISLES } from '../sim/island.ts';
 import { ICON, FISH_SHAPE, fishSvg } from './icons.ts';
@@ -379,6 +379,8 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
 
   /** lời nhắc rê chuột đang hiện, để chỉ gỡ đúng nó */
   let nagged = '';
+  /** chữ lớn gọi sau cùng, để unshout chỉ gỡ đúng nó */
+  let shouting: Words | null = null;
   return {
     update(dt, s) {
       if (changed('sail', s.phase === 'sail')) ui.classList.toggle('off', s.phase === 'sail');
@@ -503,10 +505,11 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     shout(text, tone = 'good') {
       shoutEl.className = 'shout';
       void shoutEl.offsetWidth;
-      put(shoutEl, text);
+      put(shoutEl, text); shouting = text;
       // lời hai cách nói thì tách chữ trong từng bản
       if (tone === 'bad') for (const e of typeof text === 'string' ? [shoutEl] : shoutEl.children) e.replaceChildren(...Array.from(e.textContent!, (ch, i) => { const c = document.createElement('i'); c.textContent = ch; c.style.setProperty('--i', String(i)); return c; }));
       shoutEl.className = `shout go ${tone}`;
     },
+    unshout(text) { if (shouting === text) { shoutEl.textContent = ''; shoutEl.className = 'shout'; shouting = null; } },
   };
 }
