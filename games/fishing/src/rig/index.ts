@@ -225,12 +225,12 @@ export function createRig(assets: Assets): RigView {
     const steer = THREE.MathUtils.clamp(s.steer, -1, 1);
     // đang cuốn thì nhịp cần lên xuống nhè nhẹ theo sức kéo
     pull += ((fighting && s.reeling ? 1 : 0) - pull) * damp(5, dt);
-    const pitch = rx.step(c * 0.95 + tension * 0.1 + pull * (0.03 + 0.045 * Math.sin(t * 2.4)) - (s.lower ? 0.38 : 0) - (caught ? 0.9 : 0), dt);
-    const yaw = ry.step(-steer * 0.14 - c * 0.4, dt);
+    const pitch = rx.step(c * 0.25 + tension * 0.1 + pull * (0.03 + 0.045 * Math.sin(t * 2.4)) - (s.lower ? 0.38 : 0) - (caught ? 0.9 : 0), dt);
+    const yaw = ry.step(-steer * 0.14 - c * 0.2, dt);
     const dy = drop.step(caught ? -1.2 : 0, dt);
     rod.position.set(GRIP.x + c * 0.07 + Math.cos(walkPh * 0.5) * 0.012 * w - sx * 0.3 + steer * 0.03,
-      GRIP.y + dy + c * 0.02 + breath + Math.abs(Math.sin(walkPh * 0.5)) * 0.016 * w + sy * 0.3, GRIP.z + c * 0.04);
-    e.set(pitch + sy + shake, yaw + sx, -c * 0.55 - steer * 0.08, 'YXZ');
+      GRIP.y + dy - c * 0.08 + breath + Math.abs(Math.sin(walkPh * 0.5)) * 0.016 * w + sy * 0.3, GRIP.z + c * 0.04);
+    e.set(pitch + sy + shake, yaw + sx, -c * 0.3 - steer * 0.08, 'YXZ');
     rod.quaternion.setFromEuler(e).multiply(BASE);
 
     if (fighting && s.lure && cam) {
