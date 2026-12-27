@@ -1,5 +1,5 @@
 // Điều khiển ảo: cần, vùng kéo, nút giữ. Mỗi món giữ pointerId riêng nên nhiều ngón chạy độc lập.
-// Chỉ hiện khi đang cảm ứng và lớp được bật. Vị trí, cỡ, hình do CSS của từng game đặt qua `cls`.
+// Chỉ hiện khi đang cảm ứng và lớp được bật (hoặc `always`: trang chỉ có tay cầm). Vị trí, cỡ, hình do CSS của từng game đặt qua `cls`.
 import { DragTracker, stickVec, type DragDelta, type Vec } from './logic.ts';
 import { onInterrupt } from './interrupt.ts';
 import { isTouch, onInputMode } from './mode.ts';
@@ -57,11 +57,11 @@ function bind(node: HTMLElement, h: Handler): () => void {
   return () => { for (const [id, e] of [...live]) { end(e, true); if (node.hasPointerCapture(id)) node.releasePointerCapture(id); } };
 }
 
-export function createTouchLayer(parent: HTMLElement): TouchLayer {
+export function createTouchLayer(parent: HTMLElement, { always = false } = {}): TouchLayer {
   const root = el('div', 'touch-layer'), drops = new Map<HTMLElement, () => void>();
   let on = false;
   const release = () => { for (const f of drops.values()) f(); };
-  const show = () => { root.hidden = !on || !isTouch(); if (root.hidden) release(); };
+  const show = () => { root.hidden = !on || (!always && !isTouch()); if (root.hidden) release(); };
   const add = (cls: string, ...kids: Kid[]) => { const n = el('div', cls, ...kids); root.append(n); return n; };
   onInterrupt(release); onInputMode(show); show();
   parent.append(root);

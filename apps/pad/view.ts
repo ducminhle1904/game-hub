@@ -2,6 +2,7 @@
 import { createTouchLayer, type HoldButton, type Stick } from '@hub/core/input/touch.ts';
 import { stickVec } from '@hub/core/input/logic.ts';
 import { onInterrupt } from '@hub/core/input/interrupt.ts';
+import { isTyping } from '@hub/core/input/mode.ts';
 import type { createFeel } from '@hub/core/pad/feel.ts';
 import type { PadLink } from '@hub/core/pad/phone.ts';
 import type { PadButton, PadPic, PadUi } from '@hub/core/pad/ui.ts';
@@ -30,11 +31,17 @@ interface Key { b: HoldButton; face: HTMLElement; ring: SVGSVGElement | null; cd
 
 export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, name: string) {
   const who = el('div', 'who'), route = el('div', 'route'), stage = el('div', 'stage'), zone = el('div', 'zone');
-  const deck = el('div', 'deck', zone, who, route, stage);
+  const map = el('div', 'map');
+  const deck = el('div', 'deck', zone, who, route, stage, map);
   document.body.append(deck);
-  const layer = createTouchLayer(document.body);
+  const layer = createTouchLayer(document.body, { always: true });
   const keys = new Map<string, Key>();
   const buzzTap = () => feel.buzz('tap');
+  // chân dung chạm được khi mô tả cho số nút
+  let whoKey: number | undefined, whoHeld: number | undefined;
+  const whoUp = () => { if (whoHeld !== undefined) { link.release(whoHeld); whoHeld = undefined; } };
+  who.addEventListener('pointerdown', () => { if (whoKey !== undefined) { whoUp(); link.press((whoHeld = whoKey)); buzzTap(); } });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave'] as const) who.addEventListener(t, whoUp);
 
   let walk: { s: Stick; kind: 'all' | 'side' } | null = null, edge = false;
   const moved = () => {
@@ -69,7 +76,8 @@ export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, n
     if (aims) b.el.addEventListener('pointermove', () => {
       if (!b.held) return;
       stickVec(b.pull.x, b.pull.y, b.el.offsetWidth * 0.5, 0.3, aim);
-      if (aim.x || aim.y) link.aim(aim.x, aim.y);
+      // gửi cả lúc về giữa: kéo về giữa rồi nhả là huỷ chiêu
+      link.aim(aim.x, aim.y);
     });
     if (slot === 'main') {
       ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -116,7 +124,7 @@ export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, n
     if (ui.menu !== undefined) want.set(`${ui.menu}:menu:false`, undefined);
     for (const [id, k] of keys) if (!want.has(id)) drop(id, k);
     stick(ui.stick);
-    document.body.classList.toggle('solo', !ui.buttons.some((b) => b.slot !== 'main' && b.slot !== 'act'));
+    document.body.classList.toggle('solo', !!ui.big);
     document.body.classList.toggle('nostick', !ui.stick);
     for (const [id, b] of want) {
       const [i, slot, aims] = id.split(':');
@@ -145,6 +153,22 @@ export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, n
       const bar = ui.who?.bar !== undefined && el('span', 'bar', el('i'));
       return [ui.who?.pic ? el('span', 'avatar', picture(ui.who.pic)) : el('i', 'dot'), el('div', '', ui.who?.name || name, bar)];
     });
+    const g = ui.grid;
+    map.hidden = !g;
+    swap(map, JSON.stringify(g ?? null), () => {
+      if (!g) return [];
+      const board = el('div', 'board', ...Array.from({ length: g.cols * g.rows }, (_, i) => el('i', g.on.includes(i) ? 'on' : '')));
+      board.style.gridTemplateColumns = `repeat(${g.cols}, 1fr)`;
+      board.style.aspectRatio = `${g.cols} / ${g.rows}`;
+      // thu để cả lưới đã xoay vẫn nằm trong khung vuông
+      const a = (g.turn * Math.PI) / 180, w = g.cols, h = g.rows;
+      const fill = w / Math.max(w * Math.abs(Math.cos(a)) + h * Math.abs(Math.sin(a)), w * Math.abs(Math.sin(a)) + h * Math.abs(Math.cos(a)));
+      board.style.width = `${fill * 100}%`;
+      board.style.transform = `rotate(${g.turn}deg)`;
+      return [board];
+    });
+    whoKey = ui.who?.i;
+    who.classList.toggle('tappable', whoKey !== undefined);
     const fill = who.querySelector<HTMLElement>('.bar i');
     if (fill) fill.style.width = `${(ui.who!.bar ?? 0) * 100}%`;
   }
@@ -169,6 +193,7 @@ export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, n
   function draw(): void {
     const playing = ui?.v === 'play';
     who.hidden = !!ui && !playing;
+    if (!playing) map.hidden = true;
     stage.hidden = playing;
     if (!ui) {
       swap(who, 'wait', () => [el('i', 'dot'), el('div', '', name)]);
@@ -188,7 +213,27 @@ export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, n
     layer.enable(on && playing);
     // core nhả cần không kèm sự kiện con trỏ nên đọc lại ở đây
     moved();
+    fit();
   }
+
+  // ── Vừa vùng nhìn thấy ──
+  const page = document.documentElement.style;
+  const clipped = (w: number, h: number) => [...keys.values()].some(({ b }) => {
+    const r = b.el.getBoundingClientRect();
+    return r.width > 0 && (r.left < -0.5 || r.top < -0.5 || r.right > w + 0.5 || r.bottom > h + 0.5);
+  });
+  /** khai nút nào thì phải thấy nút đó: tính theo vùng nhìn thấy thật, vẫn lòi ra thì thu cả cụm */
+  function fit(): void {
+    const w = visualViewport?.width ?? innerWidth, h = visualViewport?.height ?? innerHeight;
+    // bàn phím ảo của iPhone thu lại có thể để trang lệch lên
+    if (!isTyping()) scrollTo(0, 0);
+    page.setProperty('--vw', `${w}px`); page.setProperty('--vh', `${h}px`); page.setProperty('--fit', '1');
+    for (let k = 0.94; k > 0.5 && clipped(w, h); k -= 0.06) page.setProperty('--fit', String(k));
+  }
+  for (const t of ['resize', 'orientationchange'] as const) addEventListener(t, fit);
+  visualViewport?.addEventListener('resize', fit); visualViewport?.addEventListener('scroll', fit);
+  // đợi bàn phím ảo thu lại
+  document.addEventListener('focusout', () => setTimeout(fit, 400));
   onInterrupt(() => { link.rest(); moved(); for (const k of keys.values()) k.b.el.classList.remove('on'); });
   draw();
 

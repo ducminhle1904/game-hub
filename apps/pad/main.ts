@@ -35,7 +35,7 @@ function entry(): void {
   const room = hasCode ? null : codeField();
   const join = el('button', 'big', 'Vào chơi');
   // gọi ngay lúc đặt ngón để cú nhấc ngón này vào được toàn màn hình
-  join.addEventListener('pointerdown', () => { phone ??= setupPhone(); });
+  join.addEventListener('pointerdown', () => { phone ??= setupPhone({ always: true }); });
   show(...(room ? [room.row] : []), name.row, join);
   sheet.onsubmit = (e) => {
     e.preventDefault();
@@ -43,7 +43,7 @@ function entry(): void {
     profile.name = name.input.value.trim().slice(0, 16);
     saveProfile(profile);
     if (room) return go(room.input.value);
-    phone ??= setupPhone();
+    phone ??= setupPhone({ always: true });
     feel.unlock(); feel.buzz('ready');
     name.input.blur();
     play();

@@ -1,13 +1,20 @@
 /* Theo bản duyệt khung 844x390: mọi cỡ tính theo --u, một đơn vị của khung đó trong vùng an toàn. */
 :root { --ink: #2a1f3d; --cream: #fff3dc; --bg: #1b1230; --zone: #2a1d47; --well: #3b2a61; --me: #9a6cf0; --sun: #ffc53d;
-  --u: min(calc((100vw - var(--safe-l) - var(--safe-r)) / 844), calc((100dvh - var(--safe-t) - var(--safe-b)) / 390)); }
+  /* --vw, --vh: vùng nhìn thấy thật, view.ts đặt; --fit < 1 khi phải thu cả cụm */
+  --wide: calc(var(--vw, 100vw) - var(--safe-l) - var(--safe-r)); --tall: calc(var(--vh, 100dvh) - var(--safe-t) - var(--safe-b));
+  --u: calc(min(var(--wide) / 844, var(--tall) / 390) * var(--fit, 1)); }
 body { background: var(--bg); color: var(--cream); font: 800 16px/1.2 'Baloo 2', system-ui, sans-serif; }
 
-.deck, .touch-layer { position: fixed; inset: var(--safe); }
+.deck, .touch-layer { position: fixed; inset: auto; left: var(--safe-l); top: var(--safe-t); width: var(--wide); height: var(--tall); }
 .deck > * { position: absolute; }
 [hidden] { display: none !important; }
 .zone { left: calc(14 * var(--u)); top: calc(14 * var(--u)); bottom: calc(14 * var(--u)); width: calc(372 * var(--u)); border-radius: calc(34 * var(--u)); background: var(--zone); }
 .who { left: calc(34 * var(--u)); top: calc(32 * var(--u)); display: flex; align-items: center; gap: 8px; max-width: calc(330 * var(--u)); white-space: nowrap; overflow: hidden; font-size: max(15px, calc(19 * var(--u))); }
+.map { left: calc(392 * var(--u)); bottom: calc(22 * var(--u)); width: calc(112 * var(--u)); height: calc(112 * var(--u)); display: grid; place-items: center; pointer-events: none; }
+.board { display: grid; gap: 2px; }
+.board i { border-radius: 3px; background: var(--well); }
+.board i.on { background: var(--sun); }
+.who.tappable { z-index: 2; pointer-events: auto; touch-action: none; min-height: 56px; min-width: 56px; }
 .who .dot { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--me); border: 3px solid var(--ink); }
 .avatar { flex: none; width: calc(50 * var(--u)); height: calc(50 * var(--u)); border-radius: calc(17 * var(--u)); background: var(--me); border: 3px solid var(--ink); overflow: hidden; }
 .avatar .pic { width: 100%; height: 100%; }

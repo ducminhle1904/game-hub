@@ -28,7 +28,7 @@ function sample(pad: Pad, t: Tally, now: number): PadUi {
     { id: 'bang', label: 'Băng', desc: 'Làm chậm và đóng băng quái', pic: pic(11) },
     { id: 'set', label: 'Sét', desc: 'Nhảy từ con này sang con khác', pic: pic(7) },
   ] };
-  if (mode === 'fish') return { v: 'play', theme: SEA, who: { name: pad.name }, stick: 'side', menu: 1, buttons: [{ i: 0, slot: 'main', label: 'Giữ\nđể cuốn', gauge: { v: t.v, warn: 0.82 } }] };
+  if (mode === 'fish') return { v: 'play', theme: SEA, who: { name: pad.name }, stick: 'side', menu: 1, big: true, buttons: [{ i: 0, slot: 'main', label: 'Giữ\nđể cuốn', gauge: { v: t.v, warn: 0.82 } }] };
   const mage = mode === 'mage';
   const ui: PadUi = { v: 'play', theme: DUNGEON, who: mage ? { name: pad.name, pic: pic(42), bar: 0.72 } : { name: pad.name }, stick: 'all', buttons: [
     { i: 0, slot: 'main', label: mage ? 'Tia phép' : 'Đánh', aim: true, ...(mage && { pic: pic(4) }) },

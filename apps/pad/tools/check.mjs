@@ -158,7 +158,7 @@ async function shots() {
     ['do', 'Đo', '.slot-d', 5], ['mage', 'Pháp sư', '.slot-act', 7], ['fish', 'Kéo cá', '.gauge', 2], ['choose', 'Chọn phép', '.pick', 3], ['wait', 'Chờ', 'h1', 0],
     ['six', { v: 'choose', theme, title: 'Chọn phép', list: [1, 2, 3, 4, 5, 6].map(card), picked: 't2' }, '.pick >> nth=5', 6],
     ['nostick', { v: 'play', theme, menu: 5, buttons: [...['main', 'a', 'b', 'c', 'd'].map((slot, i) => ({ i, slot, label: `Nút ${i + 1}` })), act] }, '.nostick .slot-act', 7],
-    ['nostick-solo', { v: 'play', theme, buttons: [{ i: 0, slot: 'main', label: 'Bấm', gauge: { v: 0.9, warn: 0.8 } }] }, '.nostick.solo .gauge', 1],
+    ['nostick-solo', { v: 'play', theme, big: true, buttons: [{ i: 0, slot: 'main', label: 'Bấm', gauge: { v: 0.9, warn: 0.8 } }] }, '.nostick.solo .gauge', 1],
   ];
   for (const [name, what, sel, count] of samples) {
     if (typeof what === 'string') await mode(s, what);
@@ -208,6 +208,68 @@ async function samples() {
   ok('chọn thẻ: màn hình nhận đúng id', await until(async () => (await read(s, 'Hà')).pick === 'bang') && (await p.locator('.pick.picked').getAttribute('data-id')) === 'bang');
 }
 
+/** khai nút nào thì phải thấy nút đó, ở mọi trạng thái của Hầm Ngục và mọi cỡ màn hay gặp; nút lớn không đổi chỗ trong trận */
+const SIZES = [[932, 430], [844, 343], [812, 325], [740, 304], [667, 325], [667, 300], [640, 280], [568, 270], [915, 356], [1180, 820]];
+// một phòng nhận 8 tay cầm nên chia hai màn hình
+async function states(sizes) {
+  const { s, code } = await screen();
+  const uis = await s.evaluate(async () => {
+    const { padUi } = await import('/games/dungeon/client/src/couch/pads.ts');
+    const me = { id: 1, cls: 'warrior', x: 0, y: 0, z: 0, yaw: 0, hp: 100, mhp: 140, sh: 0, st: 0 };
+    const self = { m: { dashCd: 0 }, cd: { a: 0, b: 0, q: 0, r: 0 }, boons: [] };
+    const floor = { seat: 0, name: 'Linh', phase: 'floor', host: true, paused: false, chosen: true, cls: 'warrior', ready: false, s: me, self, now: 0, hurt: false };
+    const all = {
+      danh: {}, khieng: { s: { ...me, carry: 'crate' } }, 'hon-ma': { s: { ...me, st: 2 } }, guc: { s: { ...me, st: 1, hp: 0 } },
+      'quan-tai': { s: { ...me, ho: 'coffin' } }, 'co-viec': { use: 'Giữ để cứu An' }, 'tam-dung': { paused: true },
+      sanh: { phase: 'lobby' }, 'chon-phep': { phase: 'draft', draft: { list: ['vigor', 'might', 'haste'], whisper: { boon: 'breaker', cost: 2 }, done: false } },
+    };
+    const { PF } = await import('/games/dungeon/shared/types.ts');
+    all['hon-ma'].s.st = PF.GHOST; all.guc.s.st = PF.DOWN;
+    return Object.entries(all).map(([name, c]) => ({ name, floor: !['sanh', 'chon-phep'].includes(name), ui: padUi({ ...floor, ...c }) }));
+  });
+  const phones = await Promise.all(sizes.map(async ([width, height], k) => {
+    const p = await page(`/pad/?room=${code}`, { ...PHONE, viewport: { width: height, height: width } });
+    await p.locator('.field input:not(.code)').fill('Linh'); // gõ tên lúc còn cầm dọc rồi mới xoay
+    await p.setViewportSize({ width, height });
+    await enter(p, `M${k}`); await route(p, 'Nối thẳng');
+    return { p, size: `${width}x${height}`, main: new Map() };
+  }));
+  const bad = [];
+  const sweep = async (label, { name, floor, ui }) => {
+    await Promise.all(phones.map(async (ph) => {
+      const want = ui.v === 'play' ? ui.buttons.length + (ui.menu === undefined ? 0 : 1) : ui.list.length, sel = ui.v === 'play' ? '.key' : '.pick';
+      await until(async () => (await ph.p.locator(sel).count()) === want && (ui.v !== 'play' || (await ph.p.locator('.slot-main').getAttribute('aria-label')) === ui.buttons[0].label), 4000);
+      await sleep(150);
+      const l = await layout(ph.p);
+      if (l.n !== want || l.small || l.outside || l.overlap) bad.push(`${label}${name} ${ph.size}: ${JSON.stringify(l)}/${want}`);
+      // chữ trên nút tròn không được vượt vòng nút
+      const spill = await ph.p.evaluate(() => [...document.querySelectorAll('.key:not(.slot-act):not(.slot-menu)')].flatMap((k) => {
+        const span = k.querySelector('.face span'), b = k.getBoundingClientRect();
+        if (!span) return [];
+        const range = document.createRange(); range.selectNodeContents(span);
+        const out = [...range.getClientRects()].some((t) => [t.left, t.right].some((x) => Math.hypot(x - b.x - b.width / 2, t.top + t.height * 0.72 - b.y - b.height / 2) > b.width / 2 + 0.5));
+        return out ? [span.textContent] : [];
+      }));
+      if (spill.length) bad.push(`${label}${name} ${ph.size}: chữ tràn ${spill.join()}`);
+      if (!floor) return;
+      const b = await ph.p.locator('.slot-main').boundingBox(), at = `${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.width)}`;
+      ph.main.set(at, name);
+      if (['danh', 'guc'].includes(name) && ['568x270', '844x343'].includes(ph.size)) await ph.p.screenshot({ path: `${out}/${name}-${ph.size}.png` });
+    }));
+  };
+  const put = (ui) => s.evaluate((u) => { window.custom = u; window.setMode('custom'); }, ui);
+  for (const st of uis) { await put(st.ui); await sweep('', st); }
+  // sự kiện chuột không được làm mất lớp nút
+  await put(uis[0].ui);
+  for (const { p } of phones) { await p.mouse.move(100, 100); await p.mouse.move(130, 120); }
+  await sweep('sau chuột: ', uis[0]);
+  for (const ph of phones) { const v = ph.p.viewportSize(); await ph.p.setViewportSize({ width: v.height, height: v.width }); await ph.p.setViewportSize(v); }
+  await sweep('sau xoay: ', uis[0]);
+  ok(`mọi trạng thái x ${sizes.length} cỡ: đủ nút, trong màn, không chồng`, !bad.length, bad.slice(0, 12).join(' | '));
+  const moved = phones.filter((ph) => ph.main.size > 1).map((ph) => `${ph.size}: ${[...ph.main].map(([at, n]) => `${n}@${at}`).join(' ')}`);
+  ok('trong trận nút lớn đứng yên', !moved.length, moved.join(' | '));
+}
+
 async function wrong() {
   const p = await page('/pad/?room=ZZZZ', PHONE);
   await p.locator('.field input:not(.code)').fill('Dũng');
@@ -217,7 +279,7 @@ async function wrong() {
 }
 
 const started = Date.now();
-const parts = [direct(), relay(), offline('Đô', undefined, CUTTABLE), offline('Em', () => { window.RTCPeerConnection = undefined; }), shots(), samples(), wrong()];
+const parts = [direct(), relay(), offline('Đô', undefined, CUTTABLE), offline('Em', () => { window.RTCPeerConnection = undefined; }), shots(), samples(), states(SIZES.slice(0, 5)), states(SIZES.slice(5)), wrong()];
 for (const r of await Promise.allSettled(parts)) if (r.status === 'rejected') ok('phần kiểm ném lỗi', false, r.reason.message.split('\n')[0]);
 ok('không có lỗi trang', !errors.length, errors.join(' | '));
 await browser.close();

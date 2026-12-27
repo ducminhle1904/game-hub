@@ -13,8 +13,10 @@ export interface PadButton {
   /** vòng đo quanh nút main, 0..1; từ `warn` trở lên là vùng nguy hiểm */ gauge?: { v: number; warn: number };
 }
 export interface PadCard { id: string; label: string; desc?: string; pic?: PadPic; off?: boolean }
+export interface PadGrid { cols: number; rows: number; on: number[]; turn: number }
 export type PadUi =
-  | { v: 'play'; theme: PadTheme; who?: { name: string; pic?: PadPic; /** thanh máu 0..1 */ bar?: number }; /** all: mọi hướng · side: chỉ trái, phải, xuống (hiện mũi tên) · thiếu: không có cần */ stick?: 'all' | 'side'; buttons: PadButton[]; /** số nút của nút tạm dừng ở góc */ menu?: number }
+  | { v: 'play'; theme: PadTheme; who?: { name: string; pic?: PadPic; /** thanh máu 0..1 */ bar?: number; /** chạm được: số nút */ i?: number }; /** all: mọi hướng · side: chỉ trái, phải, xuống (hiện mũi tên) · thiếu: không có cần */ stick?: 'all' | 'side'; buttons: PadButton[]; /** số nút của nút tạm dừng ở góc */ menu?: number; /** cả trang chỉ có một nút lớn: phóng to, đưa ra giữa nửa phải (vẫn hiện nút khác nếu khai) */ big?: true;
+      /** lưới nhỏ chỉ người này thấy, vẽ giữa hai vùng tay. on: ô sáng (hàng * cols + cột); turn: độ xoay theo chiều kim đồng hồ cho cùng hướng với màn hình lớn */ grid?: PadGrid }
   | { v: 'choose'; theme: PadTheme; title: string; /** 1..6 thẻ */ list: PadCard[]; /** id đang chọn */ picked?: string }
   | { v: 'note'; theme: PadTheme; title: string; text?: string; pic?: PadPic };
 
@@ -94,12 +96,19 @@ export function parseUi(v: unknown): PadUi | null {
   }
   const out: PadUi = { v: 'play', theme: t, buttons };
   if (isObj(v.who)) {
-    const who: NonNullable<typeof out.who> = { name: str(v.who.name, 16) }, p = pic(v.who.pic), bar = num(v.who.bar, 0, 1);
+    const who: NonNullable<typeof out.who> = { name: str(v.who.name, 32) }, p = pic(v.who.pic), bar = num(v.who.bar, 0, 1);
     if (p) who.pic = p;
     if (bar !== null) who.bar = bar;
+    const i = slot(v.who.i);
+    if (i !== null && !buttons.some((b) => b.i === i) && v.menu !== i) who.i = i;
     out.who = who;
   }
   if (v.stick === 'all' || v.stick === 'side') out.stick = v.stick;
+  if (v.big === true) out.big = true;
+  if (isObj(v.grid) && Array.isArray(v.grid.on)) {
+    const cols = Math.round(num(v.grid.cols, 0, 16) ?? 0), rows = Math.round(num(v.grid.rows, 0, 16) ?? 0), turn = Math.round(num(v.grid.turn, -360, 360) ?? 0);
+    if (cols && rows) out.grid = { cols, rows, turn, on: v.grid.on.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < cols * rows) };
+  }
   const menu = slot(v.menu);
   if (menu !== null && !buttons.some((b) => b.i === menu)) out.menu = menu;
   return out;
