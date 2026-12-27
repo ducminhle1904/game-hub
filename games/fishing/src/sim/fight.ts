@@ -19,7 +19,8 @@ export const STYLES: Record<FightStyle, Style> = {
 };
 /** Trong trận không giới hạn bán kính như lúc quăng: người câu có thể ngồi thuyền ngoài khơi. */
 const swimmable = (x: number, z: number) => depthAt(x, z) > 0.35 && !onDeck(x, z) && Math.hypot(x, z) <= DIORAMA_R + 10;
-const RED = 0.72, WEAR = 1.2;
+export const RED = 0.72;
+const WEAR = 1.2;
 /** Mỗi người cuốn cùng: lúc cá nghỉ kéo nhanh và làm cá mệt thêm, lúc cá vùng làm căng thêm; mỗi người đứng cùng ghì bớt lực cá. */
 const CREW_REEL = 0.25, CREW_TIRE = 0.2, CREW_STRAIN = 0.08, CREW_HOLD = 0.06, SCOOP_HEAL = 0.15;
 const JUMP_TIME = 0.9, TIRED_TIME = 3.5, LAND = 2.2;

@@ -1,4 +1,5 @@
 // Hợp đồng giữa các module. Đơn vị: mét, giây; Y hướng lên, mặt nước y = 0; bắc = -Z (hướng ra biển).
+import type { Nag } from './ui/cue.ts';
 import type * as THREE from 'three';
 import type { IsleId } from './sim/island.ts';
 export type { IsleId };
@@ -98,7 +99,7 @@ export interface Quest {
 /** Thuyền nhỏ. heading như cá: tiến theo (sin h, -cos h). */
 export interface Boat { x: number; z: number; heading: number; /** m/s, âm = lùi */ speed: number }
 /** Hướng dẫn người mới, xem sim/tutor.ts. */
-export type TutorSignal = 'look' | 'move' | 'cast' | 'reel' | 'nibble' | 'early' | 'hook' | 'lose' | 'land' | 'keep' | 'shop' | 'sell' | 'buy';
+export type TutorSignal = 'look' | 'move' | 'cast' | 'reel' | 'nibble' | 'early' | 'hook' | /** đã giữ cuốn đủ lâu trong trận */ 'reeled' | 'lose' | 'land' | 'keep' | 'shop' | 'sell' | 'buy';
 export interface TutorStep { id: string; title: string; text: string; /** lời khi chơi bằng cảm ứng; thiếu = dùng text */ touch?: string; /** thứ cần chỉ mũi tên tới */ target: 'fish' | 'lure' | 'shop' | null; /** bước hiện tại, tổng số */ n: number; of: number }
 export interface Tutor { /** null = đã xong hoặc bỏ qua */ readonly step: TutorStep | null; /** true nếu bước vừa đổi */ signal(s: TutorSignal): boolean; skip(): void }
 export interface SaveData {
@@ -171,6 +172,7 @@ export interface HudState {
   phase: Phase; coins: number; bucket: number; rod: Rod; bait: Bait; baitLeft: number;
   charge: number; /** m, tầm quăng ước tính khi giữ lực */ castDist: number;
   fight: Fight | null; /** gợi ý tương tác, ví dụ "E · Mở sạp" */ prompt: string | null; luck: number;
+  /** cá đang cắn: nhắc giật, thay cho prompt */ bite?: boolean;
   /** bước hướng dẫn + vị trí đích trên màn hình 0..1 (đã kẹp vào mép, off = ngoài khung) */ tutor: { step: TutorStep; x: number; y: number; off: boolean; show: boolean } | null;
   env: Env; isle: IsleId; quests: readonly Quest[]; /** m/s, null = không ở trên thuyền */ boatSpeed: number | null;
 }
@@ -188,7 +190,9 @@ export interface Ui {
   showCatch(c: Catch | null, info: { isNew: boolean; isRecord: boolean }): void;
   /** thông báo ngắn */ toast(text: Words, tone?: 'good' | 'bad' | 'info'): void;
   /** dòng hướng dẫn theo ngữ cảnh; null = ẩn */ hint(text: Words | null): void;
-  /** chữ lớn giữa màn hình vài trăm ms: "CẮN CÂU!"; bad = thua, soft = hụt nhẹ, chữ nhỏ hơn */ shout(text: string, tone?: 'good' | 'bad' | 'soft'): void;
+  /** chữ lớn giữa màn hình vài trăm ms: "CẮN CÂU!"; bad = thua, soft = hụt nhẹ, chữ nhỏ hơn */ shout(text: Words, tone?: 'good' | 'bad' | 'soft'): void;
+  /** gỡ chữ lớn này nếu nó vẫn là chữ đang hiện */ unshout(text: Words): void;
+  /** nhắc người rê chuột: tấm chuột hay tấm phím ghìm chớp kèm gợi ý; null = đã làm đúng, thôi ngay */ nag(what: Nag | null): void;
   /** tâm biểu tượng xô trên màn hình, 0..1 */ bucketAt(): { x: number; y: number }; /** cá vừa rơi vào xô: xô nảy */ stowed(): void;
   /** nhận xu: xu bay vào ví, kèm "+n" cạnh ví. Số xu tự chạy dần mỗi khi HudState.coins đổi */ pay(n: number): void;
 }

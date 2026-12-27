@@ -8,6 +8,7 @@ import { createUi } from './ui/index.ts';
 import { createCoopUi } from './coop/ui.ts';
 import { RODS, BAITS } from './sim/data.ts';
 import { newSave } from './sim/economy.ts';
+import './touch.css'; // nạp sau cùng như game, để chỉ hiện một bản lời theo cách đang chơi
 
 const params = new URLSearchParams(location.search);
 const state = params.get('s') ?? 'hud';
@@ -29,9 +30,9 @@ const special = BOSS[state.replace('-me', '')];
 const isle = !special ? 'bay' : special.kind === 'narwhal' ? 'frost' : special.kind === 'crab' ? 'ember' : 'ruins';
 const room: RoomInfo = { code: 'KQ7M', host: 1, isle, players: names.map((name, i) => ({ id: i + 1, name, skin: i, ready: false, bot: false, ping: 40, away: i === 3 })) };
 const mate = (id: number, k: Mate['k']): Mate => ({ id, order: id - 1, name: names[id - 1], skin: id - 1, away: id === 4, k, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, v: 0, rod: 'bamboo', reel: false, steer: 0, lower: false, lure: null, boat: null, aboard: 0, help: 0, f: null, crew: [0, 4, 12, 60][id - 1], taps: 0 });
-const giant: GiantState = { kind: 'squid', dir: 0, x: 0, y: 0, z: -38, h: 0, k: 1, hp: 0.62, phase: 1, action: 'lunge', warn: null, target: state.endsWith('-me') ? 1 : 2, heave: 0.55, lines: [], left: 83 };
+const giant: GiantState = { kind: 'squid', dir: 0, x: 0, y: 0, z: -38, h: 0, k: 1, hp: 0.62, phase: 1, action: 'lunge', warn: null, target: state.endsWith('-me') ? 1 : 2, heave: 0.55, lines: [1, 2].map((id) => ({ id, tension: 0.5, wear: 0.2 })), left: 83 };
 if (state === 'heave') Object.assign(giant, { action: 'heave', target: 0 });
-if (special) Object.assign(giant, special, { lines: [1, 2].map((id) => ({ id, tension: 0.5, wear: 0.2 })) });
+if (special) Object.assign(giant, special);
 if (params.has('soon')) giant.warn = { action: giant.action as Exclude<GiantState['action'], 'roll' | 'tired'>, k: 0.5 };
 const isGiant = state === 'giant' || state === 'giant-me' || state === 'heave' || !!special;
 

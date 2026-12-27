@@ -65,6 +65,9 @@ Cả phòng chung đàn cá, giờ và thời tiết. Xu, đồ và sổ cá là
 | Giữ rồi thả chuột trái | Lấy lực và quăng cần |
 | Chuột phải | Nhử cá |
 | Chuột trái khi phao chìm hẳn | Giật cần |
+| Giữ chuột trái khi đang kéo cá | Cuốn, thả ra khi được nhắc |
+| `A` `D` khi đang kéo cá | Ghìm cá |
+| `S` khi đang kéo cá | Hạ cần (cũng như `Space`) |
 | `R` | Thu dây về |
 | `E` | Tương tác, bỏ cá vào xô |
 | `F` | Thả cá về biển |
@@ -84,7 +87,7 @@ Cả phòng chung đàn cá, giờ và thời tiết. Xu, đồ và sổ cá là
 
 **Trên điện thoại:** cầm ngang; cần ảo bên trái để đi và ghìm cá, kéo bên phải để nhìn, nút lớn để quăng, giật, cuốn; các việc khác hiện thành nút khi làm được.
 
-**Khi kéo cá:** giữ chuột trái để cuốn, thả ra khi dây căng quá, `A` `D` ghìm ngược hướng cá, `S` hạ cần khi cá nhảy.
+**Khi kéo cá:** giữ chuột trái để cuốn, thả ra khi ô nhắc báo THẢ CHUỘT, giữ `A` hoặc `D` khi ô đó sáng lên để ghìm ngược hướng cá, `S` hoặc `Space` hạ cần khi cá nhảy. Rê chuột không có tác dụng trong trận.
 
 ## Phát triển
 
