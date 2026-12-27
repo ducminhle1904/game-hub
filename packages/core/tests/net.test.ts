@@ -65,3 +65,46 @@ test('mạng trễ 85 ms mỗi chiều: view đi đều, không giật mỗi l�
   expect(worst).toBeLessThan(8);
   net.close();
 });
+
+// Snapshot gửi đều 33 ms, gói thứ i tới muộn late(i) giây (giữ thứ tự), khung hình 16 ms. Đo trên mốc vẽ view - delay.
+function play(late: (i: number) => number, seconds: number, max?: number) {
+  const r = new Remotes({ interp: 0.09, snap: 99, max }), SEND = 0.033, FRAME = 0.016;
+  let i = 0, newest = 0, arrive = late(0), drawn = -Infinity;
+  const out = { starved: 0, peak: 0, delay: 0.09, back: 0, jump: 0 };
+  for (let view = 0; view < seconds; view += FRAME) {
+    for (; arrive <= view; i++) { newest = i * SEND; r.push(newest, [{ id: 1, x: newest, y: 0, z: 0, yaw: 0 }], arrive); arrive = Math.max(arrive, (i + 1) * SEND + late(i + 1)); }
+    r.tick(FRAME);
+    const t = view - r.delay;
+    if (drawn > -Infinity) { out.back = Math.max(out.back, drawn - t); out.jump = Math.max(out.jump, Math.abs(t - drawn - FRAME)); }
+    drawn = t; if (t > newest && view > 1) out.starved++;
+    out.peak = Math.max(out.peak, r.delay); out.delay = r.delay;
+  }
+  return out;
+}
+/** cứ 30 gói (1 giây) có một lần kẹt 99 ms rồi dồn về */
+const jittery = (i: number) => (i % 30 === 0 ? 0.099 : i % 30 === 1 ? 0.07 : i % 30 === 2 ? 0.04 : 0.005);
+
+test('Remotes tự co giãn: mạng đều giữ sàn, chập chờn thì ít hụt gói hơn hẳn mà mốc vẽ không lùi, không nhảy', () => {
+  expect(play(() => 0.02, 10, 0.16)).toMatchObject({ starved: 0, peak: 0.09 });
+  const fixed = play(jittery, 20), auto = play(jittery, 20, 0.16);
+  expect(fixed.peak).toBe(0.09); // không bật max thì độ lùi là hằng số
+  expect(fixed.starved).toBeGreaterThan(20);
+  expect(auto.starved).toBeLessThan(fixed.starved / 5);
+  expect(auto.peak).toBeGreaterThan(0.12); expect(auto.peak).toBeLessThanOrEqual(0.16);
+  expect(auto.back).toBe(0);
+  expect(auto.jump).toBeLessThan(0.002); // hình chạy nhanh chậm không quá khoảng 10%
+});
+
+test('Remotes: mạng êm lại thì về sàn; đứng hẳn một lúc không đẩy độ lùi lên; clear bắt đầu lại', () => {
+  const calm = play((i) => (i < 150 ? jittery(i) : 0.005), 20, 0.16);
+  expect([calm.peak > 0.12, calm.delay]).toEqual([true, 0.09]);
+  // gói thứ 90 kẹt 3 giây, mọi gói sau nó dồn về cùng lúc
+  expect(play((i) => (i >= 90 && i < 180 ? (180 - i) * 0.033 : 0.005), 10, 0.16).peak).toBe(0.09);
+  const r = new Remotes({ interp: 0.09, snap: 9, max: 0.16 });
+  r.push(0, [], 0); r.push(0.033, [], 0.15); r.tick(1);
+  expect(r.delay).toBe(0.09); // muộn lẻ loi một lần (máy khựng) chưa giãn
+  r.push(0.066, [], 0.183); r.tick(1);
+  expect(r.delay).toBeCloseTo(0.155, 2);
+  r.clear();
+  expect(r.delay).toBe(0.09);
+});

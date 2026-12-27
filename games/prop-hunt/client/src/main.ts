@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { F } from '../../shared/types.ts';
 import type { Ability, Act, ClientMsg, Decoy, GameEvent, Input, RoomInfo, RoomListing, SelfState, ServerMsg, SnapPlayer, Team, V3 } from '../../shared/types.ts';
-import { ABILITIES, DT, EMOTES, FX, HUMAN, HUNTER_ABILITIES, INTERP, PICKUPS, PROP_ABILITIES, TAUNTS, WEAPONS } from '../../shared/config.ts';
+import { ABILITIES, DT, EMOTES, FX, HUMAN, HUNTER_ABILITIES, INTERP, INTERP_MAX, PICKUPS, PROP_ABILITIES, TAUNTS, WEAPONS } from '../../shared/config.ts';
 import { bodyOf, isOccluder, labelOf, sizeOf } from '../../shared/catalog.ts';
 import { World, hitOf, hitSolid, newMove, rayBox, solidsOfModel, step } from '../../shared/world.ts';
 import { aimShot, aimedAt, inReach as canReach } from '../../shared/aim.ts';
@@ -31,7 +31,7 @@ import { loadChar, loadModels, modelMesh } from './render/assets.ts';
 import { U } from './render/materials.ts';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), net = new Net<ClientMsg, ServerMsg>('prop-hunt'), pred = new Predictor({ step, dt: DT, snap: 3, start: newMove({ x: 0, y: 0, z: 0 }), batch: 3 }), remotes = new Remotes<SnapPlayer>({ interp: INTERP, snap: 3 }), ctl = new Controls(canvas), audio = createAudio();
+const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), net = new Net<ClientMsg, ServerMsg>('prop-hunt'), pred = new Predictor({ step, dt: DT, snap: 3, start: newMove({ x: 0, y: 0, z: 0 }), batch: 3 }), remotes = new Remotes<SnapPlayer>({ interp: INTERP, max: INTERP_MAX, snap: 3 }), ctl = new Controls(canvas), audio = createAudio();
 gfx.scene.add(fx.root);
 
 let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
@@ -50,7 +50,7 @@ const myTeam = (): Team => player(me)?.team ?? 'spec';
 
 const ui: UIApi = createUI(document.getElementById('ui')!, {
   ctl,
-  prefs: (p) => { audio.volumes(p.master, p.music, p.sfx); if (p.quality !== quality) gfx.setQuality((quality = p.quality)); net.send({ t: 'profile', name: p.name, skin: p.skin }); },
+  prefs: (p) => { audio.volumes(p.master, p.music, p.sfx); if (p.quality !== quality || p.auto !== auto) gfx.setQuality((quality = p.quality), !p.auto); auto = p.auto; net.send({ t: 'profile', name: p.name, skin: p.skin }); },
   refreshRooms: () => void refreshRooms(), create: () => enter(null), join: (code) => enter(code),
   leave: () => { net.send({ t: 'leave' }); toMenu(); }, settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
   start: () => net.send({ t: 'start' }), stop: () => net.send({ t: 'stop' }), kick: (id) => net.send({ t: 'kick', id }), chat: (text) => net.send({ t: 'chat', text }),
@@ -58,7 +58,7 @@ const ui: UIApi = createUI(document.getElementById('ui')!, {
   scoreboard: (on) => ui.scoreboard(on), wheel: () => { if (playing && !ui.busy && alive()) ui.wheel(true); }, pause: () => { if (playing) ui.pause(); }, openChat: () => { if (playing && !ui.busy) ui.openChat(); },
   sound: (k) => audio.play(({ hover: 'uiHover', click: 'uiClick', back: 'uiBack', open: 'uiOpen', error: 'uiError' } as const)[k]),
 });
-let quality = ui.prefs.quality;
+let quality = ui.prefs.quality, auto = ui.prefs.auto;
 gfx.setQuality(quality); audio.volumes(ui.prefs.master, ui.prefs.music, ui.prefs.sfx);
 ctl.busy = () => ui.busy;
 const phone = setupPhone();
@@ -102,7 +102,7 @@ function addDecoy(d: Decoy): void { if (decoys.has(d.id)) return; const o = new 
 function toMenu(): void { if (room) history.replaceState(null, '', location.pathname); room = null;playing = false; lastRound = null; self = null; clearWorld(); ui.screen('menu'); audio.music('menu'); audio.intensity(0); hangUp(); void refreshRooms(); void showStage('apartment', 7); }
 
 async function beginRound(m: Extract<ServerMsg, { t: 'round' }>): Promise<void> {
-  lastRound = m; late = []; playing = false; locked = false; chosen = -1; weapon = 0; specId = 0; deadAt = 0; whistleAt = 0; self = null;
+  lastRound = m; late = []; playing = false; locked = false; chosen = -1; weapon = 0; specId = 0; deadAt = 0; whistleAt = 0; self = null; remotes.clear();
   const e = mapById(m.map); ui.screen('loading'); ui.loading(0, e.name); audio.music(null);
   if (stageKey === `${m.map}:${m.seed}`) stageKey = '';
   await showStage(m.map, m.seed, (p) => ui.loading(p, e.name));
@@ -192,7 +192,7 @@ net.onMsg = (m) => {
     case 'round': void beginRound(m); break;
     case 's': {
       if (!playing || !world) break;
-      remotes.push(m.now, m.p); const mine = remotes.latest.get(me);
+      remotes.push(m.now, m.p, net.view); const mine = remotes.latest.get(me);
       if (m.me) { const first = !self; self = m.me; if (mine) { if (first || mine.f & F.DEAD) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world, opts(mine)); weapon = mine.w; } }
       break;
     }
@@ -441,7 +441,7 @@ function playInput(dt: number, s: SnapPlayer): void {
   if (hits.includes('KeyF')) ctl.pull = null; // hướng ném chỉ dùng cho lần này
   if (hunter && ctl.fire && net.time >= nextFire && self) {
     const W = WEAPONS[weapon], fresh = hits.includes('LMB');
-    if (W.auto || fresh) { if (self.ammo[weapon] > 0 && self.reload <= 0) { act({ k: 'fire', w: weapon, aim, at: net.view - INTERP }); nextFire = net.time + W.rate; } else if (fresh) { sfx('empty'); act({ k: 'reload' }); } }
+    if (W.auto || fresh) { if (self.ammo[weapon] > 0 && self.reload <= 0) { act({ k: 'fire', w: weapon, aim, at: net.view - remotes.delay }); nextFire = net.time + W.rate; } else if (fresh) { sfx('empty'); act({ k: 'reload' }); } }
   }
 }
 ctl.onKey = (c, e) => {
@@ -494,6 +494,7 @@ function frame(t: number): void {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (t - last) / 1000); last = t; if (dt <= 0) return; fps += (1 / dt - fps) * 0.05; U.time.value += dt; gfx.adapt(); autoQuality(dt); phone.playing(!!room && room.phase !== 'lobby');
   const mine = remotes.latest.get(me) ?? null, live = playing && alive() && !!self && !!world;
+  remotes.tick(dt); // một độ lùi cho cả khung: phát bắn và hình vẽ cùng mốc
   ctl.poll(dt); rig.yawTo -= ctl.takeDrag() * 0.0065; rig.distTo = Math.min(52, Math.max(22, rig.distTo / ctl.takeZoom()));
   if (playing && stage && world) {
     if (live) { playInput(dt, mine!); const p = pred.view; target.set(p.x, p.y + 1, p.z); const l = Math.min(1, Math.hypot(aim.x - p.x, aim.z - p.z) / 14) * 2.2, a = Math.atan2(aim.x - p.x, aim.z - p.z); if (myTeam() === 'hunter') target.add(new THREE.Vector3(Math.sin(a) * l, 0, Math.cos(a) * l)); }

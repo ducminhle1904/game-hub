@@ -18,6 +18,7 @@ export interface SeaView {
   /** gọi sau mỗi khung để trang đặt bảng tên */ onFrame: (() => void) | null;
   /** chuột trỏ vào / bấm vào đảo trong cảnh */ onHover: ((id: string | null) => void) | null; onPick: ((id: string) => void) | null;
   /** 0 = chiều, 1 = đêm, chuyển mượt */ night(on: boolean): void;
+  /** mất WebGL và không phục hồi được: trang bỏ cảnh, về ảnh tĩnh */ onLost: (() => void) | null;
   dispose(): void;
 }
 /** Ném lỗi nếu máy không có WebGL2; trang giữ ảnh tĩnh. ids theo thứ tự thẻ game. */

@@ -50,7 +50,7 @@ await createSync(cloudSave).open();
 const raw = localStorage.getItem(KEY);
 let save = raw === null ? newSave(isTouch()) : loadSave(raw);
 setIsle(save.isle); refillQuests(save, Math.random);
-const gfx = createGfx(canvas), world = createWorld(assets, gfx), rig = createRig(assets), fishView = createFishView(assets), audio = createAudio(), boatView = createBoatView(assets);
+const gfx = createGfx(canvas, { restored: () => warm(), save: () => { if (phase !== 'title') store(); } }), world = createWorld(assets, gfx), rig = createRig(assets), fishView = createFishView(assets), audio = createAudio(), boatView = createBoatView(assets);
 let school = createSchool(); let isle: IsleId = save.isle; const me: Angler = { id: 1, x: 0, z: 0, lure: null, luck: 0 }, anglers = [me]; const solo: Clock = createClock(Math.random, { hour: save.hour, day: save.day, weather: save.weather }); let clock: Clock = solo, env = clock.env; const player = new Player(gfx.camera);
 const store = () => { save.hour = solo.env.hour; save.day = solo.env.day; save.weather = solo.env.weather; localStorage.setItem(KEY, JSON.stringify(save)); };
 gfx.scene.add(rig.world, fishView.group, boatView.group); gfx.camera.add(rig.root);
@@ -112,14 +112,14 @@ const ui = createUi(document.querySelector<HTMLElement>('#ui')!, {
     if (!coop.on) return setSail(id);
     ui.showChart(null); ui.showMap(null); isoTo = 0; coop.send({ t: 'sail', isle: id }); go('walk'); lock();
   },
-  settings(s) { save.settings = { ...s }; applySettings(); store(); },
+  settings(s) { const picked = !s.auto && (save.settings.auto || s.quality !== save.settings.quality); save.settings = { ...s }; applySettings(picked); store(); },
   skipTutor() { tutor.skip(); endTutor(); },
   home() { if (phase !== 'title') store(); }, // còn ở tiêu đề thì chưa có gì để lưu
   reset() { save = newSave(isTouch()); store(); location.reload(); },
 });
 function trade(ok: boolean) { audio.play(ok ? 'buy' : 'click'); if (ok) learn('buy'); if (!ok) ui.toast('Chưa đủ xu', 'bad'); refreshShop(); }
 function refreshShop() { store(); if (phase === 'shop') ui.showShop(save); }
-function applySettings() { audio.volume(save.settings.sound, save.settings.music); gfx.setQuality(save.settings.quality); gfx.resize(); }
+function applySettings(picked = false) { audio.volume(save.settings.sound, save.settings.music); gfx.setQuality(save.settings.quality, picked); gfx.resize(); }
 function go(p: Phase) { phase = p; }
 function lock() { if (!isTouch()) canvas.requestPointerLock?.()?.catch?.(() => { /* trình duyệt từ chối: vẫn chơi được bằng kéo chuột */ }); }
 function learn(e: TutorSignal) {
@@ -160,9 +160,11 @@ const prepare = () => { fishView.prepare(Object.values(SPECIES).filter((sp) => s
 /** Đảo mới: chưa có shader mà vẽ thì luồng chính đứng nhiều giây, tới mức server tưởng rớt mạng. Nên giữ hình cũ, chờ biên dịch xong mới vẽ. */
 let warming = false, warmN = 0;
 function warm() {
-  const n = ++warmN; warming = true; prepare();
+  const n = ++warmN; warming = true;
+  if (gfx.lost) return; // có lại context thì gfx gọi lại
+  prepare();
   // compileAsync của three chỉ chờ một biến thể mỗi vật liệu, nên tự hỏi từng shader
-  const wait = () => { if (n !== warmN) return; if (gfx.renderer.info.programs!.some((p) => !(p as unknown as { isReady(): boolean }).isReady())) { setTimeout(wait, 10); return; } rehearse(); warming = false; };
+  const wait = () => { if (n !== warmN || gfx.lost) return; if (gfx.renderer.info.programs!.some((p) => !(p as unknown as { isReady(): boolean }).isReady())) { setTimeout(wait, 10); return; } rehearse(); warming = false; };
   wait();
 }
 function setSail(id: IsleId) { ui.showChart(null); ui.showMap(null); sailTo = id; sailT = 0; swapped = false; isoTo = 1; audio.play('horn'); go('sail'); lock(); }
@@ -821,7 +823,7 @@ function step(real: number) {
   coopStep(real);
   const clear = !MODAL.has(phase) && iso <= 0.03 && !lobby && !coopUi.typing && !phone.covered, tap = clear && isTouch();
   touch.update({ on: clear, phase, coop: coop.on, helping: !!helping, jump: canJump(), bite: dipHold, deeds: tap ? [...deeds(), ...coopDeeds()] : NONE });
-  const playing = phase !== 'pause' || coop.on; // chơi chung thì tạm dừng không dừng thế giới
+  const playing = (phase !== 'pause' && !gfx.lost) || coop.on; // mất hình thì dừng như tạm dừng; chơi chung thì không dừng thế giới
   phone.playing(playing && phase !== 'title');
   const act: Phase = phase === 'pause' && coop.on ? back : phase;
   if (playing) {
