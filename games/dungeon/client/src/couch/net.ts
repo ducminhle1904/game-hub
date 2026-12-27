@@ -33,7 +33,7 @@ export interface Seat {
   drive: Drive; ring: DriveOut['ring']; q: number; lost: number; hurtAt: number; use: string | null;
   /** lúc đánh thường gần nhất, để đánh dấu con đang bị ngắm */ struck: number;
   /** đang gục, hồn ma hay bị nhốt; hết thì chỉ chỗ */ hidden: boolean;
-  /** bị dây ghì ở mép; không đẩy cần */ blocked: boolean; idle: boolean;
+  /** bị dây ghì ở mép; không đẩy cần */ blocked: boolean; /** lần cuối bị ghì (giây) */ blockedAt: number; idle: boolean;
 }
 
 export class CouchNet {
@@ -56,7 +56,7 @@ export class CouchNet {
   private feed: Seat | null = null;
   /** snapshot gần nhất của ghế nuôi màn hình */ snap: Snap | null = null;
   private acc = 0; private now = 0; private beat = 0;
-  private lagged = 0; private floorKey = ''; private told = false; private sentSafe = ''; private win = false; private given = new Map<number, string>();
+  private lagged = 0; private tug = 0; private floorKey = ''; private told = false; private sentSafe = ''; private win = false; private given = new Map<number, string>();
   private openHost: () => PadHost; private opts: GameOpts;
 
   constructor(openHost: () => PadHost, opts: GameOpts = {}) { this.openHost = openHost; this.opts = opts; }
@@ -79,7 +79,7 @@ export class CouchNet {
     for (const s of this.seats.values()) s.link?.closed();
     this.host?.close();
     this.seats.clear(); this.lane = null; this.host = null; this.feed = null; this.info = null; this.snap = null;
-    this.acc = this.now = 0; this.paused = false; this.floorKey = ''; this.told = false; this.sentSafe = '';
+    this.acc = this.now = this.lagged = this.tug = 0; this.paused = false; this.floorKey = ''; this.told = false; this.sentSafe = '';
   }
   /** lệnh từ chuột trên màn hình lớn: đi bằng ghế chủ phòng */
   send(m: ClientMsg): void {
@@ -111,7 +111,7 @@ export class CouchNet {
       if (p.route === null) continue;
       if (this.seats.size >= MAX_PLAYERS) { p.show({ v: 'note', theme: { bg: '#1b1230', zone: '#2a1d47', well: '#3b2a61', me: '#9a6cf0' }, title: 'Phòng đủ 4 người', text: 'Chờ có người rời' }); continue; }
       const used = new Set([...this.seats.values()].map((s) => s.seat));
-      const s: Seat = { pad: p.id, seat: [0, 1, 2, 3].find((i) => !used.has(i))!, name: p.name, skin: p.skin, token: `couch-${p.id}-`.padEnd(20, '0'), link: null, id: 0, inbox: [], raw: '', self: null, draft: null, seer: null, chosen: false, drive: new Drive(), ring: null, q: 0, lost: 0, hurtAt: -9, use: null, struck: -9, hidden: true, blocked: false, idle: true };
+      const s: Seat = { pad: p.id, seat: [0, 1, 2, 3].find((i) => !used.has(i))!, name: p.name, skin: p.skin, token: `couch-${p.id}-`.padEnd(20, '0'), link: null, id: 0, inbox: [], raw: '', self: null, draft: null, seer: null, chosen: false, drive: new Drive(), ring: null, q: 0, lost: 0, hurtAt: -9, use: null, struck: -9, hidden: true, blocked: false, blockedAt: -9, idle: true };
       this.seats.set(p.id, s);
       this.connect(s);
     }
@@ -221,10 +221,25 @@ export class CouchNet {
       if (d > best && !snap!.e.some((e) => Math.hypot(e[2] - p.x, e[3] - p.z) < 6)) { best = d; far = s; }
     }
     this.lagged = far ? this.lagged + DT : 0;
-    if (!far || this.lagged < 2.5) return;
-    this.lagged = 0;
+    if (far && this.lagged >= 2.5) { this.lagged = 0; this.bring(far, a!); }
+    this.untangle();
+  }
+  /** Cả hai bên cùng đẩy ra nên không ai đứng yên (người lẻ phải vòng qua tường, nhóm thì đi tiếp): giằng co 4 giây thì đưa người lẻ về nhóm. Hai người thì không biết ai là nhóm, để họ tự gọi nhau. */
+  private untangle(): void {
+    const snap = this.snap, recent = (s: Seat) => this.now - s.blockedAt < 1;
+    const on = [...this.seats.values()].flatMap((s) => { const p = snap?.p.find((q) => q.id === s.id); return p && !p.ho && !p.re && !(p.st & (PF.DOWN | PF.GHOST | PF.AWAY)) ? [{ s, p }] : []; });
+    let lone: { s: Seat; p: V2; to: V2; d: number } | null = null;
+    if (on.length > 2) for (const { s, p } of on) {
+      const [to, d] = on.filter((o) => o.s !== s).map((o): [V2, number] => [o.p, Math.hypot(o.p.x - p.x, o.p.z - p.z)]).sort((x, y) => x[1] - y[1])[0];
+      if (!lone || d > lone.d) lone = { s, p, to, d };
+    }
+    const pulling = lone && lone.d > 8 && recent(lone.s) && on.some((o) => o.s !== lone!.s && recent(o.s)) && !snap!.e.some((e) => Math.hypot(e[2] - lone!.p.x, e[3] - lone!.p.z) < 6);
+    this.tug = pulling ? this.tug + DT : 0;
+    if (pulling && this.tug >= 4) { this.tug = 0; this.bring(lone!.s, lone!.to); }
+  }
+  private bring(far: Seat, a: V2): void {
     const who = this.lane!.rooms.get(this.info!.code)!.players.get(far.id) as unknown as { m: { x: number; z: number; vx: number; vz: number } };
-    who.m.x = a!.x; who.m.z = a!.z; who.m.vx = who.m.vz = 0;
+    who.m.x = a.x; who.m.z = a.z; who.m.vx = who.m.vz = 0;
     this.onWhere(far.id);
   }
   private input(s: Seat, pad: Pad, c: CouchCtx): void {
@@ -256,6 +271,7 @@ export class CouchNet {
       const move = leash(me, others, { x: out.i.mx, z: out.i.mz }, c.camYaw, c.aspect);
       // bị dây ghì gần như đứng hẳn: ghi lại để đưa người tụt lại về
       s.blocked = Math.hypot(out.i.mx, out.i.mz) > 0.3 && Math.hypot(move.x, move.z) < Math.hypot(out.i.mx, out.i.mz) * 0.4;
+      if (s.blocked) s.blockedAt = this.now;
       s.idle = Math.hypot(out.i.mx, out.i.mz) < 0.3;
       out.i.mx = move.x; out.i.mz = move.z;
     }

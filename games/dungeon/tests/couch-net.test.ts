@@ -112,4 +112,19 @@ describe('CouchNet', () => {
     t.phones[1].tap(PAD.alt); t.run(0.2);
     expect([t.net.paused, t.net.info!.phase]).toEqual([false, 'lobby']);
   });
+  it('nhóm và một người lẻ cùng đẩy ra hai phía: 4 giây thì người lẻ về với nhóm, nhóm không bị dời', () => {
+    const t = setup(3);
+    t.start(); t.run(0.5);
+    const room = (t.net as unknown as { lane: { rooms: Map<string, { players: Map<number, { m: { x: number; z: number } }> }> } }).lane.rooms.values().next().value!;
+    const m = (pad: number) => room.players.get(t.net.seats.get(pad)!.id)!.m, gap = () => Math.hypot(m(3).x - m(1).x, m(3).z - m(1).z);
+    const warped: number[] = []; let after = 99; t.net.onWhere = (id) => { warped.push(id); after = gap(); };
+    // người 3 cách 20 m về phía dưới màn hình
+    m(3).x = m(1).x + 14; m(3).z = m(1).z + 14; t.run(DT);
+    t.phones[0].stick(0, 1); t.phones[1].stick(0, 1); t.phones[2].stick(0, -1);
+    t.run(3);
+    expect([warped, gap() > 15]).toEqual([[], true]);
+    t.run(2);
+    expect(warped).toEqual([t.net.seats.get(3)!.id]);
+    expect(after).toBeLessThan(1);
+  });
 });
