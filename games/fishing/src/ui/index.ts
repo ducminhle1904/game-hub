@@ -12,7 +12,7 @@ import { createBook, createChart, createIsleBar } from './screens.ts';
 import { createTutorView } from './tutor.ts';
 import { createEnding } from './ending.ts';
 import { createHands } from './hands.ts';
-import { fightHands, type Hands } from './cue.ts';
+import { fightHands, type Hands, type Nag } from './cue.ts';
 import { RED } from '../sim/fight.ts';
 import { legendOf, hex } from './legends.ts';
 import { questText } from '../sim/quests.ts';
@@ -57,7 +57,13 @@ const HOME = '<a class="btn home" href="/">Về sảnh</a>';
 const BITE = both(`${ICON.mouse}<span>Bấm chuột trái để giật cần</span>`, '<span>Chạm nút Giật để giật cần</span>');
 
 /** nhắc người đang rê chuột để kéo cá */
-const DRAG = 'Rê chuột không kéo được cá. Hãy GIỮ chuột trái!';
+const DRAG: Record<Nag, string> = {
+  hold: 'Rê chuột không kéo được cá. Hãy GIỮ chuột trái!',
+  pulse: 'Rê chuột không kéo được cá. Hãy NHẤP chuột trái từng nhịp!',
+  tap: 'Rê chuột không có tác dụng. Hãy NHẤP chuột trái liên tục!',
+  left: 'Rê chuột không ghìm được. Hãy giữ phím A!',
+  right: 'Rê chuột không ghìm được. Hãy giữ phím D!',
+};
 
 export function createUi(root: HTMLElement, ev: UiEvents): Ui {
   const ui = el(root, 'div', 'ui');
@@ -371,6 +377,8 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
     if (bannerT > 0 && (bannerT -= dt) <= 0) banner.classList.add('off');
   }
 
+  /** lời nhắc rê chuột đang hiện, để chỉ gỡ đúng nó */
+  let nagged = '';
   return {
     update(dt, s) {
       if (changed('sail', s.phase === 'sail')) ui.classList.toggle('off', s.phase === 'sail');
@@ -487,9 +495,9 @@ export function createUi(root: HTMLElement, ev: UiEvents): Ui {
       return { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight };
     },
     stowed() { replay(bucketPair, 'hit'); },
-    nag(on) {
-      if (on) { hands.flash(); this.hint(DRAG); return; }
-      hands.calm(); if (last.hint === DRAG) this.hint(null);
+    nag(what) {
+      if (what) { hands.flash(what === 'left' || what === 'right'); nagged = DRAG[what]; this.hint(nagged); return; }
+      hands.calm(); if (last.hint === nagged) this.hint(null);
     },
     pay,
     shout(text, tone = 'good') {

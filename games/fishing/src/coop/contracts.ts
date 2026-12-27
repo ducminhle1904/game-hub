@@ -1,4 +1,5 @@
 // Hợp đồng giữa các module chơi chung ở trình duyệt. Trạng thái và tin nhắn ở shared/coop.ts.
+import type { Nag } from '../ui/cue.ts';
 import type * as THREE from 'three';
 import type { Boat, Catch, IsleId, SaveData } from '../contracts.ts';
 import type { FightPose, GiantState, Job, Order, PotState, PState, RoomInfo, RoomListing, Zone } from '../../shared/coop.ts';
@@ -37,6 +38,7 @@ export interface CoopUiEvents {
 export interface CoopUi {
   /** màn chọn phòng; null = đóng. up = đã nối server */ showLobby(s: { up: boolean; name: string; skin: number; list: RoomListing[]; error: string | null; busy: boolean } | null): void;
   /** null = chơi một mình, ẩn hết */ update(dt: number, s: CoopHud | null): void;
+  /** như Ui.nag, cho hai tấm nhắc trên dây vào trùm hay thùng hàng */ nag(what: Nag | null): void;
   /** dòng chat hoặc tin của phòng; color = màu người nói, null = tin hệ thống */ line(name: string | null, text: string, color: number | null): void;
   /** mở ô gõ chat; trả false nếu đang ở màn chặn */ openChat(): boolean; readonly typing: boolean;
   /** thẻ nhỏ khi người khác bắt được cá, hoặc mình được chia */ catchCard(name: string, c: Catch, info: { shared: boolean; bonus: number; streak: number; net: string | null }): void;

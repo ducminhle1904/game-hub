@@ -6,6 +6,8 @@ import { RED } from '../sim/fight.ts';
 export type Hand = 'hold' | 'free' | 'pulse' | 'tap';
 /** side -1 = trái (A), 1 = phải (D); lower = hạ cần (S); soon = mới báo trước, chưa bắt đầu */
 export interface Hands { hand: Hand; side: -1 | 0 | 1; lower: boolean; soon: boolean }
+/** người rê chuột cần được nhắc việc gì: cách bấm chuột trái, hay ghìm sang bên nào */
+export type Nag = Exclude<Hand, 'free'> | 'left' | 'right';
 
 /** Có trễ: vào vùng đỏ thì thả, chờ dây xuống nửa đồng hồ mới giữ lại. */
 export function steady(prev: Hand, tension: number): Hand {
