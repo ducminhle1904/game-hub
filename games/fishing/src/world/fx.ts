@@ -102,7 +102,7 @@ export function buildSplash() {
   const tube = new THREE.PlaneGeometry(1, 1, 40, 5).translate(0.5, 0.5, 0);
   const sheets = cloud(tube, NS, { aP: 4, aS: 4 }, SHEET_V, SHEET_F, glow, 4);
   const foam = cloud(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), NF, { aP: 4, aS: 4 }, FOAM_V, FOAM_F, glow, 2);
-  const d = new Float32Array(ND * 9); // x y z vx vy vz sống cỡ chờ
+  const d = new Float32Array(ND * 10); // x y z vx vy vz sống cỡ chờ sàn
   const sh = new Float32Array(NS * 7); // x z bán_kính cao tuổi thời_lượng pha
   const fm = new Float32Array(NF * 6); // x z bán_kính tuổi thời_lượng pha
   const rg = new THREE.RingGeometry(0.68, 1.12, 32).rotateX(-Math.PI / 2);
@@ -115,19 +115,21 @@ export function buildSplash() {
     fragmentShader: 'uniform float uK; varying float vA, vS; varying vec2 vP; void main(){ float a = atan(vP.y, vP.x), d = (length(vP) - .9 - .045 * sin(a * 3. + vS) - .03 * sin(a * 5. - vS * 2.)) / .085; gl_FragColor = vec4(vec3(1.1, 1.15, 1.12) * uK, vA * exp(-d * d) * (.75 + .25 * sin(a * 2. + vS)) * (.4 + .6 * uK)); }',
   }), NR);
   rings.renderOrder = 3;
-  const r = new Float32Array(NR * 5); // x z tuổi thời_lượng cỡ
+  const r = new Float32Array(NR * 6); // x z tuổi thời_lượng cỡ sàn
+  /** sàn = mặt ván đỡ nước ở trên mặt biển; SEA = không có ván */
+  const SEA = -99;
   let di = 0, ri = 0, si = 0, fi = 0, now = 0, busy = 0;
   rings.visible = false;
   const zero = () => { dummy.scale.setScalar(0); dummy.position.set(0, -50, 0); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); return dummy.matrix; };
   for (let i = 0; i < NR; i++) rings.setMatrixAt(i, zero());
 
-  const ripple = (x: number, z: number, size: number, delay = 0) => {
+  const ripple = (x: number, z: number, size: number, delay = 0, floor = SEA) => {
     busy = 3; rings.visible = true;
-    r.set([x, z, -delay, 0.7 + size * 0.45, size], ri * 5); ri = (ri + 1) % NR;
+    r.set([x, z, -delay, 0.7 + size * 0.45, size, floor], ri * 6); ri = (ri + 1) % NR;
   };
-  const drop = (x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, wait = 0) => {
-    const o = di * 9; di = (di + 1) % ND;
-    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = vx; d[o + 4] = vy; d[o + 5] = vz; d[o + 6] = 1; d[o + 7] = size; d[o + 8] = wait;
+  const drop = (x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, wait = 0, floor = SEA) => {
+    const o = di * 10; di = (di + 1) % ND;
+    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = vx; d[o + 4] = vy; d[o + 5] = vz; d[o + 6] = 1; d[o + 7] = size; d[o + 8] = wait; d[o + 9] = floor;
   };
   const sheet = (x: number, z: number, radius: number, height: number, dur: number, wait = 0) => {
     sh.set([x, z, radius, height, -wait, dur, Math.random() * 6.28], si * 7); si = (si + 1) % NS;
@@ -136,29 +138,29 @@ export function buildSplash() {
     fm.set([x, z, radius, 0, dur, Math.random() * 40], fi * 6); fi = (fi + 1) % NF;
   };
   /** giọt văng quanh tâm; out = tốc độ ngang, up = tốc độ dọc */
-  const spray = (x: number, z: number, n: number, radius: number, out: number, up: number, size: number) => {
-    const y = surfaceY(x, z, now);
+  const spray = (x: number, z: number, n: number, radius: number, out: number, up: number, size: number, floor = SEA) => {
+    const y = Math.max(surfaceY(x, z, now), floor);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.283, v = (0.25 + Math.random()) * out, big = Math.random() ** 4; // đa số nhỏ, vài giọt to
-      drop(x + Math.cos(a) * radius, y + 0.03, z + Math.sin(a) * radius, Math.cos(a) * v, up * (0.45 + Math.random() * 0.75), Math.sin(a) * v, size * (0.45 + 1.7 * big));
+      drop(x + Math.cos(a) * radius, y + 0.03, z + Math.sin(a) * radius, Math.cos(a) * v, up * (0.45 + Math.random() * 0.75), Math.sin(a) * v, size * (0.45 + 1.7 * big), 0, floor);
     }
   };
   /** tia nước giữa: chùm giọt phóng lên, chậm thì to và nằm dưới, nhanh thì nhỏ và tách ra trên đỉnh */
-  const jet = (x: number, z: number, n: number, height: number, size: number) => {
-    const y = surfaceY(x, z, now), top = Math.sqrt(19.6 * height), lx = (Math.random() - 0.5) * 0.4, lz = (Math.random() - 0.5) * 0.4;
+  const jet = (x: number, z: number, n: number, height: number, size: number, floor = SEA) => {
+    const y = Math.max(surfaceY(x, z, now), floor), top = Math.sqrt(19.6 * height), lx = (Math.random() - 0.5) * 0.4, lz = (Math.random() - 0.5) * 0.4;
     for (let i = 0; i < n; i++) {
       const u = (i + Math.random()) / n, v = top * (0.3 + 0.7 * u);
-      drop(x + (Math.random() - 0.5) * size, y + 0.05, z + (Math.random() - 0.5) * size, lx * u * u + (Math.random() - 0.5) * 0.12, v, lz * u * u + (Math.random() - 0.5) * 0.12, size * (1.5 - 1.1 * u) * (0.7 + Math.random() * 0.6), Math.random() * 0.09);
+      drop(x + (Math.random() - 0.5) * size, y + 0.05, z + (Math.random() - 0.5) * size, lx * u * u + (Math.random() - 0.5) * 0.12, v, lz * u * u + (Math.random() - 0.5) * 0.12, size * (1.5 - 1.1 * u) * (0.7 + Math.random() * 0.6), Math.random() * 0.09, floor);
     }
   };
-  const splash = (x: number, z: number, power: number) => {
-    const p = clamp(power, 0, 1);
-    spray(x, z, Math.round(3 + p * p * 44), 0.08 + p * 0.2, 0.4 + p * 1.1, 1.3 + p * 2.8, 0.022 + p * 0.028);
-    if (p >= 0.4) froth(x, z, 0.3 + p * 0.8, 0.9 + p * 0.5);
-    if (p >= 0.55) sheet(x, z, p * 0.55, p * p * 0.85, 0.65);
-    if (p >= 0.7) jet(x, z, Math.round(p * 18), p * p * 1.3, 0.06);
-    ripple(x, z, 0.5 + p * 1.1); ripple(x, z, 0.3 + p * 0.8, 0.18);
-    if (p >= 0.4) ripple(x, z, 0.2 + p * 0.5, 0.36);
+  const splash = (x: number, z: number, power: number, floor = SEA) => {
+    const p = clamp(power, 0, 1), sea = floor === SEA; // bọt và màn nước chỉ có trên mặt biển
+    spray(x, z, Math.round(3 + p * p * 44), 0.08 + p * 0.2, 0.4 + p * 1.1, 1.3 + p * 2.8, 0.022 + p * 0.028, floor);
+    if (sea && p >= 0.4) froth(x, z, 0.3 + p * 0.8, 0.9 + p * 0.5);
+    if (sea && p >= 0.55) sheet(x, z, p * 0.55, p * p * 0.85, 0.65);
+    if (p >= 0.7) jet(x, z, Math.round(p * 18), p * p * 1.3, 0.06, floor);
+    ripple(x, z, 0.5 + p * 1.1, 0, floor); ripple(x, z, 0.3 + p * 0.8, 0.18, floor);
+    if (p >= 0.4) ripple(x, z, 0.2 + p * 0.5, 0.36, floor);
   };
   /** cá vọt khỏi nước: màn nước kéo lên rồi vỡ thành mưa giọt */
   const burst = (x: number, z: number, k: number) => {
@@ -184,12 +186,12 @@ export function buildSplash() {
     let n = 0;
     const [dp, dv] = drops.at;
     for (let i = 0; i < ND; i++) {
-      const o = i * 9;
+      const o = i * 10;
       if (d[o + 6] <= 0) continue;
       if (d[o + 8] > 0) { d[o + 8] -= dt; continue; }
       d[o + 4] -= 9.8 * dt;
       d[o] += d[o + 3] * dt; d[o + 1] += d[o + 4] * dt; d[o + 2] += d[o + 5] * dt;
-      if (d[o + 4] < 0 && d[o + 1] < surfaceY(d[o], d[o + 2], t)) { d[o + 6] = 0; continue; }
+      if (d[o + 4] < 0 && d[o + 1] < Math.max(surfaceY(d[o], d[o + 2], t), d[o + 9])) { d[o + 6] = 0; continue; }
       dp.setXYZW(n, d[o], d[o + 1], d[o + 2], d[o + 7]); dv.setXYZ(n, d[o + 3], d[o + 4], d[o + 5]); n++;
     }
     drops.flush(n);
@@ -215,20 +217,20 @@ export function buildSplash() {
     }
     foam.flush(n);
     for (let i = 0; i < NR; i++) {
-      const o = i * 5, dur = r[o + 3];
+      const o = i * 6, dur = r[o + 3];
       if (!dur) continue;
       r[o + 2] += dt;
       const k = r[o + 2] / dur;
       if (k >= 1) { r[o + 3] = 0; alpha.setX(i, 0); rings.setMatrixAt(i, zero()); continue; }
       const e = 1 - (1 - Math.max(0, k)) ** 2;
-      dummy.position.set(r[o], surfaceY(r[o], r[o + 1], t) + 0.025, r[o + 1]); dummy.rotation.set(0, 0, 0);
+      dummy.position.set(r[o], Math.max(surfaceY(r[o], r[o + 1], t), r[o + 5]) + 0.025, r[o + 1]); dummy.rotation.set(0, 0, 0);
       dummy.scale.setScalar(k < 0 ? 0 : r[o + 4] * (0.15 + 0.85 * e));
       dummy.updateMatrix(); rings.setMatrixAt(i, dummy.matrix);
       alpha.setX(i, (1 - k) * 0.85);
     }
     rings.instanceMatrix.needsUpdate = true; alpha.needsUpdate = true;
   };
-  return { meshes: [drops.mesh, sheets.mesh, foam.mesh, rings], splash, burst, ripple: (x: number, z: number, size: number) => ripple(x, z, size), update };
+  return { meshes: [drops.mesh, sheets.mesh, foam.mesh, rings], splash, burst, ripple: (x: number, z: number, size: number, floor?: number) => ripple(x, z, size, 0, floor), update };
 }
 
 export function buildHearts(at: THREE.Vector3) {

@@ -196,8 +196,16 @@ export function createCrewView(assets: Assets): CrewView {
     crumbs.count = CRUMBS; shades.count = SHADES; crumbs.instanceMatrix.needsUpdate = shades.instanceMatrix.needsUpdate = true;
   }
 
+  const primed = new Set<GiantState['kind']>();
   return {
     group,
+    prime(kind) {
+      if (!fx.parent) group.add(fx);
+      if (primed.has(kind)) return;
+      primed.add(kind);
+      // bản mẫu ẩn, giữ suốt để shader không bị giải phóng khi trùm thật lặn đi
+      const ghost = new BOSS[kind](assets).group; ghost.visible = false; group.add(ghost);
+    },
     async load() { await loadSkins(); ready = true; },
     update(dt, t, s) {
       if (!ready) return;
