@@ -7,7 +7,8 @@ import { N8AOPostPass } from 'n8ao';
 import { showLost } from '../ui/lost.ts';
 import { rebuildEnvMaps } from './env.ts';
 import { Governor } from './governor.ts';
-import { Ceiling, LossWatch, lossDetail } from './loss.ts';
+import { Ceiling, LossWatch, lossDetail, type LossCause } from './loss.ts';
+import { alphaProbe } from './probe.ts';
 
 export interface Preset { dpr: number; ao: 'Performance' | 'Low' | 'Medium' | null; bloom: boolean; msaa: number; tilt?: boolean; smaa?: SMAAPreset; /** cỡ bóng đổ lớn nhất của mức này: sau sự cố core tự hạ đèn trong cảnh xuống cỡ này */ shadow?: number }
 export interface PipelineOptions<Q extends string, P extends Preset> {
@@ -39,16 +40,21 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   // mức ngoài danh sách tự chuyển là mức nặng hơn, chỉ do người chơi chọn
   const top = new Ceiling<Q>([...levels, ...(Object.keys(o.presets) as Q[]).filter((q) => !levels.includes(q))], past.cap);
   let times = typeof past.times === 'number' ? past.times : 0;
-  let gpu = '', hiddenAt: number | null = null;
+  let gpu = '', hiddenAt: number | null = null, cause: LossCause = { kind: 'silent' };
   const seconds = () => performance.now() / 1000;
-  const detail = (lostAt: number | null) => lossDetail({ level, lostAt, hiddenAt, times, gpu, ua: navigator.userAgent, screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}` });
+  const detail = (lostAt: number) => lossDetail({ level, lostAt, hiddenAt, cause, times, gpu, ua: navigator.userAgent, screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}` });
   const reload = () => { o.save?.(); location.reload(); };
   /** `asked`: mức game xin, `level`: mức đang chạy sau khi áp trần */
   let asked = o.level, level = top.fit(asked);
-  let renderer: THREE.WebGLRenderer;
+  let renderer: THREE.WebGLRenderer, status = '';
+  o.canvas.addEventListener('webglcontextcreationerror', (e) => { status ||= (e as WebGLContextEvent).statusMessage; }, { signal: off.signal });
   try { renderer = new THREE.WebGLRenderer({ canvas: o.canvas, antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' }); } catch (e) {
     // trình duyệt từ chối, hay gặp khi tải lại sau sự cố. Trang có `failed` tự lo khi hàm này ném lỗi
-    if (!o.failed) showLost(detail(null), () => location.reload());
+    const why = (e as Error).message.replace('THREE.WebGLRenderer: ', '');
+    // three chỉ nói câu này khi getContext trả null; khác thì context đã có, xin lại là nhận đúng nó
+    const context = why.startsWith('Error creating WebGL context') ? 'none' : o.canvas.getContext('webgl2')?.isContextLost() ? 'lost' : 'alive';
+    // đợi một nhịp: có trình duyệt gửi lý do sau khi getContext đã trả về
+    if (!o.failed) setTimeout(() => { cause = { kind: 'create', context, reason: status || why }; showLost(detail(seconds()), () => location.reload()); });
     throw e;
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = seconds(); }, { signal: off.signal });
@@ -121,14 +127,33 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
     hide = showLost(detail(lostAt), reload);
   };
   const TICK = 0.25;
-  o.canvas.addEventListener('webglcontextlost', () => {
-    lostAt = seconds(); watch.lose(lostAt, document.hidden); times++;
-    top.lower(level); remember(); // ghi ngay: iOS có thể tự tải lại trang
-    clearInterval(timer); timer = window.setInterval(() => { watch.tick(TICK, document.hidden); report(); }, TICK * 1000);
+  const failing = () => {
+    times++; top.lower(level); remember(); // ghi ngay: iOS có thể tự tải lại trang
     report();
+  };
+  o.canvas.addEventListener('webglcontextlost', (e) => {
+    const now = seconds(), fresh = watch.lose(now, document.hidden);
+    if (fresh) lostAt = now;
+    cause = e.isTrusted ? { kind: 'event', late: now - lostAt } : { kind: 'silent' };
+    if (fresh) { probe.reset(); failing(); }
   }, { signal: off.signal });
+  timer = window.setInterval(() => {
+    // iOS có thể thu hồi mà không báo: tự phát sự kiện để three và phần trên đi đúng một đường
+    if (!watch.lost && gl.isContextLost()) o.canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    if (watch.lost) { watch.tick(TICK, document.hidden); report(); }
+  }, TICK * 1000);
+  // ── còn context mà canvas trống: khung bình thường luôn đục hoàn toàn, nên alpha 0 nghĩa là không vẽ được gì ──
+  const probe = alphaProbe(renderer);
+  let lookAt = 0;
+  const sawBlank = () => {
+    const alpha = probe.take();
+    if (alpha === null) return false;
+    if (!watch.drew(alpha)) { lookAt = seconds() + watch.lookIn; return false; }
+    lostAt = seconds(); cause = { kind: 'blank', error: gl.getError() }; failing();
+    return true;
+  };
   o.canvas.addEventListener('webglcontextrestored', () => {
-    watch.restore(); clearInterval(timer);
+    watch.restore();
     if (watch.stuck) return;
     hide?.(); hide = null; told = false;
     level = top.fit(asked); preset = o.presets[level]; gov.setLevel(level);
@@ -168,7 +193,12 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
     },
     /** mức nên chuyển sang theo vài giây gần nhất, null = giữ nguyên; game hỏi khoảng 2 giây một lần khi để Tự động */
     suggest() { const q = gov.suggest(); return (suggested = q !== null && top.over(q) ? null : q); },
-    render(dt: number) { if (down()) return; drawn = true; const t = performance.now(); renderer.info.reset(); composer!.render(dt); work = performance.now() - t; },
+    render(dt: number) {
+      if (down() || sawBlank()) return;
+      drawn = true;
+      const t = performance.now(); renderer.info.reset(); composer!.render(dt); work = performance.now() - t;
+      if (!probe.busy && !document.hidden && seconds() >= lookAt) probe.ask();
+    },
     /** đang không vẽ được */ get lost() { return down(); },
     /** Trang tự bỏ cảnh: gọi trước `forceContextLoss()` để không bị coi là sự cố. */
     dispose() { off.abort(); clearInterval(timer); hide?.(); },
