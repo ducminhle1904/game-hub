@@ -7,6 +7,7 @@ import { N8AOPostPass } from 'n8ao';
 import { showLost } from '../ui/lost.ts';
 import { rebuildEnvMaps } from './env.ts';
 import { Governor } from './governor.ts';
+import { contextAlive, fixAo, pickPower } from './ios.ts';
 import { Ceiling, LossWatch, lossDetail, type LossCause } from './loss.ts';
 import { alphaProbe } from './probe.ts';
 
@@ -41,20 +42,21 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   const top = new Ceiling<Q>([...levels, ...(Object.keys(o.presets) as Q[]).filter((q) => !levels.includes(q))], past.cap);
   let times = typeof past.times === 'number' ? past.times : 0;
   let gpu = '', hiddenAt: number | null = null, cause: LossCause = { kind: 'silent' };
+  const power = pickPower(navigator.userAgent, contextAlive);
   const seconds = () => performance.now() / 1000;
-  const detail = (lostAt: number) => lossDetail({ level, lostAt, hiddenAt, cause, times, gpu, ua: navigator.userAgent, screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}` });
+  const detail = (lostAt: number) => lossDetail({ level, lostAt, hiddenAt, cause, times, gpu, power, ua: navigator.userAgent, screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}` });
   const reload = () => { o.save?.(); location.reload(); };
   /** `asked`: mức game xin, `level`: mức đang chạy sau khi áp trần */
   let asked = o.level, level = top.fit(asked);
   let renderer: THREE.WebGLRenderer, status = '';
   o.canvas.addEventListener('webglcontextcreationerror', (e) => { status ||= (e as WebGLContextEvent).statusMessage; }, { signal: off.signal });
-  try { renderer = new THREE.WebGLRenderer({ canvas: o.canvas, antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' }); } catch (e) {
+  try { renderer = new THREE.WebGLRenderer({ canvas: o.canvas, antialias: false, stencil: false, depth: false, powerPreference: power }); } catch (e) {
     // trình duyệt từ chối, hay gặp khi tải lại sau sự cố. Trang có `failed` tự lo khi hàm này ném lỗi
     const why = (e as Error).message.replace('THREE.WebGLRenderer: ', '');
     // three chỉ nói câu này khi getContext trả null; khác thì context đã có, xin lại là nhận đúng nó
     const context = why.startsWith('Error creating WebGL context') ? 'none' : o.canvas.getContext('webgl2')?.isContextLost() ? 'lost' : 'alive';
     // đợi một nhịp: có trình duyệt gửi lý do sau khi getContext đã trả về
-    if (!o.failed) setTimeout(() => { cause = { kind: 'create', context, reason: status || why }; showLost(detail(seconds()), () => location.reload()); });
+    if (!o.failed) setTimeout(() => { cause = { kind: 'create', context, reason: status || why }; showLost(detail(seconds()), () => location.reload(), true); });
     throw e;
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = seconds(); }, { signal: off.signal });
@@ -103,6 +105,7 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
     composer.addPass(new RenderPass(scene, camera));
     if (preset.ao) {
       const ao = new N8AOPostPass(scene, camera, w, h);
+      fixAo(ao);
       ao.setQualityMode(preset.ao);
       const { color, ...cfg } = o.ao(preset);
       Object.assign(ao.configuration, cfg, { gammaCorrection: false });

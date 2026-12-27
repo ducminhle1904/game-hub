@@ -88,7 +88,7 @@ describe('trần mức đồ hoạ sau sự cố', () => {
 
 describe('dòng kỹ thuật của lời báo', () => {
   const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
-  const facts = { level: 'medium', lostAt: 83.4, hiddenAt: 71, cause: { kind: 'event', late: 0 } as LossCause, times: 2, gpu: 'Apple GPU', ua: `${PHONE} CriOS/143.0.7499.92 Mobile/15E148 Safari/604.1`, screen: '844x390@3' };
+  const facts = { level: 'medium', lostAt: 83.4, hiddenAt: 71, cause: { kind: 'event', late: 0 } as LossCause, times: 2, gpu: 'Apple GPU', power: 'high-performance', ua: `${PHONE} CriOS/143.0.7499.92 Mobile/15E148 Safari/604.1`, screen: '844x390@3' };
   it('đọc bản iOS và trình duyệt, máy khác thì bỏ trống', () => {
     expect(iosName(facts.ua)).toBe('iOS 18.5 Chrome 143');
     expect(iosName(`${PHONE} Version/26.0 Mobile/15E148 Safari/604.1`)).toBe('iOS 18.5 Safari 26.0');
@@ -111,6 +111,7 @@ describe('dòng kỹ thuật của lời báo', () => {
     expect(says('none', 'Web page caused context loss')).toBe('không tạo được WebGL · getContext trả null: Web page caused context loss · đã mất 2 lần · iOS 18.5 Chrome 143 · 844x390@3');
     expect(says('lost', 'x')).toContain('context mất ngay khi tạo: x');
     expect(says('alive', 'x')).toContain('có context, lỗi khởi tạo: x');
+    expect(lossDetail({ ...facts, power: 'default' })).toContain(' · kiểu default · iOS');
     expect(says('none', 'a'.repeat(300)).length).toBeLessThan(180);
   });
 });
