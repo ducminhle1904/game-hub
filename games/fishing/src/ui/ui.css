@@ -366,6 +366,9 @@
 .ui .stamped { position: absolute; right: -1em; top: -1em; padding: 0 .6em; font: 800 1.1em var(--num); color: #A52E14; border: 3px double currentColor; border-radius: 50%/40%; background: var(--paper); transform: rotate(12deg); opacity: 0; }
 .ui .tutor.stamp-in:not(.first) .stamped { animation: ui-passed 1.3s; }
 .ui.tutoring .quests { display: none; }
+/* cảm ứng, đang kéo cá: thẻ hẹp lại để chừa chỗ cho hai tấm nhắc ở giữa (rộng nhất 200px) */
+html[data-input=touch] .ui .tutor:is([data-step=fight], [data-step=steer]) { width: min(236px, calc(50% - 104px - var(--pad))); }
+html[data-input=touch] .ui .tutor:is([data-step=fight], [data-step=steer]) .captain { display: none; }
 .ui .marker { position: absolute; width: 0; height: 0; }
 .ui .marker i { position: absolute; left: -1.25em; top: -3.6em; width: 2.5em; height: 3em; transform-origin: 1.25em 1.5em; transform: rotate(var(--a, 0deg)); filter: drop-shadow(2px 3px 0 var(--drop)); }
 .ui .marker.edge i { top: -1.5em; }
