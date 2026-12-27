@@ -7,6 +7,7 @@ import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import { fetchMissing, MODELS } from './homebound/fetch.mjs';
 import { read, fit, split, lod, facet, near, lin, bounds, save, out } from './homebound/lib.mjs';
 import { wave1 } from './homebound/wave1.mjs';
+import { nearby } from './homebound/camp.mjs';
 import { crew, foe, fly, thief, robot, boss } from './homebound/actors.mjs';
 import { built } from './dungeon/pack.mjs';
 
@@ -18,12 +19,8 @@ await robot();
 
 // ── Trại ──
 const camp = [];
-for (const [name, key, h] of [['dome', 'k77', 4.6], ['pod', 'k60', 3.2], ['garden', 'k70', 3.0], ['solar', 'k39', 1.7], ['radar', 'k61', 3.6], ['rover', 'k07', 2.0], ['crate', 'k44', 0.9], ['jar', 'k45', 0.6], ['wreck', 'k57', 3.2]]) {
+for (const [name, key, h] of [['solar', 'k39', 1.7], ['rover', 'k07', 2.0], ['crate', 'k44', 0.9], ['jar', 'k45', 0.6], ['wreck', 'k57', 3.2]]) {
   let g = await read(key), glow = null;
-  // toạ độ gốc của file: ô tròn và lỗ đỉnh của dome là màu sẫm nhất, kính pod là mặt phẳng lùi vào trong vành
-  const b = bounds(g);
-  if (name === 'dome') [g, glow] = split(g, (c, p) => near(c, 0x222222) && p[1] > b.lo[1] + b.size[1] * 0.2);
-  if (name === 'pod') [g, glow] = split(g, (c, p, n) => n[2] > 0.97 && Math.abs(p[2] - 1.59) < 0.03 && !near(c, 0x383838));
   if (name === 'jar') [g, glow] = split(g, (c) => near(c, 0xfcb43a));
   fit(glow ? [g, glow] : [g], { h });
   // rover nặng nhất trại; khoang rơi chia nhỏ để có vệt khói rồi rút lại cho vừa trần
@@ -72,7 +69,9 @@ for (const name of ['core', 'coreGlow', 'dock', 'dockGlow', 'pack', 'packGlass',
   }
   camp.push({ name, g, at, parent: 'pack' });
 }
-camp.push(...(await wave1(made)));
+// đồ người chơi đứng sát (camp/*.py): giữ nguyên lưới, không rút
+const close = nearby();
+camp.push(...close.filter(([name]) => !name.startsWith('n_')).map(([name, g]) => ({ name, g })), ...(await wave1(made, close)));
 await boss(made);
 await fly(made);
 await thief(made);
@@ -118,5 +117,5 @@ await save(sky, 'sky.glb');
 // model tự dựng của A2 (tàu, rùa, vật giao diện)
 if (fs.existsSync(path.join(import.meta.dirname, 'homebound/heroes.mjs'))) await import('./homebound/heroes.mjs');
 
-fs.writeFileSync(path.join(import.meta.dirname, 'homebound/CREDITS.md'), `# Model của Đường Về\n\nCC0 1.0, Quaternius, tải từ poly.pizza. Lõi lò, ổ cắm, ba lô, món đồ, mạch tài nguyên và đồ trại đợt 1 tự dựng ở \`props/*.py\`; tàu, rùa và vật giao diện ở \`models/*.py\`; năm món buồng lái ở \`cockpit/*.py\`. Nhà hỏng là dome và pod ở trên, bẻ và phủ rêu bằng script.\n\n${Object.entries(MODELS).map(([k, [id, t]]) => `- \`${k}\`: [${t}](https://poly.pizza/m/${id})`).join('\n')}\n`);
+fs.writeFileSync(path.join(import.meta.dirname, 'homebound/CREDITS.md'), `# Model của Đường Về\n\nCC0 1.0, Quaternius, tải từ poly.pizza. Lõi lò, ổ cắm, ba lô, món đồ, cây hái được, luống đất và cột anten đổ tự dựng ở \`props/*.py\`; công trình ở trại, kho đồ và ba mạch quặng, tinh thể, xác tàu ở \`camp/*.py\`; tàu, rùa và vật giao diện ở \`models/*.py\`; năm món buồng lái ở \`cockpit/*.py\`. Nhà hỏng là \`k77\` và \`k60\`, bẻ và phủ rêu bằng script.\n\n${Object.entries(MODELS).map(([k, [id, t]]) => `- \`${k}\`: [${t}](https://poly.pizza/m/${id})`).join('\n')}\n`);
 console.log('tổng', (fs.readdirSync(out).reduce((s, f) => s + fs.statSync(path.join(out, f)).size, 0) / 1e6).toFixed(2), 'MB');

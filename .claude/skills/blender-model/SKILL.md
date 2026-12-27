@@ -66,6 +66,8 @@ In kích thước, số tam giác, khe hở, rồi ghi ảnh bốn góc (trướ
 mkdir -p /tmp/thu && OUT_DIR=/tmp/thu RAW_DIR=~/git/game-assets-raw/polypizza node tools/build-polypizza.mjs
 # buồng lái của Đường Về; cockpit/radio thì chỉ dựng radio.py, trong ảnh chỗ các món khác để trống
 OUT_DIR=/tmp/thu node tools/homebound/heroes.mjs cockpit
+# đồ trại và mạch đào của Đường Về (homebound/camp/*.py): thay riêng món nêu tên, món khác giữ bản đang dùng
+OUT_DIR=/tmp/thu node tools/homebound/camp.mjs bench n_ore
 ```
 **Chụp trong game** ở gốc repo, vite đang chạy là đủ: trang nhận GLB ở `/tmp/thu` thay cho bản đang dùng. Chụp đúng góc người chơi nhìn, thêm hai góc chéo lệch khoảng 30 độ:
 ```bash

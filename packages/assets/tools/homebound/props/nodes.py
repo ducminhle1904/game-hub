@@ -1,4 +1,4 @@
-"""Mạch ngoài trời, đá chắn, kho giấu, mầm. Đơn vị mét."""
+"""Cây hái được (quặng, tinh thể, xác tàu ở camp/n_*.py), đá chắn, kho giấu, mầm. Đơn vị mét."""
 import random
 from _p import *
 
@@ -9,28 +9,6 @@ def rocks(spec, color, seed=1, n=7, m=4):
 
 def base_ring(color, r=0.55, n=5):
     return [ball(0.14 + 0.04 * (i % 3), polar(r, d, 0.05), color, n=5, m=3, s=(1.2, 1, 0.6), jitter=0.2, seed=i, angle=20) for i, d in enumerate(around(n, 20))]
-
-
-def scrap(dry):
-    out = base_ring(SOIL, 0.6, 7)
-    if not dry:
-        out.append(put(box((1.0, 0.14, 1.35), (0, 0, 0), CREAM, bevel=0.05), (-0.05, 0.1, 0.62), (-14, 12, 8)))
-        out.append(put(box((1.02, 0.17, 0.2), (0, 0, 0), ORANGE, bevel=0.03), (0.04, 0.05, 0.86), (-14, 12, 8)))
-        out.append(put(box((0.45, 0.13, 0.5), (0, 0, 0), STEEL, bevel=0.04), (0.42, 0.0, 1.25), (-20, 38, 8)))
-        out.append(tube([(-0.4, -0.05, 1.0), (-0.75, -0.2, 0.9), (-0.8, -0.3, 0.45), (-0.6, -0.45, 0.04)], 0.04, 5, DARK))
-        out.append(tube([(0.3, 0.0, 0.8), (0.6, -0.3, 0.55), (0.75, -0.35, 0.04)], 0.035, 5, ORANGE))
-    out.append(put(box((0.5, 0.4, 0.08), (0, 0, 0), STEEL, bevel=0.02), (0.35, -0.35, 0.07), (8, -10, 30)))
-    out.append(put(box((0.2, 0.16, 0.42), (0, 0, 0), DARK, bevel=0.03), (-0.3, 0.05, 0.14), (-20, 18, 0)))
-    return out
-
-
-def ore(dry):
-    if dry:
-        return rocks([(0.4, (-0.2, 0, 0.18), (1.2, 1, 0.6)), (0.28, (0.35, -0.15, 0.12), (1.1, 1, 0.6)), (0.2, (0.15, 0.35, 0.1), (1, 1, 0.7))], ROCK_D, 7)
-    out = rocks([(0.62, (0, 0.05, 0.45), (1.1, 0.95, 0.95)), (0.38, (0.52, -0.1, 0.25), (1, 1, 0.9)), (0.3, (-0.55, -0.15, 0.2), (1, 1, 0.8))], ROCK_D, 2)
-    for i, (at, r) in enumerate((((0.2, -0.45, 0.72), 0.24), ((-0.3, -0.4, 0.4), 0.2), ((-0.1, -0.1, 1.0), 0.23), ((0.66, -0.35, 0.35), 0.16), ((-0.55, 0.1, 0.62), 0.17))):
-        out.append(ball(r, at, ORANGE, n=5, m=3, jitter=0.25, seed=i, angle=15, shade=(0.9, 1.3)))
-    return out
 
 
 def fiber(dry):
@@ -56,16 +34,6 @@ def fiber_far():
         h = 0.75 + 0.04 * i
         out.append(spike((x * 0.6, y * 0.6, 0), (x * 1.3, y * 1.3, h), 0.05, h * 1.15, (0xd9c36a, 0xb7d46a, 0xefdc8e)[i % 3], n=3))
     return out
-
-
-def crystal(dry):
-    body = rocks([(0.45, (0, 0, 0.1), (1.3, 1.15, 0.5)), (0.22, (0.5, -0.2, 0.08), (1, 1, 0.7))], ROCK_D, 11)
-    glow = []
-    if dry:
-        body += [shard(p, d, 0.11, 0.2, 0x5b8fb0, n=5) for p, d in (((0, 0, 0.2), (0.1, 0, 1)), ((0.25, -0.15, 0.15), (0.5, -0.3, 1)), ((-0.3, 0.05, 0.15), (-0.4, 0, 1)))]
-    else:
-        glow = [shard((0, 0, 0.15), (0.04, 0, 1), 0.23, 1.28, WHITE), shard((0.24, -0.08, 0.15), (0.5, -0.2, 0.8), 0.15, 0.85, WHITE), shard((-0.27, 0.02, 0.15), (-0.45, 0.05, 0.85), 0.16, 0.95, WHITE), shard((-0.02, -0.25, 0.12), (-0.1, -0.55, 0.65), 0.1, 0.55, WHITE), shard((0.1, 0.25, 0.12), (0.2, 0.55, 0.75), 0.11, 0.65, WHITE)]
-    return body, glow
 
 
 def hop(dry):
@@ -138,7 +106,7 @@ def sprout():
 
 def build():
     out = {}
-    for f in (scrap, ore, fiber, crystal, hop, lamp, boom, berry):
+    for f in (fiber, hop, lamp, boom, berry):
         for dry in (False, True):
             if dry and f.__name__ in ('hop', 'lamp', 'boom'):
                 continue

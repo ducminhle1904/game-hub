@@ -3,8 +3,8 @@ import { read, fit, lod, bounds, lin, save, tris } from './lib.mjs';
 
 const copy = (g) => ({ pos: [...g.pos], nrm: [...g.nrm], col: [...g.col], idx: [...g.idx] });
 
-/** `made`: Map tên -> khối từ Blender. Trả danh sách node đồ trại thêm vào camp.glb. */
-export async function wave1(made) {
+/** `made`: Map tên -> khối từ Blender; `close`: [tên, khối] của camp/*.py. Trả danh sách node đồ trại thêm vào camp.glb. */
+export async function wave1(made, close) {
   const need = (n) => made.get(n) ?? (() => { throw new Error(`thiếu ${n}`); })();
   // món đồ: cạnh dài nhất đúng 0,34 m, gốc ở tâm đáy (thân và đèn chung phép đổi)
   const items = [];
@@ -19,8 +19,9 @@ export async function wave1(made) {
   }
   await save(items, 'items.glb');
 
-  const nodes = [];
-  for (const name of 'scrap ore fiber crystal hop lamp boom berry'.split(' ').map((n) => `n_${n}`)) {
+  // ba mạch dựng sẵn cả bản xa lẫn bản cạn
+  const nodes = close.filter(([name]) => name.startsWith('n_')).map(([name, g]) => ({ name, g }));
+  for (const name of 'fiber hop lamp boom berry'.split(' ').map((n) => `n_${n}`)) {
     const g = need(name), glow = made.get(`${name}Glow`), lit = glow ? tris(glow) : 0;
     for (const [suffix, max] of [['', 448], ['~far', 118]]) {
       const share = glow ? Math.min(lit, Math.floor(max * 0.4)) : 0;
@@ -34,11 +35,7 @@ export async function wave1(made) {
   await save(nodes, 'nodes.glb');
 
   const camp = [];
-  for (const [name, max] of [['bench', 900], ['store', 900], ['shield', 900], ['pump', 600], ['plot', 200], ['ruinMast', 500]]) {
-    const g = need(name), glow = made.get(`${name}Glow`);
-    camp.push({ name, g: lod(g, max - 2 - (glow ? tris(glow) : 0)) });
-    if (glow) camp.push({ name: `${name}Glow`, g: glow });
-  }
+  for (const [name, max] of [['plot', 198], ['ruinMast', 498]]) camp.push({ name, g: lod(need(name), max) });
   camp.push({ name: 'ruinDome', g: await ruin('k77', 4.3, 1996, 0.62) }, { name: 'ruinPod', g: await ruin('k60', 2.9, 996, 0.66) });
   return camp;
 }
