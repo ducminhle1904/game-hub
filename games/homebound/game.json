@@ -1,0 +1,9 @@
+{
+  "title": "Đường Về",
+  "tagline": "Cùng bạn dựng trại trên hành tinh lạ, ráp tàu bay về.",
+  "players": "1 đến 4 người",
+  "cover": "docs/images/bridge.webp",
+  "shots": [{"src": "docs/images/bridge.webp", "name": "Buồng lái"}, {"src": "docs/images/camp.webp", "name": "Trại trên Rêu"}, {"src": "docs/images/fire.webp", "name": "Tàu gặp nạn"}],
+  "how": ["Tàu cháy: ôm thùng đồ vào khoang cứu sinh trước khi hết giờ.", "Đào quặng, nhặt xác tàu rồi dựng trại quanh lõi lò.", "Canh oxy, tránh bão và giữ trại khi quái kéo tới.", "Món nặng thì hai người cùng khiêng; chơi một mình có robot Mít giúp.", "Ráp đủ Tàu Nhảy, hạ Mẹ Gai rồi bay khỏi hành tinh."],
+  "keys": [["WASD và chuột", "Đi và nhìn"], ["Shift, Space", "Chạy, nhảy"], ["Chuột phải", "Ngắm"], ["Chuột trái", "Bắn"], ["Giữ E", "Đào, dựng, khiêng, cứu bạn"], ["1 đến 4", "Dùng nấm nhún, củ đèn, hạt nổ, quả mọng"], ["Tab hoặc B", "Mở ba lô"], ["Enter", "Chủ phòng bỏ qua màn mở đầu"], ["Esc", "Tạm dừng"]]
+}
