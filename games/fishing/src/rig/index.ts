@@ -87,7 +87,7 @@ export function createRig(assets: Assets): RigView {
     }
     rodMesh.geometry = s.geo; rest = s.rest;
   }
-  const bend = V(0, 0, 0), tipLocal = V(0, 0, 0);
+  const bend = V(0, 0, 0), aim = V(0, 0, -1), rel = V(0, 0, 0), STRAIGHT = V(0, 0, -1), tipLocal = V(0, 0, 0);
   const TOP = LEN - BUTT;
   /** độ võng tại độ cao y (hệ cần) */
   const curve = (y: number) => { const s = Math.max(0, (y - 0.12) / (TOP - 0.12)); return s * s * (0.35 + 0.65 * s); };
@@ -255,13 +255,13 @@ export function createRig(assets: Assets): RigView {
     placeArm(armR, handR, WRIST_R, ELBOW_R); placeArm(armL, handL, WRIST_L, ELBOW_L);
     root.updateWorldMatrix(true, true);
 
-    // độ cong: hướng về phía phao, chiếu vuông góc trục cần
-    const amount = bendS.step(s.lure ? (fighting ? 0.05 + tension * 0.3 + tension * tension * 0.4 : 0.015) : 0.01, dt);
-    if (s.lure) rod.worldToLocal(bend.copy(line.bent ? line.touch : s.lure)); // vướng mép cầu thì cần cong về chỗ dây tì
-    else bend.set(0, 0, -1);
-    bend.y = 0;
-    if (bend.lengthSq() < 1e-4) bend.set(0, 0, -1);
-    bend.normalize().multiplyScalar(amount);
+    // độ cong: hướng về phía đầu kia của dây (phao, hay trùm, thùng, cá của bạn), chiếu vuông góc trục cần
+    const load = s.pulled ? s.pulled.tension : fighting && s.lure ? tension : -1;
+    const amount = bendS.step(load >= 0 ? 0.05 + load * 0.3 + load * load * 0.4 : s.lure ? 0.015 : 0.01, dt);
+    const at = s.pulled ? s.pulled.at : s.lure ? (line.bent ? line.touch : s.lure) : null; // vướng mép cầu thì cần cong về chỗ dây tì
+    if (at) { rod.worldToLocal(rel.copy(at)).setY(0); if (rel.lengthSq() < 1e-4) aim.copy(STRAIGHT); else aim.copy(rel).normalize(); }
+    else aim.lerp(STRAIGHT, damp(6, dt)).normalize(); // hết dây: xoay dần về thẳng trước, khỏi nảy sang bên
+    bend.copy(aim).multiplyScalar(amount);
     bend.x += shake * 1.5 + THREE.MathUtils.clamp(whipX.step(0, dt), -0.12, 0.12);
     bend.z += THREE.MathUtils.clamp(whipY.step(0, dt), -0.12, 0.12);
     applyBend();

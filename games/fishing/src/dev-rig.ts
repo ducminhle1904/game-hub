@@ -58,6 +58,7 @@ const hooked = fighting ? fishAt : null;
 if (hooked) hooked.state = 'hooked';
 const fight = hooked ? ({ fish: hooked, action: Q.get('act') ?? 'pull', phase: 0 } as { fish: FishAgent; action: string; phase: number } as unknown as Fight) : null;
 const state: RigState = {
+  pulled: null,
   phase: mode === 'charge' ? 'charge' : mode === 'wait' ? 'wait' : fighting ? 'fight' : mode === 'caught' ? 'caught' : 'walk',
   charge: mode === 'charge' ? +(Q.get('c') ?? 1) : 0, lure: mode === 'wait' || fighting ? lure : null,
   tension: mode === 'hot' ? 0.97 : mode === 'fight' ? 0.55 : 0, reeling: fighting, steer: +(Q.get('steer') ?? (mode === 'hot' ? 0.7 : 0)), lower: false, aboard: mode === 'boat', dip: 0, walk: 0, helping: false,
