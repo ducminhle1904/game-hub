@@ -39,12 +39,13 @@ export function createHands(parent: Element) {
       const v = on ? Math.round(fill * 50) / 50 : 0;
       if (v !== k) { k = v; (on === 1 ? sideFill : mouseFill).style.transform = `scaleX(${v})`; }
     },
-    /** tấm chuột chớp để gọi mắt người chơi */
-    flash(): void {
-      clearTimeout(nag); mouseEl.classList.add('nag');
-      nag = window.setTimeout(() => mouseEl.classList.remove('nag'), 4000);
+    /** tấm chuột (hay tấm phím ghìm) chớp để gọi mắt người chơi */
+    flash(side = false): void {
+      this.calm();
+      const e = side ? sideEl : mouseEl; e.classList.add('nag');
+      nag = window.setTimeout(() => e.classList.remove('nag'), 4000);
     },
     /** làm đúng rồi thì thôi chớp */
-    calm(): void { clearTimeout(nag); mouseEl.classList.remove('nag'); },
+    calm(): void { clearTimeout(nag); sideEl.classList.remove('nag'); mouseEl.classList.remove('nag'); },
   };
 }

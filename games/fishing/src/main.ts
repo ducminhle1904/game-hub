@@ -29,7 +29,7 @@ import { BAITS, RODS, SPECIES } from './sim/data.ts';
 import { BUCKET_MAX, addCatch, buyBait, buyBoat, buyChart, buyRod, importSave, loadSave, makeCatch, newSave, sell, spendBait, useBait, useRod } from './sim/economy.ts';
 import { createFight } from './sim/fight.ts';
 import { createNudge } from './sim/nudge.ts';
-import { fightHands, type Hand, type Hands } from './ui/cue.ts';
+import { fightHands, type Hands, type Nag } from './ui/cue.ts';
 import { crateHands, giantHands } from './coop/cue.ts';
 import { ISLES, OBSTACLES, POI, heightAt, onDeck, setIsle, waveY } from './sim/island.ts';
 import { LEGEND_IDS, activeLegend, allLegends } from './sim/legends.ts';
@@ -72,11 +72,16 @@ const lure = new THREE.Vector3(); let lureOut = false;
 const nudge = createNudge(), want: Hands = { hand: 'hold', side: 0, lower: false, soon: false };
 /** tay đang cần làm trên dây vào trùm hoặc thùng hàng */
 const bossWant: Hands = { hand: 'hold', side: 0, lower: false, soon: false };
-const giantHand = (): Hand => {
+const NO_HANDS: Readonly<Hands> = { hand: 'free', side: 0, lower: false, soon: false };
+function handsNow(): Readonly<Hands> {
+  if (phase !== 'giant') return fight ? fightHands(fight, want.hand, want) : NO_HANDS;
   const g = coop.shared?.giant, j = coop.shared?.job, l = myLine();
-  return !l ? 'free' : g ? giantHands(g, coop.id, l.tension, bossWant.hand, bossWant).hand : j?.k === 'crate' ? crateHands(j, bossWant).hand : 'free';
-};
-const handNow = (): Hand => (phase === 'giant' ? giantHand() : fight ? fightHands(fight, want.hand, want).hand : 'free');
+  return !l ? NO_HANDS : g ? giantHands(g, coop.id, l.tension, bossWant.hand, bossWant) : j?.k === 'crate' ? crateHands(j, bossWant) : NO_HANDS;
+}
+/** lời nhắc rê chuột đang chớp: nút chuột, hay bên phải ghìm (-1, 1) */
+let nagging: 'mouse' | -1 | 1 | null = null;
+/** tấm nhắc của trận một mình và của dây vào trùm cùng một đường gọi */
+function nag(what: Nag | null) { ui.nag(what); coopUi.nag(what); }
 let boat: Boat | null = save.boat ? mooring() : null, aboard = false, throttle = 0, sailTo: IsleId | null = null, sailT = 0, swapped = false, saveT = 0;
 let slowT = 0, slowK = 1, shake = 0, legend: LegendId | null = null, omenSeen: LegendId | null = null, suggestT = 0, endingDue = false, travelled = 0, looked = 0, partyT = 0;
 const tutor = createTutor(save);
@@ -694,7 +699,7 @@ function pause() { if (MODAL.has(phase)) return; if (phase === 'charge') { charg
 // ─── hành động: chuột, phím và nút cảm ứng cùng gọi ───
 /** Nhấn chuột trái hay nút lớn: lấy lực, giật, cuốn. */
 function press() {
-  mouseL = true; nudge.reset(); ui.nag(false);
+  mouseL = true; nudge.reset(); if (nagging === 'mouse') { nagging = null; nag(null); }
   if (phase === 'giant') taps++;
   if (helping) return;
   if (phase === 'walk' && iso < 0.02) { if ((aboard && Math.abs(boat!.speed) > 1) || (ride && Math.abs(rideBoat.speed) > 1)) { ui.toast('Dừng thuyền rồi hãy quăng', 'info'); return; } charge = 0; chargeUp = true; audio.play('charge'); go('charge'); }
@@ -744,7 +749,11 @@ document.addEventListener('pointerlockerror', () => { noLock = true; });
 addEventListener('mousemove', (e) => {
   // trong trận rê chuột không làm gì cả, chỉ để ý xem người chơi có đang tưởng là kéo được cá
   if (phase === 'fight' || phase === 'giant') {
-    if (!isTouch() && nudge.move(e.movementX, handNow(), mouseL)) { ui.nag(true); hintT = 4; }
+    if (isTouch()) return;
+    const h = handsNow(), what = nudge.move(e.movementX, h, mouseL, rs.steer);
+    if (!what) return;
+    nagging = what === 'mouse' ? what : h.side || 1; hintT = 4;
+    nag(nagging !== 'mouse' ? (nagging < 0 ? 'left' : 'right') : h.hand === 'free' ? null : h.hand);
     return;
   }
   if (document.pointerLockElement !== canvas && !(e.buttons & 1 && e.target === canvas)) return;
@@ -848,6 +857,8 @@ function step(real: number) {
   const act: Phase = phase === 'pause' && coop.on ? back : phase;
   if (playing) {
     nudge.tick(real);
+    // đã ghìm đúng bên, hoặc đòn đó đã qua: thôi chớp
+    if (typeof nagging === 'number' && (Math.sign(rs.steer) === nagging || handsNow().side !== nagging)) { nagging = null; nag(null); }
     time += dt; luck = Math.max(0, luck - dt); fovKick *= Math.exp(-6 * dt); if (hintT > 0 && (hintT -= dt) <= 0) ui.hint(null);
     digging = phase === 'walk' && digHere() && (touch.digging || (keys.has('KeyE') && !canHelp()));
     if (!digging) digT = 0; else if ((digT -= real) <= 0) { digT = 0.55; audio.play('step', { gain: 1, rate: 0.75 }); }

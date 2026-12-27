@@ -182,7 +182,8 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
     for (const p of players) if (p.id === g.target) victim = p.name;
     const warn = s.line ? g.warn : null;
     const t: Words = !s.line ? 'Quăng vào vòng để mắc dây!' : warn ? soonCue(warn.action, g, s.me, victim) : giantCue(g, s.me, victim, lineWant.hand);
-    const tone = !s.line || warn ? 'idle' : TONE[lineWant.hand];
+    // có bên phải ghìm thì chữ vàng: đỏ theo tấm chuột "thả" dễ đọc thành "dừng"
+    const tone = !s.line || warn ? 'idle' : lineWant.side ? 'tap' : TONE[lineWant.hand];
     if (changed('gc', typeof t === 'string' ? t : t.keys)) put(gText, t);
     if (changed('gtone', tone)) gCue.dataset.tone = tone;
     show('gwarn', gFill, !!warn);
@@ -204,6 +205,7 @@ export function createCoopUi(root: HTMLElement, ev: CoopUiEvents): CoopUi {
   }
 
   return {
+    nag(what) { if (what) lineHandsUi.flash(what === 'left' || what === 'right'); else lineHandsUi.calm(); },
     showLobby(s) { lobby.show(s); ui.classList.toggle('lobbying', !!s); },
     update(_dt, s) {
       if (changed('room', !!s)) {
