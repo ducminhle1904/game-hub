@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đường Về: xem giao diện</title>
+  <link rel="icon" href="data:,">
+  <style>
+    /* nền giả hoàng hôn, có vùng sáng tối để soi tương phản */
+    body { background: radial-gradient(30% 20% at 70% 62%, #ffd9a0, transparent), linear-gradient(#7d6390, #d9a596 48%, #79a860 50%, #4d7a4a); }
+    #panel { position: fixed; z-index: 9; right: 8px; bottom: 8px; background: #000c; color: #fff; font: 12px system-ui; padding: 8px; border-radius: 8px; display: grid; gap: 3px; width: 220px; }
+    #panel div { display: flex; gap: 4px; flex-wrap: wrap; } #panel label { display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="ui"></div>
+  <div id="panel"></div>
+  <script type="module" src="/games/homebound/client/src/dev-ui.ts"></script>
+</body>
+</html>
