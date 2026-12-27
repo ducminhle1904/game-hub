@@ -96,10 +96,13 @@
 .ui .co-tension u { position: absolute; left: 72%; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, var(--coral) 0 4px, #17393F99 4px 6px); opacity: .8; }
 .ui .co-tension em { z-index: 1; mix-blend-mode: multiply; }
 .ui .co-wear em { background: var(--coral); }
+/* hai tấm nhắc trên dây: tấm phím lấn sang góc trái nên chat nhích lên */
+html:not([data-input=touch]) .ui.coop:has(.co-line:not(.off)) .co-chat { bottom: 13.5em; }
 
 .ui .co-cue { position: relative; overflow: hidden; isolation: isolate; font: 800 1.9em/1.35 var(--num); text-align: center; padding: .1em .8em; background: var(--paper); border-radius: .45em; box-shadow: 4px 5px 0 var(--drop); transform: rotate(-1deg); }
 .ui .co-cue[data-tone=go] { background: #B9D68C; }
 .ui .co-cue[data-tone=stop] { background: var(--coral); }
+.ui .co-cue[data-tone=tap] { background: var(--sun); }
 .ui .co-cue[data-tone=idle] { font-size: 1.4em; }
 .ui .co-cue.warn { outline: 3px dashed var(--ink); outline-offset: -6px; }
 .ui .co-fill { position: absolute; inset: 0; z-index: -1; background: var(--sun); transform-origin: left; }
