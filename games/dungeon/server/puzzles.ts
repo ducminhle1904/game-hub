@@ -137,7 +137,7 @@ export class Puzzles implements Part {
       const key = list ? list.join() : '';
       if (key === (this.sent.get(p.id) ?? '')) continue;
       this.sent.set(p.id, key);
-      s.seer(p, r.id, list);
+      s.seer(p, r.id, list, !all && at.includes(p));
     }
   }
 

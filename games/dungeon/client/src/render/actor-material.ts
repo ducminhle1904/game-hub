@@ -4,11 +4,11 @@ import * as THREE from 'three';
 
 export interface ActorUniforms {
   uTime: { value: number }; uFlash: { value: number }; uFrost: { value: number }; uBurn: { value: number }; uWet: { value: number }; uOil: { value: number };
-  uMark: { value: number }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uRim: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number };
+  uMark: { value: number }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uRim: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number }; uDull: { value: number };
 }
 export const makeUniforms = (): ActorUniforms => ({
   uTime: { value: 0 }, uFlash: { value: 0 }, uFrost: { value: 0 }, uBurn: { value: 0 }, uWet: { value: 0 }, uOil: { value: 0 },
-  uMark: { value: 0 }, uDissolve: { value: 0 }, uGlow: { value: new THREE.Color(0xffffff) }, uRim: { value: new THREE.Color(0x5566aa) }, uGhost: { value: 0 }, uBlink: { value: 0 },
+  uMark: { value: 0 }, uDissolve: { value: 0 }, uGlow: { value: new THREE.Color(0xffffff) }, uRim: { value: new THREE.Color(0x5566aa) }, uGhost: { value: 0 }, uBlink: { value: 0 }, uDull: { value: 0 },
 });
 
 export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStandardMaterial {
@@ -21,7 +21,7 @@ export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStanda
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vBind;
-uniform float uTime, uFlash, uFrost, uBurn, uWet, uOil, uMark, uDissolve, uGhost, uBlink;
+uniform float uTime, uFlash, uFrost, uBurn, uWet, uOil, uMark, uDissolve, uGhost, uBlink, uDull;
 uniform vec3 uGlow, uRim;
 float h3(vec3 p){ return fract(sin(dot(p, vec3(17.1, 113.5, 61.7))) * 43758.5); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -29,6 +29,7 @@ float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
              mix(mix(h3(i+vec3(0,0,1)), h3(i+vec3(1,0,1)), f.x), mix(h3(i+vec3(0,1,1)), h3(i+vec3(1,1,1)), f.x), f.y), f.z); }`)
       // alpha của màu đỉnh là độ phát sáng, không phải độ trong
       .replace('#include <color_fragment>', `diffuseColor.rgb *= vColor.rgb;
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), uDull) * (1. - uDull * .6);
 float cut = 0.;
 if (uDissolve > 0.) { cut = n3(vBind*7.)*.7 + n3(vBind*19.)*.3; if (cut < uDissolve) discard; }
 if (uOil > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02, .014, .03), uOil * smoothstep(.35, .6, n3(vBind*4.5)));

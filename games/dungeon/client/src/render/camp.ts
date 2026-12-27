@@ -203,7 +203,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     this.demo(null);
     this.settle();
     if (!on) return;
-    U.field.value = this.field; U.fieldBox.value.set(0, 0, 1, 1); U.me.value.set(1e4, 0, 1e4); U.meView.value.set(0, 0, 1e6); U.rev.value = 0;
+    U.field.value = this.field; U.fieldBox.value.set(0, 0, 1, 1); U.me.value.set(1e4, 0, 1e4); for (const h of U.heroes.value) h.set(1e4, 0, 1e4); for (const h of U.heroView.value) h.set(0, 0, 1e6); U.rev.value = 0;
     this.ui ??= document.querySelector('#ui');
   }
   /** bỏ dở hoặc xong cú lao vào cổng: về trạng thái ban đầu */
@@ -600,16 +600,19 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     const head = Math.max(open * blink, flare);
     if (head > 0.02) this.sprites.push(0, 2.7 - lean * 0.25, -8.9, SH.GLOW, 2.4 + flare * 2, 1.2 + flare, 0.5, 0.1, 0.9, head * 0.16 + flare * 0.4);
   }
+  /** chơi chung: màu ghế thay màu class */
+  tint: ((id: number) => string | undefined) | null = null;
+  private hue(s: Seat): number { const c = this.tint?.(s.p.id); return c ? parseInt(c.slice(1), 16) : CLASSES[s.p.cls].color; }
   private seatFx(t: number): void {
     const P = this.sprites, T = this.trims;
     if (!T) return;
     for (let i = 0; i < 4; i++) {
       let s: Seat | undefined;
       if (this.kind === 'lobby') for (const q of this.seatsBy.values()) if (q.at === i) s = q;
-      if (s) T.setColorAt(i, this.col.setHex(CLASSES[s.p.cls].color).multiplyScalar(s.p.dim ? 0.3 : s.ready ? 2.2 + Math.sin(t * 4) * 0.35 : 0.75));
+      if (s) T.setColorAt(i, this.col.setHex(this.hue(s)).multiplyScalar(s.p.dim ? 0.3 : s.ready ? 2.2 + Math.sin(t * 4) * 0.35 : 0.75));
       else T.setColorAt(i, this.col.setRGB(0.07, 0.08, 0.13));
       if (!s) continue;
-      const c = this.col.setHex(CLASSES[s.p.cls].color);
+      const c = this.col.setHex(this.hue(s));
       if (s.ready && !s.p.dim) {
         P.push(s.x, PLINTH + 0.2, s.z, SH.GLOW, 3.4, 1.4, c.r, c.g, c.b, 0.4);
         for (let k = 0; k < 8; k++) { const u = (t * 0.5 + k / 8) % 1, a = k * 2.4; P.push(s.x + Math.cos(a) * 1.05, PLINTH + u * 2.4, s.z + Math.sin(a) * 1.05, SH.STAR, 0.18, 0.18, c.r, c.g, c.b, 1 - u); }
@@ -618,7 +621,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
       if (age < 0.8) {
         const u = age / 0.8;
         for (let k = 0; k < 14; k++) { const a = k * 0.449 + i, r = 0.3 + u * 1.1; P.push(s.x + Math.cos(a) * r, PLINTH + 0.3 + rand(k) * 1.8 + u * 0.5, s.z + Math.sin(a) * r, SH.SMOKE, 0.7 + u, 0.7 + u, 0.35 + c.r * 0.4, 0.35 + c.g * 0.4, 0.4 + c.b * 0.4, (1 - u) * 0.55, k); }
-        this.rings.push(s.x, PLINTH + 0.06, s.z, 0.4 + u * 1.5, DE.SHOCK, CLASSES[s.p.cls].color, 1 - u, 0, 0, u);
+        this.rings.push(s.x, PLINTH + 0.06, s.z, 0.4 + u * 1.5, DE.SHOCK, this.hue(s), 1 - u, 0, 0, u);
       }
     }
     if (T.instanceColor) T.instanceColor.needsUpdate = true;

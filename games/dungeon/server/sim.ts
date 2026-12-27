@@ -67,7 +67,7 @@ export interface Sim {
   /** Phòng đang có giao tranh hay giải đố, null = đang đi lại tự do. */ active: FloorRoom | null;
   readonly done: Set<number>;
   /** Phòng xong: mở cửa, dựng lại người gục và hồn ma, gửi sự kiện room. */ clear(r: FloorRoom, what: 'clear' | 'solved'): void;
-  /** Gửi ô an toàn cho một người (null = thôi). */ seer(p: Player, room: number, safe: number[] | null): void;
+  /** Gửi ô an toàn cho một người (null = thôi). altar: thấy vì đang đứng ở bàn thờ. */ seer(p: Player, room: number, safe: number[] | null, altar?: boolean): void;
 
   // ── tách người (tricks/) ──
   /** Đưa sang cõi khác hoặc dời chỗ: đặt món đang khiêng xuống, bỏ dây sáng, xoá vận tốc. */ place(p: Player, realm: number, at: V2): void;
@@ -78,6 +78,7 @@ export interface Sim {
   /** id người → ảo giác chỉ người đó thấy; không nằm trong foes */ readonly dreams: Map<number, Foe[]>;
   /** nhớ qua các tầng của một lượt */ readonly memo: { seen: TrickId[]; /** người vừa bị bắt */ last: number; /** số lần mỗi người bị bắt */ taken: Map<number, number>; /** lời thì thầm chưa lộ */ pact: { id: number; boon: string } | null };
   /** ép một trò hay câu đố khi thử, '' = bốc thường */ readonly force: string;
+  /** chung một màn hình */ readonly couch: boolean;
   readonly n: number; readonly level: 0 | 1 | 2;
 }
 /** Bộ phận chạy theo tầng: tạo khi vào tầng, bỏ khi sang tầng. */

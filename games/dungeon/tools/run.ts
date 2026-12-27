@@ -11,11 +11,11 @@ export interface RunResult {
   /** mô tả chỗ kẹt, rỗng = không kẹt */ stuck: string; deaths: string[]; stats: RunStats[];
 }
 /** không tiến triển quá ngần này giây thì coi là kẹt */
-const STUCK = 60;
+export const STUCK = 60;
 
-export function setupRun(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, force?: string) {
+export function setupRun(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, force?: string, couch = false) {
   const clock = { now: 0 };
-  const room = new Room('BOTS', buildFloor, clock, { level }, { seed: () => seed, force });
+  const room = new Room('BOTS', buildFloor, clock, { level }, { seed: () => seed, force, couch });
   const bots: Bot[] = [];
   classes.forEach((cls, i) => {
     let bot: Bot | null = null;
@@ -39,8 +39,8 @@ export function setupRun(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1,
   return { room, g, clock, bots, events, tick };
 }
 
-export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 30 * 60): RunResult {
-  const t = setupRun(classes, seed, level), { g, clock, events } = t;
+export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 30 * 60, couch = false): RunResult {
+  const t = setupRun(classes, seed, level, undefined, couch), { g, clock, events } = t;
   const res: RunResult = { size: classes.length, seed, win: false, time: 0, floors: [], boss: 0, wipes: 0, stuck: '', deaths: [], stats: [] };
   let floor = 1, floorAt = 0, progress = 0, mark = '', bossAt = 0;
   while (g.running && clock.now < limit) {

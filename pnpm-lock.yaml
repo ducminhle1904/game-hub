@@ -192,6 +192,9 @@ importers:
       three:
         specifier: 'catalog:'
         version: 0.187.0
+      uqr:
+        specifier: 'catalog:'
+        version: 0.1.3
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

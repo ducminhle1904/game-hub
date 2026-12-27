@@ -100,7 +100,7 @@ export class Lights {
     g.instanceCount = n;
     g.setAttribute('aFlame', new THREE.InstancedBufferAttribute(pos, 4));
     g.setAttribute('aInfo', (this.info = new THREE.InstancedBufferAttribute(info, 2)));
-    const uniforms = { uTime: U.time, uMe: U.me, uCamDir: U.camDir, uField: U.field, uFieldBox: U.fieldBox, uScale: { value: 1 } };
+    const uniforms = { uTime: U.time, uMe: U.me, uHeroes: U.heroes, uCamDir: U.camDir, uField: U.field, uFieldBox: U.fieldBox, uScale: { value: 1 } };
     const m = new THREE.ShaderMaterial({ uniforms, vertexShader: FLAME_VERT, fragmentShader: FLAME_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5;
     this.root.add(mesh);

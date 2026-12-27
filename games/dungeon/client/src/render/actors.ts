@@ -67,6 +67,24 @@ function iconMaterial(kind: number): THREE.SpriteMaterial {
   return new THREE.SpriteMaterial({ map, depthTest: false, depthWrite: false });
 }
 
+/** chơi chung: hai lớp màu ghế của một người. Viền phình theo pháp tuyến; bóng chỉ vẽ phần bị cảnh hay quái che. */
+function seatShell(mesh: THREE.SkinnedMesh): [THREE.SkinnedMesh, THREE.SkinnedMesh] {
+  const make = (mat: THREE.MeshBasicMaterial, order: number) => {
+    const m = new THREE.SkinnedMesh(mesh.geometry, mat);
+    m.bind(mesh.skeleton, mesh.bindMatrix);
+    m.position.copy(mesh.position); m.quaternion.copy(mesh.quaternion); m.scale.copy(mesh.scale);
+    m.renderOrder = order; m.frustumCulled = false; m.visible = false;
+    mesh.parent!.add(m);
+    return m;
+  };
+  const rim = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, toneMapped: false });
+  rim.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * .055;'); };
+  rim.customProgramCacheKey = () => 'seat-rim';
+  // vẽ trước chính người đó (renderOrder thấp hơn) nên tự che mình không tính
+  const hidden = new THREE.MeshBasicMaterial({ fog: false, toneMapped: false, depthFunc: THREE.GreaterDepth, depthWrite: false });
+  return [make(rim, 2), make(hidden, 1)];
+}
+
 export class Actor {
   readonly root = new THREE.Group();
   /** nhận giật lùi, chui đất, lăn */ readonly body = new THREE.Group();
@@ -87,6 +105,20 @@ export class Actor {
   /** giây còn diễn biểu cảm, và biểu cảm số mấy */ emo = 0; emoN = 0;
   /** 0..1 di vật đã toả đủ vòng quanh vai */ spread = 1;
   dying = 0; split = false; down = false; sh = 0; cls: ClassId = 'warrior'; me = false;
+  private shell: [THREE.SkinnedMesh, THREE.SkinnedMesh] | null = null;
+  /** viền và bóng xuyên tường theo màu ghế; null = tắt */
+  seat(color: string | null): void {
+    if (!color) { if (this.shell) for (const m of this.shell) m.visible = false; return; }
+    if (!this.shell) {
+      if (!(this.mesh as THREE.SkinnedMesh).isSkinnedMesh) return;
+      this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.renderOrder = 2; });
+      this.shell = seatShell(this.mesh as THREE.SkinnedMesh);
+    }
+    const [rim, hidden] = this.shell;
+    rim.visible = hidden.visible = true;
+    (rim.material as THREE.MeshBasicMaterial).color.set(color);
+    (hidden.material as THREE.MeshBasicMaterial).color.set(color).multiplyScalar(0.75);
+  }
 
   constructor(def: Def, ghostable: boolean) {
     this.def = def;
@@ -173,6 +205,11 @@ export class Actors implements ActorsApi {
   /** vòng màu dưới chân; trại đứng trên bệ nên tắt, bóng tròn đi theo độ cao */ floorMarks = true;
   /** dáng nghỉ riêng theo id (ngồi quanh lửa); trong trận để trống */ readonly poses = new Map<number, string>();
   /** trại: người đang cầm đuốc thì cất vũ khí */ readonly stowed = new Set<number>();
+  /** chơi chung một màn hình: màu ghế theo id người chơi; null = không phải chơi chung */
+  seats: ((id: number) => string | undefined) | null = null;
+  /** ai đang được chỉ chỗ: id -> còn mấy giây */
+  private beacons = new Map<number, number>();
+  beacon(id: number): void { this.beacons.set(id, 1.5); }
   private ps = new Map<number, Actor>();
   private fs = new Map<number, Actor>();
   private snapP = new Map<number, ViewPlayer>();
@@ -230,6 +267,9 @@ export class Actors implements ActorsApi {
       if (key === 'warrior') { const g = new Actor(a.def, true); g.reset(0, 0, 0); g.setLook(1); g.root.position.y = -30; g.mesh.frustumCulled = false; this.dummies.add(g.root); }
     }
     for (const d of this.domes) { d.visible = true; d.position.y = -30; }
+    // lớp màu ghế dựng và biên dịch ngay lúc nạp tầng
+    if (this.seats) for (const c of Object.keys(HEROES)) for (const a of this.pool.get(c) ?? []) a.seat('#ffffff');
+    if (this.seats) for (const o of this.dummies.children) o.traverse((m) => { if ((m as THREE.SkinnedMesh).isSkinnedMesh) m.visible = true; });
     this.warm = 3;
   }
   private fill(key: string, def: Def, n: number, ghost: boolean): void {
@@ -533,7 +573,7 @@ export class Actors implements ActorsApi {
     // kẻ giả dạng mang cùng id với người bị giả nên cùng di vật, cùng nhịp
     CROWD.push(a);
     if (down || ghost) a.spread = 0;
-    else if (this.floorMarks && this.relicsOf) {
+    else if (this.floorMarks && this.relicsOf && !this.seats) {
       a.spread = Math.min(1, a.spread + dt * 1.4);
       this.orbit.ring(this.relicsOf(a.id), a.x, a.root.position.y, a.z, this.t, a.id, a.spread, inGlass || s.dim || s.st & (PF.VEIL | PF.BLIND) ? 0.35 : 1);
     }
@@ -568,7 +608,17 @@ export class Actors implements ActorsApi {
     }
     if (s.dim || inGlass) return dome;
     if (!ghost && !fake) this.blobs.push(a.x, (this.floorMarks ? 0 : s.y) + 0.03, a.z, a.def.blob, DE.BLOB, 0x000000, 0.55);
-    if (this.floorMarks) {
+    const tint = this.seats && this.floorMarks ? this.seats(a.id) ?? null : null;
+    a.seat(ghost || down && !a.root.visible ? null : tint);
+    let lit = this.beacons.get(a.id) ?? 0;
+    if (tint && lit > 0) {
+      this.beacons.set(a.id, (lit -= dt));
+      // nhảy lên một cái rồi để cột sáng màu ghế đứng đó
+      a.body.position.y = Math.max(0, Math.sin(Math.min(1, (1.5 - lit) / 0.4) * Math.PI)) * 0.7 / a.def.scale;
+      const c = glowColor(parseInt(tint.slice(1), 16));
+      for (let i = 0; i < 9; i++) this.glow.push(a.x, 0.5 + i * 0.75, a.z, SH.GLOW, 1.1, 1.5, c.r, c.g, c.b, 0.5 * Math.min(1, lit * 3) * (1 - i / 11));
+    } else if (tint && !down) a.body.position.y = 0;
+    if (this.floorMarks && !this.seats) {
     this.rings.push(a.x, 0.045, a.z, a.me ? 0.92 : 0.8, DE.RING, color, ghost ? 0.3 : a.me ? 1 : 0.6);
     if (a.me) this.rings.push(a.x, 0.05, a.z, 1.12 + Math.sin(this.t * 4) * 0.04, DE.AIM, color, 0.5, 0, a.yaw);
     }
@@ -595,6 +645,7 @@ export class Actors implements ActorsApi {
     a.body.position.y = a.rise > 0 ? -a.def.head / sc * 0.85 * (a.rise / 0.9) ** 2 : 0;
     a.frost += ((st & EF.FROZEN ? 1 : st & EF.CHILL ? 0.35 : 0) - a.frost) * damp(18, dt);
     u.uTime.value = this.t; u.uFrost.value = a.frost;
+    u.uDull.value = this.seats ? 0.35 : 0;
     u.uBurn.value = st & EF.BURN ? 1 : 0; u.uWet.value = st & EF.WET ? 1 : 0; u.uOil.value = st & EF.OILED ? 1 : 0; u.uMark.value = st & EF.MARKED ? 1 : 0;
 
     if (a.key === 'skull') {

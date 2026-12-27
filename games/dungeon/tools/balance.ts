@@ -1,5 +1,6 @@
 // Cho bot chơi nhanh hơn thời gian thật rồi in số đo cân bằng.
 // npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1
+// --couch: bật luật chơi chung màn hình; --pad: như --couch nhưng bot bấm qua tay cầm (couch-run.ts)
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +8,7 @@ import { CLASS_IDS } from '../shared/config.ts';
 import type { ClassId } from '../shared/types.ts';
 import { play } from './run.ts';
 import type { RunResult } from './run.ts';
+import { playCouch } from './couch-run.ts';
 
 const arg = (name: string, def: string) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? def : process.argv[i + 1]; };
 /** đội hình xoay vòng để class nào cũng được đo ở mọi cỡ */
@@ -19,9 +21,13 @@ for (let s = lo; s <= hi; s++) for (let k = 0; k < runs; k++) jobs.push([s, k]);
 
 if (process.argv.includes('--worker')) {
   const [part, of] = arg('worker', '0/1').split('/').map(Number);
-  for (let i = part; i < jobs.length; i += of) process.stdout.write(`${JSON.stringify(play(team(...jobs[i]), 1000 + jobs[i][1], level))}\n`);
+  for (let i = part; i < jobs.length; i += of) {
+    const [t, seed] = [team(...jobs[i]), 1000 + jobs[i][1]];
+    const r = process.argv.includes('--pad') ? playCouch(t, seed, level) : play(t, seed, level, 30 * 60, process.argv.includes('--couch'));
+    process.stdout.write(`${JSON.stringify(r)}\n`);
+  }
 } else {
-  const n = Math.min(4, availableParallelism()), start = Date.now();
+  const n = Math.min(Number(arg('jobs', '4')), availableParallelism()), start = Date.now();
   const all = (await Promise.all(Array.from({ length: n }, (_, i) => new Promise<RunResult[]>((done, fail) => {
     const c = spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), ...process.argv.slice(2), '--worker', `${i}/${n}`], { stdio: ['ignore', 'pipe', 'inherit'] });
     let out = '';

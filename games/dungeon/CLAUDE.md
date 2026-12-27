@@ -27,6 +27,12 @@ Co-op 1 đến 4 người đi từng tầng hầm: đánh quái, giải đố, �
 - Tầng mới dựng xong rồi tầng cũ mới bị bỏ: `dispose()` không được đụng uniform dùng chung (`U` trong `cutaway.ts`) nếu nó đã trỏ sang tầng mới.
 - Trạng thái di chuyển gửi về client phải giữ 5 chữ số thập phân, làm tròn thô là nhân vật bị kéo giật. Cú đẩy do chiêu của chính mình (Húc khiên) phải chạy ở cả hai phía.
 
+## Chung một màn hình (`client/src/couch/`)
+`?chung`: điện thoại làm tay cầm, luật chạy trong trang TV. `net.ts` là `net` thứ ba, mỗi điện thoại một ghế; `drive.ts` (nút -> `Input`, tự ngắm), `view.ts` (camera, dây mềm) thuần và có test; `pads.ts` mô tả tay cầm.
+- Bí mật của một người chỉ ra điện thoại người đó, TV không lộ (lời thì thầm, ô an toàn, người trong quan tài). Dữ liệu riêng giữ theo ghế.
+- Màu ghế là màu duy nhất chỉ người. Trong tầng bố cục nút đứng yên, chỉ mờ và đổi nhãn.
+- Sửa `drive.ts` hay `view.ts` thì so `tools/balance.ts --couch` với `--couch --pad`. Thử trên trình duyệt: `node tools/couch.mjs <ảnh> <địa chỉ Vite>`.
+
 ## Model và hình
 Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `blender-model`, mã ở `packages/assets/tools/dungeon/`.
 

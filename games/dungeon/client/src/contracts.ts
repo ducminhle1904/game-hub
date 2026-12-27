@@ -117,7 +117,7 @@ export interface HudState {
   ping: number; fps: number;
 }
 /** Nhãn bám theo toạ độ màn hình: tên đồng đội, thanh máu quái, biểu tượng trạng thái. */
-export interface Tag { id: number; foe: boolean; x: number; y: number; name?: string; hp: number; sh?: number; st: number; elite: boolean; color?: number }
+export interface Tag { id: number; foe: boolean; x: number; y: number; name?: string; hp: number; sh?: number; st: number; elite: boolean; color?: number; /** ẩn thanh máu */ bare?: boolean; /** việc làm được ở gần, hiện dưới tên; prog 0..1 = đang làm */ act?: string; prog?: number }
 /** Dữ liệu thô cho thẻ của các trò, main.ts gọi mỗi khung; giao diện tự soạn chữ và tự nhớ tiếng đã nghe qua event(). */
 export interface TrickView {
   /** trò đang diễn trong phòng, null = không */ what: TrickId | null;
@@ -128,7 +128,7 @@ export interface TrickView {
 export interface UIHandlers {
   prefs(p: Prefs): void;
   /** chơi một mình, chạy ngay trong máy */ solo(level: RoomSettings['level']): void;
-  create(): void; join(code: string): void; leave(): void; refreshRooms(): void;
+  create(): void; /** một màn hình, điện thoại làm tay cầm */ couch(): void; join(code: string): void; leave(): void; refreshRooms(): void;
   /** trỏ hoặc bấm vào một chiêu ở sảnh; null = rời ra */ demo(s: Slot | null): void;
   cls(c: ClassId): void; settings(s: Partial<RoomSettings>): void; ready(on: boolean): void; start(): void; kick(id: number): void; chat(text: string): void;
   pick(i: number): void; /** trỏ, focus vào thẻ phép; null = rời ra */ hover(i: number | null): void; emote(n: number): void; again(): void; resume(): void;

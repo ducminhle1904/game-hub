@@ -250,9 +250,10 @@ export function createHud() {
     hp.box.append(sh.box);
     const marks = STATUS.map(([, ic, cls]) => icon(ic, `st-${cls}`) as Cached);
     for (const m of marks) m.hidden = true;
-    const box = el('div', 'tagx', name, el('span', 'marks', ...marks), hp.box) as Cached;
+    const act = el('span', 'act') as Cached;
+    const box = el('div', 'tagx', name, act, el('span', 'marks', ...marks), hp.box) as Cached;
     tagLayer.append(box);
-    return { box, name, meter: hp.box as Cached, hp: hp.i, sh: sh.i, marks };
+    return { box, name, act, meter: hp.box as Cached, hp: hp.i, sh: sh.i, marks };
   }
   let used = 0;
   function tags(list: Tag[]) {
@@ -265,9 +266,11 @@ export function createHud() {
       flag(v.box, 'foe', t.foe); flag(v.box, 'elite', t.elite);
       show(v.name, !!t.name);
       if (t.name) text(v.name, t.name);
-      if (changed(v.name, 'color', t.color ?? -1)) v.name.style.color = t.color === undefined ? '' : hex(t.color);
+      if (changed(v.name, 'color', t.color ?? -1)) { v.name.style.color = t.color === undefined ? '' : hex(t.color); v.name.style.setProperty('--c', t.color === undefined ? '' : hex(t.color)); }
       // máu quái chỉ hiện khi đã mất, đỡ che cảnh
-      show(v.meter, !t.foe || t.elite || t.hp < 1);
+      show(v.act, !!t.act);
+      if (t.act) { text(v.act, t.act); flag(v.act, 'busy', t.prog !== undefined); v.act.style.setProperty('--p', `${Math.round((t.prog ?? 0) * 100)}%`); }
+      show(v.meter, !t.bare && (!t.foe || t.elite || t.hp < 1));
       fill(v.hp, t.hp); fill(v.sh, t.sh ?? 0);
       for (let k = 0; k < STATUS.length; k++) show(v.marks[k], t.foe && !!(t.st & STATUS[k][0]));
     }
@@ -281,7 +284,9 @@ export function createHud() {
   let next = 0;
   const number: UIApi['number'] = (x, y, str, kind) => {
     const now = performance.now(), v = +str;
-    let n = Number.isFinite(v) && kind !== 'react' ? nums.find((m) => m.kind === kind && now - m.at < 220 && Math.abs(m.x - x) < 44 && Math.abs(m.y - y) < 44 && Number.isFinite(m.sum)) : undefined;
+    // chơi chung: gộp rộng tay hơn theo mục tiêu cho đỡ rối
+    const wide = document.body.classList.contains('couch'), span = wide ? 600 : 220, near = wide ? 80 : 44;
+    let n = Number.isFinite(v) && kind !== 'react' ? nums.find((m) => m.kind === kind && now - m.at < span && Math.abs(m.x - x) < near && Math.abs(m.y - y) < near && Number.isFinite(m.sum)) : undefined;
     if (n) { n.sum += v; n.e.textContent = `${str.startsWith('+') ? '+' : ''}${Math.round(n.sum)}`; }
     else {
       n = nums[next]; next = (next + 1) % nums.length;

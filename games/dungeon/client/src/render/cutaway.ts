@@ -6,18 +6,30 @@ export const U = {
   time: { value: 0 },
   /** 0..1 đang ở cõi âm: bụi bay ngược lên */ rev: { value: 0 },
   me: { value: new THREE.Vector3() },
-  /** me trong view-space */ meView: { value: new THREE.Vector3(0, 0, -30) },
+  /** tối đa 4 người không bị tường che: chỗ đứng và toạ độ view-space; một người thì cả bốn trùng nhau */
+  heroes: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
+  heroView: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, -30)) },
   /** tâm các món đang được ôm hay đang bay, xa hẳn khi không có: không khoét chúng */ hold: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -99, 0)) },
   /** hướng ngang từ tiêu điểm về camera */ camDir: { value: new THREE.Vector2(0.707, 0.707) },
   /** r = độ sáng phòng, g = tối chân tường */ field: { value: null as THREE.Texture | null },
   fieldBox: { value: new THREE.Vector4(0, 0, 1, 1) },
 };
 export const LOW_WALL = 1.05;
+export function setHeroes(list: readonly { x: number; z: number }[], cam: THREE.Camera): void {
+  for (let i = 0; i < 4; i++) {
+    const p = list[i] ?? list[0];
+    if (!p) return;
+    U.heroes.value[i].set(p.x, 1, p.z);
+    U.heroView.value[i].copy(U.heroes.value[i]).applyMatrix4(cam.matrixWorldInverse);
+  }
+}
 
 export const LOWER_PARS = /* glsl */ `
-uniform vec3 uMe; uniform vec2 uCamDir;
-float lowerK(vec3 o){ vec2 d = o.xz - uMe.xz; float fwd = dot(d, uCamDir), lat = abs(d.x * uCamDir.y - d.y * uCamDir.x);
-  return smoothstep(-.9, 1.1, fwd) * (1. - smoothstep(19., 25., lat)); }`;
+uniform vec3 uHeroes[4]; uniform vec2 uCamDir;
+float lowerK(vec3 o){ float k = 0.;
+  for (int i = 0; i < 4; i++) { vec2 d = o.xz - uHeroes[i].xz; float fwd = dot(d, uCamDir), lat = abs(d.x * uCamDir.y - d.y * uCamDir.x);
+    k = max(k, smoothstep(-.9, 1.1, fwd) * (1. - smoothstep(19., 25., lat))); }
+  return k; }`;
 /** Thay project_vertex: hạ theo gốc của từng món nên cả đoạn tường đổi cùng nhau. */
 export const LOWER_VERT = /* glsl */ `
 mat4 cutM = modelMatrix;
@@ -34,13 +46,15 @@ vec4 mvPosition = viewMatrix * cutW;
 gl_Position = projectionMatrix * mvPosition;`;
 
 export const DITHER_PARS = /* glsl */ `
-uniform vec3 uHold[4], uMeView;
+uniform vec3 uHold[4], uHeroView[4];
 bool held(vec3 p){ for (int i = 0; i < 4; i++) if (distance(p, uHold[i]) < 1.) return true; return false; }
 float bayer4(vec2 p){ ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   float m[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (m[k] + .5) / 16.; }`;
 export const DITHER_MAIN = /* glsl */ `
 { vec3 fv = -vViewPosition;
-  if (fv.z > uMeView.z + 1.0 && vWp.y > .35 && !held(vWp)) {
-    float dd = length((fv.xy * (uMeView.z / fv.z) - uMeView.xy) * vec2(1.25, .85));
-    if (smoothstep(1.1, 2.2, dd) * .86 + .14 < bayer4(gl_FragCoord.xy)) discard;
+  if (vWp.y > .35 && !held(vWp)) {
+    float keep = 1.;
+    for (int i = 0; i < 4; i++) { vec3 h = uHeroView[i];
+      if (fv.z > h.z + 1.0) keep = min(keep, smoothstep(1.1, 2.2, length((fv.xy * (h.z / fv.z) - h.xy) * vec2(1.25, .85))) * .86 + .14); }
+    if (keep < bayer4(gl_FragCoord.xy)) discard;
   } }`;
