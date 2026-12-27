@@ -1,12 +1,13 @@
 // Phần vẽ chạy được không cần WebGL: đồ ném không xuyên tường, tàng hình đổi sang vật liệu trong suốt đã mồi sẵn.
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { DT } from '../shared/config.ts';
+import { DT, FX } from '../shared/config.ts';
+import { buildMap, MAPS } from '../shared/maps/index.ts';
 import { traceStill } from '../shared/flight.ts';
 import { World } from '../shared/world.ts';
 import { F } from '../shared/types.ts';
 import { Actor } from '../client/src/render/actors.ts';
-import { Fx } from '../client/src/render/fx.ts';
+import { Fx, ringAt } from '../client/src/render/fx.ts';
 import { fixture } from './server-fixture.ts';
 
 const mesh = () => { const m = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()); m.castShadow = true; return m; };
@@ -97,5 +98,52 @@ describe('tàng hình', () => {
     expect([m !== solid, m.transparent, m.opacity, body!.castShadow]).toEqual([true, true, expect.closeTo(0.38, 2), false]);
     a.s.f = 0; tick(120);
     expect([body!.material, solid.transparent, solid.opacity, body!.castShadow]).toEqual([solid, false, 1, true]);
+  });
+});
+
+describe('hình khớp luật', () => {
+  const R = (g: THREE.BufferGeometry) => { g.computeBoundingBox(); return g.boundingBox!.max.x; };
+  it('vòng báo tới đúng bán kính khi còn rõ, rồi mờ dần về 0', () => {
+    const reach = Array.from({ length: 101 }, (_, i) => ringAt(i / 100)).find((a) => a.size >= 0.999)!;
+    expect(reach.alpha).toBeGreaterThanOrEqual(0.5);
+    expect(ringAt(0.97).alpha).toBeLessThan(0.05);
+  });
+  it('vành bẫy đúng vùng kích hoạt, vệt rìu đúng tầm và cung', () => {
+    const fx = new Fx();
+    fx.addTrap({ id: 1, x: 0, y: 0, z: 0, owner: 1 }, false);
+    expect(R((fx.root.children.at(-1)!.children[0] as THREE.Mesh).geometry)).toBeCloseTo(FX.trap.r, 1);
+    fx.swipe({ x: 0, y: 0, z: 0 }, 0);
+    const o = fx.root.children.at(-1) as THREE.Mesh, p = o.geometry.getAttribute('position');
+    const angles = Array.from({ length: p.count }, (_, i) => Math.atan2(p.getX(i), p.getZ(i)));
+    expect(Math.max(...angles) - Math.min(...angles)).toBeCloseTo(FX.hammer.arc, 2);
+    expect(o.scale.x * Math.hypot(p.getX(p.count - 1), p.getZ(p.count - 1))).toBeCloseTo(FX.hammer.range, 1);
+  });
+  it('nổ trên cao quá thì không vẽ vòng', () => {
+    const fx = new Fx(), n = fx.root.children.length;
+    fx.blastRing({ x: 0, y: 6, z: 0 }, 4, 0xffffff, 0.5);
+    expect(fx.root.children.length).toBe(n);
+  });
+  it('vòng báo lựu đạn đứng yên đúng chỗ nổ trên cả 8 map', () => {
+    let seen = 0, worst = 0;
+    for (const { id } of MAPS) {
+      const map = buildMap(id, 7), w = new World(map);
+      for (let i = 0; i < 24; i++) {
+        const a = i * 0.77, from = map.hunterSpawns[i % map.hunterSpawns.length], fx = new Fx();
+        fx.cast = (o, d, len) => traceStill(w, [], new Set(), [], o, d, len);
+        fx.proj(1, 'grenade', { x: from.x, y: from.y + 1.4, z: from.z }, { x: Math.cos(a) * (4 + i % 4 * 4), y: 2 + (i % 3) * 2, z: Math.sin(a) * (4 + i % 4 * 4) });
+        const o = fx.root.children.at(-1)!;
+        let ring: THREE.Object3D | null = null, at = new THREE.Vector3();
+        for (let f = 0; f < 80; f++) {
+          fx.update(DT, 0);
+          const last = fx.root.children.at(-1)!;
+          if (!ring && last !== o) { ring = last; at = last.position.clone(); }
+          if (ring) expect(ring.position.equals(at)).toBe(true);
+        }
+        if (ring) { seen++; worst = Math.max(worst, Math.hypot(at.x - o.position.x, at.z - o.position.z)); expect((ring as THREE.Mesh).scale.x).toBe(FX.grenade.r); }
+      }
+    }
+    console.log(`vòng lựu đạn: ${seen}/192 cú, lệch chỗ nổ tối đa ${worst.toFixed(3)} m`);
+    expect(seen).toBeGreaterThan(150);
+    expect(worst).toBeLessThan(0.3);
   });
 });

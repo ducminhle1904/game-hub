@@ -244,7 +244,7 @@ function onEvent(e: GameEvent): void {
     case 'proj': fx.proj(e.pid, e.kind, e, v3(e.vx, e.vy, e.vz), e.turn); if (e.kind === 'orb') { actors.get(e.id)?.shoot(3); sfx('orb', e); } else { actors.get(e.id)?.act('Throw', 0.6, 2); sfx('throw', e); } break;
     case 'boom': {
       fx.projEnd(e.pid); const near = Math.max(0, 1 - dist(e) / 22);
-      if (e.kind === 'flash') { fx.ring(e, e.r, 0xffffff, 0.5); fx.smoke(e, 22, 0xffffff, 2.2, 7, 1.6); fx.spark(e, 30, 0xffffff, 12, 0.22, 0.6); } else fx.explosion(e, e.r, e.kind === 'orb' ? 0xb78bff : 0xff9a4a);
+      if (e.kind === 'flash') { fx.blastRing(e, e.r, 0xffffff, 0.5); fx.flash(e, 2.5); fx.smoke(e, 14, 0xffffff, 1.3, 7, 0.5, 0.4); fx.spark(e, 30, 0xffffff, 12, 0.22, 0.55); } else fx.explosion(e, e.r, e.kind === 'orb' ? 0xb78bff : 0xff9a4a);
       sfx(({ orb: 'orbBoom', grenade: 'grenadeBoom', flash: 'flashBoom', barrel: 'barrelBoom' } as const)[e.kind], e, { range: 45 }); shake(near * (e.kind === 'orb' ? 0.35 : 0.8));
       break;
     }
@@ -275,7 +275,7 @@ function onEvent(e: GameEvent): void {
       break;
     }
     case 'scan': fx.ring(e, e.r, 0xff8a6a, 0.9); fx.ring(e, e.r, 0xff6a52, 0.7, true); fx.ring(e, e.r * 0.6, 0xffc53d, 0.6); sfx('scan', e); if (e.found.length && (isMe(e.id) || myTeam() === 'hunter')) { sfx('scanHit', e); for (const p of e.found) fx.symbol(v3(p.x, p.y + 2, p.z), '!', '#FF6A52', 1.8); } break;
-    case 'swing': actors.get(e.id)?.swing(); sfx('swing', e); break;
+    case 'swing': { const a = actors.get(e.id); if (a) { a.swing(); fx.swipe(e, a.s.yaw); } sfx('swing', e); break; }
     case 'use': { const it = stage?.map.interact.find((i) => i.id === e.id); setUse(e.id, e.st, false); if (it?.sound && it.kind !== 'teleport') sfx(it.sound as SoundKey, it, { rate: it.kind === 'door' && !e.st ? 0.9 : 1 }); actors.get(e.by)?.act('Interact', 0.5, 2.2); break; }
     case 'break': breakProp(e.i, false); break;
     case 'warp': for (const p of [e.from, e.to]) { fx.ring(p, 1.8, 0x8f7bff, 0.5); fx.spark(chest(p), 20, 0x9f8bff, 5, 0.16, 0.6, -3); sfx('warp', p); } if (isMe(e.id)) rig.snap(new THREE.Vector3(e.to.x, e.to.y + 1, e.to.z)); break;
@@ -289,6 +289,8 @@ function onEvent(e: GameEvent): void {
 }
 const dist = (p: V3) => Math.hypot(p.x - rig.focus.x, p.z - rig.focus.z);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+fx.calm = reducedMotion.matches;
+reducedMotion.addEventListener('change', () => { fx.calm = reducedMotion.matches; });
 const shake = (a: number) => { const k = shakeAmp(a, ui.prefs.shake, reducedMotion.matches); if (k) rig.shake(k); };
 /** Người tàng hình không tung khói bụi, với mọi người xem; tiếng thì giữ vì là phần của luật. */
 const hidden = (id: number) => !!(((remotes.latest.get(id)?.f ?? 0) | (actors.get(id)?.s.f ?? 0)) & F.CLOAK);

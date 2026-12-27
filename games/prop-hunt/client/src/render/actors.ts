@@ -79,6 +79,9 @@ export function propMesh(id: string, tint?: number): THREE.Group {
   return g;
 }
 
+/** Tốc độ đất (m/s) mà Running_A khớp ở nhịp 1, đo ở ngón chân. */
+const STRIDE = 4.45;
+
 class Layer {
   private cur: THREE.AnimationAction | null = null; name = '';
   private mixer: THREE.AnimationMixer; private get: (n: string) => THREE.AnimationClip | null;
@@ -266,9 +269,12 @@ export class Actor {
       else if (!(s.f & F.GROUND)) base = 'Jump_Idle';
       else if (s.f & F.DASH) base = 'Dodge_Forward';
       else if (this.sp > 0.7) {
-        rate = Math.max(0.7, this.sp / 6);
-        base = Math.abs(side) > Math.abs(fwd) * 1.2 ? (side > 0 ? 'Running_Strafe_Left' : 'Running_Strafe_Right') : fwd < -0.5 ? 'Walking_Backwards' : 'Running_A';
-        if (base === 'Walking_Backwards') rate *= 1.7;
+        const strafe = Math.abs(side) > Math.abs(fwd) * 1.2;
+        base = strafe ? (side > 0 ? 'Running_Strafe_Left' : 'Running_Strafe_Right') : 'Running_A';
+        // nhịp theo sải chân thật của clip; đi lùi là chạy tua ngược
+        // clip đi ngang bước chéo 60° nên đổi nhịp không hết trượt: giữ nhịp cũ
+        rate = strafe ? Math.max(0.7, this.sp / 6) : this.sp / STRIDE;
+        if (!strafe && fwd < -0.5) rate = -rate;
       }
       const full = this.action > 0 && !!this.actName && this.sp < 0.7;
       if (this.action > 0 && this.actName && this.sp >= 0.7) this.action = 0;
