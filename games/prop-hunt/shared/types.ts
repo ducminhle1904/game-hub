@@ -30,7 +30,7 @@ export interface Block {
   /** Kích thước đầy đủ (rộng x, cao y, sâu z). ramp: cao dần từ -z tới +z (theo hướng quay r). */
   w: number; h: number; d: number;
   color: number; solid: boolean;
-  mat?: 'matte' | 'water' | 'lava' | 'glow' | 'glass' | 'grass' | 'wood' | 'stone' | 'metal' | 'snow' | 'sand' | 'dirt' | 'tile' | 'slime';
+  mat?: 'matte' | 'water' | 'lava' | 'glow' | 'glass' | 'grass' | 'wood' | 'stone' | 'metal' | 'snow' | 'sand' | 'dirt' | 'cobble' | 'tile' | 'slime';
   occlude?: boolean;
 }
 export type InteractKind = 'door' | 'lever' | 'light' | 'toggle' | 'sound' | 'teleport' | 'heal';
@@ -84,6 +84,10 @@ export interface Env {
   music: 'cozy' | 'spooky' | 'adventure' | 'city' | 'space' | 'kitchen';
   /** Âm bước chân mặc định. */
   step: 'wood' | 'grass' | 'concrete' | 'carpet' | 'snow';
+  /** mặt sàn soi bóng: 'polish' đánh bóng đều, 'wet' loang vũng nước. Bỏ trống = nhám */ floor?: 'polish' | 'wet';
+  /** bóng mây trôi trên đất: phần nắng bị che, 0..1 */ clouds?: number;
+  /** màu các loại hoa dại trên cỏ */ flowers?: readonly number[];
+  /** sương là là mặt đất: màu, và đặc mỗi mét */ mist?: { color: number; density: number };
 }
 export interface MapData {
   id: string; name: string; desc: string; seed: number;

@@ -337,13 +337,13 @@ const scenes = {
     }
     B.link.edit = null; check('kéo cùng và được chia cá', landed);
     // phiếu đi đảo
-    // đếm shader phải biên dịch giữa lúc vẽ (trừ ghim lúc mở bản đồ lần đầu): máy mở đảo lần đầu thì mỗi cái là luồng chính đứng thêm một lúc
-    for (const m of [A, B]) await m.G(() => { const { gfx } = window.game, render = gfx.render, keys = () => new Set(gfx.renderer.info.programs.map((p) => p.cacheKey)); window.late = 0; gfx.render = (dt) => { const was = keys(); render(dt); if (window.game.phase !== 'map') for (const k of keys()) if (!was.has(k)) window.late++; }; });
+    // đếm vật đáng lẽ thấy mà còn chờ shader (trừ ghim lúc mở bản đồ lần đầu): đảo mới phải đủ hết mới lộ ra
+    for (const m of [A, B]) await m.G(() => { const { gfx } = window.game, render = gfx.render, { pipe } = document.querySelector('#view'); window.late = 0; gfx.render = (dt) => { render(dt); if (window.game.phase !== 'map') window.late = Math.max(window.late, pipe.pending); }; });
     for (const yes of [false, true]) {
       await A.until(() => window.game.phase === 'walk' && window.game.iso === 0); await A.tap('.g-top[aria-label="Bản đồ"]'); await sleep(2300); await A.tap('.isle-bar .isle', 'Băng'); check('B thấy phiếu', await B.until(() => document.querySelector('.co-vote .btn')?.checkVisibility(), null, 3000)); await B.shot('vote');
       await B.tap('.co-vote .btn', yes ? 'Đồng ý' : 'Từ chối'); if (yes) check('đồng ý: cả hai sang đảo', (await Promise.all([A, B].map((m) => m.until(() => window.game.coop.shared.isle === 'frost' && window.game.phase === 'walk', null, 15000)))).every(Boolean)); else check('từ chối: phiếu huỷ', await A.until(() => !window.game.coop.shared.voyage, null, 5000));
     }
-    const late = await Promise.all([A, B].map((m) => m.G(() => window.late))); check('đổi đảo không biên dịch shader giữa lúc vẽ', late.every((n) => n === 0), late.join(' / '));
+    const late = await Promise.all([A, B].map((m) => m.G(() => window.late))); check('đổi đảo không vật nào hiện trễ vì chờ shader', late.every((n) => n === 0), late.join(' / '));
     await B.until(() => window.game.iso === 0); await B.tap('.g-top[aria-label="Tạm dừng"]'); await sleep(200); await B.shot('invite'); await B.tap('.co-invite .btn', 'Rời phòng'); check('rời phòng', await B.until(() => !window.game.coop.on));
   },
   /** việc chung cần giữ và cần dây: đào kho báu, nồi canh, thùng trôi */

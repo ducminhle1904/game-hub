@@ -50,11 +50,11 @@ function frame(now: number): void {
 }
 requestAnimationFrame(frame);
 
-void camp.load().then(() => {
+void camp.load().then(async () => {
   camp.seats(seats, solo);
   const demo = q.get('demo') as Slot | null;
   if (demo) setTimeout(() => camp.demo(demo), 1200);
-  const faces = camp.portraits(gfx.renderer);
+  const faces = await camp.portraits(gfx.renderer);
   for (const url of Object.values(faces)) { const i = new Image(); i.src = url; document.getElementById('faces')!.append(i); }
   Object.assign(window, { __camp: { camp, gfx, faces, stats: () => ({ calls: info.render.calls, tris: info.render.triangles, ms }) } });
 });

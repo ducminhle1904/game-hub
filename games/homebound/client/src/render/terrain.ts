@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { clamp, rng, smooth } from '@hub/core/math.ts';
 import { CAMP_R, CRATER, POND, RIM, WORLD_R, type MapData } from '../../../shared/map.ts';
 import type { V3 } from '../../../shared/types.ts';
-import { Culler, U, patch, solid } from './materials.ts';
+import { Culler, FINE, U, patch, solid } from './materials.ts';
 import { bend } from './bend.ts';
+import { slicer } from './slice.ts';
 import { vivid } from '@hub/core/render/env.ts';
 
 const CHUNK = 24, SPAN = 10; // phủ ±240 m: xa hơn chân trời cong nên không bao giờ thấy mép
@@ -82,7 +83,8 @@ export function meshHeight(map: MapData, x: number, z: number): number {
   return o + (b - o) * (1 - u) + (a - o) * (1 - v);
 }
 
-export function buildTerrain(map: MapData): THREE.BatchedMesh {
+export async function buildTerrain(map: MapData): Promise<THREE.BatchedMesh> {
+  const rest = slicer();
   const step = (i: number, k: number) => cellSize(map, i, k);
   const chunks: { g: THREE.BufferGeometry; x: number; z: number; lo: number; hi: number }[] = [], c = new THREE.Color(), n = new THREE.Vector3();
   // độ cao được hỏi lặp nhiều lần ở cùng điểm
@@ -119,6 +121,7 @@ export function buildTerrain(map: MapData): THREE.BatchedMesh {
     g.setAttribute('aStone', new THREE.Float32BufferAttribute(stone, 1));
     g.setIndex(idx);
     chunks.push({ g, x: x0 + CHUNK / 2, z: z0 + CHUNK / 2, lo, hi });
+    await rest();
   }
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 });
   patch(m, 'homeGround', (s) => {
@@ -129,14 +132,16 @@ float hn(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hn(i), hn(i+vec2(1,0)), f.x), mix(hn(i+vec2(0,1)), hn(i+vec2(1,1)), f.x), f.y); }
 ${s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 { float fine = vn(vW * 2.6);
-  // mép lối: lệch bằng hai tầng nhiễu rồi chuyển trong chừng 0,3 m
-  float d = vPath + (vn(vW * 1.1) - .5) * .7 + (vn(vW * 4.3) - .5) * .35;
-  float lane = 1. - smoothstep(1.05, 1.35, d);
-  vec3 pc = uPath * mix(.78, 1., step(.46, vn(vW * .75 + 7.))) ;
-  pc = mix(pc, uPath * vec3(1.14, 1.12, 1.08), (1. - smoothstep(.2, .6, d)) * step(.4, vn(vW * 1.9)));
-  pc *= mix(1., .72, smoothstep(.75, 1.15, d)) * (.94 + .12 * vn(vW * 7.));
   diffuseColor.rgb *= .92 + .16 * fine;
-  diffuseColor.rgb = mix(diffuseColor.rgb, pc, lane * (1. - smoothstep(128., 138., length(vW))));
+  // mép lối: lệch bằng hai tầng nhiễu rồi chuyển trong chừng 0,3 m. Nhiễu lệch nhiều nhất 0,53 m nên xa hơn 1,9 m chắc chắn không phải lối: khỏi tính năm tầng nhiễu
+  if (vPath < 1.9) {
+    float d = vPath + (vn(vW * 1.1) - .5) * .7 + (vn(vW * 4.3) - .5) * .35;
+    float lane = 1. - smoothstep(1.05, 1.35, d);
+    vec3 pc = uPath * mix(.78, 1., step(.46, vn(vW * .75 + 7.))) ;
+    pc = mix(pc, uPath * vec3(1.14, 1.12, 1.08), (1. - smoothstep(.2, .6, d)) * step(.4, vn(vW * 1.9)));
+    pc *= mix(1., .72, smoothstep(.75, 1.15, d)) * (.94 + .12 * vn(vW * 7.));
+    diffuseColor.rgb = mix(diffuseColor.rgb, pc, lane * (1. - smoothstep(128., 138., length(vW))));
+  }
   float yard = 1. - smoothstep(15., 19., length(vW));
   if (yard > 0.) {
     diffuseColor.rgb *= 1. + yard * (step(.62, vn(vW * 1.6 + 3.)) * .09 - step(.66, vn(vW * .9 + 11.)) * .12);
@@ -146,8 +151,9 @@ ${s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragmen
     diffuseColor.rgb *= 1. - .3 * print;
   }
   // rãnh khoang trượt: lòng cháy sém, hai bờ đất hất lên
-  vec2 sk = vW - uSkid.xy; float along = dot(sk, uSkid.zw), across = dot(sk, vec2(-uSkid.w, uSkid.z)) + (vn(vW * 1.3) - .5) * .7;
-  if (along > -1. && along < 16.) {
+  vec2 sk = vW - uSkid.xy; float along = dot(sk, uSkid.zw), across = dot(sk, vec2(-uSkid.w, uSkid.z));
+  if (along > -1. && along < 16. && abs(across) < 5.) {
+    across += (vn(vW * 1.3) - .5) * .7;
     float w = 2. * (1. - smoothstep(5., 16., along) * .75), k = abs(across) / w, ends = smoothstep(-1., .5, along) * (1. - smoothstep(12., 16., along));
     float burn = (1. - smoothstep(.7, 1., k)) * ends, berm = exp(-pow((k - 1.15) * 4., 2.)) * ends;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.035, .022, .045) * (.6 + 1.6 * step(.6, vn(vW * 3.1))), burn * (.75 + .25 * fine));
@@ -180,9 +186,12 @@ if (vStone > 0.) { // khối đá vát: ô Voronoi lệch nhau, mỗi ô nghiên
 
 // ── Cỏ: một lưới khóm lặp quanh camera, độ cao và màu đọc từ ảnh dữ liệu của bản đồ ──
 const TEX = 448, EXT = 156, WIN = 40, SIDE = 112;
-export interface Grass { mesh: THREE.InstancedMesh; update(walkers: readonly V3[]): void; dispose(): void }
+/** mức high thêm: lưới dày cửa sổ hẹp quanh máy (cỏ gần quyết định cái đẹp) và lưới thưa khóm hoa, nấm sáng */
+const NEAR_WIN = 17, NEAR_SIDE = 160, BLOOM_WIN = 34, BLOOM_SIDE = 44;
+export interface Grass { mesh: THREE.Group; update(walkers: readonly V3[]): void; dispose(): void }
 
-export function buildGrass(map: MapData): Grass {
+export async function buildGrass(map: MapData): Promise<Grass> {
+  const rest = slicer(), CELL = (EXT * 2) / TEX, at = (i: number) => (i + 0.5) * CELL - EXT;
   const data = new Uint16Array(TEX * TEX * 4), hd = new Uint16Array(TEX * TEX * 2), c = new THREE.Color(), half = THREE.DataUtils.toHalfFloat, skid = skidOf(map);
   /** chỗ trụi cỏ: công trình, đồ đứng yên */
   const bare: [{ x: number; z: number }, number][] = [
@@ -190,24 +199,32 @@ export function buildGrass(map: MapData): Grass {
     ...map.plots.map((p): [{ x: number; z: number }, number] => [p, 1.1]),
     ...map.props.map((p): [{ x: number; z: number }, number] => [p, p.m === 'turtle' ? 7 : p.m === 'ruinDome' ? 4 : p.m.startsWith('ruin') || p.m === 'wreck' || p.m === 'pod' ? 2.4 : 0.9]),
   ];
-  for (let j = 0; j < TEX; j++) for (let i = 0; i < TEX; i++) {
-    const x = ((i + 0.5) / TEX) * EXT * 2 - EXT, z = ((j + 0.5) / TEX) * EXT * 2 - EXT, y = map.height(x, z), r = Math.hypot(x, z);
-    const slope = Math.hypot(map.height(x + 0.5, z) - y, map.height(x, z + 0.5) - y) * 2;
-    tone(map, x, z, y, slope, c);
-    const patchy = smooth(-0.7, 0.5, noise(x * 1.7 + 9, z * 1.7));
-    let dens = smooth(1.15, 1.65, map.pathDist(x, z)) * (1 - smooth(0.8, 1.2, slope)) * (1 - smooth(RIM - 3, RIM, r)) * (0.75 + 0.25 * patchy) * (0.3 + 0.7 * smooth(CAMP_R - 3, CAMP_R + 3, r));
-    if (bare.some(([b, d]) => Math.abs(x - b.x) < d && Math.abs(z - b.z) < d && Math.hypot(b.x - x, b.z - z) < d)) dens = 0;
-    // đầm: dưới nước không có cỏ; trại cũ đất đá thưa cỏ
-    const reg = regions(map, x, z);
-    if (map.water && y < map.water.y + 0.08 && Math.hypot(x - map.water.x, z - map.water.z) < map.water.r) dens = 0;
-    dens *= 1 - 0.6 * reg.old;
-    // lòng rãnh trượt cháy trụi
-    const along = (x - skid.x) * skid.z + (z - skid.y) * skid.w, across = Math.abs((x - skid.x) * -skid.w + (z - skid.y) * skid.z);
-    if (along > -2 && along < 13 && across < 2.3 * (1 - smooth(5, 16, along) * 0.75)) dens = 0;
-    const o = j * TEX + i;
-    data.set([half(c.r), half(c.g), half(c.b), half(1)], o * 4);
-    // độ cao và mật độ ở ảnh riêng
-    hd.set([half(y), half(dens < 0.04 ? 0 : clamp(dens, 0, 1))], o * 2);
+  // độ cao hàng này và hàng sau: độ dốc lấy từ điểm kề, khỏi hỏi lại
+  let row = new Float32Array(TEX + 1), below = new Float32Array(TEX + 1);
+  const heights = (j: number, to: Float32Array) => { for (let i = 0; i <= TEX; i++) to[i] = map.height(at(i), at(j)); };
+  heights(0, below);
+  for (let j = 0; j < TEX; j++) {
+    [row, below] = [below, row]; heights(j + 1, below);
+    await rest();
+    for (let i = 0; i < TEX; i++) {
+      const x = at(i), z = at(j), y = row[i], r = Math.hypot(x, z);
+      const slope = Math.hypot(row[i + 1] - y, below[i] - y) / CELL;
+      tone(map, x, z, y, slope, c);
+      const patchy = smooth(-0.7, 0.5, noise(x * 1.7 + 9, z * 1.7));
+      let dens = smooth(1.15, 1.65, map.pathDist(x, z)) * (1 - smooth(0.8, 1.2, slope)) * (1 - smooth(RIM - 3, RIM, r)) * (0.75 + 0.25 * patchy) * (0.3 + 0.7 * smooth(CAMP_R - 3, CAMP_R + 3, r));
+      if (bare.some(([b, d]) => Math.abs(x - b.x) < d && Math.abs(z - b.z) < d && Math.hypot(b.x - x, b.z - z) < d)) dens = 0;
+      // đầm: dưới nước không có cỏ; trại cũ đất đá thưa cỏ
+      const reg = regions(map, x, z);
+      if (map.water && y < map.water.y + 0.08 && Math.hypot(x - map.water.x, z - map.water.z) < map.water.r) dens = 0;
+      dens *= 1 - 0.6 * reg.old;
+      // lòng rãnh trượt cháy trụi
+      const along = (x - skid.x) * skid.z + (z - skid.y) * skid.w, across = Math.abs((x - skid.x) * -skid.w + (z - skid.y) * skid.z);
+      if (along > -2 && along < 13 && across < 2.3 * (1 - smooth(5, 16, along) * 0.75)) dens = 0;
+      const o = j * TEX + i;
+      data.set([half(c.r), half(c.g), half(c.b), half(1)], o * 4);
+      // độ cao và mật độ ở ảnh riêng
+      hd.set([half(y), half(dens < 0.04 ? 0 : clamp(dens, 0, 1))], o * 2);
+    }
   }
   const tex = (d: Uint16Array, format: THREE.PixelFormat) => {
     const t = new THREE.DataTexture(d, TEX, TEX, format, THREE.HalfFloatType);
@@ -216,50 +233,81 @@ export function buildGrass(map: MapData): Grass {
   };
   const colTex = tex(data, THREE.RGBAFormat), hTex = tex(hd, THREE.RGFormat);
 
-  // khóm ba lá, mỗi lá một tam giác; pháp tuyến hướng lên để ăn sáng như mặt đất
-  const p: number[] = [], nor: number[] = [], tip: number[] = [];
-  for (let b = 0; b < 3; b++) {
-    const a = b * 2.2, dx = Math.cos(a), dz = Math.sin(a), ox = dz * 0.09, oz = -dx * 0.09, h = 0.3 - b * 0.05;
-    p.push(ox - dx * 0.035, 0, oz - dz * 0.035, ox + dx * 0.035, 0, oz + dz * 0.035, ox * 2.1, h, oz * 2.1);
-    nor.push(0, 1, 0, 0, 1, 0, 0, 1, 0); tip.push(0, 0, 1);
-  }
-  const geo = new THREE.InstancedBufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('aTip', new THREE.Float32BufferAttribute(tip, 1));
-  const rand = rng(map.seed + 5), off = new Float32Array(SIDE * SIDE * 4), cell = WIN / SIDE;
-  for (let j = 0, k = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++, k += 4) off.set([(i + rand()) * cell, (j + rand()) * cell, rand() * Math.PI * 2, 0.7 + rand() * 0.7], k);
-  geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 4));
   const walk = { value: Array.from({ length: 4 }, () => new THREE.Vector3(999, 0, 999)) };
-  const mat = solid({ vertexColors: false, roughness: 0.93, side: THREE.DoubleSide }, 1.18);
-  const inner = mat.onBeforeCompile;
-  mat.onBeforeCompile = (s, r) => {
-    inner.call(mat, s, r);
-    Object.assign(s.uniforms, { uCol: { value: colTex }, uH: { value: hTex }, uWalk: walk, uT: U.t });
-    s.vertexShader = `attribute vec4 aOff; attribute float aTip; uniform sampler2D uCol, uH; uniform vec3 uWalk[4]; uniform float uT; varying vec3 vG;
+  const root = new THREE.Group(), own: { dispose(): void }[] = [colTex, hTex];
+  /** một lưới khóm `side` x `side` lặp trong ô `win` mét quanh máy; `bloom`: khóm hoa, nấm thay cho lá cỏ */
+  const ring = (win: number, side: number, seed: number, bloom: boolean): THREE.InstancedMesh => {
+    const p: number[] = [], tip: number[] = [], cap: number[] = [];
+    const tri = (v: number[], t: number[], c: number) => { p.push(...v); tip.push(...t); cap.push(c, c, c); };
+    if (bloom) {
+      // cuống mảnh đội mũ chóp bốn mặt
+      tri([-0.012, 0, 0, 0.012, 0, 0, 0, 0.24, 0], [0, 0, 1], 0);
+      for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3, b = a + Math.PI / 3, r = 0.048; tri([Math.cos(b) * r, 0.23, Math.sin(b) * r, Math.cos(a) * r, 0.23, Math.sin(a) * r, 0, 0.275, 0], [1, 1, 1], 1); }
+    } else for (let b = 0; b < 3; b++) { // khóm ba lá, mỗi lá một tam giác
+      const a = b * 2.2, dx = Math.cos(a), dz = Math.sin(a), ox = dz * 0.09, oz = -dx * 0.09, h = 0.3 - b * 0.05;
+      tri([ox - dx * 0.035, 0, oz - dz * 0.035, ox + dx * 0.035, 0, oz + dz * 0.035, ox * 2.1, h, oz * 2.1], [0, 0, 1], 0);
+    }
+    const geo = new THREE.InstancedBufferGeometry();
+    // pháp tuyến hướng lên để ăn sáng như mặt đất
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(tip.flatMap(() => [0, 1, 0]), 3));
+    geo.setAttribute('aTip', new THREE.Float32BufferAttribute(tip, 1)); geo.setAttribute('aCap', new THREE.Float32BufferAttribute(cap, 1));
+    const rand = rng(map.seed + seed), off = new Float32Array(side * side * 4), cell = win / side;
+    for (let j = 0, k = 0; j < side; j++) for (let i = 0; i < side; i++, k += 4) off.set([(i + rand()) * cell, (j + rand()) * cell, rand() * Math.PI * 2, 0.7 + rand() * 0.7], k);
+    geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 4));
+    const mat = solid({ vertexColors: false, roughness: 0.93, side: THREE.DoubleSide }, 1.18);
+    mat.defines = { ...mat.defines, LEAFY: '0.3' };
+    const inner = mat.onBeforeCompile, key = `homeGrass|${win}|${bloom}`;
+    mat.onBeforeCompile = (s, r) => {
+      inner.call(mat, s, r);
+      Object.assign(s.uniforms, { uCol: { value: colTex }, uH: { value: hTex }, uWalk: walk, uT: U.t, uFine: FINE, uNight: U.night });
+      s.vertexShader = `attribute vec4 aOff; attribute float aTip, aCap; uniform sampler2D uCol, uH; uniform vec3 uWalk[4]; uniform float uT, uFine; varying vec3 vG; varying float vCap;
+float gh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(gh(i), gh(i+vec2(1,0)), f.x), mix(gh(i+vec2(0,1)), gh(i+vec2(1,1)), f.x), f.y); }
 ${s.vertexShader.replace('#include <begin_vertex>', `
 vec2 fw = normalize(vec2(-viewMatrix[0][2], -viewMatrix[2][2]) + 1e-5);
-vec2 centre = cameraPosition.xz + fw * ${(WIN * 0.25).toFixed(1)};
-vec2 wp = centre + mod(aOff.xy - centre + ${(WIN / 2).toFixed(1)}, ${WIN.toFixed(1)}) - ${(WIN / 2).toFixed(1)};
+vec2 centre = cameraPosition.xz + fw * ${(win * 0.25).toFixed(1)};
+vec2 wp = centre + mod(aOff.xy - centre + ${(win / 2).toFixed(2)}, ${win.toFixed(1)}) - ${(win / 2).toFixed(2)};
 vec2 uvT = wp / ${(EXT * 2).toFixed(1)} + .5;
 vec2 hd = textureLod(uH, uvT, 0.).rg; vec3 base = textureLod(uCol, uvT, 0.).rgb;
-float fade = (1. - smoothstep(${(WIN * 0.41).toFixed(1)}, ${(WIN * 0.49).toFixed(1)}, length(wp - centre))) * smoothstep(.02, .22, hd.g - fract(aOff.z * 7.31) * .28);
-float cs = cos(aOff.z), sn = sin(aOff.z), k = aOff.w * fade * mix(.5, 1., smoothstep(10., 16., length(wp)));
+float fade = (1. - smoothstep(${(win * (win === WIN ? 0.41 : 0.36)).toFixed(2)}, ${(win * 0.49).toFixed(2)}, length(wp - centre))) * smoothstep(.02, .22, hd.g - fract(aOff.z * 7.31) * .28);
+// mảng rộng: chỗ cao chỗ thấp, chỗ ngả vàng chỗ ngả xanh lam
+float tall = smoothstep(.28, .72, gn(wp * .22)), hue = gn(wp * .13 + 31.);
+${bloom ? 'fade *= step(.57, gn(wp * .13 + 7.)) * step(.5, hd.g);' : ''}
+float cs = cos(aOff.z), sn = sin(aOff.z), k = aOff.w * fade * mix(.5, 1., smoothstep(10., 16., length(wp))) * mix(1., ${win === WIN ? '.85 + .7' : '.5 + 1.15'} * tall, uFine);
 vec3 transformed = vec3(cs * position.x - sn * position.z, position.y, sn * position.x + cs * position.z) * k;
 vec2 lean = vec2(sin(uT * 1.6 + wp.x * .5 + wp.y * .3), cos(uT * 1.2 + wp.y * .6)) * .06;
+// lâu lâu một luồng gió quét ngang: cả vạt rạp xuống và sáng lên
+float gust = uFine * smoothstep(.25, 1., sin(dot(wp, vec2(.31, .19)) - uT * 1.5) * .6 + sin(dot(wp, vec2(-.17, .27)) + uT * .6) * .5);
+lean += vec2(.8, .5) * gust * .17;
 float flat_ = 0.;
 for (int i = 0; i < 4; i++) { vec2 d = wp - uWalk[i].xz; float l = length(d), near = 1. - smoothstep(.25, .9, l); lean += d / max(l, .05) * near * .3; flat_ = max(flat_, near); }
 transformed.xz += lean * aTip * k; transformed.y *= 1. - .7 * flat_;
 transformed += vec3(wp.x, hd.r - .02, wp.y);
-vG = base * mix(.92, 1.45, aTip) * (.9 + .2 * fract(aOff.z * 3.7));`)}`;
-    s.fragmentShader = `varying vec3 vG;\n${s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vG;').replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-normal = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); nonPerturbedNormal = normal;`)}`;
+// cỏ vàng (đồi Rùa) thì không ngả lam và ngọn bớt sáng, kẻo thành vàng chanh bạc màu
+float gold = smoothstep(.6, .9, base.r / max(base.g, .01));
+vec3 tint = mix(mix(vec3(.8, 1.02, 1.12), vec3(1.), gold), vec3(1.18, 1.04, .76), smoothstep(.3, .72, hue));
+vG = base * mix(vec3(1.), tint * (.86 + .26 * tall), uFine) * mix(mix(.92, .78, uFine), mix(1.45, 1.48 - .26 * gold, uFine), aTip) * (.9 + .2 * fract(aOff.z * 3.7)) * (1. + .28 * gust * aTip);
+vCap = aCap;
+if (aCap > .5) { float c = fract(aOff.z * 5.17); vG = c < .4 ? vec3(.2, .7, .68) : c < .72 ? vec3(.75, .24, .5) : vec3(.85, .58, .12); }`)}`;
+      s.fragmentShader = `uniform float uNight; varying vec3 vG; varying float vCap;\n${s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vG;').replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+normal = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); nonPerturbedNormal = normal;`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+totalEmissiveRadiance += vG * vCap * (.04 + 1.2 * uNight);`)}`;
+    };
+    mat.customProgramCacheKey = () => key;
+    const mesh = new THREE.InstancedMesh(geo, mat, side * side), id = new THREE.Matrix4();
+    for (let i = 0; i < side * side; i++) mesh.setMatrixAt(i, id);
+    mesh.frustumCulled = false; mesh.receiveShadow = true;
+    own.push(geo, mat, mesh); root.add(mesh);
+    return mesh;
   };
-  mat.customProgramCacheKey = () => 'homeGrass';
-  const mesh = new THREE.InstancedMesh(geo, mat, SIDE * SIDE), id = new THREE.Matrix4();
-  for (let i = 0; i < SIDE * SIDE; i++) mesh.setMatrixAt(i, id);
-  mesh.frustumCulled = false; mesh.receiveShadow = true;
+  ring(WIN, SIDE, 5, false);
+  const extra = [ring(NEAR_WIN, NEAR_SIDE, 6, false), ring(BLOOM_WIN, BLOOM_SIDE, 7, true)];
   return {
-    mesh,
-    update(walkers) { for (let i = 0; i < 4; i++) { const w = walkers[i]; if (w) walk.value[i].set(w.x, w.y, w.z); else walk.value[i].set(999, 0, 999); } },
-    dispose() { geo.dispose(); mat.dispose(); colTex.dispose(); hTex.dispose(); mesh.dispose(); },
+    mesh: root,
+    update(walkers) {
+      for (const m of extra) m.visible = FINE.value > 0;
+      for (let i = 0; i < 4; i++) { const w = walkers[i]; if (w) walk.value[i].set(w.x, w.y, w.z); else walk.value[i].set(999, 0, 999); }
+    },
+    dispose() { for (const o of own) o.dispose(); },
   };
 }

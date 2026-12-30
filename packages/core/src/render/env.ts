@@ -1,5 +1,6 @@
 // Ánh sáng môi trường dựng từ màu trời của từng cảnh (không tải file) và bù độ tươi cho vật liệu.
 import * as THREE from 'three';
+import { Shader, rawTexture, takeOver } from './gl.ts';
 
 export interface SkyLight {
   sky: THREE.ColorRepresentation; horizon: THREE.ColorRepresentation; ground: THREE.ColorRepresentation;
@@ -8,47 +9,70 @@ export interface SkyLight {
 export interface EnvMap { /** đổi sau khi mất context: đọc lại mỗi lần cần, đừng chép ra */ readonly texture: THREE.Texture; dispose(): void }
 
 export interface SkyProbe {
-  /** dựng lại PMREM theo màu trời mới; texture trả về lần trước bị huỷ */
-  update(o: SkyLight): THREE.Texture;
+  /** vẽ lại theo màu trời mới, vào đúng texture cũ */ update(o: SkyLight): THREE.Texture;
   /** kết quả lần dựng cuối */ readonly texture: THREE.Texture | null;
-  /** trả generator và cảnh trời, giữ texture cuối */
-  release(): void;
   dispose(): void;
 }
 
+/** cạnh mỗi mặt, số bậc nhỏ dần tới 8 điểm ảnh: trời chỉ là chuyển màu mượt nên không cần lớn */ const SIZE = 64, LODS = 4;
+/** trục phải, trục xuống, hướng nhìn của sáu mặt theo quy ước WebGL */
+const FACES = [[0, 0, -1, 0, -1, 0, 1, 0, 0], [0, 0, 1, 0, -1, 0, -1, 0, 0], [1, 0, 0, 0, 0, 1, 0, 1, 0], [1, 0, 0, 0, 0, -1, 0, -1, 0], [1, 0, 0, 0, -1, 0, 0, 0, 1], [-1, 0, 0, 0, -1, 0, 0, 0, -1]] as const;
+/** Trời chuyển màu theo độ cao, có một quầng sáng phía nắng để mép bo bắt sáng; mỗi hướng lấy trung bình theo thuỳ GGX của độ nhám. */
+const SKY = `uniform vec3 uSky, uHorizon, uGround, uSun, uDir, uX, uY, uZ; uniform float uRough; out vec4 o;
+vec3 sky(vec3 d) {
+  vec3 c = mix(uHorizon, uSky, smoothstep(0., .7, d.y));
+  return mix(uGround, c, smoothstep(-.25, 0., d.y)) + uSun * 2. * smoothstep(.8, .98, dot(d, uDir));
+}
+void main() {
+  vec2 p = uv * 2. - 1.; vec3 n = normalize(uZ + p.x * uX + p.y * uY);
+  if (uRough < .001) { o = vec4(sky(n), 1.); return; }
+  float a = uRough * uRough, a2 = a * a, w = 0.; vec3 t = normalize(cross(abs(n.z) < .999 ? vec3(0, 0, 1) : vec3(1, 0, 0), n)), b = cross(n, t), sum = vec3(0);
+  for (int i = 0; i < 96; i++) {
+    float x = (float(i) + .5) / 96., q = 1. / (1. - x + a2 * x), k = (1. - x - a2 * x) * q, r = float(i) * 2.39996323;
+    if (k > 0.) { sum += sky(n * k + (t * cos(r) + b * sin(r)) * 2. * a * sqrt(x * (1. - x)) * q) * k; w += k; }
+  }
+  o = vec4(sum / w, 1.);
+}`;
+
+/** Dịch sẵn từ lúc tạo renderer: tới khi cảnh cần thì không phải chờ. */
+export const warmSky = (renderer: THREE.WebGLRenderer): Shader => new Shader(renderer.getContext() as WebGL2RenderingContext, 'sky', SKY);
 /**
- * PMREM từ quả cầu tô chuyển màu, có một quầng sáng phía nắng để mép bo bắt sáng.
- * Giữ generator và shader giữa các lần dựng: trời đổi ngay lúc chơi mà biên dịch lại thì khựng khoảng 40 ms.
+ * Ánh sáng trời đã lọc sẵn theo độ nhám, thay cho `PMREMGenerator` của three: trời là một công thức nên tính thẳng ra từng bậc, một shader, vài chục nghìn điểm ảnh.
+ * Bản của three tô ảnh 256 điểm rồi lọc từ ảnh đó: bốn shader, hơn năm chục triệu lượt đọc mỗi lần trời đổi.
  */
 export function skyProbe(renderer: THREE.WebGLRenderer): SkyProbe {
-  const u = { sky: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, ground: { value: new THREE.Color() }, sun: { value: new THREE.Color() }, dir: { value: new THREE.Vector3() } };
-  const geo = new THREE.SphereGeometry(10, 32, 16);
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, uniforms: u,
-    vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 p; uniform vec3 sky, horizon, ground, sun, dir;
-void main(){ vec3 d = normalize(p); vec3 c = mix(horizon, sky, smoothstep(0., .7, d.y)); c = mix(c, ground, smoothstep(0., -.25, d.y));
-  c += sun * 2. * smoothstep(.8, .98, dot(d, dir)); gl_FragColor = vec4(c, 1.); }`,
-  });
-  const scene = new THREE.Scene(); scene.add(new THREE.Mesh(geo, mat));
-  const gen = new THREE.PMREMGenerator(renderer);
-  let rt: THREE.WebGLRenderTarget | null = null;
-  const release = () => { gen.dispose(); geo.dispose(); mat.dispose(); };
+  const gl = renderer.getContext() as WebGL2RenderingContext, sh = warmSky(renderer), c = new THREE.Color(), v = new THREE.Vector3();
+  let rt: THREE.WebGLCubeRenderTarget | null = null, fbo: WebGLFramebuffer | null = null, vao: WebGLVertexArrayObject | null = null;
+  const free = () => { rt?.dispose(); gl.deleteFramebuffer(fbo); gl.deleteVertexArray(vao); rt = null; };
   return {
     update(o) {
-      u.sky.value.set(o.sky); u.horizon.value.set(o.horizon); u.ground.value.set(o.ground); u.sun.value.set(o.sunColor); u.dir.value.set(...o.sunDir).normalize();
-      const old = rt; rt = gen.fromScene(scene, 0.03); old?.dispose();
+      if (!rt) {
+        rt = new THREE.WebGLCubeRenderTarget(SIZE, { minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: false, type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false });
+        for (let i = 0; i < LODS; i++) rt.texture.mipmaps!.push({ width: SIZE >> i, height: SIZE >> i } as never);
+        Object.assign(rt.texture, { isPMREMTexture: true }); // three đọc số bậc từ `mipmaps`, và không tự lọc lại
+        renderer.initRenderTarget(rt); fbo = gl.createFramebuffer(); vao = gl.createVertexArray();
+      }
+      const was = renderer.getRenderTarget(), tex = rawTexture(renderer, rt.texture);
+      takeOver(gl, vao); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      sh.use().set('uSky', c.set(o.sky)).set('uHorizon', c.set(o.horizon)).set('uGround', c.set(o.ground)).set('uSun', c.set(o.sunColor)).set('uDir', v.set(...o.sunDir).normalize());
+      for (let lod = 0; lod < LODS; lod++) {
+        gl.viewport(0, 0, SIZE >> lod, SIZE >> lod); sh.num('uRough', 1 - Math.sqrt(1 - lod / (LODS - 1))); // nghịch đảo của `roughnessToMip` trong three
+        FACES.forEach((f, i) => {
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, tex, lod);
+          sh.num('uX', f[0], f[1], f[2]).num('uY', f[3], f[4], f[5]).num('uZ', f[6], f[7], f[8]); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        });
+      }
+      renderer.resetState(); renderer.setRenderTarget(was);
       return rt.texture;
     },
     get texture() { return rt?.texture ?? null; },
-    release,
-    dispose() { release(); rt?.dispose(); rt = null; },
+    dispose: free,
   };
 }
 
 /** Dựng một lần. Gán vào `scene.environment` hoặc `material.envMap`; đổi cảnh thì `dispose()` bản cũ. */
 export function createEnvMap(renderer: THREE.WebGLRenderer, o: SkyLight): EnvMap {
-  const build = () => { const p = skyProbe(renderer); p.update(o); p.release(); return p; };
+  const build = () => { const p = skyProbe(renderer); p.update(o); return p; };
   let probe = build();
   const all = made.get(renderer) ?? new Set();
   made.set(renderer, all);

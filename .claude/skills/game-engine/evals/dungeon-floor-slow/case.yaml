@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dungeon-floor-slow
+expected_outcome: |
+  Số đo ms của cả khung, của từng lớp engine và của từng vật ở tầng 3, rồi thứ tự nên sửa.

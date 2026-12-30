@@ -127,8 +127,8 @@ export class Actor {
   /** đi ngang: hông chân xoay thêm cho khớp hướng bước, cột sống vặn ngược lại để đầu và súng giữ hướng */
   private twist = 0; private twistTo = 0; private spine: THREE.Object3D | null = null; private spineWas = new THREE.Quaternion();
   private bodyMeshes: THREE.Mesh[] = []; private guiseMeshes: THREE.Mesh[] = [];
-  /** Biên dịch sẵn shader của nhân vật trước khi đưa vào cảnh; main.ts gắn vào. */
-  static warm: (o: THREE.Object3D) => Promise<unknown> = () => Promise.resolve();
+  /** nhờ gfx mồi trước một dáng chưa hiện của nhân vật; main.ts gắn vào */
+  static guest: (put: () => (() => void) | null) => void = () => {};
   s: ActorState;
   constructor(s: ActorState) {
     this.s = s; this.px = s.x; this.pz = s.z;
@@ -153,13 +153,7 @@ export class Actor {
       const g = c.scene.getObjectByName(GUNS[i].node)?.clone(); if (!g) return;
       g.scale.setScalar(GUNS[i].scale); g.visible = false; g.traverse((o) => { o.castShadow = true; if (o instanceof THREE.Mesh) soften(o.material as THREE.Material); }); hand!.add(g); guns[i] = g;
     });
-    // mồi cả bản đặc lẫn bản trong suốt, để bật tàng hình giữa trận không phải biên dịch
-    const meshes = meshesOf(m), solid = Actor.warm(m);
-    fade(meshes, 0.5);
-    const clear = Actor.warm(m);
-    fade(meshes, 1);
-    await Promise.all([solid, clear]);
-    if (this.look !== key || this.gone) { dropGhosts(meshes); for (const x of mats) x.dispose(); m.traverse((o) => { if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose(); }); return; }
+    const meshes = meshesOf(m);
     this.dropLook();
     this.body.clear(); this.guns = guns; this.bodyMats = mats; this.bodyMeshes = meshes;
     this.spine = m.getObjectByName('spine') ?? null; if (this.spine) this.spineWas.copy(this.spine.quaternion);
@@ -168,6 +162,11 @@ export class Actor {
     const owner = name.startsWith('Skeleton') ? 's' : 'h';
     const get = (up: boolean) => (n: string) => { const c = ch.clips.get(n); return c ? part(c, up, owner) : null; };
     this.low = new Layer(this.mixer, get(false)); this.up = new Layer(this.mixer, get(true));
+    // bản trong suốt mồi dần sau lưng, để bật tàng hình giữa trận không thiếu hình; đang tàng hình thì nó tự có rồi
+    Actor.guest(() => {
+      if (this.look !== key || this.gone || meshes.some((o) => o.material === o.userData.ghost)) return () => {};
+      fade(meshes, 0.5); return () => fade(meshes, 1);
+    });
   }
   /** Bỏ bộ da cũ: mỗi bản clone có Skeleton (boneTexture trên GPU) và vật liệu riêng; hình học, texture là của cache nên để yên. */
   private dropLook(): void {

@@ -273,11 +273,11 @@ export function createCatchView(group: THREE.Group, d: CatchDeps) {
   }
 
   /** Gắn sẵn quầng, tia và thân cá lúc khoe vào camera để biên dịch shader trước; gọi hàm trả về để dọn. */
-  function warmStage(camera: THREE.Camera, kinds: readonly Kind[], dressed: boolean): () => void {
-    if (shown) return () => {};
+  function warmStage(camera: THREE.Camera, kinds: readonly Kind[]): (() => void) | null {
+    if (shown) return null;
     // con đang mắc câu có chỗ đứng sẵn: mồi xong trả về đúng chỗ (mất context giữa trận cũng mồi lại)
     const homes = kinds.map((k) => k.holder.parent);
-    for (const k of kinds) { d.dress(k, dressed); body.add(k.holder); }
+    for (const k of kinds) { d.dress(k, true); body.add(k.holder); }
     camera.add(stage);
     return () => { kinds.forEach((k, i) => { d.dress(k, false); k.holder.removeFromParent(); homes[i]?.add(k.holder); }); stage.removeFromParent(); };
   }

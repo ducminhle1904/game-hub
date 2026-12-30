@@ -50,8 +50,8 @@ export const newTone = (): Tone => toneAt(0.3, 0, tone([0, 0, 0, 0, 0, 0, 0, 0, 
 
 export function createDome(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
-    uniforms: { ...SKY, uT: U.t, uNight: U.night, uStorm: U.storm }, side: THREE.BackSide, depthWrite: false, depthTest: false,
-    vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position * 100., 1.); }',
+    uniforms: { ...SKY, uT: U.t, uNight: U.night, uStorm: U.storm }, side: THREE.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position * 100., 1.)).xyww; }',
     fragmentShader: `uniform vec3 horizon, mid, top, sun, dir; uniform float uT, uNight, uStorm, day, flash; varying vec3 vD;
 float hash(vec3 g){ return fract(sin(dot(g, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -86,7 +86,7 @@ void main(){
   gl_FragColor = vec4(c, 1.);
 }`,
   }));
-  dome.frustumCulled = false; dome.renderOrder = -100;
+  dome.frustumCulled = false; dome.renderOrder = 100; // sau cùng trong lượt vẽ vật đặc, nằm ở mặt cắt xa: chỉ tô chỗ còn trống
   return dome;
 }
 

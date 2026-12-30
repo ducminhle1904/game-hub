@@ -21,7 +21,7 @@ Từ khoá chỉ có ích khi dẫn tới một chỗ sửa và một con số �
 | "đánh chưa đã", "bắn như bắn vào không khí" | hitstop, impact flash, knockback, SFX layering | feel.md, mục Cú trúng |
 | "rung chóng mặt", "nhìn mệt" | screen shake (trauma), reduced motion | feel.md, mục Rung |
 | "chết oan", "không biết né lúc nào" | telegraph, hitbox/hurtbox | feel.md, mục Công bằng |
-| "giật", "khựng", "máy yếu chạy chậm lại" | fixed timestep, delta time, object pooling, shader warm-up | feel.md, mục Nền |
+| "giật", "khựng", "máy yếu chạy chậm lại" | fixed timestep, delta time, object pooling | feel.md, mục Nền; do vẽ chậm thì skill `game-engine` |
 | "chơi một lúc là chán", "không có gì để làm" | core loop, progression, retention | [design.md](references/design.md) |
 | "người mới không biết làm gì" | FTUE, onboarding | design.md, mục Năm phút đầu |
 | "dễ quá", "khó quá" | difficulty curve, balance | design.md, mục Độ khó |

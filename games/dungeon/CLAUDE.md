@@ -47,6 +47,9 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Icon chiêu, chân dung, biểu cảm nằm trong một tấm `/icons/dungeon.webp`, chụp từ model thật. Danh sách ô ở `client/src/ui/pics.ts`; đổi model hay danh sách thì chụp lại bằng `node tools/pics.mjs <địa chỉ Vite>`.
 - Phần tự sáng tô trắng trong Blender, game nhân màu vào.
 
+- Không khí theo tầng ở bảng `LOOKS` của `gfx.ts` (`mist`: màu tuyến tính, độ đặc, đáy, bề dày). Đáy thấp hơn sàn để sương nằm ở vực; trong phòng đậm lên là che vòng báo đòn. Trại ngoài trời bật sương, các khu hầm tắt (`camp.ts`).
+- Vệt trăng trên sàn nằm chung mesh với luồng sáng ở `stage-env.ts` (thuộc tính `aKind`), không thêm lệnh vẽ.
+
 ## Thử
 - `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại.
 - `/dungeon/?thu=<blind|coffin|mimic|illusion|senses|veil|realms>` rồi chơi một mình: ép một trò. Quan tài và kẻ giả dạng cần từ 2 người. `thu=<relics|whisper|win|lose>`: xuống tầng 1 hai giây rồi nhảy tới màn đó.

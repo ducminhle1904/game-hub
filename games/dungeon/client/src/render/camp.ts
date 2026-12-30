@@ -1,6 +1,8 @@
 // Trại trước cổng hầm: cảnh nền của menu và sảnh. Các khu trong hầm ở camp-rooms.ts.
+import { MIST } from './gfx.ts';
 import * as THREE from 'three';
 import { damp } from '@hub/core/math.ts';
+import { Stream } from '@hub/core/render/stream.ts';
 import { CLASSES } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
 import type { ClassId, Elem, GameEvent, Slot, ZoneKind } from '../../../shared/types.ts';
@@ -119,6 +121,8 @@ export class Camp implements CampApi {
       lamp(0xffd890, 10, 8, 8.2, 2.6, -3.6), lamp(0xdfe4ff, 0, 16, 0, 4.2, 1.6),
       lamp(0xffffff, 0, 14, 0, -20, 0), lamp(0xffffff, 0, 14, 0, -20, 0),
     ];
+    // quầng của đống lửa phủ lên cả lòng cổng phía sau: bớt lại; đèn phụ không có thân đèn thì không có quầng
+    this.lights[0].userData.halo = 0.3; this.lights[1].userData.halo = this.lights[7].userData.halo = 0;
     this.actors.floorMarks = false;
     this.black = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       uniforms: { k: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false,
@@ -169,6 +173,14 @@ export class Camp implements CampApi {
     // trăng lớn sau cổng
     const moon = new THREE.Mesh(new THREE.CircleGeometry(2.7, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xcfdcff).multiplyScalar(1.25), fog: false }));
     moon.position.set(7.5, 10, -34); this.out.add(moon);
+    // quầng trăng và đất hắt sáng ấm quanh lửa: hai tấm cộng màu mờ dần từ tâm
+    const soft = (color: number, k: number, size: number) => new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.ShaderMaterial({
+      uniforms: { c: { value: new THREE.Color(color).multiplyScalar(k) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform vec3 c; varying vec2 vUv; void main(){ float a = max(0., 1. - length(vUv - .5) * 2.); gl_FragColor = vec4(c * a * a * a, 1.); }',
+    }));
+    const halo = soft(0x7f9cff, 0.7, 17); halo.position.set(7.5, 10, -34.1); this.out.add(halo);
+    const warm = soft(0xff8a36, 0.22, 9); warm.rotation.x = -Math.PI / 2; warm.position.set(0, 0.06, FIRE_Z); this.out.add(warm);
     this.buildKing();
     const healer = new Actor(HEROES.healer, false), mesh = healer.mesh as THREE.SkinnedMesh, own = mesh.geometry;
     healer.reset(0, 0, 0); healer.both('Idle', 0.01); healer.animate(0.02); healer.root.updateMatrixWorld(true);
@@ -443,42 +455,50 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     }
   }
 
-  portraits(r: THREE.WebGLRenderer): Record<ClassId, string> {
-    const out: Record<ClassId, string> = { warrior: '', mage: '', healer: '', archer: '' }, W = 192, H = 288;
+  /** Bốn người cùng một bộ đệm, đọc về một lần và không bắt luồng chính chờ GPU. */
+  async portraits(r: THREE.WebGLRenderer): Promise<Record<ClassId, string>> {
+    const out: Record<ClassId, string> = { warrior: '', mage: '', healer: '', archer: '' }, W = 192, H = 288, N = CLS.length;
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, W / H, 0.5, 40);
     const key = new THREE.DirectionalLight(0xfff0e0, 2.2), rim = new THREE.DirectionalLight(0xffffff, 4);
     key.position.set(1.5, 2, 3); rim.position.set(-2.5, 1.5, -2);
     scene.add(key, rim, new THREE.HemisphereLight(0xaab8ff, 0x403050, 1.3));
-    const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 });
-    rt.texture.colorSpace = THREE.SRGBColorSpace;
-    const buf = new Uint8Array(W * H * 4), canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
-    const x = canvas.getContext('2d')!, img = x.createImageData(W, H);
+    const rt = new THREE.WebGLRenderTarget(W * N, H, { samples: 4 }), stream = new Stream(r, scene, cam, rt);
+    rt.texture.colorSpace = THREE.SRGBColorSpace; rt.scissorTest = true;
+    const cast = CLS.map((c) => { const a = new Actor(HEROES[c], false); a.reset(0, 0, 0); a.both('Idle', 0.01); a.animate(0.02); a.u.uRim.value.set(CLASSES[c].color); scene.add(a.root); return a; });
+    await stream.settle();
     const target = r.getRenderTarget(), clear = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha();
     r.setClearColor(0x000000, 0);
-    for (const c of CLS) {
-      const a = new Actor(HEROES[c], false);
-      a.reset(0, 0, 0); a.both('Idle', 0.01); a.animate(0.02);
-      a.u.uRim.value.set(CLASSES[c].color); rim.color.set(CLASSES[c].color);
-      scene.add(a.root);
+    CLS.forEach((c, i) => {
+      const a = cast[i];
+      for (const b of cast) b.root.visible = b === a;
+      rim.color.set(CLASSES[c].color);
       a.root.updateMatrixWorld(true);
       const own = c === 'healer' ? lowerHalo(a.mesh as THREE.SkinnedMesh) : null;
       // đỉnh mũ sát mép trên, cắt ngang hông
       const top = heights(a.mesh as THREE.SkinnedMesh).reduce((m, y) => Math.max(m, y), 0) + 0.04, h = Math.max(1.85, top - 0.7);
       const d = h / 2 / Math.tan((cam.fov * Math.PI) / 360), mid = top - h / 2;
       cam.position.set(d * 0.37, mid + d * 0.08, d * 0.93); cam.lookAt(0, mid, 0);
-      r.setRenderTarget(rt); r.clear(); r.render(scene, cam); r.readRenderTargetPixels(rt, 0, 0, W, H, buf);
-      for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
-      x.putImageData(img, 0, 0);
-      out[c] = canvas.toDataURL('image/png');
-      scene.remove(a.root);
+      rt.viewport.set(i * W, 0, W, H); rt.scissor.copy(rt.viewport);
+      stream.draw(rt);
       own?.dispose();
-    }
+    });
     r.setRenderTarget(target); r.setClearColor(clear, alpha);
-    rt.dispose();
+    const buf = new Uint8Array(W * N * H * 4);
+    await r.readRenderTargetPixelsAsync(rt, 0, 0, W * N, H, buf);
+    stream.dispose(); rt.dispose();
+    await Promise.all(CLS.map(async (c, i) => {
+      const canvas = document.createElement('canvas'), x = canvas.getContext('2d')!, img = x.createImageData(W, H); canvas.width = W; canvas.height = H;
+      for (let y = 0; y < H; y++) { const from = ((H - 1 - y) * N + i) * W * 4; img.data.set(buf.subarray(from, from + W * 4), y * W * 4); }
+      x.putImageData(img, 0, 0);
+      const png = await new Promise<Blob | null>((ok) => canvas.toBlob(ok));
+      if (png) out[c] = URL.createObjectURL(png);
+    }));
     return out;
   }
 
   update(dt: number, _t: number, cam: THREE.PerspectiveCamera): void {
+    // sương chỉ ở ngoài trời: trong các khu hầm nó làm bạc cửa xa và bậc thang
+    MIST.density = this.out.visible ? 0.9 : 0;
     if (!this.root.visible) return;
     this.t += dt;
     const t = this.t, calm = !!this.ui?.classList.contains('calm');

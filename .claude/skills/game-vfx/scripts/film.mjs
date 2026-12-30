@@ -51,6 +51,8 @@ function inject() {
   };
   window.__film = {
     seeded, tick, gl, pending: () => queue.size, start: () => { live = true; now = Math.max(now, 1e5); },
+    /** Core nạp shader ngầm theo giờ thật, vật chưa có shader thì chưa vẽ: đứng đồng hồ giả lại chờ cho đủ, kẻo mỗi lượt quay thiếu một kiểu */
+    async settle() { const was = live; live = false; await Promise.all([...document.querySelectorAll('canvas')].map((c) => c.pipe?.settle({ all: true }))); live = was; },
     /** chạy một khung, chờ GPU xong; có w, h thì trả ảnh thu nhỏ ghép mọi canvas đang hiện, keep thì kèm ảnh đủ cỡ */
     shoot(ms, w, h, keep) {
       const list = [...document.querySelectorAll('canvas')].filter((c) => c.isConnected && c.clientWidth > 0 && getComputedStyle(c).visibility !== 'hidden'), d0 = gl.draw, t0 = real();
@@ -87,7 +89,9 @@ async function take(fps, on, mode = 'số') {
     await new Promise((r) => setTimeout(r, 30));
   }
   const ms = 1000 / fps, frames = [], tracks = [];
+  const settle = () => Promise.race([page.evaluate(() => window.__film.settle()), new Promise((_, no) => { setTimeout(no, 60000, new Error('chờ shader quá 60 giây')).unref(); })]);
   if (setup) await page.evaluate(`{ ${setup} }`);
+  await settle();
   await page.evaluate(([n, step]) => { const f = window.__film; f.start(); f.seeded(7); for (let i = 0; i < n; i++) f.tick(step); f.seeded(11); }, [Math.max(2, Math.round(WARM * fps)), ms]);
   if (!(await page.evaluate(() => window.__film.pending()))) throw new Error('trang không chạy vòng khung hình (requestAnimationFrame), không quay được');
   const probe = async () => { if (track) tracks.push(await page.evaluate(track)); };
@@ -96,7 +100,7 @@ async function take(fps, on, mode = 'số') {
     frames.push({ ...r, png: r.png && Buffer.from(r.png, 'base64'), px: r.px && new Uint8Array(Buffer.from(r.px, 'base64')) });
   };
   await shoot(0.001); await probe();
-  if (on && act) await page.evaluate(`{ ${act} }`);
+  if (on && act) { await page.evaluate(`{ ${act} }`); await settle(); }
   for (let i = 0; i < Math.round(LEN * fps); i++) { await shoot(ms); await probe(); }
   await page.close();
   return { fps, frames, tracks, log };

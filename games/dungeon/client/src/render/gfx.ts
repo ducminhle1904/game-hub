@@ -1,6 +1,5 @@
 // Renderer, ánh trăng có bóng mềm, ánh sáng môi trường, chỉnh màu theo tầng và camera nhìn chéo.
 import * as THREE from 'three';
-import { Effect } from 'postprocessing';
 import { createPipeline, type Preset as BasePreset } from '@hub/core/render/pipeline.ts';
 import { createEnvMap, type EnvMap } from '@hub/core/render/env.ts';
 import { damp } from '@hub/core/math.ts';
@@ -11,30 +10,30 @@ import { U } from './cutaway.ts';
 
 type Preset = BasePreset & { shadow: number };
 const PRESETS: Record<Quality, Preset> = {
-  low: { dpr: 1, shadow: 1024, ao: null, bloom: false, msaa: 0 },
-  medium: { dpr: 1.25, shadow: 1024, ao: null, bloom: true, msaa: 0 },
-  high: { dpr: 1.5, shadow: 2048, ao: 'Low', bloom: true, msaa: 4 },
-  ultra: { dpr: 2, shadow: 4096, ao: 'Medium', bloom: true, msaa: 4 },
+  low: { dpr: 1, grow: 1, shadow: 1024, ao: 0, bloom: false, msaa: 2 },
+  medium: { dpr: 1, shadow: 1024, ao: 0, bloom: true, msaa: 2 },
+  high: { dpr: 1.25, shadow: 2048, ao: 4, bloom: true, air: true, mirror: true, msaa: 4 },
+  ultra: { dpr: 2, shadow: 4096, ao: 6, bloom: true, air: true, mirror: true, msaa: 4 },
 };
-interface Look { sky: number; ground: number; moon: number; shade: number[]; tint: number[]; /** màu nền và sương */ fog?: [color: number, near: number, far: number]; sun?: [number, number, number]; /** độ sáng trời, trăng */ hemi?: number; key?: number }
+interface Look { sky: number; ground: number; moon: number; shade: number[]; tint: number[]; /** màu nền và sương */ fog?: [color: number, near: number, far: number]; sun?: [number, number, number]; /** độ sáng trời, trăng */ hemi?: number; key?: number; /** sương: màu tuyến tính, độ đặc, đáy, bề dày (mét) */ mist: [r: number, g: number, b: number, density: number, base: number, height: number] }
 /** theo tầng: màu trời, đất, trăng và lớp phủ vùng tối, vùng sáng */
 const LOOKS: Look[] = [
-  { sky: 0x8fb4ff, ground: 0x2a2346, moon: 0xa9c4ff, shade: [0.02, 0.045, 0.085], tint: [1.04, 1.0, 0.98] },
-  { sky: 0x92a8ff, ground: 0x2a1c46, moon: 0xaab4ff, shade: [0.04, 0.026, 0.092], tint: [1.04, 0.99, 1.0] },
-  { sky: 0x9e9ae8, ground: 0x3c1830, moon: 0xc8b4ff, shade: [0.08, 0.018, 0.055], tint: [1.07, 0.97, 0.97] },
+  { sky: 0x8fb4ff, ground: 0x2a2346, moon: 0xa9c4ff, shade: [0.02, 0.045, 0.085], tint: [1.04, 1.0, 0.98], mist: [0.035, 0.065, 0.17, 1.5, -0.9, 1.5] },
+  { sky: 0x92a8ff, ground: 0x2a1c46, moon: 0xaab4ff, shade: [0.04, 0.026, 0.092], tint: [1.04, 0.99, 1.0], mist: [0.065, 0.035, 0.17, 1.5, -0.9, 1.5] },
+  { sky: 0x7f9cf0, ground: 0x2e1838, moon: 0x9fb8ff, shade: [0.045, 0.028, 0.09], tint: [1.04, 0.99, 0.99], hemi: 0.95, key: 1.65, mist: [0.1, 0.028, 0.1, 1.5, -0.9, 1.5] },
 ];
 
 /** trại đêm trước cổng hầm: trăng lạnh sau lưng cổng, lửa trại ấm phía trước */
-const CAMP: Look = { sky: 0x6f8cff, ground: 0x33203a, moon: 0xa4bcff, shade: [0.025, 0.035, 0.095], tint: [1.06, 1.0, 0.95], fog: [0x151b3d, 24, 62], sun: [-0.45, 0.8, -0.35], hemi: 0.7, key: 1.6 };
+const CAMP: Look = { sky: 0x6f8cff, ground: 0x33203a, moon: 0xa4bcff, shade: [0.025, 0.035, 0.095], tint: [1.06, 1.0, 0.95], fog: [0x151b3d, 24, 62], sun: [-0.45, 0.8, -0.35], hemi: 0.7, key: 1.6, mist: [0.09, 0.14, 0.27, 0.9, -0.25, 1.1] };
 
 /** vòng sóng âm của tiếng dẫn đường, vẽ trong lớp chỉnh màu nên trong bóng tối đen vẫn thấy. fx.ts ghi: ring = (x, z, bán kính, độ rõ) */
 export const CUE = { ring: new THREE.Uniform(new THREE.Vector4(0, 0, 0, 0)), color: new THREE.Uniform(new THREE.Color()) };
+/** sương của hậu kỳ, đọc lại mỗi khung nên đổi tầng là gán thẳng */
+export const MIST = { base: -0.9, height: 1.5, density: 1.6, color: new THREE.Color(), size: 5.5 };
 const SHADES = ['none', 'twin', 'veil', 'eye'] as const;
 /** giây chuyển tầm nhìn, tông màu */ const FADE = 0.4;
 
-class GradeEffect extends Effect {
-  constructor() {
-    super('DungeonGrade', `uniform vec3 shade, tint, eyeAt, meAt, ringColor;
+const GRADE = `uniform vec3 shade, tint, eyeAt, meAt, ringColor;
 uniform mat4 unproj;
 uniform vec4 ring, sightP, tone;
 float hn(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
@@ -66,12 +65,8 @@ void mainImage(const in vec4 i, const in vec2 uv, out vec4 o) {
     float a = smoothstep(.22, 0., abs(d - ring.z)) + .6*smoothstep(.16, 0., abs(d - ring.z*.66)) + .35*smoothstep(.12, 0., abs(d - ring.z*.36));
     c = mix(c, ringColor, clamp(a * ring.w, 0., 1.)); }
   o = vec4(clamp(c, 0., 1.), i.a);
-}`, { uniforms: new Map<string, THREE.Uniform>([['shade', new THREE.Uniform(new THREE.Vector3())], ['tint', new THREE.Uniform(new THREE.Vector3(1, 1, 1))],
-      ['eyeAt', new THREE.Uniform(new THREE.Vector3())], ['meAt', U.me as THREE.Uniform], ['unproj', new THREE.Uniform(new THREE.Matrix4())], ['ring', CUE.ring], ['ringColor', CUE.color],
-      ['sightP', new THREE.Uniform(new THREE.Vector4())], ['tone', new THREE.Uniform(new THREE.Vector4())]]) });
-    this.inputColorSpace = THREE.SRGBColorSpace;
-  }
-}
+}`;
+const GU = { shade: { value: new THREE.Vector3() }, tint: { value: new THREE.Vector3(1, 1, 1) }, eyeAt: { value: new THREE.Vector3() }, meAt: U.me, unproj: { value: new THREE.Matrix4() }, ring: CUE.ring, ringColor: CUE.color, sightP: { value: new THREE.Vector4() }, tone: { value: new THREE.Vector4() } };
 
 export class Gfx implements GfxApi {
   readonly renderer: THREE.WebGLRenderer;
@@ -81,7 +76,6 @@ export class Gfx implements GfxApi {
   private hemi = new THREE.HemisphereLight(0x8fb4ff, 0x2a2346, 1);
   private pipe: ReturnType<typeof createPipeline<Quality, Preset>>;
   private look = LOOKS[0];
-  private grade: GradeEffect | null = null;
   private envMap: EnvMap | null = null;
   private dark = 0;
   private darkTo = 0;
@@ -95,16 +89,17 @@ export class Gfx implements GfxApi {
     this.pipe = createPipeline({
       canvas, scene: this.scene, camera: this.camera, presets: PRESETS, level: 'high', cssSize: false,
       size: () => [this.w, this.h],
-      ao: (p) => ({ color: 0x120c2a, aoRadius: 1.3, distanceFalloff: 1, intensity: 2.2, halfRes: p.ao === 'Low', transparencyAware: false }),
-      bloom: { intensity: 0.85, luminanceThreshold: 0.92, luminanceSmoothing: 0.2, mipmapBlur: true, radius: 0.7 },
-      grade: () => { this.grade = new GradeEffect(); this.applyGrade(); return this.grade; },
+      ao: { color: 0x120c2a, radius: 1.3, power: 1.9, thickness: 0.6, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.7 },
+      bloom: { intensity: 0.85, threshold: 0.92, smoothing: 0.2, radius: 0.7 },
+      air: { lamps: 0.0022, mist: MIST }, clarity: 0.12,
+      grade: { glsl: GRADE, uniforms: GU },
       adapt: { minScale: 0.6, hold: 0, levels: ['low', 'medium', 'high'] },
     });
     this.renderer = this.pipe.renderer;
     this.scene.background = new THREE.Color(VOID);
     this.scene.fog = new THREE.Fog(VOID, 38, 75);
     this.moon.castShadow = true;
-    this.moon.shadow.bias = -0.0005; this.moon.shadow.normalBias = 0.05; this.moon.shadow.radius = 4;
+    this.moon.shadow.bias = -0.0005; this.moon.shadow.normalBias = 0.05; this.moon.shadow.radius = 10;
     this.scene.add(this.moon, this.moon.target, this.hemi);
     this.setQuality('high');
   }
@@ -112,6 +107,7 @@ export class Gfx implements GfxApi {
     this.look = f === 'camp' ? CAMP : LOOKS[(f.n - 1) % LOOKS.length];
     const [color, near, far] = this.look.fog ?? [VOID, 38, 75], fog = this.scene.fog as THREE.Fog;
     (this.scene.background as THREE.Color).set(color); fog.color.set(color); fog.near = near; fog.far = far;
+    const [r, g, b, density, base, height] = this.look.mist; MIST.color.setRGB(r, g, b); Object.assign(MIST, { density, base, height });
     this.sunDir.fromArray(this.look.sun ?? [0.45, 1, 0.2]).normalize();
     this.hemi.color.set(this.look.sky); this.hemi.groundColor.set(this.look.ground); this.moon.color.set(this.look.moon);
     this.envMap?.dispose();
@@ -121,9 +117,7 @@ export class Gfx implements GfxApi {
     this.applyGrade(); this.applyLight();
   }
   private applyGrade(): void {
-    if (!this.grade) return;
-    (this.grade.uniforms.get('shade')!.value as THREE.Vector3).fromArray(this.look.shade);
-    (this.grade.uniforms.get('tint')!.value as THREE.Vector3).fromArray(this.look.tint);
+    GU.shade.value.fromArray(this.look.shade); GU.tint.value.fromArray(this.look.tint);
   }
   private applyLight(): void {
     const k = 1 - this.dark * 0.72;
@@ -141,16 +135,15 @@ export class Gfx implements GfxApi {
     this.sightBlack = to(this.sightBlack, this.blackTo);
     for (let i = 0; i < 3; i++) this.tone[i] = to(this.tone[i], this.shadeTo === SHADES[i + 1] ? 1 : 0);
     U.rev.value = this.tone[0];
-    const u = this.grade?.uniforms;
-    if (!u) return;
-    (u.get('sightP')!.value as THREE.Vector4).set(this.sightR, this.sightOn, this.sightBlack, 0);
-    (u.get('tone')!.value as THREE.Vector4).set(this.tone[0], this.tone[1], this.tone[2], this.clock);
+    GU.sightP.value.set(this.sightR, this.sightOn, this.sightBlack, 0);
+    GU.tone.value.set(this.tone[0], this.tone[1], this.tone[2], this.clock);
     this.camera.updateMatrixWorld();
-    (u.get('unproj')!.value as THREE.Matrix4).multiplyMatrices(this.camera.matrixWorld, this.camera.projectionMatrixInverse);
-    (u.get('eyeAt')!.value as THREE.Vector3).setFromMatrixPosition(this.camera.matrixWorld);
+    GU.unproj.value.multiplyMatrices(this.camera.matrixWorld, this.camera.projectionMatrixInverse);
+    GU.eyeAt.value.setFromMatrixPosition(this.camera.matrixWorld);
   }
   darkness(k: number): void { this.darkTo = Math.min(1, Math.max(0, k)); }
   get pixelRatio(): number { return this.pipe.pixelRatio; }
+  settle(o?: { all?: boolean }): Promise<void> { return this.pipe.settle(o); }
   adapt(): void { this.pipe.adapt(); }
   setQuality(q: Quality): void {
     const { shadow } = PRESETS[q];

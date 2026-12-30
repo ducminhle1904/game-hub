@@ -13,6 +13,7 @@ import { buildParty } from './party.ts';
 import { buildReef } from './reef.ts';
 import * as bay from './dressing.ts';
 import { buildBolt, buildFire, buildGulls, buildHearts, buildSplash, surfaceY } from './fx.ts';
+import { buildMeadow } from './meadow.ts';
 import { setLampK, setLamps } from './lamps.ts';
 import { createKit, setGlow, type Dressing, type IsleBuild, type IsleExtras, type Palette } from './kit.ts';
 import { buildSky } from './sky.ts';
@@ -65,6 +66,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
 
   let terrain: ReturnType<typeof buildTerrain> | null = null;
   let dress: (Dressing & Partial<IsleExtras>) | null = null;
+  let meadow: ReturnType<typeof buildMeadow> | null = null;
   const boatMats: THREE.Object3D[] = [];
   let diorama = 0, swap = 0, built: IsleId = 'bay';
 
@@ -89,6 +91,10 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
     water.rebuild(pal.water, dress.posts);
     reef.rebuild(); bait.rebuild(); wildlife.rebuild();
     setLamps(dress.lamps ?? []);
+    // sau khi đảo bày xong: cỏ tránh đúng vật cản của đảo này
+    meadow?.dispose();
+    meadow = buildMeadow(terrain.land.geometry, pal, ISLE);
+    isle.add(meadow.mesh);
     sky.buildIslets(pal, ISLE === 'bay');
     ATMOS.tint.set(pal.tint); ATMOS.tintK = pal.tintK;
 
@@ -133,7 +139,8 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
       fog.near = ATMOS.fogNear + far * (1 - haze) + diorama * haze * 65; fog.far = ATMOS.fogFar + far * 1.5 * (1 - haze) + diorama * haze * 170;
       WIND.value = 0.6 + env.wind * 2.4;
       setGlow(2.2 + night * 1.6);
-      setLampK(night * 1.65);
+      setLampK(night * 1.65 * (1 - swap));
+      meadow!.time.value = time.value; meadow!.amount(ATMOS.grass);
       water.update(now); sky.update(dt, now, ISLE === 'frost' ? night * (1 - ATMOS.overcast) : 0);
       weather.update(now, camera, ISLE === 'frost', diorama);
       splash.update(dt, now); hearts.update(dt, camera);

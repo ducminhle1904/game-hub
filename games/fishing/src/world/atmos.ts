@@ -34,6 +34,7 @@ export const ATMOS = {
   /** phần chuyển động và chớp còn giữ: 0.3 khi người chơi bật giảm chuyển động */ motion: 1,
   /** chớp sáng pháo hoa */ burst: new THREE.Color(), burstK: 0,
   /** mức 'low': bớt hạt */ lowFx: false,
+  /** 0..1: phần cỏ được vẽ theo mức */ grass: 1,
   /** tông riêng của đảo (world/ đặt khi đổi đảo) */ tint: new THREE.Color(), tintK: 0,
 };
 

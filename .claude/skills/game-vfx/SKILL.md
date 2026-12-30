@@ -50,7 +50,7 @@ Phải **mở ảnh ra xem**; số chỉ bắt lỗi, không biết đẹp xấu
 - **Khói và chớp che người** còn lâu sau khi chuyện đã xong.
 - **Phản hồi bị nuốt khi trúng liên tiếp.** Trạng thái khựng có hồi riêng, nên phát thứ hai, thứ ba thường chỉ còn chớp. Quay một loạt đòn, đừng quay một đòn.
 - **Mỗi khung một hình ngẫu nhiên mới** (tia sét, lửa) thì máy 144 Hz nháy dày hơn máy 60 Hz. Đổi hình theo giây, 8 đến 12 lần, cường độ giữ gần đều.
-- **Thêm đèn hay vật liệu giữa trận** là biên dịch lại shader, khựng thấy rõ. Đưa vào cảnh từ lúc nạp, để cường độ 0.
+- **Thêm đèn hay vật liệu giữa trận**: thêm đèn thì hình đứng tới 3 giây, vật liệu mới thì hiện trễ, hiệu ứng ngắn có khi hết rồi mới hiện. Đèn đưa vào cảnh từ lúc nạp, để cường độ 0; vật liệu có sẵn trong cảnh hoặc đưa trước cho `pipe.guest`.
 - **Hiệu ứng lộ bí mật**: Prop Hunt, kẻ giả dạng ở Hầm Ngục. Người khác không được thấy thứ luật đang giấu.
 - **Dừng mô phỏng để khựng hình**: client sẽ lệch server. Chỉ dừng hoạt hình.
 

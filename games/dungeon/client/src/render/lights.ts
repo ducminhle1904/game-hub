@@ -64,6 +64,7 @@ export class Lights {
   private info: THREE.InstancedBufferAttribute | null = null;
   private owned: { dispose(): void }[] = [];
   private floor: FloorData | null = null;
+  /** độ sáng đèn lửa theo tầng: tầng sâu nhiều nến, để nguyên thì cả phòng đỏ một màu, át ánh trăng */ private gain = 1;
 
   constructor() {
     for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 1.5); this.pool.push({ l, i: -1, w: 0 }); this.root.add(l); }
@@ -73,6 +74,7 @@ export class Lights {
   build(f: FloorData, extra: Flame[]): void {
     this.clear();
     this.floor = f;
+    this.gain = f.n >= 3 ? 0.75 : 1;
     f.lights.forEach((l, i) => { const lit = l.obj === undefined || f.objs[l.obj].kind !== 'brazier' || f.objs[l.obj].st === 1; this.on[i] = this.target[i] = lit ? 1 : 0; this.real[i] = 0; this.score[i] = 0; });
     this.on.length = this.target.length = this.real.length = this.score.length = f.lights.length;
     this.flames = [...extra];
@@ -186,13 +188,13 @@ void main(){ float d = length(vUv - .5) * 2.; float a = max(0., 1. - d); gl_Frag
       if (s.i < 0) { s.l.intensity = 0; continue; }
       const l = f.lights[s.i], fl = l.flicker ? 0.88 + 0.12 * Math.sin(t * 9 + s.i * 7) * Math.sin(t * 15.7 + s.i) : 1;
       this.real[s.i] = s.w;
-      s.l.position.set(l.x, l.y, l.z); s.l.color.set(l.color); s.l.distance = l.range * 1.25; s.l.intensity = l.power * 2.7 * s.w * this.on[s.i] * fl;
+      s.l.position.set(l.x, l.y, l.z); s.l.color.set(l.color); s.l.distance = l.range * 1.25; s.l.intensity = l.power * 2.7 * this.gain * s.w * this.on[s.i] * fl;
     }
     const g = this.glows;
     if (g?.instanceColor) {
       const a = g.instanceColor.array as Float32Array;
       for (let i = 0; i < n; i++) {
-        const l = f.lights[i], k = this.on[i] * (0.04 + 0.2 * (1 - this.real[i])) * (0.93 + 0.07 * Math.sin(t * 8 + i * 3));
+        const l = f.lights[i], k = this.on[i] * this.gain * (0.04 + 0.2 * (1 - this.real[i])) * (0.93 + 0.07 * Math.sin(t * 8 + i * 3));
         COL.set(l.color);
         a[i * 3] = COL.r * k; a[i * 3 + 1] = COL.g * k; a[i * 3 + 2] = COL.b * k;
       }

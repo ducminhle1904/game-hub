@@ -1,27 +1,33 @@
-/// <reference path="./n8ao.d.ts" />
-// Renderer + hậu kỳ (AO, bloom, tone, chỉnh màu, tilt-shift, SMAA), mức chất lượng và độ phân giải động.
+// Renderer, mức chất lượng, độ phân giải động, mất context. Hậu kỳ ở post.ts.
 // Camera, đèn, bóng đổ, công thức chỉnh màu là việc của từng game.
 import * as THREE from 'three';
-import { BloomEffect, Effect, EffectComposer, EffectPass, KernelSize, RenderPass, SMAAEffect, SMAAPreset, TiltShiftEffect, ToneMappingEffect, ToneMappingMode } from 'postprocessing';
-import { N8AOPostPass } from 'n8ao';
 import { showLost } from '../ui/lost.ts';
-import { rebuildEnvMaps } from './env.ts';
+import { rebuildEnvMaps, warmSky } from './env.ts';
 import { Governor } from './governor.ts';
-import { contextAlive, fixAo, pickPower } from './ios.ts';
+import { contextAlive, pickPower } from './ios.ts';
 import { Ceiling, LossWatch, lossDetail, type LossCause } from './loss.ts';
+import { Post, type Air, type Ao, type Bloom, type Grade } from './post.ts';
 import { alphaProbe } from './probe.ts';
+import { CLOUD, patchSun } from './shadow.ts';
+import { Stream } from './stream.ts';
 
-export interface Preset { dpr: number; ao: 'Performance' | 'Low' | 'Medium' | null; bloom: boolean; msaa: number; tilt?: boolean; smaa?: SMAAPreset; /** cỡ bóng đổ lớn nhất của mức này: sau sự cố core tự hạ đèn trong cảnh xuống cỡ này */ shadow?: number }
+export interface Preset {
+  /** mật độ vẽ cảnh, không quá mật độ màn hình */ dpr: number; /** canvas lớn hơn bộ đệm vẽ nhiều nhất chừng này lần, bước cuối phóng nét lên. Mặc định 1,6; 1 = bỏ bước đó, để trình duyệt phóng */ grow?: number;
+  /** số mẫu khử răng cưa */ msaa: number; /** che khuất và ánh sáng dội: số bước dò mỗi phía, 0 = tắt */ ao: number; bloom: boolean; tilt?: boolean;
+  /** quầng đèn, vệt nắng khai ở `air` */ air?: boolean; /** mặt bóng của `mirror.ts` có phản chiếu */ mirror?: boolean;
+  /** cỡ bóng đổ lớn nhất của mức này: sau sự cố core tự hạ đèn trong cảnh xuống cỡ này */ shadow?: number;
+}
 export interface PipelineOptions<Q extends string, P extends Preset> {
   canvas: HTMLCanvasElement; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
   presets: Record<Q, P>; level: Q;
   size(): readonly [number, number];
   /** true: CSS quyết định cỡ canvas, chỉ đổi bộ đệm; false: ghi luôn cỡ vào style của canvas */
   cssSize: boolean;
-  ao(preset: P): { color: number; aoRadius: number; distanceFalloff: number; intensity: number; halfRes: boolean; transparencyAware?: boolean };
-  bloom: ConstructorParameters<typeof BloomEffect>[0];
-  /** gọi mỗi lần dựng composer */
-  grade(): Effect;
+  ao: Ao;
+  bloom: Bloom;
+  /** quầng đèn và vệt nắng; mức nào bật thì khai `air: true` ở preset */ air?: Air;
+  /** độ nổi khối, 0..0,3 */ clarity?: number;
+  grade: Grade;
   /** `levels`: các mức được đề nghị chuyển qua lại, từ nhẹ tới nặng */
   adapt: { minScale: number; hold: number; levels: readonly Q[] };
   /** Vừa phục hồi sau khi mất context, có thể ở mức thấp hơn: dựng lại thứ riêng của game (render target tự vẽ, ánh sáng theo mức). Hậu kỳ, bóng đổ, `createEnvMap` core đã lo. */
@@ -37,6 +43,7 @@ const readLoss = (): { cap?: unknown; times?: unknown } => { try { return JSON.p
 
 export function createPipeline<Q extends string, P extends Preset>(o: PipelineOptions<Q, P>) {
   const { scene, camera } = o;
+  if (!patchSun()) console.warn('three đã đổi mã tính nắng, không vá được: mất bóng mềm và bóng mây');
   const past = readLoss(), { levels } = o.adapt, watch = new LossWatch(), off = new AbortController();
   // mức ngoài danh sách tự chuyển là mức nặng hơn, chỉ do người chơi chọn
   const top = new Ceiling<Q>([...levels, ...(Object.keys(o.presets) as Q[]).filter((q) => !levels.includes(q))], past.cap);
@@ -66,27 +73,29 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
 
   const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
   gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  // bật tiện ích là một lần chờ GPU: bật lúc nó còn rảnh, để tới giữa trận three mới xin thì mất cả trăm mili giây
+  renderer.extensions.has('WEBGL_multi_draw');
   const remember = () => { try { sessionStorage.setItem(lossKey(), JSON.stringify({ cap: top.cap, times })); } catch { /* chế độ riêng tư */ } };
   /** Hỏi thẳng context: sự kiện tới trễ hơn lúc mất thật, mà dựng shader hay composer trong khoảng đó là ném lỗi, đủ làm chết vòng lặp của game. */
   const down = () => watch.stuck || watch.lost || gl.isContextLost();
   const compile = renderer.compile;
   renderer.compile = (...a) => (down() ? new Set() : compile.apply(renderer, a));
 
-  let suggested: Q | null = null, drawn = false;
-  let preset = o.presets[level], composer: EffectComposer | null = null, lastFrame = 0, work = 0;
+  const stream = new Stream(renderer, scene, camera);
+  let suggested: Q | null = null, drawn = false, /** số lượt `settle` đang chờ */ settling = 0;
+  let preset = o.presets[level], post: Post | null = null, lastFrame = 0, work = 0;
+  /** hậu kỳ của mức vừa chọn, đang chuẩn bị shader: bộ cũ vẽ tiếp tới lúc nó xong nên đổi mức không khựng, không chớp */ let next: Post | null = null;
   const gov = new Governor<Q>({ ...o.adapt, level });
   const buf = new THREE.Vector2();
   /** Chỉ đổi cỡ các bộ đệm vẽ, canvas giữ nguyên: ghi `canvas.width` bắt luồng chính chờ GPU vẽ hết hàng đợi (90-220 ms khi máy đang quá tải, đúng lúc cần đổi). Pass cuối tự phóng hình lên cỡ canvas. */
   const fitBuffers = () => {
-    renderer.getDrawingBufferSize(buf).multiplyScalar(gov.scale).floor();
-    const c = composer;
-    if (!c) return;
-    for (const t of [c.inputBuffer, c.outputBuffer, ...c.passes]) t.setSize(buf.x, buf.y);
-    (c as unknown as { depthRenderTarget: THREE.WebGLRenderTarget | null }).depthRenderTarget?.setSize(buf.x, buf.y);
+    const k = Math.min(window.devicePixelRatio, preset.dpr);
+    renderer.getDrawingBufferSize(buf).multiplyScalar(Math.min(1, k / renderer.getPixelRatio()) * gov.scale).floor();
+    post?.size(buf.x, buf.y);
   };
   const fit = () => {
     const [w, h] = o.size();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, preset.dpr)); renderer.setSize(w, h, !o.cssSize);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, preset.dpr * (preset.grow ?? 1.6), 2)); renderer.setSize(w, h, !o.cssSize);
     fitBuffers();
   };
   /** Game đặt cỡ bóng theo mức nó xin, trần thì chỉ core biết. `all`: mất context, mọi bản đồ bóng đều phải vẽ lại. */
@@ -99,27 +108,18 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   });
   const build = () => {
     if (down()) return; // có lại context thì dựng
-    composer?.dispose();
-    const [w, h] = o.size();
-    composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: preset.msaa });
-    composer.addPass(new RenderPass(scene, camera));
-    if (preset.ao) {
-      const ao = new N8AOPostPass(scene, camera, w, h);
-      fixAo(ao);
-      ao.setQualityMode(preset.ao);
-      const { color, ...cfg } = o.ao(preset);
-      Object.assign(ao.configuration, cfg, { gammaCorrection: false });
-      ao.configuration.color.set(color);
-      composer.addPass(ao);
-    }
-    const fx: Effect[] = [];
-    if (preset.bloom) fx.push(new BloomEffect(o.bloom));
-    fx.push(new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }), o.grade());
-    composer.addPass(new EffectPass(camera, ...fx));
-    if (preset.tilt) composer.addPass(new EffectPass(camera, new TiltShiftEffect({ focusArea: 0.92, feather: 0.2, offset: 0, kernelSize: KernelSize.SMALL })));
-    if (!preset.msaa) composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: preset.smaa })));
-    fit();
+    next?.dispose(); next = null;
+    const fresh = new Post(renderer, scene, camera, {
+      msaa: preset.msaa, ao: preset.ao ? { ...o.ao, steps: preset.ao } : null, bloom: preset.bloom ? o.bloom : null, air: preset.air && o.air ? o.air : null,
+      clarity: preset.bloom ? o.clarity ?? 0 : 0, tilt: preset.tilt === true, mirror: preset.mirror === true, grade: o.grade,
+    });
+    if (post?.ready) { next = fresh; next.size(16, 16); return; }
+    post?.dispose(); post = fresh; fit();
+    if (!drawn) early();
   };
+  /** Hậu kỳ không cần chờ cảnh: làm ngay lúc trang còn đang tải model. */
+  const early = () => { if (drawn || down() || !post || post.ready) return; post.warm(stream); requestAnimationFrame(early); };
+  warmSky(renderer);
 
   // ── mất context. three nghe trước (gắn trong hàm tạo): nó xin trình duyệt trả lại, và lúc được trả thì dựng lại phần của nó trước phần này ──
   let lostAt = 0, timer = 0, hide: (() => void) | null = null, told = false;
@@ -160,17 +160,17 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
     if (watch.stuck) return;
     hide?.(); hide = null; told = false;
     level = top.fit(asked); preset = o.presets[level]; gov.setLevel(level);
-    rebuildEnvMaps(renderer, scene); fitShadows(true); build();
+    post?.dispose(); post = null; stream.reset(); rebuildEnvMaps(renderer, scene); fitShadows(true); build();
     o.restored?.();
   }, { signal: off.signal });
 
-  return {
+  const api = {
     renderer,
     get level() { return level; }, get preset() { return preset; }, get scale() { return gov.scale; },
     /** chậm mà hạ độ phân giải không giúp gì, chỉ còn cách hạ mức */
     get stuck() { return gov.stuck; },
     /** số điểm ảnh của bộ đệm vẽ trên một điểm CSS: dùng cho cỡ hạt, bề dày nét. `renderer.getPixelRatio()` là của canvas */
-    get pixelRatio() { return renderer.getPixelRatio() * gov.scale; },
+    get pixelRatio() { return Math.min(window.devicePixelRatio, preset.dpr) * gov.scale; },
     /**
      * Mức game muốn chạy. Sau sự cố thì `level` có thể thấp hơn, tới khi người chơi tự chọn mức: core hiểu là vậy khi đang chơi mà mức xin đổi khác,
      * không phải do `suggest`. `picked`: chắc chắn là người chơi chọn, dùng khi chọn đúng mức đang xin.
@@ -192,18 +192,49 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
       const now = Number(document.timeline.currentTime), ms = now - lastFrame;
       lastFrame = now;
       if (down()) return;
-      if (ms > 0 && gov.frame(ms, work)) fitBuffers();
+      // đang dựng shader thì khung chậm không phải vì máy yếu
+      if (ms > 0 && !stream.busy && gov.frame(ms, work)) fitBuffers();
     },
     /** mức nên chuyển sang theo vài giây gần nhất, null = giữ nguyên; game hỏi khoảng 2 giây một lần khi để Tự động */
     suggest() { const q = gov.suggest(); return (suggested = q !== null && top.over(q) ? null : q); },
     render(dt: number) {
-      if (down() || sawBlank()) return;
+      CLOUD.x = (CLOUD.x + dt * CLOUD.wind[0]) % 4096; CLOUD.y = (CLOUD.y + dt * CLOUD.wind[1]) % 4096;
+      if (down() || settling || (!stream.busy && sawBlank())) return;
       drawn = true;
-      const t = performance.now(); renderer.info.reset(); composer!.render(dt); work = performance.now() - t;
-      if (!probe.busy && !document.hidden && seconds() >= lookAt) probe.ask();
+      const t = performance.now(); renderer.info.reset();
+      if (next && next.prime(stream, false) === 0) { post!.dispose(); post = next; next = null; fit(); }
+      const done = post!.render(stream); work = performance.now() - t;
+      if (done && !probe.busy && !stream.busy && !document.hidden && seconds() >= lookAt) probe.ask();
+    },
+    /** số vật đáng lẽ thấy mà khung vừa rồi chưa có shader để vẽ, thêm một khi mức vừa chọn chưa thay vào xong */ get pending() { return stream.pending + (next ? 1 : 0); },
+    /**
+     * Chờ cảnh đang có đủ shader rồi vẽ một khung; trong lúc chờ `render` không làm gì, canvas giữ hình cũ, luồng chính vẫn rảnh.
+     * Gọi dưới màn tải. Không gọi thì cũng không đứng hình, chỉ là vật hiện dần lên.
+     * `all`: chờ cả vật đang ẩn, ngoài tầm nhìn và `guest`, để vào trận không còn gì phải nạp; không khai thì chúng được mồi dần lúc rảnh.
+     */
+    settle({ all = false, progress }: { all?: boolean; progress?(k: number): void } = {}): Promise<void> {
+      const end = performance.now() + 20000;
+      let most = 1; settling++;
+      return new Promise((done) => {
+        const step = () => {
+          const left = down() || !post || performance.now() > end ? 0 : (next ?? post).prime(stream, all) + (all ? stream.primeSides() : 0);
+          most = Math.max(most, left); progress?.(1 - left / most);
+          if (!left) { settling--; api.render(0); done(); return; }
+          // tab đang ẩn thì không có khung hình nào: vẫn phải xong, kẻo cả phòng chờ máy này
+          const id = requestAnimationFrame(() => { clearTimeout(late); step(); }), late = setTimeout(() => { cancelAnimationFrame(id); step(); }, 100);
+        };
+        step();
+      });
+    },
+    /** Mồi trước đồ chưa có trong cảnh, xem `Stream.guests`: đưa thẳng nhóm vật, hoặc hàm bày ra và trả hàm dọn. Xong thì promise trả về hoàn thành. */
+    guest(o: THREE.Object3D | (() => (() => void) | null)): Promise<void> {
+      const put = typeof o === 'function' ? o : () => { scene.add(o); return () => { o.removeFromParent(); }; };
+      return new Promise((done) => { stream.guests.push({ put, done }); });
     },
     /** đang không vẽ được */ get lost() { return down(); },
     /** Trang tự bỏ cảnh: gọi trước `forceContextLoss()` để không bị coi là sự cố. */
-    dispose() { off.abort(); clearInterval(timer); hide?.(); },
+    dispose() { off.abort(); clearInterval(timer); hide?.(); next?.dispose(); stream.dispose(); },
   };
+  // công cụ quay phim, chụp ảnh không biết trang nào giữ pipeline ở đâu: tìm qua canvas để chờ `settle`
+  return Object.assign(o.canvas, { pipe: api }).pipe;
 }

@@ -97,16 +97,18 @@ describe('đi ngang', () => {
 
 describe('tàng hình', () => {
   it('người còn hình người mờ bằng vật liệu trong suốt đã mồi, hết thì trả y như cũ', async () => {
-    const warmed = new Set<boolean>();
-    Actor.warm = (o) => { o.traverse((c) => { if (c instanceof THREE.Mesh) warmed.add((c.material as THREE.Material).transparent); }); return Promise.resolve(); };
+    const guests: (() => (() => void) | null)[] = [];
+    Actor.guest = (put) => guests.push(put);
     const a = new Actor({ id: 1, team: 'prop', skin: 0, name: 'A', x: 0, y: 0, z: 0, yaw: 0, d: null, f: 0, w: 0, hp: 100, mhp: 100 });
     const tick = (n: number) => { for (let i = 0; i < n; i++) a.update(DT, 0, 'prop', true, false); };
     tick(1); await new Promise((r) => setTimeout(r));
-    expect([...warmed].sort()).toEqual([false, true]);
     let body: THREE.Mesh | undefined; a.root.traverse((c) => { if (c instanceof THREE.Mesh && c.geometry.type === 'BoxGeometry') body = c; });
-    const solid = body!.material as THREE.Material;
+    const solid = body!.material as THREE.Material, off = guests[0](), ghost = body!.material as THREE.Material;
+    off!(); expect([ghost.transparent, body!.material, body!.castShadow]).toEqual([true, solid, true]);
     a.s.f = F.CLOAK; tick(120);
     const m = body!.material as THREE.Material;
+    guests[0]()!(); // tới lượt mồi lúc đang tàng hình: không được làm người đó hiện ra
+    expect([m, body!.material]).toEqual([ghost, ghost]);
     expect([m !== solid, m.transparent, m.opacity, body!.castShadow]).toEqual([true, true, expect.closeTo(0.38, 2), false]);
     a.s.f = 0; tick(120);
     expect([body!.material, solid.transparent, solid.opacity, body!.castShadow]).toEqual([solid, false, 1, true]);

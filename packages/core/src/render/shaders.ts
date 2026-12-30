@@ -1,0 +1,331 @@
+// GLSL của hậu kỳ. Quy ước: màu trong bộ đệm là tuyến tính (HDR), `z` là khoảng cách tới camera tính bằng mét.
+// `uOff` là độ lệch tâm của ống kính (`setViewOffset`): bỏ quên thì quầng đèn và bóng khuất nằm lệch khỏi vật.
+// Không đọc mảng uniform bằng chỉ số biến: GPU iPhone sập (issue #35).
+
+/** Hạ màu cảnh xuống nửa độ phân giải: nguồn cho ánh sáng dội, bloom và làm mờ. */
+export const HALF_COLOR = `uniform sampler2D tCol; out vec4 o;
+void main() { o = vec4(min(textureLod(tCol, uv, 0.).rgb, vec3(24.)), 1.); }`;
+
+/** Độ sâu thật ở nửa độ phân giải, lấy đúng một điểm chứ không trung bình: trung bình sinh ra mặt không có thật ở mép vật. */
+export const HALF_DEPTH = `uniform sampler2D tDepth; uniform vec3 uNF; out float o;
+void main() { ivec2 p = min(ivec2(gl_FragCoord.xy) * 2, textureSize(tDepth, 0) - 1); o = uNF.x / (uNF.y - texelFetch(tDepth, p, 0).r * uNF.z); }`;
+
+/**
+ * Che khuất, ánh sáng dội và mép lồi trong một lượt (visibility bitmask, Therrien 2023, arXiv 2301.11376; khung GTAO của XeGTAO).
+ * Nửa vòng quanh pháp tuyến chia 32 ô, mỗi điểm lấy mẫu che một dải ô; ô vừa bị che thì nhận màu của điểm đó.
+ * Ô chia theo sin nên mỗi ô nặng như nhau theo cosin, và không phải gọi acos.
+ * Ra: rgb = ánh sáng dội, a = phần còn thoáng (0..1) + độ lồi của mép. rgb âm = không tính ở đây (trời, mặt nước), hai bước lọc cũng bỏ qua.
+ *
+ * Bóng của đèn (`LAMPS_ON`, lớp `s`): mỗi điểm dò một tia về phía một trong bốn đèn mạnh nhất, bốn điểm kề nhau chia nhau bốn đèn rồi hai bước lọc gộp lại.
+ * Đèn là quả cầu 20 cm chứ không phải một chấm: mỗi tia nhắm một chỗ khác trên đó nên bóng càng xa chân càng mềm.
+ * Bóng chỉ đậm bằng phần sáng mà đèn đó góp ở chỗ này, nên chỗ có trăng hay nắng rọi thì bóng của đuốc tự nhạt đi.
+ */
+export const AO = `uniform sampler2D tZ, tCol; uniform vec2 uPx, uOff; uniform vec4 uProj, uAo, uNear, uUp; layout(location = 0) out vec4 o;
+const float PI = 3.14159265;
+vec3 at(vec2 u, float z) { return vec3((u * 2. - 1. + uOff) * uProj.xy * z, -z); }
+#ifdef LAMPS_ON
+layout(location = 1) out float s;
+uniform vec4 uS0, uS1, uS2, uS3, uI; uniform float uAmb;
+/** độ rọi của một đèn, cùng công thức với three */
+float lux(vec3 d, float range, float I, vec3 N) { float q = dot(d, d), l = sqrt(q), k = max(1. - q * q / (range * range * range * range), 0.); return I * max(dot(N, d) / l, 0.) * k * k * pow(max(l, .3), -1.6); }
+float lampShade(ivec2 p, vec3 P, vec3 N) {
+  vec3 a = uS0.xyz - P, b = uS1.xyz - P, c = uS2.xyz - P, e = uS3.xyz - P;
+  vec4 E = vec4(lux(a, uS0.w, uI.x, N), lux(b, uS1.w, uI.y, N), lux(c, uS2.w, uI.z, N), lux(e, uS3.w, uI.w, N));
+  int k = (p.x & 1) + (p.y & 1) * 2; vec3 d = k == 0 ? a : k == 1 ? b : k == 2 ? c : e;
+  float part = (k == 0 ? E.x : k == 1 ? E.y : k == 2 ? E.z : E.w) / (E.x + E.y + E.z + E.w + uAmb), l = length(d), run = min(l - .4, 3.2), hit = 0.;
+  if (part < .02 || run < .1) return 0.;
+  float turn = float((p.x >> 1 & 1) + (p.y >> 1 & 1) * 2), slip = (turn + .5) / 4., a0 = turn * 1.5708 + float(k) * .7;
+  vec3 aim = normalize(d + vec3(cos(a0), sin(a0 * 1.7), sin(a0)) * .2) * run;
+  for (int i = 0; i < 9; i++) {
+    float t = (float(i) + slip) / 9.; t = t * mix(t, 1., .35); vec3 q = P + N * .02 + aim * t; vec2 u = (q.xy / (uProj.xy * -q.z) - uOff + 1.) * .5;
+    if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) break;
+    float gap = -q.z - textureLod(tZ, u, 0.).r;
+    if (gap > .015 + .03 * t && gap < .7) hit = max(hit, 1. - t * t * .8);
+  }
+  return 4. * part * hit;
+}
+#endif
+uint low(uint n) { return n >= 32u ? 0xffffffffu : (1u << n) - 1u; }
+float share(uint v) { v -= (v >> 1u) & 0x55555555u; v = (v & 0x33333333u) + ((v >> 2u) & 0x33333333u); return float((((v + (v >> 4u)) & 0x0f0f0f0fu) * 0x01010101u) >> 24u) / 32.; }
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(tZ, 0) - 1;
+  float z = texelFetch(tZ, p, 0).r, m = uProj.z / z, R = min(uAo.x * m, uProj.w);
+#ifdef LAMPS_ON
+  s = 0.;
+#endif
+  vec3 P = at(uv, z); float dry = dot(uUp, vec4(P, 1.));
+  if (z > uAo.w || R < 1.5 || dry < -.9) { o = vec4(-1., 0., 0., 1.); return; }
+  float zl = texelFetch(tZ, max(p - ivec2(1, 0), ivec2(0)), 0).r, zr = texelFetch(tZ, min(p + ivec2(1, 0), top), 0).r;
+  float zd = texelFetch(tZ, max(p - ivec2(0, 1), ivec2(0)), 0).r, zu = texelFetch(tZ, min(p + ivec2(0, 1), top), 0).r;
+  vec3 dx = abs(zl - z) < abs(zr - z) ? P - at(uv - vec2(uPx.x, 0.), zl) : at(uv + vec2(uPx.x, 0.), zr) - P;
+  vec3 dy = abs(zd - z) < abs(zu - z) ? P - at(uv - vec2(0., uPx.y), zd) : at(uv + vec2(0., uPx.y), zu) - P;
+  vec3 N = normalize(cross(dx, dy)), V = normalize(-P);
+  vec3 lift = P * .0005; // nhích về phía mắt: sai số độ sâu không tự che chính nó
+  float turn = float((((p.x + p.y) & 3) << 2) + (p.x & 3)) / 16., slip = (float((p.y - p.x) & 3) + .5) / 4.;
+  float rim = max(uNear.y, 2.5 / m); // mép: bề rộng thật tính bằng mét, ở xa thì ít nhất vài điểm ảnh
+  vec2 edge = vec2(0.); float a = turn * PI;
+  vec3 D = vec3(cos(a), sin(a), 0.), ortho = D - dot(D, V) * V, axis = normalize(cross(D, V)), pn = N - axis * dot(N, axis);
+  float len = max(length(pn), 1e-4), cn = clamp(dot(pn, V) / len, 0., 1.), sn = sign(dot(ortho, pn)) * sqrt(1. - cn * cn), dark = 0.;
+  uint occ = 0u; vec3 gi = vec3(0.);
+  for (int i = 0; i < STEPS * 2; i++) {
+    float side = (i & 1) == 0 ? 1. : -1., t = (float(i >> 1) + slip) / float(STEPS), r = max(t * t * R, float(i >> 1) + 1.3);
+    vec2 su = uv + side * D.xy * r * uPx;
+    if (su.x < 0. || su.y < 0. || su.x > 1. || su.y > 1.) continue;
+    vec3 d = at(su, textureLod(tZ, su, 0.).r) - P; float l = length(d), close = 1. - smoothstep(rim * .5, rim, l);
+    edge += vec2(max(-dot(d, N) / l - .08, 0.), 1.) * close; // thấp hơn mặt tiếp xúc = đang ở mép lồi
+    d += lift; l = length(d); vec3 b = d - V * uAo.y;
+    vec2 c = vec2(dot(d, V) / l, dot(b, V) / length(b)), q = side * sqrt(max(1. - c * c, 0.));
+    vec2 x = q * cn - c * sn, y = c * cn + q * sn; // sin, cos của góc so với pháp tuyến
+    // dưới chân trời thì kẹp vào mép CÙNG PHÍA: góc của mặt sau có thể quá 180 độ, lấy dấu của sin là che nhầm cả vòng
+    x = clamp(mix(x, vec2(side), lessThan(y, vec2(0.))) * .5 + .5, 0., 1.);
+    uint bits = low(uint(max(x.x, x.y) * 32. + .5)) & ~low(uint(min(x.x, x.y) * 32. + .5)), fresh = bits & ~occ;
+    if (fresh != 0u) {
+      float k = share(fresh);
+      dark += k * (1. - smoothstep(uNear.x * .55, uNear.x, l));
+      gi += min(textureLod(tCol, su, max(log2(r) - 2.5, 0.)).rgb, vec3(uAo.z)) * k;
+    }
+    occ |= bits;
+  }
+  o = vec4(gi, 1. - dark);
+  o.a = mix(1., o.a, smoothstep(1.5, 5., uNear.x * m)); // quá xa thì bán kính chỉ còn vài điểm ảnh
+  o.a += edge.x / max(edge.y, 1.) * smoothstep(8., 24., m);
+#ifdef LAMPS_ON
+  s = lampShade(p, P, N) * .25;
+#endif
+  o = mix(vec4(0., 0., 0., 1.), o, smoothstep(-.9, 0., dry));
+}`;
+
+/** Lọc nhiễu 4x4 (trùng ô nhiễu của AO). 1/z biến thiên đều trên một mặt phẳng nên so với giá trị dự đoán: mặt nghiêng không bị coi là mép. */
+export const AO_BLUR = `uniform sampler2D tZ, tAo; layout(location = 0) out vec4 o;
+#ifdef LAMPS_ON
+uniform sampler2D tShade; layout(location = 1) out float s;
+#endif
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(tZ, 0) - 1;
+#ifdef LAMPS_ON
+  s = 0.;
+#endif
+  o = texelFetch(tAo, p, 0);
+  if (o.r < 0.) return;
+  float w = 1. / texelFetch(tZ, p, 0).r;
+  float l = 1. / texelFetch(tZ, max(p - ivec2(1, 0), ivec2(0)), 0).r, r = 1. / texelFetch(tZ, min(p + ivec2(1, 0), top), 0).r;
+  float d = 1. / texelFetch(tZ, max(p - ivec2(0, 1), ivec2(0)), 0).r, u = 1. / texelFetch(tZ, min(p + ivec2(0, 1), top), 0).r;
+  vec2 g = vec2(abs(r - w) < abs(w - l) ? r - w : w - l, abs(u - w) < abs(w - d) ? u - w : w - d);
+  vec4 sum = vec4(0.); float all = 0., dim = 0.;
+  for (int j = -2; j < 2; j++) for (int i = -2; i < 2; i++) {
+    ivec2 q = clamp(p + ivec2(i, j), ivec2(0), top);
+    float k = max(1e-3, 1. - 60. * abs(1. / texelFetch(tZ, q, 0).r - w - dot(g, vec2(i, j))) / w);
+    sum += max(texelFetch(tAo, q, 0), 0.) * k; all += k;
+#ifdef LAMPS_ON
+    dim += texelFetch(tShade, q, 0).r * k;
+#endif
+  }
+  o = sum / all;
+#ifdef LAMPS_ON
+  s = dim / all;
+#endif
+}`;
+
+/** Vòng lọc thứ hai trên cùng mặt phẳng: ánh sáng dội và bóng của đèn thay đổi chậm nên lọc rộng, bóng khuất (alpha) chỉ lấy các điểm gần để chân vật còn đậm. */
+export const GI_BLUR = `uniform sampler2D tZ, tAo; layout(location = 0) out vec4 o;
+#ifdef LAMPS_ON
+uniform sampler2D tShade; layout(location = 1) out float s;
+#endif
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(tZ, 0) - 1; vec4 c = texelFetch(tAo, p, 0);
+#ifdef LAMPS_ON
+  s = 0.;
+#endif
+  if (c.r < 0.) { o = vec4(0., 0., 0., 1.); return; }
+  float w = 1. / texelFetch(tZ, p, 0).r, all = 1., turn = float((p.x & 1) + (p.y & 1) * 2) * .4;
+  float l = 1. / texelFetch(tZ, max(p - ivec2(2, 0), ivec2(0)), 0).r, r = 1. / texelFetch(tZ, min(p + ivec2(2, 0), top), 0).r;
+  float d = 1. / texelFetch(tZ, max(p - ivec2(0, 2), ivec2(0)), 0).r, u = 1. / texelFetch(tZ, min(p + ivec2(0, 2), top), 0).r;
+  vec2 g = vec2(abs(r - w) < abs(w - l) ? r - w : w - l, abs(u - w) < abs(w - d) ? u - w : w - d) * .5;
+  vec3 sum = c.rgb; vec2 open = vec2(c.a, 1.);
+#ifdef LAMPS_ON
+  float dim = texelFetch(tShade, p, 0).r;
+#endif
+  for (int i = 0; i < 12; i++) {
+    float a = float(i) * 2.39996 + turn; ivec2 e = ivec2(round(vec2(cos(a), sin(a)) * (1.5 + float(i) * .6))), q = clamp(p + e, ivec2(0), top);
+    float k = max(0., 1. - 90. * abs(1. / texelFetch(tZ, q, 0).r - w - dot(g, vec2(e))) / w); vec4 t = max(texelFetch(tAo, q, 0), 0.); sum += t.rgb * k; all += k; open += vec2(t.a, 1.) * k * max(0., 1. - float(i) / 8.);
+#ifdef LAMPS_ON
+    dim += texelFetch(tShade, q, 0).r * k;
+#endif
+  }
+  o = vec4(sum / all, open.x / open.y);
+#ifdef LAMPS_ON
+  s = dim / all;
+#endif
+}`;
+
+/** Chỉ giữ phần sáng quá ngưỡng, hạ một nửa. Trọng số theo độ sáng (Karis) để một điểm quá chói không nháy khi camera nhích. */
+export const BLOOM_PICK = `uniform sampler2D tSrc; uniform vec2 uPx; uniform vec4 uCut; out vec4 o;
+void main() {
+  vec4 sum = vec4(0.);
+  for (int i = 0; i < 4; i++) {
+    vec3 c = textureLod(tSrc, uv + (vec2(i & 1, i >> 1) * 2. - 1.) * uPx, 0.).rgb;
+    float l = dot(c, vec3(.2126, .7152, .0722)), k = 1. / (1. + l);
+    sum += vec4(c * smoothstep(uCut.x, uCut.x + uCut.y, l), 1.) * k;
+  }
+  o = vec4(sum.rgb / sum.a, 1.);
+}`;
+/** Hạ một nửa bằng 13 điểm (Jimenez 2014): không nhấp nháy như lấy 4 điểm. */
+export const BLOOM_DOWN = `uniform sampler2D tSrc; uniform vec2 uPx; out vec4 o;
+vec3 s(float x, float y) { return textureLod(tSrc, uv + vec2(x, y) * uPx, 0.).rgb; }
+void main() {
+  vec3 c = s(0., 0.) * .125 + (s(-1., -1.) + s(1., -1.) + s(-1., 1.) + s(1., 1.)) * .125;
+  c += (s(0., -2.) + s(-2., 0.) + s(2., 0.) + s(0., 2.)) * .0625 + (s(-2., -2.) + s(2., -2.) + s(-2., 2.) + s(2., 2.)) * .03125;
+  o = vec4(c, 1.);
+}`;
+/** Phóng gấp đôi bằng lưới 3x3 rồi trộn với tầng cùng cỡ. */
+export const BLOOM_UP = `uniform sampler2D tSrc, tBase; uniform vec2 uPx; uniform float uMix; out vec4 o;
+vec3 s(float x, float y) { return textureLod(tSrc, uv + vec2(x, y) * uPx, 0.).rgb; }
+void main() {
+  vec3 c = s(0., 0.) * .25 + (s(-1., 0.) + s(1., 0.) + s(0., -1.) + s(0., 1.)) * .125 + (s(-1., -1.) + s(1., -1.) + s(-1., 1.) + s(1., 1.)) * .0625;
+  o = vec4(mix(textureLod(tBase, uv, 0.).rgb, c, uMix), 1.);
+}`;
+
+/**
+ * Không khí: quầng sáng quanh đèn điểm (tích phân đúng của ánh đèn dọc tia nhìn, dừng ở bề mặt) và sương bị vật che thành vệt tối theo bản đồ bóng.
+ * Khung càng sáng thì quầng càng mờ, như mắt quen nắng không thấy đèn đường ban ngày: độ sáng trung bình lấy ở bậc nhỏ nhất của `tHalf`.
+ * Sương chỉ làm TỐI chỗ khuất nắng chứ không phủ thêm màu: cộng sáng đều thì trời trống bạc màu.
+ * uFog = (đặc mỗi mét, tầm xa, độ cao bắt đầu loãng, tốc độ loãng), uSun.w = độ dồn về phía mặt trời. uMist = (độ cao đáy, bề dày, đặc mỗi mét, 1 / cỡ cuộn sương), uMistC.w = đã trôi bao xa.
+ * Ra: rgb = sáng thêm, a = phần màu cũ giữ lại.
+ */
+export const AIR = (lamps: number, sun: boolean, mist: boolean) => { const all = Array.from({ length: lamps }, (_, i) => i); return `uniform sampler2D tZ, tHalf; uniform vec2 uOff; uniform vec4 uProj; out vec4 o;
+${all.map((i) => `uniform vec4 uL${i}; uniform vec3 uC${i};`).join(' ')}
+${sun ? 'uniform sampler2DShadow tSun; uniform mat4 uShadow; uniform vec4 uFog, uSun, uUp; uniform vec3 uSunAt;' : ''}
+${mist ? `uniform mat4 uEye; uniform vec4 uMist, uMistC;
+float mn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 h = fract(sin(vec4(dot(i, vec2(41.3, 289.1)), dot(i + vec2(1, 0), vec2(41.3, 289.1)), dot(i + vec2(0, 1), vec2(41.3, 289.1)), dot(i + 1., vec2(41.3, 289.1)))) * 43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }` : ''}
+vec3 halo(vec3 d, float far, vec4 L, vec3 C) {
+  float b = dot(d, L.xyz), q = max(dot(L.xyz, L.xyz) - b * b, 0.), r = 1. - sqrt(q) / L.w;
+  if (r <= 0.) return vec3(0.);
+  float h = sqrt(q + .12); return C * r * r * (atan((far - b) / h) + atan(b / h)) / h;
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy); vec3 ray = vec3((uv * 2. - 1. + uOff) * uProj.xy, -1.); float z = textureLod(tZ, uv, 0.).r, len = length(ray), keep = 1.; vec3 d = ray / len, add = vec3(0.);
+${all.map((i) => `  add += halo(d, z * len, uL${i}, uC${i});`).join('\n')}
+${lamps ? '  float day = dot(textureLod(tHalf, vec2(.5), 99.).rgb, vec3(.2126, .7152, .0722)); add /= 1. + day * day * 60.;' : ''}
+${sun ? `  float end = min(z, uFog.y), n = (float((((p.x + p.y) & 3) << 2) + (p.x & 3)) + .5) / 16., lit = 0., all = 0.;
+  for (int i = 0; i < 12; i++) {
+    vec4 at = vec4(ray * end * (float(i) + n) / 12., 1.); vec3 s = (uShadow * at).xyz; float thick = exp(-max(dot(uUp, at) - uFog.z, 0.) * uFog.w);
+    lit += thick * (s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1. || s.z > 1. ? 1. : textureLod(tSun, s, 0.)); all += thick;
+  }
+  float g = uSun.w, ph = (1. - g * g) / pow(max(1. + g * g - 2. * g * dot(d, uSunAt), 1e-3), 1.5), haze = .4 - .4 * exp(-uFog.x * end * len * all / 4.8 * min(ph, 6.)); // chặn ở 0,4: đục hơn thì vật ở xa trông như trong suốt
+  lit /= max(all, 1e-3); keep = 1. - haze * (1. - lit); add += uSun.rgb * haze * lit * (1. - lit) * 4.;` : ''}
+${mist ? `  // sương là là mặt đất: chỉ dò trong lớp dày uMist.y tính từ độ cao uMist.x, đèn ở gần thì nhuộm màu
+  if (uMist.z > 0.) {
+    vec3 eye = uEye[3].xyz, w = mat3(uEye) * d; w.y = abs(w.y) < 1e-3 ? -1e-3 : w.y;
+    float a = (uMist.x + uMist.y - eye.y) / w.y, b = (uMist.x - .3 - eye.y) / w.y, t0 = max(min(a, b), 0.), t1 = min(max(a, b), min(z * len, 90.)), sum = 0.;
+    if (t1 > t0) {
+      float k = (float((((p.x + p.y) & 3) << 2) + (p.x & 3)) + .5) / 16.;
+      for (int i = 0; i < 4; i++) {
+        vec3 q = eye + w * mix(t0, t1, (float(i) + k) / 4.); float h = clamp((q.y - uMist.x) / uMist.y, 0., 1.);
+        vec2 g = q.xz * uMist.w; sum += (1. - h) * (1. - h) * smoothstep(.28, .8, mn(g + uMistC.w * vec2(.5, .28)) * .65 + mn(g * 2.3 - uMistC.w * vec2(.37, .6)) * .35);
+      }
+      float fog = 1. - exp(-uMist.z * sum * .25 * (t1 - t0)); vec3 tint = uMistC.rgb, at = d * mix(t0, t1, .6);
+${all.map((i) => `      { vec3 e = uL${i}.xyz - at; float r = max(1. - length(e) / (uL${i}.w * 1.6), 0.); tint += uC${i} * r * r * 6.; }`).join('\n')}
+      add = add * (1. - fog) + tint * fog; keep *= 1. - fog;
+    }
+  }` : ''}
+  o = vec4(add, keep);
+}`; };
+/** Khử nhiễu 4x4. */
+export const SOFT = `uniform sampler2D tSrc; uniform vec2 uPx; out vec4 o;
+void main() { o = (textureLod(tSrc, uv + uPx * vec2(-1., -1.), 0.) + textureLod(tSrc, uv + uPx * vec2(1., -1.), 0.) + textureLod(tSrc, uv + uPx * vec2(-1., 1.), 0.) + textureLod(tSrc, uv + uPx, 0.)) * .25; }`;
+
+/**
+ * Bước cuối của hình: AO + ánh sáng dội + mép, không khí, bloom, độ nổi khối, nén sáng (Khronos Neutral), chỉnh màu của game, khử vệt chuyển màu.
+ * `grade` là hàm `mainImage(vec4 sRGB, vec2 uv, out vec4)` của game.
+ */
+export const FINAL = (grade: string) => `uniform sampler2D tCol, tDepth, tZ, tAo, tShade, tBloom, tHalf, tAir; uniform vec3 uNF, uTint; uniform vec4 uMix; uniform float uExposure; out vec4 o;
+vec3 neutral(vec3 c) {
+  float x = min(c.r, min(c.g, c.b)); c -= x < .08 ? x - 6.25 * x * x : .04;
+  float peak = max(c.r, max(c.g, c.b));
+  if (peak < .76) return c;
+  float n = 1. - .0576 / (peak - .52); c *= n / peak;
+  return mix(c, vec3(n), 1. - 1. / (.15 * (peak - n) + 1.));
+}
+${grade}
+void main() {
+  vec3 c = textureLod(tCol, uv, 0.).rgb;
+#ifdef TILT
+  // mép trên và dưới mờ dần như chụp mô hình
+  float far = smoothstep(.7, 1., abs(uv.y * 2. - 1.));
+  if (far > 0.) {
+    vec2 k = far * 3. / vec2(textureSize(tHalf, 0)); vec3 s = vec3(0.);
+    for (int i = 0; i < 8; i++) { float a = float(i) * .7854; s += textureLod(tHalf, uv + vec2(cos(a), sin(a)) * k * (.6 + .4 * float(i & 1)), far).rgb; }
+    c = mix(c, s / 8., min(far * 2., 1.));
+  }
+#endif
+#ifdef AO_ON
+  // bốn điểm nửa độ phân giải quanh đây, điểm khác mặt thì gần như bỏ
+  float raw = textureLod(tDepth, uv, 0.).r;
+  if (raw < 1.) { // trời thì không có gì để che
+  float z = uNF.x / (uNF.y - raw * uNF.z);
+  ivec2 top = textureSize(tZ, 0) - 1; vec2 h = uv * vec2(textureSize(tZ, 0)) - .5, f = fract(h); ivec2 b = ivec2(floor(h));
+  vec4 g = vec4(0.); float all = 0., dim = 0.;
+  for (int i = 0; i < 4; i++) {
+    ivec2 e = ivec2(i & 1, i >> 1), q = clamp(b + e, ivec2(0), top); vec2 m = mix(1. - f, f, vec2(e));
+    float k = (m.x * m.y + .01) / (.004 + abs(1. - texelFetch(tZ, q, 0).r / z));
+    g += texelFetch(tAo, q, 0) * k; all += k;
+#ifdef LAMPS_ON
+    dim += texelFetch(tShade, q, 0).r * k;
+#endif
+  }
+  g /= all;
+  // không có bộ đệm màu gốc: lấy sắc của chính điểm này làm màu bề mặt. Chỗ tự sáng thì không bị che
+  float lum = dot(c, vec3(.2126, .7152, .0722)), own = smoothstep(1.2, 3., lum); vec3 skin = mix(vec3(.55), min(c / max(max(c.r, max(c.g, c.b)), 1e-3), 1.), .75);
+#ifdef LAMPS_ON
+  c *= 1. - min(dim / all * 4. * LAMPS_ON, .85) * (1. - own);
+#endif
+  c = c * mix(uTint, vec3(1.), mix(pow(min(g.a, 1.), uMix.x), 1., own)) * (1. + max(g.a - 1., 0.) * uMix.w * (1. - own)) + g.rgb * skin * uMix.y;
+  }
+#endif
+#ifdef CLARITY
+  // so với độ sáng trung bình của vùng quanh đó: chỗ sáng hơn thì sáng thêm, chỗ tối hơn thì tối thêm, khối nổi lên mà không đổi tông cả khung
+  vec3 wide = textureLod(tHalf, uv, 5.).rgb; c *= clamp(pow((dot(c, vec3(.2126, .7152, .0722)) + .03) / (dot(wide, vec3(.2126, .7152, .0722)) + .03), CLARITY), .75, 1.3);
+#endif
+#ifdef AIR_ON
+  vec4 air = textureLod(tAir, uv, 0.); c = c * air.a + air.rgb;
+#endif
+#ifdef BLOOM_ON
+  vec3 glow = textureLod(tBloom, uv, 0.).rgb * uMix.z; c += glow - min(c * glow, 1.);
+#endif
+  c = clamp(neutral(c * uExposure), 0., 1.);
+  c = mix(1.055 * pow(c, vec3(1. / 2.4)) - .055, 12.92 * c, lessThanEqual(c, vec3(.0031308)));
+  mainImage(vec4(c, 1.), uv, o);
+  // nhiễu dưới một nấc màu: trời và sương không còn vệt
+  o = vec4(o.rgb + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255., 1.);
+}`;
+
+/**
+ * Phóng hình theo hướng cạnh (EASU của AMD FSR 1, giấy phép MIT), viết gộp theo nhóm bốn điểm.
+ * Chỗ bốn điểm kề nhau lệch dưới một phần hai mươi thì nội suy thường: mắt không phân biệt được, mà đồ low poly phần lớn là vùng như vậy.
+ */
+export const UPSCALE = `uniform sampler2D tSrc; uniform float uSharp; out vec4 o;
+float L(vec3 c) { return dot(c, vec3(.5, 1., .5)); }
+void main() {
+  ivec2 top = textureSize(tSrc, 0) - 1; vec2 p = uv * vec2(top + 1) - .5, fl = floor(p); p -= fl; ivec2 at = ivec2(fl);
+#define T(x, y) texelFetch(tSrc, clamp(at + ivec2(x, y), ivec2(0), top), 0).rgb
+  //   b c
+  // e f g h     điểm cần tính nằm giữa f g j k
+  // i j k l
+  //   n q
+  vec3 f = T(0, 0), g = T(1, 0), j = T(0, 1), k = T(1, 1), lo = min(min(f, g), min(j, k)), hi = max(max(f, g), max(j, k)), gap = hi - lo;
+  if (max(gap.r, max(gap.g, gap.b)) < .05) { o = vec4(mix(mix(f, g, p.x), mix(j, k, p.x), p.y), 1.); return; }
+  vec3 b = T(0, -1), c = T(1, -1), e = T(-1, 0), h = T(2, 0), i = T(-1, 1), l = T(2, 1), n = T(0, 2), q = T(1, 2);
+  // độ dốc ngang, dọc quanh từng điểm f g j k, gộp theo độ gần
+  vec4 C = vec4(L(f), L(g), L(j), L(k)), W = vec4(L(e), C.x, L(i), C.z), E = vec4(C.y, L(h), C.w, L(l)), N = vec4(L(b), L(c), C.xy), S = vec4(C.zw, L(n), L(q));
+  vec4 near = vec4(1. - p.x, p.x, 1. - p.x, p.x) * vec4(1. - p.y, 1. - p.y, p.y, p.y), X = E - W, Y = S - N;
+  vec4 lx = min(abs(X) / max(max(abs(E - C), abs(C - W)), 1e-5), 1.), ly = min(abs(Y) / max(max(abs(S - C), abs(C - N)), 1e-5), 1.);
+  vec2 dir = vec2(dot(X, near), dot(Y, near)); float len = dot(lx * lx + ly * ly, near) * .5, r = dot(dir, dir);
+  dir = r < 3e-5 ? vec2(1., 0.) : dir * inversesqrt(r); len *= len;
+  // nhân lọc xoay theo hướng cạnh: dài dọc cạnh, ngắn ngang cạnh
+  float lob = .5 - .29 * len, clp = 1. / lob; vec2 sz = vec2(1. + (1. / max(abs(dir.x), abs(dir.y)) - 1.) * len, 1. - .5 * len), dx = vec2(dir.x, -dir.y) * sz, dy = vec2(dir.y, dir.x) * sz, o0 = -p.x * dx - p.y * dy;
+#define TAPS(w, xs, ys) vec4 w; { vec4 vx = o0.x + xs * dx.x + ys * dy.x, vy = o0.y + xs * dx.y + ys * dy.y, d = min(vx * vx + vy * vy, clp), m = .4 * d - 1., a = lob * d - 1.; w = (1.5625 * m * m - .5625) * a * a; }
+  TAPS(w0, vec4(0., 1., 0., 1.), vec4(0., 0., 1., 1.)) TAPS(w1, vec4(0., 1., -1., 2.), vec4(-1., -1., 0., 0.)) TAPS(w2, vec4(-1., 2., 0., 1.), vec4(1., 1., 2., 2.))
+  vec3 c0 = (f * w0.x + g * w0.y + j * w0.z + k * w0.w + b * w1.x + c * w1.y + e * w1.z + h * w1.w + i * w2.x + l * w2.y + n * w2.z + q * w2.w) / dot(w0 + w1 + w2, vec4(1.));
+  // làm nét ngay tại đây, kẹp trong bốn điểm gần nhất nên không sinh viền sáng
+  o = vec4(clamp(c0 + (c0 - (f + g + j + k) * .25) * uSharp, lo, hi), 1.);
+}`;

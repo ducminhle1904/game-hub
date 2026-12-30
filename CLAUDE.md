@@ -30,16 +30,17 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 - GLB, mp3, `kits.json`, `kaykit.json`, `polypizza.json`, `CREDITS.md` là file máy sinh, không sửa tay.
 - Chỉnh cảm giác chơi, lên ý tưởng hay viết mô tả game: dùng skill `game-keywords`.
 - Làm hay sửa hiệu ứng, chuyển động của nhân vật, quái, đồ vật: dùng skill `game-vfx`. Quay từng khung và đo: `.claude/skills/game-vfx/scripts/film.mjs`.
+- Dựng cảnh, ánh sáng, mức đồ hoạ, tốc độ vẽ, hay sửa `packages/core/src/render/`: dùng skill `game-engine`. Soi mọi cảnh, so với bản cũ, đo ms: `.claude/skills/game-engine/scripts/scenes.mjs`.
 
 ## Bẫy khi vẽ
 - `InstancedMesh` mà mọi ô khởi đầu ở cỡ 0: three tính khối bao rỗng một lần rồi cắt bỏ mãi, vật không bao giờ hiện. Tắt `frustumCulled`, hoặc đặt sẵn `boundingSphere` như `games/dungeon/client/src/render/stage-grid.ts`.
 - Đổi `material.transparent` lúc đang chạy phải đặt `needsUpdate = true`, không thì hình vẫn đặc. Việc đó biên dịch lại shader, nên giữa trận thì đổi giữa hai vật liệu đã mồi sẵn như `ghost` ở `games/prop-hunt/client/src/render/actors.ts`.
-- Mồi shader khi chưa đặt `scene.environment` hoặc chưa đặt đúng bộ đệm vẽ thì three biên dịch nhầm biến thể, vào trận vẫn khựng. Đặt ảnh trời và `setRenderTarget` trước khi `compile` như `prepare()` ở `games/fishing/src/main.ts`, rồi đếm `renderer.info.programs` trước và sau.
+- Shader do core nạp ngầm: vật chưa có shader thì khung đó chưa vẽ. Màn tải phải chờ `pipe.settle()`, gọi sau khi đã đặt ảnh trời, đèn, camera, không thì mồi nhầm biến thể. Đừng tự gọi `renderer.compile`. Chi tiết ở `packages/core/CLAUDE.md`, mục Shader.
 - `film.mjs` chỉ đọc canvas, không thấy lớp HTML (màn đen `#fade` của phim, số sát thương, viền đỏ). Số nháy ở cảnh có lớp đó phải đo thêm lớp ấy.
 
 ## Thêm game
 1. `games/<id>/` có `package.json` (`@hub/<id>`), `tsconfig.json`, `index.html`, `game.json` (tên, mô tả, số người, ảnh bìa trong `docs/images/`), `CLAUDE.md`. Trang và thẻ ở hub tự có.
-2. Đồ hoạ: `createPipeline` của core, đưa preset và chỉnh màu riêng vào.
+2. Đồ hoạ: chép mẫu cảnh ở skill `game-engine` (`createPipeline` của core, ba mức, trang `dev-stage.html`) rồi chỉnh màu riêng; màn tải chờ `pipe.settle({ all: true })`.
 3. Nhiều người chơi: xuất một `GameDef` (xem `games/prop-hunt/server/def.ts`) rồi thêm vào danh sách trong `apps/server/index.ts` và `apps/cloud/src/games.ts`. Code đó chạy cả trên Node lẫn Workers nên không dùng API riêng của Node.
 4. Ở sảnh (không bắt buộc): `hub/isle.ts` dựng đảo của game, thiếu thì hiện đảo cát cắm cờ; `hub/progress.ts` trả số liệu và thành tích; model của đảo thêm vào `packages/assets/tools/build-hub.mjs`. Đổi cảnh biển thì thêm id vào danh sách ở `apps/hub/scene/dev.ts` rồi chụp lại ảnh tĩnh bằng `apps/hub/scene/capture.mjs`.
 5. Tên và nhân vật đọc từ `@hub/core/profile.ts`, gọi `visit('<id>')` khi vào trang. Vào thẳng phòng bằng `/<id>/?room=MÃ`.

@@ -5,7 +5,12 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 | File | Việc |
 |---|---|
 | `math.ts` | `clamp, damp, wrap, smooth, rng`. Thuần, dùng được ở server |
-| `render/pipeline.ts` | Renderer, hậu kỳ, mức chất lượng, độ phân giải động |
+| `render/pipeline.ts` | Renderer, mức chất lượng, độ phân giải động, chờ shader (`settle`, `guest`) |
+| `render/post.ts`, `shaders.ts`, `gl.ts` | Hậu kỳ viết thẳng trên WebGL2: che khuất, ánh sáng dội, bóng của đèn điểm, bloom, quầng đèn, vệt nắng, sương, chỉnh màu, phóng nét |
+| `render/stream.ts` | Nạp shader ngầm: vật chưa có shader thì chưa vẽ, luồng chính không bao giờ đứng chờ |
+| `render/shadow.ts` | Bóng nắng mềm dần theo khoảng cách, bóng mây (`CLOUD`), lá xuyên sáng (`LEAFY`) |
+| `render/mirror.ts` | Sàn bóng, nước soi cảnh, lấy từ khung hình trước (`gloss`, `MIRROR_GLSL`) |
+| `render/grass.ts` | Cỏ mọc trên lưới có sẵn (`buildGrass`) |
 | `render/governor.ts` | Thuần: từ nhịp khung hình quyết định độ phân giải động và đề nghị mức (`suggest`) cho chế độ Tự động |
 | `render/loss.ts` | Thuần: mất WebGL context thì chờ bao lâu, hạ mức nào, khi nào báo |
 | `render/geometry.ts` | Dựng hình low poly tô màu đỉnh, pháp tuyến mượt theo góc |
@@ -24,15 +29,30 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 `server/host.ts` và `server/static.ts` chỉ chạy ở Node, phần còn lại của `server/` chạy cả trên Cloudflare Workers. `net/client.ts` và `cloud.ts` chỉ chạy ở trình duyệt.
 
 ## Đồ hoạ
-- Không dựng lại composer mỗi lần đổi map: `dispose()` của các pass không trả hết render target. Từng rò từ 155 lên 1.649 texture sau 24 trận.
 - Geometry và texture trong cache của `loadGltf` dùng chung, đừng `dispose()` theo từng nhân vật.
 - Đổi độ phân giải động chỉ được đổi cỡ bộ đệm vẽ, không ghi `canvas.width` hay gọi `renderer.setSize`, `setPixelRatio`: chúng bắt luồng chính chờ GPU, từng đứng hình tới 0,86 giây. Shader cần cỡ điểm ảnh thì lấy `pipe.pixelRatio` hoặc cỡ của render target, đừng lấy của renderer.
 - Khung hình chậm chưa chắc do GPU: iPhone tiết kiệm pin khoá 30 khung/giây. `Governor` thử vẽ ở độ phân giải thấp nhất khoảng 1,5 giây; không nhanh lên thì trả lại hình và lấy nhịp đó làm chuẩn. Sửa ngưỡng thì chạy `tests/governor.test.ts` (máy mô phỏng).
 - Mất WebGL context: `createPipeline` tự lo cho mọi trang. Được trả lại thì dựng lại hậu kỳ, bóng đổ, `createEnvMap` ở mức thấp hơn một bậc; 4 giây không được trả, hoặc mất 3 lần trong một phút, thì hiện lời báo kèm nút tải lại. Trình duyệt không phát sự kiện thì core tự thấy qua `isContextLost()`. Còn context mà canvas trống thì `render/probe.ts` thấy qua alpha điểm giữa khung, nên khung hoàn chỉnh phải có alpha 1. Không tạo được context lúc mở trang cũng hiện lời báo rồi ném lỗi; trang có `failed` thì chỉ ném lỗi. Game chỉ khai thêm khi cần: `restored()` dựng lại render target tự vẽ (kể cả `skyProbe`) và ánh sáng theo mức, `save()` ghi tiến độ trước khi tải lại, `failed()` thay lời báo.
 - Mức hạ sau sự cố là trần tạm trong sessionStorage (`<game>.gfx-loss`), không phải lựa chọn của người chơi: đọc mức đang chạy ở `pipe.level`, `pipe.preset`, đừng ghi ngược vào save. Đặt cỡ bóng ở `shadow` của preset để trần áp được. Người chơi chọn mức thì gọi `setQuality(q, true)` để nhả trần.
-- `render/ios.ts` vá một shader của n8ao làm sập GPU iPhone (issue #35), và trên iOS thử context trước khi tạo renderer. Nâng n8ao mà `tests/ios.test.ts` đỏ thì sửa bản vá rồi thử trên iPhone thật: giả lập và WebKit máy Mac không sập.
+- Shader không được đọc mảng uniform bằng chỉ số biến (`uX[i]` với `i` tính lúc chạy): GPU iPhone sập (issue #35). Vòng `for` chặn bằng hằng số thì được. `tests/ios.test.ts` canh việc này. `render/ios.ts` thử context trước khi tạo renderer trên iOS.
 - Tự bỏ cảnh thì gọi `pipe.dispose()` trước `forceContextLoss()`.
-- Sửa `pipeline.ts` thì so ảnh cả ba game trước và sau, ở mọi mức chất lượng.
+- Sửa bất cứ file nào ở `render/` thì so ảnh cả bốn game và sảnh trước sau, ở mọi mức, trên cả Chrome lẫn WebKit: WebKit báo những lỗi GL mà Chrome bỏ qua. Cách làm ở skill `game-engine`, mục Sửa engine.
+
+### Shader
+Dịch một shader mất tới 80 ms, cả cảnh từng làm trang đứng gần 6 giây. `Stream` dịch ngầm rồi vẽ mồi mỗi khung vài cái, theo hàng rào GPU để không bao giờ phải chờ.
+- Đừng tự gọi `renderer.compile`, `compileAsync` hay vẽ mồi. Màn tải: bày cảnh xong, đặt camera và ánh sáng rồi `await pipe.settle({ all: true, progress })`. `all` chờ cả vật đang ẩn; không có `all` thì chỉ chờ thứ đang thấy, phần ẩn được mồi lúc rảnh.
+- Đồ chưa có trong cảnh lúc nạp (món cầm trên tay, nơi sắp tới, dạng ma) thì đưa cho `pipe.guest(...)`.
+- Cảnh phụ vẽ bằng cùng renderer (HUD 3D, chân dung) tạo `Stream` riêng rồi vẽ bằng `stream.draw(rt)`, đừng gọi `renderer.render`: chung nhịp với cảnh chính.
+- Số đèn, `scene.environment`, `scene.fog`, số mẫu khử răng cưa đổi là mọi shader ra bản khác. Giữa trận mà đổi thì hình đứng tới khi đủ shader, nhiều nhất 3 giây.
+- `pipe.pending` là số vật đáng lẽ thấy mà còn chờ, thêm một khi mức vừa đổi chưa thay vào xong (bộ cũ vẽ tiếp tới lúc đó). Công cụ chụp, quay tìm pipeline qua `canvas.pipe` để chờ `settle`.
+
+### Hình
+- Bộ đệm giữ màu tuyến tính HDR. `ShaderMaterial` tự viết ghi thẳng màu tuyến tính, đừng nén sáng hay đổi sang sRGB.
+- Trời vẽ sau cùng (`renderOrder` lớn), nằm ở mặt cắt xa (`gl_Position = (...).xyww`), để chỉ tô chỗ còn trống.
+- Quầng sáng lấy mọi `PointLight` trong cảnh. Đèn không có thân đèn thì `light.userData.halo = 0`, số khác là hệ số. Đèn game tự tính trong shader thì khai ở `air.extra`.
+- `gloss()` và `vivid()` bọc ngoài `onBeforeCompile`: gọi sau khi đã vá xong. Mặt nước tự viết thì chỉ gọi `mirror()` ở chỗ tia có thể trúng vật, như `uSolid` ở `apps/hub/scene/sea.ts`: mỗi tia tới 20 lượt đọc độ sâu. `mirror()` coi mọi thứ ngang hoặc thấp hơn gốc tia là chính mặt gương nên bỏ qua: chỉ dùng cho mặt nằm ngang.
+- Lớp nào chỉ hiện ở một vùng (gần bờ, ban đêm, ở xa) thì đặt trong `if` của đúng vùng đó. Đạo hàm (`fwidth`, `dFdx`) phải lấy ngoài mọi nhánh.
+- Tam giác nhỏ hơn vài điểm ảnh làm mỗi điểm bị tô nhiều lần khi khử răng cưa 4 mẫu: lưới đất, nước phải thưa dần theo khoảng cách.
 
 ## Cảm ứng
 - `mode.ts`: `isTouch()`, `onInputMode(fn)`, CSS dùng `html[data-input=touch]`. Đổi theo thao tác gần nhất nên phải nghe đổi, đừng đọc một lần lúc mở trang.

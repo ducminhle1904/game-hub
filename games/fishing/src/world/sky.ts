@@ -16,8 +16,8 @@ export function buildSky(assets: Assets) {
     uNight: { value: 0 }, uAurora: { value: 0 }, uDark: { value: 0 }, uBow: { value: 0 }, uStar: { value: new THREE.Matrix3() }, uMilky: { value: 0 }, uWay: { value: new THREE.Vector3() }, uCore: { value: new THREE.Vector3() },
   };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), new THREE.ShaderMaterial({
-    uniforms: u, side: THREE.BackSide, depthWrite: false, depthTest: false,
-    vertexShader: 'varying vec3 vD; varying vec4 vC; void main(){ vD = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position * 100., 1.); vC = gl_Position; }',
+    uniforms: u, side: THREE.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 vD; varying vec4 vC; void main(){ vD = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position * 100., 1.); vC = gl_Position; gl_Position.z = gl_Position.w; }',
     fragmentShader: `uniform float uK, uT, uNight, uAurora, uDark, uBow, uMilky; uniform mat3 uStar; uniform vec3 da, db, uWay, uCore; varying vec3 vD; varying vec4 vC;
 ${SKY_GLSL}
 float hash(vec3 g){ return fract(sin(dot(g, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -104,7 +104,7 @@ void main(){
   gl_FragColor = vec4(mix(col, back, smoothstep(0., .8, uK)), 1.);
 }`,
   }));
-  dome.frustumCulled = false; dome.renderOrder = -100;
+  dome.frustumCulled = false; dome.renderOrder = 100; // sau cùng trong lượt vẽ vật đặc, nằm ở mặt cắt xa: chỉ tô chỗ còn trống
 
   // mây: cụm khối cầu đáy phẳng; màu đỉnh r = độ hứng sáng, shader tô theo giờ
   const rand = rng(31);

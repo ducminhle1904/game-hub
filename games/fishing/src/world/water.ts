@@ -5,6 +5,7 @@ import { DIORAMA_R, ISLE, SEA_STATE, WAVES, heightAt, setSea, type IsleId } from
 import { SKY, SKY_GLSL } from './skylight.ts';
 import { SEA, SWASH_GLSL } from './undersea.ts';
 import { ATMOS } from './atmos.ts';
+import { MIRROR_GLSL, PAST } from '@hub/core/render/mirror.ts';
 
 const EXT = 56, TEX = 256, MAXP = 20;
 function bakeDepth(d: Uint16Array): void {
@@ -52,7 +53,7 @@ export function buildWater() {
   const tex = new THREE.DataTexture(depth, TEX, TEX, THREE.RedFormat, THREE.HalfFloatType);
   tex.magFilter = tex.minFilter = THREE.LinearFilter;
   const uniforms = {
-    ...SKY, seDeep: SEA.seDeep, seShal: SEA.seShal, seRun: SEA.seRun, uAmp: { value: 1 },
+    ...SKY, ...PAST, seDeep: SEA.seDeep, seShal: SEA.seShal, seRun: SEA.seRun, uAmp: { value: 1 },
     uT: { value: 0 }, uClip: { value: 600 }, uK: { value: 0 }, uSwap: { value: 0 }, uDepth: { value: tex },
     uSun: { value: ATMOS.light }, uHorizon: { value: ATMOS.fogColor }, uLight: { value: ATMOS.water },
     uFogR: { value: new THREE.Vector2(55, 330) }, uWind: { value: 0.2 }, uMist: { value: 0 }, uLow: { value: 0 },
@@ -75,11 +76,14 @@ void main(){
     fragmentShader: `${WATER_COMMON}
 ${SKY_GLSL}
 ${SWASH_GLSL}
+${MIRROR_GLSL}
 uniform vec3 seDeep, seShal; uniform float seRun;
 uniform vec3 uSun, uHorizon, c0, c1, c2, c3, uFoam, uLight; uniform float uWind, uMist, uLow; uniform vec2 uFogR; uniform vec4 uBox; uniform vec2 uPosts[${MAXP}];
 varying vec3 vW;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+1.), f.x), f.y); }
+// độ dốc của nhiễu trơn
+vec2 ripple(vec2 p){ vec2 i = floor(p), f = fract(p), u = f*f*f*(f*(f*6.-15.)+10.), v = 30.*f*f*(f*(f-2.)+1.); float a = hash(i), b = hash(i+vec2(1,0)), c = hash(i+vec2(0,1)), d = hash(i+1.); return v * (vec2(b-a, c-a) + (a-b-c+d) * u.yx); }
 // độ dốc của một lớp sóng a * sin(p·k + pha); sóng ngắn hơn vài điểm ảnh thì tắt dần để xa không nhiễu
 vec2 slope(vec2 p, vec2 k, float a, float ph, float px){ float fade = clamp(1.47 - px * (abs(k.x) + abs(k.y)) * .55, 0., 1.), q = dot(p, k) + ph; return fade > 0. ? k * a * (cos(q) + .4 * sin(2. * q)) * fade : vec2(0.); }
 // Cox-Munk: độ dốc mặt sóng phân bố gần chuẩn quanh mặt trung bình, phương sai s2 theo gió. Trả lượng nắng/trăng dội về mắt.
@@ -106,13 +110,31 @@ void main(){
   // gợn nhỏ uốn cong cho khỏi thành sọc đều, gió to thì rõ hơn
   vec2 w = p + 1.4 * sin(p.yx * vec2(.37, .31) + uT * vec2(.3, -.25));
   if (uLow < .5) g += (slope(w, vec2(.93, .61), .022, uT * 1.6, px) + slope(w, vec2(-.74, 1.27), .015, uT * 2.1, px)) * (.4 + uWind * 1.6);
+  // gợn lăn tăn theo gió: ba cỡ nhiễu kéo dài theo ngọn sóng. Sóng sin thì giao nhau thành ô lưới như vân tay.
+  // rõ dần từ 12 m trở ra: gần hơn nước phải phẳng thì mới thấy bóng cá
+  float gust = 0.;
+  if (uLow < .5) {
+    vec2 gp = p * vec2(.055, .09) - uT * vec2(.07, .045);
+    gust = smoothstep(.32, .68, noise(gp) * .7 + noise(gp * 2.7 + 9.) * .3); // vạt có gió xen vạt phẳng
+    const mat2 W = mat2(.83, -.56, .56, .83), T = mat2(.92, .39, -.39, .92); // trục gió, góc lệch giữa các cỡ
+    const vec2 s1 = vec2(1.5, .5), s2 = vec2(3.4, 1.3), s3 = vec2(7.1, 3.1);
+    vec3 fit = clamp(1.3 - px * vec3(s1.x, s2.x, s3.x) * 2., 0., 1.); // còn vài điểm ảnh thì tắt
+    vec2 q = W * p; q += .35 * sin(q.yx * .9 + uT * .4);
+    vec2 h = ripple(q * s1 - vec2(uT * .8, 0.)) * s1 * .022 * fit.x + (ripple(T * q * s2 - uT * vec2(1.4, .2)) * s2 * .01 * fit.y) * T + T * (ripple(q * T * s3 - uT * vec2(2.2, -.3)) * s3 * .004 * fit.z);
+    g += h * W * mix(.45, 3.2, smoothstep(12., 34., dist)) * (.15 + gust) * smoothstep(0., 2.5, d);
+  }
   g *= shore * (1. - far);
   vec3 n = normalize(vec3(-g.x * 1.8, 1., -g.y * 1.8));
   float lit = dot(n, uSun), r = length(p);
 
   // phản chiếu Fresnel (Schlick, F0 = 0,02) lấy đúng màu trời phía phản xạ
   vec3 R = reflect(-V, n); R.y = abs(R.y);
-  vec3 sky = skyLight(R);
+  // xa quá thì gợn bé hơn điểm ảnh: vạt có gió soi phần trời cao hơn nên sẫm hơn vạt phẳng.
+  // chỉ lệch màu trời: lệch cả tia soi thì đĩa trăng bị kéo thành mảng trắng
+  vec3 sky = skyLight(normalize(R + vec3(0., gust * .11 * smoothstep(12., 45., dist) * (1. - uK) * shore, 0.)));
+  // cảnh thật soi xuống nước: đảo, thuyền, cầu, hải đăng. Sóng làm nhoè dọc nên tia lệch theo pháp tuyến
+  // vật soi theo sóng lớn là chính: theo trọn gợn lăn tăn thì ảnh bị xé vụn thành từng vòng
+  if (uK < .5) { vec3 Rm = reflect(-V, normalize(vec3(n.xz * .45, 1.).xzy)); Rm.y = abs(Rm.y); vec4 hit = mirror((viewMatrix * vec4(vW, 1.)).xyz, (viewMatrix * vec4(Rm, 0.)).xyz, 70., .35); sky = mix(sky, hit.rgb, hit.a); }
   float F = .02 + .98 * pow(1. - max(dot(n, V), .04), 5.);
   // xa thì nước đặc hẳn: phần không phản chiếu là màu nước sâu
   float a = max(F, smoothstep(45., 150., dist));

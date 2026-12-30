@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: new-scene-paper-boat
+expected_outcome: |
+  Một trang xem cảnh vẽ qua engine của core, có suối soi cảnh và cỏ, chạy đúng ở ba mức, kèm ảnh và số đo.

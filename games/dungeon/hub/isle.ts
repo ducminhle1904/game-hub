@@ -70,6 +70,7 @@ export const isle: IsleBuilder = ({ prop, solid, rand }) => {
   for (const f of flames) f.material = glowMat;
   group.add(new THREE.Mesh(merge(parts), solid), new THREE.Mesh(merge(glow), glowMat), hand, ...flames);
 
+  group.userData.lamps = [[0, Y + 1, 0.2, 0xff6a24, 2], ...torches.map(([x, z]) => [x, Y + 2.25, z, 0xff8a3c, 1.4])];
   return {
     group, top: 10,
     update(_dt, t, night) {

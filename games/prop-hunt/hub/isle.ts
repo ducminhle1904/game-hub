@@ -62,6 +62,7 @@ export const isle: IsleBuilder = ({ prop, solid, rand }) => {
   sneak.position.set(SPOTS[0][0], Y, SPOTS[0][1]); sneak.scale.setScalar(1.15);
   group.add(new THREE.Mesh(merge(parts), solid), new THREE.Mesh(merge(glow), glowMat), new THREE.Mesh(merge(pools), poolMat), sneak);
 
+  group.userData.lamps = [...torches.slice(1, 3).map(([x, z]) => [x, Y + 1.95, z, 0xff8a3c, 1.6]), [-3.55, 2.7, -0.6, 0xffc862, 0.9], [2.55, 3.4, -1.8, 0xffc862, 0.9]];
   return {
     group, top: 10,
     update(dt, t, night) {

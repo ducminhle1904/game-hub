@@ -135,6 +135,8 @@ export interface Gfx {
   /** trình duyệt đang giữ mất WebGL context, chưa vẽ được */ readonly lost: boolean;
   /** nắng, trăng, sương, độ phơi sáng theo giờ và thời tiết */ setEnv(e: Env): void;
   /** đo vài giây gần nhất: mức chất lượng nên chuyển sang, null = giữ nguyên */ suggest(): Quality | null;
+  /** chờ cảnh đang có đủ shader, canvas giữ hình cũ; `all`: cả vật đang ẩn, ngoài tầm nhìn */ settle(o?: { all?: boolean; progress?(k: number): void }): Promise<void>;
+  /** mồi trước shader của đồ chưa có trong cảnh: `put` bày ra rồi trả hàm dọn, null = lúc này chưa bày được */ guest(put: () => (() => void) | null): void;
   stats(): { calls: number; tris: number; scale: number };
 }
 

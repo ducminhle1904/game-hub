@@ -54,7 +54,7 @@ export class Env {
 
     const plane = new THREE.PlaneGeometry(130, 130); plane.rotateX(-Math.PI / 2);
     this.abyss = add(plane, new THREE.ShaderMaterial({
-      uniforms: { uTime: U.time, base: { value: new THREE.Color(VOID) }, mist: { value: new THREE.Color(f.n === 2 ? 0x3a2a6c : f.n === 3 ? 0x54224a : 0x1f3d6b) } },
+      uniforms: { uTime: U.time, base: { value: new THREE.Color(VOID) }, mist: { value: new THREE.Color(f.n === 2 ? 0x3a2a6c : f.n === 3 ? 0x4c2250 : 0x1f3d6b) } },
       vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: `varying vec3 vW; uniform float uTime; uniform vec3 base, mist; ${NOISE}
 void main(){ vec2 p = vW.xz * .09; float a = n(p + uTime * .05), b = n(p * 2.3 - uTime * .08 + a);
@@ -63,7 +63,7 @@ void main(){ vec2 p = vW.xz * .09; float a = n(p + uTime * .05), b = n(p * 2.3 -
     this.abyss.position.y = -DEPTH + 1.5;
 
     // luồng sáng: hai tấm chéo nhau, mép mềm, nghiêng theo hướng trăng
-    const rand = rng(f.seed * 31 + f.n), shafts: number[] = [], uvs: number[] = [], dust: number[] = [], seeds: number[] = [];
+    const rand = rng(f.seed * 31 + f.n), shafts: number[] = [], uvs: number[] = [], kinds: number[] = [], dust: number[] = [], seeds: number[] = [];
     for (const r of f.rooms) {
       const count = r.kind === 'boss' ? 4 : r.x1 - r.x0 > 14 ? 2 : 1;
       for (let i = 0; i < count; i++) {
@@ -71,20 +71,32 @@ void main(){ vec2 p = vW.xz * .09; float a = n(p + uTime * .05), b = n(p * 2.3 -
         for (const [ux, uz] of [[1, 0], [0, 1]]) {
           const q = (side: number, v: number) => { const k = v ? 0.55 : 1.25; shafts.push(x + ux * side * w * k + v * 2.6, v * H, z + uz * side * w * k + v * 1.4); uvs.push(side * 0.5 + 0.5, v); };
           q(-1, 0); q(1, 0); q(1, 1); q(-1, 0); q(1, 1); q(-1, 1);
+          for (let v = 0; v < 6; v++) kinds.push(0);
         }
+        // vệt trăng trên sàn ở chân luồng: elip kéo dài theo hướng nghiêng, chung mesh với luồng (uv -1..1)
+        const L = Math.hypot(2.6, 1.4), ax = 2.6 / L, az = 1.4 / L, a = w * 2.3 + 0.6, b = w * 1.5 + 0.4;
+        for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { shafts.push(x + ax * (s * a + a * 0.2) - az * t * b, 0.05, z + az * (s * a + a * 0.2) + ax * t * b); uvs.push(s, t); kinds.push(1); }
         for (let d = 0; d < 26; d++) { const v = rand(); dust.push(x + (rand() - 0.5) * w * 3 + v * 2, v * 4.5 + 0.2, z + (rand() - 0.5) * w * 3 + v); seeds.push(rand()); }
       }
     }
     const sg = new THREE.BufferGeometry();
-    sg.setAttribute('position', new THREE.Float32BufferAttribute(shafts, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(shafts, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); sg.setAttribute('aKind', new THREE.Float32BufferAttribute(kinds, 1));
     const uni = { uRev: U.rev, uTime: U.time, uField: U.field, uFieldBox: U.fieldBox };
     const shaft = add(sg, new THREE.ShaderMaterial({
       uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      vertexShader: 'varying vec2 vUv; varying vec3 vWp; void main(){ vUv = uv; vWp = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-      fragmentShader: `varying vec2 vUv; varying vec3 vWp; uniform float uTime; ${NOISE} ${FIELD_PARS}
-void main(){ float edge = pow(sin(vUv.x * 3.14159), 2.); float fall = smoothstep(0., .35, vUv.y) * (1. - smoothstep(.45, 1., vUv.y));
+      vertexShader: 'attribute float aKind; varying float vKind; varying vec2 vUv; varying vec3 vWp; void main(){ vKind = aKind; vUv = uv; vWp = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+      fragmentShader: `varying float vKind; varying vec2 vUv; varying vec3 vWp; uniform float uTime; ${NOISE} ${FIELD_PARS}
+/** vệt trăng: elip mép mềm, loang lổ, hai vạch bóng chấn song, bụi lấp lánh */
+vec3 pool(){ vec2 p = vWp.xz; float d = length(vUv) + (n(p * 1.7 + uTime * .04) - .5) * .45;
+  float k = smoothstep(1., .25, d) * (.65 + .55 * n(p * 3.1 - uTime * .07));
+  k *= 1. - .55 * (1. - smoothstep(.05, .16, abs(fract(vUv.y * 1.35 + .5) - .5))) - .35 * (1. - smoothstep(.04, .12, abs(vUv.x + .1)));
+  vec2 g = p * 7., c = floor(g); float r = h(c), tw = pow(max(sin(uTime * (1.2 + r) + r * 40.), 0.), 8.);
+  float spark = step(.93, r) * tw * smoothstep(.3, .05, length(fract(g) - .5)) * smoothstep(1., .5, d);
+  return vec3(.08, .3, .95) * k * .5 + vec3(.6, .8, 1.) * spark * .8; }
+void main(){ if (vKind > .5) { gl_FragColor = vec4(roomShade(pool(), vWp), 1.); return; }
+  float edge = pow(sin(vUv.x * 3.14159), 2.); float fall = smoothstep(0., .2, vUv.y) * (1. - smoothstep(.45, 1., vUv.y));
   float k = edge * fall * (.6 + .4 * n(vec2(vUv.x * 5., vUv.y * 1.5 - uTime * .12) + vWp.xz * .1));
-  gl_FragColor = vec4(roomShade(vec3(.42, .56, 1.) * k * .085, vWp), 1.); }`,
+  gl_FragColor = vec4(roomShade(vec3(.42, .56, 1.) * k * .13, vWp), 1.); }`,
     }));
     shaft.renderOrder = 6;
     const dg = new THREE.BufferGeometry();

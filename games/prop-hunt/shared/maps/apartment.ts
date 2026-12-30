@@ -6,7 +6,7 @@ import type { MapEntry } from './index.ts';
 export const ENV: Env = {
   skyTop: 0xffd9a8, skyBottom: 0xf59a7a, fog: { color: 0xf9b78c, near: 70, far: 170 },
   sun: { color: 0xffecd2, power: 2.7, dir: [0.55, 1, 0.35] }, hemi: { sky: 0xcfe3ff, ground: 0xc98f6a, power: 1.25 },
-  exposure: 1, saturation: 0, contrast: 0.05, ambient: 'dust', base: { side: 0xb86b4b, top: 0xd9b48a, mat: 'wood' }, music: 'cozy', step: 'wood',
+  exposure: 1, saturation: 0, contrast: 0.05, ambient: 'dust', base: { side: 0xb86b4b, top: 0xd9b48a, mat: 'wood' }, music: 'cozy', step: 'wood', floor: 'polish',
 };
 export function build(seed: number): MapData {
   const k = new MapKit('apartment', 'Căn hộ', 'Phòng khách ấm cúng, bếp bừa bộn, robot hút bụi hung hãn', seed, { w: 40, d: 40 }, ENV);

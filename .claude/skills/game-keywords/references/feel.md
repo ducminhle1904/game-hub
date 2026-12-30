@@ -65,4 +65,4 @@ Mẫu nên theo là `homebound/client/src/render/rig.ts`: độ rung = a², tắ
 | pathfinding A* | `prop-hunt/server/nav.ts` | một người, một đường |
 | flow field | `dungeon/server/nav.ts` | cả bầy đuổi chung đích |
 | adaptive music | `track()` ở `dungeon/client/src/audio` | đổi bài theo trạng thái phòng |
-| shader warm-up | `prime` ở `homebound/client/src/views.ts`, `warm()` ở fishing | khựng lần đầu thấy vật thường do biên dịch shader |
+| shader warm-up | `settle`, `guest` ở `core/render/pipeline.ts` | vật chưa nạp trước thì hiện trễ chứ không khựng; cách tìm ở skill `game-engine` |

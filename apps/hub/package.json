@@ -9,7 +9,6 @@
     "@hub/assets": "workspace:*",
     "@hub/core": "workspace:*",
     "@phosphor-icons/core": "^2.1.1",
-    "postprocessing": "catalog:",
     "three": "catalog:"
   },
   "devDependencies": {

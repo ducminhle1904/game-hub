@@ -6,7 +6,7 @@ import type { MapEntry } from './index.ts';
 export const ENV: Env = {
   skyTop: 0x4a4478, skyBottom: 0xf2996b, fog: { color: 0xb9736a, near: 80, far: 190 },
   sun: { color: 0xffc99a, power: 2.1, dir: [0.6, 0.9, 0.45] }, hemi: { sky: 0xb8c4ff, ground: 0xb87a58, power: 1.2 },
-  exposure: 1, saturation: -0.04, contrast: 0.07, ambient: 'dust', base: { side: 0x8a4a3a, top: 0xc99a72, mat: 'wood' }, music: 'kitchen', step: 'wood',
+  exposure: 1, saturation: -0.04, contrast: 0.07, ambient: 'dust', base: { side: 0x8a4a3a, top: 0xc99a72, mat: 'wood' }, music: 'kitchen', step: 'wood', floor: 'polish',
 };
 export function build(seed: number): MapData {
   const k = new MapKit('restaurant', 'Nhà hàng', 'Bếp nghi ngút, kho lạnh xanh lơ và sân hiên đón gió chiều', seed, { w: 48, d: 40 }, ENV);

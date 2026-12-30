@@ -18,7 +18,8 @@ export function vegMaterial(time: { value: number }): THREE.MeshStandardMaterial
   m.onBeforeCompile = (s) => {
     s.uniforms.uT = time; s.uniforms.uW = WIND;
     lampLit(s);
-    s.vertexShader = 'attribute float sway; uniform float uT, uW;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.fragmentShader = 'varying float vLeaf;\n' + s.fragmentShader;
+    s.vertexShader = 'attribute float sway; uniform float uT, uW; varying float vLeaf;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 // bản instance: pha theo gốc bản trong thế giới, gió đẩy theo hướng thế giới dù bản xoay
 #ifdef USE_BATCHING
 vec2 at = batchingMatrix[3].xz;
@@ -30,8 +31,11 @@ vec3 wd = vec3((sin(uT * 1.25 + ph) + .35 * sin(uT * 2.9 + ph * 3.)) * sw * .13,
 #ifdef USE_BATCHING
 wd = (wd * mat3(batchingMatrix)) / dot(batchingMatrix[0].xyz, batchingMatrix[0].xyz);
 #endif
-transformed += wd;`);
+transformed += wd;
+// lá (ngả xanh) cho nắng xuyên qua; thân, đá, cánh hoa thì không
+vLeaf = .75 * smoothstep(1.05, 1.3, vColor.g / max(vColor.r, .001));`);
   };
+  m.defines = { ...m.defines, LEAFY: 'vLeaf' };
   return vivid(m, 1.1);
 }
 export function flower(x: number, y: number, z: number, hex: number, rand: () => number): THREE.BufferGeometry {

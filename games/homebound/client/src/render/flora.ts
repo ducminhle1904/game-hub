@@ -48,6 +48,7 @@ export async function buildFlora(map: MapData): Promise<Flora> {
     if (glowFar) geos.glow.set(`${name}~`, glowFar);
   }
   const trees = swaying(0.0065), lows = swaying(0.05), mats: Record<Group, THREE.Material> = { tree: seeThrough(trees.mat), low: seeThrough(lows.mat), rock: solid({ roughness: 0.9, color: new THREE.Color(0.82, 0.9, 1.3) }), glow: seeThrough(breathing(0xffc23c, 0.0065)) };
+  for (const m of [trees.mat, lows.mat]) m.defines = { ...m.defines, LEAFY: '0.6' }; // lá, mũ nấm cho nắng xuyên qua
   const root = new THREE.Group(), meshes = {} as Record<Group, THREE.BatchedMesh>, ids = {} as Record<Group, Map<string, number>>, culler = new Culler();
   for (const group of GROUPS) {
     const set = geos[group];

@@ -19,7 +19,7 @@ Viết trước khi code game mới, gửi người dùng duyệt. Giữ dưới
 - "Một câu" không có động từ của người chơi thì chưa phải game.
 - Bản thử đầu chỉ trả lời "vòng 30 giây có vui không". Chưa vui với khối xám thì model đẹp không cứu được.
 - Hub đã có câu cá, trốn tìm, hầm ngục, sinh tồn. Liệt kê lại từ `games/*/game.json` trước khi viết "Khác gì".
-- Duyệt rồi thì làm theo mục "Thêm game" ở `CLAUDE.md` gốc.
+- Duyệt rồi thì làm theo mục "Thêm game" ở `CLAUDE.md` gốc, dựng cảnh theo skill `game-engine`.
 
 ## Chơi một lúc là chán
 Tìm xem vòng nào đứt, đừng thêm nội dung vội:

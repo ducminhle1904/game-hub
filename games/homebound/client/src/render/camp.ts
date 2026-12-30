@@ -121,7 +121,7 @@ export class Camp implements CampApi {
       return { x: p.x, y, z: p.z, yaw, h: d.id === 'fuel' ? 2 : h || w, rad: d.id === 'fuel' ? p.rad + 1.3 : p.rad, body: real ? this.body.add(name) : -1, glow: real ? glowOf(name) : -1, done: false, open: false, rise: 0, wait: 0, ghost: 0,
         got: Array<number>(N_ITEMS).fill(0), shown: Array<number>(N_ITEMS).fill(0), pend: Array<number>(N_ITEMS).fill(0), first: 0, n: 0 };
     });
-    this.ghost = keep(new Ghost(ghostParts));
+    this.ghost = keep(await Ghost.make(ghostParts));
     this.root.add(this.ghost.root);
 
     // món của từng công trình: xếp vòng quanh khung, cùng loại đứng cạnh nhau; góp rồi thì nằm ngay dưới chỗ đó

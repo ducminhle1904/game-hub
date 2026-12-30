@@ -1,24 +1,27 @@
 // Cảnh biển của sảnh game: mỗi game một hòn đảo bấm vào được. Hợp đồng ở ../contracts.ts.
 import * as THREE from 'three';
-import { HueSaturationEffect, SMAAPreset } from 'postprocessing';
 import { createPipeline, type Preset } from '@hub/core/render/pipeline.ts';
 import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { clamp, damp, rng, smooth } from '@hub/core/math.ts';
 import { createEnvMap, vivid, type EnvMap, type SkyLight } from '@hub/core/render/env.ts';
 import type { CreateSea, Isle, IsleBuilder, SeaView } from '../contracts.ts';
 import { TALL, WIDE } from './layout.ts';
-import { MAX_ISLES, SUN, buildSea } from './sea.ts';
+import { MAX_ISLES, MAX_LAMPS, SUN, buildSea } from './sea.ts';
+import { CLOUD } from '@hub/core/render/shadow.ts';
+import type { Lamp } from '@hub/core/render/post.ts';
 import { fallback } from './fallback.ts';
 
 const builders = import.meta.glob<{ isle: IsleBuilder }>('../../../games/*/hub/isle.ts');
 type Q = 'high' | 'low';
-const PRESETS: Record<Q, Preset> = { high: { dpr: 1.75, ao: null, bloom: true, msaa: 4 }, low: { dpr: 1, ao: null, bloom: false, msaa: 0, smaa: SMAAPreset.LOW } };
+const PRESETS: Record<Q, Preset> = { high: { dpr: 1.25, ao: 4, bloom: true, msaa: 4, air: true, mirror: true }, low: { dpr: 1, grow: 1, ao: 0, bloom: false, msaa: 2 } };
 // bầu trời làm ánh sáng môi trường [chiều, đêm]: cho mép bo bắt sáng và khối có hướng
 const SKIES: (SkyLight & { power: number })[] = [
   { sky: 0x9e99ff, horizon: 0xffc7a4, ground: 0x4fa8b0, sunColor: 0xffc48a, sunDir: SUN.toArray(), power: 0.45 },
   { sky: 0x3a3488, horizon: 0x6a58a8, ground: 0x1d4a70, sunColor: 0x8ea0e0, sunDir: SUN.toArray(), power: 0.5 },
 ];
 const EYE = new THREE.Vector3(0, 34, 70), PITCH = 0.245, FOV = 40;
+/** bán kính nằm ngang của một vật quanh gốc của nó, chừa một phần mười cho sóng xô lệch ảnh soi */
+const reach = (m: THREE.Mesh) => { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const { min, max } = m.geometry.boundingBox!; return Math.max(-min.x, max.x, -min.z, max.z) * 1.1; };
 
 /** thế đứng của đảo lúc chụp bản đồ bóng và bây giờ */
 interface ShadeUniforms { uShot: { value: THREE.Vector3 }; uNow: { value: THREE.Vector3 }; uShrink: { value: number } }
@@ -42,8 +45,10 @@ export const createSea: CreateSea = async (canvas, ids) => {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 1, 2000);
   const sea = buildSea();
   const sun = new THREE.DirectionalLight(0xffe0b0, 2.6), hemi = new THREE.HemisphereLight(0xbcd4ff, 0x9a6a50, 1.5);
+  // viền sáng hắt từ sau lưng đảo, tách khối khỏi nền biển
+  const rim = new THREE.DirectionalLight(0xffa06a, 1.1); rim.position.set(0.7, 0.32, -0.65);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
-  scene.add(sea.sky, sea.water, sea.clouds, sea.rocks, sun, sun.target, hemi);
+  scene.add(sea.sky, sea.water, sea.clouds, sea.rocks, sun, sun.target, hemi, rim);
 
   const nodes: Node[] = list.map((id, i) => {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
@@ -64,6 +69,12 @@ export const createSea: CreateSea = async (canvas, ids) => {
     return { id, isle, mat, shade, shotScale: 1, home: new THREE.Vector3(), scale: 1, lift: 0, vel: 0, dim: 1 };
   });
 
+  // đèn của đảo (`group.userData.lamps` ở isle.ts, toạ độ của đảo): quầng trong không khí và vệt trên nước
+  type Spot = readonly [x: number, y: number, z: number, hex: number, power: number];
+  const spots = nodes.flatMap((n) => ((n.isle.group.userData.lamps ?? []) as Spot[]).map((at) => ({ n, at, color: new THREE.Color(at[3]) })));
+  const lamps: Lamp[] = spots.map((s) => ({ position: new THREE.Vector3(), color: s.color, intensity: 0, distance: 10 }));
+  const mist = { base: -0.3, height: 4, density: 0, color: new THREE.Color(0x5a5c9c), size: 9 };
+
   // thuyền nhỏ đi vòng giữa các đảo
   const boat = new THREE.Mesh(geos.get('sailboat')!.clone(), vivid(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })));
   boat.castShadow = false; scene.add(boat);
@@ -72,9 +83,10 @@ export const createSea: CreateSea = async (canvas, ids) => {
   const size = () => [canvas.clientWidth || 1, canvas.clientHeight || 1] as const;
   const pipe = createPipeline({
     canvas, scene, camera, presets: PRESETS, level: 'high' as Q, size, cssSize: true,
-    ao: () => ({ color: 0, aoRadius: 1, distanceFalloff: 1, intensity: 0, halfRes: true }),
-    bloom: { mipmapBlur: true, intensity: 0.7, luminanceThreshold: 0.95, luminanceSmoothing: 0.1, radius: 0.6 },
-    grade: () => new HueSaturationEffect({ saturation: 0.12 }),
+    ao: { color: 0x2a1f55, radius: 1.8, power: 1.5, thickness: 1, reach: 6, bounce: 1.2, edge: 0.6, water: 1.4 },
+    air: { lamps: 0.2, extra: lamps, mist },
+    bloom: { intensity: 0.7, threshold: 0.95, smoothing: 0.1, radius: 0.6 },
+    grade: { glsl: 'void mainImage(const in vec4 i, const in vec2 uv, out vec4 o) { float a = (i.r + i.g + i.b) / 3.; o = vec4(i.rgb + (i.rgb - a) * .136, i.a); }' },
     adapt: { minScale: 0.6, hold: 3, levels: ['low', 'high'] },
     restored: () => { dirty = true; },
     failed: () => view.onLost?.(),
@@ -95,7 +107,7 @@ export const createSea: CreateSea = async (canvas, ids) => {
   const anchors = new Map(list.map((id) => [id, { x: 0, y: 0 }]));
   const v = new THREE.Vector3(), look = new THREE.Vector3(), eye = new THREE.Vector3(), dir = new THREE.Vector3(), aim = new THREE.Vector3();
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), sphere = new THREE.Sphere();
-  const dayC = { sun: new THREE.Color(0xffd9a8), sky: new THREE.Color(0xc4d6ff), ground: new THREE.Color(0xa8735a) };
+  const dayC = { sun: new THREE.Color(0xffc488), sky: new THREE.Color(0xb4c8ff), ground: new THREE.Color(0xa8735a) };
   const nightC = { sun: new THREE.Color(0xa9bcff), sky: new THREE.Color(0x8896e0), ground: new THREE.Color(0x4a3a66) };
   const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
   // vào trang ở chế độ tối thì dựng đêm ngay từ khung đầu, khỏi chớp từ chiều sang
@@ -139,6 +151,7 @@ export const createSea: CreateSea = async (canvas, ids) => {
       const size = near ? 0 : k * v.distanceTo(EYE) * 0.017;
       rocksAt[i] = (rocksAt[i] ?? new THREE.Vector4()).set(v.x, v.y, v.z, size * 2);
       sea.rocks.setMatrixAt(i, m.compose(v, q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, i * 2.1), s.setScalar(size)));
+      sea.u.uSolid.value[MAX_ISLES + i].set(v.x, v.z, size * reach(sea.rocks), size * sea.rocks.geometry.boundingBox!.max.y);
     });
     sea.rocks.instanceMatrix.needsUpdate = true;
     planRoute(tall);
@@ -203,8 +216,13 @@ export const createSea: CreateSea = async (canvas, ids) => {
     if (Math.abs(night - nightTo) < 0.004) night = nightTo;
     sea.u.uNight.value = night; sea.u.uT.value = t;
     skyLight();
-    sun.color.lerpColors(dayC.sun, nightC.sun, night); sun.intensity = 2.7 - night * 1.25;
-    hemi.color.lerpColors(dayC.sky, nightC.sky, night); hemi.groundColor.lerpColors(dayC.ground, nightC.ground, night); hemi.intensity = 1.38 + night * 0.47;
+    sun.color.lerpColors(dayC.sun, nightC.sun, night); sun.intensity = 3.05 - night * 1.6;
+    rim.color.set(0xffa06a).lerp(nightC.sun, night); rim.intensity = 1.1 - night * 0.4;
+    const high = pipe.level === 'high';
+    sea.u.uLow.value = high ? 0 : 1; sun.shadow.radius = high ? 6 : 2;
+    CLOUD.w = high ? 0.3 * (1 - night) : 0; CLOUD.z = 1 / 26;
+    mist.density = 0.018 * night;
+    hemi.color.lerpColors(dayC.sky, nightC.sky, night); hemi.groundColor.lerpColors(dayC.ground, nightC.ground, night); hemi.intensity = 1.2 + night * 0.65;
 
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i], on = n.id === focused, goal = on ? 1 : 0, dim = focused && !on ? 0.62 : 1;
@@ -222,9 +240,18 @@ export const createSea: CreateSea = async (canvas, ids) => {
       n.shade.uShrink.value = n.shotScale / n.isle.group.scale.x;
       n.isle.update?.(dt, t, night);
       sea.u.uIsle.value[i].set(n.home.x, n.home.z, n.scale * 9.2);
+      sea.u.uSolid.value[i].set(n.home.x, n.home.z, n.scale * 10.5, n.isle.group.position.y + n.isle.group.scale.y * n.isle.top * 1.1);
     }
+    spots.forEach(({ n, at, color }, i) => {
+      const l = lamps[i], flicker = 1 + 0.12 * Math.sin(t * 9 + i * 2.3);
+      l.position.set(at[0], at[1], at[2]).multiplyScalar(n.isle.group.scale.x).add(n.isle.group.position);
+      l.intensity = at[4] * night * flicker * n.dim;
+      if (i >= MAX_LAMPS) return;
+      sea.u.uLampP.value[i].copy(l.position); sea.u.uLampC.value[i].set(color.r, color.g, color.b).multiplyScalar(l.intensity * 0.55);
+    });
     placeBoat(); boat.position.y = -0.25 + Math.sin(t * 1.4) * 0.12;
     boat.rotation.z = Math.sin(t * 1.1) * 0.05;
+    sea.u.uSolid.value[MAX_ISLES + 5].set(boat.position.x, boat.position.z, boat.visible ? boat.scale.x * reach(boat) : 0, boat.scale.x * boat.geometry.boundingBox!.max.y);
     sea.drift(t);
 
     // camera: thị sai theo chuột, nghiêng về đảo đang trỏ, lao vào khi bấm
@@ -266,7 +293,7 @@ export const createSea: CreateSea = async (canvas, ids) => {
     last = now;
     if (still.matches) {
       // đứng yên: chỉ vẽ khi có gì đổi (bấm vào đảo thì xong ngay)
-      if (dirty) { dirty = false; frame(0); }
+      if (dirty) { dirty = false; frame(0); frame(0); }
     } else {
       t += dt; frame(dt);
       pipe.adapt();
@@ -327,7 +354,9 @@ export const createSea: CreateSea = async (canvas, ids) => {
   };
 
   layout();
-  frame(0);
+  frame(0); // đặt đảo, thuyền, camera vào chỗ
+  await pipe.settle(); // trang còn đang hiện ảnh tĩnh: chờ đủ shader rồi mới đưa cảnh ra
+  if (still.matches) frame(0); // khung hai mới có ảnh phản chiếu
   seen.observe(canvas); sized.observe(canvas);
   return view;
 };
