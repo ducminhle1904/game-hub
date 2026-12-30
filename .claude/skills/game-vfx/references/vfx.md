@@ -42,7 +42,8 @@ Từ quan trọng nhất xuống. Phần lớn hiệu ứng chỉ cần ba.
 - Trắng cháy chỉ dành cho 1 đến 3 khung ở đỉnh. `film.mjs` in tỉ lệ cháy trắng; trên 20% ở khung không phải chớp là mất màu và mất hình.
 - **Cộng sáng (additive) chỉ dùng được trên nền tối.** Trên cỏ sáng của Đường Về hay trời biển Câu Cá nó biến mất hoặc thành mảng trắng: dùng trộn thường màu đậm, hoặc lót một lớp sẫm bên dưới.
 - Cộng sáng chồng nhau thì cháy trắng. Bốn hiệu ứng một chỗ phải còn đọc được, nên giảm độ đục khi có nhiều cái cùng lúc.
-- Muốn có quầng: màu vượt ngưỡng bloom (0,92 ở Hầm Ngục, 0,95 ở Prop Hunt, 1 ở Đường Về) và vật liệu đặt `toneMapped: false`. Mức `low` tắt bloom, nên hình phải đứng được khi không có quầng.
+- Muốn có quầng: màu vượt ngưỡng bloom (0,92 ở Hầm Ngục, 0,95 ở Prop Hunt, 1 ở Đường Về, 1,05 ở Câu Cá). Không cần `toneMapped: false`: engine nén sáng ở bước cuối. Mức `low` tắt bloom, nên hình phải đứng được khi không có quầng.
+- Ở mức cao, engine tự thêm vào hiệu ứng: đèn mượn có quầng trong không khí và làm đồ xung quanh đổ bóng, lửa và phép vượt ngưỡng kéo vệt sáng trên sàn bóng. Đèn chỉ để chớp, không cần quầng thì `light.userData.halo = 0`.
 - Màu của kẻ địch và của phe mình phải khác nhau xuyên suốt game. Chiêu của đồng đội vẽ nhạt hơn chiêu của mình.
 
 ## Công thức từng loại

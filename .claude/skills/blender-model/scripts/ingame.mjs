@@ -27,6 +27,8 @@ async function shoot(shot) {
     await page.goto(new URL(shot.slice(cut + 1), base).href);
     // trang dev báo xong bằng __ready hoặc title, trang game thật thì có __game
     await page.waitForFunction(() => window.__ready || window.__game || document.title === 'ready', null, { timeout: 60000 });
+    // core nạp shader ngầm, vật chưa có shader thì chưa vẽ: chờ đủ rồi mới chụp
+    await page.evaluate(() => Promise.all([...document.querySelectorAll('canvas')].map((c) => c.pipe?.settle({ all: true }))));
     await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(out, `${name}.png`) });
   } catch (e) { log.push(e.message.split('\n')[0]); }

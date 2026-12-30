@@ -73,6 +73,7 @@ Quay cùng lệnh, cùng `--len`, đổi tên ảnh. Muốn so trên cùng một
 - Đếm nháy là ước lượng ở cỡ màn hình 1280x720, không thay công cụ Harding. WCAG không định nghĩa "cùng lúc" rộng bao nhiêu: công cụ báo hỏng theo cửa sổ hai khung, và nhắc khi cửa sổ ba khung vượt. Nháy phủ dưới 25% của một ô 341x256 được bỏ qua.
 - Chỉ ghép các thẻ canvas. Số bay, thanh máu, chớp đỏ làm bằng HTML không vào phim.
 - Không có tiếng. Tiếng lệch hình phải nghe thật.
+- Công cụ đứng đồng hồ chờ đủ shader trước khi quay và ngay sau `--do`, nên phim không cho thấy vật hiện trễ trong game thật. Trường hợp đó lộ ra ở mục `HỎNG biên dịch shader giữa lúc diễn`.
 - `--cost` đo thời gian mỗi khung trên máy này, chỉ dùng để so trước sau lúc máy rảnh. Điện thoại phải đo trên điện thoại.
 - Hiệu ứng nào sửa cảnh mãi mãi (vết cháy, xác quái) thì `LƯU Ý chưa tắt` là đúng, bỏ qua.
 
