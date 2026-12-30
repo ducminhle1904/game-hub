@@ -291,5 +291,5 @@ describe('mũi tên báo lao', () => {
         expect(Math.abs(drawn - lo), `loài ${k}, hướng ${i}: hình ${drawn.toFixed(2)}, trúng ${lo.toFixed(2)}`).toBeLessThanOrEqual(0.1);
       }
     }
-  });
+  }, 180_000); // dựng lại thế giới gần 600 lần: máy GitHub chậm mất tới 82 giây
 });
