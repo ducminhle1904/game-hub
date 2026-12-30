@@ -217,9 +217,10 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
       let most = 1; settling++;
       return new Promise((done) => {
         const step = () => {
+          stream.note();
           const left = down() || !post || performance.now() > end ? 0 : (next ?? post).prime(stream, all) + (all ? stream.primeSides() : 0);
           most = Math.max(most, left); progress?.(1 - left / most);
-          if (!left) { settling--; api.render(0); done(); return; }
+          if (!left) { settling--; api.render(0); stream.drop(); done(); return; }
           // tab đang ẩn thì không có khung hình nào: vẫn phải xong, kẻo cả phòng chờ máy này
           const id = requestAnimationFrame(() => { clearTimeout(late); step(); }), late = setTimeout(() => { cancelAnimationFrame(id); step(); }, 100);
         };
