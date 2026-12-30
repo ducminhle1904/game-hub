@@ -106,7 +106,6 @@ const ctx: FxCtx = {
 // ───────── Dựng cảnh ─────────
 /** số khung còn phải vẽ sau màn đen */
 let lift = 0;
-const POST = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
 /** out: chờ cảnh trại diễn xong tới lúc màn đen, gọi khi tầng đã dựng xong */
 async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Promise<void>): Promise<boolean> {
   const key = `${f.n}:${f.seed}:${f.size}`, w = new World(f), next = new Stage(), want = (stageKey = key);
@@ -117,21 +116,14 @@ async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Prom
   await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4))]);
   await out();
   if (stageKey !== want) { next.dispose(); return false; }
-  // trại ẩn trước khi biên dịch: hai cảnh cùng hiện là thừa đèn, ra sai biến thể shader
+  // trại ẩn trước khi mồi shader: hai cảnh cùng hiện là thừa đèn, ra sai biến thể
   ui.curtain(true); camping = false; camp.show(false);
   dropStage(); clearView();
   stage = next; world = w; floor = f;
   objs.clear(); for (const o of f.objs) objs.set(o.id, { ...o });
   gfx.scene.add(next.root); gfx.setBiome(f); gfx.darkness(0);
-  await compile();
+  await gfx.settle({ all: true });
   return stageKey === want;
-}
-/** cảnh vẽ vào bộ đệm hậu kỳ, không thẳng ra màn: đặt đích như lúc chơi thì mới biên dịch đúng biến thể, gồm cả vật đang ẩn */
-async function compile(): Promise<void> {
-  gfx.renderer.setRenderTarget(POST);
-  const ready = gfx.renderer.compileAsync(gfx.scene, gfx.camera);
-  gfx.renderer.setRenderTarget(null);
-  await ready;
 }
 actors.relics((id) => (id === me ? self?.boons : info(id)?.boons) ?? []);
 function clearView(): void { marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); fx.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; }
@@ -146,8 +138,8 @@ function toCamp(v: CampView): void {
   gfx.setBiome('camp'); gfx.darkness(0); camp.show(true); camp.view(v, true);
   if (campReady) lift = 2;
   campReady ??= camp.load().then(async () => {
-    if (camping) { await compile(); lift = 2; }
-    ui.portraits(camp.portraits(gfx.renderer));
+    if (camping) { await gfx.settle(); lift = 2; }
+    ui.portraits(await camp.portraits(gfx.renderer));
     // người chơi còn đang ở menu: nạp trước đồ của tầng một để bấm là xuống ngay
     void loadModels().then(warmObjs); void actors.load(['pile', 'minion', 'shooter', 'mimic']);
   });

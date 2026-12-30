@@ -6,7 +6,7 @@ import type { MapEntry } from './index.ts';
 export const ENV: Env = {
   skyTop: 0x0c1030, skyBottom: 0x3a3670, fog: { color: 0x2c2f5c, near: 85, far: 200 },
   sun: { color: 0xaec4ff, power: 2.6, dir: [-0.35, 1, 0.55] }, hemi: { sky: 0x8f9cff, ground: 0x6a7a58, power: 2 },
-  exposure: 1.22, saturation: 0.03, contrast: 0.05, ambient: 'fireflies', base: { side: 0x4a3b56, top: 0x4f6654, mat: 'grass' }, music: 'spooky', step: 'grass',
+  exposure: 1.22, saturation: 0.03, contrast: 0.05, ambient: 'fireflies', base: { side: 0x4a3b56, top: 0x4f6654, mat: 'grass' }, music: 'spooky', step: 'grass', floor: 'wet', clouds: 0.4, flowers: [0xaebcff, 0xc9a9ff], mist: { color: 0x3a4a78, density: 0.3 },
 };
 export function build(seed: number): MapData {
   const k = new MapKit('graveyard', 'Nghĩa địa', 'Hầm mộ, ruộng bí ngô và nhà nguyện đổ dưới ánh trăng', seed, { w: 52, d: 44 }, ENV);

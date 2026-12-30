@@ -1,5 +1,6 @@
 // Dựng cảnh một tầng: gộp model tĩnh bằng BatchedMesh, món đồ cử động riêng, lưới câu đố, mảnh vỡ, đèn lửa và không khí.
 import * as THREE from 'three';
+import { wetFloor } from './materials.ts';
 import { rng } from '@hub/core/math.ts';
 import type { FloorData, ObjDef, ObjKind, ObjState, Placed, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
@@ -82,7 +83,7 @@ export class Stage implements StageApi {
     type Item = { p: Placed; geo: THREE.BufferGeometry };
     const groups = new Map<THREE.Material, Item[]>();
     for (const p of list) for (const part of partsOf(p.m)) {
-      const mat = p.wall ? part.wall : part.mat;
+      const mat = p.wall ? part.wall : shadows ? part.mat : wetFloor(part.mat);
       let g = groups.get(mat);
       if (!g) groups.set(mat, (g = []));
       g.push({ p, geo: part.geo });

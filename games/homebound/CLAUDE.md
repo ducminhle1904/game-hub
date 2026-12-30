@@ -25,7 +25,10 @@ Sinh tồn co-op 1 đến 4 người, camera sau vai, có bắn quái. Server qu
 - **Khiêng đôi:** món ở giữa hai người; client vẽ theo hai người đang vẽ. Server chỉ ghì khi ngoài `CORE.near..far`.
 - Đòn quái báo trước ít nhất 0,5 giây; tiếng giậm, bụi, rung phát lúc chạm đất.
 - Tin gửi lên gộp 6 tick, đổi nút thì gửi ngay.
-- **Không biên dịch shader giữa trận:** số đèn cố định; cảnh dựng xong được vẽ mồi một khung với mọi vật hiện (`prime` trong `views.ts`). `ShipStage.build` không tự dọn, gọi `dispose()` trước.
+- **Không thiếu shader giữa trận:** số đèn cố định; màn tải chờ `gfx.settle({ all: true })`, nơi sắp tới (tàu, Rêu, phim) đưa trước cho `gfx.guest` trong `views.ts`. HUD 3D vẽ bằng `Stream` riêng của `scene3d.ts`. `ShipStage.build` không tự dọn, gọi `dispose()` trước.
+- **Đèn không có thân đèn thì `userData.halo = 0`**, không thì quầng phủ kín hình như sương. `ShipStage` đặt lại theo từng lần gán đèn.
+- **Mức `high` (`FINE`):** thêm cỏ dày quanh máy, khóm hoa nấm (`buildGrass`), sàn tàu soi bóng. `low`, `medium` giữ cỏ thưa.
+- Đất bị uốn cong lúc vẽ nên không dùng `Air.mist`.
 - HUD là vật thật 3D (`ui/scene3d.ts`); chữ chỉ cho tên, việc tiếp theo, lời nhắc.
 - Sửa `shared/` hay `server/` thì server phải chạy lại nếu không mở bằng `pnpm dev`.
 

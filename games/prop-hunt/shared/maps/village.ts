@@ -6,12 +6,12 @@ import type { MapEntry } from './index.ts';
 const ENV: Env = {
   skyTop: 0x7ec8f2, skyBottom: 0xd9f2ff, fog: { color: 0xcfe9f5, near: 85, far: 190 },
   sun: { color: 0xfff0d0, power: 2.9, dir: [0.5, 1, 0.4] }, hemi: { sky: 0xcde6ff, ground: 0x7a9a55, power: 1.2 },
-  exposure: 1, saturation: 0.06, contrast: 0.05, ambient: 'petals', base: { side: 0x8d6b48, top: 0x86b85a, mat: 'grass' }, music: 'adventure', step: 'grass',
+  exposure: 1, saturation: 0.06, contrast: 0.05, ambient: 'petals', base: { side: 0x8d6b48, top: 0x86b85a, mat: 'grass' }, music: 'adventure', step: 'grass', clouds: 0.34, flowers: [0xffffff, 0xffe27a, 0xff9fc4, 0xb7a6ff],
 };
 export function build(seed: number): MapData {
   const k = new MapKit('village', 'Làng cổ', 'Chợ giếng, quán rượu, cối xay gió, suối nhỏ và thành đá', seed, { w: 52, d: 44 }, ENV);
-  const path = (x: number, z: number, w: number, d: number, color = 0xcbb08a) => k.block({ x, z, w, d, h: 0.05, color, mat: 'dirt', solid: false });
-  path(-1, -2, 14, 12, 0xbdb3a6); path(-1, -12, 3.4, 9); path(-1, 13, 3.4, 18); path(-13, 2, 12, 3); path(12.5, -2, 14, 3); path(-12, 13, 20, 2.6);
+  const path = (x: number, z: number, w: number, d: number, color = 0xcbb08a, mat: 'dirt' | 'cobble' = 'dirt') => k.block({ x, z, w, d, h: 0.05, color, mat, solid: false });
+  path(-1, -2, 14, 12, 0xbdb3a6, 'cobble'); path(-1, -12, 3.4, 9); path(-1, 13, 3.4, 18); path(-13, 2, 12, 3); path(12.5, -2, 14, 3); path(-12, 13, 20, 2.6);
 
   k.hunterSpawn([-2.5, 17], [-1, 17], [0.5, 17], [-2.5, 18.8], [-1, 18.8], [0.5, 18.8]);
   k.propSpawn([-13, -3], [-23, 10], [-11, -13], [-6, -9], [6, -13.5], [12, -15], [23, -4], [21, 4], [18.5, 14], [8.5, 4.5], [-8, 5]);

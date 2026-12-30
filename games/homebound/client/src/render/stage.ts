@@ -40,11 +40,11 @@ export class Stage implements StageApi {
     const keep = <T extends { dispose(): void }>(x: T) => { this.own.push(() => x.dispose()); return x; };
     /** nhường một nhịp để thanh tải còn vẽ được */
     const step = async (k: number) => { onProgress?.(k); await new Promise((r) => setTimeout(r)); };
-    const terrain = buildTerrain(map);
+    const terrain = await buildTerrain(map);
     keep(terrain); keep(terrain.material as THREE.Material);
     this.root.add(terrain);
     await step(0.3);
-    this.grass = buildGrass(map);
+    this.grass = await buildGrass(map);
     this.root.add(this.grass.mesh);
     await step(0.45);
     const stones = buildStones(map), plates = buildPlates(map);

@@ -98,7 +98,7 @@ export interface CampApi {
   /** người trong phòng, dùng cho mọi góc; relics: ready = đã chọn xong */ seats(list: CampSeat[], solo: boolean): void;
   /** nhân vật của mình diễn chiêu lên bù nhìn; null = thôi */ demo(s: Slot | null): void;
   /** sảnh: chỗ treo biển tên. win, lose: chân và đỉnh đầu từng người, id 0 không có */ marks(): readonly SeatMark[];
-  /** ảnh chân dung nền trong suốt (data URL), chụp một lần từ model */ portraits(r: THREE.WebGLRenderer): Record<ClassId, string>;
+  /** ảnh chân dung nền trong suốt, chụp một lần từ model; trả địa chỉ ảnh */ portraits(r: THREE.WebGLRenderer): Promise<Record<ClassId, string>>;
   /** đặt luôn camera */ update(dt: number, t: number, cam: THREE.PerspectiveCamera): void;
 }
 

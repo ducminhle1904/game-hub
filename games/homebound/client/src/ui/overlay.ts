@@ -6,8 +6,11 @@ import { bake, box, cyl, item, itemGeometry, mat, merged, mesh, painted, prop } 
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const TOOL_K = TOOLS.map(itemIndex);
+/** lớp hiển thị của món đang bay: vùng của nó đè lên vùng khay đồ, vẽ chung thì khay hiện hai lần */ const FLY = 1;
 /** vị trí theo px CSS, gốc góc trái trên */
 export interface Spots { tray: { x: number; y: number; w: number }; dial: { x: number; y: number; r: number }; ball: { x: number; y: number; r: number }; raid: { x: number; y: number }; boss: { x: number; y: number; w: number }; pack: { x: number; y: number } }
+/** một vùng có đồ của màn hình, px CSS gốc trái trên */
+export interface Area { key: 'corner' | 'tray' | 'top' | 'fly'; box: { x: number; y: number; w: number; h: number } }
 export interface Gauges { clock: number; storm: number; raid: number; boss: number; shield: number; tools: readonly number[] }
 
 function dialFallback() {
@@ -39,6 +42,7 @@ export function createOverlay() {
   camera.position.z = 2000;
   const key = new THREE.DirectionalLight(0xfff0dc, 2.4); key.position.set(-1, 2, 2);
   scene.add(key, new THREE.HemisphereLight(0xffffff, 0x5a4890, 1.4));
+  for (const l of scene.children) l.layers.enable(FLY);
   const add = <T extends THREE.Object3D>(o: T) => { scene.add(o); return o; };
 
   // khay bốn ngăn
@@ -86,6 +90,9 @@ export function createOverlay() {
   // món đang bay vào ba lô
   const flights = Array.from({ length: 10 }, () => ({ k: -1, t: 1, g: null as THREE.Group | null }));
   let T = 0, W = 1, H = 1;
+  const areas: Record<Area['key'], Area> = { corner: { key: 'corner', box: { x: 0, y: 0, w: 1, h: 1 } }, tray: { key: 'tray', box: { x: 0, y: 0, w: 1, h: 1 } }, top: { key: 'top', box: { x: 0, y: 0, w: 1, h: 1 } }, fly: { key: 'fly', box: { x: 0, y: 0, w: 1, h: 1 } } }, busy: Area[] = [];
+  /** vùng này đang có đồ; cắt theo mép màn hình, làm tròn để cỡ đích vẽ không đổi từng khung */
+  const show = (key: Area['key'], x0: number, y0: number, x1: number, y1: number) => { const b = areas[key].box; b.x = Math.max(0, Math.floor(x0)); b.y = Math.max(0, Math.floor(y0)); b.w = Math.min(W, Math.ceil(x1)) - b.x; b.h = Math.min(H, Math.ceil(y1)) - b.y; if (b.w > 0 && b.h > 0) busy.push(areas[key]); };
   const put = (o: THREE.Object3D, x: number, y: number, s: number) => { o.position.set(x, H - y, 0); o.scale.setScalar(s); };
 
   return {
@@ -98,9 +105,11 @@ export function createOverlay() {
       }
     },
     resize(w: number, h: number) { W = w; H = h; camera.right = w; camera.top = h; camera.updateProjectionMatrix(); },
-    /** hud = false thì chỉ còn món đang bay (ẩn hết khi mở bảng) */
-    update(dt: number, s: Spots, v: Gauges, hud: boolean) {
-      T += dt;
+    /** camera chỉ nhìn vùng này của màn hình */
+    look({ key, box: b }: Area) { camera.setViewOffset(W, H, b.x, b.y, b.w, b.h); camera.layers.set(key === 'fly' ? FLY : 0); },
+    /** hud = false thì chỉ còn món đang bay (ẩn hết khi mở bảng). Trả các vùng có đồ, dùng lại một mảng. */
+    update(dt: number, s: Spots, v: Gauges, hud: boolean): readonly Area[] {
+      T += dt; busy.length = 0;
       // trong tàu (clock < 0): không có ngày, thời tiết, khay đồ
       const ashore = hud && v.clock >= 0;
       const calm = still.matches, u = s.tray.w / 0.8;
@@ -119,10 +128,16 @@ export function createOverlay() {
       put(ball, s.ball.x, s.ball.y, b); ball.rotation.x = 0.25; put(glass, s.ball.x, s.ball.y - s.ball.r * 0.12, b); glass.position.z = 40;
       sky.uniforms.t.value = calm ? 0 : T; sky.uniforms.k.value = 0.08 + v.storm * 0.92;
       sky.uniforms.flash.value = !calm && v.storm >= 1 && T % 2.7 < 0.1 ? 0.85 : 0;
+      if (ashore) {
+        const { dial: a, ball: q, tray: t } = s;
+        show('corner', Math.min(a.x - a.r * 1.35, q.x - q.r * 1.4), Math.min(a.y - a.r * 1.35, q.y - q.r * 1.4), a.x + a.r * 1.35, Math.max(a.y + a.r * 1.35, q.y + q.r * 1.6));
+        show('tray', t.x - t.w * 0.6, t.y - t.w * 0.3, t.x + t.w * 0.6, H);
+      }
       const n = hud ? Math.min(v.raid, RAID.max) : 0;
       for (const l of foes) { l.count = n; l.visible = n > 0; }
       for (let i = 0; i < n; i++) stamp(foes, i, s.raid.x + (i - (n - 1) / 2) * 44, s.raid.y + (calm ? 0 : Math.sin(T * 4 + i) * 2), 19);
       boss.visible = hud && v.boss >= 0;
+      if (n || boss.visible) { const w = Math.max(RAID.max * 22, s.boss.w / 2) + 60; show('top', W / 2 - w, s.raid.y - 50, W / 2 + w, s.boss.y + 60); }
       for (const l of queen) l.visible = boss.visible;
       if (boss.visible) {
         boss.position.set(s.boss.x, H - s.boss.y, 0);
@@ -137,6 +152,7 @@ export function createOverlay() {
         thorns.instanceMatrix.needsUpdate = true;
         stamp(queen, 0, s.boss.x - s.boss.w / 2 - 22, s.boss.y + 6, 27);
       }
+      let flying = false;
       for (const f of flights) {
         if (!f.g) continue;
         f.g.visible = false;
@@ -144,10 +160,12 @@ export function createOverlay() {
         f.t += dt * 1.5;
         if (f.t <= 0 || f.t >= 1) continue;
         const k = calm ? 1 : f.t * f.t * (3 - 2 * f.t), x0 = W / 2, y0 = H * 0.55;
-        f.g.visible = true;
+        f.g.visible = flying = true; f.g.traverse((o) => o.layers.set(FLY));
         put(f.g, x0 + (s.pack.x - x0) * k, y0 + (s.pack.y - y0) * k - Math.sin(k * Math.PI) * H * 0.16, 150 * (1 - k * 0.6));
         f.g.position.z = 400; f.g.rotation.set(0.5, f.t * 5, 0);
       }
+      if (flying) show('fly', 0, H * 0.55 - H * 0.2, W / 2 + 90, H);
+      return busy;
     },
   };
 }

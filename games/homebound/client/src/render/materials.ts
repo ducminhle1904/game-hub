@@ -5,6 +5,8 @@ import { bend, bendPoint } from './bend.ts';
 import { BEND } from '../../../shared/config.ts';
 
 /** t: giây; night, storm: 0..1. Mọi shader của cảnh dùng chung, Stage.update ghi. */
+/** 1 ở mức high (Gfx.render ghi): cỏ dày, sống hơn */
+export const FINE = { value: 1 };
 export const U = { t: { value: 0 }, night: { value: 0 }, storm: { value: 0 } };
 
 /** vá begin_vertex và khai báo đầu shader, giữ khoá chương trình riêng */

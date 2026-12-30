@@ -110,6 +110,7 @@ export const isle: IsleBuilder = ({ prop, solid, rand }) => {
   fish.userData.moving = true; // không đổ bóng: bản đồ bóng chỉ chụp một lần
   group.add(new THREE.Mesh(merge(parts), solid), new THREE.Mesh(merge(glow), glowMat), new THREE.Mesh(merge(pools), poolMat), beam, fish);
 
+  group.userData.lamps = [[L.x, lampY, L.z, 0xffd58a, 3], [2.4, 2.4, 1.9, 0xff8a3c, 2.2], [deck.x0 - 0.08, TOP + 0.2, deck.z1 - 0.12, 0xffc06a, 1.2], [0.98, 2.4, 5.3, 0xffc06a, 1]];
   return {
     group, top: 13,
     update(_dt, t, night) {

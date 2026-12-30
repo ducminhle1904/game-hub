@@ -2,17 +2,21 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Block, Interactable, MapData } from '../../../shared/types.ts';
+import type { Block, Interactable, MapData, Placed } from '../../../shared/types.ts';
 import { sizeOf } from '../../../shared/catalog.ts';
-import { moverAt } from '../../../shared/world.ts';
+import { moverAt, solidsOfModel } from '../../../shared/world.ts';
 import { loadModels, modelMesh, partsOf } from './assets.ts';
-import { blockMaterial } from './materials.ts';
-import { clamp } from '@hub/core/math.ts';
+import { buildFlowers, paintGround, painted, type Ground } from './ground.ts';
+import { DETAIL, LAWN, U, blockMaterial, floorMaterial } from './materials.ts';
+import { clamp, smooth } from '@hub/core/math.ts';
+import { buildGrass, type Grass } from '@hub/core/render/grass.ts';
 
 const RAD = Math.PI / 180;
 interface Slot { mesh: THREE.BatchedMesh; id: number }
 interface UseView { it: Interactable; root: THREE.Object3D; pivot: THREE.Object3D; st: number; k: number }
 const LIGHTS = 8;
+/** gạch lát, mặt đường: nằm bẹp, không ai giả dạng được */
+const isFloor = (p: Placed) => !p.solid && !p.prop && /\/(floor|road)_/.test(p.m);
 
 export class Stage {
   readonly root = new THREE.Group();
@@ -26,6 +30,7 @@ export class Stage {
   private wobble = new Map<number, { t: number; dx: number; dz: number; dur: number }>();
   private batches: THREE.BatchedMesh[] = [];
   private owned: THREE.BufferGeometry[] = [];
+  private grass: Grass | null = null; private flowers: THREE.InstancedMesh | null = null; private ground: Ground | null = null;
   constructor(map: MapData) { this.map = map; }
 
   static modelIds(map: MapData): Set<string> {
@@ -37,7 +42,7 @@ export class Stage {
   }
   async build(onProgress?: (p: number) => void): Promise<void> {
     await loadModels(Stage.modelIds(this.map), onProgress);
-    this.buildPlaced(); this.buildBlocks(); this.buildBase(); this.buildUses(); this.buildLights();
+    this.buildPlaced(); this.buildBlocks(); this.buildBase(); this.buildUses(); this.buildLights(); this.buildLawn();
     for (const mv of this.map.movers) {
       const g = modelMesh(mv.m); g.scale.setScalar(mv.s); this.root.add(g); this.movers.push(g);
     }
@@ -51,7 +56,7 @@ export class Stage {
       this.base[i] = new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion().setFromEuler(e), new THREE.Vector3(p.s, p.s, p.s));
       this.slots[i] = [];
       for (const part of partsOf(p.m)) {
-        const mat = p.occlude ? part.cut : part.mat;
+        const mat = this.map.env.floor && isFloor(p) ? floorMaterial(part.mat, this.map.env.floor) : p.occlude ? part.cut : part.mat;
         let g = groups.get(mat);
         if (!g) groups.set(mat, (g = { geos: new Map(), items: [] }));
         g.geos.set(part.geo, 0); g.items.push({ i, geo: part.geo });
@@ -94,17 +99,18 @@ export class Stage {
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
     return g;
   }
-  private addMerged(list: Block[], mat: string, cut: boolean): void {
+  private addMerged(list: Block[], mat: string, cut: boolean): THREE.Mesh | undefined {
     if (!list.length) return;
     const g = mergeGeometries(list.map((b) => this.blockGeo(b)));
     this.owned.push(g);
-    const m = new THREE.Mesh(g, blockMaterial(mat, cut));
+    const m = new THREE.Mesh(g, blockMaterial(mat, cut, this.map.env.floor));
     m.receiveShadow = true; m.castShadow = !['water', 'glass', 'lava', 'slime'].includes(mat);
     this.root.add(m);
+    return m;
   }
   private buildBlocks(): void {
     const by = new Map<string, Block[]>();
-    for (const b of this.map.blocks) { const k = `${b.mat ?? 'matte'}|${b.occlude ? 1 : 0}`; by.set(k, [...(by.get(k) ?? []), b]); }
+    for (const b of this.map.blocks) { if (painted(this.map, b)) continue; const k = `${b.mat ?? 'matte'}|${b.occlude ? 1 : 0}`; by.set(k, [...(by.get(k) ?? []), b]); }
     for (const [k, l] of by) this.addMerged(l, k.split('|')[0], k.endsWith('1'));
   }
   /** Đế mô hình: tấm mặt đất + các lớp bên hông thụt dần, như mô hình để bàn. */
@@ -113,12 +119,54 @@ export class Stage {
     const w = b.x1 - b.x0 + 3, d = b.z1 - b.z0 + 3, x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2;
     const side = new THREE.Color(env.base.side);
     const lay = (dy: number, h: number, grow: number, color: number): Block => ({ shape: 'box', x, z, y: dy, r: 0, w: w + grow, h, d: d + grow, color, solid: false });
-    this.addMerged([lay(-1.02, 1, 0, env.base.top)], env.base.mat, false);
+    const turf = env.base.mat === 'grass', top = this.addMerged([lay(-1.02, 1, 0, env.base.top)], turf ? 'ground' : env.base.mat, false)!;
+    // vật liệu nền dùng chung mọi trận: đặt bản đồ của trận này ngay trước khi vẽ
+    if (turf) { const g = (this.ground = paintGround(this.map, x, z, w, d)); top.onBeforeRender = () => { U.ground.value = g.map; U.groundAt.value.copy(g.at); }; }
     this.addMerged([
       lay(-2.0, 1.0, -0.5, side.getHex()),
       lay(-3.4, 1.42, -1.1, side.clone().multiplyScalar(0.72).getHex()),
       lay(-4.4, 1.02, 1.4, side.clone().lerp(new THREE.Color(0xffffff), 0.25).multiplyScalar(0.8).getHex()),
     ], 'matte', false);
+  }
+  /** Cỏ trên mọi mặt cỏ còn trống. Không chừa chỗ quanh đồ `prop`: chừa thì người giả dạng đứng giữa cỏ là lộ. */
+  private buildLawn(): void {
+    const { blocks, placed, env, bounds: b } = this.map, lawn = blocks.filter((k) => k.mat === 'grass' && k.shape !== 'ramp').map((k) => this.blockGeo(k));
+    if (env.base.mat === 'grass') { const c = new THREE.Color(env.base.top), g = new THREE.PlaneGeometry(b.x1 - b.x0, b.z1 - b.z0).rotateX(-Math.PI / 2).translate((b.x0 + b.x1) / 2, -0.02, (b.z0 + b.z1) / 2).toNonIndexed(); g.deleteAttribute('uv'); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: 6 }, () => [c.r, c.g, c.b]).flat(), 3)); lawn.push(g); }
+    if (!lawn.length) return;
+    // thứ nằm trên cỏ: lối đi, sàn, nhà, đá
+    const over = placed.flatMap((p, i) => {
+      if (p.prop) return [];
+      const [w, h, d] = sizeOf(p.m), flat = h * p.s < 0.5 && p.y < 0.3;
+      return flat ? [{ x: p.x, z: p.z, hx: w * p.s / 2, hz: d * p.s / 2, c: Math.cos(p.r * RAD), s: Math.sin(p.r * RAD), y0: p.y, y1: p.y + h * p.s }] : p.solid ? solidsOfModel(p.m, p.x, p.y, p.z, p.r * RAD, p.s, 'p', i) : [];
+    });
+    const box = (k: Block, e = 0) => ({ x: k.x, z: k.z, hx: k.w / 2 - e, hz: k.d / 2 - e, c: Math.cos(k.r * RAD), s: Math.sin(k.r * RAD), y0: k.y, y1: k.y + k.h });
+    const trails = blocks.filter((k) => painted(this.map, k)).map((k) => box(k, 0.12)); // cỏ lấn vào mép lối mòn một chút
+    for (const k of blocks) if (k.mat !== 'grass' && !painted(this.map, k)) over.push(box(k));
+    const top = blocks.filter((k) => k.mat === 'grass' && k.shape === 'box' && !k.r), g = mergeGeometries(lawn)!;
+    /** 0..1: chỗ này cỏ mọc tốt chừng nào */
+    const grow = (at: THREE.Vector3): number => {
+      if (at.x < b.x0 || at.x > b.x1 || at.z < b.z0 || at.z > b.z1) return 0;
+      for (const k of top) if (at.y < k.y + k.h - 0.05 && Math.abs(at.x - k.x) < k.w / 2 && Math.abs(at.z - k.z) < k.d / 2) return 0; // chìm dưới gò cỏ khác
+      for (const o of over) { const dx = at.x - o.x, dz = at.z - o.z; if (at.y > o.y0 - 0.2 && at.y < o.y1 + 0.05 && Math.abs(dx * o.c - dz * o.s) < o.hx + 0.03 && Math.abs(dx * o.s + dz * o.c) < o.hz + 0.03) return 0; }
+      let edge = 9;
+      if (at.y < 0.1) for (const o of trails) { const dx = at.x - o.x, dz = at.z - o.z; edge = Math.min(edge, Math.max(Math.abs(dx * o.c - dz * o.s) - o.hx, Math.abs(dx * o.s + dz * o.c) - o.hz)); }
+      if (edge < 0) return 0;
+      // mọc thành đám, giữa các đám để trống; mép lối mòn không ai giẫm nên cỏ dày hơn
+      return Math.max(smooth(0.3, 0.75, 0.5 + 0.5 * Math.sin(at.x * 0.9 + Math.sin(at.z * 0.7) * 1.5) * Math.cos(at.z * 0.8 - at.x * 0.3)), 0.75 * (1 - smooth(0.15, 0.5, edge)));
+    };
+    this.grass = buildGrass({
+      on: g, density: 26, height: 0.36, width: 0.15, seed: this.map.seed + 3, vivid: 1.1, look: LAWN, grow,
+    });
+    if (env.flowers) {
+      const p = new THREE.Vector3();
+      this.flowers = buildFlowers(this.map, env.flowers, (x, z) => {
+        const on = top.filter((k) => Math.abs(x - k.x) < k.w / 2 && Math.abs(z - k.z) < k.d / 2).map((k) => k.y + k.h), y = Math.max(env.base.mat === 'grass' ? 0 : -1, ...on);
+        return y >= 0 && grow(p.set(x, y, z)) > 0.1 ? y : null;
+      });
+      this.root.add(this.flowers);
+    }
+    g.dispose(); for (const l of lawn) l.dispose();
+    this.root.add(this.grass.mesh);
   }
   private buildUses(): void {
     for (const it of this.map.interact) {
@@ -151,6 +199,8 @@ export class Stage {
   shake(i: number, dx: number, dz: number, dur = 0.45): void { if (this.slots[i]) this.wobble.set(i, { t: 0, dx, dz, dur }); }
 
   update(dt: number, now: number, focus: THREE.Vector3): void {
+    if (this.grass) { this.grass.time.value = now; this.grass.amount(DETAIL.grass); }
+    if (this.flowers) this.flowers.visible = DETAIL.grass > 0;
     const q = new THREE.Quaternion(), ax = new THREE.Vector3(), m = new THREE.Matrix4();
     for (const [i, w] of this.wobble) {
       w.t += dt;
@@ -196,6 +246,8 @@ export class Stage {
     for (const b of this.batches) b.dispose();
     for (const g of this.owned) g.dispose();
     for (const p of this.pool) p.dispose();
+    this.grass?.dispose(); this.ground?.map.dispose();
+    if (this.flowers) { this.flowers.geometry.dispose(); (this.flowers.material as THREE.Material).dispose(); this.flowers.dispose(); }
     this.root.removeFromParent();
   }
 }

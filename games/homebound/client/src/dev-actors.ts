@@ -23,7 +23,7 @@ ground.receiveShadow = true; ground.frustumCulled = false;
 // ô sàn để thấy chân có trượt không
 const grid = new THREE.GridHelper(40, 40, 0x335533, 0x335533); grid.position.y = 0.01; bend(grid.material as THREE.Material);
 const map = scene === 'slope' || scene === 'raid' ? buildMap(7) : null;
-if (map) gfx.scene.add(buildTerrain(map)); else gfx.scene.add(ground, grid);
+if (map) gfx.scene.add(await buildTerrain(map)); else gfx.scene.add(ground, grid);
 gfx.scene.add(actors.root, fx.root);
 await actors.load();
 if (map) { actors.ground(map.height); fx.ground(map.height); }
@@ -218,10 +218,10 @@ function step(draw = true): void {
   gfx.render(DT, { x: look[0], y: look[1], z: look[2] });
 }
 gfx.renderer.info.autoReset = false;
-await gfx.renderer.compileAsync(gfx.scene, gfx.camera);
 addEventListener('resize', () => gfx.resize());
 const run = Number(q.get('t') ?? 2);
 for (let i = 0; i < run * 60; i++) step(i > run * 60 - 4);
+await gfx.settle({ all: true }); // `freeze` đứng ở đúng khung này, nên phải đủ vật mới báo xong
 const loop = () => { if (!q.get('freeze')) step(); requestAnimationFrame(loop); };
 requestAnimationFrame(loop);
 document.title = 'ready';

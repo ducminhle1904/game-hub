@@ -6,7 +6,7 @@ import type { MapEntry } from './index.ts';
 const ENV: Env = {
   skyTop: 0x060a1f, skyBottom: 0x1b2750, fog: { color: 0x141c3d, near: 90, far: 200 },
   sun: { color: 0xdfe8ff, power: 2.6, dir: [0.45, 1, 0.55] }, hemi: { sky: 0x8fb6ff, ground: 0x6a5a80, power: 1.45 },
-  exposure: 1.08, saturation: 0.08, contrast: 0.06, ambient: 'stars', base: { side: 0x3b4060, top: 0x8b90a8, mat: 'stone' }, music: 'space', step: 'concrete',
+  exposure: 1.08, saturation: 0.08, contrast: 0.06, ambient: 'stars', base: { side: 0x3b4060, top: 0x8b90a8, mat: 'stone' }, music: 'space', step: 'concrete', floor: 'polish',
 };
 const TEAL = 0x2fe6d0, ORANGE = 0xff9a3c, HULL = 0xd7dbe8;
 export function build(seed: number): MapData {

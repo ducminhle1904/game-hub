@@ -6,7 +6,7 @@ import type { MapEntry } from './index.ts';
 const ENV: Env = {
   skyTop: 0x8fc4ee, skyBottom: 0xffc277, fog: { color: 0xffd09a, near: 80, far: 180 },
   sun: { color: 0xffd59a, power: 3.1, dir: [0.7, 0.85, 0.25] }, hemi: { sky: 0xc4dcff, ground: 0xb88a68, power: 1.15 },
-  exposure: 1, saturation: 0.08, contrast: 0.08, ambient: 'dust', base: { side: 0x8a6a55, top: 0xc9b9a6, mat: 'stone' }, music: 'city', step: 'concrete',
+  exposure: 1, saturation: 0.08, contrast: 0.08, ambient: 'dust', base: { side: 0x8a6a55, top: 0xc9b9a6, mat: 'stone' }, music: 'city', step: 'concrete', floor: 'polish', clouds: 0.3, flowers: [0xffffff, 0xffd35c, 0xff8f7a],
 };
 export function build(seed: number): MapData {
   const k = new MapKit('city', 'Góc phố', 'Ngã tư chiều vàng: chợ, công viên, hẻm nhỏ và công trường', seed, { w: 50, d: 40 }, ENV);

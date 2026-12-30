@@ -6,6 +6,7 @@ import type { ClassId } from '../../../shared/types.ts';
 import type { CampSeat, CampView, RelicMark, SeatMark, ViewPlayer } from '../contracts.ts';
 import { Actor, Actors } from './actors.ts';
 import { Decals, DE } from './fx-decals.ts';
+import { shiny } from './materials.ts';
 import { SH, Sprites } from './particles.ts';
 import { FOES, HEROES, strideSpeed } from './rigs.ts';
 import { CANDLES, PERIOD, RISE, WICKS, SLOPE, WALL_X, boneArm, relicHall, stairDoor, stairFlight, throneHall, treasury } from './camp-rooms-set.ts';
@@ -83,7 +84,9 @@ export class CampRooms {
   load(parts: Map<string, THREE.BufferGeometry>, boons: Map<string, THREE.BufferGeometry>, solid: THREE.Material, halo: CampRooms['halo']): void {
     this.boons = boons; this.halo = halo;
     const add = (zone: Room, g: THREE.BufferGeometry, cast = false, mat: THREE.Material = solid) => { const mesh = new THREE.Mesh(g, mat); mesh.castShadow = cast; mesh.receiveShadow = true; this.zones[zone].add(mesh); return mesh; };
-    add('relics', relicHall(parts, SPOTS));
+    // sàn đá mài soi người, di vật, cột sáng; lưới gộp cả đồ nên chỉ lấy mặt sát đất
+    const polished = shiny(solid, { amount: 0.3, rim: 0.85, blur: 0.4, far: 7, under: 0.45 });
+    add('relics', relicHall(parts, SPOTS), false, polished);
     const plinth = parts.get('relicPlinth') ?? new THREE.CylinderGeometry(0.5, 0.55, 1.05);
     const stub = new THREE.OctahedronGeometry(0.5);
     stub.setAttribute('color', new THREE.BufferAttribute(new Float32Array(stub.attributes.position.count * 3).fill(1), 3));
@@ -104,7 +107,7 @@ export class CampRooms {
     this.torch = add('descend', parts.get('dun_torch_lit') ?? stub, true);
     this.pace = strideSpeed(HEROES.warrior.file, 'Walking_A') * HEROES.warrior.scale;
 
-    add('win', treasury(parts));
+    add('win', treasury(parts), false, polished);
     const bit = new THREE.PlaneGeometry(0.16, 0.24);
     this.confetti = new THREE.InstancedMesh(bit, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 220);
     for (let i = 0; i < 220; i++) this.confetti.setColorAt(i, this.col.setHex([0xff5a6a, 0xffd23a, 0x5ad8ff, 0x8dff6a, 0xd47bff][i % 5]));
@@ -112,7 +115,7 @@ export class CampRooms {
     this.confetti.frustumCulled = this.coins.frustumCulled = false;
     this.zones.win.add(this.confetti, this.coins);
 
-    add('lose', throneHall(parts));
+    add('lose', throneHall(parts), false, polished);
     const k = new Actor(FOES.king, false);
     k.reset(0, 0, 0); k.root.scale.setScalar(1.6); k.root.position.set(0, 0.8, -4.7); k.both('Idle_Combat', 0.01); k.mesh.castShadow = true;
     this.king = k; this.zones.lose.add(k.root);

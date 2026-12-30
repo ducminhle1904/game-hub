@@ -247,7 +247,7 @@ function crownGeometry(): THREE.BufferGeometry {
   return g;
 }
 
-export type FishViewX = FishView & { /** dựng sẵn model cho các loài (lúc đổi đảo, sau màn tải) để khỏi khựng */ prepare(ids: readonly SpeciesId[]): void; /** đặt đồ khoe cá vào cảnh để mồi shader; trả hàm dọn */ stage(camera: THREE.Camera, ids: readonly SpeciesId[], dressed: boolean): () => void };
+export type FishViewX = FishView & { /** dựng sẵn model cho các loài (lúc đổi đảo, sau màn tải) để khỏi khựng */ prepare(ids: readonly SpeciesId[]): void; /** đặt đồ khoe cá vào cảnh để mồi shader; trả hàm dọn, null = đang bận khoe */ stage(camera: THREE.Camera, ids: readonly SpeciesId[]): (() => void) | null };
 
 export function createFishView(assets: Assets): FishViewX {
   const group = new THREE.Group();
@@ -648,7 +648,7 @@ export function createFishView(assets: Assets): FishViewX {
     group, update, stow: show.stow,
     present: (c, camera, from) => show.present(c, camera, from, now),
     jump() { if (hook) { jumpT = 0; act(hook, 'out', 0.1); } },
-    stage: (camera, ids, dressed) => show.stage(camera, ids.map(build), dressed),
+    stage: (camera, ids) => show.stage(camera, ids.map(build)),
     prepare(ids) {
       // làm tròn luôn ở đây, sau màn tải: để tới lúc cá cắn câu thì khựng một khung (tới 16 ms)
       for (const id of ids) refine(build(id));

@@ -23,8 +23,11 @@ Chơi một mình chạy hoàn toàn ở trình duyệt, không cần server. Ch
 - Hình mẫu là Pirate Kit của Quaternius: khối đầy, mép bo, màu ấm. Model lấy của Quaternius (CC0); không có món cần thì dựng bằng Blender trong `packages/assets/tools/heroes/`.
 - Cây, bụi, cỏ, đá đi qua `world/flora.ts` (BatchedMesh, ba bậc chi tiết theo khoảng cách). Đồ khác đặt bằng `kit.prop`, tự gộp vào lưới tĩnh. `SLIM` trong `kit.ts` rút bớt tam giác: đừng rút món ở sát mắt người chơi như cọc, ván, thùng trên cầu.
 - Đèn đặt bằng `kit.lamp`, `kit.lampPost`: ánh sáng đêm tính trong shader (`world/lamps.ts`, tối đa 20 đèn mỗi đảo), không thêm PointLight.
-- Số đèn trong cảnh không được đổi, kể cả lúc đảo ẩn: đổi là mọi vật liệu biên dịch lại, luồng chính đứng nhiều giây. Đảo mới phải qua `warm()` trong `main.ts`, biên dịch xong mới vẽ; kịch bản `duo` của `touch.mjs` đếm shader lọt.
+- Số đèn trong cảnh không được đổi, kể cả lúc đảo ẩn: đổi là mọi vật liệu biên dịch lại. Đảo mới phải qua `warm()` trong `main.ts`: giữ hình cũ tới khi đủ shader; kịch bản `duo` của `touch.mjs` đếm vật hiện trễ. Cá sẽ khoe trên tay đưa trước cho `gfx.guest`.
 - `rand` của kit quyết định vị trí và vật cản, mọi máy trong phòng phải ra giống nhau: bỏ hay thay một món thì rút bù bằng `kit.burn`, trang trí mới dùng nguồn riêng.
+- Cỏ thấp phủ đất ở `world/meadow.ts` (`buildGrass` của core, dựng lại theo đảo, phần vẽ theo `ATMOS.grass`); bụi cỏ to vẫn ở `flora.ts`.
+- Quầng đèn đêm, bóng mây, vệt nắng nối ở `gfx.ts`; quầng lấy từ `HALOS` của `world/lamps.ts`. Lá xuyên sáng (`LEAFY`) chỉ ăn phần màu ngả xanh (`vLeaf` ở `veg.ts`).
+- Gợn nhỏ trên nước (`ripple`, `gust` ở `water.ts`): trong 12 m quanh máy phải gần như phẳng, không thì mất bóng cá (có bản làm cá khó thấy hơn tới 8 lần). Sửa mặt nước thì so `dev-world.html?v=dock` có và không có `&fish=1` ở 7h, 12h, 18h. Gió chỉ lệch màu trời, đừng lệch tia `mirror`: đĩa trăng sẽ thành mảng trắng.
 - `update()` không cấp phát mỗi khung; mọi thứ phải đúng với dt từ 1/144 đến 1/20.
 
 ## Cảm ứng
@@ -58,7 +61,7 @@ Hiện tượng và hành vi theo đời thật, hình khối vẫn mềm và t�
 - Rớt mạng: server giữ chỗ `AWAY` giây, máy người chơi chờ nối lại `GIVE_UP` giây rồi về chơi một mình. Cả hai ở `shared/coop.ts`, `GIVE_UP` tính theo `AWAY`.
 
 ## Ngân sách
-60 FPS ở 1080p, dưới 110 draw call, tải lần đầu dưới 10 MB. Tam giác mỗi khung: dưới 200 nghìn, 4 người cộng mực dưới 175 nghìn. Bóng đổ vẽ lại mỗi 8 khung nên phải lấy số lớn nhất của nhiều khung. Góc nặng nhất hiện nay là ở đầu cầu nhìn về đảo ban đêm: 180 nghìn, khung có bóng đổ 198 nghìn. Bốn người cùng đứng đó nhìn về đảo thì tới 203 nghìn, chấp nhận vì vẫn giữ 60 FPS.
+60 FPS ở 1080p, dưới 110 draw call, tải lần đầu dưới 10 MB. Tam giác mỗi khung ở mức high: dưới 260 nghìn (đã gồm cỏ). Bóng đổ vẽ lại mỗi 8 khung nên phải lấy số lớn nhất của nhiều khung. Đo ở `dev-world.html` bằng `peak()`: đảo phế tích nhìn về đảo 221 nghìn, vịnh 218 nghìn; mức medium 183 nghìn, low 144 nghìn (góc nhìn về đảo ở vịnh). Chưa đo lại cảnh 4 người cộng mực.
 
 ## Lưu ý
 - `window.game` và tín hiệu `document.title === 'ready'` (`?test`) chỉ có ở bản dev. Thử bản build thì thao tác qua giao diện.

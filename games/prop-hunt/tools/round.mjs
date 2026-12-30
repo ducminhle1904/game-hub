@@ -39,7 +39,7 @@ async function open(size = SIZES[1], query = '', touch = true) {
   const g = {
     p, net, errs, get: (f, a) => p.evaluate(f, a), until: (f, a, ms = 30000) => p.waitForFunction(f, a, { timeout: ms }), wait: (ms) => p.waitForTimeout(ms), send: (m) => p.evaluate((m) => __game.net.send(m), m),
     /** nạp cảnh chậm thêm ms, ở vòng nào cũng vậy */
-    slow: (ms) => p.evaluate((ms) => { const r = __game.gfx.renderer, o = (r.__real ??= r.compileAsync.bind(r)); r.compileAsync = async (...a) => { await o(...a); await new Promise((k) => setTimeout(k, ms)); }; }, ms),
+    slow: (ms) => p.evaluate((ms) => { const g = __game.gfx, o = (g.__real ??= g.settle.bind(g)); g.settle = async (...a) => { await o(...a); await new Promise((k) => setTimeout(k, ms)); }; }, ms),
     /** dựng cảnh chậm thêm ms, trước lúc cảnh mới thay cảnh cũ */
     slowBuild: (ms) => p.evaluate((ms) => { const P = Object.getPrototypeOf(__game.stage), o = (P.__real ??= P.build); P.build = async function (...a) { await o.apply(this, a); await new Promise((k) => setTimeout(k, ms)); }; }, ms),
     stage: () => p.evaluate(() => `${__game.stage.map.id}:${__game.stage.map.seed}`),

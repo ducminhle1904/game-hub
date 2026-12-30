@@ -1,6 +1,7 @@
 // Vật liệu của cảnh: viền bắt sáng, tối phòng chưa vào, tối chân tường, hạ và khoét tường che người.
 import * as THREE from 'three';
 import { vivid } from '@hub/core/render/env.ts';
+import { gloss, type Gloss } from '@hub/core/render/mirror.ts';
 import { DITHER_MAIN, DITHER_PARS, LOWER_PARS, LOWER_VERT, U } from './cutaway.ts';
 
 export const FIELD_PARS = /* glsl */ `
@@ -50,6 +51,17 @@ export const MAT = {
   metal: surface({ vertexColors: true, roughness: 0.34, metalness: 0.55 }),
   wallMetal: surface({ vertexColors: true, roughness: 0.34, metalness: 0.55 }, true),
 };
+/** bản sao có mặt bóng; `clone()` không chép hook nên phải tự chép */
+export function shiny(m: THREE.Material, o: Gloss): THREE.Material {
+  const c = (m as THREE.MeshStandardMaterial).clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey;
+  return gloss(c, o);
+}
+/** Bản của sàn: đá ẩm, có vũng nước phản chiếu đuốc, phép và nhân vật. */
+const wet = new Map<THREE.Material, THREE.Material>();
+export function wetFloor(m: THREE.Material): THREE.Material {
+  let w = wet.get(m); if (!w) wet.set(m, (w = shiny(m, { amount: 1, rim: 1.4, blur: 0, far: 0, wet: 0.75 })));
+  return w;
+}
 /** Khối tự phát sáng, k lớn hơn 1 thì bloom bắt. */
 const glows = new Map<string, THREE.MeshBasicMaterial>();
 export function glow(color: number, k = 1.6): THREE.MeshBasicMaterial {

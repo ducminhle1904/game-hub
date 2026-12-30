@@ -6,7 +6,7 @@ import type { MapEntry } from './index.ts';
 export const ENV: Env = {
   skyTop: 0x160f1e, skyBottom: 0x4a2a2e, fog: { color: 0x2e1d22, near: 85, far: 190 },
   sun: { color: 0xffd9b8, power: 2.5, dir: [0.45, 1, 0.5] }, hemi: { sky: 0xb9b0e0, ground: 0x7a4a38, power: 1.35 },
-  exposure: 1.16, saturation: 0.02, contrast: 0.06, ambient: 'embers', base: { side: 0x4c3a3a, top: 0x6b625e, mat: 'stone' }, music: 'adventure', step: 'concrete',
+  exposure: 1.16, saturation: 0.02, contrast: 0.06, ambient: 'embers', base: { side: 0x4c3a3a, top: 0x6b625e, mat: 'stone' }, music: 'adventure', step: 'concrete', floor: 'polish',
 };
 export function build(seed: number): MapData {
   const k = new MapKit('dungeon', 'Hầm ngục', 'Kho báu, quán rượu, hành lang chông và kênh dung nham', seed, { w: 52, d: 44 }, ENV);

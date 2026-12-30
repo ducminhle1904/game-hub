@@ -2,6 +2,7 @@
 // Mọi mesh và đèn tạo sẵn; giữa trận chỉ ẩn hiện, dời chỗ, đổi cường độ.
 import * as THREE from 'three';
 import { rng } from '@hub/core/math.ts';
+import { gloss } from '@hub/core/render/mirror.ts';
 import { SHIP } from '../../../shared/config.ts';
 import { CEIL, DOORS, POD, ROOMS, type ShipMap } from '../../../shared/ship.ts';
 import type { CampState, ShipState, SnapPlayer, V3 } from '../../../shared/types.ts';
@@ -102,7 +103,8 @@ export class ShipStage implements ShipStageApi {
     this.dispose();
     this.map = map;
     onProgress?.(0.6);
-    const mat = solid({ roughness: 0.75 }, 1.12);
+    // sàn và mặt bàn đánh bóng ở mức high: chỉ mặt ngửa soi bóng nên dùng chung cho cả thân tàu
+    const mat = gloss(solid({ roughness: 0.75 }, 1.12), { amount: 0.4, rim: 0.85, blur: 0.35, far: 6 });
     const add = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D = this.body) => { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; parent.add(mesh); return mesh; };
     for (const name of ['lab', 'cargo', 'engine', 'bay', 'ceil']) add(trim(part(name)), mat);
     const [nose, aft] = split(trim(part('bridge')), -12.4);
@@ -257,7 +259,7 @@ export class ShipStage implements ShipStageApi {
     // hai đèn trần, đèn hắt cho ba người, hai góc, một ánh hành tinh xanh hắt qua kính
     for (let n = 0; n < MENU_LIGHTS.length; n++) {
       const [x, y, z, c, i] = MENU_LIGHTS[n], l = this.lights[n];
-      l.position.set(x, y, z); l.color.setHex(c); l.intensity = i;
+      l.position.set(x, y, z); l.color.setHex(c); l.intensity = i; l.userData.halo = 0; // đèn chiếu phụ, không có thân đèn
     }
   }
 
@@ -355,13 +357,15 @@ export class ShipStage implements ShipStageApi {
       for (const x of ship.fires) { const d = d2(map.fires[x.i], cam) + x.i * 1e-6; if (x.hp > 0 && d > taken && d < best) { best = d; f = x; } }
       taken = best;
       const l = this.lights[i];
-      l.color.setHex(0xff8a30);
+      l.color.setHex(0xff8a30); l.userData.halo = 1; // có ngọn lửa thật nên có quầng
       if (!f) { l.intensity = 0; continue; }
       const at = map.fires[f.i];
       l.position.set(at.x, 1.3, at.z); l.intensity = (6 + 5 * f.hp) * (0.85 + 0.15 * Math.sin(t * 17 + i * 3));
     }
     // giảm chuyển động: đèn đỏ đứng yên, không quét quanh
     const a = still ? 0.6 : t * 3.2, r = this.lights[3], pod = this.lights[4], hall = this.lights[5];
+    // đèn đỏ quét quanh máy, đèn khoang và hành lang không có thân đèn: quầng sẽ thành sương phủ kín hình
+    r.userData.halo = pod.userData.halo = hall.userData.halo = 0;
     r.position.set(cam.x + Math.cos(a) * 3, 2.8, cam.z + Math.sin(a) * 3); r.color.setHex(0xff2a1a); r.intensity = 6 + beat * 8;
     pod.position.set(0, 2.6, POD.z - 0.6); pod.color.setHex(0x50ffd8); pod.intensity = 9;
     hall.position.set(0, 3, THREE.MathUtils.clamp(cam.z - 4, -14, 8)); hall.color.setHex(0xff6a50); hall.intensity = 3 + (1 - beat) * 4;

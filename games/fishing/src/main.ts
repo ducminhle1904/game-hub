@@ -47,7 +47,8 @@ const KEY = 'vinh-hoang-hon', LUCK_SEC = 120, BAIT_KEYS: BaitId[] = ['worm', 'sh
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
 const loadEl = document.querySelector<HTMLElement>('#load')!;
 
-const assets = await loadAssets((k) => { loadEl.querySelector('b')!.style.width = `${k * 100}%`; });
+/** thanh tải: 4 phần 5 là tải file, còn lại là chờ shader */ const loading = (k: number) => { loadEl.querySelector('b')!.style.width = `${k * 100}%`; };
+const assets = await loadAssets((k) => loading(k * 0.8));
 const moved = importSave(location.hash, localStorage.getItem(KEY));
 if (moved.write) localStorage.setItem(KEY, moved.write);
 if (moved.clear) history.replaceState(history.state, '', location.pathname + location.search);
@@ -161,44 +162,11 @@ const LESSONS: Record<string, Words> = {
   thrash: { keys: 'Nó lắc đầu. Nhấp nhả chuột để kim nằm trong vạch vàng, đừng chùng cũng đừng căng.', touch: 'Nó lắc đầu. Nhấp nhả nút Cuốn để kim nằm trong vạch vàng, đừng chùng cũng đừng căng.' },
 };
 let hintT = 0;
-/** Dựng sẵn cá của đảo và biên dịch shader để không khựng khi loài mới xuất hiện. */
-/** Vẽ nháp một khung có cả món đang ẩn, dưới màn che: nước toé, pháo giấy hiện lần đầu không phải đợi GPU ngay lúc cá vọt lên. */
-const rehearse = () => {
-  const undo: (() => void)[] = [];
-  const visit = (o: THREE.Object3D, shown: boolean) => {
-    const seen = shown && o.visible, m = o as THREE.InstancedMesh, g = m.geometry as THREE.InstancedBufferGeometry | undefined;
-    // đèn đang tắt phải tắt nguyên: đổi số đèn là mọi vật liệu biên dịch lại
-    const want = !(o as THREE.Light).isLight || seen;
-    if (o.visible !== want) { o.visible = want; undo.push(() => { o.visible = !want; }); }
-    if (!seen && o.frustumCulled) { o.frustumCulled = false; undo.push(() => { o.frustumCulled = true; }); }
-    if (m.isInstancedMesh && !m.count) { m.count = 1; undo.push(() => { m.count = 0; }); }
-    if (g?.isInstancedBufferGeometry && !g.instanceCount) { g.instanceCount = 1; undo.push(() => { g.instanceCount = 0; }); }
-    for (const c of o.children) visit(c, seen);
-  };
-  const unstage = fishView.stage(gfx.camera, isleFish(), true);
-  visit(gfx.scene, true); gfx.render(0); for (const f of undo) f();
-  unstage(); gfx.render(0); // vẽ lại ngay, kẻo khung nháp lộ ra khi đang chơi
-};
-const isleFish = () => Object.values(SPECIES).filter((sp) => sp.isles.includes(isle)).map((sp) => sp.id);
-/** Cảnh được vẽ vào bộ đệm màu tuyến tính: phải đặt sẵn một cái, không thì three biên dịch nhầm biến thể vẽ thẳng ra màn hình. */
-const linear = new THREE.WebGLRenderTarget(1, 1);
-/** Bắt đầu biên dịch shader của đảo hiện tại, chưa chờ xong. */
-const prepare = () => {
-  const ids = isleFish(); fishView.prepare(ids); gfx.renderer.setRenderTarget(linear);
-  // hai lượt: cá huyền thoại lúc còn dưới nước (cá có xương) và lúc khoe dùng vật liệu khác nhau
-  for (const dressed of [false, true]) { const unstage = fishView.stage(gfx.camera, ids, dressed); gfx.renderer.compile(gfx.scene, gfx.camera); unstage(); }
-  gfx.renderer.setRenderTarget(null);
-};
-/** Đảo mới: chưa có shader mà vẽ thì luồng chính đứng nhiều giây, tới mức server tưởng rớt mạng. Nên giữ hình cũ, chờ biên dịch xong mới vẽ. */
+/** Dựng sẵn cá của đảo, và nhờ core mồi trước shader của lúc khoe cá trên tay, để loài mới xuất hiện không khựng. */
+const prepare = () => { const ids = Object.values(SPECIES).filter((sp) => sp.isles.includes(isle)).map((sp) => sp.id); fishView.prepare(ids); gfx.guest(() => fishView.stage(gfx.camera, ids)); };
+/** Đảo mới: giữ hình cũ tới khi đủ shader của cả vật còn khuất (thường dưới 0,1 giây), kẻo cây cối hiện lên lác đác. */
 let warming = false, warmN = 0;
-function warm() {
-  const n = ++warmN; warming = true;
-  if (gfx.lost) return; // có lại context thì gfx gọi lại
-  prepare();
-  // compileAsync của three chỉ chờ một biến thể mỗi vật liệu, nên tự hỏi từng shader
-  const wait = () => { if (n !== warmN || gfx.lost) return; if (gfx.renderer.info.programs!.some((p) => !(p as unknown as { isReady(): boolean }).isReady())) { setTimeout(wait, 10); return; } rehearse(); warming = false; };
-  wait();
-}
+function warm() { const n = ++warmN; warming = true; prepare(); void gfx.settle({ all: true }).then(() => { if (n === warmN) warming = false; }); }
 function setSail(id: IsleId) { ui.showChart(null); ui.showMap(null); sailTo = id; sailT = 0; swapped = false; isoTo = 1; audio.play('horn'); go('sail'); lock(); }
 /** Dựng đảo mới và đưa mình về cầu. save.isle chỉ đổi sang đảo mình có hải đồ. */
 function arrive(id: IsleId) {
@@ -976,11 +944,12 @@ let last = performance.now();
 function frame(now: number) { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!warming) step(dt); if (!warming) gfx.render(dt); requestAnimationFrame(frame); }
 
 rig.setRod(save.rod); rig.setBait(save.bait); applySettings(); ui.showTitle(true, !!raw);
-gfx.setEnv(env); prepare(); rehearse(); // đặt ảnh trời trước, kẻo mồi nhầm biến thể không có environment
+prepare();
 visit('fishing');
 const invite = new URLSearchParams(location.search).get('room')?.toUpperCase();
 if (invite) { openLobby(); coop.join(invite); }
-requestAnimationFrame((t) => { last = t; frame(t); loadEl.style.opacity = '0'; setTimeout(() => loadEl.remove(), 700); document.title = import.meta.env.DEV && location.search.includes('test') ? 'ready' : document.title; });
+step(0); // đặt camera và ánh sáng trước, để biết mồi shader cho cái gì
+void gfx.settle({ progress: (k) => loading(0.8 + k * 0.2) }).then(() => requestAnimationFrame((t) => { last = t; frame(t); loadEl.style.opacity = '0'; setTimeout(() => loadEl.remove(), 700); document.title = import.meta.env.DEV && location.search.includes('test') ? 'ready' : document.title; }));
 /** chỉ bản dev: dựng ngay khoảnh khắc hết trận để quay thử, khỏi chờ cá cắn */
 const demo = (species: FishAgent['species'], cm: number, res: 'landed' | 'snapped' | 'escaped' = 'landed', x = player.pos.x, z = player.pos.z - 9, ms = 500) => {
   const f = { id: -1, species, cm, kg: (cm / 40) ** 3, by: 1, x, z, y: -0.4, heading: 0, speed: 0, state: 'hooked' } satisfies FishAgent;

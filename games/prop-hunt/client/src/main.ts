@@ -35,7 +35,7 @@ import { U } from './render/materials.ts';
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), net = new Net<ClientMsg, ServerMsg>('prop-hunt'), pred = new Predictor({ step, dt: DT, snap: 3, start: newMove({ x: 0, y: 0, z: 0 }), batch: 3 }), remotes = new Remotes<SnapPlayer>({ interp: INTERP, max: INTERP_MAX, snap: 3 }), ctl = new Controls(canvas), audio = createAudio();
 gfx.scene.add(fx.root);
-Actor.warm = (o) => gfx.warm(o);
+Actor.guest = (put) => gfx.guest(put);
 
 let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
 let stage: Stage | null = null, world: World | null = null, ambient: AmbientFx | null = null, stageKey = '', playing = false;
@@ -90,7 +90,9 @@ async function buildStage(id: string, seed: number, mine: Loading): Promise<void
   gfx.scene.add(next.root); gfx.setEnv(map.env);
   if (map.env.ambient !== 'none') { ambient = new AmbientFx(map.env.ambient); gfx.scene.add(ambient.points); }
   for (const it of map.interact) setUse(it.id, it.init, true);
-  await Promise.all([gfx.warm(gfx.scene), gfx.warm(fx.warmGroup()), gfx.warm(ghostProps(new Set(map.placed.filter((p) => p.prop).map((p) => p.m))))]);
+  gfx.guest(fx.warmGroup()); gfx.guest(ghostProps(new Set(map.placed.filter((p) => p.prop).map((p) => p.m))));
+  // vào trận thì chờ đủ mọi thứ; cảnh nền của menu, sảnh chỉ chờ phần đang thấy
+  await gfx.settle({ all: lastRound !== null, progress: (k) => mine.onP?.(0.9 + k * 0.1) });
 }
 function clearWorld(): void {
   for (const a of actors.values()) a.dispose(); actors.clear(); for (const d of decoys.values()) d.o.removeFromParent(); decoys.clear();

@@ -34,40 +34,14 @@ export function createViews(canvas: HTMLCanvasElement) {
   show('none');
 
   /**
-   * Mồi một nơi: ngay trước khung thật kế tiếp, vẽ một khung có mọi vật của nơi đó (kể cả đang ẩn) để shader,
-   * bóng và buffer lên GPU lúc còn màn tải. `compileAsync` không đủ: biên dịch sai biến thể và bỏ pass bóng.
+   * Bày một nơi ra trong chốc lát để core mồi shader, trả hàm cất lại. Mỗi nơi một bộ đèn nên shader là bản riêng.
+   * Phim chiếu ở hai bộ đèn: ngoài không gian ('cine') và trên Rêu (mồi cùng Rêu).
    */
-  let priming: { place: Place | 'cine'; done: () => void } | null = null;
-  const draw = gfx.render.bind(gfx);
-  gfx.render = (dt, focus) => {
-    if (priming) {
-      const was: [THREE.Object3D, boolean, boolean][] = [];
-      gfx.scene.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); });
-      // lượt đổ bóng dùng bộ đèn của khung TRƯỚC: phim từ không gian đáp xuống Rêu nên phải mồi cả cặp đó
-      if (priming.place === 'reu') { show('none'); cine.root.visible = false; draw(dt, focus); }
-      // phim chiếu ở hai bộ đèn: ngoài không gian ('cine', mồi ở màn tải) và trên Rêu (mồi cùng Rêu)
-      show(priming.place === 'cine' ? 'none' : priming.place); cine.root.visible = priming.place !== 'ship';
-      // nhóm đang ẩn mà chứa đèn thì để yên: bật lên là đổi số đèn, ra một biến thể shader khác
-      const lit = (o: THREE.Object3D): boolean => (o as THREE.Light).isLight || o.children.some(lit);
-      const open = (o: THREE.Object3D): void => {
-        if (o === deck.root || o === cine.root || o === stage.root || o === camp.root || o === props.root) { if (!o.visible) return; } else if (!o.visible && lit(o)) return;
-        o.visible = true; o.frustumCulled = false;
-        o.children.forEach(open);
-      };
-      gfx.scene.children.forEach(open);
-      draw(dt, focus);
-      if (priming.place === 'reu') draw(dt, focus);
-      for (const [o, v, c] of was) { o.visible = v; o.frustumCulled = c; }
-      priming.done(); priming = null;
-    }
-    draw(dt, focus);
+  const lay = (place: Place | 'cine') => () => {
+    const roots = [stage.root, camp.root, props.root, deck.root, cine.root], was = roots.map((o) => o.visible);
+    show(place === 'cine' ? 'none' : place); cine.root.visible = place !== 'ship';
+    return () => roots.forEach((o, i) => { o.visible = was[i]; });
   };
-  const origin = { x: 0, y: 0, z: 0 };
-  const prime = (place: Place | 'cine'): Promise<void> => new Promise((done) => {
-    priming = { place, done };
-    // lúc đang tải chưa ai gọi render: tự vẽ. Có khung của main chạy trước thì nó đã mồi rồi.
-    requestAnimationFrame(() => { if (priming) gfx.render(0, origin); });
-  });
 
   // dựng tuần tự: hai lần build chồng nhau là hỏng cảnh
   let queue: Promise<void> = Promise.resolve(), deckSeed = -1, reuSeed = -1;
@@ -78,23 +52,25 @@ export function createViews(canvas: HTMLCanvasElement) {
     // build không tự dọn tàu cũ: không gọi dispose thì mỗi lượt chồng thêm một tàu
     deck.dispose();
     await deck.build(buildShip(seed), progress);
-    await prime('ship');
+    gfx.guest(lay('ship'));
     deckSeed = seed;
   });
-  const buildReu = (map: MapData, progress: (k: number) => void = () => {}) => chain(async () => {
+  /** Có `progress` là đang ở màn tải: chờ mồi xong. Không thì đang dựng trong nền: mồi dần từng khung, không làm khựng đoạn ở tàu. */
+  const buildReu = (map: MapData, progress?: (k: number) => void) => chain(async () => {
     if (map.seed === reuSeed) return;
     reuSeed = -1;
-    await stage.build(map, (k) => progress(k * 0.6));
-    await camp.build(map, (k) => progress(0.6 + k * 0.25));
-    await props.build(map, (k) => progress(0.85 + k * 0.15));
-    await prime('reu');
+    await stage.build(map, (k) => progress?.(k * 0.5));
+    await camp.build(map, (k) => progress?.(0.5 + k * 0.2));
+    await props.build(map, (k) => progress?.(0.7 + k * 0.1));
+    gfx.guest(lay('reu'));
+    if (progress) await gfx.settle({ all: true, progress: (k) => progress(0.8 + k * 0.2) });
     reuSeed = map.seed;
   });
 
-  /** vẽ một khung có đủ người, bốn loại quái, bốn món nặng và hiệu ứng, lúc còn ở màn tải */
+  /** bày đủ người, bốn loại quái, bốn món nặng và hiệu ứng ra, chờ mồi xong mới rời màn tải */
   async function warm(seed: number, progress: (k: number) => void): Promise<void> {
     await Promise.all([actors.load(), cine.load()]);
-    await buildDeck(seed, progress);
+    await buildDeck(seed, (k) => progress(k * 0.7));
     deck.sync(null);
     show('ship');
     const at = deck.heroes[0], p = { x: at.x, y: 0, z: at.z };
@@ -108,11 +84,10 @@ export function createViews(canvas: HTMLCanvasElement) {
     deck.shot('deck', 0, gfx.camera.aspect, pos, look);
     gfx.camera.position.copy(pos); gfx.camera.lookAt(look);
     fx.update(1 / 60, gfx.camera);
-    await gfx.renderer.compileAsync(gfx.scene, gfx.camera);
-    gfx.render(1 / 60, p);
+    gfx.guest(lay('cine'));
+    await gfx.settle({ all: true, progress: (k) => progress(0.7 + k * 0.3) });
     actors.clear();
     for (let i = 0; i < 100; i++) fx.update(0.1, gfx.camera);
-    await chain(() => prime('cine'));
   }
 
   // ── menu: ba phi hành gia trong tàu ──

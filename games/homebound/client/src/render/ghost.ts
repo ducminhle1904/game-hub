@@ -5,6 +5,7 @@ import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { ITEMS } from '../../../shared/data.ts';
 import { bake, patch, U } from './materials.ts';
 import { bend } from './bend.ts';
+import { slicer } from './slice.ts';
 
 /** tông của phần tự sáng theo ITEMS.color (đỉnh glow tô trắng nên màu do đây quyết) */
 export const tone = (id: string, out: THREE.Color): THREE.Color => out.set(ITEMS.find((i) => i.id === id)!.color);
@@ -65,13 +66,17 @@ export class Ghost {
   private readonly own: { dispose(): void }[] = [];
 
   /** parts[i]: hình đã đặt đúng chỗ trong thế giới của công trình i (null: không có khung). Hình bị dispose ở đây. */
-  constructor(parts: readonly (THREE.BufferGeometry | null)[]) {
+  static async make(parts: readonly (THREE.BufferGeometry | null)[]): Promise<Ghost> {
+    const rest = slicer(), edges: (THREE.BufferGeometry | null)[] = [];
+    for (const g of parts) { edges.push(g && new THREE.EdgesGeometry(g, 28)); await rest(); }
+    return new Ghost(parts, edges);
+  }
+  private constructor(parts: readonly (THREE.BufferGeometry | null)[], rims: readonly (THREE.BufferGeometry | null)[]) {
     const faces: THREE.BufferGeometry[] = [], edges: THREE.BufferGeometry[] = [];
     const tag = (g: THREE.BufferGeometry, site: number) => { g.setAttribute('aSite', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(site), 1)); return g; };
     parts.forEach((g, i) => {
       if (!g) return;
-      const e = new THREE.EdgesGeometry(g, 28);
-      edges.push(tag(e, i)); faces.push(tag(g, i));
+      edges.push(tag(rims[i]!, i)); faces.push(tag(g, i));
     });
     if (!faces.length) return;
     const make = (geos: THREE.BufferGeometry[], line: boolean) => {

@@ -1,29 +1,27 @@
 // Renderer, nắng theo giờ có bóng khoá texel, đèn bán cầu, ánh sáng môi trường, sương, vòm trời, chớp và chỉnh màu.
 import * as THREE from 'three';
-import { Effect } from 'postprocessing';
 import { createPipeline, type Preset as BasePreset } from '@hub/core/render/pipeline.ts';
+import { CLOUD } from '@hub/core/render/shadow.ts';
 import { skyProbe, type SkyProbe } from '@hub/core/render/env.ts';
 import { damp } from '@hub/core/math.ts';
 import type { V3 } from '../../../shared/types.ts';
 import type { GfxApi, Quality, Sky } from '../contracts.ts';
 import { SEE } from './bend.ts';
-import { U } from './materials.ts';
+import { FINE, U } from './materials.ts';
 import { createDome, newTone, toneAt, SKY, SUN } from './sky.ts';
 
 export { Rig } from './rig.ts';
 
 type Preset = BasePreset & { shadow: number; ext: number };
 const PRESETS: Record<Quality, Preset> = {
-  low: { dpr: 1, shadow: 1024, ext: 22, ao: null, bloom: false, msaa: 0 },
-  medium: { dpr: 1.25, shadow: 2048, ext: 28, ao: null, bloom: true, msaa: 2 },
-  high: { dpr: 1.5, shadow: 2048, ext: 30, ao: 'Low', bloom: true, msaa: 4 },
+  low: { dpr: 1, grow: 1, shadow: 1024, ext: 22, ao: 0, bloom: false, msaa: 2 },
+  medium: { dpr: 1, shadow: 2048, ext: 28, ao: 0, bloom: true, msaa: 2 },
+  high: { dpr: 1.25, shadow: 2048, ext: 30, ao: 4, bloom: true, air: true, mirror: true, msaa: 4 },
 };
 /** bóng chỉ đổi hướng khi nắng lệch quá chừng này (rad), rồi trượt êm tới đó */
 const STEP = 0.035;
 
-class GradeEffect extends Effect {
-  constructor(shade: THREE.Uniform<number>) {
-    super('HomeGrade', `uniform float shade;
+const GRADE = `uniform float shade;
 void mainImage(const in vec4 i, const in vec2 uv, out vec4 o) {
   vec3 c = clamp(i.rgb, 0., 1.); float l = dot(c, vec3(.2126,.7152,.0722));
   c = mix(vec3(l), c, 1.1); c = (c - .5) * 1.04 + .5;
@@ -31,10 +29,7 @@ void mainImage(const in vec4 i, const in vec2 uv, out vec4 o) {
   c += vec3(.02, .006, .045) * shade * (1. - smoothstep(0., .5, l)); c *= mix(vec3(1.), vec3(1.035, 1.0, .965), smoothstep(.35, .9, l));
   vec2 q = uv - .5; c *= 1. - .28 * smoothstep(.14, .65, dot(q, q) * 1.5);
   o = vec4(clamp(c, 0., 1.), i.a);
-}`, { uniforms: new Map([['shade', shade]]) });
-    this.inputColorSpace = THREE.SRGBColorSpace;
-  }
-}
+}`;
 
 export class Gfx implements GfxApi {
   readonly renderer: THREE.WebGLRenderer;
@@ -50,6 +45,7 @@ export class Gfx implements GfxApi {
   private pipe: ReturnType<typeof createPipeline<Quality, Preset>>;
   private probe: SkyProbe;
   private tone = newTone();
+  private beams = { light: this.sun, density: 0.03, far: 60, top: 8, thin: 0.1, focus: 0.6, glow: 0.05 };
   private shade = new THREE.Uniform(1);
   private envAt = '';
   private want = new THREE.Vector3(0, 1, 0);
@@ -60,9 +56,11 @@ export class Gfx implements GfxApi {
     this.pipe = createPipeline({
       canvas, scene: this.scene, camera: this.camera, presets: PRESETS, level: 'high', cssSize: false,
       size: () => [window.innerWidth, window.innerHeight],
-      ao: (p) => ({ color: 0x241445, aoRadius: 1.1, distanceFalloff: 1, intensity: 2.2, halfRes: p.ao === 'Low', transparencyAware: false }),
-      bloom: { intensity: 0.8, luminanceThreshold: 1, luminanceSmoothing: 0.2, mipmapBlur: true, radius: 0.7 },
-      grade: () => new GradeEffect(this.shade),
+      ao: { color: 0x241445, radius: 1.1, power: 1.9, thickness: 0.12, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.7 },
+      bloom: { intensity: 0.8, threshold: 1, smoothing: 0.2, radius: 0.7 },
+      air: { lamps: 0.012, sun: this.beams },
+      clarity: 0.12,
+      grade: { glsl: GRADE, uniforms: { shade: this.shade } },
       adapt: { minScale: 0.6, hold: 0, levels: ['low', 'medium', 'high'] },
     });
     this.renderer = this.pipe.renderer;
@@ -91,6 +89,12 @@ export class Gfx implements GfxApi {
     this.hemi.color.copy(t.hemiSky); this.hemi.groundColor.copy(t.hemiGround); this.hemi.intensity = inside ? 0.6 : t.hemiI + SKY.flash.value * 3;
     this.rim.intensity = inside ? 0 : t.rimI; this.fill.intensity = inside ? 0 : t.fillI;
     this.shade.value = t.shade;
+    // bóng mây trôi trên đồi: chỉ ban ngày trời quang, ngoài trời
+    const clear = (1 - s.night) * (1 - s.storm);
+    CLOUD.w = inside ? 0 : 0.3 * clear;
+    // vệt nắng rõ khi nắng xiên (sáng sớm, chiều tà)
+    const low = THREE.MathUtils.clamp((1 - t.el) / 0.5, 0, 1) * clear;
+    this.beams.density = 0.03 + 0.05 * low; this.beams.glow = 0.05 + 0.05 * low;
     this.want.set(Math.sin(t.az) * Math.cos(t.el), Math.sin(t.el), Math.cos(t.az) * Math.cos(t.el));
     if (this.aim.angleTo(this.want) > STEP) this.aim.copy(this.want);
     // lần đầu hoặc nhảy giờ thì đặt thẳng, không thì trượt êm
@@ -105,6 +109,8 @@ export class Gfx implements GfxApi {
     this.scene.environmentIntensity = inside ? 0.25 : t.envI;
   }
   get pixelRatio(): number { return this.pipe.pixelRatio; }
+  settle(o?: { all?: boolean; progress?(k: number): void }): Promise<void> { return this.pipe.settle(o); }
+  guest(put: () => (() => void) | null): void { void this.pipe.guest(put); }
   adapt(): void { this.pipe.adapt(); }
   setQuality(q: Quality): void {
     const { shadow, ext } = PRESETS[q], c = this.sun.shadow.camera;
@@ -125,6 +131,7 @@ export class Gfx implements GfxApi {
     this.sun.target.position.set(0, 0, 0).addScaledVector(R, a).addScaledVector(Up, b).addScaledVector(SUN, F.dot(SUN));
     this.sun.position.copy(this.sun.target.position).addScaledVector(SUN, 70);
     this.sun.target.updateMatrixWorld();
+    FINE.value = this.pipe.preset.mirror ? 1 : 0;
     this.pipe.render(dt);
     SEE.value.w = 0; // khung sau Rig không chạy (menu, phim) thì không tan gì
   }

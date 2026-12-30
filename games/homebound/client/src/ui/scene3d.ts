@@ -1,14 +1,15 @@
 // Vật 3D của giao diện: ba lô (cũng là đồng hồ máu, oxy, pin), kim la bàn, cáp khiêng đôi, và gọi các cảnh khác.
-// Vẽ bằng renderer của cảnh chính vào một đích riêng có depth (canvas của game không có depth, vẽ thẳng là mặt sau đè mặt trước),
-// mỗi vật một ô scissor, rồi phủ lên màn hình và trả lại đúng trạng thái.
+// Vẽ bằng renderer của cảnh chính vào đích riêng có depth (canvas của game không có depth, vẽ thẳng là mặt sau đè mặt trước), rồi dán lên màn hình và trả lại đúng trạng thái.
+// Mỗi vật một đích vừa khít ô của nó: một đích chung cỡ màn hình từng tốn 320 MB và 1,5 ms mỗi khung cho toàn chỗ trống.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { damp, wrap } from '@hub/core/math.ts';
+import { createEnvMap } from '@hub/core/render/env.ts';
+import { Stream } from '@hub/core/render/stream.ts';
 import { loadModels, mat, merged, mesh } from './models.ts';
 import { createOverlay, type Gauges, type Spots } from './overlay.ts';
-import { bagScene, benchScene, medalScene, type Studio } from './panels3d.ts';
+import { bagScene, benchScene, medalScene } from './panels3d.ts';
 
 /** chỗ vẽ, px CSS tính từ góc trái trên */
 export interface Box { x: number; y: number; w: number; h: number }
@@ -210,43 +211,50 @@ export interface Draw {
   bag: Box | null; bench: Box | null; medal: Box | null;
 }
 
+/** đích giữ màu đã nhân alpha: chia lại rồi mới ánh xạ tông như khi vẽ thẳng */
+const paste = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: { map: { value: null } }, transparent: true, depthTest: false, depthWrite: false,
+  vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `uniform sampler2D map; varying vec2 u;
+    void main() {
+      vec4 t = texture2D(map, u);
+      if (t.a < 0.002) discard;
+      gl_FragColor = vec4(t.rgb / t.a, min(t.a, 1.0));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+}));
+paste.frustumCulled = false;
+
 export function createScene3D() {
   loadModels();
   const pack = new Pack(), comp = compass(), line = rope(), over = createOverlay(), bag = bagScene(), bench = benchScene(), medal = medalScene();
-  let env: THREE.Texture | null = null;
-  const vp = new THREE.Vector4(), sc = new THREE.Vector4(), size = new THREE.Vector2(), px = new THREE.Vector2(), was = new THREE.Color(), clear = new THREE.Color();
-  const sheet = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-  // đích giữ màu tuyến tính đã nhân alpha: chia lại rồi mới ánh xạ tông như khi vẽ thẳng
-  const paste = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: { map: { value: sheet.texture } }, transparent: true, depthTest: false, depthWrite: false,
-    vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D map; varying vec2 u;
-      void main() {
-        vec4 t = texture2D(map, u);
-        if (t.a < 0.002) discard;
-        gl_FragColor = vec4(t.rgb / t.a, min(t.a, 1.0));
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  }));
-  paste.frustumCulled = false;
-  const flat = new THREE.Camera(), nothing = new THREE.Scene();
-  /** đặt ô vẽ trong đích (px CSS, gốc trái trên); null = cả khung */
-  function region(r: THREE.WebGLRenderer, b: Box | null) {
-    const k = px.x / size.x;
-    if (b) { sheet.viewport.set(b.x * k, (size.y - b.y - b.h) * k, b.w * k, b.h * k); sheet.scissor.copy(sheet.viewport); }
-    else { sheet.viewport.set(0, 0, px.x, px.y); sheet.scissor.copy(sheet.viewport); }
-    sheet.scissorTest = true;
-    r.setRenderTarget(sheet);
-  }
-  function draw(r: THREE.WebGLRenderer, s: { scene: THREE.Scene; camera: THREE.PerspectiveCamera }, b: Box) {
-    if (s.camera.aspect !== b.w / b.h) { s.camera.aspect = b.w / b.h; s.camera.updateProjectionMatrix(); }
-    region(r, b); r.clearDepth(); r.render(s.scene, s.camera);
-  }
-  /** bảng DOM chỉ là cái khung, nền trong lòng vẽ ở đây */
-  function panel(r: THREE.WebGLRenderer, s: Studio, b: Box) {
-    region(r, b); r.setClearColor(clear.set(s.bg), 1); r.clear();
-    draw(r, s, b);
+  type View = { scene: THREE.Scene; camera: THREE.PerspectiveCamera | THREE.OrthographicCamera };
+  const views: readonly View[] = [pack.stage, comp.stage, line.stage, bag, bench, medal, over];
+  const vp = new THREE.Vector4(), sc = new THREE.Vector4(), size = new THREE.Vector2(), was = new THREE.Color(), clear = new THREE.Color();
+  /** mỗi ô một đích vẽ */ const sheets = new Map<string, THREE.WebGLRenderTarget>(), streams = new Map<View, Stream>();
+  const sheet = (key: string) => {
+    let t = sheets.get(key);
+    if (!t) { sheets.set(key, (t = new THREE.WebGLRenderTarget(4, 4, { samples: 4 }))); t.texture.colorSpace = THREE.SRGBColorSpace; }
+    return t;
+  };
+  let gluer: Stream | null = null;
+  /** ánh sáng trong phòng chụp, và gửi dịch shader của mọi cảnh, kể cả bảng chưa mở */
+  const setup = (r: THREE.WebGLRenderer) => {
+    const env = createEnvMap(r, { sky: 0xffffff, horizon: 0xd9d2e6, ground: 0x8d84a4, sunColor: 0xffffff, sunDir: [-0.4, 0.7, 0.6] }).texture;
+    for (const v of views) { v.scene.environment = env; v.scene.environmentIntensity = v === pack.stage ? 0.7 : v === medal ? 0.9 : 0.45; streams.set(v, new Stream(r, v.scene, v.camera, sheet('pack'))); }
+    gluer = new Stream(r, paste, new THREE.Camera());
+  };
+  /** Vẽ một cảnh vào ô `b` (px CSS, gốc trái trên) của màn hình. `bg`: nền đục của ô, không có thì trong suốt. `k`: số điểm ảnh trên một px. */
+  function tile(r: THREE.WebGLRenderer, key: string, v: View, b: Box, k: number, bg?: number) {
+    const t = sheet(key), w = Math.max(1, Math.round(b.w * k)), h = Math.max(1, Math.round(b.h * k));
+    if (t.width !== w || t.height !== h) t.setSize(w, h);
+    if ('aspect' in v.camera && v.camera.aspect !== b.w / b.h) { v.camera.aspect = b.w / b.h; v.camera.updateProjectionMatrix(); }
+    r.setClearColor(clear.set(bg ?? 0), bg === undefined ? 0 : 1);
+    streams.get(v)!.draw(t);
+    (paste.material as THREE.ShaderMaterial).uniforms.map.value = t.texture;
+    r.setRenderTarget(null); r.setViewport(b.x, size.y - b.y - b.h, b.w, b.h);
+    r.autoClear = false; gluer!.draw(null); r.autoClear = true;
   }
   return {
     bag, bench, medal,
@@ -254,32 +262,21 @@ export function createScene3D() {
     got: (k: number, n: number) => over.got(k, n),
     resize: (w: number, h: number) => over.resize(w, h),
     render(r: THREE.WebGLRenderer, dt: number, d: Draw) {
-      if (!env) {
-        const gen = new THREE.PMREMGenerator(r), room = new RoomEnvironment();
-        env = gen.fromScene(room, 0.04).texture; gen.dispose(); room.dispose();
-        for (const s of [pack.stage, comp.stage, line.stage]) { s.scene.environment = env; s.scene.environmentIntensity = s === pack.stage ? 0.7 : 0.45; }
-        for (const s of [bag.scene, bench.scene, medal.scene, over.scene]) { s.environment = env; s.environmentIntensity = 0.45; }
-      }
+      if (!gluer) setup(r);
       if (!d.pack && !d.compass && !d.rope && !d.over && !d.bag && !d.bench && !d.medal) return;
-      const target = r.getRenderTarget(), auto = r.autoClear, test = r.getScissorTest(), alpha = r.getClearAlpha();
-      r.getViewport(vp); r.getScissor(sc); r.getSize(size); r.getDrawingBufferSize(px); r.getClearColor(was);
-      r.autoClear = false;
-      if (d.cover) { r.setRenderTarget(null); r.setScissorTest(false); r.setClearColor(0x2f2352, 1); r.clear(); }
-      if (sheet.width !== px.x || sheet.height !== px.y) sheet.setSize(px.x, px.y);
-      // đích MSAA chỉ được resolve khi render, và chỉ trong ô scissor: xoá xong phải render cả khung, không thì sót hình khung trước
-      region(r, null); r.setClearColor(0x000000, 0); r.clear(); r.render(nothing, flat);
-      if (d.pack) { pack.update(dt, d.inCamp, d.mouse); draw(r, pack.stage, d.pack); }
-      if (d.compass) { const z = comp.needle.rotation.z; comp.needle.rotation.z = z + wrap(-d.goalDir - z) * damp(10, dt); draw(r, comp.stage, d.compass); }
-      if (d.rope) { line.update(dt, d.strain); draw(r, line.stage, d.rope); }
-      if (d.bag) panel(r, bag, d.bag);
-      if (d.bench) panel(r, bench, d.bench);
-      if (d.medal) panel(r, medal, d.medal);
-      if (d.over) {
-        over.update(dt, d.over.spots, d.over.gauges, d.over.hud);
-        region(r, null); r.clearDepth(); r.render(over.scene, over.camera);
-      }
-      r.setRenderTarget(null); r.setScissorTest(false); r.setViewport(0, 0, size.x, size.y); r.render(paste, flat);
-      r.setClearColor(was, alpha);
+      const target = r.getRenderTarget(), auto = r.autoClear, test = r.getScissorTest(), alpha = r.getClearAlpha(), k = r.getPixelRatio();
+      r.getViewport(vp); r.getScissor(sc); r.getSize(size); r.getClearColor(was);
+      r.setScissorTest(false); r.autoClear = true;
+      if (d.cover) { r.setRenderTarget(null); r.setClearColor(0x2f2352, 1); r.clear(); }
+      if (d.pack) { pack.update(dt, d.inCamp, d.mouse); tile(r, 'pack', pack.stage, d.pack, k); }
+      if (d.compass) { const z = comp.needle.rotation.z; comp.needle.rotation.z = z + wrap(-d.goalDir - z) * damp(10, dt); tile(r, 'compass', comp.stage, d.compass, k); }
+      if (d.rope) { line.update(dt, d.strain); tile(r, 'rope', line.stage, d.rope, k); }
+      if (d.bag) tile(r, 'panel', bag, d.bag, k, bag.bg);
+      if (d.bench) tile(r, 'panel', bench, d.bench, k, bench.bg);
+      if (d.medal) tile(r, 'panel', medal, d.medal, k, medal.bg);
+      // món đang bay lướt qua rất nhanh trên một vùng rộng: vẽ thô là đủ
+      if (d.over) for (const a of over.update(dt, d.over.spots, d.over.gauges, d.over.hud)) { over.look(a); tile(r, a.key, over, a.box, a.key === 'fly' ? Math.min(1, k) : k); }
+      r.setClearColor(was, alpha); r.setRenderTarget(null);
       r.setViewport(vp); r.setScissor(sc); r.setScissorTest(test); r.autoClear = auto; r.setRenderTarget(target);
     },
   };
