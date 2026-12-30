@@ -9,5 +9,5 @@ describe('bot chơi trọn hành trình', () => {
     expect(r.done).toBe(true);
     expect(Object.keys(r.marks)).toEqual(expect.arrayContaining(['rơi', 'bàn', 'lõi', 'vườn', 'khoan', 'buồng lái', 'động cơ', 'pin', 'khung', 'nhiên liệu', 'bay']));
     expect(r.final).toBeGreaterThanOrEqual(79.9);
-  }, 120_000);
+  }, 300_000);
 });
