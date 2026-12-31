@@ -32,12 +32,17 @@ import { loadModels } from './render/assets.ts';
 import { Camp } from './render/camp.ts';
 import { warmObjs } from './render/stage-batch.ts';
 import { Fx } from './render/fx.ts';
-import { Gfx, IsoRig, filterShake } from './render/gfx.ts';
+import { Gfx, IsoRig } from './render/gfx.ts';
+import { createJuice } from '@hub/core/juice.ts';
+import { CAMP_MOMENTS, MOMENTS } from './feel.ts';
 import { Stage } from './render/stage.ts';
 import { createUI } from './ui/index.ts';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), camp = new Camp(fx), actors = new Actors(), audio = createAudio(), ctl = new Controls(canvas);
+const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), actors = new Actors(), audio = createAudio(), ctl = new Controls(canvas);
+const feelOf = { pipe: gfx, camera: gfx.camera, amount: () => ui.prefs.shake, calm: () => ui.prefs.calm };
+const juice = createJuice({ ...feelOf, moments: MOMENTS, ear: () => rig.focus, duck: (to, sec) => audio.duck(to, sec) });
+const camp = new Camp(fx, createJuice({ ...feelOf, moments: CAMP_MOMENTS, ear: () => rig.focus }));
 const online = new Net<ClientMsg, ServerMsg>('dungeon'), local = new LocalNet();
 const couch = new CouchNet(openPads, { force: new URLSearchParams(location.search).get('thu') ?? undefined }), marks = createMarks(), groupCam = new GroupCam();
 let net: Net<ClientMsg, ServerMsg> | LocalNet | CouchNet = online;
@@ -95,12 +100,11 @@ const info = (id: number) => room?.players.find((p) => p.id === id);
 const nameOf = (id: number) => info(id)?.name ?? 'Đồng đội';
 const clsOf = (id: number): ClassId => mates.latest.get(id)?.cls ?? info(id)?.cls ?? 'warrior';
 const mine = (): SnapPlayer | null => mates.latest.get(me) ?? null;
-const shaker = filterShake(rig, () => ui.prefs);
-const shake = (a: number, dir?: V2) => shaker.shake(a, dir);
 const ctx: FxCtx = {
-  actors, get stage() { return stage!; }, rig: shaker, get me() { return me; }, clsOf,
+  actors, get stage() { return stage!; }, juice, get me() { return me; }, clsOf,
   // vẽ báo trước sớm hơn một nhịp mạng: bước né bấm bây giờ tới server trễ chừng đó
   now: () => net.time + net.ping / 2000,
+  play: (k, at) => audio.play(k, at),
 };
 
 // ───────── Dựng cảnh ─────────
@@ -112,7 +116,7 @@ async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Prom
   // các trò tách người thả thêm quái ngoài đợt của phòng
   const kinds = new Set<string>(['pile', 'minion', 'shooter', 'mimic']);
   for (const r of f.rooms) { if (r.puzzle?.kind === 'veil') kinds.add('lurker'); for (const wave of r.waves ?? []) for (const k of Object.keys(wave)) kinds.add(k); if (r.kind === 'boss') { kinds.add('king'); kinds.add('minion'); } }
-  next.onLand((kind, x, z, hard) => { fx.thud(x, z, hard); if (!hard || kind === 'crate') audio.play('carry', { x, z }, { vol: hard ? 1 : 0.6 }); if (hard && kind === 'crate' && Math.hypot(x - pred.view.x, z - pred.view.z) < 12) shake(0.12); });
+  next.onLand((kind, x, z, hard) => { fx.thud(x, z, hard); if (!hard || kind === 'crate') audio.play('carry', { x, z }, { vol: hard ? 1 : 0.6 }); if (hard && kind === 'crate') juice.fire('heavy', { at: { x, z } }); });
   await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4))]);
   await out();
   if (stageKey !== want) { next.dispose(); return false; }
@@ -126,14 +130,14 @@ async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Prom
   return stageKey === want;
 }
 actors.relics((id) => (id === me ? self?.boons : info(id)?.boons) ?? []);
-function clearView(): void { marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); fx.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; }
+function clearView(): void { gfx.shaker.clear(); gfx.flare.clear(); marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); fx.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; }
 /** trại trước cổng hầm: nền của menu và sảnh, nạp một lần rồi giữ suốt trang */
 let camping = false, campAt: CampView = 'menu', campReady: Promise<void> | null = null;
 function dropStage(): void { stage?.dispose(); stage?.root.removeFromParent(); stage = null; floor = null; world = null; }
 /** bay sang góc này của trại; đang ở trong tầng thì bỏ tầng, trại hiện ra từ màn đen */
 function toCamp(v: CampView): void {
   if (camping) { if (v !== campAt) camp.view(v); campAt = v; return; }
-  ui.curtain(true); dropStage();
+  ui.curtain(true); dropStage(); gfx.shaker.clear(); gfx.flare.clear();
   stageKey = ''; camping = true; campAt = v;
   gfx.setBiome('camp'); gfx.darkness(0); camp.show(true); camp.view(v, true);
   if (campReady) lift = 2;
@@ -293,6 +297,8 @@ function snapshot(m: Extract<ServerMsg, { t: 's' }>, silent = false): void {
   foesLeft = m.e.length;
   const first = !self; self = m.me; acked = m.ack;
   if (couch.on) { /* không dự đoán: luật chạy ngay trong trang */ } else if (first) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world!, pace(mine()));
+  // trùm ra mắt cùng gói tin với sự kiện của nó: dựng hình trước, không thì dáng gầm, ánh chớp và sóng ép không có chỗ đặt nên mất hết
+  if (!silent && m.ev?.some((e) => e.k === 'boss' && e.what === 'intro')) sync(couch.on ? null : mine());
   for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); } else onEvent(e); }
 }
 const at = (id: number, foe: boolean): V2 | null => (foe ? foes.at(id, net.view) : id === me && self ? pred.view : mates.at(id, net.view));
@@ -318,23 +324,23 @@ function onEvent(e: GameEvent): void {
       const p = screen(e.x, 1.5, e.z), own = e.by === me;
       if (couch.on && e.dmg > 0) struck.set(e.id, performance.now());
       if (p && e.dmg > 0) ui.number(p.x, p.y, String(Math.round(e.dmg)), e.blocked ? 'block' : e.crit ? 'crit' : own ? 'mine' : 'dmg'); else if (p && e.blocked && own) ui.number(p.x, p.y, 'Chặn', 'block');
-      if (own && e.dmg > 0) { const c = clsOf(me); actors.hitstop({ player: c === 'warrior' ? me : undefined, foe: e.id }, e.heavy || e.crit ? 0.08 : 0.04); if (e.heavy) shake(0.25); }
+      if (own && e.dmg > 0) { const c = clsOf(me); actors.hitstop({ player: c === 'warrior' ? me : undefined, foe: e.id }, e.heavy || e.crit ? 0.08 : 0.04); }
       break;
     }
     case 'react': { const p = screen(e.x, 2.4, e.z); if (p) ui.number(p.x, p.y, REACT_TEXT[e.kind], 'react'); break; }
     case 'heal': { const q = at(e.id, false), p = q && screen(q.x, 2, q.z); if (p && e.n >= 3) ui.number(p.x, p.y, `+${Math.round(e.n)}`, 'heal'); break; }
     case 'hurt':
-      if (e.id === me && e.dmg > 0) { const p = pred.view; ui.hurt(Math.min(1, e.dmg / 40), e.fx !== undefined && e.fz !== undefined ? Math.atan2(e.fx - p.x, e.fz - p.z) - rig.yaw + Math.PI : null); shake(Math.min(0.6, 0.15 + e.dmg / 60)); }
+      if (e.id === me && e.dmg > 0) { const p = pred.view; ui.hurt(Math.min(1, e.dmg / 40), e.fx !== undefined && e.fz !== undefined ? Math.atan2(e.fx - p.x, e.fz - p.z) - rig.yaw + Math.PI : null); }
       break;
     case 'down': if (e.id === me) ui.toast('Bạn gục rồi, chờ đồng đội tới cứu.', 'bad'); else ui.toast(`${nameOf(e.id)} gục, lại gần giữ ${couch.on ? 'nút Cứu' : 'E'} để cứu.`, 'bad'); break;
     case 'ghost': if (e.id === me) ui.toast('Bạn là hồn ma: chuột trái thổi chậm quái, qua phòng là sống lại.', 'info'); break;
     case 'wipe': ui.announce('Cả nhóm gục', `Còn ${e.souls} lửa hồn`, 'bad'); active = null; break;
     case 'mark': { const w = nameOf(e.id); if (e.id !== me) ui.toast(e.e ? `${w}: đánh con này!` : `${w}: lại chỗ này!`, 'info'); break; }
     case 'boss':
-      if (e.what === 'intro') { ui.announce(ENEMIES.king.name, 'Chủ nhân của ngai xương', 'boss'); audio.track('boss'); shake(0.6); }
+      if (e.what === 'intro') { ui.announce(ENEMIES.king.name, 'Chủ nhân của ngai xương', 'boss'); audio.track('boss'); }
       if (e.what === 'phase') { bossPhase = e.n; gfx.darkness(e.n === 2 ? 1 : 0); if (e.n === 2) ui.announce('Bóng tối phủ xuống', 'Thắp chậu than để phá khiên', 'boss'); if (e.n === 3) ui.announce('Vua Xương nổi giận', 'Tản ra và giữ khoảng cách', 'boss'); }
       if (e.what === 'split') ui.announce('Vua rã xương', 'Phá mọi đống gần như cùng lúc', 'boss');
-      if (e.what === 'dead') { gfx.darkness(0); ui.announce('Vua Xương gục ngã', 'Ngai xương im tiếng', 'good'); audio.track('explore'); shake(1); }
+      if (e.what === 'dead') { gfx.darkness(0); ui.announce('Vua Xương gục ngã', 'Ngai xương im tiếng', 'good'); audio.track('explore'); }
       break;
   }
 }

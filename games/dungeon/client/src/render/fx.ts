@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { CLASSES, cleave } from '../../../shared/config.ts';
 import type { Elem, GameEvent, ReactKind, V2, ZoneKind } from '../../../shared/types.ts';
-import type { FxApi, FxCtx } from '../contracts.ts';
-import { Particles, SH, type Sprites } from './particles.ts';
+import type { FxApi, FxCtx, SoundKey } from '../contracts.ts';
+import { MOMENTS, type MomentName } from '../feel.ts';
+import { Particles, SH, type Sprites } from '@hub/core/render/particles.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { Ribbons, Slashes, hash } from './trails.ts';
 import { Teles } from './tele.ts';
@@ -24,6 +25,7 @@ interface Meteor { on: boolean; t: number; dur: number; x: number; z: number }
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const ELEM: Record<Elem, [number, number]> = { fire: [0xffb23a, 0xff3a08], ice: [0xd8f6ff, 0x3aa8ff], shock: [0xf0e8ff, 0x8a5cff] };
+const BURST: Record<Elem, SoundKey> = { fire: 'burstFire', ice: 'burstIce', shock: 'burstShock' };
 const LOOK: Record<Look, number> = { arrow: 0xfff2d0, light: 0xffdf80, fire: 0xff7a18, ice: 0x6fd4ff, shock: 0xa87cff, bolt: 0x8dff5a, bone: 0xe8ddc4 };
 
 // tuỳ chọn hạt dùng mỗi khung: tạo sẵn để update() không cấp phát
@@ -132,22 +134,24 @@ export class Fx implements FxApi {
       b.ry = Math.PI / 2 - a; b.rx = rnd(0.1, 0.5) * (d / Math.max(r, 0.1));
     }
   }
-  private feel(x: number, z: number, color: number, power: number, dur: number, shake: number): void {
-    this.ctx?.stage.flash(x, 1.6, z, color, power, dur);
-    if (shake) this.ctx?.rig.shake(shake);
+  /** một khoảnh khắc tại (x, z); chớp cỡ nổ thì dơi bay, mạng nhện rung */
+  private fire(name: MomentName, x: number, z: number, color?: number, k = 1): void {
+    this.ctx?.juice.fire(name, { at: { x, z }, color, k });
+    const m = MOMENTS[name];
+    if ('flash' in m && m.flash.power * k >= 48) this.ctx?.stage.boom(x, z);
   }
   private after(sec: number, fn: () => void): void { this.later.push({ t: this.t + sec, fn }); }
 
   // ── nguyên tố ──
   /** soft: vụ nổ to (thiên thạch) thì tâm nhỏ và đỏ hơn, không loá trắng cả màn */
-  private explode(el: Elem, x: number, z: number, r: number, soft = false): void {
+  private explode(el: Elem, x: number, z: number, r: number, soft = false, moment: MomentName = 'castM'): void {
     const [c0, c1] = ELEM[el];
     this.mark(DE.SHOCK, x, z, r * 0.2, r * 1.15, 0.4, c1, 1);
     if (el === 'fire') {
       this.puff(SH.FLAME, x, 0.5, z, soft ? 24 : 38, r * 0.85, soft ? 0xe8781c : 0xffd25a, 0xa01200, r * (soft ? 0.28 : 0.42), 0.65, { up: 3.2, out: 2, delay: 0.12, a: soft ? 0.6 : 1 });
       this.puff(SH.GLOW, x, 0.8, z, soft ? 2 : 6, r * 0.4, soft ? c1 : c0, c1, r * (soft ? 0.7 : 1.3), 0.35, { a: soft ? 0.5 : 1 });
       this.sparks(x, 0.6, z, 30, r * 3, 0xffd27a, 0xff4a0a);
-      this.puff(SH.SMOKE, x, 1, z, 14, r * 0.7, 0x2a1c1c, 0x0c080a, r * 0.45, 1.3, { up: 1.7, add: false, a: 0.55, delay: 0.3 });
+      this.puff(SH.SMOKE, x, 1, z, 14, r * 0.7, 0x2a1c1c, 0x0c080a, r * 0.45, 0.9, { up: 1.7, add: false, a: 0.4, delay: 0.3 });
       this.mark(DE.SCORCH, x, z, r, r, 6, 0x0a0506, 0.8, false, 2);
       this.mark(DE.FIRE, x, z, r * 0.95, r, 0.9, 0xffffff, 0.8, true, 0.5);
     } else if (el === 'ice') {
@@ -167,16 +171,15 @@ export class Fx implements FxApi {
       this.mark(DE.RUNE, x, z, r, r, 0.6, c1, 0.9);
       this.mark(DE.CRACK, x, z, r * 0.8, r * 0.8, 2.5, 0x6a3ad0, 0.8, true, 1.5);
     }
-    this.feel(x, z, c1, soft ? 8 : 14, 0.3, 0.35);
+    this.fire(moment, x, z, LOOK[el]);
   }
   private meteorHit(x: number, z: number): void {
-    this.explode('fire', x, z, 4.5, true);
+    this.explode('fire', x, z, 4.5, true, 'meteor'); this.ctx?.play('meteorHit', { x, z });
     this.mark(DE.SHOCK, x, z, 1, 7, 0.6, 0xffb040, 1);
     this.mark(DE.CRACK, x, z, 4, 4, 5, 0xff5a10, 1, true, 3);
     this.mark(DE.CRACK, x, z, 4.3, 4.3, 7, 0x080404, 0.9, false, 2);
     this.chips(x, 0.3, z, 30, 9, 0x5a3426, 0.2);
-    this.puff(SH.SMOKE, x, 1.6, z, 16, 2.4, 0x3a2620, 0x100a0c, 2.2, 1.9, { up: 2.2, add: false, a: 0.6, delay: 0.25 });
-    this.feel(x, z, 0xff5a10, 16, 0.6, 1);
+    this.puff(SH.SMOKE, x, 1.6, z, 12, 2.4, 0x3a2620, 0x100a0c, 2.2, 0.9, { up: 2.2, add: false, a: 0.35, delay: 0.25 });
   }
 
   // ── chiêu của người chơi ──
@@ -200,15 +203,15 @@ export class Fx implements FxApi {
           const px = e.x + fx * 1.8, pz = e.z + fz * 1.8;
           this.mark(DE.SHOCK, px, pz, 0.3, 2.6, 0.35, 0xffb648, 1); this.mark(DE.CRACK, px, pz, 1.5, 1.5, 2.5, 0x0a0608, 0.85, false, 1.5);
           this.sparks(px, 0.3, pz, 18, 8, 0xfff0c0, 0xff8a20); this.puff(SH.SMOKE, px, 0.3, pz, 8, 1, 0xb8a890, 0x4a3e38, 0.8, 0.8, { out: 2.5, add: false, a: 0.5 });
-          this.feel(px, pz, 0xffb648, 9, 0.2, 0.3);
+          this.fire('castS', px, pz, 0xffb648);
         });
       } else if (e.s === 'q') {
         for (let i = 0; i < 6; i++) { const d = i * 0.85; this.puff(SH.GLOW, e.x + fx * d, 1, e.z + fz * d, 2, 0.4, 0xbfe4ff, 0x2a6ad8, 1.4, 0.3, { delay: i * 0.04 }); this.puff(SH.SMOKE, e.x + fx * d, 0.2, e.z + fz * d, 2, 0.4, 0xa89c88, 0x3a3230, 0.7, 0.6, { add: false, a: 0.5 }); }
         for (const side of [-0.7, 0, 0.7]) this.bolt(e.x + fz * side, 1, e.z - fx * side, e.x + fx * 5 + fz * side, 1, e.z + fz * 5 - fx * side, 0.22, 0.14, 0x58a8ff, 0.05);
         this.slash.play(e.x + fx * 1.2, 1, e.z + fz * 1.2, yaw, { r: 1.8, arc: 2.6, color: 0x8fd0ff, dur: 0.4 });
-        this.feel(e.x + fx * 2, e.z + fz * 2, 0x58a8ff, 8, 0.25, 0.3);
+        this.fire('castS', e.x + fx * 2, e.z + fz * 2, 0x58a8ff);
       } else if (e.s === 'r') {
-        for (let i = 0; i < 3; i++) this.after(i * 0.16, () => { this.mark(DE.SHOCK, e.x, e.z, 0.5, 9, 0.6, i ? 0xff7a30 : 0xffd060, 0.6); this.feel(e.x, e.z, 0xffa030, 7, 0.3, 0.45); });
+        for (let i = 0; i < 3; i++) this.after(i * 0.16, () => { this.mark(DE.SHOCK, e.x, e.z, 0.5, 9, 0.6, i ? 0xff7a30 : 0xffd060, 0.6); this.fire('castS', e.x, e.z, 0xffa030); });
         this.mark(DE.RAYS, e.x, e.z, 3.5, 4.5, 1.2, 0xffa030, 0.45, true, 0.5, 1);
         this.puff(SH.FLAME, e.x, 0.3, e.z, 24, 1.2, 0xffd25a, 0xff4a0a, 0.8, 0.8, { up: 3.5 });
         this.sparks(e.x, 1.2, e.z, 30, 10, 0xfff0c0, 0xff8a20);
@@ -221,7 +224,7 @@ export class Fx implements FxApi {
         this.mark(DE.RUNE, e.ax, e.az, 3, 3, 0.75, c1, 1, true, 0.25, 1.5);
         this.mark(DE.RUNE, e.ax, e.az, 0.6, 2, 0.55, c0, 0.7, true, 0.2, -3);
         this.puff(SH.GLOW, e.ax, 0.2, e.az, 14, 2.6, c0, c1, 0.3, 0.5, { up: 2.5, delay: 0.4 });
-        this.after(0.55, () => this.explode(el, e.ax, e.az, 3));
+        this.after(0.55, () => { this.explode(el, e.ax, e.az, 3); c.play(BURST[el], { x: e.ax, z: e.az }); });
       } else {
         this.mark(DE.RUNE, e.ax, e.az, 4.5, 4.5, 1.2, 0xff6a20, 1, true, 0.3, 1.2);
         this.mark(DE.RUNE, e.ax, e.az, 2, 2.8, 1.1, 0xffc060, 0.8, true, 0.3, -2.5);
@@ -230,7 +233,7 @@ export class Fx implements FxApi {
       }
     } else if (cls === 'healer') {
       if (e.s === 'a') { this.puff(SH.GLOW, hx, hy, hz, this.soft ? 1 : 2, 0.1, 0xfff6c8, 0xffb830, 1, 0.18); this.puff(SH.PLUS, hx, hy, hz, this.soft ? 1 : 3, 0.25, 0xfff0a0, 0x60e0a0, 0.22, 0.45, { up: 1.2 }); }
-      else if (e.s === 'q') { this.mark(DE.RUNE, e.ax, e.az, 3.2, 3.2, 0.6, 0x40e0c0, 0.9); this.after(0.15, () => { this.mark(DE.SHOCK, e.ax, e.az, 0.3, 3.6, 0.5, 0x60ffe0, 1); this.puff(SH.GLOW, e.ax, 0.2, e.az, 26, 1.2, 0xd0fff4, 0x20b0d0, 0.32, 0.8, { up: 4, out: 2.5 }); this.feel(e.ax, e.az, 0x40e0c0, 8, 0.3, 0); }); }
+      else if (e.s === 'q') { this.mark(DE.RUNE, e.ax, e.az, 3.2, 3.2, 0.6, 0x40e0c0, 0.9); this.after(0.15, () => { this.mark(DE.SHOCK, e.ax, e.az, 0.3, 3.6, 0.5, 0x60ffe0, 1); this.puff(SH.GLOW, e.ax, 0.2, e.az, 26, 1.2, 0xd0fff4, 0x20b0d0, 0.32, 0.8, { up: 4, out: 2.5 }); this.fire('glow', e.ax, e.az, 0x40e0c0); }); }
       else if (e.s === 'r') {
         this.mark(DE.RAYS, e.x, e.z, 3, 9, 1.8, 0xffd060, 0.45, true, 0.8, 0.5);
         this.mark(DE.SHOCK, e.x, e.z, 0.5, 9.5, 0.8, 0xfff0a0, 0.6);
@@ -238,7 +241,7 @@ export class Fx implements FxApi {
         for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283, d = i % 2 ? 3 : 5.5, px = e.x + Math.cos(a) * d, pz = e.z + Math.sin(a) * d; this.bolt(px, 7, pz, px, 0, pz, 0.7, 0.32, 0xffc040, 0); this.puff(SH.PLUS, px, 0.4, pz, 4, 0.8, 0xfff6c0, 0x70e890, 0.32, 1.1, { up: 1.8, delay: 0.3 }); }
         this.bolt(e.x, 11, e.z, e.x, 0, e.z, 0.9, 1.1, 0xffc040, 0);
         this.puff(SH.STAR, e.x, 0.5, e.z, 40, 6, 0xfffbe0, 0xffc040, 0.36, 1.3, { up: 2.4, delay: 0.5 });
-        this.feel(e.x, e.z, 0xffd060, 16, 0.9, 0.4);
+        this.fire('castM', e.x, e.z, 0xffd060);
       }
     } else {
       if (e.s === 'a') { this.puff(SH.GLOW, hx + fx * 0.6, 1.15, hz + fz * 0.6, 1, 0, 0xfff0c0, 0xe8a13c, 0.9, 0.12); this.sparks(hx + fx * 0.6, 1.15, hz + fz * 0.6, this.soft ? 2 : 4, 4, 0xffffff, 0xe8a13c, 0.05); }
@@ -252,7 +255,7 @@ export class Fx implements FxApi {
         this.mark(DE.AIM, e.ax, e.az, 4.2, 3, 0.55, 0xffb020, 1, true, 0.2, 3);
         this.puff(SH.GLOW, e.ax, 1, e.az, 3, 0.3, 0xfff0c0, 0xff9a20, 2, 0.3);
         this.puff(SH.SHARD, e.ax, 2.4, e.az, 9, 2.6, 0xfff0a0, 0xff8a10, 0.4, 0.6, { up: -1.5 });
-        this.feel(e.ax, e.az, 0xffa020, 6, 0.25, 0);
+        this.fire('glow', e.ax, e.az, 0xffa020, 0.75);
       } else {
         this.mark(DE.RUNE, e.x, e.z, 1.2, 1.8, 0.7, 0xffa838, 1);
         for (let i = 0; i < 9; i++) { const b = this.solid.arrows.spawn(e.x + rnd(-0.3, 0.3), 1.8, e.z + rnd(-0.3, 0.3), 0.55); b.t = -i * 0.035; b.vx = fx * 3 + rnd(-2, 2); b.vz = fz * 3 + rnd(-2, 2); b.vy = 24; b.aim = true; }
@@ -309,7 +312,7 @@ export class Fx implements FxApi {
       this.bolt(x, 0, z, x, 8, z, 0.5, 0.7, 0xffc040, 0);
     }
     const col = { conduct: 0x8a5cff, freeze: 0x60c8ff, shatter: 0xbfeaff, blaze: 0xff6010, crit: 0xffb020 }[kind];
-    this.feel(x, z, col, duo ? 34 : 20, duo ? 0.55 : 0.35, duo ? 0.75 : 0.45);
+    this.fire(duo ? 'castL' : 'castM', x, z, col);
   }
 
   event(e: GameEvent, c: FxCtx): void {
@@ -348,7 +351,7 @@ export class Fx implements FxApi {
         const color = t.kind === 'ally' ? 0x40a0ff : t.kind === 'stack' ? 0xffc020 : t.kind === 'spread' ? 0x9a40ff : 0xff5020;
         if (s.k === 'circle') { this.mark(DE.SHOCK, x, z, r * 0.4, r * 1.1, 0.3, color, 0.8); this.puff(SH.SMOKE, x, 0.2, z, Math.min(10, Math.ceil(r * 2)), r * 0.8, 0x8a7a70, 0x2a2224, 0.8, 0.8, { up: 0.6, add: false, a: 0.45 }); if (r > 1.4) this.mark(DE.CRACK, x, z, r * 0.85, r * 0.85, 2, 0x0a0608, 0.7, false, 1.2); }
         else this.puff(SH.GLOW, x, 0.3, z, 8, r * 0.7, 0xffffff, color, 0.9, 0.25);
-        if (r >= 3) c.rig.shake(0.35);
+        if (r >= 3) c.juice.fire('slam', { at: { x, z } });
         break;
       }
       case 'zone': this.zones.set(e.zid, { kind: e.kind, x: e.x, z: e.z, r: e.r, born: this.t, until: e.until, dying: 0, acc: 0 }); break;
@@ -365,15 +368,25 @@ export class Fx implements FxApi {
         this.puff(SH.GLOW, e.x, y, e.z, 1, 0, 0xffffff, c1, e.heavy || e.crit ? 1.9 : 1.1, 0.14);
         this.sparks(e.x, y, e.z, e.heavy ? 14 : 6, e.heavy ? 8 : 5.5, el ? ELEM[el][0] : 0xfff4d0, c1, 0.07);
         this.chips(e.x, y, e.z, e.kill ? 12 : e.heavy ? 4 : 2, e.kill ? 6 : 4, 0xe8ddc4, e.kill ? 0.13 : 0.08);
-        if (e.crit) { this.puff(SH.STAR, e.x, y + 0.2, e.z, 1, 0, 0xfff8d0, 0xffa820, 2.6, 0.3); c.rig.shake(0.25); }
-        else if (e.heavy) { this.mark(DE.SHOCK, e.x, e.z, 0.2, 1.6, 0.25, c1, 0.8); c.rig.shake(0.15); }
+        if (e.crit) { this.puff(SH.STAR, e.x, y + 0.2, e.z, 1, 0, 0xfff8d0, 0xffa820, 2.6, 0.3); }
+        else if (e.heavy) this.mark(DE.SHOCK, e.x, e.z, 0.2, 1.6, 0.25, c1, 0.8);
+        if (e.crit || e.heavy) {
+          // lực đi từ người đánh vào quái
+          const by = c.actors.head(e.by, false, this.v), dx = by ? e.x - by.x : 0, dz = by ? e.z - by.z : 0, d = Math.hypot(dx, dz);
+          c.juice.fire(e.crit ? 'crit' : 'heavy', { at: { x: e.x, z: e.z }, dir: d > 0.01 ? { x: dx / d, z: dz / d } : null, k: e.by === c.me ? 1 : 0.5 });
+        }
         if (e.kill) { this.puff(SH.SMOKE, e.x, 0.4, e.z, 7, 0.6, 0xb8ffe8, 0x205848, 0.7, 0.9, { up: 1.2, add: false, a: 0.45 }); this.puff(SH.GLOW, e.x, 0.8, e.z, 8, 0.5, 0xc8fff0, 0x40d0a0, 0.3, 0.9, { up: 2.2 }); }
         break;
       }
       case 'react': this.react(e.kind, e.x, e.z, e.duo); break;
       case 'hurt':
         if (e.blocked) { this.sparks(e.x, 1.2, e.z, 16, 7, 0xffffff, 0x58a8ff); this.puff(SH.RING, e.x, 1.2, e.z, 1, 0, 0xd0f0ff, 0x58a8ff, 1.6, 0.25); }
-        else { this.puff(SH.GLOW, e.x, 1.2, e.z, 1, 0, 0xffa0a0, 0xd01020, 1.6, 0.2); this.sparks(e.x, 1.2, e.z, 10, 6, 0xff9090, 0xc00818); c.rig.shake(Math.min(0.5, e.dmg / 60)); }
+        else { this.puff(SH.GLOW, e.x, 1.2, e.z, 1, 0, 0xffa0a0, 0xd01020, 1.6, 0.2); this.sparks(e.x, 1.2, e.z, 10, 6, 0xff9090, 0xc00818); }
+        // chung một màn hình thì ghế nào cũng là người đang nhìn hình này, nên nhẹ tay hơn
+        if ((this.soft || e.id === c.me) && e.dmg > 0) {
+          const dx = e.fx === undefined ? 0 : e.x - e.fx, dz = e.fz === undefined ? 0 : e.z - e.fz, d = Math.hypot(dx, dz);
+          c.juice.fire('hurt', { dir: d > 0.01 ? { x: dx / d, z: dz / d } : null, k: Math.min(1.3, 0.5 + e.dmg / 40) * (this.soft ? 0.5 : 1) });
+        }
         break;
       case 'heal': {
         const p = c.actors.head(e.id, false, this.v);
@@ -394,7 +407,7 @@ export class Fx implements FxApi {
         if (!p) return;
         if (e.k === 'down') { this.mark(DE.SHOCK, p.x, p.z, 0.3, 2.2, 0.5, 0xff2030, 1); this.puff(SH.SMOKE, p.x, 0.3, p.z, 8, 0.6, 0x801820, 0x200408, 0.8, 1, { add: false, a: 0.55 }); }
         else if (e.k === 'ghost') { this.puff(SH.SMOKE, p.x, 0.6, p.z, 14, 0.5, 0x9ad8ff, 0x204080, 0.8, 1.4, { up: 1.6 }); this.bolt(p.x, 0, p.z, p.x, 5, p.z, 0.7, 0.4, 0x60b0ff, 0.3); }
-        else { this.bolt(p.x, 0, p.z, p.x, 7, p.z, 0.8, 0.8, 0xffd050, 0); this.mark(DE.RAYS, p.x, p.z, 1, 2.4, 1, 0xffd050, 0.9, true, 0.5, 1); this.puff(SH.STAR, p.x, 0.4, p.z, 20, 0.9, 0xfffbe0, 0xffc040, 0.34, 1, { up: 3, delay: 0.2 }); this.feel(p.x, p.z, 0xffd060, 12, 0.5, 0); }
+        else { this.bolt(p.x, 0, p.z, p.x, 7, p.z, 0.8, 0.8, 0xffd050, 0); this.mark(DE.RAYS, p.x, p.z, 1, 2.4, 1, 0xffd050, 0.9, true, 0.5, 1); this.puff(SH.STAR, p.x, 0.4, p.z, 20, 0.9, 0xfffbe0, 0xffc040, 0.34, 1, { up: 3, delay: 0.2 }); this.fire('glow', p.x, p.z, 0xffd060, 1.5); }
         break;
       }
       case 'spawn': {
@@ -413,7 +426,7 @@ export class Fx implements FxApi {
       }
       case 'stagger': {
         const p = c.actors.head(e.id, true, this.v);
-        if (p) { this.puff(SH.STAR, p.x, p.y, p.z, 14, 0.9, 0xfff8c0, 0xffb020, 0.45, 0.9, { out: 4, up: 1 }); this.mark(DE.SHOCK, p.x, p.z, 0.5, 4, 0.45, 0xffd040, 1); c.rig.shake(0.4); }
+        if (p) { this.puff(SH.STAR, p.x, p.y, p.z, 14, 0.9, 0xfff8c0, 0xffb020, 0.45, 0.9, { out: 4, up: 1 }); this.mark(DE.SHOCK, p.x, p.z, 0.5, 4, 0.45, 0xffd040, 1); c.juice.fire('slam', { at: { x: p.x, z: p.z }, k: 0.6 }); }
         break;
       }
       case 'boss': {
@@ -421,25 +434,29 @@ export class Fx implements FxApi {
         if (!p) return;
         const x = p.x, z = p.z;
         if (e.what === 'intro' || e.what === 'phase') {
-          for (let i = 0; i < 3; i++) this.after(i * 0.2, () => { this.mark(DE.SHOCK, x, z, 1, 12, 0.8, 0xa040ff, 1); c.rig.shake(0.6); });
+          for (let i = 0; i < 3; i++) this.after(i * 0.2, () => { this.mark(DE.SHOCK, x, z, 1, 12, 0.8, 0xa040ff, i ? 0.4 : 1); });
           this.mark(DE.CRACK, x, z, 5, 6, 3, 0x9a40ff, 0.9, true, 2);
           this.puff(SH.SMOKE, x, 1, z, 24, 2.4, 0x7a30b0, 0x14041e, 2, 1.6, { out: 5, up: 1.5, add: false, a: 0.6 });
           for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; this.bolt(x, 3, z, x + Math.cos(a) * 6, 0.1, z + Math.sin(a) * 6, 0.6, 0.16, 0xa040ff, 1.2); }
-          this.feel(x, z, 0xa040ff, 35, 0.9, 0.8);
+          this.fire(e.what === 'intro' ? 'bossIn' : 'bossPhase', x, z);
         } else if (e.what === 'split') {
           this.chips(x, 3, z, 70, 10, 0xe8ddc4, 0.24);
           this.puff(SH.SMOKE, x, 2, z, 20, 2, 0x9a70c0, 0x201030, 1.8, 1.5, { out: 4, add: false, a: 0.55 });
-          this.mark(DE.SHOCK, x, z, 0.5, 8, 0.6, 0xc070ff, 1); this.feel(x, z, 0xc070ff, 25, 0.6, 0.9);
+          this.mark(DE.SHOCK, x, z, 0.5, 8, 0.6, 0xc070ff, 1); this.fire('castL', x, z, 0xc070ff);
         } else if (e.what === 'join') {
           for (let i = 0; i < 60; i++) { const a = rnd(0, 6.283), d = rnd(4, 7), q = this.parts.spec(SH.SHARD, 0xf4e8d0, 0xc070ff); q.x = x + Math.cos(a) * d; q.y = rnd(0.2, 3); q.z = z + Math.sin(a) * d; q.vx = -Math.cos(a) * d / 0.55; q.vz = -Math.sin(a) * d / 0.55; q.life = 0.55; q.s0 = 0.5; q.s1 = 0.3; this.parts.emit(); }
-          this.after(0.55, () => { this.mark(DE.SHOCK, x, z, 0.5, 9, 0.6, 0xc070ff, 1); this.bolt(x, 0, z, x, 12, z, 0.6, 1.6, 0xa040ff, 0.6); this.feel(x, z, 0xc070ff, 35, 0.6, 1); });
+          this.after(0.55, () => { this.mark(DE.SHOCK, x, z, 0.5, 9, 0.6, 0xc070ff, 1); this.bolt(x, 0, z, x, 12, z, 0.6, 1.6, 0xa040ff, 0.6); this.fire('castL', x, z, 0xc070ff); c.play('bossCrash', { x, z }); });
         } else {
-          for (let i = 0; i < 7; i++) this.after(i * 0.22, () => { const px = x + rnd(-2, 2), pz = z + rnd(-2, 2); this.puff(SH.GLOW, px, rnd(1, 4), pz, 2, 0.3, 0xffffff, 0xa040ff, 3.5, 0.3); this.chips(px, 2.5, pz, 18, 8, 0xe8ddc4, 0.2); this.mark(DE.SHOCK, px, pz, 0.3, 4, 0.4, 0xc070ff, 1); this.feel(px, pz, 0xc070ff, 20, 0.3, 0.6); });
-          this.after(1.6, () => { this.bolt(x, 0, z, x, 14, z, 1.4, 2.4, 0xffd870, 0); this.mark(DE.RAYS, x, z, 2, 10, 2.5, 0xffd060, 0.9, true, 1.2, 0.4); this.puff(SH.STAR, x, 1, z, 50, 4, 0xfffbe0, 0xffc040, 0.55, 2, { up: 3.5, delay: 0.6 }); this.feel(x, z, 0xffe090, 45, 1.2, 1); });
+          // bảy cú vỡ, chỉ hai cú loé: cú nào cũng loé thì thành bốn lần nháy trong một giây, dễ gây co giật. Ba cú cuối tối dần để cú nổ sau đó nổi hẳn lên
+          for (let i = 0; i < 7; i++) this.after(i * 0.22, () => {
+            const px = x + rnd(-2, 2), pz = z + rnd(-2, 2); this.chips(px, 2.5, pz, 18, 8, 0xe8ddc4, 0.2);
+            if (i === 0 || i === 3) { this.puff(SH.GLOW, px, rnd(1, 4), pz, 2, 0.3, 0xffffff, 0xa040ff, 3.5, 0.3); this.mark(DE.SHOCK, px, pz, 0.3, 4, 0.4, 0xc070ff, 1); this.fire('castS', px, pz, 0xc070ff, 0.5); }
+          });
+          this.after(1.6, () => { this.bolt(x, 0, z, x, 14, z, 1.4, 2.4, 0xffd870, 0); this.mark(DE.RAYS, x, z, 2, 10, 2.5, 0xffd060, 0.9, true, 1.2, 0.4); this.puff(SH.STAR, x, 1, z, 50, 4, 0xfffbe0, 0xffc040, 0.55, 2, { up: 3.5, delay: 0.6 }); this.fire('bossDead', x, z); c.play('bossBlast', { x, z }); });
         }
         break;
       }
-      case 'boom': this.explode('fire', e.x, e.z, e.r); this.chips(e.x, 0.6, e.z, 16, 9, 0x6a4a30, 0.14); c.rig.shake(0.55); break;
+      case 'boom': this.explode('fire', e.x, e.z, e.r, false, 'boom'); this.chips(e.x, 0.6, e.z, 16, 9, 0x6a4a30, 0.14); break;
       case 'use': {
         const p = c.actors.head(e.id, false, this.v);
         if (p) this.puff(SH.STAR, p.x, 1.4, p.z, 6, 0.6, 0xffffff, 0xffd060, 0.25, 0.6, { up: 1.5 });
@@ -460,17 +477,17 @@ export class Fx implements FxApi {
         this.puff(SH.SMOKE, e.x, 0.3, e.z, 26, 1.1, 0x35605a, 0x07060e, 1.3, 1.6, { up: 1.3, add: false, a: 0.7, delay: 0.4 });
         this.mark(DE.CRACK, e.x, e.z, 1.6, 1.8, dur + 1, 0x05040a, 0.9, false, 1);
         this.mark(DE.RUNE, vx, vz, 1.5, 1.2, dur, 0x58ffb0, 0.8, true, 0.3, -2);
-        for (let i = 0; i < Math.floor(dur / 0.45); i++) this.after(0.5 + i * 0.45, () => { this.mark(DE.SHOCK, e.x, e.z, 0.4, 3.2, 0.6, 0xbfffd8, 0.5); this.feel(e.x, e.z, 0x70ffc0, 10, 0.35, 0); });
+        for (let i = 0; i < Math.floor(dur / 0.45); i++) this.after(0.5 + i * 0.45, () => { this.mark(DE.SHOCK, e.x, e.z, 0.4, 3.2, 0.6, 0xbfffd8, 0.5); this.fire('glow', e.x, e.z, 0x70ffc0, 1.25); });
         break;
       }
-      case 'taken': this.keeper.leave(); this.shroud(e.x, e.z, true); this.mark(DE.SHOCK, e.x, e.z, 2.6, 0.3, 0.6, 0x50e0a0, 0.9); this.feel(e.x, e.z, 0x50e0a0, 14, 0.5, 0.25); break;
+      case 'taken': this.keeper.leave(); this.shroud(e.x, e.z, true); this.mark(DE.SHOCK, e.x, e.z, 2.6, 0.3, 0.6, 0x50e0a0, 0.9); this.fire('castM', e.x, e.z, 0x50e0a0); break;
       case 'back': {
         const col = e.how === 'late' ? 0x9a90b0 : 0xffe0a0;
         this.shroud(e.x, e.z, false);
         this.bolt(e.x, 0, e.z, e.x, 8, e.z, 0.9, 0.7, e.how === 'late' ? 0x9a90b0 : 0x70ffc0, 0);
         this.mark(DE.SHOCK, e.x, e.z, 0.3, 3, 0.6, col, 1);
         this.puff(SH.STAR, e.x, 0.5, e.z, 18, 0.9, 0xfffbe0, col, 0.34, 1, { up: 2.8, delay: 0.3 });
-        this.feel(e.x, e.z, col, 14, 0.5, 0.2);
+        this.fire('castM', e.x, e.z, col);
         break;
       }
       case 'cue': {
@@ -486,7 +503,7 @@ export class Fx implements FxApi {
         const [c0, c1] = e.ok ? [0xd8fff0, 0x30e090] : [0xffb0a0, 0xe01830];
         this.mark(DE.SHOCK, p.x, p.z, 0.3, 3, 0.55, c1, 1);
         this.puff(e.ok ? SH.STAR : SH.SMOKE, p.x, 0.8, p.z, 18, 0.9, c0, c1, e.ok ? 0.36 : 0.8, 1, { up: 2, add: e.ok });
-        this.feel(p.x, p.z, c1, 14, 0.35, e.ok ? 0 : 0.4);
+        if (e.ok) this.fire('glow', p.x, p.z, c1, 1.75); else this.fire('castM', p.x, p.z, c1);
         break;
       }
       case 'guide': {
@@ -512,7 +529,7 @@ export class Fx implements FxApi {
         this.chips(o.x, 1.4, o.z, 30, 7, 0x8a5634, 0.18);
         this.puff(SH.SMOKE, o.x, 1, o.z, 18, 0.9, 0xb0a088, 0x2a2224, 1, 1.3, { out: 2.5, add: false, a: 0.6 });
         this.puff(SH.GLOW, o.x, 1.4, o.z, 3, 0.3, 0xffffff, e.full ? 0xffd060 : 0xb050ff, 2.6, 0.45);
-        this.feel(o.x, o.z, e.full ? 0xffd060 : 0xa040ff, 16, 0.4, 0.35);
+        this.fire('castM', o.x, o.z, e.full ? 0xffd060 : 0xa040ff);
         break;
       }
       case 'snuff': {
@@ -520,7 +537,7 @@ export class Fx implements FxApi {
         if (!o) return;
         this.puff(SH.SMOKE, o.x, 1.4, o.z, 16, 0.6, 0x9a94a8, 0x1a1620, 0.6, 1.8, { up: 1.4, add: false, a: 0.6 });
         this.mark(DE.SHOCK, o.x, o.z, 2.6, 0.3, 0.5, 0xff4060, 0.9);
-        this.feel(o.x, o.z, 0xff3050, 9, 0.3, 0.2);
+        this.fire('castS', o.x, o.z, 0xff3050);
         break;
       }
       case 'unmask':
@@ -528,7 +545,7 @@ export class Fx implements FxApi {
         this.chips(e.x, 1.4, e.z, 40, 8, 0xd8a078, 0.17); this.chips(e.x, 1, e.z, 16, 6, 0x4a2440, 0.2);
         this.puff(SH.SMOKE, e.x, 1, e.z, 14, 0.6, 0x6a2a50, 0x14060f, 1, 1.1, { out: 2.4, add: false, a: 0.6 });
         this.puff(SH.GLOW, e.x, 1.3, e.z, 2, 0.1, 0xffffff, 0xff3050, 3, 0.35);
-        this.mark(DE.SHOCK, e.x, e.z, 0.3, 3, 0.45, 0xff4060, 1); this.feel(e.x, e.z, 0xff3050, 16, 0.4, 0.45);
+        this.mark(DE.SHOCK, e.x, e.z, 0.3, 3, 0.45, 0xff4060, 1); this.fire('castM', e.x, e.z, 0xff3050);
         break;
       case 'puff':
         this.puff(SH.SMOKE, e.x, 1, e.z, 16, 0.5, 0xb890ff, 0x2a1450, 0.9, 1, { out: 1.8, up: 0.8, add: false, a: 0.65 });
@@ -547,7 +564,7 @@ export class Fx implements FxApi {
         this.bolt(e.x, 0, e.z, e.x, 6, e.z, 0.6, 0.55, 0xa878ff, 0.3);
         this.mark(DE.RUNE, e.x, e.z, 0.4, 2, 0.8, 0x60ffb0, 1, true, 0.4, 3);
         this.puff(SH.GLOW, e.x, 0.3, e.z, 22, 0.8, 0xd0ffe8, 0x8040e0, 0.34, 1, { up: 3.2, delay: 0.2 });
-        this.feel(e.x, e.z, 0x8a60ff, 12, 0.4, 0);
+        this.fire('glow', e.x, e.z, 0x8a60ff, 1.5);
         break;
       default: break;
     }

@@ -2,10 +2,15 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { Actors } from '../client/src/render/actors.ts';
 import { Fx } from '../client/src/render/fx.ts';
-import { filterShake, IsoRig } from '../client/src/render/gfx.ts';
+import { createJuice } from '@hub/core/juice.ts';
+import { Flare } from '@hub/core/render/flare.ts';
+import { Shaker } from '@hub/core/render/shake.ts';
+import { MOMENTS } from '../client/src/feel.ts';
 import { contactSpeed } from '../client/src/render/rigs.ts';
 import { SeerGrid } from '../client/src/render/stage-grid.ts';
 import { cleave } from '../shared/config.ts';
+import type { ClassId, GameEvent } from '../shared/types.ts';
+import type { FxCtx } from '../client/src/contracts.ts';
 import { Teles } from '../client/src/render/tele.ts';
 import { Ribbons } from '../client/src/render/trails.ts';
 
@@ -30,21 +35,46 @@ describe('phần hình', () => {
     };
     expect([sees(44, 45), sees(-40, -40)]).toEqual([true, false]);
   });
-  it('rung 0 thì camera đứng yên, rung 1 thì y như gọi thẳng, giảm chuyển động còn 30%', () => {
-    const moved = (prefs: { shake: number; calm: boolean } | null, a: number) => {
-      const rig = new IsoRig(), cam = new THREE.PerspectiveCamera(), at = { x: 0, z: 0 };
-      rig.snap(at); rig.update(cam, at, 1 / 60);
-      const rest = cam.position.clone();
-      (prefs ? filterShake(rig, () => prefs) : rig).shake(a);
-      let far = 0;
-      for (let i = 0; i < 18; i++) { rig.update(cam, at, 1 / 60); far = Math.max(far, cam.position.distanceTo(rest)); }
-      return far;
+  it('rung 0 thì hình đứng yên, giảm chuyển động còn 30%', () => {
+    const moved = (amount: number, calm: boolean) => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.9);
+      const shaker = new Shaker(), cam = new THREE.PerspectiveCamera();
+      createJuice({ pipe: { shaker, flare: new Flare() }, camera: cam, moments: MOMENTS, ear: () => ({ x: 0, z: 0 }), amount: () => amount, calm: () => calm }).fire('castM', { at: { x: 0, z: 0 } });
+      vi.restoreAllMocks();
+      return shaker.push(cam) ? Math.hypot(cam.projectionMatrix.elements[8], cam.projectionMatrix.elements[9]) : 0;
     };
-    for (const a of [0.55, 0.15, 0.5]) {
-      expect(moved({ shake: 0, calm: false }, a)).toBeLessThan(1e-9);
-      expect(moved({ shake: 1, calm: false }, a)).toBeCloseTo(moved(null, a));
-      expect(moved({ shake: 1, calm: true }, a)).toBeCloseTo(moved(null, a * 0.3));
+    expect(moved(0, false)).toBe(0);
+    expect(moved(1, false)).toBeGreaterThan(0);
+    expect(moved(1, true)).toBeCloseTo(moved(1, false) * 0.3);
+  });
+  /** chạy một sự kiện qua `Fx` thật, ghi khung nào có rung chớp và khung nào có tiếng */
+  const play = (e: Partial<GameEvent> & { k: string }, sec: number, o: { cls?: ClassId; me?: number; soft?: boolean } = {}) => {
+    const log: { at: number; what: string; k?: number }[] = [], fx = new Fx(), cam = new THREE.PerspectiveCamera();
+    let now = 0;
+    const ctx = {
+      juice: { fire: (what: string, c: { k?: number }) => log.push({ at: now, what, k: c.k }) }, play: (what: string) => log.push({ at: now, what }), stage: { boom() {} },
+      actors: { head: (_i: number, _f: boolean, out: THREE.Vector3) => out.set(0, 2, 0), hand: (_i: number, out: THREE.Vector3) => out.set(0, 1, 0) }, me: o.me ?? 1, clsOf: () => o.cls ?? 'mage', now: () => now,
+    } as unknown as FxCtx;
+    fx.soft = !!o.soft;
+    fx.event(e as GameEvent, ctx);
+    for (; now < sec; now += 1 / 60) fx.update(1 / 60, now, cam, 1);
+    return log;
+  };
+  it('cú nổ tới sau thì tiếng, rung và chớp ra cùng một khung', () => {
+    const skill = { k: 'skill', id: 1, n: 0, q: 0, x: 0, z: 0, ax: 0, az: 5 } as const, boss = { k: 'boss', id: 9, n: 1 } as const;
+    const cases: [Partial<GameEvent> & { k: string }, string, string, number][] = [
+      [{ ...skill, s: 'q', el: 'fire' }, 'castM', 'burstFire', 0.55], [{ ...skill, s: 'q', el: 'ice' }, 'castM', 'burstIce', 0.55], [{ ...skill, s: 'q', el: 'shock' }, 'castM', 'burstShock', 0.55],
+      [{ ...skill, s: 'r' }, 'meteor', 'meteorHit', 1.1], [{ ...boss, what: 'join' }, 'castL', 'bossCrash', 0.55], [{ ...boss, what: 'dead' }, 'bossDead', 'bossBlast', 1.6],
+    ];
+    for (const [e, moment, sound, when] of cases) {
+      const log = play(e, 2), a = log.filter((l) => l.what === moment), b = log.filter((l) => l.what === sound);
+      expect([a.length, b.length], sound).toEqual([1, 1]);
+      expect(a[0].at, sound).toBe(b[0].at); expect(Math.abs(a[0].at - when), sound).toBeLessThan(0.034);
     }
+  });
+  it('bị đánh: chỉ mình thấy rung; chung một màn hình thì ghế nào trúng cũng rung, nhẹ hơn', () => {
+    const hurt = (id: number, o: { me: number; soft?: boolean }) => play({ k: 'hurt', id, dmg: 20, x: 0, z: 0, fx: 0, fz: 3 }, 0, o).filter((l) => l.what === 'hurt').map((l) => l.k);
+    expect([hurt(1, { me: 1 }), hurt(2, { me: 1 }), hurt(2, { me: 0, soft: true })]).toEqual([[1], [], [0.5]]);
   });
   it('bị đánh dồn: quái to chớp tối đa 2 lần một giây, quái thường tối đa 3', () => {
     const flashes = (scale: number) => {

@@ -258,6 +258,16 @@ for (const n of [1, 3]) {
   await t.snap('18-thi-tham', Math.max(0, at - 1));
   await t.close();
 }
+{
+  // trùm ra mắt: hình phải phản ứng ngay. Trang xem trước không bắt được lỗi này vì ở đó trùm đã đứng sẵn trong cảnh
+  const t = await party(1);
+  await t.run((g) => g.enterFloor(3));
+  await until(() => t.scr.evaluate(() => window.__game.playing && window.__game.floor?.n === 3));
+  await t.scr.evaluate(() => { const { flare } = [...document.querySelectorAll('canvas')].find((c) => c.pipe).pipe, was = flare.burst.bind(flare); window.lit = 0; flare.burst = (b) => { window.lit = Math.max(window.lit, b.power); was(b); }; });
+  await t.run((g) => { const r = g.floor.rooms.find((x) => x.kind === 'boss'), p = g.players()[0]; p.invulnUntil = 1e9; p.m.x = (r.x0 + r.x1) / 2; p.m.z = r.z1 - 4; });
+  ok('trùm ra mắt thì có ánh chớp', await until(() => t.scr.evaluate(() => window.lit > 0), 6000));
+  await t.close();
+}
 // hai đoạn phim ngắn để soi camera: chạy qua cửa và đánh
 for (const [name, what] of [['chay-qua-cua', 'run'], ['danh', 'fight']]) {
   const t = await party(4, '', true);

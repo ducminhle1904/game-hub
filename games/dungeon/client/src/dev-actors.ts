@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { ENEMY_KINDS, ACT, EF, PF } from '../../shared/types.ts';
 import type { ClassId, Elem, EnemyKind, FloorData, GameEvent, ReactKind, Shape, SnapEnemy, SnapPlayer, TeleKind } from '../../shared/types.ts';
-import type { FxCtx, RigApi, StageApi } from './contracts.ts';
+import type { FxCtx, StageApi } from './contracts.ts';
+import { createJuice } from '@hub/core/juice.ts';
+import { MOMENTS } from './feel.ts';
 import { Actors } from './render/actors.ts';
 import { Fx } from './render/fx.ts';
 import { Gfx } from './render/gfx.ts';
@@ -32,16 +34,15 @@ for (const [x, z] of [[-10, -7], [10, -7]]) { const l = new THREE.PointLight(0xf
   }
   floor.receiveShadow = true; scene.add(floor);
 }
-const flashes = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffffff, 0, 16, 1.6); scene.add(l); return { l, power: 0, t: 0, dur: 1 }; });
-let flashNext = 0, shakeA = 0;
-const stage = { flash(x: number, y: number, z: number, color: number, power: number, dur: number) { const f = flashes[flashNext++ % 4]; f.l.position.set(x, y + 0.5, z); f.l.color.setHex(color); f.power = power * 3; f.t = 0; f.dur = dur; } } as unknown as StageApi;
-const rig = { shake(a: number) { shakeA = Math.min(1, Math.max(shakeA, a)); } } as unknown as RigApi;
+const focus = new THREE.Vector3(0, 0.8, 0);
+const juice = createJuice({ pipe: gfx, camera, moments: MOMENTS, ear: () => focus, amount: () => 1, calm: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
+const stage = { boom() {} } as unknown as StageApi;
 
 const actors = new Actors(), fx = new Fx();
 scene.add(actors.root, fx.root);
 let T = 0;
 const classes = new Map<number, ClassId>();
-const ctx: FxCtx = { actors, stage, rig, me: 1, clsOf: (id) => classes.get(id) ?? 'warrior', now: () => T };
+const ctx: FxCtx = { actors, stage, juice, me: 1, clsOf: (id) => classes.get(id) ?? 'warrior', now: () => T, play: () => {} };
 const emit = (e: GameEvent) => { actors.event(e); fx.event(e, ctx); };
 
 // ── Kịch bản ──
@@ -49,7 +50,6 @@ const players: SnapPlayer[] = [], foes: SnapEnemy[] = [];
 const timeline: [number, () => void][] = [];
 let tick: (dt: number) => void = () => {};
 const on = (t: number, fn: () => void) => timeline.push([t, fn]);
-const focus = new THREE.Vector3(0, 0.8, 0);
 let dist = 26, pitch = 0.9;
 function hero(cls: ClassId, x: number, z: number, yaw: number, o: Partial<SnapPlayer> = {}): SnapPlayer {
   const p: SnapPlayer = { id: players.length + 1, cls, x, y: 0, z, yaw, hp: 100, mhp: 100, sh: 0, st: 0, ...o };
@@ -251,11 +251,8 @@ function step(dt: number): void {
   tick(dt);
   actors.players(players, 1); actors.foes(foes);
   U.me.value.set(players[0]?.x ?? 0, 1, players[0]?.z ?? 0);
-  for (const f of flashes) { f.t += dt; f.l.intensity = f.power * Math.max(0, 1 - f.t / f.dur) ** 2; }
-  shakeA = Math.max(0, shakeA - dt * 2.5);
-  const k = shakeA * shakeA * 0.6;
-  camera.position.set(focus.x + Math.sin(T * 71) * k, focus.y + Math.sin(pitch) * dist + Math.sin(T * 53) * k, focus.z + Math.cos(pitch) * dist);
-  camera.lookAt(focus.x + Math.sin(T * 71) * k, focus.y, focus.z);
+  camera.position.set(focus.x, focus.y + Math.sin(pitch) * dist, focus.z + Math.cos(pitch) * dist);
+  camera.lookAt(focus);
   camera.updateMatrixWorld();
   actors.update(dt, T, camera);
   fx.update(dt, T, camera, gfx.pixelRatio);
@@ -278,7 +275,7 @@ function loop(now: number): void {
 await actors.load(ENEMY_KINDS);
 (scenes[scene3] ?? scenes.heroes)();
 (window as any).dev = {
-  actors, fx, emit, scene, gfx, renderer: gfx.renderer,
+  actors, fx, juice, emit, scene, gfx, renderer: gfx.renderer,
   info: () => ({ ...gfx.renderer.info.render, programs: gfx.renderer.info.programs?.length }),
   times,
   /** chạy n khung liền, mỗi khung chờ GPU xong: trả thời gian thật từng khung */

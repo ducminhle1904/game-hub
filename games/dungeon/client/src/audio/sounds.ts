@@ -22,7 +22,7 @@ export const SOURCES: Record<SoundKey, Source> = {
   uiError: { file: 'uiError' }, uiReady: { file: 'uiReady' }, chat: { file: 'chat' },
   pick: { file: 'pickup', synth: chord([660, 880, 1320], 0.06, 0.4) },
 
-  swing: { file: 'swing', max: 2 }, swingHeavy: { file: 'swing', rate: 0.72, synth: [hiss(0.25, 900, 0.5, 10, 120, 0.05)] },
+  swing: { file: 'swing', max: 2 }, swingHeavy: { file: 'swing', rate: 0.72, synth: [hiss(0.25, 900, 0.5, 10, 120, 0.05), { w: 'sine', f: 110, to: 40, at: 0.13, dur: 0.25, d: 9, g: 0.6 }] },
   shieldUp: { file: 'shield', vol: 0.7 }, shieldHit: { file: 'hitWorld', rate: 1.3, synth: [note(520, 0, 0.2, 0.3, 'tri'), note(1310, 0, 0.15, 0.15)] },
   shieldBreak: { file: 'breakMetal' }, bash: { file: 'breakMetal', rate: 0.8, vol: 0.6, synth: [{ w: 'sine', f: 150, to: 50, dur: 0.3, d: 8, g: 0.8 }] },
   roar: { synth: [{ w: 'saw', f: 130, to: 90, dur: 0.9, a: 0.08, d: 2, g: 0.5, lp: 900, vib: [24, 0.08] }, hiss(0.8, 700, 0.35, 3, 80, 0.1)] },
@@ -32,7 +32,7 @@ export const SOURCES: Record<SoundKey, Source> = {
   castIce: { synth: [...chord([1760, 2350, 2960], 0.03, 0.25, 0.14), hiss(0.2, 9000, 0.15, 14, 4000)] },
   castShock: { synth: [{ w: 'square', f: 900, to: 120, dur: 0.18, d: 9, g: 0.35, vib: [70, 0.5] }, hiss(0.15, 7000, 0.3, 20, 1500)] },
   swapElem: { file: 'swap', rate: 1.25, vol: 0.7 },
-  meteor: { file: 'barrelBoom', rate: 0.6, synth: [{ w: 'sine', f: 900, to: 90, dur: 1.1, a: 0.5, g: 0.3 }, hiss(1.1, 900, 0.4, 0.5, 100, 0.8)], max: 2 },
+  /** tiếng rơi; tiếng nổ là `meteorHit` lúc chạm đất */ meteor: { synth: [{ w: 'sine', f: 900, to: 90, dur: 1.1, a: 0.5, g: 0.3 }, hiss(1.1, 900, 0.4, 0.5, 100, 0.8)], max: 2 },
   rain: { file: 'bow', rate: 0.8, synth: [hiss(1.4, 5000, 0.25, 1, 1200, 0.2), ...rattle(10, 0.12, 900, 0.18)], max: 2 },
   spring: { synth: [...chord([523, 659, 784, 1047], 0.07, 0.6, 0.18), hiss(0.6, 2500, 0.18, 4, 600, 0.1)] },
   dawn: { file: 'heal', synth: chord([392, 523, 659, 784, 1047, 1319], 0.08, 1.2, 0.18, 'tri'), max: 2 },
@@ -50,6 +50,11 @@ export const SOURCES: Record<SoundKey, Source> = {
   conduct: { synth: [{ w: 'square', f: 300, to: 1400, dur: 0.35, d: 5, g: 0.35, vib: [55, 0.6] }, hiss(0.4, 8000, 0.4, 7, 1800)] },
   blaze: { file: 'flashBoom', rate: 0.8, vol: 0.5, synth: [hiss(0.9, 1400, 0.55, 3.5, 90, 0.1)] },
   boom: { file: 'barrelBoom' },
+  // cú nổ mà fx.ts hẹn giờ: Vòng nguyên tố, Thiên thạch chạm đất
+  burstFire: { file: 'grenadeBoom', rate: 1.2, vol: 0.55, synth: [hiss(0.5, 1600, 0.45, 6, 90)] },
+  burstIce: { file: 'breakGlass', rate: 0.75, vol: 0.5, synth: [{ w: 'sine', f: 170, to: 50, dur: 0.35, d: 8, g: 0.6 }, hiss(0.4, 9000, 0.25, 8, 2500)] },
+  burstShock: { synth: [{ w: 'square', f: 1300, to: 70, dur: 0.3, d: 8, g: 0.4, vib: [65, 0.5] }, hiss(0.3, 8000, 0.45, 12, 1000), { w: 'sine', f: 130, to: 40, dur: 0.35, d: 8, g: 0.6 }] },
+  meteorHit: { file: 'barrelBoom', rate: 0.6, synth: [{ w: 'sine', f: 80, to: 28, dur: 0.9, d: 4, g: 0.9 }], max: 2 },
 
   boneStep: { synth: rattle(2, 0.05, 380, 0.15), max: 2 },
   boneRise: { synth: [...rattle(8, 0.07, 420, 0.3), hiss(0.6, 500, 0.3, 3, 60, 0.15)] },
@@ -64,6 +69,8 @@ export const SOURCES: Record<SoundKey, Source> = {
   bossSplit: { file: 'breakWood', rate: 0.6, synth: rattle(16, 0.06, 360, 0.3), max: 1 },
   bossJoin: { synth: [...rattle(14, 0.055, 520, 0.25), { w: 'saw', f: 60, to: 240, dur: 0.9, a: 0.6, g: 0.3, lp: 900 }], max: 1 },
   bossDie: { file: 'barrelBoom', rate: 0.5, synth: [...rattle(24, 0.07, 450, 0.25), { w: 'saw', f: 200, to: 35, dur: 2, d: 1, g: 0.45, lp: 800 }], max: 1 },
+  bossCrash: { file: 'grenadeBoom', rate: 0.7, synth: [...rattle(6, 0.04, 380, 0.3), { w: 'sine', f: 90, to: 30, dur: 0.8, d: 4, g: 0.8 }], max: 1 },
+  bossBlast: { file: 'barrelBoom', rate: 0.55, synth: [{ w: 'sine', f: 95, to: 28, dur: 1.3, d: 2.6, g: 0.9 }, hiss(1.2, 1500, 0.5, 3.5, 40), ...chord([523, 659, 784, 1047], 0.05, 1.4, 0.12, 'tri')], max: 1 },
 
   hurt: { file: 'hurt', max: 2 }, down: { file: 'death' }, ghost: { file: 'ghost', vol: 0.7 },
   revive: { file: 'heal', synth: chord([523, 784, 1047], 0.1, 0.6) },

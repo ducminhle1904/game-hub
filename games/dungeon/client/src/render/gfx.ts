@@ -4,7 +4,7 @@ import { createPipeline, type Preset as BasePreset } from '@hub/core/render/pipe
 import { createEnvMap, type EnvMap } from '@hub/core/render/env.ts';
 import { damp } from '@hub/core/math.ts';
 import type { FloorData, V2 } from '../../../shared/types.ts';
-import type { GfxApi, Prefs, Quality, RigApi } from '../contracts.ts';
+import type { GfxApi, Quality, RigApi } from '../contracts.ts';
 import { VOID } from './stage-env.ts';
 import { U } from './cutaway.ts';
 
@@ -142,6 +142,8 @@ export class Gfx implements GfxApi {
     GU.eyeAt.value.setFromMatrixPosition(this.camera.matrixWorld);
   }
   darkness(k: number): void { this.darkTo = Math.min(1, Math.max(0, k)); }
+  get shaker() { return this.pipe.shaker; }
+  get flare() { return this.pipe.flare; }
   get pixelRatio(): number { return this.pipe.pixelRatio; }
   settle(o?: { all?: boolean }): Promise<void> { return this.pipe.settle(o); }
   adapt(): void { this.pipe.adapt(); }
@@ -173,24 +175,12 @@ export class Gfx implements GfxApi {
 }
 const R = new THREE.Vector3(), Up = new THREE.Vector3();
 
-/** Chỗ lọc duy nhất của mọi cú rung: theo thanh "Rung màn hình" và "Giảm chuyển động". */
-export const filterShake = (rig: Pick<RigApi, 'shake'>, prefs: () => Pick<Prefs, 'shake' | 'calm'>): Pick<RigApi, 'shake'> => ({
-  shake(a: number, dir?: V2): void { const p = prefs(), k = p.shake * (p.calm ? 0.3 : 1); if (k > 0.01) rig.shake(a * k, dir); },
-});
-
-/** Camera nhìn chéo bám nhân vật: xoay quanh trục đứng, nghiêng cố định, rung theo hướng đòn. */
+/** Camera nhìn chéo bám nhân vật: xoay quanh trục đứng, nghiêng cố định. */
 export class IsoRig implements RigApi {
   yaw = Math.PI / 4; dist = 30; yawTo = Math.PI / 4; distTo = 30;
   private pitch = 0.9;
   readonly focus = new THREE.Vector3();
-  private shakeT = 0; private shakeA = 0; private shakeAge = 0;
-  private dir = { x: 0, z: 0 };
-  shake(a: number, dir?: V2): void {
-    this.shakeA = Math.min(1, Math.max(this.shakeT > 0 ? this.shakeA : 0, a));
-    this.shakeT = 0.3; this.shakeAge = 0;
-    this.dir.x = dir?.x ?? 0; this.dir.z = dir?.z ?? 0;
-  }
-  snap(p: V2): void { this.focus.set(p.x, 0.8, p.z); this.yaw = this.yawTo; this.dist = this.distTo; this.shakeT = 0; }
+  snap(p: V2): void { this.focus.set(p.x, 0.8, p.z); this.yaw = this.yawTo; this.dist = this.distTo; }
   update(cam: THREE.PerspectiveCamera, to: V2, dt: number): void {
     const k = damp(10, dt);
     this.focus.x += (to.x - this.focus.x) * k; this.focus.z += (to.z - this.focus.z) * k; this.focus.y = 0.8;
@@ -198,12 +188,6 @@ export class IsoRig implements RigApi {
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     cam.position.set(this.focus.x + Math.sin(this.yaw) * cp * this.dist, this.focus.y + sp * this.dist, this.focus.z + Math.cos(this.yaw) * cp * this.dist);
     cam.lookAt(this.focus);
-    if (this.shakeT > 0) {
-      this.shakeT -= dt; this.shakeAge += dt;
-      const a = this.shakeA * Math.max(0, this.shakeT / 0.3) * 0.4, age = this.shakeAge;
-      if (this.dir.x || this.dir.z) { const s = Math.cos(age * 42) * a; cam.position.x += this.dir.x * s; cam.position.z += this.dir.z * s; }
-      else { cam.position.x += Math.sin(age * 71) * a * 0.6; cam.position.y += Math.sin(age * 93 + 1) * a * 0.6; cam.position.z += Math.sin(age * 57 + 2) * a * 0.6; }
-    }
     cam.updateMatrixWorld();
   }
 }

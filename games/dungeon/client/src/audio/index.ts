@@ -1,5 +1,5 @@
 // Âm thanh WebAudio: hiệu ứng định vị theo người nghe, giới hạn số tiếng chồng nhau, nhạc nền theo cảnh.
-import { softLimit } from '@hub/core/audio/limit.ts';
+import { Mixer } from '@hub/core/audio/mixer.ts';
 import type { AudioApi, Prefs, SoundKey, Track } from '../contracts.ts';
 import type { V2 } from '../../../shared/types.ts';
 import { cues, type CueCtx } from './events.ts';
@@ -13,10 +13,9 @@ const WARN: ReadonlySet<SoundKey> = new Set(['foeSwing', 'foeShoot', 'foeCast', 
 interface Voice { k: SoundKey; level: number; src: AudioBufferSourceNode[]; out: GainNode; end: number }
 
 export function createAudio(): AudioApi {
-  let ctx: AudioContext | null = null, master: GainNode, sfx: GainNode, mus: GainNode, music: Music | null = null;
+  let ctx: AudioContext | null = null, mix: Mixer | null = null, sfx: GainNode, music: Music | null = null;
   let track: Track | null = null;
   /** đang bị tách khỏi nhóm: nhạc 'dark' đè lên bài main.ts chọn */ let apart = false, muffled = false;
-  let ears: BiquadFilterNode | null = null;
   const setMusic = () => { const t = apart ? 'dark' : track; if (t) music?.set(t); };
   const vol = { master: 0.8, music: 0.6, sfx: 1 };
   const files = new Map<string, AudioBuffer[]>(), synths = new Map<SoundKey, AudioBuffer>();
@@ -33,13 +32,7 @@ export function createAudio(): AudioApi {
     } catch (e) { console.warn('Không tải được âm thanh', e); }
   }
 
-  function applyVolumes() {
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    master.gain.setTargetAtTime(vol.master, t, 0.03);
-    sfx.gain.setTargetAtTime(vol.sfx, t, 0.03);
-    mus.gain.setTargetAtTime(vol.music * 0.6, t, 0.03);
-  }
+  const applyVolumes = () => mix?.volumes(vol.master, vol.music * 0.6, vol.sfx);
 
   function drop(i: number) {
     const v = voices[i];
@@ -107,17 +100,11 @@ export function createAudio(): AudioApi {
     unlock() {
       if (ctx) { if (ctx.state === 'suspended') void ctx.resume(); return; }
       ctx = new AudioContext();
-      master = ctx.createGain(); sfx = ctx.createGain(); mus = ctx.createGain();
-      // nhiều tiếng chồng nhau vẫn không vỡ: nén rồi chặn đỉnh (WaveShaper chỉ nhận [-1, 1] nên hạ nửa trước)
-      const comp = ctx.createDynamicsCompressor(), half = ctx.createGain(), shaper = ctx.createWaveShaper();
-      comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
-      half.gain.value = 0.5; shaper.curve = Float32Array.from({ length: 4097 }, (_, i) => softLimit((i / 2048 - 1) * 2, 0.8, 0.19));
-      sfx.connect(master); mus.connect(master);
-      ears = ctx.createBiquadFilter();
-      ears.type = 'lowpass'; ears.frequency.value = muffled ? 600 : 20000;
-      master.connect(ears).connect(comp).connect(half).connect(shaper).connect(ctx.destination);
+      mix = new Mixer(ctx);
+      sfx = mix.sfx;
+      if (muffled) mix.muffle(true);
       applyVolumes();
-      music = new Music(ctx, mus);
+      music = new Music(ctx, mix.music);
       setMusic();
       setInterval(() => { if (ctx!.state === 'running') music!.pump(); }, 80);
       void load(ctx);
@@ -137,8 +124,9 @@ export function createAudio(): AudioApi {
       // main.ts gọi mỗi khung
       if (on === muffled) return;
       muffled = on;
-      ears?.frequency.setTargetAtTime(on ? 600 : 20000, ctx!.currentTime, 0.15);
+      mix?.muffle(on);
     },
+    duck(to, sec) { mix?.duck(to, sec); },
     listener(p, yaw) { ear.x = p.x; ear.z = p.z; ear.yaw = yaw; },
     volume(p: Prefs) { vol.master = p.master; vol.music = p.music; vol.sfx = p.sfx; applyVolumes(); },
   };

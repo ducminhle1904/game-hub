@@ -1,5 +1,5 @@
-// Bể hạt tự viết: mọi hạt là một tấm vuông instanced, hình vẽ bằng shader (không texture).
-// Cả game chỉ tốn 2 draw call (cộng sáng và trộn thường), không cấp phát khi đang chạy.
+// Bể hạt chung: mọi hạt là một tấm vuông instanced, hình vẽ bằng shader (không texture): lửa, khói, quầng, tia, mảnh, sao.
+// Cả game chỉ tốn 2 draw call (cộng sáng và trộn thường), không có hạt thì không vẽ, không cấp phát khi đang chạy.
 import * as THREE from 'three';
 
 /** hình hạt */
@@ -10,7 +10,8 @@ attribute vec4 iPos, iDir, iColor; attribute vec2 iSize;
 varying vec2 vUv; varying vec4 vColor; varying float vShape, vSeed;
 void main(){
   vUv = position.xy * 2.; vColor = iColor; vShape = iPos.w; vSeed = iDir.w;
-  vec4 mv = viewMatrix * vec4(iPos.xyz, 1.);
+  vec3 transformed = iPos.xyz;
+  #include <project_vertex>
   vec2 p = position.xy * iSize;
   if (dot(iDir.xyz, iDir.xyz) > 0.) {
     vec2 d = (viewMatrix * vec4(iDir.xyz, 0.)).xy; float l = length(d);
@@ -19,8 +20,8 @@ void main(){
   } else {
     float a = iDir.w * 6.2831; if (iPos.w > 0.5) { float c = cos(a), s = sin(a); p = mat2(c, s, -s, c) * p; }
   }
-  mv.xy += p;
-  gl_Position = projectionMatrix * mv;
+  mvPosition.xy += p;
+  gl_Position = projectionMatrix * mvPosition;
 }`;
 const FRAG = /* glsl */ `
 varying vec2 vUv; varying vec4 vColor; varying float vShape, vSeed;
@@ -51,14 +52,15 @@ export class Sprites {
   private geo = new THREE.InstancedBufferGeometry();
   private pos: THREE.InstancedBufferAttribute; private dir: THREE.InstancedBufferAttribute; private col: THREE.InstancedBufferAttribute; private size: THREE.InstancedBufferAttribute;
   private n = 0; private cap: number;
-  constructor(cap: number, additive: boolean, order = 10) {
+  /** `patch`: game vá thêm vào vật liệu (uốn cong thế giới chẳng hạn), qua `#include <project_vertex>` */
+  constructor(cap: number, additive: boolean, order = 10, patch: <M extends THREE.Material>(m: M) => M = (m) => m) {
     this.cap = cap;
     const q = new THREE.PlaneGeometry(1, 1);
     this.geo.index = q.index; this.geo.setAttribute('position', q.attributes.position);
     const make = (name: string, size: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * size), size); a.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute(name, a); return a; };
     this.pos = make('iPos', 4); this.dir = make('iDir', 4); this.col = make('iColor', 4); this.size = make('iSize', 2);
     this.geo.instanceCount = 0;
-    this.mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    this.mesh = new THREE.Mesh(this.geo, patch(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending })));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = order;
   }
   begin(): void { this.n = 0; }
@@ -87,16 +89,18 @@ export interface Spec {
   /** chạm sàn thì nảy */ bounce: boolean;
 }
 
-const N = 3000;
 const tmp = new THREE.Color();
 export class Particles {
   readonly root = new THREE.Group();
-  readonly add = new Sprites(2600, true, 12);
-  readonly mix = new Sprites(900, false, 11);
+  readonly add: Sprites; readonly mix: Sprites;
   readonly p: Spec = { shape: 0, add: true, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, delay: 0, grav: 0, drag: 0, s0: 0.3, s1: 0, tall: 1, c0: 0xffffff, c1: 0xffffff, a: 1, stretch: false, bounce: false };
-  private f = new Float32Array(N * 24);
+  private f: Float32Array; private n: number;
   private head = 0;
-  constructor() { this.root.add(this.mix.mesh, this.add.mesh); }
+  constructor(n = 3000, patch?: <M extends THREE.Material>(m: M) => M) {
+    this.n = n; this.f = new Float32Array(n * 24);
+    this.add = new Sprites(Math.ceil(n * 0.87), true, 12, patch); this.mix = new Sprites(Math.ceil(n * 0.3), false, 11, patch);
+    this.root.add(this.mix.mesh, this.add.mesh);
+  }
   /** Đặt lại `p` về mặc định rồi trả ra để chỉnh. */
   spec(shape: number, c0: number, c1 = c0): Spec {
     const p = this.p;
@@ -105,7 +109,7 @@ export class Particles {
   }
   emit(): void {
     const p = this.p, f = this.f, k = this.head * 24;
-    this.head = (this.head + 1) % N;
+    this.head = (this.head + 1) % this.n;
     f[k] = p.x; f[k + 1] = p.y; f[k + 2] = p.z; f[k + 3] = p.vx; f[k + 4] = p.vy; f[k + 5] = p.vz;
     f[k + 6] = -p.delay; f[k + 7] = p.life; f[k + 8] = p.grav; f[k + 9] = p.drag; f[k + 10] = p.s0; f[k + 11] = p.s1;
     tmp.setHex(p.c0); f[k + 12] = tmp.r; f[k + 13] = tmp.g; f[k + 14] = tmp.b;
@@ -116,7 +120,7 @@ export class Particles {
   update(dt: number, extra?: (add: Sprites, mix: Sprites) => void): void {
     const f = this.f;
     this.add.begin(); this.mix.begin();
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < this.n; i++) {
       const k = i * 24, life = f[k + 7];
       if (life <= 0) continue;
       const t = (f[k + 6] += dt);

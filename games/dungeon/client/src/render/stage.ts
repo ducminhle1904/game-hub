@@ -133,11 +133,7 @@ export class Stage implements StageApi {
   safe(room: number, tiles: number[] | null): void { this.grids.get(room)?.safe(tiles); this.veils.get(room)?.safe(tiles); }
   spike(i: number): void { for (const g of this.grids.values()) g.spike(i); }
   reveal(room: number, snap = false): void { this.field?.reveal(room, snap); if (!snap) this.critters?.open(room); }
-  flash(x: number, y: number, z: number, color: number, power: number, dur: number): void {
-    this.lights.flash(x, y, z, color, power, dur);
-    // chớp mạnh cỡ này là nổ: dơi bay, mạng nhện rung
-    if (power >= 12) this.critters?.boom(x, z);
-  }
+  boom(x: number, z: number): void { this.critters?.boom(x, z); }
   highlight(obj: number | null): void { this.marked = obj; }
 
   update(dt: number, t: number, me: V2, cam: THREE.Camera): void {

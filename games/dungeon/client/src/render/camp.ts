@@ -6,12 +6,14 @@ import { Stream } from '@hub/core/render/stream.ts';
 import { CLASSES } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
 import type { ClassId, Elem, GameEvent, Slot, ZoneKind } from '../../../shared/types.ts';
-import type { CampApi, CampSeat, CampView, FxApi, FxCtx, RelicMark, RigApi, SeatMark, StageApi, ViewPlayer } from '../contracts.ts';
+import type { CampApi, CampSeat, CampView, FxApi, FxCtx, RelicMark, SeatMark, StageApi, ViewPlayer } from '../contracts.ts';
+import type { Juice } from '@hub/core/juice.ts';
+import type { MomentName } from '../feel.ts';
 import { Actor, Actors } from './actors.ts';
 import { U } from './cutaway.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { surface } from './materials.ts';
-import { SH, Sprites } from './particles.ts';
+import { SH, Sprites } from '@hub/core/render/particles.ts';
 import { FOES, HEROES, loadRigs } from './rigs.ts';
 import { loadSolids } from './assets.ts';
 import { buildSitting, buildStatic } from './camp-set.ts';
@@ -83,7 +85,6 @@ export class Camp implements CampApi {
   private t = 0; private myId = 1;
   private v = new THREE.Vector3();
   private lights: THREE.PointLight[];
-  private flashT = [0, 0]; private flashPow = [0, 0]; private flashNext = 0; private shake = 0;
   private sprites = new Sprites(700, true, 13);
   private mist = new Sprites(48, false, 9);
   private rings = new Decals(8, true, 4);
@@ -108,18 +109,17 @@ export class Camp implements CampApi {
   private outLights: { pos: THREE.Vector3; color: number; power: number; dist: number }[];
   /** giây trong cú che màn đen, âm = không che; pending: góc sẽ chuyển tới giữa cú che */ private cover = -1; private pending: CampView | null = null;
 
-  constructor(fx: FxApi) {
+  constructor(fx: FxApi, juice: Juice<MomentName>) {
     this.fx = fx;
     this.root.visible = false;
     this.field.needsUpdate = true;
     const lamp = (color: number, i: number, dist: number, x: number, y: number, z: number) => { const l = new THREE.PointLight(color, i, dist, 1.5); l.position.set(x, y, z); return l; };
-    // đúng 10 đèn: lửa 2, chậu than 2, đèn hồn, trong cổng, di vật, mặt trước bệ, 2 đèn loé
+    // đúng 8 đèn: lửa 2, chậu than 2, đèn hồn, trong cổng, di vật, mặt trước bệ
     this.lights = [
       lamp(0xff9a48, 22, 15, 0, 1.3, FIRE_Z), lamp(0xffb870, 4, 10, 0, 3.4, FIRE_Z + 0.6),
       lamp(0xff7a28, 9, 9, -3, 4.4, -6.8), lamp(0xff7a28, 9, 9, 3, 4.4, -6.8),
       lamp(0x50e8c8, 8, 8, 0, 4.4, -6.2), lamp(0x8a3ad8, 6, 7, 0, 2, -9.4),
       lamp(0xffd890, 10, 8, 8.2, 2.6, -3.6), lamp(0xdfe4ff, 0, 16, 0, 4.2, 1.6),
-      lamp(0xffffff, 0, 14, 0, -20, 0), lamp(0xffffff, 0, 14, 0, -20, 0),
     ];
     // quầng của đống lửa phủ lên cả lòng cổng phía sau: bớt lại; đèn phụ không có thân đèn thì không có quầng
     this.lights[0].userData.halo = 0.3; this.lights[1].userData.halo = this.lights[7].userData.halo = 0;
@@ -129,17 +129,12 @@ export class Camp implements CampApi {
       vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform float k; void main(){ gl_FragColor = vec4(0., 0., 0., k); }',
     }));
     this.black.frustumCulled = false; this.black.renderOrder = 1000; this.black.visible = false;
-    this.outLights = this.lights.slice(0, 8).map((l) => ({ pos: l.position.clone(), color: l.color.getHex(), power: l.intensity, dist: l.distance }));
-    const stage = { flash: (x: number, y: number, z: number, color: number, power: number, dur: number) => {
-      const i = this.flashNext++ % 2, l = this.lights[8 + i];
-      // trong trại camera gần: dịu chớp, kẻo chiêu lớn loé trắng cả màn
-      l.position.set(x, y + 0.5, z); l.color.setHex(color); this.flashPow[i] = Math.min(12, power * 0.35); this.flashT[i] = dur; l.userData.dur = dur;
-    } } as unknown as StageApi;
-    const rig = { shake: (a: number) => { this.shake = Math.max(this.shake, a); } } as unknown as RigApi;
-    this.rooms = new CampRooms(this.actors, this.lights, stage.flash);
+    this.outLights = this.lights.map((l) => ({ pos: l.position.clone(), color: l.color.getHex(), power: l.intensity, dist: l.distance }));
+    const stage = { boom: () => {} } as unknown as StageApi;
+    this.rooms = new CampRooms(this.actors, this.lights, juice);
     this.root.add(...this.lights, this.out, this.rooms.root, this.actors.root, this.sprites.mesh, this.mist.mesh, this.rings.mesh, this.black);
     const self = this;
-    this.ctx = { actors: this.actors, stage, rig, get me() { return self.myId; }, clsOf: (id) => self.seatsBy.get(id)?.p.cls ?? CLS[id - 1] ?? 'warrior', now: () => performance.now() / 1000 };
+    this.ctx = { actors: this.actors, stage, juice, get me() { return self.myId; }, clsOf: (id) => self.seatsBy.get(id)?.p.cls ?? CLS[id - 1] ?? 'warrior', now: () => performance.now() / 1000, play: () => {} };
   }
 
   async load(onProgress?: (p: number) => void): Promise<void> {
@@ -426,8 +421,6 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
       this.snap = false;
     }
     cam.position.copy(c.pos);
-    this.shake = Math.max(0, this.shake - dt * 2.5);
-    if (!calm && this.shake > 0) { cam.position.x += Math.sin(this.t * 71) * this.shake * 0.08; cam.position.y += Math.sin(this.t * 93) * this.shake * 0.08; }
     cam.fov = c.fov;
     cam.setViewOffset(w, h, c.ox * w, c.oy * h, w, h);
     cam.lookAt(c.to);
@@ -550,7 +543,6 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
   private effects(dt: number, t: number): void {
     const P = this.sprites, M = this.mist, L = this.lights;
     P.begin(); M.begin(); this.rings.begin(); this.rings.time.value = t % 1000;
-    for (let i = 0; i < 2; i++) { this.flashT[i] = Math.max(0, this.flashT[i] - dt); L[8 + i].intensity = this.flashT[i] > 0 ? this.flashPow[i] * (this.flashT[i] / (L[8 + i].userData.dur as number)) : 0; }
     if (isRoom(this.kind)) {
       this.rooms.update(dt, t, this.entering, P, this.rings);
       P.end(); M.end(); this.rings.end();
