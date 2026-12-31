@@ -140,6 +140,8 @@ export class Fx implements FxApi {
     const m = MOMENTS[name];
     if ('flash' in m && m.flash.power * k >= 48) this.ctx?.stage.boom(x, z);
   }
+  /** vòng báo của những cú nhảy chưa chạm đất */
+  private leaps = new Set<number>();
   private after(sec: number, fn: () => void): void { this.later.push({ t: this.t + sec, fn }); }
 
   // ── nguyên tố ──
@@ -344,8 +346,17 @@ export class Fx implements FxApi {
         break;
       }
       case 'tele': this.tele.add(e); break;
+      case 'leap': {
+        // bụi lúc rời đất; bị ngắt trong lúc khuỵu thì thôi
+        this.leaps.add(e.tid);
+        const wait = e.t0 - c.now();
+        if (wait > 0) this.after(wait, () => { if (this.leaps.has(e.tid)) this.thud(e.fx, e.fz, false); });
+        break;
+      }
       case 'teleEnd': {
         const t = this.tele.end(e.tid, e.hit);
+        // vòng, bụi, vết nứt và cú rung có sẵn ở dưới; cú đáp chỉ thêm bụi toả ra
+        if (this.leaps.delete(e.tid) && t?.hit) this.thud(t.x, t.z, true);
         if (!t || !t.hit) return;
         const s = t.shape, r = s.k === 'line' ? s.l / 2 : s.k === 'ring' ? s.r1 : s.r, x = t.x + (s.k === 'line' ? Math.sin(t.yaw) * r : 0), z = t.z + (s.k === 'line' ? Math.cos(t.yaw) * r : 0);
         const color = t.kind === 'ally' ? 0x40a0ff : t.kind === 'stack' ? 0xffc020 : t.kind === 'spread' ? 0x9a40ff : 0xff5020;
@@ -357,7 +368,7 @@ export class Fx implements FxApi {
       case 'zone': this.zones.set(e.zid, { kind: e.kind, x: e.x, z: e.z, r: e.r, born: this.t, until: e.until, dying: 0, acc: 0 }); break;
       case 'zoneEnd': { const z = this.zones.get(e.zid); if (z) z.dying = 0.001; break; }
       case 'hit': {
-        const y = 1.15, el = e.el, c1 = el ? ELEM[el][1] : e.blocked ? 0x70c0ff : 0xff9a40;
+        const y = 1.15 + c.actors.lift(e.id), el = e.el, c1 = el ? ELEM[el][1] : e.blocked ? 0x70c0ff : 0xff9a40;
         if (e.blocked) {
           // đặt ở mặt khiên phía người đánh, không thì tia chìm trong thân quái
           const out = (c.actors.head(e.id, true, this.v)?.y ?? 2.4) * 0.4, by = c.actors.head(e.by, false, this.v);

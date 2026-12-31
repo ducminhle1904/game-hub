@@ -7,9 +7,9 @@ import { Player } from '../server/player.ts';
 import { Room } from '../server/room.ts';
 import { fakeFloor } from './fixture.ts';
 
-export function arena(classes: ClassId[] = ['warrior']) {
+export function arena(classes: ClassId[] = ['warrior'], level: 0 | 1 | 2 = 1) {
   const clock = { now: 0 };
-  const room = new Room('TEST', (n, seed, size) => fakeFloor(n, seed, size), clock, { level: 1 }, { seed: () => 7 });
+  const room = new Room('TEST', (n, seed, size) => fakeFloor(n, seed, size), clock, { level }, { seed: () => 7 });
   const events: GameEvent[] = [];
   const players = classes.map((c, i) => {
     const p = new Player(i + 1, `P${i + 1}`, 0, false, (s) => { const m = JSON.parse(s); if (m.t === 's') events.push(...(m.ev ?? [])); });

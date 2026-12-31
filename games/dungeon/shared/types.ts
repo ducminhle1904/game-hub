@@ -1,6 +1,7 @@
 // Hợp đồng dữ liệu và giao thức của Hầm Ngục, dùng chung client, server và bản chơi một mình.
 // Quy ước: mét, giây, sàn phẳng y = 0. yaw: hướng mặt = (sin yaw, cos yaw). Góc trong FloorData là độ, chỗ khác là rad.
 import type { ChapterId, LookId } from './chapters.ts';
+import type { Leap } from './leap.ts';
 import type { BaseRoomInfo, BaseRoomListing, BaseRoomPlayer, CommonClientMsg, CommonServerMsg } from '@hub/core/net/protocol.ts';
 
 export interface V2 { x: number; z: number }
@@ -153,6 +154,8 @@ export type GameEvent =
   | { k: 'spawn'; id: number; kind: EnemyKind; x: number; z: number; yaw: number }
   /** quái ra đòn; n = số thứ tự đòn của loài đó, dur = giây gồng */
   | { k: 'eatk'; id: number; n: number; dur: number }
+  /** quái nhảy bổ; `tid` là vòng báo của cú này, bị huỷ thì quái rơi xuống ngay */
+  | ({ k: 'leap'; id: number; tid: number } & Leap)
   | { k: 'stagger'; id: number; dur: number }
   /** xương phép dựng lại xác, boss chuyển đoạn: phase 1..3, 'split' rã xương, 'join' ghép lại */
   | { k: 'boss'; id: number; what: 'intro' | 'phase' | 'split' | 'join' | 'dead'; n: number }

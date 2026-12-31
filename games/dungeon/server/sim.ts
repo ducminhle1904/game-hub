@@ -3,6 +3,7 @@
 import type { ChapterId } from '../shared/chapters.ts';
 import type { Elem, EnemyKind, FloorData, FloorRoom, GameEvent, Input, Mind, ObjDef, ReactKind, Shape, TeleKind, V2, ZoneKind } from '../shared/types.ts';
 import type { World } from '../shared/world.ts';
+import type { Leap } from '../shared/leap.ts';
 import type { Player } from './player.ts';
 import type { TrickId } from '../shared/types.ts';
 
@@ -18,6 +19,7 @@ export interface Foe {
   /** bị khiêu khích: id người, tới giờ */ taunt: number; tauntUntil: number;
   /** vị trí các tick gần đây để bù trễ, do game.ts ghi */ hist: { t: number; x: number; z: number }[];
   /** bộ nhớ riêng của AI, game.ts không đụng vào */ ai: Record<string, any>;
+  /** cú nhảy gần nhất; còn bay khi now < t1, bị ngắt thì bỏ */ leap?: Leap;
 }
 export interface Hit {
   by: Player | null; dmg: number; heavy?: boolean; elem?: Elem; stun?: number;

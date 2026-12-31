@@ -90,6 +90,10 @@ export class Layer {
     this.cur = p; this.name = name;
   }
   get time(): number { return this.cur?.a.time ?? 0; }
+  /** đang đứng ở khung do `seek` đặt */
+  get held(): boolean { return this.cur?.a.timeScale === 0; }
+  /** đặt clip đang phát đúng giây này và giữ ở đó */
+  seek(t: number): void { if (this.cur) { this.cur.a.time = t; this.cur.a.timeScale = 0; this.cur.a.paused = false; } }
   set rate(v: number) { if (this.cur) this.cur.a.timeScale = v; }
   update(dt: number): void {
     const step = dt / Math.max(0.01, this.fade);
