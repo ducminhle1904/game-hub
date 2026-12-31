@@ -1,5 +1,5 @@
 // Vua Xương: ba đoạn. Mọi đòn né được bằng đi hoặc lướt.
-import { BOSS, DT, ENEMIES, MAX_FOES, SCALE, USE_RANGE } from '../shared/config.ts';
+import { BOSS, DT, ENEMIES, LEVEL, MAX_FOES, USE_RANGE } from '../shared/config.ts';
 import { yawTo } from '../shared/shapes.ts';
 import { ACT, BTN } from '../shared/types.ts';
 import type { FloorRoom, ObjDef } from '../shared/types.ts';
@@ -144,7 +144,7 @@ export class Boss implements Part {
   }
 
   private summon(r: FloorRoom, kind: 'minion' | 'skull', base: number): void {
-    const s = this.s, n = Math.round(base * SCALE.count[s.size - 1]);
+    const s = this.s, n = Math.round(base * LEVEL.count[s.level][s.size - 1]);
     for (let i = 0; i < n && s.foes.size < MAX_FOES; i++) {
       const a = r.spots![1 + Math.floor(s.rand() * (r.spots!.length - 1))] ?? r.spots![0];
       this.foes.spawn(kind, a.x, a.z, r.id);
@@ -180,7 +180,7 @@ export class Boss implements Part {
     if (move === 'sweep' && d > 7) return;
     this.i++;
     k.yaw = yaw;
-    const quick = this.phase === 3 ? 0.85 : 1, pause = () => { ai.next = s.now + (def.cd * ai.haste) / fast; };
+    const quick = this.phase === 3 ? 0.85 : 1, slow = LEVEL.windup[s.level], pause = () => { ai.next = s.now + (def.cd * ai.haste) / fast; };
     switch (move) {
       case 'sweep': this.foes.attack(k, 0, { shape: { k: 'cone', r: 6.5, a: 2.6 }, x: k.x, z: k.z, yaw, delay: 1.1 * quick, dmg: def.dmg, push: 9 }, 0.7); break;
       case 'chop': this.foes.attack(k, 1, { shape: { k: 'line', l: 12, w: 2.6 }, x: k.x, z: k.z, yaw, delay: 1.2 * quick, dmg: def.dmg * 1.15, stun: 0.5 }, 0.9); break;
@@ -194,8 +194,8 @@ export class Boss implements Part {
       case 'summon': this.summon(r, 'minion', 2); s.ev({ k: 'eatk', id: k.id, n: 3, dur: 0.8 }); k.act = ACT.CAST; pause(); break;
       case 'skulls': this.summon(r, 'skull', 2); s.ev({ k: 'eatk', id: k.id, n: 3, dur: 0.8 }); k.act = ACT.CAST; pause(); break;
       case 'spread':
-        s.ev({ k: 'eatk', id: k.id, n: 4, dur: 1.6 });
-        for (const q of up) s.tele({ kind: 'spread', shape: { k: 'circle', r: 2.2 }, x: q.m.x, z: q.m.z, delay: 1.6, dmg: BOSS.spreadDmg });
+        s.ev({ k: 'eatk', id: k.id, n: 4, dur: 1.6 * slow });
+        for (const q of up) s.tele({ kind: 'spread', shape: { k: 'circle', r: 2.2 }, x: q.m.x, z: q.m.z, delay: 1.6 * slow, dmg: BOSS.spreadDmg });
         pause();
         break;
       case 'ring': {
@@ -208,10 +208,10 @@ export class Boss implements Part {
         break;
       }
       case 'rain':
-        s.ev({ k: 'eatk', id: k.id, n: 6, dur: 1.3 });
+        s.ev({ k: 'eatk', id: k.id, n: 6, dur: 1.3 * slow });
         for (let n = 0; n < 6 + up.length * 2; n++) {
           const q = n < up.length ? up[n].m : null;
-          s.tele({ kind: 'danger', shape: { k: 'circle', r: 1.8 }, x: q?.x ?? r.x0 + 3 + s.rand() * (r.x1 - r.x0 - 6), z: q?.z ?? r.z0 + 3 + s.rand() * (r.z1 - r.z0 - 6), delay: 1.3 + (n % 3) * 0.25, dmg: def.dmg * 0.7 });
+          s.tele({ kind: 'danger', shape: { k: 'circle', r: 1.8 }, x: q?.x ?? r.x0 + 3 + s.rand() * (r.x1 - r.x0 - 6), z: q?.z ?? r.z0 + 3 + s.rand() * (r.z1 - r.z0 - 6), delay: (1.3 + (n % 3) * 0.25) * slow, dmg: def.dmg * 0.7 });
         }
         pause();
         break;

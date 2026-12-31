@@ -18,6 +18,7 @@ Co-op 1 đến 4 người đi từng tầng hầm: đánh quái, giải đố, �
 - **Một hàm cho hai phía.** Luật mà client có vẽ hay đoán trước (vùng đánh, tốc độ, tia sáng) nằm ở `shared/`.
 - **Chiêu đi trong `Input`** (nút và điểm ngắm), không thêm tin riêng: hạn mức Cloudflare tính theo tin gửi lên.
 - **Đòn của quái phải báo trước ít nhất 0,5 giây** bằng `tele`, có hình và có tiếng.
+- **Độ khó:** hệ số theo mức ở `LEVEL` (`shared/config.ts`). Đợt quái viết cho 1 người ở mức Vừa, mỗi đợt tối đa 6 con; game tự nhân cho cỡ và mức khác.
 - **Không ai kẹt:** đường chính không cần class nào, mọi câu đố giải được với 1 người, luôn có đường lui khi có người rớt mạng.
 - **Cõi (`realm`):** 0 là cõi chung. `sim.alive()`, `sim.all()` chỉ trả người ở cõi chung; `party()`, `up()` trả mọi cõi. Sự kiện riêng gửi bằng `evTo`, `evRealm`. Trò nào cũng phải tự dọn khi cả nhóm gục (`wiped`), có người rời (`left`), sang tầng.
 - **Kẻ giả dạng không được lộ qua đường phụ:** đồng đội không nhận thẻ, nhãn, sự kiện hay cú khựng hình nào trước `unmask`.

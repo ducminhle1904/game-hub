@@ -1,5 +1,5 @@
 // Vào phòng thì khoá cửa; phòng giao tranh thả quái theo đợt; sạch thì mở. Cầu thang mở khi mọi phòng đã xong.
-import { MAX_FOES, MOVE, SCALE } from '../shared/config.ts';
+import { LEVEL, MAX_FOES, MOVE, SCALE } from '../shared/config.ts';
 import type { EnemyKind, FloorRoom, V2 } from '../shared/types.ts';
 import type { Foes } from './foes.ts';
 import type { Player } from './player.ts';
@@ -9,9 +9,18 @@ const ENTER_WAIT = 4, INSET = 1.2;
 
 export const inside = (r: FloorRoom, p: V2, pad = 0) => p.x >= r.x0 + pad && p.x <= r.x1 - pad && p.z >= r.z0 + pad && p.z <= r.z1 - pad;
 
+/** Quái của một đợt theo cỡ nhóm và mức khó. Đợt viết cho 1 người ở mức Vừa. */
+export function waveList(wave: Partial<Record<EnemyKind, number>>, size: number, level: 0 | 1 | 2): EnemyKind[] {
+  return (Object.entries(wave) as [EnemyKind, number][]).flatMap(([kind, c]) => {
+    const n = Math.max(1, Math.round(c * LEVEL.count[level][size - 1]));
+    return Array<EnemyKind>(kind === 'brute' ? Math.min(n, SCALE.brutes[size - 1]) : n).fill(kind);
+  });
+}
+
 export class Encounters implements Part {
   private first = new Map<number, number>();
   private wave = -1; private size = 0; private queue: EnemyKind[] = [];
+  /** giờ được thả đợt sau, 0 = chưa tới lúc chờ */ private restAt = 0;
   private s: Sim; private foes: Foes;
   private started: (r: FloorRoom) => void;
   /** số chỗ phải chừa cho trò đang chờ thả quái */
@@ -39,7 +48,7 @@ export class Encounters implements Part {
 
   private begin(r: FloorRoom, lead: Player): void {
     const s = this.s;
-    s.active = r; this.wave = -1; this.queue = []; this.size = 0;
+    s.active = r; this.wave = -1; this.queue = []; this.size = 0; this.restAt = 0;
     for (const id of r.doors) s.setObj(s.obj(id), 1);
     for (const p of s.all()) if (p !== lead && !inside(r, p.m, INSET)) this.pull(p, r, lead);
     s.ev({ k: 'room', id: r.id, what: 'enter', n: 0 });
@@ -69,14 +78,15 @@ export class Encounters implements Part {
     const s = this.s, waves = r.waves!;
     let n = 0;
     for (const f of s.foes.values()) if (!f.dead && f.room === r.id) n++;
-    if (!this.queue.length && this.wave < waves.length - 1 && (this.wave < 0 || n < this.size * 0.25)) {
-      this.wave++;
-      for (const [kind, c] of Object.entries(waves[this.wave]) as [EnemyKind, number][])
-        for (let i = 0; i < Math.max(1, Math.round(c * SCALE.count[s.size - 1])); i++) this.queue.push(kind);
+    const due = !this.queue.length && this.wave < waves.length - 1 && (this.wave < 0 || n < this.size * 0.25);
+    if (due && !this.restAt) this.restAt = s.now + (this.wave < 0 ? 0 : LEVEL.rest[s.level]);
+    if (due && s.now >= this.restAt) {
+      this.restAt = 0; this.wave++;
+      this.queue = waveList(waves[this.wave], s.size, s.level);
       this.size = this.queue.length;
       s.ev({ k: 'room', id: r.id, what: 'wave', n: this.wave + 1 });
     }
-    while (this.queue.length && s.foes.size + this.owed() < MAX_FOES) {
+    while (this.queue.length && n < LEVEL.alive[s.level][s.size - 1] && s.foes.size + this.owed() < MAX_FOES) {
       const a = this.spot(r);
       this.foes.spawn(this.queue.shift()!, a.x, a.z, r.id);
       n++;
@@ -86,7 +96,7 @@ export class Encounters implements Part {
 
   reset(r: FloorRoom): void {
     this.foes.clearRoom(r.id);
-    this.first.clear(); this.queue = []; this.wave = -1;
+    this.first.clear(); this.queue = []; this.wave = -1; this.restAt = 0;
     for (const id of r.doors) this.s.setObj(this.s.obj(id), 0);
   }
 }

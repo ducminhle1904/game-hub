@@ -1,5 +1,5 @@
 // Ảo giác riêng: một người thấy thêm quái không có thật.
-import { CLASSES, ENEMIES } from '../../shared/config.ts';
+import { CLASSES, ENEMIES, LEVEL } from '../../shared/config.ts';
 import { angDiff, yawTo } from '../../shared/shapes.ts';
 import { ILLUSION } from '../../shared/tricks.ts';
 import { ACT, PF } from '../../shared/types.ts';
@@ -86,8 +86,10 @@ export class Illusion implements Trick {
         f.x += Math.sin(f.yaw) * def.speed * dt; f.z += Math.cos(f.yaw) * def.speed * dt; f.act = ACT.MOVE;
         s.world.push(f, Math.min(f.r, 0.9));
       } else if (s.now >= f.ai.next) {
-        f.ai.wind = s.now + def.windup; f.ai.next = f.ai.wind + def.cd;
-        s.evTo(p, { k: 'eatk', id: f.id, n: 0, dur: def.windup });
+        // cùng nhịp với quái thật ở mức này, kẻo nhìn là biết giả
+        const wind = def.windup * LEVEL.windup[s.level];
+        f.ai.wind = s.now + wind; f.ai.next = f.ai.wind + def.cd * LEVEL.cd[s.level];
+        s.evTo(p, { k: 'eatk', id: f.id, n: 0, dur: wind });
       }
     }
     if (s.now >= this.grow) this.fill();
