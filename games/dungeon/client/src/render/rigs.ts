@@ -6,6 +6,7 @@ import { dressGeneral, dressLull, dressWatch } from './foes-sleep.ts';
 import type { ClassId, EnemyKind } from '../../../shared/types.ts';
 import { eelBody, eelDress, hookerDress, turtleBody, turtleDress } from './foes-tide.ts';
 import { dressBlower, dressLongarm, dressMoth, mothBody } from './foes-lantern.ts';
+import { keeperCore, keeperDress } from './foes-keeper.ts';
 
 export interface Atk { clip: string; /** giây trong clip lúc đòn chạm */ hit: number }
 export interface Def {
@@ -43,6 +44,7 @@ export const FOES: Record<EnemyKind, Def> = {
   shade: foe('foe_minion', 0.94, 0xb08aff, [], { rim: 0x6a40d0 }),
   moth: foe('moth', 1.1, 0xffffff, [], { skinned: false, make: mothBody, dress: (_b, part, root) => dressMoth(part, root), head: 2.2, blob: 0.4, rim: 0x9a70c0 }),
   blower: foe('foe_shooter', 0.98, 0xffb060, [{ clip: 'Spellcast_Shoot', hit: 0.4 }], { dress: dressBlower, rim: 0xc06040 }),
+  keeper: foe('keeper', 1.5, 0xbfffe6, [], { skinned: false, head: 4.2, blob: 1.5, rim: 0x40c090, make: keeperCore, dress: (_b, _p, root) => keeperDress(root) }),
   longarm: foe('foe_minion', 1.5, 0xd0a0ff, [slash, { clip: '2H_Melee_Attack_Spin', hit: 1.0 }], { dress: dressLongarm, rim: 0x8a50e0, blob: 1.3, head: 3.7 }),
 };
 

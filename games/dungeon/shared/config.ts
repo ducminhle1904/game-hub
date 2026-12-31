@@ -109,6 +109,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   shade: { name: 'Bóng đứng', hp: 40, speed: 0, r: 0.5, dmg: 0, windup: 1, reach: 0, cd: 9, mass: 99 },
   moth: { name: 'Thiêu Thân Xương', hp: 24, speed: 4, r: 0.4, dmg: 0, windup: 1.2, reach: 1, cd: 1, mass: 0.6, few: true },
   blower: { name: 'Kẻ Thổi Đèn', hp: 60, speed: 3, r: 0.45, dmg: 16, windup: 1, reach: 9, cd: 7, mass: 1, few: true },
+  keeper: { name: 'Kẻ Dắt Hồn', hp: 2750, speed: 3.4, r: 1.1, dmg: 38, windup: 1.3, reach: 4, cd: 1.5, mass: 30, elite: true, boss: true },
   longarm: { name: 'Bóng Dài', hp: 380, speed: 2.3, r: 0.7, dmg: 40, windup: 0.65, reach: 9, cd: 1, mass: 4, elite: true, few: true },
 };
 /** Thanh choáng đầy 100 thì gục `groggy` giây và ăn thêm `more` sát thương. Chỉ quái elite. */
@@ -135,6 +136,18 @@ export const LANTERN = {
   /** kẻ thổi đèn: hình quạt dài `range`, góc `arc` (rad), đứng cách đèn trong khoảng `keep` mét */ blow: { range: 9, arc: 0.7, keep: [6, 9] },
   /** bóng dài: tay `min` m khi sát đèn tới `max` m khi cách đèn `at` m, bề ngang cú chém; người gần hơn `sweep` thì quét vòng */
   reach: { min: 3, max: 9, at: 12, w: 1.6, sweep: 3, sweepR: 3.4, sweepWindup: 0.6 },
+  /** Kẻ Dắt Hồn (server/keeper.ts): `phases` = mốc máu sang đoạn 2, 3; `margin` = tâm hắn cách tường ít nhất chừng này */
+  keeper: {
+    phases: [0.65, 0.3], margin: 1.6, /** số lính mỗi lần gọi (đoạn 1 và đầu đoạn 3), giây đầu trận trước lần gọi đầu */ call: 2, callAt: 7,
+    /** chuông: sóng vành khăn, sát hắn hơn `r0` là an toàn */ ring: { r0: 3.5, r1: 11, windup: 1.3, dmg: 34 },
+    /** tay xương dưới chân một người, rồi dưới chân người khác (xem `group`) */ hand: { r: 1.7, windup: 1, dmg: 28 },
+    /** theo số người 1..4: số bàn tay thêm dưới chân người khác, giây giữa hai bàn, hệ số quãng nghỉ sau đòn */ group: { hands: [0, 1, 2, 3], gap: [1, 1, 0.6, 0.45], rest: [1, 1, 0.3, 0.15] },
+    /** chia bóng: dồn vào giữa `gather` m/giây, lướt ra cột `glide` giây, đứng cách cột `post` m; quá `limit` giây không ai tìm ra thì rung chuông rồi đổi chỗ; đánh trúng thật thì choáng `stun` giây; `rest` giây đánh thường giữa hai lần chia */
+    split: { gather: 18, glide: 0.8, post: 1.8, limit: 14, stun: 5, rest: 8 }, burst: { r: 3, windup: 0.8, dmg: 28 },
+    /** chộp người khiêng đèn: lao theo đường thẳng, không quá `len` m, `fly` giây cuối của lúc báo là cú lao */ grab: { len: 10, w: 2.2, windup: 0.9, fly: 0.35, dmg: 38 },
+    /** đèn đổi tay: `sec` giây quay sang người mới, đánh từ sau lưng đau gấp `mul` */ turn: { sec: 1.5, mul: 1.3 },
+    /** đèn nằm hay treo quá `idle` giây thì hắn tới cúi nhặt `sec` giây, ăn đòn gấp `mul`; nhặt được thì đèn tắt `out` giây */ bend: { idle: 4, sec: 1.5, mul: 1.5, reach: 2, out: 4 },
+  },
   /** bóng in cửa: chiều dài và sai số che ổ khoá của vệt bóng, giây phải che đủ cả ba */ shadow: { len: 7, tol: 0.8, hold: 1 },
 } as const;
 

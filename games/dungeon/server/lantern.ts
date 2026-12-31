@@ -110,6 +110,12 @@ export class Lantern implements Part {
     const list = this.spots(), here = list.filter((a) => room < 0 || a.room === room);
     this.put((here.length ? here : list).reduce((a, b) => (dist(b, at) < dist(a, at) ? b : a)));
   }
+  /** Kẻ Dắt Hồn cúi nhặt được đèn: tắt `sec` giây rồi đứng trên cột gần nhất. Hắn không bao giờ giữ đèn. */
+  snatch(sec: number): void {
+    const o = this.obj, hooks = this.spots().filter((a) => a.hook && !a.hook.v && a.room === (this.s.active?.id ?? a.room));
+    if (hooks.length) this.put(hooks.reduce((a, b) => (dist(b, o) < dist(a, o) ? b : a)));
+    this.out = sec; this.carried = 0; this.light();
+  }
   private relight(): void { this.out = 0; this.light(); }
   private blowOut(): void { this.out = LANTERN.out; this.carried = 0; this.light(); }
 

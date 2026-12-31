@@ -21,6 +21,7 @@ export interface Foe {
   /** bộ nhớ riêng của AI, game.ts không đụng vào */ ai: Record<string, any>;
   /** cú nhảy gần nhất; còn bay khi now < t1, bị ngắt thì bỏ */ leap?: Leap;
   /** hệ số sát thương ăn thêm (Cá Xương mắc cạn) */ frail?: number; /** mai chắn mọi đòn trong nửa góc này phía trước (rad) */ shell?: number;
+  /** hệ số sát thương của đòn đánh từ sau lưng (Kẻ Dắt Hồn đang quay đi) */ back?: number;
   /** hệ số tốc độ do luật của tầng (ngoài ánh đèn) */ pace?: number;
 }
 export interface Hit {

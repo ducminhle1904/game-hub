@@ -57,6 +57,7 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   }
   if (f.groggy > now) dmg *= STAGGER.more;
   if (f.frail) dmg *= f.frail;
+  if (f.back && h.from && Math.abs(angDiff(yawTo(f.x, f.z, h.from.x, h.from.z), f.yaw)) > Math.PI / 2) dmg *= f.back;
   // mức khó áp vào sát thương nhận để quái không cần biết mức khó
   dmg /= LEVEL.hp[g.level];
   const lost = Math.min(f.hp, dmg);

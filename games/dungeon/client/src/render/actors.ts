@@ -18,6 +18,7 @@ import { Orbit } from './orbit.ts';
 import { CROWD } from './critters.ts';
 import { animateTide, type Creature } from './foes-tide.ts';
 import { animate as lampFoe } from './foes-lantern.ts';
+import { animateKeeper, KEEPER_POSE } from './foes-keeper.ts';
 import { LAMP } from './stage-lantern.ts';
 
 interface Skill { clip: string; /** giây diễn */ dur: number; /** bỏ qua phần giơ tay đầu clip */ from?: number }
@@ -283,7 +284,7 @@ export class Actors implements ActorsApi {
     await Promise.all([loadRigs([...Object.values(HEROES), ...kinds.map((k) => FOES[k])], onProgress), this.orbit.load()]);
     for (const c of ['Running_A', 'Walking_D_Skeletons', 'Running_C', 'Running_B', 'Walking_A']) this.stride.set(c, strideSpeed(HEROES.warrior.file, c));
     // tạo sẵn bể theo số quái có thể cùng sống, lúc đánh không phải dựng thêm
-    const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1, watch: 4, lull: 4, general: 1, shade: 1, moth: 8, blower: 4, longarm: 1 };
+    const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1, watch: 4, lull: 4, general: 1, shade: 1, moth: 8, blower: 4, longarm: 1, keeper: 8 };
     for (const c of Object.keys(HEROES)) this.fill(c, HEROES[c as ClassId], 1, true);
     for (const k of kinds) this.fill(k, FOES[k], count[k], k === 'lurker');
     // hiện mỗi loại vài khung ở dưới sàn để shader và bộ đệm lên GPU trước
@@ -381,6 +382,9 @@ export class Actors implements ActorsApi {
       const x = atk[e.n % atk.length], rate = x.hit / Math.max(0.2, e.dur);
       a.both(x.clip, 0.12, rate, true, true);
       a.atkHit = x.hit; a.busy = e.dur + 0.45; a.full = true;
+    } else if (e.k === 'keeper') {
+      const a = this.fs.get(e.id);
+      if (a) { a.atk = KEEPER_POSE[e.what]; a.wind = e.dur + 0.3; }
     } else if (e.k === 'leap') {
       const a = this.fs.get(e.id);
       // nghe quá muộn (vào lại phòng) thì thôi, cứ theo vị trí trong snapshot
@@ -496,6 +500,7 @@ export class Actors implements ActorsApi {
     this.blobs.time.value = this.rings.time.value = this.t;
     this.blobs.begin(); this.rings.begin(); this.glow.begin();
     CROWD.length = 0;
+    LAMP.cast = null;
     let dome = 0;
     this.icon = 0;
     if (this.warm === 0) this.guide.visible = false;
@@ -745,6 +750,11 @@ export class Actors implements ActorsApi {
       this.glow.push(a.x, 0.7, a.z, SH.GLOW, 3.4, 3.4, 0.1, 0.4, 1, 0.4);
     } else if (a.key === 'moth') {
       // thân không xương: foes-lantern.ts lo
+    } else if (a.key === 'keeper') {
+      animateKeeper(a, dt, this.t, speed, !!(st & (EF.STUN | EF.GROGGY)));
+      // hở lưng hay đang cúi: đốm vàng sau lưng, thấy là biết nên dồn đòn
+      if (st & EF.OPEN) for (let i = 0; i < 3; i++) this.glow.push(a.x - Math.sin(a.yaw) * 0.9, 1.6 + i * 0.7, a.z - Math.cos(a.yaw) * 0.9, SH.STAR, 0.8 + 0.2 * Math.sin(this.t * 12 + i), 0.8, 1, 0.75, 0.15, 1);
+      if (st & EF.SHADOW) LAMP.cast = a;
     } else if (a.def.make) {
       animateTide(a, dt, this.t, speed, !!(st & EF.STRANDED), !!(st & (EF.STUN | EF.GROGGY)));
       if (st & EF.GROGGY) this.stars(a);

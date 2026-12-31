@@ -12,7 +12,7 @@ import { Teles } from './tele.ts';
 import { makeSolids } from './fx-solids.ts';
 import { CUES } from '../../../shared/tricks.ts';
 import { CUE, HOT } from './gfx.ts';
-import { Keeper } from './keeper.ts';
+import { Grips, Keeper } from './keeper.ts';
 import { KNOCKS, OBJ_AT } from './stage-objs.ts';
 
 type Skill = Extract<GameEvent, { k: 'skill' }>;
@@ -60,12 +60,13 @@ export class Fx implements FxApi {
   private t = 0;
   private v = new THREE.Vector3();
   private keeper = new Keeper();
+  private grips = new Grips();
   /** vòng sóng âm đang lan: giây đã qua */ private cueT = 9;
   private smokeAcc = 0;
 
   constructor() {
     const s = this.solid;
-    this.root.add(this.under.mesh, this.tele.mesh, this.over.mesh, s.spikes.mesh, s.shards.mesh, s.rocks.mesh, s.arrows.mesh, this.slash.root, this.rib.mesh, this.parts.root, this.keeper.root);
+    this.root.add(this.under.mesh, this.tele.mesh, this.over.mesh, s.spikes.mesh, s.shards.mesh, s.rocks.mesh, s.arrows.mesh, this.slash.root, this.rib.mesh, this.parts.root, this.keeper.root, this.grips.mesh);
   }
 
   // ── Kẻ Dắt Hồn và các trò tách người ──
@@ -500,6 +501,18 @@ export class Fx implements FxApi {
         for (let i = 0; i < Math.floor(dur / 0.45); i++) this.after(0.5 + i * 0.45, () => { this.mark(DE.SHOCK, e.x, e.z, 0.4, 3.2, 0.6, 0xbfffd8, 0.5); this.fire('glow', e.x, e.z, 0x70ffc0, 1.25); });
         break;
       }
+      case 'keeper': {
+        const dark = () => this.puff(SH.SMOKE, e.x, 1.2, e.z, 16, 1, 0x35605a, 0x07060e, 1.3, 1, { out: 2.5, add: false, a: 0.65 });
+        if (e.what === 'ring') for (let i = 0; i < 3; i++) this.after((i * e.dur) / 3, () => this.mark(DE.SHOCK, e.x, e.z, 0.5, 4, 0.5, 0xbfffd8, 0.55));
+        else if (e.what === 'hand') { this.grips.add(e.x, e.z, e.dur); this.mark(DE.CRACK, e.x, e.z, 1.4, 1.6, e.dur + 0.8, 0x05040a, 0.9, false, 0.6); }
+        else if (e.what === 'split' || e.what === 'burst') dark();
+        else if (e.what === 'found') { dark(); this.mark(DE.SHOCK, e.x, e.z, 0.5, 7, 0.6, 0xffd060, 1); this.bolt(e.x, 0, e.z, e.x, 9, e.z, 0.8, 1, 0xffd870, 0); this.fire('castL', e.x, e.z, 0xffd060); }
+        else if (e.what === 'bend') this.mark(DE.RUNE, e.x, e.z, 2, 1.2, e.dur, 0xffc040, 0.9, true, 0.3, -2);
+        else if (e.what === 'got') { dark(); this.fire('castM', e.x, e.z, 0x50e0a0); }
+        else if (e.what === 'turn') this.mark(DE.SHOCK, e.x, e.z, 0.4, 2.6, 0.4, 0xffc040, 0.9);
+        else if (e.what === 'call') this.mark(DE.RUNE, e.x, e.z, 1, 3, 0.8, 0x58ffb0, 0.9, true, 0.3, 2);
+        break;
+      }
       case 'taken': this.keeper.leave(); this.shroud(e.x, e.z, true); this.mark(DE.SHOCK, e.x, e.z, 2.6, 0.3, 0.6, 0x50e0a0, 0.9); this.fire('castM', e.x, e.z, 0x50e0a0); break;
       case 'back': {
         const col = e.how === 'late' ? 0x9a90b0 : 0xffe0a0;
@@ -744,6 +757,7 @@ export class Fx implements FxApi {
     }
 
     this.keeper.update(dt, this.follow);
+    this.grips.update(dt);
     if (this.keeper.out > 0) {
       const at = this.keeper.at;
       this.smokeAcc += dt;
@@ -776,7 +790,7 @@ export class Fx implements FxApi {
   clear(): void {
     for (const l of [this.marks, this.projs, this.bolts, this.meteors]) for (const x of l) x.on = false;
     this.zones.clear(); this.tethers.clear(); this.later.length = 0; this.beamPts = null; this.aimAt = null;
-    this.parts.clear(); this.slash.clear(); this.tele.clear(); this.keeper.clear(); CUE.ring.value.w = 0; this.cueT = 9;
+    this.parts.clear(); this.slash.clear(); this.tele.clear(); this.keeper.clear(); this.grips.clear(); CUE.ring.value.w = 0; this.cueT = 9;
     for (const s of Object.values(this.solid)) s.clear();
     this.under.begin(); this.under.end(); this.over.begin(); this.over.end(); this.rib.mesh.geometry.setDrawRange(0, 0);
   }

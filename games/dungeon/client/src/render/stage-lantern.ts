@@ -9,7 +9,7 @@ import { glow, MAT } from './materials.ts';
 import type { ObjView } from './stage-objs.ts';
 
 /** Đèn rước lúc đang vẽ: main.ts ghi mỗi khung, cảnh, nhân vật và lớp chỉnh màu cùng đọc. r = 0 là đang tắt. */
-export const LAMP = { on: false, x: 0, z: 0, r: 0, /** độ cao ruột đèn */ y: 1, /** ai đứng đâu, để vẽ bóng người ở câu đố */ bodies: [] as V2[] };
+export const LAMP = { on: false, x: 0, z: 0, r: 0, /** độ cao ruột đèn */ y: 1, /** ai đứng đâu, để vẽ bóng người ở câu đố */ bodies: [] as V2[], /** Kẻ Dắt Hồn thật đang in bóng ở đây (actors.ts ghi mỗi khung) */ cast: null as V2 | null };
 
 const rand = rng(83);
 const WOOD = 0x6b4128, DARKWOOD = 0x3f271e, GOLD = 0xc99544, STONE = 0x8d86a8, STONE2 = 0x625c7e, RED = 0x9c2f35;
@@ -127,6 +127,14 @@ void main(){ float x = q.x * len, d = max(abs(q.y) - .5, max(-x, x - len));
   float body = smoothstep(.04, -.04, d), edge = smoothstep(.07, .02, abs(d + .04));
   float a = body * .72 * (1. - .35 * q.x) + edge * .9;
   gl_FragColor = vec4(mix(vec3(.012, .004, .03), vec3(.55, .28, 1.25), edge), a); }`;
+/** bóng Kẻ Dắt Hồn thật in xuống sàn: áo choàng, mũ nhọn, hai tay giơ; `p` tính bằng mét, chân ở gốc, đỉnh mũ xa đèn nhất. To hơn thân để cột nào, góc máy nào cũng thấy */
+const FIGURE = `uniform float k; varying vec2 p;
+float seg(vec2 q, vec2 a, vec2 b, float ra, float rb){ vec2 d = b - a; float h = clamp(dot(q - a, d) / dot(d, d), 0., 1.); return length(q - a - d * h) - mix(ra, rb, h); }
+void main(){ vec2 q = vec2(p.x / max(k, .05), abs(p.y));
+  float d = min(seg(q, vec2(0., 0.), vec2(3.6, 0.), 2.1, 1.05), seg(q, vec2(4.3, 0.), vec2(6., 0.), 1.05, .12));
+  d = min(d, min(seg(q, vec2(3.3, .9), vec2(3., 2.1), .38, .3), seg(q, vec2(3., 2.1), vec2(4.6, 2.5), .3, .42)));
+  float body = 1. - smoothstep(-.06, .02, d), edge = 1. - smoothstep(.03, .12, abs(d));
+  gl_FragColor = vec4(mix(vec3(.008, .003, .02), vec3(.75, .4, 1.7), edge), max(body * .86, edge * .95) * k); }`;
 const HINT = `uniform float t; varying vec2 p;
 void main(){ float d = length(p), a = smoothstep(.09, .02, abs(d - 1.15)) * step(.45, fract(atan(p.y, p.x) * 1.9 + t * .4));
   gl_FragColor = vec4(vec3(1.8, 1.2, .5) * a, 1.); }`;
@@ -170,6 +178,7 @@ export class LampStage {
   private edge: THREE.Mesh;
   private strips: THREE.Mesh[] = [];
   private hint: THREE.Mesh;
+  private figure: THREE.Mesh; private fu = { k: { value: 0 } };
   private decor: THREE.ShaderMaterial = DECOR();
   private eu = { r: { value: 0 }, t: { value: 0 }, at: { value: new THREE.Vector2() }, mask: { value: null as THREE.DataTexture | null }, area: { value: new THREE.Vector4() } };
   private seg = [0, 0, 0, 0];
@@ -186,8 +195,16 @@ export class LampStage {
       fragmentShader: SHADOW,
     });
     for (let i = 0; i < 8; i++) { const s = new THREE.Mesh(strip, mat); s.frustumCulled = false; s.renderOrder = 1; s.visible = false; this.strips.push(s); this.root.add(s); }
-    this.root.add(this.edge, this.hint);
+    this.figure = new THREE.Mesh(new THREE.PlaneGeometry(9, 6.4).translate(2.1, 0, 0).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+      uniforms: this.fu, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+      vertexShader: 'varying vec2 p; void main(){ p = vec2(position.x, -position.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: FIGURE,
+    }));
+    this.figure.frustumCulled = false; this.figure.renderOrder = 1;
+    this.root.add(this.edge, this.hint, this.figure);
     this.banners();
+    const shore = floor.rooms.find((q) => q.boss === 'keeper');
+    if (shore) this.river(shore);
     // hiện sẵn lúc nạp tầng để mọi shader được mồi
     for (const s of this.strips) s.visible = true;
     this.hint.visible = true;
@@ -203,6 +220,24 @@ export class LampStage {
     const map = new THREE.DataTexture(data, w, h, THREE.RedFormat);
     map.unpackAlignment = 1; map.needsUpdate = true;
     this.eu.mask.value = map; this.eu.area.value.set(b.x0, b.z0, w, h);
+  }
+  /** sông tối chảy ngoài bốn bức tường Bến Hồn: chỉ để nhìn, không đi được và không lấn chỗ của vòng báo đòn */
+  private river(r: { x0: number; z0: number; x1: number; z1: number }): void {
+    const w = 5, x0 = r.x0 - 0.8, z0 = r.z0 - 0.8, x1 = r.x1 + 0.8, z1 = r.z1 + 0.8, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const bank = (sx: number, sz: number, x: number, z: number) => new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2).translate(x, -0.45, z);
+    // hai bờ bắc nam chừa lối hành lang ở giữa
+    const half = (x1 - x0) / 2 + w - 2.4;
+    const g = merge([...[-1, 1].flatMap((s) => [bank(half, w, cx + s * (2.4 + half / 2), z0 - w / 2), bank(half, w, cx + s * (2.4 + half / 2), z1 + w / 2)]),
+      bank(w, z1 - z0, x0 - w / 2, cz), bank(w, z1 - z0, x1 + w / 2, cz)]);
+    const water = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: { t: this.eu.t }, transparent: true, depthWrite: false,
+      vertexShader: 'varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float t; varying vec2 p;
+void main(){ float a = sin(p.x * .9 + t * .7 + sin(p.y * .6 + t * .4) * 2.), b = sin(p.y * 1.3 - t * .9 + sin(p.x * .5) * 2.);
+  float glint = smoothstep(.82, 1., a * b);
+  gl_FragColor = vec4(mix(vec3(.008, .006, .03), vec3(.18, .12, .45), glint), .92); }`,
+    }));
+    this.root.add(water);
   }
   /** phướn đứng sát tường, chừa cửa; mỗi màu một lô */
   private banners(): void {
@@ -235,15 +270,20 @@ export class LampStage {
     this.edge.position.set(LAMP.x, 0.045, LAMP.z); this.edge.scale.set(LAMP.r + 0.1, 1, LAMP.r + 0.1);
     this.eu.r.value = LAMP.r; this.eu.at.value.set(LAMP.x, LAMP.z);
     let n = 0, hint = false;
+    const cast = (a: V2) => {
+      if (n >= this.strips.length || !shadowOf(LAMP, a, this.seg)) return;
+      const s = this.strips[n++], [ax, az, bx, bz] = this.seg;
+      s.position.set(ax, 0.033, az); s.rotation.y = Math.atan2(az - bz, bx - ax); s.scale.x = Math.hypot(bx - ax, bz - az);
+    };
+    // bóng của trùm thật mọc ra từ chân trong 0,3 giây
+    const boss = LAMP.cast, k = this.fu.k;
+    k.value = boss ? Math.min(1, k.value + dt / 0.3) : 0;
+    this.figure.visible = !!boss && shadowOf(LAMP, boss, this.seg);
+    if (this.figure.visible) { const [ax, az, bx, bz] = this.seg; this.figure.position.set(ax, 0.034, az); this.figure.rotation.y = Math.atan2(az - bz, bx - ax); }
     const r = this.floor.rooms.find((q) => q.puzzle?.kind === 'shadow'), z = r?.puzzle;
     if (r && z?.kind === 'shadow') {
       const inside = (a: V2) => a.x > r.x0 && a.x < r.x1 && a.z > r.z0 && a.z < r.z1;
       const open = !z.locks.every((id) => obj(id)?.st === 1);
-      const cast = (a: V2) => {
-        if (n >= this.strips.length || !shadowOf(LAMP, a, this.seg)) return;
-        const s = this.strips[n++], [ax, az, bx, bz] = this.seg;
-        s.position.set(ax, 0.033, az); s.rotation.y = Math.atan2(az - bz, bx - ax); s.scale.x = Math.hypot(bx - ax, bz - az);
-      };
       if (LAMP.r > 0 && inside(LAMP)) {
         for (const id of z.statues) { const s = this.floor.objs[id]; if (Math.hypot(s.x - LAMP.x, s.z - LAMP.z) <= LAMP.r) cast(s); }
         for (const d of this.floor.objs) if (d.kind === 'crate' && d.room === r.id) { const c = obj(d.id); if (c && c.st === 0) cast(c); }

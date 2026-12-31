@@ -1,5 +1,5 @@
 // Lời và hình của từng trùm: thông báo giữa màn, ghi chú khiên, vạch chuyển đoạn trên thanh máu.
-import { BOSS, TIDE } from '../../../shared/config.ts';
+import { BOSS, LANTERN, TIDE } from '../../../shared/config.ts';
 import type { EnemyKind } from '../../../shared/types.ts';
 
 type Say = [title: string, sub: string];
@@ -14,6 +14,11 @@ export const BOSS_UI: Partial<Record<EnemyKind, BossUi>> = {
     phases: { 2: { say: ['Bóng tối phủ xuống', 'Thắp chậu than để phá khiên'], dark: true }, 3: { say: ['Vua Xương nổi giận', 'Tản ra và giữ khoảng cách'] } },
     split: ['Vua rã xương', 'Phá mọi đống gần như cùng lúc'], dead: ['Vua Xương gục ngã', 'Ngai xương im tiếng'],
     immune: 'Khiên bóng tối: thắp chậu than', marks: BOSS.phases,
+  },
+  keeper: {
+    face: 'king', intro: 'Kẻ đã rung chuông bắt người suốt đường xuống',
+    phases: { 2: { say: ['Hắn chia bóng', 'Chỉ kẻ thật mới đổ bóng dưới ánh đèn'] }, 3: { say: ['Đòi đèn', 'Hắn săn người cầm đèn'] } },
+    dead: ['Kẻ Dắt Hồn tan theo sương', 'Chuông im, đường về đã sáng'], immune: 'Mang đèn lại gần: ngoài ánh đèn hắn không mất máu', marks: LANTERN.keeper.phases,
   },
   turtle: {
     face: 'king', intro: 'Mai đá chắn trước, lưng hở',

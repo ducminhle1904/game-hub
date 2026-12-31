@@ -12,7 +12,7 @@ import { buildFloor } from '../../shared/floors/index.ts';
 import { stepOpts } from '../../shared/pace.ts';
 import { inWater } from '../../shared/tide.ts';
 import type { PaceIn } from '../../shared/pace.ts';
-import { BTN, ENEMY_KINDS, PF } from '../../shared/types.ts';
+import { BTN, EF, ENEMY_KINDS, PF } from '../../shared/types.ts';
 import type { ClassId, ClientMsg, Elem, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, SelfState, ServerMsg, Slot, SnapEnemy, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
 import { World, bash, newMove, step } from '../../shared/world.ts';
 import { recordRun } from '../../hub/progress.ts';
@@ -362,7 +362,7 @@ function onEvent(e: GameEvent): void {
     case 'boss': {
       const kind = floor!.rooms.find((r) => r.boss)!.boss!, say = BOSS_UI[kind]!;
       const announce = ([title, sub]: [string, string], tone: 'boss' | 'good' = 'boss') => ui.announce(title, sub, tone, say.face);
-      if (e.what === 'intro') { announce([ENEMIES[kind].name, say.intro]); audio.track('boss'); }
+      if (e.what === 'intro') { bossPhase = 1; announce([ENEMIES[kind].name, say.intro]); audio.track('boss'); }
       if (e.what === 'phase') { bossPhase = e.n; const p = say.phases[e.n]; gfx.darkness(p?.dark ? 1 : 0); if (p) announce(p.say); }
       if (e.what === 'split' && say.split) announce(say.split);
       if (e.what === 'dead') { gfx.darkness(0); announce(say.dead, 'good'); audio.track('explore'); }
@@ -486,6 +486,12 @@ function lampGoal(): string | null {
   if (!active) return objs.get(gate.doors[0])!.st !== 1 ? null : o.st === 1 || Math.hypot(o.x - (gate.x0 + gate.x1) / 2, o.z - (gate.z0 + gate.z1) / 2) < 3 ? 'Mang đèn lại gần bóng đứng rồi đánh tan nó' : 'Bấm E nhấc đèn trên bàn thờ';
   if (LAMP.r <= 0) return 'Đèn tắt! Bấm E cạnh đèn để châm lại';
   if (active.puzzle) return 'Cho bóng tượng và bóng bạn che ba ổ khoá';
+  if (active.boss === 'keeper') {
+    const all = [...foes.latest.values()].map(({ e }) => e).filter((e) => ENEMY_KINDS[e[1]] === 'keeper');
+    if (all.some((e) => e[6] & EF.STUN)) return 'Hắn choáng, đánh ngay!';
+    if (all.length > 1) return 'Mang đèn tới hình có bóng đổ';
+    return bossPhase === 3 ? 'Đặt đèn làm mồi, đánh lúc hắn cúi nhặt' : 'Mang đèn lại sát hắn để đánh và né sóng chuông';
+  }
   const kinds = new Set([...foes.latest.values()].map(({ e }) => ENEMY_KINDS[e[1]]));
   if (kinds.has('longarm')) return `Mang đèn lại gần để tay Bóng Dài ngắn lại, còn ${foesLeft} quái`;
   if (kinds.has('blower')) return `Đứng chắn giữa Kẻ Thổi Đèn và đèn, còn ${foesLeft} quái`;
@@ -530,7 +536,9 @@ function foeTags(): HudState['boss'] {
   let boss: HudState['boss'] = null;
   for (const { e } of foes.latest.values()) {
     const kind = ENEMY_KINDS[e[1]];
-    if (ENEMIES[kind].boss) { boss = { kind, name: ENEMIES[kind].name, hp: e[5] / 1000, stagger: e[8] / 100, phase: bossPhase, immune: !!(e[6] & 64) }; continue; }
+    // đoạn của Kẻ Dắt Hồn suy từ máu: nạp lại trang giữa trận thì không còn sự kiện chuyển đoạn
+    if (kind === 'keeper') bossPhase = 1 + LANTERN.keeper.phases.filter((m) => e[5] / 1000 <= m).length;
+    if (ENEMIES[kind].boss) { boss = { kind, name: ENEMIES[kind].name, hp: e[5] / 1000, stagger: e[8] / 100, phase: bossPhase, immune: !!(e[6] & EF.IMMUNE) && ((boss as HudState['boss'])?.immune ?? true) }; if (e[6] & EF.STUN) boss.stagger = 1; continue; }
     const h = actors.head(e[0], true, v2), sc = h && screen(h.x, h.y + 0.25, h.z);
     const elite = !!ENEMIES[kind].elite, quiet = couch.on && !elite && performance.now() - (struck.get(e[0]) ?? -1e9) > 2000;
     // trạng thái phản ứng vẫn phải thấy dù thanh máu đã ẩn

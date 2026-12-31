@@ -58,6 +58,9 @@ export class Foes implements Part {
     return f;
   }
 
+  /** Đổi id (và chỗ trong snapshot) của một con: Kẻ Dắt Hồn chia bóng, con thật không được lộ qua số thứ tự. */
+  renumber(f: Foe): void { this.s.foes.delete(f.id); f.id = this.ids++; this.s.foes.set(f.id, f); }
+
   /** Đòn của người chơi trúng quái: ghi xác, ai hất, và ngắt phép dựng xác. */
   onHit(e: Extract<GameEvent, { k: 'hit' }>): void {
     const f = this.s.foes.get(e.id);
