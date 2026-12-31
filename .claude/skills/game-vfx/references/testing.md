@@ -10,7 +10,7 @@ Mục lục: Bật hiệu ứng ở từng game · Đọc số · Trượt chân
 | homebound | `/homebound/dev-actors.html?s=<cảnh>&t=<giây>&bar=0` | Kịch bản chạy theo giờ thì bỏ `--do`. Muốn tự bật thì theo mục Đường Về bên dưới |
 | homebound, phim | `/homebound/dev-ship.html?cine=crash&bar=0` | Bỏ `--do` |
 | fishing | `/fishing/dev-world.html?v=dock`, `dev-rig.html?s=fight`, `dev-crew.html?s=giant` | `party(true)`, `nextPhase()` |
-| prop-hunt | Chưa có trang thử, `__game` không mở `fx` | Xin phép thêm một trang `dev-` trước khi làm hiệu ứng lớn |
+| prop-hunt | `/prop-hunt/preview.html?map=<map>&x=0&z=0` | `fx.explosion(at, r, màu)`, `juice.fire('boom', { at, r })`. Trang không có nhân vật: hiệu ứng có che người không thì xem trong trận thật |
 
 Ví dụ của dungeon (id 1 đến 4 là người chơi, 101 trở đi là quái):
 ```js
@@ -26,7 +26,7 @@ Phản ứng đôi trong trận còn có quái ướt đứng cạnh và sự ki
 Nhiều cái một lúc: gọi `emit` bốn lần ở bốn chỗ gần nhau trong cùng `--do`.
 
 ### Đường Về
-Trang thử không mở `fx` ra `window`, nhưng vite cho `import()` đúng module trang đang dùng. `--setup` bắt lấy đối tượng và đặt máy quay lại gần, `--do` bật:
+Trang thử mở sẵn `__actors.fx`, `__actors.juice`, `__actors.actors`. Cần thứ khác thì vite cho `import()` đúng module trang đang dùng. `--setup` bắt lấy đối tượng và đặt máy quay lại gần, `--do` bật:
 ```bash
 node .claude/skills/game-vfx/scripts/film.mjs 'http://127.0.0.1:5231/homebound/dev-actors.html?s=gai&bar=0' /tmp/phim/gai \
   --setup "(async () => { const B = '/games/homebound/client/src/render/', { Foes } = await import(B + 'foes.ts'), { Fx } = await import(B + 'fx.ts'), u = Foes.prototype.update, f = Fx.prototype.update; Foes.prototype.update = function (...a) { window.foes = this; return u.apply(this, a); }; Fx.prototype.update = function (dt, cam) { window.fx = this; cam.position.set(0, 1.6, 4.5); cam.lookAt(0, 0.5, 0); cam.updateMatrixWorld(); return f.call(this, dt, cam); }; })()" \
@@ -73,6 +73,7 @@ Quay cùng lệnh, cùng `--len`, đổi tên ảnh. Muốn so trên cùng một
 - Đếm nháy là ước lượng ở cỡ màn hình 1280x720, không thay công cụ Harding. WCAG không định nghĩa "cùng lúc" rộng bao nhiêu: công cụ báo hỏng theo cửa sổ hai khung, và nhắc khi cửa sổ ba khung vượt. Nháy phủ dưới 25% của một ô 341x256 được bỏ qua.
 - Chỉ ghép các thẻ canvas. Số bay, thanh máu, chớp đỏ làm bằng HTML không vào phim.
 - Không có tiếng. Tiếng lệch hình phải nghe thật.
+- Trang xem trước dựng sẵn nhân vật nên không lộ hiệu ứng bị mất lúc nhân vật vừa xuất hiện. Kiểm trong trận thật: bọc `pipe.flare.burst` rồi chờ nó được gọi, mẫu ở mục "trùm ra mắt" của `games/dungeon/tools/couch.mjs`.
 - Công cụ đứng đồng hồ chờ đủ shader trước khi quay và ngay sau `--do`, nên phim không cho thấy vật hiện trễ trong game thật. Trường hợp đó lộ ra ở mục `HỎNG biên dịch shader giữa lúc diễn`.
 - `--cost` đo thời gian mỗi khung trên máy này, chỉ dùng để so trước sau lúc máy rảnh. Điện thoại phải đo trên điện thoại.
 - Hiệu ứng nào sửa cảnh mãi mãi (vết cháy, xác quái) thì `LƯU Ý chưa tắt` là đúng, bỏ qua.

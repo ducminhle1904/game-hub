@@ -51,6 +51,7 @@ Phải **mở ảnh ra xem**; số chỉ bắt lỗi, không biết đẹp xấu
 - **Phản hồi bị nuốt khi trúng liên tiếp.** Trạng thái khựng có hồi riêng, nên phát thứ hai, thứ ba thường chỉ còn chớp. Quay một loạt đòn, đừng quay một đòn.
 - **Mỗi khung một hình ngẫu nhiên mới** (tia sét, lửa) thì máy 144 Hz nháy dày hơn máy 60 Hz. Đổi hình theo giây, 8 đến 12 lần, cường độ giữ gần đều.
 - **Thêm đèn hay vật liệu giữa trận**: thêm đèn thì hình đứng tới 3 giây, vật liệu mới thì hiện trễ, hiệu ứng ngắn có khi hết rồi mới hiện. Đèn đưa vào cảnh từ lúc nạp, để cường độ 0; vật liệu có sẵn trong cảnh hoặc đưa trước cho `pipe.guest`.
+- **Hiệu ứng lúc nhân vật vừa xuất hiện bị mất sạch.** Sự kiện tới cùng gói tin với nhân vật, hình chưa dựng nên chớp, sóng, dáng gầm không có chỗ đặt. Trang xem trước không lộ vì ở đó nhân vật đã đứng sẵn: kiểm trong trận thật (testing.md, mục Giới hạn). Cách sửa: dựng hình rồi mới diễn sự kiện, như `snapshot` ở `dungeon/client/src/main.ts`.
 - **Hiệu ứng lộ bí mật**: Prop Hunt, kẻ giả dạng ở Hầm Ngục. Người khác không được thấy thứ luật đang giấu.
 - **Dừng mô phỏng để khựng hình**: client sẽ lệch server. Chỉ dừng hoạt hình.
 
