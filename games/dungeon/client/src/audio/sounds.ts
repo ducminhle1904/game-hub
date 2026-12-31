@@ -56,6 +56,11 @@ export const SOURCES: Record<SoundKey, Source> = {
   burstShock: { synth: [{ w: 'square', f: 1300, to: 70, dur: 0.3, d: 8, g: 0.4, vib: [65, 0.5] }, hiss(0.3, 8000, 0.45, 12, 1000), { w: 'sine', f: 130, to: 40, dur: 0.35, d: 8, g: 0.6 }] },
   meteorHit: { file: 'barrelBoom', rate: 0.6, synth: [{ w: 'sine', f: 80, to: 28, dur: 0.9, d: 4, g: 0.9 }], max: 2 },
 
+  // Giếng Ngập: nước ào dâng (báo trước), nước ập tới, trụ ngân điện
+  surge: { synth: [hiss(1.5, 1400, 0.55, 0.6, 120, 1.1), { w: 'sine', f: 70, to: 150, dur: 1.5, a: 0.8, g: 0.25 }], max: 1 },
+  flood: { synth: [hiss(1.1, 2600, 0.5, 3, 200, 0.05), { w: 'sine', f: 120, to: 45, dur: 0.5, d: 6, g: 0.4 }], max: 1 },
+  charge: { synth: [{ w: 'saw', f: 98, to: 104, dur: 1.6, a: 0.3, d: 0.8, g: 0.2, lp: 900, vib: [30, 0.04] }, { w: 'sine', f: 784, dur: 1.2, a: 0.2, d: 2, g: 0.08, vib: [12, 0.02] }], max: 2 },
+
   boneStep: { synth: rattle(2, 0.05, 380, 0.15), max: 2 },
   boneRise: { synth: [...rattle(8, 0.07, 420, 0.3), hiss(0.6, 500, 0.3, 3, 60, 0.15)] },
   boneDie: { file: 'breakWood', rate: 1.2, synth: rattle(5, 0.05, 620) },

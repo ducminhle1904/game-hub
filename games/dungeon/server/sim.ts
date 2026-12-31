@@ -1,7 +1,7 @@
 // Hợp đồng bên trong server: game.ts (người chơi, chiêu, vùng, món đồ) cài Sim; foes.ts, boss.ts, puzzles.ts, encounters.ts chỉ nói chuyện qua Sim.
 // Không dùng API riêng của Node: code này chạy ở Node, Cloudflare và ngay trong trình duyệt.
 import type { ChapterId } from '../shared/chapters.ts';
-import type { Elem, EnemyKind, FloorData, FloorRoom, GameEvent, Input, Mind, ObjDef, ReactKind, Shape, TeleKind, V2, ZoneKind } from '../shared/types.ts';
+import type { Elem, EnemyKind, FloorData, FloorRoom, GameEvent, TideState, Input, Mind, ObjDef, ReactKind, Shape, TeleKind, V2, ZoneKind } from '../shared/types.ts';
 import type { World } from '../shared/world.ts';
 import type { Leap } from '../shared/leap.ts';
 import type { Player } from './player.ts';
@@ -20,6 +20,7 @@ export interface Foe {
   /** vị trí các tick gần đây để bù trễ, do game.ts ghi */ hist: { t: number; x: number; z: number }[];
   /** bộ nhớ riêng của AI, game.ts không đụng vào */ ai: Record<string, any>;
   /** cú nhảy gần nhất; còn bay khi now < t1, bị ngắt thì bỏ */ leap?: Leap;
+  /** hệ số sát thương ăn thêm (Cá Xương mắc cạn) */ frail?: number; /** mai chắn mọi đòn trong nửa góc này phía trước (rad) */ shell?: number;
 }
 export interface Hit {
   by: Player | null; dmg: number; heavy?: boolean; elem?: Elem; stun?: number;
@@ -41,6 +42,7 @@ export interface Sim {
   /** cả nhóm ở mọi cõi */ party(): Player[];
   /** cõi của một phòng */ realmOf(room: number): number;
   readonly foes: Map<number, Foe>;
+  /** nước của từng phòng (Giếng Ngập) */ readonly tides: Map<number, TideState>;
   /** ngẫu nhiên có hạt, 0..1 */ rand(): number;
   ev(e: GameEvent): void;
   /** chỉ một người nhận */ evTo(p: Player, e: GameEvent): void;
@@ -97,6 +99,7 @@ export interface Part {
   /** input của người đang bị giữ (đã bị khoá đi, khoá đánh) */ held?(p: Player, i: Input, pressed: number): void;
   /** người rời hẳn phòng chơi */ left?(p: Player): void;
   /** người chơi bấm G đánh dấu */ marked?(p: Player, at: V2, foe: number): void;
+  /** người vừa nối lại: gửi lại trạng thái chỉ sống trong sự kiện */ resync?(p: Player): void;
 }
 /** Một trò: director chọn lúc và gọi start, trò tự lo tới hết. */
 /** trùm: vào phòng thì `start`, còn lại như mọi Part (`tick`, `reset`…) */

@@ -31,7 +31,7 @@ export interface Light { x: number; y: number; z: number; color: number; power: 
 
 /** cell: phòng giam đánh một mình · maze: ngã ba tiếng vọng · crypt: hầm nến dưới ngai · twin: bản sao bên cõi âm. Bốn loại này không nối với đường chính. */
 export type RoomKind = 'start' | 'fight' | 'puzzle' | 'camp' | 'boss' | 'exit' | 'secret' | 'cell' | 'maze' | 'crypt' | 'twin';
-export type PuzzleKind = 'plates' | 'mirrors' | 'seer' | 'veil' | 'realms';
+export type PuzzleKind = 'plates' | 'mirrors' | 'seer' | 'veil' | 'realms' | 'sluice';
 export interface FloorRoom {
   id: number; kind: RoomKind; name: string;
   /** mép trong của phòng, m */ x0: number; z0: number; x1: number; z1: number;
@@ -57,12 +57,14 @@ export type Puzzle =
   /** vực tối: cầu ô tàng hình, chỉ người đeo khăn thấy; tới cần gạt là xong. Lưới như `seer`, cloth = món khăn */
   | { kind: 'veil'; cloth: number; lever: number; x0: number; z0: number; nx: number; nz: number; size: number; dir: 1 | -1 }
   /** hai cõi: twin = phòng bản sao, lệch (dx,dz) so với phòng này. steps: đè plate thì grate mở, luân phiên hai cõi; ends = cần gạt cuối mỗi cõi; glass = gương đổi cõi cho người đi một mình */
-  | { kind: 'realms'; twin: number; dx: number; dz: number; steps: { plate: number; grate: number }[]; ends: [number, number]; glass: [number, number] };
+  | { kind: 'realms'; twin: number; dx: number; dz: number; steps: { plate: number; grate: number }[]; ends: [number, number]; glass: [number, number] }
+  /** cửa cống: thùng đặt vào rãnh dưới thì nước đưa tới van, van chỉ trái hay phải thì trôi về phiến bên đó (plates xếp theo x tăng); gates = song quanh phiến */
+  | { kind: 'sluice'; valve: number; plates: [number, number]; gates: number[] };
 
 export type ObjKind =
   | 'door' | 'plate' | 'crate' | 'oil' | 'barrel' | 'mirror' | 'beam' | 'crystal' | 'altar' | 'lever' | 'brazier'
   | 'chest' | 'camp' | 'stairs' | 'crack' | 'heart'
-  | 'gate' | 'coffin' | 'candle' | 'glass' | 'cloth' | 'grate';
+  | 'gate' | 'coffin' | 'candle' | 'glass' | 'cloth' | 'grate' | 'pylon' | 'valve';
 /**
  * Món tương tác. `st` là trạng thái, `v` là giá trị phụ:
  * door: st 0 mở, 1 khoá · plate: st 1 đang bị đè · crate, oil, barrel: st 0 nằm đất, 1 đang được khiêng (v = id người), 2 mất
@@ -72,6 +74,7 @@ export type ObjKind =
  * gate: v = số thứ tự trong CUES của tiếng nó phát, st 0 tối, 1 đang phát, 2 sáng (đồng đội hoặc giờ chót chỉ giúp)
  * coffin: st 0 đóng, 1 vỡ, 2 không có trong cảnh · candle: st 1 cháy, 0 đã dập · grate: song sắt, st 1 đóng, 0 mở
  * glass: gương lớn, st 1 có người kẹt (v = id người), 0 trống, 2 không có trong cảnh · cloth: st 0 nằm đất, 1 đang đeo (v = id người), 2 mất
+ * pylon: st 0 tối, 1 đã nạp điện, 2 đang phóng · valve: v 0 gạt về phía x nhỏ, 1 về phía x lớn
  */
 export interface ObjDef { id: number; kind: ObjKind; x: number; z: number; /** độ */ r: number; st: number; v: number; room: number }
 export type ObjState = [id: number, st: number, v: number, x: number, z: number];
@@ -80,18 +83,26 @@ export interface FloorData {
   n: number; seed: number; /** số người lúc dựng, câu đố và quái tính theo số này */ size: number;
   name: string; /** chương */ ch: ChapterId; /** diện mạo, khoá của LOOKS phía client */ look: LookId;
   /** quái hiện ra ngoài các đợt của phòng, client nạp sẵn model */ extra?: EnemyKind[];
+  /** rãnh nước của Giếng Ngập */ tide?: TideDef;
   floor: Placed[]; props: Placed[]; solids: Box[]; lights: Light[];
   rooms: FloorRoom[]; objs: ObjDef[]; pockets: Pockets;
   /** chỗ xuất hiện khi vào tầng, 4 điểm */ spawn: V2[];
   bounds: { x0: number; z0: number; x1: number; z1: number };
 }
 
+/** Rãnh nước là hình chữ nhật thẳng trục. sunk: chỉ ngập khi bệ giữa đã chìm (đoạn 2 của Cụ Rùa). */
+export interface Groove { x0: number; z0: number; x1: number; z1: number; room: number; sunk?: boolean }
+export interface TideDef { grooves: Groove[] }
+export type TideStep = 'dry' | 'warn' | 'flood';
+/** Nước của một phòng; until = giờ server hết bước này, 0 = cạn hẳn. */
+export interface TideState { st: TideStep; until: number; sunk?: boolean }
+
 // ── Quái ──
-export const ENEMY_KINDS = ['minion', 'shooter', 'guard', 'caster', 'skull', 'brute', 'king', 'pile', 'mimic', 'lurker'] as const;
-/** lính xương, xương nỏ, xương khiên, xương phép, đầu lâu nổ, xương đồ tể (tinh nhuệ), Vua Xương, đống xương của vua, xương đội lốt, bóng ẩn (chỉ người đeo khăn thấy) */
+export const ENEMY_KINDS = ['minion', 'shooter', 'guard', 'caster', 'skull', 'brute', 'king', 'pile', 'mimic', 'lurker', 'eel', 'hooker', 'turtle'] as const;
+/** lính xương, xương nỏ, xương khiên, xương phép, đầu lâu nổ, xương đồ tể (tinh nhuệ), Vua Xương, đống xương của vua, xương đội lốt, bóng ẩn (chỉ người đeo khăn thấy), Cá Xương, Thợ Kéo Chài, Cụ Rùa Đội Bia */
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 /** Bit trạng thái của quái trong snapshot. IMMUNE: khiên bóng tối, đánh không mất máu. */
-export const EF = { WET: 1, OILED: 2, BURN: 4, FROZEN: 8, MARKED: 16, STUN: 32, IMMUNE: 64, CHILL: 128, GROGGY: 256, SPAWN: 512, BLOCK: 1024 } as const;
+export const EF = { WET: 1, OILED: 2, BURN: 4, FROZEN: 8, MARKED: 16, STUN: 32, IMMUNE: 64, CHILL: 128, GROGGY: 256, SPAWN: 512, BLOCK: 1024, STRANDED: 2048 } as const;
 export const ACT = { IDLE: 0, MOVE: 1, WINDUP: 2, STRIKE: 3, CAST: 4 } as const;
 /** kind = chỉ số trong ENEMY_KINDS, hp = phần nghìn, stagger = phần trăm thanh choáng */
 export type SnapEnemy = [id: number, kind: number, x: number, z: number, yaw: number, hp: number, st: number, act: number, stagger: number];
@@ -146,7 +157,7 @@ export type GameEvent =
   | { k: 'zoneEnd'; zid: number }
   /** quái mất máu; by = id người đánh hoặc 0; crit chữ to; kill = chết */
   | { k: 'hit'; id: number; dmg: number; by: number; x: number; z: number; crit?: boolean; heavy?: boolean; blocked?: boolean; kill?: boolean; el?: Elem }
-  | { k: 'react'; id: number; kind: ReactKind; x: number; z: number; /** hai người cùng làm ra */ duo: boolean; by: number }
+  | { k: 'react'; id: number; kind: ReactKind; x: number; z: number; /** hai người cùng làm ra */ duo: boolean; by: number; /** cú giật của Trụ Sấm: chỉ con đầu có vòng, nhãn, tiếng */ pylon?: 'first' | 'next' }
   /** (x,z) chỗ người bị đánh đứng; (fx,fz) chỗ đòn bay tới, không có = không rõ hướng */
   | { k: 'hurt'; id: number; dmg: number; x: number; z: number; fx?: number; fz?: number; blocked?: boolean }
   | { k: 'heal'; id: number; n: number; by: number }
@@ -202,7 +213,13 @@ export type GameEvent =
   /** đổi cõi */
   | { k: 'cross'; id: number; realm: number; x: number; z: number }
   /** cuối tầng: lộ ra ai đã nhận lời thì thầm và phép gì */
-  | { k: 'whisper'; id: number; boon: string };
+  | { k: 'whisper'; id: number; boon: string }
+  /** nước của phòng đổi bước */
+  | ({ k: 'tide'; room: number } & TideState)
+  /** Trụ Sấm (obj) được kích: dur giây nữa sét đánh các quái `ids` */
+  | { k: 'zap'; obj: number; ids: number[]; dur: number }
+  /** thùng trôi theo nước qua các điểm trong dur giây */
+  | { k: 'drift'; obj: number; path: V2[]; dur: number };
 /** blind: Bịt Mắt · crypt: Vua Xương bịt mắt · mimic: kẻ giả dạng · coffin: quan tài sống · illusion: ảo giác riêng · senses: mù, câm, điếc. Khăn và hai cõi là câu đố, thì thầm ở vòng chọn phép. */
 export type TrickId = 'blind' | 'crypt' | 'mimic' | 'coffin' | 'illusion' | 'senses';
 

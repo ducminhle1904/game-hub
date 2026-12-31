@@ -103,8 +103,8 @@ async function trick(name: string): Promise<void> {
 
 let last = performance.now(), acc = 0, fps = 60, seq = 0, t = 0, ms = 0;
 const stats = { calls: 0, triangles: 0, fps: 0, ms: 0 };
-function frame(now: number): void {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; acc += dt;
+function frame(stamp: number): void {
+  const dt = Math.min(0.05, (stamp - last) / 1000); last = stamp; t += dt; acc += dt;
   const start = performance.now();
   while (acc >= DT) {
     acc -= DT;

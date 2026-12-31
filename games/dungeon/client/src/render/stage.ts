@@ -15,6 +15,7 @@ import { Env } from './stage-env.ts';
 import { Field } from './stage-field.ts';
 import { SeerGrid, VeilGrid } from './stage-grid.ts';
 import { Carry } from './stage-carry.ts';
+import { TideView } from './stage-tide.ts';
 import { createObj, gone, KNOCKS, loadObjs, OBJ_AT, type ObjView } from './stage-objs.ts';
 
 const RAD = Math.PI / 180;
@@ -37,6 +38,7 @@ export class Stage implements StageApi {
   private moves = new Carry();
   private debris: Debris | null = null;
   private critters: Critters | null = null;
+  /** Giếng Ngập: rãnh, nước */ tide: TideView | null = null;
   private marker: THREE.Mesh;
   private marked: number | null = null;
   private t = 0;
@@ -70,6 +72,7 @@ export class Stage implements StageApi {
     this.critters = new Critters(f, solids);
     g.add(this.critters.root);
     for (const o of f.objs) this.addObj(o);
+    if (f.tide) { this.tide = new TideView(f); g.add(this.tide.root); }
     for (const r of f.rooms) if (r.puzzle?.kind === 'seer') { const s = new SeerGrid(r.puzzle); this.grids.set(r.id, s); g.add(s.root); }
     for (const r of f.rooms) if (r.puzzle?.kind === 'veil') { const s = new VeilGrid(r.puzzle); this.veils.set(r.id, s); g.add(s.root); }
     const flames: Flame[] = [];
@@ -123,6 +126,7 @@ export class Stage implements StageApi {
     const v = this.objs.get(id);
     if (!v) return;
     const kind = v.def.kind, was = v.st;
+    if (st !== 1) this.tide?.stop(id);
     v.set(st, val, snap);
     if (!this.moves.set(v, st, x, z, snap, gone(kind, st))) v.root.position.set(x, 0, z);
     if (!snap && was !== st && gone(kind, st)) this.debris?.burst(kind, x, z);
@@ -136,6 +140,7 @@ export class Stage implements StageApi {
   safe(room: number, tiles: number[] | null): void { this.grids.get(room)?.safe(tiles); this.veils.get(room)?.safe(tiles); }
   spike(i: number): void { for (const g of this.grids.values()) g.spike(i); }
   reveal(room: number, snap = false): void { this.field?.reveal(room, snap); if (!snap) this.critters?.open(room); }
+  drift(obj: number, path: V2[], dur: number): void { const v = this.objs.get(obj); if (v) this.tide?.drift(v.root, obj, path, dur); }
   boom(x: number, z: number): void { this.critters?.boom(x, z); }
   highlight(obj: number | null): void { this.marked = obj; }
 
@@ -154,6 +159,7 @@ export class Stage implements StageApi {
     this.moves.update(dt); this.moves.centres(me, U.hold.value);
     for (const g of this.grids.values()) g.update(dt, t);
     for (const g of this.veils.values()) g.update(dt, t);
+    this.tide?.update(dt, t, (id) => this.objs.get(id)?.root.position);
     this.objBatch?.sync();
     this.debris?.update(dt);
     this.critters?.update(dt, t);
@@ -169,6 +175,7 @@ export class Stage implements StageApi {
     this.batches.length = 0;
     for (const g of this.grids.values()) g.dispose();
     this.grids.clear(); for (const g of this.veils.values()) g.dispose(); this.veils.clear(); OBJ_AT.clear(); KNOCKS.clear(); this.objs.clear(); this.moves.clear();
+    this.tide?.dispose(); this.tide = null;
     this.objBatch?.dispose(); this.objBatch = null;
     this.debris?.dispose(); this.debris = null;
     this.critters?.dispose(); this.critters = null;

@@ -45,7 +45,7 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
       if (e.kill) { out.push(['boneDie', p]); c.foes.delete(e.id); }
       return out;
     }
-    case 'react': return [[e.kind, xz(e.x, e.z), e.duo ? 1.15 : 1]];
+    case 'react': return e.pylon === 'next' ? [] : [[e.kind, xz(e.x, e.z), e.duo ? 1.15 : 1]];
     case 'hurt': return e.blocked ? [['shieldHit', xz(e.x, e.z)]] : e.id === c.me ? [['hurt', null]] : [['hurt', xz(e.x, e.z), 0.55, 1.1]];
     case 'heal': return e.n >= 3 ? [['heal', e.id === c.me ? null : c.at(e.id, false), 0.6]] : [];
     case 'down': return [['down', c.at(e.id, false)]];
@@ -94,6 +94,10 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'cloth': return [[e.on ? 'clothOn' : 'clothOff', e.id === c.me ? null : c.at(e.id, false)]];
     case 'cross': return e.id === c.me ? [['cross', null]] : [];
     case 'whisper': return [['whisper', null]];
+    // nước: báo trước thì ào, ngập thì ập, cạn thì thôi
+    case 'tide': return e.st === 'warn' ? [['surge', null, 0.8]] : e.st === 'flood' ? [['flood', null, 0.7], ['charge', null, 0.7]] : [];
+    case 'zap': return [['charge', null, 1], ['castShock', null, 0.6]];
+    case 'drift': return [['spring', e.path[0], 0.5, 0.6]];
     case 'trick': return e.on && e.id === c.me && (e.what === 'blind' || e.what === 'coffin' || e.what === 'crypt' || e.what === 'mimic') ? [['heartbeat', null]] : [];
     default: return [];
   }

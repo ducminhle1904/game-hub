@@ -9,9 +9,10 @@ import { lastFloor } from '../../shared/chapters.ts';
 import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, INPUT_BATCH, INTERP, MOVE } from '../../shared/config.ts';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { stepOpts } from '../../shared/pace.ts';
+import { inWater } from '../../shared/tide.ts';
 import type { PaceIn } from '../../shared/pace.ts';
 import { BTN, ENEMY_KINDS, PF } from '../../shared/types.ts';
-import type { ClassId, ClientMsg, Elem, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, SelfState, ServerMsg, Slot, SnapEnemy, SnapPlayer, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
+import type { ClassId, ClientMsg, Elem, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, SelfState, ServerMsg, Slot, SnapEnemy, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
 import { World, bash, newMove, step } from '../../shared/world.ts';
 import { recordRun } from '../../hub/progress.ts';
 import { createAudio } from './audio/index.ts';
@@ -53,7 +54,7 @@ const bashes = new Set<number>();
 const pred = new Predictor<World, ReturnType<typeof newMove>, Input, PaceIn, { dashed: boolean }>({
   // hệ số tốc độ tuỳ nút đang giữ của từng input, nên tính lại trong mỗi bước
   step: (w, m, i, p) => {
-    const o = step(w, m, i, stepOpts({ ...p, b: i.b }));
+    const o = step(w, m, i, stepOpts({ ...p, b: i.b, wet: !!floor && inWater(floor, tides, m.x, m.z, net.time + net.ping / 2000) }));
     if (bashes.has(i.q)) bash(w, m, CLASSES.warrior.skills.q.range!);
     return o;
   }, dt: DT, snap: 3, start: newMove({ x: 0, z: 0 }), batch: INPUT_BATCH,
@@ -66,6 +67,8 @@ let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
 let floor: FloorData | null = null, world: World | null = null, stage: Stage | null = null, stageKey = '';
 let playing = false, loading: Extract<ServerMsg, { t: 'floor' }> | null = null, held: Extract<ServerMsg, { t: 's' }>[] = [];
 const objs = new Map<number, ObjDef>();
+/** nước của từng phòng (Giếng Ngập) */
+const tides = new Map<number, TideState>();
 const aim: V2 = { x: 0, z: 0 };
 let hoverFoe = 0, fps = 60, last = performance.now(), here = -1, active: FloorRoom | null = null, bossPhase = 1, foesLeft = 0;
 
@@ -127,7 +130,8 @@ async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Prom
   ui.curtain(true); camping = false; camp.show(false);
   dropStage(); clearView();
   stage = next; world = w; floor = f;
-  objs.clear(); for (const o of f.objs) objs.set(o.id, { ...o });
+  objs.clear(); tides.clear(); for (const o of f.objs) objs.set(o.id, { ...o });
+  if (next.tide) next.tide.aim = (id) => foes.at(id, net.view);
   gfx.scene.add(next.root); gfx.setBiome(f); gfx.darkness(0);
   await gfx.settle({ all: true });
   return stageKey === want;
@@ -173,7 +177,7 @@ function openCouch(): void {
 function couchLobby(): void {
   playing = false; loading = null; draft = null; self = null; clearView(); ui.screen('dive'); audio.track('menu'); camp.seats([], false); toCamp('lobby');
 }
-const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó vỡ vụn.', 'Dũng sĩ giơ khiên che được cả người đứng ngay phía sau.', 'Vũng dầu gặp lửa thì bốc cháy lan.', 'Gục thì đừng thoát: đồng đội giữ E để cứu, qua phòng là sống lại.', 'Tường nứt gặp thùng nổ thì sao nhỉ?', 'Thanh vàng dưới máu boss đầy thì nó choáng, dồn đòn lúc đó.'];
+const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó vỡ vụn.', 'Dũng sĩ giơ khiên che được cả người đứng ngay phía sau.', 'Vũng dầu gặp lửa thì bốc cháy lan.', 'Gục thì đừng thoát: đồng đội giữ E để cứu, qua phòng là sống lại.', 'Tường nứt gặp thùng nổ thì sao nhỉ?', 'Thanh vàng dưới máu boss đầy thì nó choáng, dồn đòn lúc đó.', 'Nước lên thì Trụ Sấm nạp điện: đánh vào là giật mọi quái đang ướt.', 'Cá Xương mắc cạn khi nước rút, đánh lúc đó đau gấp rưỡi.'];
 /** cảnh xuống cầu thang chạy ít nhất chừng này (ms), kẻo tải nhanh thì chỉ loé qua */
 const STAIRS = 1700;
 async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> {
@@ -303,7 +307,7 @@ function snapshot(m: Extract<ServerMsg, { t: 's' }>, silent = false): void {
   if (couch.on) { /* không dự đoán: luật chạy ngay trong trang */ } else if (first) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world!, pace(mine()));
   // trùm ra mắt cùng gói tin với sự kiện của nó: dựng hình trước, không thì dáng gầm, ánh chớp và sóng ép không có chỗ đặt nên mất hết
   if (!silent && m.ev?.some((e) => e.k === 'boss' && e.what === 'intro')) sync(couch.on ? null : mine());
-  for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); } else onEvent(e); }
+  for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); else if (e.k === 'tide') onTide(e); else if (e.k === 'drift') stage?.drift(e.obj, e.path, e.dur); } else onEvent(e); }
 }
 const at = (id: number, foe: boolean): V2 | null => (foe ? foes.at(id, net.view) : id === me && self ? pred.view : mates.at(id, net.view));
 /** chiêu và đạn đã diễn trước ở máy mình, theo số thứ tự input */
@@ -321,6 +325,9 @@ function onEvent(e: GameEvent): void {
     // cõi khác nằm xa trên bản đồ: chuyển chỗ thì camera nhảy theo ngay, không lướt qua tường
     case 'taken': case 'back': case 'cross': if (e.id === me) { jump = true; mates.clear(); } break;
     case 'obj': addObj(e.o); break;
+    case 'tide': onTide(e); break;
+    case 'zap': stage?.tide?.zap(e.obj, e.ids, e.dur); break;
+    case 'drift': stage?.drift(e.obj, e.path, e.dur); break;
     case 'room': onRoom(e, false); break;
     case 'throw': stage?.fly(e.obj, { x: e.fx, z: e.fz }, e, e.dur, actors.heave(e.id, true)); break;
     case 'spike': stage?.spike(e.i); break;
@@ -331,7 +338,7 @@ function onEvent(e: GameEvent): void {
       if (own && e.dmg > 0) { const c = clsOf(me); actors.hitstop({ player: c === 'warrior' ? me : undefined, foe: e.id }, e.heavy || e.crit ? 0.08 : 0.04); }
       break;
     }
-    case 'react': { const p = screen(e.x, 2.4, e.z); if (p) ui.number(p.x, p.y, REACT_TEXT[e.kind], 'react'); break; }
+    case 'react': { if (e.pylon === 'next') break; const p = screen(e.x, 2.4, e.z); if (p) ui.number(p.x, p.y, REACT_TEXT[e.kind], 'react'); break; }
     case 'heal': { const q = at(e.id, false), p = q && screen(q.x, 2, q.z); if (p && e.n >= 3) ui.number(p.x, p.y, `+${Math.round(e.n)}`, 'heal'); break; }
     case 'hurt':
       if (e.id === me && e.dmg > 0) { const p = pred.view; ui.hurt(Math.min(1, e.dmg / 40), e.fx !== undefined && e.fz !== undefined ? Math.atan2(e.fx - p.x, e.fz - p.z) - rig.yaw + Math.PI : null); }
@@ -351,6 +358,7 @@ function onEvent(e: GameEvent): void {
     }
   }
 }
+function onTide({ k: _, room: r, ...t }: Extract<GameEvent, { k: 'tide' }>): void { tides.set(r, t); stage?.tide?.set(r, t); }
 /** trạng thái riêng của mình do server gửi, và trò đang diễn */
 const CALM: Mind = { hold: '', obj: -1, sight: 0, until: 0, left: 0 };
 let mind: Mind = CALM, trick: TrickId | null = null, jump = false;
@@ -362,7 +370,7 @@ function onRoom(e: Extract<GameEvent, { k: 'room' }>, silent: boolean): void {
   if (e.what === 'hint' && !silent) ui.toast(HINTS[r.puzzle?.kind ?? 'plates'], 'info');
 }
 const TRACKS: Partial<Record<FloorRoom['kind'], Track>> = { fight: 'fight', puzzle: 'puzzle', boss: 'boss', camp: 'camp', secret: 'explore' };
-const HINTS: Record<PuzzleKind, string> = { plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.' };
+const HINTS: Record<PuzzleKind, string> = { plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', sluice: 'Chỉ van sang bên phiến còn trống trước khi thùng trôi tới.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.' };
 
 // ───────── Điều khiển ─────────
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v = new THREE.Vector3(), v2 = new THREE.Vector3();
@@ -465,7 +473,12 @@ function goalText(): string | null {
   if (z?.kind === 'seer') return room!.players.length > 1 ? 'Một người đứng ở bàn thờ soi đường, người kia đi tới cần gạt' : 'Nhớ đường an toàn khi nó sáng lên, đi tới cần gạt';
   if (z?.kind === 'veil') return 'Đeo khăn để thấy cầu, băng qua vực tới cần gạt';
   if (z?.kind === 'realms') return `${room!.players.length > 1 ? 'Đè phiến đá mở song cho cõi kia' : 'Đè phiến đá mở song cõi kia, chạm gương để qua'}, gạt cả hai cần: ${z.ends.filter((i) => objs.get(i)!.st === 1).length}/2`;
-  if (r.kind === 'boss') return null;
+  if (z?.kind === 'sluice') return `Thả thùng xuống rãnh, gạt van đưa tới phiến đá: ${z.plates.filter((i) => objs.get(i)!.st === 1).length}/2`;
+  if (r.boss === 'turtle') return tides.get(r.id)?.st === 'flood' ? 'Dụ Cụ Rùa húc vào cột hay cửa cống rồi đánh sau lưng' : 'Vòng ra sau lưng Cụ Rùa mà đánh';
+  if (r.boss) return null;
+  const pylon = floor?.objs.find((o) => o.kind === 'pylon' && o.room === r.id);
+  if (pylon && objs.get(pylon.id)!.st === 1) return 'Đánh vào Trụ Sấm để giật quái đang ướt';
+  if (pylon && foesLeft) return `Dụ quái xuống rãnh chờ nước lên · còn ${foesLeft}`;
   return foesLeft ? `Còn ${foesLeft} quái` : null;
 }
 function goneList(s: SnapPlayer): TrickView['gone'] {

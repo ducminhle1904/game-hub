@@ -4,7 +4,7 @@ import type { EnemyKind } from './types.ts';
 export type ChapterId = 1 | 2;
 export const CHAPTER_IDS = [1, 2] as const satisfies readonly ChapterId[];
 /** khoá của bảng `LOOKS` phía client */
-export type LookId = 'crypt' | 'rite' | 'throne';
+export type LookId = 'crypt' | 'rite' | 'throne' | 'tide';
 export interface ChapterDef {
   name: string; blurb: string;
   /** false = chưa mở cho người chơi, chỉ vào được bằng địa chỉ thử */ open: boolean;
@@ -21,7 +21,7 @@ export const CHAPTERS: Record<ChapterId, ChapterDef> = {
   },
   2: {
     name: 'Đường Xuống Âm', blurb: 'Lối đi sâu dưới ngai, nơi người chết còn chưa yên.', open: false,
-    floors: [{ look: 'crypt', build: 'descent' }],
+    floors: [{ look: 'crypt', build: 'descent' }, { look: 'tide', build: 'tide' }],
     won: 'Tới đáy Đường Xuống Âm', lost: 'Gục trên đường xuống âm',
   },
 };

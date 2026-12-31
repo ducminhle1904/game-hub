@@ -23,8 +23,9 @@ describe('âm thanh', () => {
       if (s.file) expect(manifest[s.file]?.length, `${k} -> ${s.file}`).toBeGreaterThan(0);
       if (s.synth) {
         const data = render(s.synth, 22050);
-        let peak = 0;
-        for (const v of data) { expect(Number.isFinite(v)).toBe(true); peak = Math.max(peak, Math.abs(v)); }
+        let peak = 0, finite = true;
+        for (const v of data) { finite &&= Number.isFinite(v); peak = Math.max(peak, Math.abs(v)); }
+        expect(finite, k).toBe(true);
         expect(peak, k).toBeGreaterThan(0.03);
         expect(peak, k).toBeLessThanOrEqual(0.951);
       }

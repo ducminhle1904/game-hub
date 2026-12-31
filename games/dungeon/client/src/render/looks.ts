@@ -7,4 +7,6 @@ export const LOOKS: Record<LookId, FloorLook> = {
   crypt: { sky: 0x8fb4ff, ground: 0x2a2346, moon: 0xa9c4ff, shade: [0.02, 0.045, 0.085], tint: [1.04, 1.0, 0.98], mist: [0.035, 0.065, 0.17, 1.5, -0.9, 1.5], lamps: 1, abyss: 0x1f3d6b },
   rite: { sky: 0x92a8ff, ground: 0x2a1c46, moon: 0xaab4ff, shade: [0.04, 0.026, 0.092], tint: [1.04, 0.99, 1.0], mist: [0.065, 0.035, 0.17, 1.5, -0.9, 1.5], lamps: 1, abyss: 0x3a2a6c },
   throne: { sky: 0x7f9cf0, ground: 0x2e1838, moon: 0x9fb8ff, shade: [0.045, 0.028, 0.09], tint: [1.04, 0.99, 0.99], hemi: 0.95, key: 1.65, mist: [0.1, 0.028, 0.1, 1.5, -0.9, 1.5], lamps: 0.75, abyss: 0x4c2250 },
+  // Giếng Ngập: đá lam lục lạnh, ánh hắt từ nước
+  tide: { sky: 0x86d8d0, ground: 0x14303a, moon: 0x9ce0e8, shade: [0.012, 0.06, 0.07], tint: [1.04, 1.0, 0.96], mist: [0.02, 0.11, 0.12, 1.4, -0.9, 1.5], lamps: 0.9, abyss: 0x145058 },
 };

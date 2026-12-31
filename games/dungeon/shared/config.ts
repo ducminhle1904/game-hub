@@ -88,7 +88,7 @@ export const ZONES: Record<ZoneKind, { tick: number; dmg: number }> = {
 };
 
 // ── Quái ──
-export interface EnemyDef { name: string; hp: number; speed: number; r: number; dmg: number; /** giây gồng, ít nhất 0,5 để còn né */ windup: number; reach: number; cd: number; /** hất và choáng yếu đi theo hệ số này */ mass: number; elite?: boolean; /** trùm: máu theo SCALE.boss, có thanh máu riêng, do bộ phận trùm điều khiển */ boss?: true }
+export interface EnemyDef { name: string; hp: number; speed: number; r: number; dmg: number; /** giây gồng, ít nhất 0,5 để còn né */ windup: number; reach: number; cd: number; /** hất và choáng yếu đi theo hệ số này */ mass: number; elite?: boolean; /** quái đặc biệt: số con theo SCALE.few, không theo hệ số đông của mức khó */ few?: true; /** trùm: máu theo SCALE.boss, có thanh máu riêng, do bộ phận trùm điều khiển */ boss?: true }
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   minion: { name: 'Lính xương', hp: 54, speed: 3.3, r: 0.5, dmg: 17, windup: 0.55, reach: 1.9, cd: 1, mass: 1 },
   shooter: { name: 'Xương nỏ', hp: 45, speed: 2.9, r: 0.5, dmg: 22, windup: 0.75, reach: 13, cd: 1.6, mass: 1 },
@@ -100,11 +100,14 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   pile: { name: 'Đống xương', hp: 180, speed: 0, r: 1, dmg: 0, windup: 1, reach: 0, cd: 9, mass: 99 },
   mimic: { name: 'Xương đội lốt', hp: 190, speed: 3.6, r: 0.55, dmg: 24, windup: 0.6, reach: 2.1, cd: 1.1, mass: 2 },
   lurker: { name: 'Bóng ẩn', hp: 40, speed: 2.6, r: 0.5, dmg: 16, windup: 0.8, reach: 1.9, cd: 1.8, mass: 1 },
+  eel: { name: 'Cá Xương', hp: 190, speed: 5, r: 0.55, dmg: 21, windup: 0.7, reach: 5, cd: 2, mass: 1.4, few: true },
+  hooker: { name: 'Thợ Kéo Chài', hp: 280, speed: 2.6, r: 0.55, dmg: 14, windup: 0.9, reach: 9, cd: 3.4, mass: 1.5, few: true },
+  turtle: { name: 'Cụ Rùa Đội Bia', hp: 2300, speed: 3.6, r: 1.6, dmg: 30, windup: 1.1, reach: 4, cd: 1.6, mass: 30, elite: true, boss: true },
 };
 /** Thanh choáng đầy 100 thì gục `groggy` giây và ăn thêm `more` sát thương. Chỉ quái elite. */
 export const STAGGER = { groggy: 5, more: 1.4, decay: 3 };
 /** theo số người 1..4 */
-export const SCALE = { count: [1, 1.55, 2.55, 3.6], hp: [1, 1.25, 1.7, 2.2], boss: [0.9, 1.9, 3.4, 4.9], dmg: [1, 1.15, 1.3, 1.45], /** số đồ tể tối đa mỗi đợt */ brutes: [1, 2, 2, 3], /** hồi chiêu của quái và vua: đông người thì ra đòn dày hơn */ haste: [1, 0.85, 0.62, 0.34] };
+export const SCALE = { count: [1, 1.55, 2.55, 3.6], hp: [1, 1.25, 1.7, 2.2], boss: [0.9, 1.9, 3.4, 4.9], dmg: [1, 1.15, 1.3, 1.45], /** số đồ tể tối đa mỗi đợt */ brutes: [1, 2, 2, 3], /** số quái `few` theo số người; mức Dễ nhân thêm `easyFew` */ few: [1, 1.3, 1.7, 2.2], easyFew: 0.7, /** hồi chiêu của quái và vua: đông người thì ra đòn dày hơn */ haste: [1, 0.85, 0.62, 0.34] };
 /** theo mức khó 0..2 */ export const LEVEL = {
   hp: [0.8, 1, 1.25], dmg: [0.65, 1, 1.22],
   /** nhân số quái mỗi đợt, theo số người 1..4 */ count: [[0.7, 1, 1.5, 2], SCALE.count, SCALE.count],
@@ -168,3 +171,25 @@ export function cleave(n: number): Extract<Shape, { k: 'cone' }> {
   const c = CLASSES.warrior.skills.a.shape as Extract<Shape, { k: 'cone' }>;
   return n === 2 ? { k: 'cone', r: c.r + 0.5, a: c.a + 0.6 } : c;
 }
+
+/** Giếng Ngập: nhịp nước, Trụ Sấm, cần cống, quái, câu đố thùng trôi và Cụ Rùa. */
+export const TIDE = {
+  /** giây cạn, giây báo trước (bọt trắng, tiếng ào), giây ngập */ dry: 5, warn: 1.5, flood: 6,
+  /** giây cạn trước con nước đầu của phòng: ngập sau 4 giây */ first: 2.5,
+  /** hệ số tốc độ người đứng trong rãnh ngập */ slow: 0.7,
+  /** giây từ lúc kích Trụ Sấm tới lúc sét đánh */ zap: 0.8,
+  /** sét của Trụ Sấm lên mỗi quái ướt: mạnh hơn phản ứng Dẫn điện, choáng ngắn */ pylon: { dmg: 140, stun: 1 },
+  /** cần cống giữ nước thêm */ lever: 6,
+  /** Cá Xương mắc cạn ăn thêm sát thương */ stranded: 1.5,
+  /** bề rộng đường lao của Cá Xương, giây cuối của lúc báo dành cho cú lao */ eel: { w: 1.2, fly: 0.22 },
+  /** móc: bề rộng, kéo tối đa (m), giây hồi thế */ hook: { w: 0.8, pull: 5, rec: 1.3 },
+  /** Phòng Cống: nhịp nhanh hơn, thùng trôi (m/s) */ puzzle: { first: 5, dry: 5, warn: 1, flood: 5, drift: 7 },
+  turtle: {
+    /** nửa góc mai chắn phía trước (rad): 100 độ mỗi bên */ shell: 1.75,
+    /** tâm cụ cách tường ít nhất chừng này (m), kẻo đầu khuất sau tường thấp */ margin: 2.6,
+    charge: { len: 12, w: 3, dmg: 34, fly: 0.45 }, /** giây kẹt khi húc cột, cửa cống */ stun: 5,
+    stomp: { r: 4, dmg: 28, windup: 0.9 }, wave: { dmg: 30, windup: 1.3 },
+    /** dưới mức máu này: bệ giữa chìm, nước ngập lâu thêm, gọi Cá Xương một lần */ phase: 0.5, longer: 2, eels: 2,
+    /** hệ số tốc độ lúc nước cạn, rad/giây quay lúc cạn */ dryPace: 0.45, dryTurn: 1.2,
+  },
+} as const;

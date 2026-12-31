@@ -5,8 +5,9 @@ import type { ChapterId } from '../shared/chapters.ts';
 import { BOONS, CLASSES, DOWN, DT, ENEMIES, GUARD, INTERP, MOVE, SNAP_EVERY, SOULS, STAGGER, STATUS, TICK } from '../shared/config.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import { stepOpts } from '../shared/pace.ts';
+import { inWater } from '../shared/tide.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../shared/types.ts';
-import type { ClassId, ClientMsg, FloorData, FloorRoom, GameEvent, Input, Mind, ObjDef, ObjState, Phase, ReactKind, RunStats, SnapEnemy, SnapPlayer, V2, ZoneKind, EnemyKind } from '../shared/types.ts';
+import type { ClassId, ClientMsg, FloorData, FloorRoom, GameEvent, Input, Mind, ObjDef, ObjState, Phase, TideState, ReactKind, RunStats, SnapEnemy, SnapPlayer, V2, ZoneKind, EnemyKind } from '../shared/types.ts';
 import { World, newMove, step } from '../shared/world.ts';
 import * as combat from './combat.ts';
 import type { Proj, Tele } from './combat.ts';
@@ -49,6 +50,7 @@ export class Game implements Sim {
   readonly foes = new Map<number, Foe>();
   readonly objs = new Map<number, ObjDef>();
   readonly done = new Set<number>();
+  readonly tides = new Map<number, TideState>();
   active: FloorRoom | null = null;
   projs: Proj[] = []; teles: Tele[] = []; zones: Zone[] = []; flights: Flight[] = [];
   draft: Draft | null = null;
@@ -199,7 +201,7 @@ export class Game implements Sim {
   stop(): void {
     this.phase = 'lobby'; this.draft = null; this.over = null; this.active = null;
     this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.timers = []; this.events = [];
-    this.foes.clear(); this.objs.clear(); this.done.clear(); this.dirty.clear(); this.fakes.clear(); this.dreams.clear();
+    this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear(); this.fakes.clear(); this.dreams.clear();
     for (const p of this.players()) { p.freshen(); p.ready = false; p.boons = []; }
     this.changed();
   }
@@ -209,7 +211,7 @@ export class Game implements Sim {
     this.random = rng((this.seed + n * 7919) | 0);
     const floor = this.build(n, this.seed, this.size, this.chapter);
     this.floor = floor; this.world = new World(floor);
-    this.foes.clear(); this.objs.clear(); this.done.clear(); this.dirty.clear();
+    this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear();
     this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.timers = []; this.events = [];
     this.fakes.clear(); this.dreams.clear();
     this.active = null; this.wipeAt = 0;
@@ -263,6 +265,7 @@ export class Game implements Sim {
     if (this.phase === 'lobby') return;
     if (this.phase === 'over') { p.out?.(JSON.stringify({ t: 'over', ...this.over })); return; }
     this.sendFloor(p); this.sendMind(p);
+    for (const part of this.parts.list) part.resync?.(p);
     if (this.draft) sendDraft(this.draft, p);
   }
   /** vào giữa lượt: đứng cạnh đồng đội, cân bằng giữ tới tầng sau */
@@ -310,7 +313,7 @@ export class Game implements Sim {
   private run(p: Player, i: Input): void {
     const pressed = i.b & ~p.m.held;
     p.blocking = p.cls === 'warrior' && !!(i.b & BTN.B) && p.life === 'up' && p.carry < 0 && p.guard > 0 && this.now >= p.brokenUntil;
-    const o = step(this.world, p.m, i, stepOpts({ cls: p.cls, st: this.flags(p), carry: p.carry >= 0, boons: p.boons, b: i.b, guard: p.guard }));
+    const o = step(this.world, p.m, i, stepOpts({ cls: p.cls, st: this.flags(p), carry: p.carry >= 0, boons: p.boons, b: i.b, guard: p.guard, wet: inWater(this.floor, this.tides, p.m.x, p.m.z, this.now) }));
     if (p.mind.hold) { for (const part of this.parts.list) part.held?.(p, i, pressed); return; }
     if (o.dashed) { p.invulnUntil = Math.max(p.invulnUntil, this.now + MOVE.iframe); this.ev({ k: 'dash', id: p.id, q: i.q }); }
     // bấm E cạnh người gục là để cứu, không nhặt đồ
@@ -448,7 +451,7 @@ export class Game implements Sim {
   private snapFoe(f: Foe): SnapEnemy {
     const now = this.now, st = (f.wet > now ? EF.WET : 0) | (f.oiled > now ? EF.OILED : 0) | (f.burn > now ? EF.BURN : 0) | (f.frozen > now ? EF.FROZEN : 0)
       | (f.mark > now ? EF.MARKED : 0) | (f.stun > now ? EF.STUN : 0) | (f.immune ? EF.IMMUNE : 0) | (f.chill > now ? EF.CHILL : 0)
-      | (f.groggy > now ? EF.GROGGY : 0) | (f.spawn > now ? EF.SPAWN : 0) | (f.block ? EF.BLOCK : 0);
+      | (f.groggy > now ? EF.GROGGY : 0) | (f.spawn > now ? EF.SPAWN : 0) | (f.block ? EF.BLOCK : 0) | ((f.frail ?? 1) > 1 ? EF.STRANDED : 0);
     return [f.id, ENEMY_KINDS.indexOf(f.kind), f.x, f.z, f.yaw, Math.ceil((f.hp / f.mhp) * 1000), st, f.act, Math.round(f.stagger)];
   }
   /** Quái mà người này thấy: cùng cõi; đeo khăn chỉ thấy bóng ẩn; bóng ẩn chỉ hiện với khăn hoặc Mắt Đêm; kẻ đội lốt chỉ lộ với người bị nó đội. */

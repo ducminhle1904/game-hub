@@ -57,6 +57,12 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - **Quái:** thêm vào cuối `ENEMY_KINDS`, `ENEMIES`, `FOES` (`rigs.ts`) và số dựng sẵn ở `actors.ts`. Client tự nạp quái có trong `waves` và `boss`; con xuất hiện ngoài đợt thì ghi vào `extra` mà bộ dựng trả về.
 - **Trùm:** là quái có `boss: true`; lớp điều khiển theo `BossPart`, đăng ký ở `BOSSES` (`server/parts.ts`); lời và vạch máu ở `BOSS_UI` (`client/src/ui/bosses.ts`); đồ bày riêng của phòng ở `furnish` (`shared/floors/index.ts`, mẫu `kingHall`); đặt `boss`, `node` trong `CHAPTERS`. Mỗi tầng nhiều nhất một phòng trùm.
 
+## Giếng Ngập (tầng `tide`, chương 2)
+- Nước (`FloorData.tide`, `shared/tide.ts`) do server giữ, đổi bằng sự kiện `tide`; người đi chậm trong nước qua `PaceIn` ở cả hai phía. Nước không gây sát thương.
+- Rãnh theo phòng, `sunk` chỉ tính khi Cụ Rùa sang đoạn 2. Cửa, chỗ xuất hiện, rương không nằm trong rãnh; `eel` chỉ sống trong rãnh.
+- Phòng Cống đọc ba rãnh theo đúng thứ tự khai trong `ch2-tide.ts`: dưới, kênh, trên.
+- Số cân bằng ở `TIDE`; mặt nước gộp một lưới cả tầng, vẽ dưới vòng báo đòn.
+
 ## Thử
 - `?thu=chuong2` chọn chương 2 (chưa mở), `?thu=c2:<tầng>` vào thẳng tầng đó; chỉ ở chơi một mình và chung màn hình. `dev-stage.html?ch=2&n=1`, `tools/balance.ts --chapter 2`.
 - `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại.

@@ -2,13 +2,13 @@
 import raw from '@hub/assets/kaykit.json' with { type: 'json' };
 import { CELL } from '../config.ts';
 import { rng } from '@hub/core/math.ts';
-import type { Box, EnemyKind, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets } from '../types.ts';
+import type { Box, EnemyKind, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets } from '../types.ts';
 
 export const SIZES = raw as unknown as Record<string, { s: [number, number, number]; t: number }>;
 const DEG = 180 / Math.PI;
 export const TORCH = 0xff8a36, CANDLE = 0xffb865, FIRE = 0xff7a28;
 
-export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind }
+export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind; /** bộ dựng tự bày đồ phòng đánh */ own?: boolean }
 /** Một đoạn tường nhìn từ trong phòng: (x,z) giữa mặt tường, (nx,nz) pháp tuyến quay vào phòng. */
 export interface Slot { x: number; z: number; nx: number; nz: number; /** đã bày đồ */ used?: boolean }
 export interface PropOpts { y?: number; s?: number; solid?: boolean; wall?: boolean }
@@ -22,6 +22,7 @@ export class Kit {
   readonly rooms: Room[] = [];
   readonly objs: ObjDef[] = [];
   readonly pockets: Pockets = {};
+  /** rãnh nước của tầng */ readonly grooves: Groove[] = [];
   private cells = new Map<string, number>();
   private opened = new Set<string>();
   private doorAt = new Map<string, number>();
@@ -92,6 +93,8 @@ export class Kit {
       case 'stairs': box(1.3, 1.3, true); break;
       case 'grate': box(2, 0.3, true); break;
       case 'candle': box(0.4, 0.4, true); break;
+      case 'pylon': box(0.5, 0.5, true); break;
+      case 'valve': box(0.4, 0.4, true); break;
       // World.setObj dời hộp theo món khi bị ném
       case 'crate': box(0.45, 0.45, true); break;
       case 'barrel': case 'oil': box(0.5, 0.5, true); break;
@@ -223,7 +226,7 @@ export class Kit {
     const turn = (deg: number) => { const a = deg / DEG; return round(Math.atan2(sx * Math.sin(a), sz * Math.cos(a)) * DEG); };
     const dir = (v: number) => ((Math.round(turn(v * 45) / 45) % 8) + 8) % 8;
     const angled = <T extends { x: number; z: number; r: number }>(p: T): T => ({ ...pos(p), r: turn(p.r) });
-    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, ...r }) => {
+    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, own: _g, ...r }) => {
       const out: FloorRoom = { ...r, x0: Math.min(r.x0 * sx, r.x1 * sx), x1: Math.max(r.x0 * sx, r.x1 * sx), z0: Math.min(r.z0 * sz, r.z1 * sz), z1: Math.max(r.z0 * sz, r.z1 * sz) };
       if (r.spots) out.spots = r.spots.map(pos);
       const p = r.puzzle;
@@ -241,7 +244,9 @@ export class Kit {
     const floor = this.floor.map(angled), props = this.props.map(angled);
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const p of floor) { x0 = Math.min(x0, p.x - 2); x1 = Math.max(x1, p.x + 2); z0 = Math.min(z0, p.z - 2); z1 = Math.max(z1, p.z + 2); }
+    const tide = this.grooves.length ? { grooves: this.grooves.map((g) => ({ ...g, x0: round(Math.min(g.x0 * sx, g.x1 * sx)), x1: round(Math.max(g.x0 * sx, g.x1 * sx)), z0: round(Math.min(g.z0 * sz, g.z1 * sz)), z1: round(Math.max(g.z0 * sz, g.z1 * sz)) })) } : undefined;
     return {
+      ...(tide && { tide }),
       n, seed, size, name, floor, props, solids: this.solids.map(angled), lights: this.lights.map(pos), rooms, objs,
       spawn: spawn.map(pos), pockets, bounds: { x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1 },
     };
