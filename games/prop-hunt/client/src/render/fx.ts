@@ -51,6 +51,8 @@ class Pool {
 function free(root: THREE.Object3D, ...keep: THREE.BufferGeometry[]): void {
   root.traverse((o) => { if (!(o instanceof THREE.Mesh)) return; if (!keep.includes(o.geometry)) o.geometry.dispose(); (o.material as THREE.Material).dispose(); });
 }
+/** vòng, đĩa nằm trên đất; một bản giữ lại để mồi shader lúc nạp */
+const flatMat = (color: THREE.ColorRepresentation, op: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.4), transparent: true, opacity: op, depthWrite: false, fog: false, toneMapped: false });
 /** grow = false: đứng yên đúng cỡ, chỉ mờ đi */
 interface Timed { o: THREE.Mesh; t: number; life: number; to: number; op: number; grow: boolean }
 interface Proj { o: THREE.Object3D; kind: string; x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; /** cầu phép bay vòng: đổi hướng sau s giây */ turn?: { s: number; vx: number; vy: number; vz: number }; /** lựu đạn, bom choáng */ fly?: Flight; /** hạt vệt còn nợ (hạt) */ trail: number; /** lựu đạn: vòng báo vùng nổ */ warn?: THREE.Mesh | null }
@@ -72,6 +74,7 @@ export class Fx {
   private beamGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5); private noteTex = new Map<string, THREE.Texture>();
   private colors = new Map<string, THREE.Color[]>();
   // vật liệu và hình của cầu phép, bẫy, vật phẩm: tạo một lần, không huỷ, mồi lúc nạp cảnh (warmGroup). Không đổi màu hay độ mờ lúc chạy
+  private flatWarm = flatMat(0xffffff, 0.5);
   private orbGeo = new THREE.IcosahedronGeometry(0.26, 1); private orbMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xb78bff).multiplyScalar(2.4), toneMapped: false });
   private trapGeo = { base: new THREE.TorusGeometry(FX.trap.r - 0.05, 0.05, 6, 24).rotateX(Math.PI / 2), spike: new THREE.ConeGeometry(0.08, 0.26, 4), plate: new THREE.CylinderGeometry(0.28, 0.28, 0.06, 10) };
   private trapMats = [false, true].map((mine) => ({ metal: new THREE.MeshStandardMaterial({ color: mine ? 0x8d95a8 : 0x6c6472, roughness: 0.5 }), plate: new THREE.MeshStandardMaterial({ color: 0xff6a52, emissive: 0xff3a20, emissiveIntensity: mine ? 0.8 : 0.15 }) }));
@@ -108,7 +111,7 @@ export class Fx {
     this.smoke({ x: p.x, y: p.y + size[1] * 0.3, z: p.z }, 6, 0xf3e6d2, v * 0.6, 2.4, 0.55);
   }
   private flat(geo: THREE.BufferGeometry, p: V3, r: number, color: THREE.ColorRepresentation, op: number): THREE.Mesh {
-    const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.4), transparent: true, opacity: op, depthWrite: false, fog: false, toneMapped: false }));
+    const o = new THREE.Mesh(geo, flatMat(color, op));
     o.position.set(p.x, p.y + 0.09, p.z); o.scale.setScalar(r); o.renderOrder = 4; this.root.add(o); return o;
   }
   ring(p: V3, r: number, color: THREE.ColorRepresentation, life = 0.6, disk = false, op = 0.9): void {
@@ -204,7 +207,7 @@ export class Fx {
   removePickup(id: number): void { const k = this.picks.get(id); if (!k) return; const c = PICKUPS[k.p.kind].color; this.spark({ x: k.p.x, y: k.p.y + 0.9, z: k.p.z }, 18, c, 5, 0.16, 0.5); this.ring(k.p, 1.8, c, 0.4); k.o.removeFromParent(); this.picks.delete(id); }
   /** Mỗi thứ dùng vật liệu chung một bản, để mồi shader lúc nạp cảnh. Gọi sau khi model lựu đạn đã nạp. */
   warmGroup(): THREE.Group {
-    return new THREE.Group().add(new THREE.Mesh(this.orbGeo, this.orbMat), this.trapMesh(false), this.trapMesh(true), ...[...this.pickMats.keys()].map((k) => this.pickMesh(k as Pickup['kind'])), modelMesh('gear/smokebomb'));
+    return new THREE.Group().add(new THREE.Mesh(this.ringGeo, this.flatWarm), new THREE.Mesh(this.orbGeo, this.orbMat), this.trapMesh(false), this.trapMesh(true), ...[...this.pickMats.keys()].map((k) => this.pickMesh(k as Pickup['kind'])), modelMesh('gear/smokebomb'));
   }
   setLoop(id: number, kind: LoopFx | null, p?: V3): void { if (kind && p) this.loops.set(id, { kind, p, acc: 0 }); else this.loops.delete(id); }
 

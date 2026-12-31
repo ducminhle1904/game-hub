@@ -89,4 +89,5 @@ export interface AudioApi {
   music(t: Track | null): void;
   /** 0 = yên ắng, 1 = căng thẳng (30 giây cuối) */ intensity(v: number): void;
   volumes(master: number, music: number, sfx: number): void;
+  /** nhạc lùi: còn `to` (0..1), giữ `sec` giây */ duck(to: number, sec: number): void;
 }

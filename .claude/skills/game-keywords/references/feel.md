@@ -36,20 +36,19 @@ Xếp lớp trên cùng một sự kiện, từ rẻ tới đắt: tiếng, ch�
 | hitmarker | `ui.hitmarker(kill)` ở homebound | 0,2 giây, hạ gục 0,45 |
 | squash and stretch | `homebound/client/src/render/foes.ts` | dọc nhân s thì ngang nhân 1/√s |
 | haptics | `core/pad/feel.ts`: `tick tap hit heavy ready`, iPhone thay bằng tiếng | dùng đúng năm mẫu này |
-| ducking | `duck` ở `fishing/src/audio/index.ts` | |
+| ducking | `duck` trong bảng `MOMENTS` của game, làm ở `core/audio/mixer.ts` | nổ: nhạc còn 0,45, giữ 0,35 giây |
 
 - Khựng hình chỉ cho cú của chính mình. Súng bắn nhanh thì khựng con quái thôi, đừng khựng người bắn: dễ thấy như giật máy.
 - Đẩy lùi (knockback) đổi vị trí nên là luật: server tính, cú do chính mình gây ra thì client chạy cùng hàm.
 - Phản hồi của mình phát ngay lúc bấm theo dự đoán; sát thương và cái chết đợi server. Đợi server mới phát tiếng trúng thì mạng chậm là hết cảm giác. homebound đang đợi (`events.ts`), dù `shotPath()` ở `play.ts` đã biết trúng hay trượt.
 - Tiếng xác nhận trúng của chính mình không giảm theo khoảng cách. Có sẵn `hitmark`, `killmark` trong `packages/assets/public/sfx`.
-- homebound ngắm theo hướng camera, nên cú nảy camera khi bắn phải tách khỏi phép ngắm, không thì đạn lệch.
+- homebound ngắm theo hướng camera, nên cú nảy khi bắn phải đi qua `juice.fire`: engine chỉ dời hình lúc vẽ, xoay camera thật thì đạn lệch.
 
 ## Rung
-Mẫu nên theo là `homebound/client/src/render/rig.ts`: độ rung = a², tắt dần 2,6 mỗi giây, xoay góc nhìn. Bình phương để cú nhẹ gần như không rung còn cú mạnh thì rõ. dungeon rung tuyến tính trong 0,3 giây và có hướng (`shake(a, dir)`), hợp góc nhìn từ trên.
+Rung, giật, bật góc nhìn, ánh chớp, sóng ép và nhạc lùi đi chung một lời gọi `juice.fire`. Mỗi game một bảng `MOMENTS` ở `feel.ts`: chỉnh một cú là sửa một dòng. Thang số chung ở `packages/core/CLAUDE.md`, mục Khoảnh khắc. Đừng tự dời camera.
 
-- Khởi điểm: trúng đòn 0,3 đến 0,5; nổ 0,7; boss 1. Lấy giá trị lớn nhất, không cộng dồn.
+- Khởi điểm, tính bằng phần của chiều cao màn hình: mình bị đánh 0,007; nổ 0,014; trùm gục 0,022. Chồng nhau thì engine tự gộp và chặn ở 0,03.
 - Luôn qua cài đặt: `prefs.shake` (homebound, dungeon, prop-hunt), `settings.shake` (fishing). Mặc định tắt hoặc giảm khi `prefers-reduced-motion`. Tắt rung và tiếng rồi vẫn phải hiểu chuyện gì vừa xảy ra.
-- Rung cộng vào sau khi camera đã đặt xong vị trí, tính theo `dt` thật.
 
 ## Công bằng
 - **Telegraph**: đòn quái báo trước ít nhất 0,5 giây, có hình và tiếng (`tele` ở dungeon, `fx.ring` ở homebound).

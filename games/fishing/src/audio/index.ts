@@ -3,6 +3,7 @@ import type { Env, GameAudio, IsleId, Sfx } from '../contracts.ts';
 import { spatial, type Ear } from './spatial.ts';
 import { SONGS, chord, parseBar, type Chord, type SongId } from './songs.ts';
 import { hz, impulse, renderDrum, renderNote, type Drum, type Inst, type Tuned } from '@hub/core/audio/synth.ts';
+import { Duck } from '@hub/core/audio/mixer.ts';
 import { softLimit } from '@hub/core/audio/limit.ts';
 import { keepAudio, resumeAudio } from '@hub/core/audio/unlock.ts';
 import { clamp } from '@hub/core/math.ts';
@@ -27,7 +28,7 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
   /** đích của hiệu ứng đang phát: sfx, hoặc nhánh có hướng trong lúc play() */
   let out: AudioNode;
   let ear: Ear | null = null;
-  let sfx: GainNode, music: GainNode, duck: GainNode, noise: AudioBuffer;
+  let sfx: GainNode, music: GainNode, duck: GainNode, dip: Duck, noise: AudioBuffer;
   // đường nhạc: từng bè → song (tối đi ban đêm) → storm (mưa, đêm) → duck (sfx) → music
   let song: GainNode, storm: GainNode, tone2: BiquadFilterNode, verb: GainNode, driveBus: GainNode, padBus: BiquadFilterNode, ukeBus: BiquadFilterNode;
   let lineGain: GainNode, lineFilter: BiquadFilterNode, lineA: OscillatorNode, lineB: OscillatorNode, lineLfo: OscillatorNode;
@@ -197,7 +198,7 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 8; comp.attack.value = 0.004; comp.release.value = 0.22;
     comp.connect(clip);
-    sfx = out = gain(volS, comp); music = gain(volM, comp); duck = gain(1, music);
+    sfx = out = gain(volS, comp); music = gain(volM, comp); duck = gain(1, music); dip = new Duck(c, duck.gain);
     storm = gain(1, duck);
     tone2 = filter('lowpass', 14000, 0.4, filter('highpass', 70, 0.6, storm));
     song = gain(MUSIC_LEVEL, tone2);
@@ -364,7 +365,7 @@ export function createAudio(ctx?: BaseAudioContext, log?: (n: NoteLog) => void):
     play(s, o) {
       if (!ac || (!ctx && ac.state !== 'running')) return;
       const t = ac.currentTime + 0.005, d = DUCK[s];
-      if (d) { duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(d[0], t, 0.03); duck.gain.setTargetAtTime(1, t + d[1], 0.4); }
+      if (d) dip.hit(d[0], d[1]);
       if (o?.at && ear) {
         // nhánh riêng cho tiếng này: bớt cao khi xa → đặt trái phải → vẫn qua sfx và bộ nén
         const k = spatial(ear, o.at), level = gain(k.gain, sfx), pan = ac.createStereoPanner();

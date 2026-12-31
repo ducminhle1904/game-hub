@@ -8,7 +8,8 @@ const COLS = HEX.map((h) => new THREE.Color(h)), HOT = HEX.map((h) => new THREE.
 const R = () => Math.random() - 0.5;
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
-export function buildParty(bits: Bits) {
+/** `shell`: một quả pháo hoa vừa bay lên, 0,6 giây nữa thì nở */
+export function buildParty(bits: Bits, shell: (x: number, z: number) => void) {
   const N = 7, sh = Array.from({ length: N }, () => ({ t: -1, x: 0, y: 0, z: 0, c: 0, up: false }));
   let burst = 0;
   const confetti = (x: number, y: number, z: number, n: number, spread: number) => {
@@ -37,7 +38,7 @@ export function buildParty(bits: Bits) {
       const n = 5 + Math.floor(Math.random() * 3);
       for (let i = 0; i < N; i++) {
         const s = sh[i];
-        s.t = i < n ? 0.15 + (i * 3.3) / n : -1; s.up = false;
+        s.t = i < n ? 0.6 + (i * 3.3) / n : -1; s.up = false;
         s.x = x + (i % 2 ? 1 : -1) * (2 + Math.random() * 11); s.z = z - 12 + R() * 14; s.y = 7 + Math.random() * 7; s.c = (i * 3 + 1) % HOT.length;
       }
     },
@@ -47,7 +48,7 @@ export function buildParty(bits: Bits) {
         s.t -= dt;
         if (!s.up && s.t < 0.6) {
           // quả đạn bay lên
-          s.up = true;
+          s.up = true; shell(s.x, s.z);
           for (let i = 0; i < 5; i++) bits.emit(SPARK, s.x + R() * 0.1, 0.5 - i * 0.25, s.z, 0, (s.y - 0.5) / 0.6, 0, 0.6 - i * 0.02, 0.11 - i * 0.015, 0, 0, HOT[6]);
         }
         if (s.t >= 0) continue;

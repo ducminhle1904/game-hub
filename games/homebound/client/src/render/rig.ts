@@ -11,7 +11,7 @@ const FOV = 58, AIM_FOV = 42, MIN = -35 * (Math.PI / 180), MAX = 60 * (Math.PI /
 
 export class Rig implements RigApi {
   yaw = Math.PI; pitch = -0.05; aim = 0;
-  private k = 0; private dist = 4.2; private lift = 0; private y = 0; private shakeA = 0; private t = 0;
+  private k = 0; private dist = 4.2; private lift = 0; private y = 0;
   /** vật cản tròn đang có; main gán thêm công trình đã dựng và đá chắn (dynamicSolids) */
   solids: readonly Circle[];
   constructor(private map: MapData) { this.solids = map.solids; }
@@ -20,8 +20,7 @@ export class Rig implements RigApi {
     this.yaw = (this.yaw - dx * s) % (Math.PI * 2);
     this.pitch = clamp(this.pitch - dy * s, MIN, MAX);
   }
-  shake(a: number): void { this.shakeA = Math.min(1, Math.max(this.shakeA, a)); }
-  snap(p: V3): void { this.y = p.y; this.dist = this.map.place === 'ship' ? 2.6 : 4.2; this.k = this.aim = this.shakeA = this.lift = 0; }
+  snap(p: V3): void { this.y = p.y; this.dist = this.map.place === 'ship' ? 2.6 : 4.2; this.k = this.aim = this.lift = 0; }
   update(cam: THREE.PerspectiveCamera, to: V3, aiming: boolean, dt: number): void {
     this.k = clamp(this.k + (aiming ? dt : -dt) / AIM_TIME, 0, 1);
     this.aim = smooth(0, 1, this.k);
@@ -42,10 +41,7 @@ export class Rig implements RigApi {
     // trong tàu bị vách ép sát: nâng máy qua đầu, nhìn qua vai chứ không chui vào gáy
     this.lift += ((ship ? 0.7 * (1 - smooth(0.9, 1.6, d)) : 0) - this.lift) * damp(8, dt);
     cam.position.set(x, Math.min(Math.max(up - sp * d + this.lift, floor + 0.35), ship ? floor + CEIL - 0.15 : 1e9), z);
-    this.t += dt;
-    this.shakeA = Math.max(0, this.shakeA - dt * 2.6);
-    const s = this.shakeA * this.shakeA * 0.05;
-    cam.rotation.set(this.pitch + Math.sin(this.t * 71) * s, this.yaw + Math.PI + Math.sin(this.t * 57 + 2) * s, Math.sin(this.t * 43 + 4) * s * 0.6, 'YXZ');
+    cam.rotation.set(this.pitch, this.yaw + Math.PI, 0, 'YXZ');
     const fov = FOV + (AIM_FOV - FOV) * a;
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();

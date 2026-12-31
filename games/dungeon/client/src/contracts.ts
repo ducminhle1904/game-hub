@@ -1,4 +1,6 @@
 // Hợp đồng giữa main.ts (nối dây) và các phần: cảnh, nhân vật, hiệu ứng, giao diện, âm thanh.
+import type { Juice } from '@hub/core/juice.ts';
+import type { MomentName } from './feel.ts';
 import type * as THREE from 'three';
 import type { ClassId, Elem, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
 import type { World } from '../../shared/world.ts';
@@ -19,7 +21,6 @@ export interface GfxApi {
 export interface RigApi {
   yaw: number; dist: number; readonly focus: THREE.Vector3;
   yawTo: number; distTo: number;
-  /** a 0..1; hướng (đơn vị) thì rung giật theo hướng đó, không có thì rung đều */ shake(a: number, dir?: V2): void;
   snap(p: V2): void; update(cam: THREE.PerspectiveCamera, to: V2, dt: number): void;
 }
 // ── render/stage.ts: class Stage implements StageApi ──
@@ -35,7 +36,7 @@ export interface StageApi {
   /** ô an toàn của câu đố nhìn hộ, null = tắt */ safe(room: number, tiles: number[] | null): void;
   spike(i: number): void;
   /** phòng đã vào: bỏ lớp tối che phòng */ reveal(room: number, snap?: boolean): void;
-  /** đèn chớp ngắn của phép, vụ nổ (dùng bể đèn cố định) */ flash(x: number, y: number, z: number, color: number, power: number, dur: number): void;
+  /** vụ nổ ở (x, z): dơi bay, mạng nhện rung */ boom(x: number, z: number): void;
   /** món đồ đang trỏ tới hoặc gần để bấm E: viền sáng, null = tắt */ highlight(obj: number | null): void;
   /** me: để tường che nhân vật mờ đi */ update(dt: number, t: number, me: V2, cam: THREE.Camera): void;
   dispose(): void;
@@ -60,7 +61,7 @@ export interface ActorsApi {
   clear(): void;
 }
 // ── render/fx.ts: class Fx implements FxApi ──
-export interface FxCtx { actors: ActorsApi; stage: StageApi; rig: Pick<RigApi, 'shake'>; me: number; clsOf(id: number): ClassId; /** giờ server để vẽ */ now(): number }
+export interface FxCtx { actors: ActorsApi; stage: StageApi; juice: Juice<MomentName>; me: number; clsOf(id: number): ClassId; /** giờ server để vẽ */ now(): number; /** tiếng của cú nổ mà `fx.ts` tự hẹn giờ: phát cùng khung với hình */ play(k: SoundKey, at: V2): void }
 export interface FxApi {
   readonly root: THREE.Group;
   event(e: GameEvent, c: FxCtx): void;
@@ -166,8 +167,8 @@ export interface UIApi {
 export type SoundKey =
   | 'uiHover' | 'uiClick' | 'uiBack' | 'uiOpen' | 'uiError' | 'uiReady' | 'chat' | 'pick'
   | 'swing' | 'swingHeavy' | 'shieldUp' | 'shieldHit' | 'shieldBreak' | 'bash' | 'roar' | 'bow' | 'light' | 'castFire' | 'castIce' | 'castShock' | 'swapElem' | 'meteor' | 'rain' | 'spring' | 'dawn' | 'tether' | 'oil' | 'mark' | 'dash'
-  | 'hitBone' | 'hitHeavy' | 'hitBlock' | 'crit' | 'freeze' | 'shatter' | 'conduct' | 'blaze' | 'boom'
-  | 'boneStep' | 'boneRise' | 'boneDie' | 'foeSwing' | 'foeShoot' | 'foeCast' | 'skullFuse' | 'stagger' | 'bossRoar' | 'bossSlam' | 'bossSplit' | 'bossJoin' | 'bossDie'
+  | 'hitBone' | 'hitHeavy' | 'hitBlock' | 'crit' | 'freeze' | 'shatter' | 'conduct' | 'blaze' | 'boom' | 'burstFire' | 'burstIce' | 'burstShock' | 'meteorHit'
+  | 'boneStep' | 'boneRise' | 'boneDie' | 'foeSwing' | 'foeShoot' | 'foeCast' | 'skullFuse' | 'stagger' | 'bossRoar' | 'bossSlam' | 'bossSplit' | 'bossJoin' | 'bossDie' | 'bossCrash' | 'bossBlast'
   | 'hurt' | 'down' | 'ghost' | 'revive' | 'heal' | 'heart' | 'step'
   | 'doorLock' | 'doorOpen' | 'plate' | 'mirror' | 'crystal' | 'lever' | 'brazier' | 'spike' | 'chest' | 'carry' | 'throw' | 'break' | 'stairs' | 'solved' | 'roomClear' | 'wipe' | 'win' | 'ping' | 'camp'
   | 'bell' | 'taken' | 'back' | 'cueDrip' | 'cueChain' | 'cueFire' | 'cueWind' | 'cueRat' | 'cueChoir' | 'gateOk' | 'gateBad' | 'guide' | 'knock' | 'coffinBreak' | 'snuff' | 'unmask' | 'puff' | 'swap' | 'clothOn' | 'clothOff' | 'cross' | 'grate' | 'whisper' | 'heartbeat';
@@ -177,6 +178,7 @@ export interface AudioApi {
   /** at = null: tiếng giao diện, không định vị */ play(k: SoundKey, at?: V2 | null, o?: { vol?: number; rate?: number }): void;
   /** ánh xạ sự kiện trận đấu sang tiếng, main.ts gọi cho mọi sự kiện */ event(e: GameEvent, clsOf: (id: number) => ClassId, at: (id: number, foe: boolean) => V2 | null, me: number): void;
   track(t: Track): void; listener(p: V2, yaw: number): void; volume(p: Prefs): void;
+  /** nhạc lùi còn `to` (0..1) trong `sec` giây */ duck(to: number, sec: number): void;
   /** mất tiếng báo đòn: nghe như bịt tai */ muffle(on: boolean): void;
 }
 export type { Phase };

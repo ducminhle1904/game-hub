@@ -5,13 +5,17 @@ import { Camp } from './render/camp.ts';
 import { Fx } from './render/fx.ts';
 import { Gfx } from './render/gfx.ts';
 import type { FxCtx } from './contracts.ts';
+import { createJuice } from '@hub/core/juice.ts';
+import { CAMP_MOMENTS } from './feel.ts';
 
 const q = new URLSearchParams(location.search);
 const v = (q.get('v') ?? 'menu') as CampView, me = (q.get('me') ?? 'warrior') as ClassId, solo = q.has('solo'), n = solo ? 1 : +(q.get('n') ?? 4);
 if (q.has('shot')) document.body.classList.add('shot');
 if (q.has('calm')) document.getElementById('ui')!.classList.add('calm');
 
-const gfx = new Gfx(document.getElementById('c') as HTMLCanvasElement), fx = new Fx(), camp = new Camp(fx);
+const gfx = new Gfx(document.getElementById('c') as HTMLCanvasElement), fx = new Fx();
+const juice = createJuice({ pipe: gfx, camera: gfx.camera, moments: CAMP_MOMENTS, ear: () => camp.focus, amount: () => 1, calm: () => q.has('calm') });
+const camp: Camp = new Camp(fx, juice);
 gfx.scene.add(fx.root, camp.root);
 addEventListener('resize', () => gfx.resize());
 gfx.setBiome('camp'); camp.show(true); camp.view(v, true);

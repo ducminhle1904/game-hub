@@ -7,6 +7,8 @@ import { DT } from '../../shared/config.ts';
 import { BTN, type ObjKind, type ObjState, type GameEvent, type FloorData } from '../../shared/types.ts';
 import { Fx } from './render/fx.ts';
 import type { FxCtx } from './contracts.ts';
+import { createJuice } from '@hub/core/juice.ts';
+import { MOMENTS } from './feel.ts';
 import { trace } from '../../shared/beam.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
@@ -72,8 +74,9 @@ addEventListener('resize', () => gfx.resize());
 
 // ── Món và câu đố giả cho các trò tách người ──
 const fx = new Fx(); gfx.scene.add(fx.root);
+const juice = createJuice({ pipe: gfx, camera: gfx.camera, moments: MOMENTS, ear: () => rig.focus, amount: () => 1, calm: () => false });
 let now = 0;
-const ctx: FxCtx = { actors: { head: (_i, _f, out) => out.set(move.x, 2.55, move.z) } as FxCtx['actors'], stage, rig, me: 1, clsOf: () => 'warrior', now: () => now };
+const ctx: FxCtx = { actors: { head: (_i, _f, out) => out.set(move.x, 2.55, move.z) } as FxCtx['actors'], stage, juice, me: 1, clsOf: () => 'warrior', now: () => now, play: () => {} };
 const NEW: ObjKind[] = ['gate', 'coffin', 'candle', 'glass', 'cloth', 'grate'];
 async function trick(name: string): Promise<void> {
   const st = +(q.get('st') ?? 0), r = floor.rooms[0], cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;

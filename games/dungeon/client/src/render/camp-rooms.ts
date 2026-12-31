@@ -1,4 +1,6 @@
 // Bốn khu trong hầm của cảnh trại: chọn phép, xuống cầu thang, thắng, thua. Mỗi khu một nhóm đặt cách xa nhau, chỉ hiện khu đang xem.
+import type { Juice } from '@hub/core/juice.ts';
+import type { MomentName } from '../feel.ts';
 import * as THREE from 'three';
 import { damp } from '@hub/core/math.ts';
 import { BOONS, CLASSES } from '../../../shared/config.ts';
@@ -7,7 +9,7 @@ import type { CampSeat, CampView, RelicMark, SeatMark, ViewPlayer } from '../con
 import { Actor, Actors } from './actors.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { shiny } from './materials.ts';
-import { SH, Sprites } from './particles.ts';
+import { SH, Sprites } from '@hub/core/render/particles.ts';
 import { FOES, HEROES, strideSpeed } from './rigs.ts';
 import { CANDLES, PERIOD, RISE, WICKS, SLOPE, WALL_X, boneArm, relicHall, stairDoor, stairFlight, throneHall, treasury } from './camp-rooms-set.ts';
 
@@ -55,7 +57,7 @@ export class CampRooms {
   readonly root = new THREE.Group();
   private actors: Actors;
   private lights: THREE.PointLight[];
-  private flash: (x: number, y: number, z: number, color: number, power: number, dur: number) => void;
+  private juice: Juice<MomentName>;
   private zones = { relics: new THREE.Group(), descend: new THREE.Group(), win: new THREE.Group(), lose: new THREE.Group() };
   private kind: Room = 'relics';
   private seats: Seat[] = [];
@@ -75,8 +77,8 @@ export class CampRooms {
   private col = new THREE.Color(); private col2 = new THREE.Color();
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private sc = new THREE.Vector3();
 
-  constructor(actors: Actors, lights: THREE.PointLight[], flash: CampRooms['flash']) {
-    this.actors = actors; this.lights = lights; this.flash = flash;
+  constructor(actors: Actors, lights: THREE.PointLight[], juice: Juice<MomentName>) {
+    this.actors = actors; this.lights = lights; this.juice = juice;
     for (const k of Object.keys(AT) as Room[]) { const g = this.zones[k]; g.position.x = AT[k]; g.visible = false; this.root.add(g); }
     this.root.visible = false;
   }
@@ -282,7 +284,7 @@ export class CampRooms {
           P.push(px, gy, gz + 0.3, SH.RING, 1 + burst * 6, 1 + burst * 6, ca.r, ca.g, ca.b, left);
           for (let n = 0; n < 24; n++) { const an = n * 0.262, r = 0.7 + burst * 3; P.push(px + Math.cos(an) * r, gy + Math.sin(an) * r, gz + 0.3, SH.STAR, 0.55, 0.55, cb.r, cb.g, cb.b, left); }
         }
-        if (was < 1.6 && T >= 1.6) { this.flash(px, gy, gz + 0.6, a, 26, 0.6); }
+        if (was < 1.6 && T >= 1.6) { this.juice.fire('castL', { at: { x: px, y: gy - 1.1, z: gz + 0.6 }, color: a }); }
       }
     });
     for (let i = 0; i < 4; i++) if (!this.slots[i].on) this.lamp(i, SPOTS[i][0], 3, 0, 0x6a60a0, 0);

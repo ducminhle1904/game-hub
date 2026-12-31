@@ -37,7 +37,7 @@ const CALM: Env = { day: 0, hour: 17.5, weather: 'clear', night: 0, cloud: 0.2, 
 export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 'dolphin' | 'whale'): void } {
   const group = new THREE.Group(), isle = new THREE.Group(), time = { value: 0 };
   const water = buildWater(), sky = buildSky(assets), splash = buildSplash(), gulls = buildGulls(time), weather = buildWeather(water);
-  const bits = buildBits(), party = buildParty(bits), omen = buildOmen(water, time), ambient = buildAmbient(bits, splash.splash);
+  const bits = buildBits(), party = buildParty(bits, (x, z) => view.onShell?.(x, z)), omen = buildOmen(water, time), ambient = buildAmbient(bits, splash.splash);
   const reef = buildReef(assets, time), bait = buildBait((x, z) => { splash.splash(x, z, 0.5); ambient.flee(x, z); });
   const wildlife = buildWildlife(assets, splash.splash, splash.ripple, bait.scare), bubble = new THREE.Color(0xdff8ff);
   let bubbleT = 0;
@@ -221,7 +221,7 @@ export function createWorld(assets: Assets, gfx: Gfx): WorldView & { wild(kind: 
       gfx.renderer.shadowMap.needsUpdate = true;
     },
     setOmen: omen.set,
-    celebrate: party.celebrate,
+    celebrate: party.celebrate, onShell: undefined as WorldView['onShell'],
     splash: splash.splash, burst: splash.burst,
     ripple: splash.ripple,
     feedCat() { cat.play('Yes'); catBusy = 1.8; catNext = 8; hearts.start(); },

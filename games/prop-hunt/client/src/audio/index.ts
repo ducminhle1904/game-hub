@@ -3,7 +3,7 @@
 import type { AudioApi, SoundKey, Track } from '../contracts.ts';
 import type { V3 } from '../../../shared/types.ts';
 import { createTrack, type MusicPlayer } from './music.ts';
-import { limit } from './limit.ts';
+import { Mixer } from '@hub/core/audio/mixer.ts';
 import { keepAudio, resumeAudio } from '@hub/core/audio/unlock.ts';
 
 const MAX_VOICES = 32;
@@ -16,7 +16,7 @@ interface Loop { v: Voice; k: SoundKey; pos: V3; lp: BiquadFilterNode; pan: Ster
 
 export function createAudio(): AudioApi {
   let ctx: AudioContext | null = null;
-  let master: GainNode, sfx: GainNode, mus: GainNode;
+  let mix: Mixer | null = null, sfx: GainNode, mus: GainNode;
   const buffers = new Map<SoundKey, AudioBuffer[]>();
   const voices: Voice[] = [];
   const loops = new Map<string, Loop>();
@@ -88,11 +88,7 @@ export function createAudio(): AudioApi {
   }
 
   function applyVolumes() {
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    master.gain.setTargetAtTime(vol.master, t, 0.03);
-    sfx.gain.setTargetAtTime(vol.sfx, t, 0.03);
-    mus.gain.setTargetAtTime(vol.music * 0.55, t, 0.03);
+    mix?.volumes(vol.master, vol.music * 0.55, vol.sfx);
   }
 
   function startMusic() {
@@ -106,15 +102,7 @@ export function createAudio(): AudioApi {
     unlock() {
       if (ctx) { resumeAudio(ctx); return; }
       ctx = new AudioContext();
-      master = ctx.createGain(); sfx = ctx.createGain(); mus = ctx.createGain();
-      const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
-      sfx.connect(master); mus.connect(master);
-      // compressor có bù âm lượng tự động nên nhiều vụ nổ vẫn vượt 1: chặn thêm ở đầu ra.
-      // WaveShaper chỉ nhận [-1, 1] nên hạ một nửa trước rồi đường cong nhân lại (đỡ được tới 2.0)
-      const half = ctx.createGain(), shaper = ctx.createWaveShaper();
-      half.gain.value = 0.5; shaper.curve = Float32Array.from({ length: 4097 }, (_, i) => limit((i / 2048 - 1) * 2));
-      master.connect(comp).connect(half).connect(shaper).connect(ctx.destination);
+      mix = new Mixer(ctx); sfx = mix.sfx; mus = mix.music;
       applyVolumes();
       startMusic();
       setInterval(() => { if (ctx!.state === 'running') player?.pump(ctx!.currentTime + 0.25); }, 60);
@@ -181,6 +169,7 @@ export function createAudio(): AudioApi {
       startMusic();
     },
     intensity(v) { level = v; player?.intensity(v); },
+    duck(to, sec) { mix?.duck(to, sec); },
     volumes(m, mu, s) { vol.master = m; vol.music = mu; vol.sfx = s; applyVolumes(); },
   };
   keepAudio((gesture) => { if (gesture && !ctx) api.unlock(); return ctx; });

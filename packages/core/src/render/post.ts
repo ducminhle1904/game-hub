@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Shader, Target, hasFloat, rawTexture, samplesFor, takeOver, type Format, type Value } from './gl.ts';
 import { PAST } from './mirror.ts';
+import { BURSTS, Flare } from './flare.ts';
 import * as S from './shaders.ts';
 import { CLOUD } from './shadow.ts';
 import type { Job, Stream } from './stream.ts';
@@ -43,7 +44,7 @@ export interface PostOptions {
 /** số đèn có quầng cùng lúc */ const LAMPS = 8;
 /** bề rộng của mép lồi, mét */ const RIM = 0.09;
 const LEVELS = 6, L = Array.from({ length: LAMPS }, (_, i) => `uL${i}`), C = L.map((_, i) => `uC${i}`);
-const SPOT = ['uS0', 'uS1', 'uS2', 'uS3'];
+const SPOT = ['uS0', 'uS1', 'uS2', 'uS3'], B = Array.from({ length: BURSTS }, (_, i) => `uB${i}`), BC = B.map((_, i) => `uC${i}`);
 interface Near { /** độ đáng kể */ k: number; at: THREE.Vector3; c: THREE.Color; power: number; far: number; halo: number }
 type Name = 'color' | 'depth' | 'ao' | 'blur' | 'gi' | 'pick' | 'down' | 'up' | 'air' | 'soft' | 'final' | 'scale';
 
@@ -57,11 +58,13 @@ export class Post {
   private lamps: THREE.PointLight[] = []; private seek = 0; private wide: THREE.Light[] = []; private ambient = 0; private near: Near[] = Array.from({ length: LAMPS + 1 }, () => ({ k: 0, at: new THREE.Vector3(), c: new THREE.Color(), power: 0, far: 1, halo: 1 }));
   /** ma trận chiếu của khung trước, và đã có khung trước chưa */ private past = new THREE.Matrix4(); private seen = false;
   /** shader hậu kỳ chưa vẽ lần nào */ private cold: Job[];
+  /** có lớp luôn cần độ sâu */ private deep: boolean;
 
   constructor(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, o: PostOptions) {
     const gl = this.gl = r.getContext() as WebGL2RenderingContext, make = (f: Format, mips = 1, also: Format | null = null) => new Target(gl, f, mips, also);
     this.o = o = hasFloat(gl) ? o : { ...o, ao: null, air: null, mirror: false };
     this.r = r; this.scene = scene; this.camera = camera; this.vao = gl.createVertexArray();
+    this.deep = o.ao !== null || o.air !== null || o.mirror;
     const dim = o.ao?.lamps ? 'one' : null;
     this.half = make('hdr', 12); this.z = make('z'); this.ao = make('rgba', 1, dim); this.soft = make('rgba', 1, dim);
     this.down = Array.from({ length: LEVELS }, () => make('hdr')); this.up = Array.from({ length: LEVELS - 1 }, () => make('hdr'));
@@ -87,7 +90,7 @@ export class Post {
   }
   /** Cỡ bộ đệm vẽ. Canvas lớn hơn thì bước cuối phóng hình. */
   size(w: number, h: number): void {
-    const { o, gl } = this, deep = o.ao !== null || o.air !== null || o.mirror;
+    const { o, gl, deep } = this;
     if (this.rt?.width !== w || this.rt.height !== h) {
       this.drop(); this.seen = false;
       // bản 32 bit nhẹ một nửa; máy không khử răng cưa được trên nó thì dùng bản 64 bit
@@ -119,9 +122,11 @@ export class Post {
   /** Một bước chuẩn bị shader mà không vẽ ra canvas, xem `Stream.prime`. Trả số việc còn lại. */
   prime(stream: Stream, all: boolean): number { return stream.prime(this.rt!, all, this.cold); }
   /** Trả false khi shader hậu kỳ chưa xong: khung này không vẽ gì, canvas giữ hình cũ. */
-  render(stream: Stream): boolean {
+  render(stream: Stream, flare: Flare): boolean {
     if (!this.ready) { this.prime(stream, false); return false; }
     const { r, gl, camera, sh, half, z, o } = this, rt = this.rt!, P = camera.projectionMatrix.elements;
+    // mức thấp không cần độ sâu nên bình thường không chép; đang có chớp thì chép
+    rt.resolveDepthBuffer = this.deep || flare.on;
     r.setRenderTarget(rt);
     if (!stream.begin(rt)) return false;
     if (o.mirror) {
@@ -147,12 +152,34 @@ export class Post {
     sh.final.use().tex('tCol', color).tex('tDepth', depth).tex('tZ', z.tex).tex('tAo', this.ao.tex).tex('tShade', this.ao.side).tex('tBloom', glow).tex('tHalf', half.tex).tex('tAir', this.air.tex)
       .num('uNF', n * f, f, f - n).num('uExposure', r.toneMappingExposure).set('uTint', this.tint.set(o.ao?.color ?? 0)).num('uMix', o.ao?.power ?? 1, o.ao?.bounce ?? 0, o.bloom?.intensity ?? 0, o.ao?.edge ?? 0);
     for (const k in o.grade.uniforms) sh.final.set(k, o.grade.uniforms[k].value);
+    this.react(flare, P);
     this.draw();
     if (grow) {
       this.canvas(); sh.scale.use().tex('tSrc', this.flat.tex).num('uSharp', SHARP); this.draw();
     }
     gl.bindVertexArray(null); r.resetState(); stream.seal();
     return true;
+  }
+  /** ánh chớp và sóng ép của khung này */
+  private react(flare: Flare, P: readonly number[]): void {
+    const { v, camera } = this, u = this.sh.final, { ring } = flare, lit = flare.lit;
+    let aspect = P[5] / P[0], front = 0, k = 0;
+    if (lit) {
+      u.num('uBox', 1 / P[0], 1 / P[5], P[8], P[9]);
+      flare.lights.forEach((l, i) => {
+        const p = Flare.power(l);
+        v.copy(l.at).applyMatrix4(camera.matrixWorldInverse);
+        u.num(B[i], v.x, v.y, v.z, p > 0 ? l.r : 0).num(BC[i], l.color.r * p, l.color.g * p, l.color.b * p);
+      });
+    }
+    if (flare.waving) {
+      const t = ring.t / ring.sec, r = ring.r * (0.25 + 0.75 * (1 - (1 - t) ** 2.5));
+      v.copy(ring.at).applyMatrix4(camera.matrixWorldInverse);
+      const z = -v.z;
+      if (z > camera.near) { k = ring.k * (1 - t) ** 1.5; front = z - r; v.applyMatrix4(camera.projectionMatrix); u.num('uWave', v.x / 2 + 0.5, v.y / 2 + 0.5, (r * P[5]) / (2 * z), k); }
+    }
+    if (!k) u.num('uWave', 0);
+    u.num('uReact', lit ? 1 : 0, aspect, front);
   }
   private shade(a: Ao, P: readonly number[], far: number): void {
     const { sh, half, z, ao, soft } = this, E = this.camera.matrixWorld.elements;

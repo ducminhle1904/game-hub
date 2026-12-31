@@ -5,7 +5,7 @@ import type { FloorData, Placed } from '../../../shared/types.ts';
 import { LOWER_PARS, U } from './cutaway.ts';
 import { FIELD_PARS } from './materials.ts';
 
-const POOL = 8, FLASH = 2;
+const POOL = 8;
 /** vị trí ngọn lửa trên model: [x, y, z, cỡ] */
 const FLAMES: Record<string, number[][]> = {
   'hall/lantern_standing': [[0, 0.42, 0, 0.34]],
@@ -53,7 +53,6 @@ void main(){
 export class Lights {
   readonly root = new THREE.Group();
   private pool: { l: THREE.PointLight; i: number; w: number }[] = [];
-  private flashes: { l: THREE.PointLight; t: number; dur: number; power: number }[] = [];
   private on: number[] = [];
   private target: number[] = [];
   /** độ thật của từng đèn: phần còn lại do vệt giả gánh */ private real: number[] = [];
@@ -68,7 +67,6 @@ export class Lights {
 
   constructor() {
     for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 1.5); this.pool.push({ l, i: -1, w: 0 }); this.root.add(l); }
-    for (let i = 0; i < FLASH; i++) { const l = new THREE.PointLight(0xffffff, 0, 12, 1.4); this.flashes.push({ l, t: 0, dur: 1, power: 0 }); this.root.add(l); }
   }
 
   build(f: FloorData, extra: Flame[]): void {
@@ -151,14 +149,7 @@ void main(){ float d = length(vUv - .5) * 2.; float a = max(0., 1. - d); gl_Frag
     this.floor?.lights.forEach((l, i) => { if (l.obj === id) { this.target[i] = lit ? 1 : 0; if (snap) this.on[i] = this.target[i]; } });
     this.flames.forEach((fl, i) => { if (fl.obj === id && this.info) { this.info.setY(i, lit ? 1 : 0); this.info.needsUpdate = true; } });
   }
-  flash(x: number, y: number, z: number, color: number, power: number, dur: number): void {
-    const a = this.flashes[0], b = this.flashes[1];
-    const s = a.t <= 0 || (b.t > 0 && a.t / a.dur < b.t / b.dur) ? a : b;
-    s.l.position.set(x, y, z); s.l.color.set(color); s.power = power; s.t = s.dur = Math.max(0.05, dur);
-  }
-
   update(dt: number, t: number, focus: THREE.Vector3): void {
-    for (const s of this.flashes) { s.t = Math.max(0, s.t - dt); const k = s.t / s.dur; s.l.intensity = s.power * 4 * k * k; }
     const f = this.floor;
     if (!f) return;
     const n = f.lights.length;
@@ -206,7 +197,6 @@ void main(){ float d = length(vUv - .5) * 2.; float a = max(0., 1. - d); gl_Frag
     this.owned.length = 0; this.glows = null; this.info = null; this.floor = null; this.flames = [];
     for (const c of [...this.root.children]) if (!(c instanceof THREE.PointLight)) this.root.remove(c);
     for (const s of this.pool) { s.i = -1; s.w = 0; s.l.intensity = 0; }
-    for (const s of this.flashes) s.t = 0;
   }
 }
 const COL = new THREE.Color();

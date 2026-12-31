@@ -235,10 +235,22 @@ export const SOFT = `uniform sampler2D tSrc; uniform vec2 uPx; out vec4 o;
 void main() { o = (textureLod(tSrc, uv + uPx * vec2(-1., -1.), 0.) + textureLod(tSrc, uv + uPx * vec2(1., -1.), 0.) + textureLod(tSrc, uv + uPx * vec2(-1., 1.), 0.) + textureLod(tSrc, uv + uPx, 0.)) * .25; }`;
 
 /**
- * Bước cuối của hình: AO + ánh sáng dội + mép, không khí, bloom, độ nổi khối, nén sáng (Khronos Neutral), chỉnh màu của game, khử vệt chuyển màu.
+ * Bước cuối của hình: AO + ánh sáng dội + mép, ánh chớp, không khí, bloom, độ nổi khối, nén sáng (Khronos Neutral), chỉnh màu của game, khử vệt chuyển màu.
+ * Ánh chớp và sóng ép (`flare.ts`) nằm sau `if` theo uniform: không có cú nào thì cả khung bỏ qua. uReact = (có chớp, tỉ lệ khung, độ sâu mà vật đứng trước thì không méo),
+ * uBox = (1/P0, 1/P5, lệch tâm), uB = (tâm trong không gian camera, tầm), uWave = (tâm trên màn hình, bán kính, độ méo) theo phần của chiều cao.
  * `grade` là hàm `mainImage(vec4 sRGB, vec2 uv, out vec4)` của game.
  */
 export const FINAL = (grade: string) => `uniform sampler2D tCol, tDepth, tZ, tAo, tShade, tBloom, tHalf, tAir; uniform vec3 uNF, uTint; uniform vec4 uMix; uniform float uExposure; out vec4 o;
+uniform vec4 uBox, uWave, uB0, uB1, uB2; uniform vec3 uReact, uC0, uC1, uC2;
+float zAt(vec2 u) { return uNF.x / (uNF.y - textureLod(tDepth, u, 0.).r * uNF.z); }
+vec3 posAt(vec2 u) { float z = zAt(u); return vec3((u * 2. - 1. + uBox.zw) * uBox.xy * z, -z); }
+/** một chớp: phần rọi lên bề mặt và phần sáng trong không khí dọc tia nhìn, dừng ở bề mặt. Nguồn to bằng 1/8 tầm nên sát tâm không cháy trắng. */
+void flash(vec4 B, vec3 C, vec3 P, vec3 N, inout vec3 lit, inout vec3 haze) {
+  if (B.w <= 0.) return;
+  vec3 d = B.xyz - P; float q = dot(d, d), l = sqrt(q), k = max(1. - q / (B.w * B.w), 0.), far = length(P), b = dot(P / far, B.xyz), h = sqrt(max(dot(B.xyz, B.xyz) - b * b, 0.));
+  lit += C * k * k * (.3 + .7 * max(dot(N, d) / max(l, 1e-3), 0.)) * pow(q + B.w * B.w * .015, -.7);
+  float r = max(1. - h / (B.w * .6), 0.); h = sqrt(h * h + .3); haze += C * r * r * (atan((far - b) / h) + atan(b / h)) / h;
+}
 vec3 neutral(vec3 c) {
   float x = min(c.r, min(c.g, c.b)); c -= x < .08 ? x - 6.25 * x * x : .04;
   float peak = max(c.r, max(c.g, c.b));
@@ -248,22 +260,27 @@ vec3 neutral(vec3 c) {
 }
 ${grade}
 void main() {
-  vec3 c = textureLod(tCol, uv, 0.).rgb;
+  vec2 at = uv;
+  if (uWave.w > 0.) {
+    vec2 d = (uv - uWave.xy) * vec2(uReact.y, 1.); float l = length(d), k = 1. - abs(l - uWave.z) / (uWave.z * .4 + .01);
+    if (k > 0. && zAt(uv) > uReact.z) at -= d / max(l, 1e-4) / vec2(uReact.y, 1.) * k * k * uWave.w;
+  }
+  vec3 c = textureLod(tCol, at, 0.).rgb;
 #ifdef TILT
   // mép trên và dưới mờ dần như chụp mô hình
   float far = smoothstep(.7, 1., abs(uv.y * 2. - 1.));
   if (far > 0.) {
     vec2 k = far * 3. / vec2(textureSize(tHalf, 0)); vec3 s = vec3(0.);
-    for (int i = 0; i < 8; i++) { float a = float(i) * .7854; s += textureLod(tHalf, uv + vec2(cos(a), sin(a)) * k * (.6 + .4 * float(i & 1)), far).rgb; }
+    for (int i = 0; i < 8; i++) { float a = float(i) * .7854; s += textureLod(tHalf, at + vec2(cos(a), sin(a)) * k * (.6 + .4 * float(i & 1)), far).rgb; }
     c = mix(c, s / 8., min(far * 2., 1.));
   }
 #endif
 #ifdef AO_ON
   // bốn điểm nửa độ phân giải quanh đây, điểm khác mặt thì gần như bỏ
-  float raw = textureLod(tDepth, uv, 0.).r;
+  float raw = textureLod(tDepth, at, 0.).r;
   if (raw < 1.) { // trời thì không có gì để che
   float z = uNF.x / (uNF.y - raw * uNF.z);
-  ivec2 top = textureSize(tZ, 0) - 1; vec2 h = uv * vec2(textureSize(tZ, 0)) - .5, f = fract(h); ivec2 b = ivec2(floor(h));
+  ivec2 top = textureSize(tZ, 0) - 1; vec2 h = at * vec2(textureSize(tZ, 0)) - .5, f = fract(h); ivec2 b = ivec2(floor(h));
   vec4 g = vec4(0.); float all = 0., dim = 0.;
   for (int i = 0; i < 4; i++) {
     ivec2 e = ivec2(i & 1, i >> 1), q = clamp(b + e, ivec2(0), top); vec2 m = mix(1. - f, f, vec2(e));
@@ -282,15 +299,26 @@ void main() {
   c = c * mix(uTint, vec3(1.), mix(pow(min(g.a, 1.), uMix.x), 1., own)) * (1. + max(g.a - 1., 0.) * uMix.w * (1. - own)) + g.rgb * skin * uMix.y;
   }
 #endif
+  if (uReact.x > 0.) {
+    // pháp tuyến từ độ sâu, lấy phía gần hơn nên không sai ở mép vật
+    vec2 e = 1. / vec2(textureSize(tDepth, 0)), ex = vec2(e.x, 0.), ey = vec2(0., e.y);
+    vec3 P = posAt(at), l = posAt(at - ex), r = posAt(at + ex), d = posAt(at - ey), u = posAt(at + ey), lit = vec3(0.), haze = vec3(0.);
+    vec3 N = normalize(cross(abs(l.z - P.z) < abs(r.z - P.z) ? P - l : r - P, abs(d.z - P.z) < abs(u.z - P.z) ? P - d : u - P));
+    flash(uB0, uC0, P, N, lit, haze); flash(uB1, uC1, P, N, lit, haze); flash(uB2, uC2, P, N, lit, haze);
+    // không có màu gốc của bề mặt: chỗ đang sáng nhận theo màu của nó, chỗ tối nhận theo sắc; chỗ tự sáng (lửa, đèn) thì thôi
+    float top = max(c.r, max(c.g, c.b)); lit *= (min(c, 1.) * .3 + mix(vec3(.6), c / max(top, 1e-3), .5) * .05) * (1. - smoothstep(.5, 1.5, top));
+    // ép theo kênh mạnh nhất: chớp mạnh tới đâu vẫn giữ sắc, lửa và khói nằm trong chớp không bạc thành một mảng
+    c += lit / (1. + max(lit.r, max(lit.g, lit.b)) / 1.2) + haze * .002;
+  }
 #ifdef CLARITY
   // so với độ sáng trung bình của vùng quanh đó: chỗ sáng hơn thì sáng thêm, chỗ tối hơn thì tối thêm, khối nổi lên mà không đổi tông cả khung
-  vec3 wide = textureLod(tHalf, uv, 5.).rgb; c *= clamp(pow((dot(c, vec3(.2126, .7152, .0722)) + .03) / (dot(wide, vec3(.2126, .7152, .0722)) + .03), CLARITY), .75, 1.3);
+  vec3 wide = textureLod(tHalf, at, 5.).rgb; c *= clamp(pow((dot(c, vec3(.2126, .7152, .0722)) + .03) / (dot(wide, vec3(.2126, .7152, .0722)) + .03), CLARITY), .75, 1.3);
 #endif
 #ifdef AIR_ON
-  vec4 air = textureLod(tAir, uv, 0.); c = c * air.a + air.rgb;
+  vec4 air = textureLod(tAir, at, 0.); c = c * air.a + air.rgb;
 #endif
 #ifdef BLOOM_ON
-  vec3 glow = textureLod(tBloom, uv, 0.).rgb * uMix.z; c += glow - min(c * glow, 1.);
+  vec3 glow = textureLod(tBloom, at, 0.).rgb * uMix.z; c += glow - min(c * glow, 1.);
 #endif
   c = clamp(neutral(c * uExposure), 0., 1.);
   c = mix(1.055 * pow(c, vec3(1. / 2.4)) - .055, 12.92 * c, lessThanEqual(c, vec3(.0031308)));

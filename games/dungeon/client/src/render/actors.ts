@@ -12,7 +12,7 @@ import { actorMaterial, makeUniforms, type ActorUniforms } from './actor-materia
 import { Holding } from './holding.ts';
 import { FOES, HEROES, Layer, clipLength, instance, loadRigs, strideSpeed, type Def } from './rigs.ts';
 import { Decals, DE } from './fx-decals.ts';
-import { SH, Sprites } from './particles.ts';
+import { SH, Sprites } from '@hub/core/render/particles.ts';
 import { Orbit } from './orbit.ts';
 import { CROWD } from './critters.ts';
 

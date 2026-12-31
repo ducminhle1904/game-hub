@@ -1,5 +1,6 @@
 // Đường Về: nối mạng, dự đoán bản thân, nội suy người khác, ngắm bắn, đổi nơi, đoạn phim, bản lưu.
 import * as THREE from 'three';
+import { createJuice, RECOIL } from '@hub/core/juice.ts';
 import { clamp } from '@hub/core/math.ts';
 import { Net } from '@hub/core/net/client.ts';
 import { Predictor, Remotes } from '@hub/core/net/predict.ts';
@@ -21,6 +22,7 @@ import { CREW } from './contracts.ts';
 import type { Sky } from './contracts.ts';
 import { Controls } from './controls.ts';
 import { createAmbient, createEvents } from './events.ts';
+import { bent, MOMENTS } from './feel.ts';
 import { LocalNet } from './local.ts';
 import { aimAngles, aimDir, aimPoint, aiming, applyWorld, hudOf, Mate, mergeSaves, Predict, readSaves, shotPath, skyOf, targetOf, usePlayers } from './play.ts';
 import type { Seen } from './play.ts';
@@ -96,7 +98,7 @@ const seen = (): Seen => ({ me, self: snap!.self, players: snap!.p, loads: snap!
 /** quên mọi thứ của nơi cũ: dự đoán, nội suy, hiệu ứng đang chờ */
 function forget(): void {
   snap = null; campState = null; placed = false; ready = false; synced = false; playing = false; shots = []; sent = -1; held = 0; cool = 0; mate.id = 0; target = null;
-  predict.reset(); mates.clear(); foes.clear(); loads.clear(); actors.clear(); docked.fill(false); onEvent?.clear();
+  predict.reset(); mates.clear(); foes.clear(); loads.clear(); actors.clear(); gfx.shaker.clear(); gfx.flare.clear(); docked.fill(false); onEvent?.clear();
 }
 function reset(): void { forget(); map = null; cineOn = false; ending = null; bot = null; }
 function toMenu(): void {
@@ -201,16 +203,22 @@ function onSnap(m: Extract<ServerMsg, { t: 's' }>): void {
   e.n++; e.sum += pred.lastError; e.max = Math.max(e.max, pred.lastError);
 }
 
+const juice = createJuice({
+  pipe: gfx, camera: gfx.camera, moments: MOMENTS, ear: () => me3, amount: () => (ui.prefs.shake ? 1 : 0),
+  calm: () => matchMedia('(prefers-reduced-motion: reduce)').matches, duck: (to, sec) => audio.duck(to, sec),
+});
+
 var onEvent = createEvents({
-  views, ui, audio,
+  views, ui, audio, juice,
   get me() { return me; }, get map() { return map!; }, get yaw() { return rig.yaw; },
   who: (id) => (id === me ? (playing ? pred.view : null) : mates.latest.get(id) ?? null),
   foe: (id) => foes.latest.get(id) ?? null,
   name: nameOf,
   load: (k) => drawn[k] ?? null,
-  shake: (a) => { if (ui.prefs.shake && a > 0) rig.shake(a); },
   cine: (k) => {
     cineOn = true;
+    // phim có máy quay riêng: cú rung, chớp đang dở không được theo sang
+    gfx.shaker.clear(); gfx.flare.clear();
     // khoang rơi đúng chỗ khoang ngủ trong trại
     const ground = k === 'crash' ? buildMap(map!.seed) : map!, at = k === 'crash' ? ground.bed : ground.pad;
     cine.play(k, { x: at.x, z: at.z, y: ground.height(at.x, at.z) }, k === 'liftoff' ? camp.ship : null);
@@ -304,6 +312,7 @@ function after(o: StepOut, state: Seen, down: boolean): void {
       cool = GUN.every; en -= GUN.cost; shots.push(i.q);
       const path = shotPath(world, pred.m, i.yaw, i.pit, shownFoes);
       actors.shoot(me); fx.bolt(actors.muzzle(me, muzzle), path.to, path.hit, actors.hueAt(path.to)); audio.play('shot');
+      juice.fire('shot', { at: bent(muzzle, gfx.camera.position), dir: RECOIL });
     } else if (pressed & BTN.FIRE) audio.play('empty');
   }
   if (o.jumped) audio.play('jump');

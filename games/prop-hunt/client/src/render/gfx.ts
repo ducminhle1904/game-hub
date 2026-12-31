@@ -93,6 +93,8 @@ export class Gfx {
     this.renderer.toneMappingExposure = this.env?.exposure ?? 1;
     GRADE.sat.value = this.env?.saturation ?? 0.1; GRADE.con.value = this.env?.contrast ?? 0.05;
   }
+  get shaker() { return this.pipe.shaker; }
+  get flare() { return this.pipe.flare; }
   get pixelRatio(): number { return this.pipe.pixelRatio; }
   /** Chờ cảnh đang có đủ shader, và mồi trước đồ chưa vào cảnh: xem hai hàm cùng tên ở pipeline của core. */
   settle(o?: { all?: boolean; progress?(k: number): void }): Promise<void> { return this.pipe.settle(o); }
@@ -134,8 +136,6 @@ export class IsoRig {
   yaw = Math.PI / 4; dist = 40; pitch = 0.86;
   yawTo = Math.PI / 4; distTo = 40;
   readonly focus = new THREE.Vector3();
-  private shakeT = 0; private shakeA = 0;
-  shake(a: number): void { this.shakeA = Math.min(0.8, Math.max(this.shakeA * (this.shakeT > 0 ? 1 : 0), a)); this.shakeT = 0.35; }
   snap(p: THREE.Vector3): void { this.focus.copy(p); this.yaw = this.yawTo; this.dist = this.distTo; }
   update(cam: THREE.PerspectiveCamera, to: THREE.Vector3, dt: number, stiff = 10): void {
     this.focus.lerp(to, damp(stiff, dt));
@@ -143,10 +143,6 @@ export class IsoRig {
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     cam.position.set(this.focus.x + Math.sin(this.yaw) * cp * this.dist, this.focus.y + sp * this.dist, this.focus.z + Math.cos(this.yaw) * cp * this.dist);
     cam.lookAt(this.focus);
-    if (this.shakeT > 0) {
-      this.shakeT -= dt; const a = this.shakeA * Math.max(0, this.shakeT / 0.35) * 0.35;
-      cam.position.x += (Math.random() - 0.5) * a; cam.position.y += (Math.random() - 0.5) * a; cam.position.z += (Math.random() - 0.5) * a;
-    }
     cam.updateMatrixWorld();
   }
 }
