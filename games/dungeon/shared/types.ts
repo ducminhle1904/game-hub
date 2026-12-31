@@ -45,7 +45,7 @@ export interface FloorRoom {
   /** phòng ngủ (Điện Ngủ): thay cho `waves`, quái có sẵn, lấy được chìa là qua */ sleep?: Sleepers;
 }
 /** cụm ngủ (số lượng cho 1 người mức Vừa) và đường tuần của lính canh, đi vòng qua các điểm; one = luôn đúng một con */
-export interface Sleepers { groups: { x: number; z: number; kinds: EnemyKind[] }[]; patrols: { points: V2[]; one?: true }[] }
+export interface Sleepers { groups: { x: number; z: number; kinds: EnemyKind[] }[]; patrols: { points: V2[] }[] }
 /** Mép vào và các món của cụm phòng tách riêng; mỗi tầng có thể thiếu cụm nào đó. */
 export interface Pockets {
   /** Bịt Mắt: chỗ tới, phòng đánh, mê lộ, cửa giữa hai phòng, chỗ đứng đầu mê lộ, ba cổng */ cell?: { realm: number; room: number; maze: number; at: V2; door: number; mazeAt: V2; gates: number[] };

@@ -430,6 +430,15 @@ describe('cả tầng', () => {
     expect([t.g.active, after.length, key.st]).toEqual([null, before, 0]);
     expect(after.every((f) => f.hp === f.mhp && f.ai.ward && (f.kind === 'watch' || f.kind === 'lull' || f.ai.sleep))).toBe(true);
   });
+  it('đông người thì thêm kẻ ngủ nhưng không thêm lính canh đi tuần', () => {
+    const count = (classes: ClassId[]) => {
+      const t = floor(classes), { r } = t.enter('Long Sàng', () => true), all = t.foes(r), watch = all.filter((f) => f.kind === 'watch').length;
+      return { watch, rest: all.length - watch };
+    };
+    const one = count(['warrior']), four = count(['warrior', 'mage', 'healer', 'archer']);
+    expect(four.watch).toBe(one.watch);
+    expect(four.rest).toBeGreaterThan(one.rest);
+  });
   it('nối lại giữa phòng ngủ: tin tầng cho biết phòng đang diễn và trạng thái chìa', () => {
     const t = floor(), { r } = t.enter('Điện Nghìn Giường', () => true), p = t.players[0], sent: string[] = [];
     p.out = (m) => sent.push(m);
