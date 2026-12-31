@@ -94,6 +94,7 @@ export function createGfx(canvas: HTMLCanvasElement, o: { restored?(): void; sav
   return {
     renderer, scene, camera, resize: pipe.resize, suggest: pipe.suggest, settle: pipe.settle, guest: pipe.guest,
     get lost() { return pipe.lost; },
+    get shaker() { return pipe.shaker; }, get flare() { return pipe.flare; },
     setQuality(q, picked) { pipe.setQuality(q, picked); applyLevel(); },
     render(dt) {
       if (pipe.lost) return;

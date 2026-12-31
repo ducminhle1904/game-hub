@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { loadProfile, saveProfile, visit } from '@hub/core/profile.ts';
 import { createSync } from '@hub/core/cloud.ts';
+import { createJuice } from '@hub/core/juice.ts';
+import { MOMENTS } from './feel.ts';
 import { cloudSave } from '../hub/progress.ts';
 import { clamp, damp, wrap } from '@hub/core/math.ts';
 import { isTouch, onInputMode } from '@hub/core/input/mode.ts';
@@ -64,6 +66,7 @@ const gfx = createGfx(canvas, { restored: () => warm(), save: () => { if (phase 
 let school = createSchool(); let isle: IsleId = save.isle; const me: Angler = { id: 1, x: 0, z: 0, lure: null, luck: 0 }, anglers = [me]; const solo: Clock = createClock(Math.random, { hour: save.hour, day: save.day, weather: save.weather }); let clock: Clock = solo, env = clock.env; const player = new Player(gfx.camera);
 const store = () => { save.hour = solo.env.hour; save.day = solo.env.day; save.weather = solo.env.weather; localStorage.setItem(KEY, JSON.stringify(save)); };
 gfx.scene.add(rig.world, fishView.group, boatView.group); gfx.camera.add(rig.root);
+world.onShell = (x, z) => audio.play('firework', { at: { x, z }, gain: 0.5 });
 // Ghim trên bản đồ, màu khớp chú thích trong ui
 const pinGeo = new THREE.ConeGeometry(1.3, 3.4, 6).rotateX(Math.PI), pins = new THREE.Group();
 const pin = (color: number) => { const m = new THREE.Mesh(pinGeo, new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true })); m.renderOrder = 10; pins.add(m); return m; };
@@ -73,7 +76,7 @@ const pinYou = pin(0xee5b3a), pinShop = pin(0xffb938); gfx.scene.add(pins);
 let phase: Phase = 'title', back: Phase = 'walk';
 let charge = 0, time = 0, fight: Fight | null = null, caught: Catch | null = null;
 let luck = 0, dip = 0, dipHold = false, retrieveT = 0, /** bấm R lúc dây còn bay: chạm nước rồi thu */ reelSoon = false, fly: { t: number; dur: number; from: THREE.Vector3; to: { x: number; z: number } } | null = null;
-let iso = 1, isoTo = 1, isoSpin = 0, stepDist = 0, fovKick = 0, chargeUp = true, fightCalm = 0;
+let iso = 1, isoTo = 1, isoSpin = 0, stepDist = 0, chargeUp = true, fightCalm = 0;
 const lure = new THREE.Vector3(); let lureOut = false;
 /** tay đang cần làm trong trận cá, để biết lúc nào rê chuột là nhầm */
 const nudge = createNudge(), want: Hands = { hand: 'hold', side: 0, lower: false, soon: false };
@@ -90,7 +93,7 @@ let nagging: 'mouse' | -1 | 1 | null = null;
 /** tấm nhắc của trận một mình và của dây vào trùm cùng một đường gọi */
 function nag(what: Nag | null) { ui.nag(what); coopUi.nag(what); }
 let boat: Boat | null = save.boat ? mooring() : null, aboard = false, throttle = 0, sailTo: IsleId | null = null, sailT = 0, swapped = false, saveT = 0;
-let slowT = 0, slowK = 1, shake = 0, legend: LegendId | null = null, omenSeen: LegendId | null = null, suggestT = 0, endingDue = false, travelled = 0, looked = 0, partyT = 0;
+let slowT = 0, slowK = 1, legend: LegendId | null = null, omenSeen: LegendId | null = null, suggestT = 0, endingDue = false, travelled = 0, looked = 0, partyT = 0;
 const tutor = createTutor(save);
 // ─── chơi chung ───
 const coop = createSession({ profile: loadProfile, bait: () => save.bait, joined, left, reconnected() { me.id = coop.id; bossWarn = ''; dropAction(); }, events: onEvent, chat: onChat, room: onRoom });
@@ -113,7 +116,9 @@ function myLine() {
 const busyFish = (bite: boolean) => school.agents.some((a) => a.by === me.id && (a.state === 'approach' || a.state === 'nibble' || (bite && a.state === 'bite')));
 /** hãm hình: chạy chậm k lần trong sec giây thật */
 const slow = (sec: number, k: number) => { if (coop.on) return; slowT = sec; slowK = k; }; // chơi chung thì không làm chậm thời gian
-const bump = (v: number) => { if (save.settings.shake) shake = Math.max(shake, v); };
+const juice = createJuice({ pipe: gfx, camera: gfx.camera, moments: MOMENTS, ear: () => player.pos, amount: () => (save.settings.shake ? 1 : 0), calm: () => calm.matches });
+/** hướng trên mặt đất, dài 1: để camera giật theo lực */
+const toward = (from: { x: number; z: number }, to: { x: number; z: number }) => { const x = to.x - from.x, z = to.z - from.z, d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d }; };
 const keys = new Set<string>(); let mouseL = false, pausedAt = 0, noLock = !canvas.requestPointerLock; // noLock: trình duyệt không có hoặc từ chối khoá chuột, chơi bằng kéo chuột
 player.place(POI.spawn.x, 1, POI.spawn.z); player.yaw = 0; player.pitch = -0.12;
 
@@ -223,8 +228,8 @@ let reelHeld = 0;
 function hook(f: FishAgent) {
   reelHeld = 0;
   fight = createFight(f, { x: player.pos.x, z: player.pos.z }, RODS[save.rod], Math.random, !coop.on && !!tutor.step);
-  dip = 0; dipHold = false; want.hand = 'hold'; fovKick = 1; useUpBait(); world.splash(f.x, f.z, 0.7); audio.play('splash', { at: f }); slow(0.22, 0.25); bump(0.6); go('fight'); learn('hook');
-  if (SPECIES[f.species].legend) { ui.shout(SPECIES[f.species].name.toLocaleUpperCase('vi')); audio.play('phase'); bump(1.4); }
+  dip = 0; dipHold = false; want.hand = 'hold'; useUpBait(); world.splash(f.x, f.z, 0.7); audio.play('splash', { at: f }); slow(0.22, 0.25); juice.fire(SPECIES[f.species].legend ? 'legend' : 'hook', { dir: toward(player.pos, f) }); go('fight'); learn('hook');
+  if (SPECIES[f.species].legend) { ui.shout(SPECIES[f.species].name.toLocaleUpperCase('vi')); audio.play('phase'); }
 }
 /** Đổi phase của việc đang làm, kể cả khi menu tạm dừng đang đè lên. */
 function setAct(p: Phase) { if (phase === 'pause') back = p; else go(p); }
@@ -234,18 +239,20 @@ function endFight(res: 'landed' | 'snapped' | 'escaped', net = 0) {
   const f = fight!.fish; fight = null; lureOut = false; school.release(f.id, res !== 'landed');
   if (res === 'landed') {
     caught = makeCatch(f); const old = save.log[f.species], isNew = !old, isRecord = !!old && caught.cm > old.bestCm;
-    const big = !!SPECIES[f.species].legend; slow(big ? 0.9 : 0.3, 0.3); bump(big ? 1.2 : 0.4); learn('land');
+    const big = !!SPECIES[f.species].legend; slow(big ? 0.9 : 0.3, 0.3); learn('land');
     // cá vọt khỏi nước trước, về tới tay rồi thẻ mới đóng dấu xuống
-    world.burst(f.x, f.z, grandeur(caught)); audio.play('launch', { at: f, gain: 0.6 + 0.4 * grandeur(caught) });
+    world.burst(f.x, f.z, grandeur(caught)); juice.fire(big ? 'triumph' : 'land', { at: { x: f.x, z: f.z }, k: big ? 1 : landing(caught) }); audio.play('launch', { at: f, gain: 0.6 + 0.4 * grandeur(caught) });
     leap = { t: fishView.present(caught, gfx.camera, f), isNew, isRecord, done: onCatchQuests(save, caught, env, isle).map((i) => questText(save.quests[i])) }; go('caught');
     document.exitPointerLock?.();
   } else {
-    ui.shout(res === 'snapped' ? 'ĐỨT DÂY!' : 'SỔNG MẤT!', 'bad'); audio.play(res === 'snapped' ? 'snap' : 'escape'); if (res === 'snapped') rig.snap(); world.splash(f.x, f.z, 0.5); rig.jerk(0.8); bump(0.7); learn('lose');
+    ui.shout(res === 'snapped' ? 'ĐỨT DÂY!' : 'SỔNG MẤT!', 'bad'); audio.play(res === 'snapped' ? 'snap' : 'escape'); if (res === 'snapped') rig.snap(); world.splash(f.x, f.z, 0.5); rig.jerk(0.8); juice.fire('snap', { dir: toward(f, player.pos) }); learn('lose');
     ui.toast(res === 'snapped' ? { keys: 'Dây quá căng. Thả chuột sớm hơn khi cá vùng.', touch: 'Dây quá căng. Thả nút Cuốn sớm hơn khi cá vùng.' } : { keys: 'Dây chùng quá lâu. Giữ chuột trái để cuốn, chỉ thả khi được nhắc.', touch: 'Dây chùng quá lâu. Giữ nút Cuốn, chỉ thả khi được nhắc.' }, 'bad'); go('walk');
   }
 }
 /** con cá đáng ăn mừng tới đâu, 0..1: theo độ hiếm và chiều dài */
 const grandeur = (c: Catch) => SPECIES[c.species].legend ? 1 : clamp((SPECIES[c.species].rarity - 1) * 0.16 + Math.log(Math.max(1, c.cm / 10)) * 0.13, 0.1, 0.85);
+/** độ mạnh khoảnh khắc `land` */
+const landing = (c: Catch) => 0.25 + grandeur(c) * 0.6;
 /** cá đang bay về tay / đang bay vào xô (giây còn lại) */
 let leap: { t: number; isNew: boolean; isRecord: boolean; done: string[] } | null = null, stowing = 0, freed = false;
 /** báo việc vừa xong; đợi cá về tay mới báo để không lộ kết quả sớm */
@@ -254,7 +261,7 @@ function landInHand() {
   const a = leap!, big = !!SPECIES[caught!.species].legend; leap = null;
   ui.showCatch(caught, a); audio.play('land'); if (big) audio.play('legend'); else if (a.isNew) audio.play('newfish');
   tellDone(a.done);
-  bump(0.25 + grandeur(caught!) * 0.6); if (big || a.isNew || a.isRecord) world.celebrate(lure.x, lure.z, big, gfx.camera);
+  juice.fire('land', { k: landing(caught!) }); if (big || a.isNew || a.isRecord) world.celebrate(lure.x, lure.z, big, gfx.camera);
 }
 function finishCatch(keep: boolean) {
   if (phase !== 'caught' || !caught) return;
@@ -480,12 +487,12 @@ function onJob(e: Extract<CoopEvent, { e: 'job' }>) {
 }
 /** Mắc dây vào vật chung (mực, thùng): chỉ nhận khi đang chờ cá, đang bận thì bảo server thu dây. */
 function hookShared() {
-  if (phase === 'pause' || phase === 'wait' || phase === 'flight') { setAct('giant'); lureOut = false; fly = null; reelSoon = false; giantT = 0; taps = 0; audio.play('phase'); bump(1); }
+  if (phase === 'pause' || phase === 'wait' || phase === 'flight') { setAct('giant'); lureOut = false; fly = null; reelSoon = false; giantT = 0; taps = 0; audio.play('phase'); juice.fire('legend', { dir: toward(player.pos, GIANT.spot) }); }
   else coop.send({ t: 'reel' });
 }
 /** Đang tạm dừng trong phòng thì chữ lớn và thông báo ngắn tan trước khi đóng bảng: để lại một dòng chat. */
 function tellLater(text: string) { if (phase === 'pause') coopUi.line(null, text, null); }
-function snapShared(tip: string) { ui.shout('ĐỨT DÂY!', 'bad'); tellLater('Bạn bị đứt dây'); audio.play('snap'); rig.snap(); rig.jerk(0.8); bump(0.7); dropAction(); ui.toast(tip, 'info'); }
+function snapShared(tip: string) { ui.shout('ĐỨT DÂY!', 'bad'); tellLater('Bạn bị đứt dây'); audio.play('snap'); rig.snap(); rig.jerk(0.8); juice.fire('snap', { dir: toward(GIANT.spot, player.pos) }); dropAction(); ui.toast(tip, 'info'); }
 /** vật kéo chung đã hết: ai đang giữ dây thì về đi lại */
 function dropLine() { if ((phase === 'pause' ? back : phase) === 'giant') dropAction(); }
 
@@ -555,7 +562,7 @@ function lungeHit(id: number) {
   const mine = id === coop.id, at = mine ? player.pos : mateOf(id);
   if (!at) return;
   const floor = onDeck(at.x, at.z) ? groundAt(at.x, at.z) : undefined;
-  world.splash(at.x, at.z, 1, floor); world.ripple(at.x, at.z, 2.5, floor); bump(mine ? 1.4 : 0.6);
+  world.splash(at.x, at.z, 1, floor); world.ripple(at.x, at.z, 2.5, floor); audio.play('splash', { at, gain: mine ? 1.2 : 0.8 }); juice.fire('lunge', { at: { x: at.x, y: floor, z: at.z }, dir: toward(GIANT.spot, at), k: mine ? 1 : 0.4 });
 }
 /** Tiếng cho ba đòn riêng: lúc báo, lúc vỡ băng hoặc lật được. */
 function bossCues(g: GiantState | null) {
@@ -564,7 +571,7 @@ function bossCues(g: GiantState | null) {
   bossWarn = g?.warn?.action ?? '';
   if (now === bossAct) return;
   if (g?.warn && (now === 'freeze' || now === 'heat' || now === 'turn')) audio.play('warn');
-  else if (now === 'tired' && (bossAct === 'freeze' || bossAct === 'turn')) { audio.play('phase'); world.splash(g!.x, g!.z, 1); bump(1); }
+  else if (now === 'tired' && (bossAct === 'freeze' || bossAct === 'turn')) { audio.play('phase'); world.splash(g!.x, g!.z, 1); juice.fire('phase', { at: { x: g!.x, z: g!.z } }); }
   bossAct = now;
 }
 function onGiant(e: Extract<CoopEvent, { e: 'giant' }>) {
@@ -572,9 +579,9 @@ function onGiant(e: Extract<CoopEvent, { e: 'giant' }>) {
   if (e.k === 'near') { ui.shout(`${GIANTS[isle].name.toLocaleUpperCase('vi')}!`); audio.play('omen'); coopUi.line(null, `${GIANTS[isle].name} nổi lên ngoài đầu cầu!`, null); }
   else if (e.k === 'hook' && mine) hookShared();
   else if (e.k === 'snap' && mine) snapShared('Quăng lại vào vòng để mắc dây tiếp');
-  else if (e.k === 'phase') { ui.shout('NÓ NỔI GIẬN!'); audio.play('phase'); bump(1); }
+  else if (e.k === 'phase') { ui.shout('NÓ NỔI GIẬN!'); audio.play('phase'); juice.fire('phase', { at: coop.shared?.giant ?? GIANT.spot }); }
   else if (e.k === 'win') {
-    dropAction(); world.celebrate(GIANT.spot.x, GIANT.spot.z, true); audio.play('legend'); audio.play('firework');
+    dropAction(); world.celebrate(GIANT.spot.x, GIANT.spot.z, true); audio.play('legend'); juice.fire('triumph', { at: GIANT.spot });
     if (e.share.includes(coop.id)) { save.coins += GIANTS[isle].reward; save.giants++; store(); ui.toast(`Hạ được ${GIANTS[isle].name}! +${GIANTS[isle].reward} xu`, 'good'); }
   } else if (e.k === 'gone') { dropAction(); ui.toast(`${GIANTS[isle].name} lặn mất rồi`, 'bad'); }
 }
@@ -769,7 +776,7 @@ const BITE = { keys: 'BẤM CHUỘT TRÁI!', touch: 'CHẠM NÚT GIẬT!' };
 function schoolEvents(ev: ReturnType<typeof school.update>) {
   for (const { type, fish } of ev) {
     if (type === 'nibble') { learn('nibble'); dip = 0.45; audio.play('nibble', { at: lure }); world.ripple(lure.x, lure.z, 0.6); rig.jerk(0.12); }
-    else if (type === 'bite') { dip = 1; dipHold = true; fovKick = 0.6; audio.play('bite', { at: lure }); ui.shout(BITE); world.splash(lure.x, lure.z, 0.75); world.ripple(lure.x, lure.z, 2.2); } // cột nước, khác hẳn vòng gợn lúc nhấm
+    else if (type === 'bite') { dip = 1; dipHold = true; juice.fire('bite'); audio.play('bite', { at: lure }); ui.shout(BITE); world.splash(lure.x, lure.z, 0.75); world.ripple(lure.x, lure.z, 2.2); } // cột nước, khác hẳn vòng gợn lúc nhấm
     else if (type === 'missed') { dipHold = false; dip = 0; rig.pop(); audio.play('miss', { at: lure }); world.ripple(lure.x, lure.z, 0.9); ui.shout('HỤT RỒI!', 'soft'); const gone = `${SPECIES[fish.species].name} nhả mồi mất rồi`; ui.toast({ keys: `${gone}. Phao chìm thì bấm chuột trái ngay!`, touch: `${gone}. Phao chìm thì chạm nút Giật ngay!` }, 'bad'); tellLater(gone); useUpBait(); }
     else if (type === 'spook') dip = Math.min(dip, 0.2);
   }
@@ -781,7 +788,7 @@ const ramp = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b
 function moveCamera(dt: number) {
   const cam = gfx.camera; iso += clamp(isoTo - iso, -dt / 2, dt / 2); isoSpin += dt * (phase === 'title' ? 0.05 : 0.015) * (iso > 0 ? 1 : 0);
   const k = iso * iso * iso * (iso * (iso * 6 - 15) + 10); world.setDiorama(k);
-  let fov = 62 - (phase === 'fight' ? 5 : 0) - charge * 3 + fovKick * 4 * ATMOS.motion;
+  let fov = 62 - (phase === 'fight' ? 5 : 0) - charge * 3;
   pins.visible = phase === 'map' && k > 0.5;
   if (pins.visible) { const y = Math.sin(time * 3) * 0.5; pinYou.position.set(player.pos.x, player.pos.y + 4 + y, player.pos.z); pinShop.position.set(POI.shop.x, 7.5 - y, POI.shop.z); }
   if (k > 0) {
@@ -794,7 +801,6 @@ function moveCamera(dt: number) {
   titleShift += ((phase === 'title' || phase === 'ending' ? 0.2 : 0) - titleShift) * damp(3, dt);
   if (titleShift > 0.002) cam.setViewOffset(innerWidth, innerHeight, -titleShift * innerWidth, 0, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset();
   if (Math.abs(cam.fov - fov) > 0.01) { cam.fov += (fov - cam.fov) * (k > 0 ? 1 : damp(9, dt)); cam.updateProjectionMatrix(); }
-  if (shake > 0.002) { shake *= Math.exp(-5 * dt); const s = shake * ATMOS.motion; cam.rotation.x += Math.sin(time * 71) * s * 0.012; cam.rotation.y += Math.sin(time * 57 + 2) * s * 0.012; cam.rotation.z = Math.sin(time * 63 + 4) * s * 0.01; }
   if (digging) cam.position.y -= Math.abs(Math.sin(time * 5.7)) * 0.07; // nhún theo nhịp xẻng
   cam.updateMatrixWorld();
 }
@@ -834,7 +840,7 @@ function watch(real: number, dt: number) {
   legend = activeLegend(save, env, isle); const om = school.omen;
   if (om) { ov.x = om.x; ov.z = om.z; ov.k = om.k * (fight || phase === 'caught' ? 0.3 : 1); ov.color = SPECIES[om.id].legend!.tint; } world.setOmen(om ? ov : null);
   if (!om) omenSeen = null; else if (om.k > 0.3 && omenSeen !== om.id) { omenSeen = om.id; audio.play('omen'); ui.toast('Ngoài khơi có xoáy nước lạ…', 'info'); }
-  if (phase === 'ending' && (partyT += real) > 3.2) { partyT = 0; world.celebrate((Math.random() - 0.5) * 50, -34 + Math.random() * 20, true); audio.play('firework', { gain: 0.5 }); }
+  if (phase === 'ending' && (partyT += real) > 3.2) { partyT = 0; world.celebrate((Math.random() - 0.5) * 50, -34 + Math.random() * 20, true); }
   if (tutor.step && phase === 'walk' && iso === 0) { travelled += player.speed * dt; if (travelled > 3) learn('move'); if (Math.abs(player.yaw) > 0.05) looked += dt; if (looked > 0.6) learn('look'); }
   if (save.settings.auto && (suggestT += real) > 2) { suggestT = 0; const q = gfx.suggest(); if (q && q !== save.settings.quality) { save.settings.quality = q; gfx.setQuality(q); store(); } }
 }
@@ -854,7 +860,7 @@ function step(real: number) {
     nudge.tick(real);
     // đã ghìm đúng bên, hoặc đòn đó đã qua: thôi chớp
     if (typeof nagging === 'number' && (Math.sign(rs.steer) === nagging || handsNow().side !== nagging)) { nagging = null; nag(null); }
-    time += dt; luck = Math.max(0, luck - dt); fovKick *= Math.exp(-6 * dt); if (hintT > 0 && (hintT -= dt) <= 0) ui.hint(null);
+    time += dt; luck = Math.max(0, luck - dt); if (hintT > 0 && (hintT -= dt) <= 0) ui.hint(null);
     digging = phase === 'walk' && digHere() && (touch.digging || (keys.has('KeyE') && !canHelp()));
     if (!digging) digT = 0; else if ((digT -= real) <= 0) { digT = 0.55; audio.play('step', { gain: 1, rate: 0.75 }); }
     const free = (phase === 'walk' || phase === 'charge') && !coopUi.typing && !digging;
@@ -913,7 +919,7 @@ function step(real: number) {
       if (mouseL && reelHeld < 1.5 && (reelHeld += dt) >= 1.5) learn('reeled');
       for (const e of f.step(dt, { reel: mouseL, steer, lower }, coop.on ? crewHelp() : undefined)) {
         if (e === 'warn') { audio.play('warn'); const a = f.warn?.action; if (a && a in LESSONS && !(a === 'pull' && !coop.on && tutor.step)) teach(a); }
-        else if (e === 'phase') { ui.shout('NÓ NỔI GIẬN!'); audio.play('phase'); world.splash(f.fish.x, f.fish.z, 1); bump(1.2); slow(0.35, 0.35); rig.jerk(0.6); }
+        else if (e === 'phase') { ui.shout('NÓ NỔI GIẬN!'); audio.play('phase'); world.splash(f.fish.x, f.fish.z, 1); juice.fire('phase', { at: { x: f.fish.x, z: f.fish.z } }); slow(0.35, 0.35); rig.jerk(0.6); }
         else if (e === 'jump') { fishView.jump(); world.splash(f.fish.x, f.fish.z, 0.9); audio.play('jump', { at: f.fish }); }
         else if (e === 'pull' || e === 'dive' || e === 'puff') { world.splash(f.fish.x, f.fish.z, 0.45); audio.play('splash', { gain: 0.6, at: f.fish }); rig.jerk(0.2); }
         else if (e === 'tired') audio.play('newfish', { gain: 0.35, rate: 1.4 });
@@ -955,4 +961,4 @@ const demo = (species: FishAgent['species'], cm: number, res: 'landed' | 'snappe
   const f = { id: -1, species, cm, kg: (cm / 40) ** 3, by: 1, x, z, y: -0.4, heading: 0, speed: 0, state: 'hooked' } satisfies FishAgent;
   fight = createFight(f, { x: player.pos.x, z: player.pos.z }, RODS[save.rod], Math.random, false); lure.set(x, -0.3, z); lureOut = true; go('fight'); setTimeout(() => { if (fight?.fish === f) endFight(res); }, ms);
 };
-if (import.meta.env.DEV) Object.assign(window, { game: { demo, ui, obstacles: OBSTACLES, player, get school() { return school; }, coop, crew, gfx, lure, get env() { return env; }, get clock() { return clock; }, tutor, world, get legend() { return legend; }, get boat() { return boat; }, get aboard() { return aboard; }, get iso() { return iso; }, get phase() { return phase; }, get save() { return save; }, get fight() { return fight; }, get caught() { return caught; } } });
+if (import.meta.env.DEV) Object.assign(window, { game: { demo, juice, ui, obstacles: OBSTACLES, player, get school() { return school; }, coop, crew, gfx, lure, get env() { return env; }, get clock() { return clock; }, tutor, world, get legend() { return legend; }, get boat() { return boat; }, get aboard() { return aboard; }, get iso() { return iso; }, get phase() { return phase; }, get save() { return save; }, get fight() { return fight; }, get caught() { return caught; } } });

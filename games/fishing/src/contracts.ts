@@ -1,4 +1,6 @@
 // Hợp đồng giữa các module. Đơn vị: mét, giây; Y hướng lên, mặt nước y = 0; bắc = -Z (hướng ra biển).
+import type { Flare } from '@hub/core/render/flare.ts';
+import type { Shaker } from '@hub/core/render/shake.ts';
 import type { Nag } from './ui/cue.ts';
 import type * as THREE from 'three';
 import type { IsleId } from './sim/island.ts';
@@ -124,6 +126,7 @@ export interface WorldView {
   /** 0 = góc nhìn thứ nhất (biển vô tận), 1 = sa bàn: biển thu thành khối tròn cắt rời có thành bên */ setDiorama(k: number): void;
   /** xoáy nước huyền thoại; null = tắt */ setOmen(o: { x: number; z: number; k: number; color: number } | null): void;
   /** pháo hoa + hoa giấy; big = bắt được huyền thoại; có cam thì hoa giấy bắn ra từ hai bên khung nhìn, sau lưng con cá đang khoe */ celebrate(x: number, z: number, big: boolean, cam?: THREE.Camera): void;
+  /** một quả pháo hoa vừa bay lên ở (x, z), chừng 0,6 giây sau thì nở: để phát tiếng đúng lúc */ onShell?(x: number, z: number): void;
   /** toé nước, power 0..1; floor = mặt ván đỡ nước (đứng trên cầu) */ splash(x: number, z: number, power: number, floor?: number): void;
   /** cá vọt khỏi nước: màn nước, vương miện, bọt; k 0..1 theo cỡ và độ hiếm */ burst(x: number, z: number, k: number): void;
   ripple(x: number, z: number, size: number, floor?: number): void;
@@ -134,6 +137,7 @@ export interface Gfx {
   /** picked: người chơi vừa tự chọn mức này */ setQuality(q: Quality, picked?: boolean): void; resize(): void; render(dt: number): void;
   /** trình duyệt đang giữ mất WebGL context, chưa vẽ được */ readonly lost: boolean;
   /** nắng, trăng, sương, độ phơi sáng theo giờ và thời tiết */ setEnv(e: Env): void;
+  /** rung và ánh chớp của core, cho `createJuice` */ readonly shaker: Shaker; readonly flare: Flare;
   /** đo vài giây gần nhất: mức chất lượng nên chuyển sang, null = giữ nguyên */ suggest(): Quality | null;
   /** chờ cảnh đang có đủ shader, canvas giữ hình cũ; `all`: cả vật đang ẩn, ngoài tầm nhìn */ settle(o?: { all?: boolean; progress?(k: number): void }): Promise<void>;
   /** mồi trước shader của đồ chưa có trong cảnh: `put` bày ra rồi trả hàm dọn, null = lúc này chưa bày được */ guest(put: () => (() => void) | null): void;

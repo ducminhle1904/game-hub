@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ATMOS } from '../src/world/atmos.ts';
+import type { Bits } from '../src/world/bits.ts';
 import { buildBolt, buildSplash } from '../src/world/fx.ts';
+import { buildParty } from '../src/world/party.ts';
 
 afterEach(() => { vi.restoreAllMocks(); ATMOS.motion = 1; });
 
@@ -26,6 +28,19 @@ describe('bể hạt nước', () => {
     const burst = trace((s) => s.burst(0, 0, 1)), boss = trace((s) => s.splash(0, 0, 1));
     const all = trace((s) => { for (let i = 0; i < 4; i++) s.burst(0, 0, 1); s.splash(0, 0, 1); });
     expect(all).toEqual(burst.map((row, i) => row.map((n, j) => n * 4 + boss[i][j])));
+  });
+});
+
+describe('pháo hoa', () => {
+  it('quả nào cũng báo lúc bay lên, 0,6 giây sau mới nở, để tiếng rít và tiếng nổ trùng hình', () => {
+    let now = 0;
+    const up: { t: number; x: number }[] = [], open = new Map<number, number>(); // nở: chùm tia ở trên cao, cùng x với quả đã bay lên
+    const bits = { emit: (_type: number, x: number, y: number) => { if (y > 6 && !open.has(x)) open.set(x, now); } } as unknown as Bits;
+    const party = buildParty(bits, (x) => up.push({ t: now, x }));
+    party.celebrate(0, -30, true);
+    for (; now < 6; now += 1 / 60) party.update(1 / 60);
+    expect(up.length).toBeGreaterThanOrEqual(5); expect(open.size).toBe(up.length);
+    for (const s of up) expect(open.get(s.x)! - s.t).toBeCloseTo(0.6, 1);
   });
 });
 

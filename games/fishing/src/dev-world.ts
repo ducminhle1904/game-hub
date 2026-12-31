@@ -1,6 +1,8 @@
 // Trang kiểm tra thế giới: ?isle=bay&v=dock|back|shop|fire|bay|iso&h=17.5&w=clear|cloudy|rain|storm|fog&k=0..1&swap=0..1&fx=1&fish=1&wild=dolphin|whale&flash=1
 import * as THREE from 'three';
+import { createJuice } from '@hub/core/juice.ts';
 import { loadAssets } from './assets.ts';
+import { MOMENTS } from './feel.ts';
 import type { Env, Weather } from './contracts.ts';
 import { createGfx } from './gfx.ts';
 import { createWorld } from './world/index.ts';
@@ -66,7 +68,9 @@ const peak = () => new Promise((done) => {
   gfx.renderer.shadowMap.autoUpdate = true;
   requestAnimationFrame(() => requestAnimationFrame(() => { done({ ...gfx.stats() }); gfx.renderer.shadowMap.autoUpdate = false; }));
 });
+const juice = createJuice({ pipe: gfx, camera: cam, moments: MOMENTS, ear: () => cam.position, amount: () => 1, calm: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
 Object.assign(window, {
+  juice, flare: gfx.flare,
   party: (big = true, x = 0, z = -34) => world.celebrate(x, z, big),
   stats: gfx.stats, peak, world, gfx,
   /** đổi đảo n lần, đo bộ nhớ GPU và thời gian dựng lại */
