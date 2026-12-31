@@ -3,8 +3,8 @@ import { USE_RANGE } from '../../shared/config.ts';
 import { PF } from '../../shared/types.ts';
 import type { ObjDef, SnapPlayer, V2 } from '../../shared/types.ts';
 
-const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', brazier: 'Thắp lửa', candle: 'Dập nến', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới' };
-const usable = (o: ObjDef) => !!USE_TEXT[o.kind] && (o.kind === 'stairs' ? o.st === 1 : o.kind === 'mirror' ? true : o.kind === 'candle' ? o.st === 1 : o.kind === 'glass' ? o.st !== 2 : o.st === 0);
+const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', brazier: 'Thắp lửa', candle: 'Dập nến', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới', pylon: 'Phóng điện', valve: 'Xoay van' };
+const usable = (o: ObjDef) => !!USE_TEXT[o.kind] && (o.kind === 'stairs' ? o.st === 1 : o.kind === 'mirror' ? true : o.kind === 'candle' ? o.st === 1 : o.kind === 'glass' ? o.st !== 2 : o.kind === 'pylon' ? o.st === 1 : o.kind === 'valve' ? true : o.st === 0);
 
 export interface Use { text: string; /** 0..1 tiến độ giữ */ hold: number; /** món đang ở gần, để viền sáng */ obj: ObjDef | null }
 export function findUse(s: SnapPlayer, p: V2, mates: Iterable<SnapPlayer>, objs: Iterable<ObjDef>, nameOf: (id: number) => string): Use | null {

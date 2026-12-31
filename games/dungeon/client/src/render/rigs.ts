@@ -3,11 +3,14 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadGltf } from '@hub/core/assets/gltf.ts';
 import type { ClassId, EnemyKind } from '../../../shared/types.ts';
+import { eelBody, eelDress, hookerDress, turtleBody, turtleDress } from './foes-tide.ts';
 
 export interface Atk { clip: string; /** giây trong clip lúc đòn chạm */ hit: number }
 export interface Def {
   file: string; scale: number; /** đỉnh đầu, m, để đặt tên và thanh máu */ head: number; /** bán kính bóng chân */ blob: number;
   /** màu mắt, đầu gậy */ glow: number; rim: number; skinned: boolean; atk?: Atk[]; idle: string; walk: string; run: string;
+  /** đồ dựng bằng code gắn lên xương (thân không xương: bone('root') là chính thân) */ dress?: (bone: (name: string) => THREE.Object3D | undefined) => void;
+  /** thân không xương dựng bằng code, không tải file */ make?: () => THREE.BufferGeometry;
 }
 const hero = (file: string): Def => ({ file, scale: 0.92, head: 2.55, blob: 0.75, glow: 0xffffff, rim: 0x6a86d8, skinned: true, idle: 'Idle', walk: 'Walking_A', run: 'Running_A' });
 export const HEROES: Record<ClassId, Def> = {
@@ -29,6 +32,9 @@ export const FOES: Record<EnemyKind, Def> = {
   pile: foe('foe_pile', 1.25, 0x58c8ff, [], { skinned: false, head: 1.6, blob: 1.2, rim: 0x3a9aff }),
   mimic: foe('foe_minion', 0.95, 0xff5a7a, [chop, slash]),
   lurker: foe('foe_minion', 0.9, 0x9affc8, [chop, slash]),
+  eel: foe('eel', 1.1, 0x6fffe8, [], { skinned: false, head: 1.4, blob: 0.7, rim: 0x3ac8c0, make: eelBody, dress: eelDress }),
+  hooker: foe('foe_minion', 0.98, 0x6fffe8, [{ clip: 'Throw', hit: 0.55 }], { rim: 0x3ac8c0, dress: hookerDress }),
+  turtle: foe('turtle', 1, 0x6fffe8, [], { skinned: false, head: 4.3, blob: 2.1, rim: 0x3ac8c0, make: turtleBody, dress: turtleDress }),
 };
 
 const url = (f: string) => `/models/dungeon/${f}.glb`;
@@ -40,7 +46,7 @@ export const clipLength = (name: string): number => clips.get(name)?.low.duratio
 
 export async function loadRigs(defs: Def[], onProgress?: (p: number) => void): Promise<void> {
   let done = 0;
-  const tick = () => onProgress?.(++done / (defs.length + 1));
+  const tick = () => onProgress?.(++done / (defs.filter((d) => !d.make).length + 1));
   await Promise.all([
     loadGltf(url('anim_fight')).then((g) => {
       for (const c of g.animations) clips.set(c.name, {
@@ -49,13 +55,14 @@ export async function loadRigs(defs: Def[], onProgress?: (p: number) => void): P
       });
       tick();
     }),
-    ...defs.map((d) => loadGltf(url(d.file)).then((g) => { scenes.set(d.file, g.scene); tick(); })),
+    ...defs.filter((d) => !d.make).map((d) => loadGltf(url(d.file)).then((g) => { scenes.set(d.file, g.scene); tick(); })),
   ]);
 }
 
 /** Bản sao của model: xương riêng, hình học dùng chung. */
 export function instance(d: Def, mat: THREE.Material): { root: THREE.Object3D; mesh: THREE.Mesh } {
-  const src = scenes.get(d.file);
+  let src = scenes.get(d.file);
+  if (!src && d.make) { const body = new THREE.Mesh(d.make()); body.name = 'root'; scenes.set(d.file, (src = new THREE.Group().add(body))); }
   if (!src) throw new Error(`Chưa nạp ${d.file}`);
   const root = d.skinned ? cloneSkinned(src) : src.clone();
   let mesh!: THREE.Mesh;

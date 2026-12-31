@@ -24,7 +24,8 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   if (f.dead) return 0;
   const now = g.now, by = h.by, byId = by?.id ?? 0;
   const front = !!h.from && Math.abs(angDiff(yawTo(f.x, f.z, h.from.x, h.from.z), f.yaw)) < 1.2;
-  if (f.immune || (f.block && front && !h.heavy)) {
+  const shell = !!f.shell && !!h.from && Math.abs(angDiff(yawTo(f.x, f.z, h.from.x, h.from.z), f.yaw)) < f.shell;
+  if (f.immune || shell || (f.block && front && !h.heavy)) {
     g.ev({ k: 'hit', id: f.id, dmg: 0, by: byId, x: f.x, z: f.z, blocked: true, heavy: h.heavy, el: h.elem });
     return 0;
   }
@@ -52,6 +53,7 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
     } else if (h.elem === 'shock' && f.wet > now) reacts.push(['conduct', f.wetBy]);
   }
   if (f.groggy > now) dmg *= STAGGER.more;
+  if (f.frail) dmg *= f.frail;
   // mức khó áp vào sát thương nhận để quái không cần biết mức khó
   dmg /= LEVEL.hp[g.level];
   const lost = Math.min(f.hp, dmg);
@@ -219,7 +221,7 @@ export function tickTeles(g: Game): void {
 
 // ── Đạn ──
 /** đạn của người chơi có thể trúng những món này */
-const STRIKABLE: ReadonlySet<ObjDef['kind']> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle']);
+const STRIKABLE: ReadonlySet<ObjDef['kind']> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve']);
 
 /** khoảng cách dọc theo đoạn bay tới chỗ chạm vòng (x,z,r), -1 = trượt */
 function along(q: Proj, len: number, x: number, z: number, r: number): number {

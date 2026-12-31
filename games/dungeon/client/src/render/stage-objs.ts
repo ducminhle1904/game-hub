@@ -7,6 +7,7 @@ import type { ObjDef, ObjKind } from '../../../shared/types.ts';
 import { loadSolids, modelMesh } from './assets.ts';
 import { U } from './cutaway.ts';
 import { glow, MAT } from './materials.ts';
+import { buildPylon, buildValve } from './stage-tide.ts';
 
 /** vị trí món theo id, cho hiệu ứng chỉ biết id (gõ nắp, tắt nến, chỉ cổng) */
 export const OBJ_AT = new Map<number, { x: number; z: number }>();
@@ -258,6 +259,8 @@ void main(){ float r = length(vec2(p.x, p.y - 2.75)), side = p.y > 2.75 ? r : ab
       m.scale.setScalar(beat); m.position.y = 0.8 + Math.sin(t * 2.2) * 0.1; m.rotation.y = t * 1.4;
     };
   },
+  pylon: buildPylon,
+  valve: buildValve,
 };
 const GATE_VEIL = new THREE.PlaneGeometry(2.4, 3.95).translate(0, 1.975, 0);
 /** cột sáng dưới hầm bốc lên, mờ dần theo độ cao */

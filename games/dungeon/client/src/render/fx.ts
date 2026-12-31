@@ -267,6 +267,15 @@ export class Fx implements FxApi {
   }
 
   // ── phản ứng ──
+  /** Trụ Sấm giật một loạt quái: mỗi con một tia và ít tàn lửa, cả cú chỉ một vòng, kẻo năm vòng chồng lên nhau */
+  private struck(x: number, z: number, first: boolean): void {
+    this.bolt(x, 8, z, x, 0.6, z, 0.3, 0.22, 0x9ad8ff, 0.8);
+    this.sparks(x, 1.1, z, 10, 6, 0xffffff, 0x4ab8ff, 0.07);
+    this.puff(SH.GLOW, x, 1, z, 1, 0, 0xe0f0ff, 0x3a8aff, 1.4, 0.3);
+    if (!first) return;
+    this.mark(DE.SHOCK, x, z, 0.4, 3.2, 0.4, 0x6ab8ff, 0.9);
+    this.fire('castM', x, z, 0x6ab8ff);
+  }
   private react(kind: ReactKind, x: number, z: number, duo: boolean): void {
     const big = duo ? 1.3 : 1;
     if (kind === 'conduct') {
@@ -389,7 +398,7 @@ export class Fx implements FxApi {
         if (e.kill) { this.puff(SH.SMOKE, e.x, 0.4, e.z, 7, 0.6, 0xb8ffe8, 0x205848, 0.7, 0.9, { up: 1.2, add: false, a: 0.45 }); this.puff(SH.GLOW, e.x, 0.8, e.z, 8, 0.5, 0xc8fff0, 0x40d0a0, 0.3, 0.9, { up: 2.2 }); }
         break;
       }
-      case 'react': this.react(e.kind, e.x, e.z, e.duo); break;
+      case 'react': if (e.pylon) this.struck(e.x, e.z, e.pylon === 'first'); else this.react(e.kind, e.x, e.z, e.duo); break;
       case 'hurt':
         if (e.blocked) { this.sparks(e.x, 1.2, e.z, 16, 7, 0xffffff, 0x58a8ff); this.puff(SH.RING, e.x, 1.2, e.z, 1, 0, 0xd0f0ff, 0x58a8ff, 1.6, 0.25); }
         else { this.puff(SH.GLOW, e.x, 1.2, e.z, 1, 0, 0xffa0a0, 0xd01020, 1.6, 0.2); this.sparks(e.x, 1.2, e.z, 10, 6, 0xff9090, 0xc00818); }

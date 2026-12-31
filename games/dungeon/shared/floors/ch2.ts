@@ -2,6 +2,7 @@
 import { corridorLights, spawnAt } from './rooms.ts';
 import type { Builder, Plan } from './rooms.ts';
 import type { Kit } from './kit.ts';
+import { tide } from './ch2-tide.ts';
 
 function descent(k: Kit): Plan {
   const start = k.room('start', 'Cửa xuống', -2, 0, 3, 3);
@@ -15,4 +16,4 @@ function descent(k: Kit): Plan {
   return { name: 'Đường xuống', spawn: spawnAt(start), themes: ['tomb', 'fight', 'shrine'] };
 }
 
-export const CH2: Record<string, Builder> = { descent };
+export const CH2: Record<string, Builder> = { descent, tide };

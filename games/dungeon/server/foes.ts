@@ -34,6 +34,8 @@ export class Foes implements Part {
   private corpses: { room: number; x: number; z: number }[] = [];
   private s: Sim;
   private nav: Nav;
+  /** đầu óc của loài do phần riêng của tầng cài */
+  readonly brains: Partial<Record<EnemyKind, (f: Foe, p: Player, d: number, dt: number) => void>> = {};
   constructor(s: Sim, nav: Nav) { this.s = s; this.nav = nav; }
 
   /** quiet: không báo sự kiện hiện hình (kẻ đội lốt, bóng ẩn) */
@@ -253,6 +255,7 @@ export class Foes implements Part {
         break;
       }
       case 'brute': this.brute(f, p, d, yaw, ready, dt); break;
+      default: this.brains[f.kind]?.(f, p, d, dt);
     }
   }
   private retreat(f: Foe, p: Player, dt: number): void {

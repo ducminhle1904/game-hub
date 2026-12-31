@@ -16,6 +16,7 @@ import { Decals, DE } from './fx-decals.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
 import { Orbit } from './orbit.ts';
 import { CROWD } from './critters.ts';
+import { animateTide, type Creature } from './foes-tide.ts';
 
 interface Skill { clip: string; /** giây diễn */ dur: number; /** bỏ qua phần giơ tay đầu clip */ from?: number }
 const sk = (clip: string, dur: number, from = 0): Skill => ({ clip, dur, from });
@@ -90,7 +91,8 @@ function seatShell(mesh: THREE.SkinnedMesh): [THREE.SkinnedMesh, THREE.SkinnedMe
   return [make(rim, 2), make(hidden, 1)];
 }
 
-export class Actor {
+export class Actor implements Creature {
+  wind = 0; windDur = 0; atk = 0; mem = 0;
   readonly root = new THREE.Group();
   /** nhận giật lùi, chui đất, lăn */ readonly body = new THREE.Group();
   readonly mesh: THREE.Mesh; readonly def: Def; readonly u: ActorUniforms = makeUniforms();
@@ -153,13 +155,17 @@ export class Actor {
       bone('head')?.add(this.band);
       this.holding = new Holding(i.root);
     }
+    if (def.dress) {
+      def.dress((name) => i.root.getObjectByName(name));
+      i.root.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.skin) o.material = this.mat; });
+    }
     if (def === FOES.mimic) { const c = new THREE.Mesh(scrapGeo(), SCRAP_MAT); c.position.set(0, 0.1, -0.3); c.castShadow = false; bone('chest')?.add(c); }
   }
   reset(x: number, z: number, yaw: number): void {
     this.x = this.px = x; this.z = this.pz = z; this.yaw = yaw; this.vx = this.vz = this.kx = this.kz = 0;
     this.flash = this.flashWait = this.frost = this.stop = this.rise = this.busy = this.dying = this.roll = this.fuse = this.st = this.act = this.emo = 0;
     this.leap = null; this.lift = this.blend = 0; this.pin = false;
-    this.spread = 1; this.carrying = false; this.holding?.reset();
+    this.wind = this.windDur = this.atk = this.mem = 0; this.spread = 1; this.carrying = false; this.holding?.reset();
     this.down = this.split = this.full = false; this.setLook(this.def === FOES.lurker ? 4 : 0);
     if (this.band) this.band.visible = false;
     this.root.scale.setScalar(this.def.scale);
@@ -269,7 +275,7 @@ export class Actors implements ActorsApi {
     await Promise.all([loadRigs([...Object.values(HEROES), ...kinds.map((k) => FOES[k])], onProgress), this.orbit.load()]);
     for (const c of ['Running_A', 'Walking_D_Skeletons', 'Running_C', 'Running_B', 'Walking_A']) this.stride.set(c, strideSpeed(HEROES.warrior.file, c));
     // tạo sẵn bể theo số quái có thể cùng sống, lúc đánh không phải dựng thêm
-    const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4 };
+    const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1 };
     for (const c of Object.keys(HEROES)) this.fill(c, HEROES[c as ClassId], 1, true);
     for (const k of kinds) this.fill(k, FOES[k], count[k], k === 'lurker');
     // hiện mỗi loại vài khung ở dưới sàn để shader và bộ đệm lên GPU trước
@@ -362,6 +368,7 @@ export class Actors implements ActorsApi {
       a.busy = 0.27; a.full = true; a.emo = 0;
     } else if (e.k === 'eatk') {
       const a = this.fs.get(e.id), atk = a?.def.atk;
+      if (a?.def.make) { a.wind = a.windDur = e.dur; a.atk = e.n; return; }
       if (!a || !atk?.length) return;
       const x = atk[e.n % atk.length], rate = x.hit / Math.max(0.2, e.dur);
       a.both(x.clip, 0.12, rate, true, true);
@@ -727,6 +734,9 @@ export class Actors implements ActorsApi {
         this.glow.push(a.x + Math.cos(an) * r, 0.25 + ph * 1.3, a.z + Math.sin(an) * r, SH.FLAME, fs, fs * 1.5, 0.1, 0.55, 1, (1 - ph) * 0.9, i + a.id);
       }
       this.glow.push(a.x, 0.7, a.z, SH.GLOW, 3.4, 3.4, 0.1, 0.4, 1, 0.4);
+    } else if (a.def.make) {
+      animateTide(a, dt, this.t, speed, !!(st & EF.STRANDED), !!(st & (EF.STUN | EF.GROGGY)));
+      if (st & EF.GROGGY) this.stars(a);
     } else if (a.low) {
       if (a.atkHit && a.low.time >= a.atkHit) { a.low.rate = 1.5; a.up!.rate = 1.5; a.atkHit = 0; }
       if (st & EF.GROGGY) { a.both('Hit_B', 0.2, 0.25, true); this.stars(a); }

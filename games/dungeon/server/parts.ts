@@ -15,11 +15,14 @@ import { Director } from './tricks/director.ts';
 import { Illusion } from './tricks/illusion.ts';
 import { Mimic } from './tricks/mimic.ts';
 import { Senses } from './tricks/senses.ts';
+import { Tide } from './tide.ts';
+import { Turtle } from './tide-turtle.ts';
 
 export interface Parts { spawn(kind: EnemyKind, x: number, z: number, room: number): Foe; list: Part[] }
 /** bộ phận điều khiển theo loại trùm; hầm nến là null khi chơi chung */
-export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null) => BossPart>> = {
+export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null, tide: Tide) => BossPart>> = {
   king: (s, foes, crypt) => new Boss(s, foes, crypt),
+  turtle: (s, foes, _crypt, tide) => new Turtle(s, foes, tide),
 };
 /** ev gốc của mỗi Sim, để sang tầng không bọc chồng lên nhau */
 const base = new WeakMap<Sim, Sim['ev']>();
@@ -29,15 +32,17 @@ export function createParts(s: Sim): Parts {
   const tricks = [capture, coffin, mimic, crypt, new Illusion(s), new Senses(s)];
   // mỗi tầng nhiều nhất một phòng trùm
   const kind = s.floor.rooms.find((r) => r.kind === 'boss')?.boss ?? 'king';
-  const boss = BOSSES[kind]!(s, foes, s.couch ? null : crypt); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
+  const tide = new Tide(s, foes);
+  const boss = BOSSES[kind]!(s, foes, s.couch ? null : crypt, tide); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;
     if (k === 'veil') veil.start(r); else if (k === 'realms') realms.start(r); else if (k) puzzles.start(r);
   }, () => capture.owed());
+  encounters.home.eel = (r) => tide.spot(r);
   // combat không có đường báo cho Part nên nghe ké sự kiện trúng đòn
   const emit = base.get(s) ?? s.ev.bind(s);
   base.set(s, emit);
   s.ev = (e) => { emit(e); if (e.k === 'hit') { foes.onHit(e); mimic.onHit(e); } };
-  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks] };
+  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide] };
 }

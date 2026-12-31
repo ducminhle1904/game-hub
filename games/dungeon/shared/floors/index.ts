@@ -2,6 +2,7 @@
 // Chỉ lật theo trục nên lưới câu đố nhìn hộ vẫn nằm dọc z.
 import { CHAPTERS, lastFloor } from '../chapters.ts';
 import type { ChapterId } from '../chapters.ts';
+import { inRect } from '../tide.ts';
 import type { FloorData } from '../types.ts';
 import { CH1 } from './ch1.ts';
 import { CH2 } from './ch2.ts';
@@ -13,8 +14,10 @@ import type { Builder } from './rooms.ts';
 
 function furnish(k: Kit, r: Room, slots: Slot[], size: number): void {
   const c = mid(r);
+  // đồ sát tường không lấn vào rãnh nước
+  for (const s of slots) if (k.grooves.some((g) => inRect(g, s.x + s.nx * 1.2, s.z + s.nz * 1.2, -0.8))) s.used = true;
   switch (r.kind) {
-    case 'fight': arena(k, r); r.spots = spots(r); chest(k, r, slots); break;
+    case 'fight': if (!r.own) { arena(k, r); r.spots = spots(r); } chest(k, r, slots.filter((s) => !s.used)); break;
     case 'secret': {
       chest(k, r, slots);
       k.prop('dun/coin_stack_large', c.x - 1.6, c.z + 1.4, 30); k.prop('dun/coin_stack_medium', c.x + 1.5, c.z + 1.7, 0); k.prop('dun/coin_stack_small', c.x + 0.4, c.z - 0.3, 80);

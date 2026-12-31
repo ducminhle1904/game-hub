@@ -10,6 +10,7 @@ import type { Player } from './player.ts';
 import { play as playCapture } from './botplay/capture.ts';
 import { play as playMind } from './botplay/mind.ts';
 import { play as playRooms } from './botplay/rooms.ts';
+import { play as playTide } from './botplay/tide.ts';
 import { mirrorSolution } from './puzzles.ts';
 import type { Foe } from './sim.ts';
 
@@ -57,7 +58,7 @@ export class Bot {
     if (!g.active) this.seen.clear();
     o.q = ++this.q; o.mx = o.mz = o.b = 0; o.yaw = p.m.yaw;
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
-    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this))) { /* trò tách người tự lo */ }
+    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
     else if (p.life === 'up' && !this.dodge() && !this.revive()) {
       const r = g.active;
