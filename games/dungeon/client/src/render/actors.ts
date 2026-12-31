@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { damp } from '@hub/core/math.ts';
 import { angDiff } from '../../../shared/shapes.ts';
-import { CLASSES, ENEMIES, LEAP } from '../../../shared/config.ts';
+import { CLASSES, ENEMIES, LEAP, SLEEP } from '../../../shared/config.ts';
 import { leapAt, type Leap, type LeapPos } from '../../../shared/leap.ts';
 import { ACT, EF, ENEMY_KINDS, PF } from '../../../shared/types.ts';
 import type { ClassId, EnemyKind, GameEvent, SnapEnemy, ObjKind } from '../../../shared/types.ts';
@@ -115,6 +115,8 @@ export class Actor implements Creature {
   leap: Leap | null = null; tid = 0; lift = 0; ox = 0; oy = 0; oz = 0; blend = 0; pin = false; near = Infinity;
   dying = 0; split = false; down = false; sh = 0; cls: ClassId = 'warrior'; me = false;
   private shell: [THREE.SkinnedMesh, THREE.SkinnedMesh] | null = null;
+  /** đồ đeo dựng bằng code, ẩn khi xác tan */ readonly parts: THREE.Object3D[] = [];
+  /** dáng đang ngủ, '' = thức */ bed = '';
   /** viền và bóng xuyên tường theo màu ghế; null = tắt */
   seat(color: string | null): void {
     if (!color) { if (this.shell) for (const m of this.shell) m.visible = false; return; }
@@ -156,8 +158,11 @@ export class Actor implements Creature {
       this.holding = new Holding(i.root);
     }
     if (def.dress) {
-      def.dress((name) => i.root.getObjectByName(name));
-      i.root.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.skin) o.material = this.mat; });
+      def.dress(bone);
+      i.root.traverse((o) => {
+        if (o.name === 'dress') this.parts.push(o);
+        if (o instanceof THREE.Mesh && o.userData.skin) o.material = this.mat;
+      });
     }
     if (def === FOES.mimic) { const c = new THREE.Mesh(scrapGeo(), SCRAP_MAT); c.position.set(0, 0.1, -0.3); c.castShadow = false; bone('chest')?.add(c); }
   }
@@ -165,6 +170,7 @@ export class Actor implements Creature {
     this.x = this.px = x; this.z = this.pz = z; this.yaw = yaw; this.vx = this.vz = this.kx = this.kz = 0;
     this.flash = this.flashWait = this.frost = this.stop = this.rise = this.busy = this.dying = this.roll = this.fuse = this.st = this.act = this.emo = 0;
     this.leap = null; this.lift = this.blend = 0; this.pin = false;
+    this.bed = ''; for (const p of this.parts) p.visible = true;
     this.wind = this.windDur = this.atk = this.mem = 0; this.spread = 1; this.carrying = false; this.holding?.reset();
     this.down = this.split = this.full = false; this.setLook(this.def === FOES.lurker ? 4 : 0);
     if (this.band) this.band.visible = false;
@@ -275,7 +281,7 @@ export class Actors implements ActorsApi {
     await Promise.all([loadRigs([...Object.values(HEROES), ...kinds.map((k) => FOES[k])], onProgress), this.orbit.load()]);
     for (const c of ['Running_A', 'Walking_D_Skeletons', 'Running_C', 'Running_B', 'Walking_A']) this.stride.set(c, strideSpeed(HEROES.warrior.file, c));
     // tạo sẵn bể theo số quái có thể cùng sống, lúc đánh không phải dựng thêm
-    const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1 };
+    const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1, watch: 4, lull: 4, general: 1 };
     for (const c of Object.keys(HEROES)) this.fill(c, HEROES[c as ClassId], 1, true);
     for (const k of kinds) this.fill(k, FOES[k], count[k], k === 'lurker');
     // hiện mỗi loại vài khung ở dưới sàn để shader và bộ đệm lên GPU trước
@@ -393,7 +399,7 @@ export class Actors implements ActorsApi {
       a.kx = (dx / d) * k; a.kz = (dz / d) * k;
       if (e.blocked) a.up?.play('Block_Hit', 0.04, 1.6, true, true);
       // đang giật vì trúng đòn mà đã qua chừng 0,1 s thì giật lại; dáng đánh, choáng, chết không bị ngắt
-      else if ((a.busy <= 0 || (a.up?.name === 'Hit_A' && a.busy <= 0.22)) && !(a.st & EF.FROZEN)) { a.up?.play('Hit_A', 0.04, 1.5, true, true); a.busy = 0.3; a.full = false; }
+      else if ((a.busy <= 0 || (a.up?.name === 'Hit_A' && a.busy <= 0.22)) && !(a.st & (EF.FROZEN | EF.SLEEP))) { a.up?.play('Hit_A', 0.04, 1.5, true, true); a.busy = 0.3; a.full = false; }
     } else if (e.k === 'hurt') {
       const a = this.ps.get(e.id);
       if (!a) return;
@@ -500,6 +506,7 @@ export class Actors implements ActorsApi {
       const k = Math.min(1, Math.max(0, (a.dying - (quick ? 0 : 0.55)) / (quick ? 0.15 : 0.75)));
       // chết giữa không trung thì rơi ngay
       a.lift = Math.max(0, a.lift - dt * 14); a.root.position.y = a.lift;
+      if (k > 0.5) for (const p of a.parts) p.visible = false;
       a.u.uDissolve.value = k; a.u.uFlash.value = Math.max(0, 1 - a.dying * 8);
       a.mesh.castShadow = a.shadow && k < 0.5;
       this.blobs.push(a.x, 0.03, a.z, a.def.blob, DE.BLOB, 0x000000, 0.45 * (1 - k));
@@ -740,6 +747,15 @@ export class Actors implements ActorsApi {
     } else if (a.low) {
       if (a.atkHit && a.low.time >= a.atkHit) { a.low.rate = 1.5; a.up!.rate = 1.5; a.atkHit = 0; }
       if (st & EF.GROGGY) { a.both('Hit_B', 0.2, 0.25, true); this.stars(a); }
+      else if (st & EF.SLEEP) {
+        // cụm ngủ: kẻ nằm kẻ ngồi, thở chậm; Tướng Ngủ luôn nằm
+        const fresh = !a.bed;
+        a.bed = a.key !== 'general' && a.id % 3 === 0 ? 'Sit_Floor_Idle' : 'Lie_Idle';
+        a.both(a.bed, fresh ? 0.01 : 0.3, 0.5, false, false, idlePhase(a));
+      } else if (a.bed) {
+        const up = a.bed === 'Lie_Idle' ? 'Lie_StandUp' : 'Sit_Floor_StandUp';
+        a.bed = ''; a.both(up, 0.1, clipLength(up) / SLEEP.rise, true, true); a.busy = SLEEP.rise; a.full = true;
+      }
       else if (!a.split && !(a.busy > 0 && a.full)) {
         const move = this.locomote(a, speed, false, a.def.idle);
         // `at` chỉ có tác dụng lúc clip bắt đầu

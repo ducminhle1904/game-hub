@@ -16,6 +16,8 @@ function furnish(k: Kit, r: Room, slots: Slot[], size: number): void {
   const c = mid(r);
   // đồ sát tường không lấn vào rãnh nước
   for (const s of slots) if (k.grooves.some((g) => inRect(g, s.x + s.nx * 1.2, s.z + s.nz * 1.2, -0.8))) s.used = true;
+  // phòng ngủ tự bày lấy (ch2-sleep.ts): không thùng nổ, không quái hiện ra
+  if (r.sleep) return;
   switch (r.kind) {
     case 'fight': if (!r.own) { arena(k, r); r.spots = spots(r); } chest(k, r, slots.filter((s) => !s.used)); break;
     case 'secret': {

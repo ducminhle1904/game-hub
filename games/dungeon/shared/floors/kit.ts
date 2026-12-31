@@ -229,7 +229,9 @@ export class Kit {
     const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, own: _g, ...r }) => {
       const out: FloorRoom = { ...r, x0: Math.min(r.x0 * sx, r.x1 * sx), x1: Math.max(r.x0 * sx, r.x1 * sx), z0: Math.min(r.z0 * sz, r.z1 * sz), z1: Math.max(r.z0 * sz, r.z1 * sz) };
       if (r.spots) out.spots = r.spots.map(pos);
+      if (r.sleep) out.sleep = { groups: r.sleep.groups.map(pos), patrols: r.sleep.patrols.map((q) => ({ ...q, points: q.points.map(pos) })) };
       const p = r.puzzle;
+      if (p?.kind === 'lure') out.puzzle = { ...p, walk: p.walk.map(pos) };
       if (p?.kind === 'realms') out.puzzle = { ...p, dx: round(p.dx * sx), dz: round(p.dz * sz) };
       if (p?.kind === 'seer' || p?.kind === 'veil') {
         const xa = p.x0 * sx, xb = (p.x0 + p.nx * p.size) * sx, za = p.z0 * sz, zb = (p.z0 + p.nz * p.size) * sz;

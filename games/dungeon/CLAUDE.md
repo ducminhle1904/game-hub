@@ -63,6 +63,12 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Phòng Cống đọc ba rãnh theo đúng thứ tự khai trong `ch2-tide.ts`: dưới, kênh, trên.
 - Số cân bằng ở `TIDE`; mặt nước gộp một lưới cả tầng, vẽ dưới vòng báo đòn.
 
+## Điện Ngủ (chương 2)
+- Phòng `fight` có `FloorRoom.sleep` thay cho `waves`: phòng ngủ kế tiếp được bày sẵn (`ward`, không đụng được) khi phòng trước xong, lấy chìa là qua. Luật ở `server/sleep.ts`, số ở `SLEEP`, tiếng ồn và vùng nhìn ở `shared/sleep.ts`.
+- Cờ trên quái: `ai.hold` = Sleep lái (Foes bỏ qua), `ai.ward` = đòn không ăn, `ai.sleep` = đòn đau gấp `SLEEP.mul`, `ai.efx` = bit EF gửi xuống client.
+- Tướng Ngủ thức thì gọi lính (`SLEEP.rage`, lúc gầm và khi dưới nửa máu), theo `LEVEL.alive` và `MAX_FOES`. Chỉnh độ khó bằng đợt lính, không tăng sát thương (có test chặn).
+- Chiêu mới phải khai tiếng ồn trong `NOISE` (`shared/sleep.ts`). Đồ đeo của ba quái mới dựng bằng code ở `render/foes-sleep.ts`.
+
 ## Thử
 - `?thu=chuong2` chọn chương 2 (chưa mở), `?thu=c2:<tầng>` vào thẳng tầng đó; chỉ ở chơi một mình và chung màn hình. `dev-stage.html?ch=2&n=1`, `tools/balance.ts --chapter 2`.
 - `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại.

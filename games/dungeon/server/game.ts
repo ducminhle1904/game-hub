@@ -258,7 +258,7 @@ export class Game implements Sim {
       if (this.floor.objs.some((q) => q.id === o.id)) objs.push([o.id, o.st, o.v, o.x, o.z]);
       else extra.push(o);
     }
-    p.out?.(json({ t: 'floor', ch: this.chapter, n: this.n, seed: this.seed, size: this.size, objs, extra, done: [...this.done], zones: this.zones.map(zoneEvent), now: this.now }));
+    p.out?.(json({ t: 'floor', ch: this.chapter, n: this.n, seed: this.seed, size: this.size, objs, extra, done: [...this.done], active: this.active?.id, zones: this.zones.map(zoneEvent), now: this.now }));
   }
   /** người vừa nối lại */
   resend(p: Player): void {
@@ -451,7 +451,8 @@ export class Game implements Sim {
   private snapFoe(f: Foe): SnapEnemy {
     const now = this.now, st = (f.wet > now ? EF.WET : 0) | (f.oiled > now ? EF.OILED : 0) | (f.burn > now ? EF.BURN : 0) | (f.frozen > now ? EF.FROZEN : 0)
       | (f.mark > now ? EF.MARKED : 0) | (f.stun > now ? EF.STUN : 0) | (f.immune ? EF.IMMUNE : 0) | (f.chill > now ? EF.CHILL : 0)
-      | (f.groggy > now ? EF.GROGGY : 0) | (f.spawn > now ? EF.SPAWN : 0) | (f.block ? EF.BLOCK : 0) | ((f.frail ?? 1) > 1 ? EF.STRANDED : 0);
+      | (f.groggy > now ? EF.GROGGY : 0) | (f.spawn > now ? EF.SPAWN : 0) | (f.block ? EF.BLOCK : 0) | ((f.frail ?? 1) > 1 ? EF.STRANDED : 0)
+      | (f.ai.efx ?? 0);
     return [f.id, ENEMY_KINDS.indexOf(f.kind), f.x, f.z, f.yaw, Math.ceil((f.hp / f.mhp) * 1000), st, f.act, Math.round(f.stagger)];
   }
   /** Quái mà người này thấy: cùng cõi; đeo khăn chỉ thấy bóng ẩn; bóng ẩn chỉ hiện với khăn hoặc Mắt Đêm; kẻ đội lốt chỉ lộ với người bị nó đội. */

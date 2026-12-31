@@ -9,4 +9,6 @@ export const LOOKS: Record<LookId, FloorLook> = {
   throne: { sky: 0x7f9cf0, ground: 0x2e1838, moon: 0x9fb8ff, shade: [0.045, 0.028, 0.09], tint: [1.04, 0.99, 0.99], hemi: 0.95, key: 1.65, mist: [0.1, 0.028, 0.1, 1.5, -0.9, 1.5], lamps: 0.75, abyss: 0x4c2250 },
   // Giếng Ngập: đá lam lục lạnh, ánh hắt từ nước
   tide: { sky: 0x86d8d0, ground: 0x14303a, moon: 0x9ce0e8, shade: [0.012, 0.06, 0.07], tint: [1.04, 1.0, 0.96], mist: [0.02, 0.11, 0.12, 1.4, -0.9, 1.5], lamps: 0.9, abyss: 0x145058 },
+  // Điện Ngủ: tím đậm và đỏ rượu, nến ấm, khói hương là là mặt sàn
+  sleep: { sky: 0x9a7ce0, ground: 0x3a1430, moon: 0xb09ae8, shade: [0.07, 0.018, 0.075], tint: [1.06, 0.95, 1.0], hemi: 0.9, key: 1.5, mist: [0.11, 0.035, 0.1, 0.55, -0.2, 0.9], lamps: 0.85, abyss: 0x45184a },
 };

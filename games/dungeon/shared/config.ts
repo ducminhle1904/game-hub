@@ -103,6 +103,9 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   eel: { name: 'Cá Xương', hp: 190, speed: 5, r: 0.55, dmg: 21, windup: 0.7, reach: 5, cd: 2, mass: 1.4, few: true },
   hooker: { name: 'Thợ Kéo Chài', hp: 280, speed: 2.6, r: 0.55, dmg: 14, windup: 0.9, reach: 9, cd: 3.4, mass: 1.5, few: true },
   turtle: { name: 'Cụ Rùa Đội Bia', hp: 2300, speed: 3.6, r: 1.6, dmg: 30, windup: 1.1, reach: 4, cd: 1.6, mass: 30, elite: true, boss: true },
+  watch: { name: 'Mõ Canh', hp: 70, speed: 1.6, r: 0.5, dmg: 9, windup: 0.7, reach: 1.9, cd: 1.6, mass: 1, few: true },
+  lull: { name: 'Bà Ru', hp: 80, speed: 0, r: 0.6, dmg: 10, windup: 1, reach: 3.5, cd: 3.5, mass: 30, few: true },
+  general: { name: 'Tướng Ngủ', hp: 420, speed: 2.5, r: 0.8, dmg: 28, windup: 0.9, reach: 3.6, cd: 1.6, mass: 5, elite: true },
 };
 /** Thanh choáng đầy 100 thì gục `groggy` giây và ăn thêm `more` sát thương. Chỉ quái elite. */
 export const STAGGER = { groggy: 5, more: 1.4, decay: 3 };
@@ -125,6 +128,26 @@ export const BOSS = {
   /** khiên bóng tối ở đoạn 2: thắp đủ chậu than thì mất khiên `open` giây */
   dark: { open: 18, need: [2, 2, 3, 4] },
   stackDmg: 56, spreadDmg: 42,
+};
+
+// ── Điện Ngủ ──
+export const SLEEP = {
+  /** nhân số quái thường của mỗi cụm theo số người, `easy` nhân thêm ở mức Dễ; `max` = quái sống tối đa mỗi phòng */
+  count: [1, 1.3, 1.6, 1.9], easy: 0.7, max: 20,
+  /** bán kính tiếng ồn, m: đánh thường, chiêu Q, tuyệt chiêu, bình dầu, thùng nổ */
+  noise: { a: 4, q: 7, r: 14, oil: 4, barrel: 12 },
+  /** nghe một tiếng thì cựa mình ngần này giây; nghe tiếng nữa trong lúc đó là dậy. `rise` giây đứng dậy, đòn lên kẻ đang ngủ nhân `mul` */
+  stir: 4, rise: 0.6, mul: 2,
+  /** Mõ Canh: vùng nhìn, giây thấy người thì gõ mõ, giây gõ, tầm đánh thức, giây ngó nghiêng, giây đầu vào phòng chưa nhìn */
+  view: { r: 7, a: Math.PI / 3, see: 0.35 }, alarm: { wind: 1.5, r: 12 }, look: 3, grace: 1.5,
+  /** Bà Ru: tầm ru ngủ say, người lại gần ngần này thì đánh, vòng ru, giây bị chậm */
+  lull: { deep: 5, near: 4, ring: 3.5, slow: 2 },
+  /** Tướng Ngủ: giữ E `time` giây trong tầm `range` để trộm chìa, chạm trong tầm `touch` để nhặt; tiếng gầm và đòn nện đường thẳng */
+  steal: { time: [1.5, 2, 2.5], range: 1.7, touch: 1.2 }, roar: { r: 4, push: 10, dmg: 10, wind: 1 }, slam: { l: 5.5, w: 2, wind: 1, mul: 1.2 },
+  /** Tướng Ngủ gọi lính: lần đầu khi gầm, lần hai khi còn dưới `half` máu (đợt viết cho 1 người mức Vừa), hiện cách người chơi ít nhất `far` m, chỉ ra thêm khi số con đang đánh còn dưới `alive` (theo số người) */
+  rage: { half: 0.5, far: 5, alive: [5, 7, 10, 12], waves: [{ minion: 4, shooter: 2 }, { minion: 3, shooter: 2, guard: 1 }] as Partial<Record<EnemyKind, number>>[] },
+  /** câu đố: giây lính canh phải đứng trên phiến sáng, tầm tính là đang đứng trên */
+  lure: { press: 1.5, on: 0.8 },
 };
 
 // ── Gục, cứu, lửa hồn ──

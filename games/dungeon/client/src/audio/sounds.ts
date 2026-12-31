@@ -66,6 +66,10 @@ export const SOURCES: Record<SoundKey, Source> = {
   boneDie: { file: 'breakWood', rate: 1.2, synth: rattle(5, 0.05, 620) },
   foeSwing: { file: 'swing', rate: 0.85, vol: 0.7, synth: rattle(3, 0.03, 500, 0.2) },
   foeShoot: { file: 'bow', rate: 0.75, vol: 0.8 },
+  // mõ gỗ: gõ dồn dần
+  muyu: { synth: [0, 0.34, 0.62, 0.86, 1.06, 1.22, 1.36].map((at) => ({ w: 'tri' as const, f: 520, to: 340, at, dur: 0.12, d: 22, g: 0.6 })), max: 2 },
+  wake: { synth: [...rattle(4, 0.08, 460, 0.3), { w: 'saw', f: 90, to: 190, dur: 0.45, a: 0.2, g: 0.25, lp: 700 }] },
+  stir: { synth: [{ w: 'sine', f: 300, to: 420, dur: 0.3, a: 0.08, d: 5, g: 0.25 }], max: 2 },
   foeCast: { synth: [{ w: 'saw', f: 160, to: 520, dur: 0.6, a: 0.3, g: 0.3, lp: 1400, vib: [11, 0.1] }] },
   skullFuse: { synth: [0, 0.14, 0.26, 0.36, 0.44, 0.51].map((at, i) => note(900 + i * 90, at, 0.06, 0.35, 'square')) },
   stagger: { file: 'anvil', rate: 0.8, synth: [{ w: 'sine', f: 600, to: 150, dur: 0.6, d: 3, g: 0.3, vib: [8, 0.1] }] },

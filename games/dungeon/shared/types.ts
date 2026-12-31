@@ -31,7 +31,7 @@ export interface Light { x: number; y: number; z: number; color: number; power: 
 
 /** cell: phòng giam đánh một mình · maze: ngã ba tiếng vọng · crypt: hầm nến dưới ngai · twin: bản sao bên cõi âm. Bốn loại này không nối với đường chính. */
 export type RoomKind = 'start' | 'fight' | 'puzzle' | 'camp' | 'boss' | 'exit' | 'secret' | 'cell' | 'maze' | 'crypt' | 'twin';
-export type PuzzleKind = 'plates' | 'mirrors' | 'seer' | 'veil' | 'realms' | 'sluice';
+export type PuzzleKind = 'plates' | 'mirrors' | 'seer' | 'veil' | 'realms' | 'sluice' | 'lure';
 export interface FloorRoom {
   id: number; kind: RoomKind; name: string;
   /** mép trong của phòng, m */ x0: number; z0: number; x1: number; z1: number;
@@ -41,7 +41,10 @@ export interface FloorRoom {
   /** phòng kind 'boss': trùm của phòng */ boss?: EnemyKind;
   /** chỗ quái hiện ra; thiếu thì server tự chọn chỗ trống */ spots?: V2[];
   /** cõi của phòng: 0 hoặc thiếu = cõi chung. Phòng tách riêng lấy id của phòng đầu trong cụm (cell và maze chung một cõi). */ realm?: number;
+  /** phòng ngủ (Điện Ngủ): thay cho `waves`, quái có sẵn, lấy được chìa là qua */ sleep?: Sleepers;
 }
+/** cụm ngủ (số lượng cho 1 người mức Vừa) và đường tuần của lính canh, đi vòng qua các điểm; one = luôn đúng một con */
+export interface Sleepers { groups: { x: number; z: number; kinds: EnemyKind[] }[]; patrols: { points: V2[]; one?: true }[] }
 /** Mép vào và các món của cụm phòng tách riêng; mỗi tầng có thể thiếu cụm nào đó. */
 export interface Pockets {
   /** Bịt Mắt: chỗ tới, phòng đánh, mê lộ, cửa giữa hai phòng, chỗ đứng đầu mê lộ, ba cổng */ cell?: { realm: number; room: number; maze: number; at: V2; door: number; mazeAt: V2; gates: number[] };
@@ -59,12 +62,15 @@ export type Puzzle =
   /** hai cõi: twin = phòng bản sao, lệch (dx,dz) so với phòng này. steps: đè plate thì grate mở, luân phiên hai cõi; ends = cần gạt cuối mỗi cõi; glass = gương đổi cõi cho người đi một mình */
   | { kind: 'realms'; twin: number; dx: number; dz: number; steps: { plate: number; grate: number }[]; ends: [number, number]; glass: [number, number] }
   /** cửa cống: thùng đặt vào rãnh dưới thì nước đưa tới van, van chỉ trái hay phải thì trôi về phiến bên đó (plates xếp theo x tăng); gates = song quanh phiến */
-  | { kind: 'sluice'; valve: number; plates: [number, number]; gates: number[] };
+  | { kind: 'sluice'; valve: number; plates: [number, number]; gates: number[] }
+  /** mượn chân lính canh: gây tiếng cho Mõ Canh sau song giẫm lần lượt lên các phiến; walk = đường tuần của nó */
+  | { kind: 'lure'; plates: number[]; grates: number[]; walk: V2[] };
 
 export type ObjKind =
   | 'door' | 'plate' | 'crate' | 'oil' | 'barrel' | 'mirror' | 'beam' | 'crystal' | 'altar' | 'lever' | 'brazier'
   | 'chest' | 'camp' | 'stairs' | 'crack' | 'heart'
-  | 'gate' | 'coffin' | 'candle' | 'glass' | 'cloth' | 'grate' | 'pylon' | 'valve';
+  | 'gate' | 'coffin' | 'candle' | 'glass' | 'cloth' | 'grate' | 'pylon' | 'valve'
+  | 'key' | 'stand' | 'lureplate';
 /**
  * Món tương tác. `st` là trạng thái, `v` là giá trị phụ:
  * door: st 0 mở, 1 khoá · plate: st 1 đang bị đè · crate, oil, barrel: st 0 nằm đất, 1 đang được khiêng (v = id người), 2 mất
@@ -73,6 +79,8 @@ export type ObjKind =
  * stairs: st 0 khoá, 1 mở · crack: st 1 đã vỡ · heart: st 2 đã nhặt
  * gate: v = số thứ tự trong CUES của tiếng nó phát, st 0 tối, 1 đang phát, 2 sáng (đồng đội hoặc giờ chót chỉ giúp)
  * coffin: st 0 đóng, 1 vỡ, 2 không có trong cảnh · candle: st 1 cháy, 0 đã dập · grate: song sắt, st 1 đóng, 0 mở
+ * key: st 0 đeo ở thắt lưng Tướng Ngủ (v = phần trăm đã trộm), 1 nằm chờ nhặt, 2 đã lấy, 3 tướng đã dậy · stand: giá để chìa
+ * lureplate: st 0 tối, 1 đang sáng, 3 sáng có mũi tên chỉ, 2 đã xong; v = phần trăm lính canh đã đứng
  * glass: gương lớn, st 1 có người kẹt (v = id người), 0 trống, 2 không có trong cảnh · cloth: st 0 nằm đất, 1 đang đeo (v = id người), 2 mất
  * pylon: st 0 tối, 1 đã nạp điện, 2 đang phóng · valve: v 0 gạt về phía x nhỏ, 1 về phía x lớn
  */
@@ -98,11 +106,13 @@ export type TideStep = 'dry' | 'warn' | 'flood';
 export interface TideState { st: TideStep; until: number; sunk?: boolean }
 
 // ── Quái ──
-export const ENEMY_KINDS = ['minion', 'shooter', 'guard', 'caster', 'skull', 'brute', 'king', 'pile', 'mimic', 'lurker', 'eel', 'hooker', 'turtle'] as const;
-/** lính xương, xương nỏ, xương khiên, xương phép, đầu lâu nổ, xương đồ tể (tinh nhuệ), Vua Xương, đống xương của vua, xương đội lốt, bóng ẩn (chỉ người đeo khăn thấy), Cá Xương, Thợ Kéo Chài, Cụ Rùa Đội Bia */
+export const ENEMY_KINDS = ['minion', 'shooter', 'guard', 'caster', 'skull', 'brute', 'king', 'pile', 'mimic', 'lurker', 'eel', 'hooker', 'turtle', 'watch', 'lull', 'general'] as const;
+/** lính xương, xương nỏ, xương khiên, xương phép, đầu lâu nổ, xương đồ tể (tinh nhuệ), Vua Xương, đống xương của vua, xương đội lốt, bóng ẩn (chỉ người đeo khăn thấy), Cá Xương, Thợ Kéo Chài, Cụ Rùa Đội Bia, Mõ Canh, Bà Ru, Tướng Ngủ */
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 /** Bit trạng thái của quái trong snapshot. IMMUNE: khiên bóng tối, đánh không mất máu. */
-export const EF = { WET: 1, OILED: 2, BURN: 4, FROZEN: 8, MARKED: 16, STUN: 32, IMMUNE: 64, CHILL: 128, GROGGY: 256, SPAWN: 512, BLOCK: 1024, STRANDED: 2048 } as const;
+export const EF = { WET: 1, OILED: 2, BURN: 4, FROZEN: 8, MARKED: 16, STUN: 32, IMMUNE: 64, CHILL: 128, GROGGY: 256, SPAWN: 512, BLOCK: 1024,
+  /** Điện Ngủ: đang ngủ, cựa mình, lính canh đang gõ mõ, đang thấy người, còn đi canh (vẽ vùng nhìn) */ SLEEP: 2048, STIR: 4096, ALARM: 8192, SEEING: 16384, CONE: 32768,
+  /** Cá Xương mắc cạn */ STRANDED: 65536 } as const;
 export const ACT = { IDLE: 0, MOVE: 1, WINDUP: 2, STRIKE: 3, CAST: 4 } as const;
 /** kind = chỉ số trong ENEMY_KINDS, hp = phần nghìn, stagger = phần trăm thanh choáng */
 export type SnapEnemy = [id: number, kind: number, x: number, z: number, yaw: number, hp: number, st: number, act: number, stagger: number];
@@ -219,7 +229,16 @@ export type GameEvent =
   /** Trụ Sấm (obj) được kích: dur giây nữa sét đánh các quái `ids` */
   | { k: 'zap'; obj: number; ids: number[]; dur: number }
   /** thùng trôi theo nước qua các điểm trong dur giây */
-  | { k: 'drift'; obj: number; path: V2[]; dur: number };
+  | { k: 'drift'; obj: number; path: V2[]; dur: number }
+  // ── Điện Ngủ ──
+  /** tiếng ồn ở (x,z) vang tới đúng r mét */
+  | { k: 'noise'; x: number; z: number; r: number }
+  /** quái ngủ nghe một tiếng, hoặc bắt đầu dậy */
+  | { k: 'stir'; id: number; x: number; z: number } | { k: 'wake'; id: number; x: number; z: number }
+  /** lính canh gõ mõ: dur giây nữa mọi con trong r mét dậy; dur 0 = đã gọi xong hoặc bị ngắt, ok = gọi được */
+  | { k: 'alarm'; id: number; x: number; z: number; r: number; dur: number; ok?: boolean }
+  /** Tướng Ngủ gọi lính */
+  | { k: 'rage' };
 /** blind: Bịt Mắt · crypt: Vua Xương bịt mắt · mimic: kẻ giả dạng · coffin: quan tài sống · illusion: ảo giác riêng · senses: mù, câm, điếc. Khăn và hai cõi là câu đố, thì thầm ở vòng chọn phép. */
 export type TrickId = 'blind' | 'crypt' | 'mimic' | 'coffin' | 'illusion' | 'senses';
 
@@ -243,7 +262,7 @@ export type ClientMsg =
 export type ServerMsg =
   | CommonServerMsg<RoomInfo, RoomListing>
   /** vào tầng (hoặc nối lại giữa tầng): client tự buildFloor(n, seed, size, ch) rồi đặt trạng thái objs */
-  | { t: 'floor'; ch: ChapterId; n: number; seed: number; size: number; objs: ObjState[]; /** đồ sinh thêm ngoài FloorData.objs */ extra: ObjDef[]; /** phòng đã xong */ done: number[]; zones: Extract<GameEvent, { k: 'zone' }>[]; now: number }
+  | { t: 'floor'; ch: ChapterId; n: number; seed: number; size: number; objs: ObjState[]; /** đồ sinh thêm ngoài FloorData.objs */ extra: ObjDef[]; /** phòng đã xong */ done: number[]; /** phòng đang diễn, cho người vào lại giữa chừng */ active?: number; zones: Extract<GameEvent, { k: 'zone' }>[]; now: number }
   | { t: 's'; now: number; ack: number; me: SelfState; p: SnapPlayer[]; e: SnapEnemy[]; /** chỉ những món vừa đổi */ o?: ObjState[]; ev?: GameEvent[] }
   | { t: 'draft'; list: string[]; ends: number; /** id người đã chọn xong */ done: number[]; /** lời mời riêng, chỉ người được mời nhận */ whisper?: { boon: string; /** lửa hồn cả nhóm mất */ cost: number } }
   | { t: 'mind'; m: Mind }

@@ -4,11 +4,13 @@ import * as THREE from 'three';
 import { ENEMY_KINDS, ACT, EF, PF } from '../../shared/types.ts';
 import { INTERP, LEAP } from '../../shared/config.ts';
 import { leapAt } from '../../shared/leap.ts';
-import type { ClassId, Elem, EnemyKind, GameEvent, ReactKind, Shape, SnapEnemy, SnapPlayer, TeleKind } from '../../shared/types.ts';
+import type { ClassId, Elem, EnemyKind, FloorData, GameEvent, ReactKind, Shape, SnapEnemy, SnapPlayer, TeleKind } from '../../shared/types.ts';
 import type { FxCtx, StageApi } from './contracts.ts';
 import { createJuice } from '@hub/core/juice.ts';
 import { MOMENTS } from './feel.ts';
 import { Actors } from './render/actors.ts';
+import { SleepFx } from './render/foes-sleep.ts';
+import { World } from '../../shared/world.ts';
 import { Fx } from './render/fx.ts';
 import { Gfx } from './render/gfx.ts';
 import { U } from './render/cutaway.ts';
@@ -17,7 +19,7 @@ const q = new URLSearchParams(location.search);
 const scene3 = q.get('scene') ?? 'heroes', shot = q.has('shot'), at = +(q.get('at') ?? 1);
 if (shot) document.body.classList.add('shot');
 const nav = document.getElementById('nav')!, stats = document.getElementById('stats')!;
-for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye']) {
+for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye']) {
   const a = document.createElement('a'); a.href = `?scene=${s}`; a.textContent = s.replace('&', ' '); nav.append(a);
 }
 
@@ -72,7 +74,18 @@ const tele = (kind: TeleKind, shape: Shape, x: number, z: number, yaw: number, d
 const proj = (by: number, look: 'arrow' | 'light' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone', x: number, z: number, yaw: number, speed = 19, range = 16) => emit({ k: 'proj', pid: ++pid, by, q: 0, look, x, z, yaw, speed, range });
 const zone = (kind: 'oil' | 'fire' | 'spring' | 'rain' | 'frost', x: number, z: number, r: number, dur: number) => emit({ k: 'zone', zid: ++zid, kind, x, z, r, until: T + dur });
 
+const sleepFx = new SleepFx();
+scene.add(sleepFx.root);
 const scenes: Record<string, () => void> = {
+  sleep() {
+    dist = 24; pitch = 0.95;
+    hero('warrior', 0, 5, Math.PI);
+    foe('watch', -4, 0, 0.6, EF.CONE); foe('lull', 4, -2, 0); foe('minion', 3, 0, 0, EF.SLEEP); foe('minion', 5.5, -1, 0, EF.SLEEP | EF.STIR);
+    const empty = { rooms: [{ sleep: {} }] } as unknown as FloorData;
+    sleepFx.floor(empty, new World({ solids: [], objs: [], bounds: { x0: -30, z0: -30, x1: 30, z1: 30 } } as unknown as FloorData));
+    tick = (dt) => sleepFx.update(dt, foes);
+    (window as unknown as { sleepFx: SleepFx }).sleepFx = sleepFx;
+  },
   heroes() {
     dist = 15; pitch = 0.62;
     (['warrior', 'mage', 'healer', 'archer'] as const).forEach((c, i) => hero(c, -4.5 + i * 3, 0, 0.15 - i * 0.1, { el: c === 'mage' ? 'fire' : undefined }));
@@ -84,7 +97,8 @@ const scenes: Record<string, () => void> = {
     (['minion', 'shooter', 'guard', 'caster', 'skull', 'brute', 'pile'] as const).forEach((k, i) => foe(k, -8.4 + i * 2.8 + (k === 'pile' ? 0.6 : 0), 1.5));
     const states = [EF.FROZEN, EF.BURN, EF.WET, EF.OILED, EF.MARKED, EF.STUN, 0];
     states.forEach((st, i) => foe('minion', -8.4 + i * 2.8, -2.8, 0, st));
-    const last = foes[foes.length - 1];
+    (['watch', 'lull', 'general'] as const).forEach((k, i) => foe(k, -5.6 + i * 5.6, 5.5));
+    const last = foes[foes.length - 1 - 3];
     on(at - 0.55, () => emit({ k: 'spawn', id: last[0], kind: 'minion', x: last[2], z: last[3], yaw: 0 }));
   },
   king() {

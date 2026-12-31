@@ -1,9 +1,9 @@
 // Việc làm được bằng phím E (nút `act` trên tay cầm) quanh một người. Dùng chung cho bàn phím và điện thoại.
-import { USE_RANGE } from '../../shared/config.ts';
+import { SLEEP, USE_RANGE } from '../../shared/config.ts';
 import { PF } from '../../shared/types.ts';
 import type { ObjDef, SnapPlayer, V2 } from '../../shared/types.ts';
 
-const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', brazier: 'Thắp lửa', candle: 'Dập nến', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới', pylon: 'Phóng điện', valve: 'Xoay van' };
+const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', brazier: 'Thắp lửa', candle: 'Dập nến', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới', pylon: 'Phóng điện', valve: 'Xoay van', key: 'Giữ để trộm chìa khoá' };
 const usable = (o: ObjDef) => !!USE_TEXT[o.kind] && (o.kind === 'stairs' ? o.st === 1 : o.kind === 'mirror' ? true : o.kind === 'candle' ? o.st === 1 : o.kind === 'glass' ? o.st !== 2 : o.kind === 'pylon' ? o.st === 1 : o.kind === 'valve' ? true : o.st === 0);
 
 export interface Use { text: string; /** 0..1 tiến độ giữ */ hold: number; /** món đang ở gần, để viền sáng */ obj: ObjDef | null }
@@ -14,7 +14,7 @@ export function findUse(s: SnapPlayer, p: V2, mates: Iterable<SnapPlayer>, objs:
   if (out) return out;
   if (s.carry) return { text: 'Đặt xuống, chuột trái để ném', hold: 0, obj: null };
   let near: ObjDef | null = null, bd = USE_RANGE;
-  for (const o of objs) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd && usable(o)) { bd = d; near = o; } }
-  if (near) return { text: near.kind === 'glass' && near.st === 1 ? `Giữ để kéo ${nameOf(near.v)} ra khỏi gương` : USE_TEXT[near.kind]!, hold: 0, obj: near };
+  for (const o of objs) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd && usable(o) && (o.kind !== 'key' || d <= SLEEP.steal.range)) { bd = d; near = o; } }
+  if (near) return { text: near.kind === 'glass' && near.st === 1 ? `Giữ để kéo ${nameOf(near.v)} ra khỏi gương` : USE_TEXT[near.kind]!, hold: near.kind === 'key' ? near.v / 100 : 0, obj: near };
   return s.st & PF.VEIL ? { text: 'Cởi khăn', hold: 0, obj: null } : null;
 }

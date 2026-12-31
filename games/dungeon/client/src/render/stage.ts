@@ -12,6 +12,7 @@ import { Debris } from './debris.ts';
 import { Lights, type Flame } from './lights.ts';
 import { ObjBatch } from './stage-batch.ts';
 import { Env } from './stage-env.ts';
+import { curtains } from './stage-sleep.ts';
 import { Field } from './stage-field.ts';
 import { SeerGrid, VeilGrid } from './stage-grid.ts';
 import { Carry } from './stage-carry.ts';
@@ -34,7 +35,7 @@ export class Stage implements StageApi {
   private grids = new Map<number, SeerGrid>();
   private veils = new Map<number, VeilGrid>();
   private objs = new Map<number, ObjView>();
-  private batches: THREE.BatchedMesh[] = [];
+  private batches: (THREE.BatchedMesh | THREE.InstancedMesh)[] = [];
   private moves = new Carry();
   private debris: Debris | null = null;
   private critters: Critters | null = null;
@@ -73,6 +74,7 @@ export class Stage implements StageApi {
     g.add(this.critters.root);
     for (const o of f.objs) this.addObj(o);
     if (f.tide) { this.tide = new TideView(f); g.add(this.tide.root); }
+    if (f.look === 'sleep') { const c = curtains(f); this.batches.push(c); g.add(c); }
     for (const r of f.rooms) if (r.puzzle?.kind === 'seer') { const s = new SeerGrid(r.puzzle); this.grids.set(r.id, s); g.add(s.root); }
     for (const r of f.rooms) if (r.puzzle?.kind === 'veil') { const s = new VeilGrid(r.puzzle); this.veils.set(r.id, s); g.add(s.root); }
     const flames: Flame[] = [];
