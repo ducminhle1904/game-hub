@@ -9,6 +9,7 @@ import { U } from './cutaway.ts';
 import { glow, MAT } from './materials.ts';
 import { buildPylon, buildValve } from './stage-tide.ts';
 import { buildKey, buildLurePlate, buildStand } from './stage-sleep.ts';
+import { LAMP_BUILD } from './stage-lantern.ts';
 
 /** vị trí món theo id, cho hiệu ứng chỉ biết id (gõ nắp, tắt nến, chỉ cổng) */
 export const OBJ_AT = new Map<number, { x: number; z: number }>();
@@ -70,6 +71,7 @@ function follow(v: ObjView, rate: number, target: () => number, apply: (k: numbe
 }
 
 const BUILD: Record<ObjKind, Build> = {
+  ...LAMP_BUILD,
   gate: (v) => {
     mesh(geo('gate'), MAT.solid, v.root);
     const mat = new THREE.ShaderMaterial({

@@ -67,7 +67,7 @@ export function padUi(c: PadCtx): PadUi {
   };
   const dashCd = MOVE.dashCd * (self.boons.includes('swift') ? 0.65 : 1);
   let keys: PadButton[] = [skill(PAD.main, 'main', 'a'), { i: PAD.dash, slot: 'a', label: 'Lướt', pic: pic('dash'), cd: { left: self.m.dashCd * 1000, total: dashCd * 1000 } }, skill(PAD.b, 'b', 'b'), skill(PAD.q, 'c', 'q'), skill(PAD.r, 'd', 'r')];
-  const only = down ? null : boxed ? { label: 'Gõ nắp', pic: undefined } : ghost ? { label: 'Thổi', pic: pic(`face_${s.cls}_ghost`) } : s.carry ? { label: 'Ném', pic: pic(`carry_${s.carry}`) } : undefined;
+  const only = down ? null : boxed ? { label: 'Gõ nắp', pic: undefined } : ghost ? { label: 'Thổi', pic: pic(`face_${s.cls}_ghost`) } : s.carry ? { label: 'Ném', pic: pic(s.carry === 'lantern' ? 'soul_on' : `carry_${s.carry}`) } : undefined;
   if (only !== undefined || down) keys = keys.map((b) => (only && b.slot === 'main' ? { i: b.i, slot: b.slot, aim: b.aim, ...only } : { ...b, cd: undefined, off: true }));
   const act = down ? (s.up ? 'Đang được cứu' : 'Chờ đồng đội cứu') : ghost || boxed ? null : s.carry ? 'Đặt xuống' : c.use;
   if (act) keys.push({ i: PAD.act, slot: 'act', label: act, off: down });

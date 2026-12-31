@@ -5,6 +5,7 @@ import type { FloorData, Placed } from '../../../shared/types.ts';
 import { LOWER_PARS, U } from './cutaway.ts';
 import { FIELD_PARS } from './materials.ts';
 import { LOOKS } from './looks.ts';
+import { LAMP } from './stage-lantern.ts';
 
 const POOL = 8;
 /** vị trí ngọn lửa trên model: [x, y, z, cỡ] */
@@ -159,15 +160,20 @@ void main(){ float d = length(vUv - .5) * 2.; float a = max(0., 1. - d); gl_Frag
       this.on[i] += (this.target[i] - this.on[i]) * damp(6, dt);
       this.score[i] = this.target[i] ? Math.hypot(l.x - focus.x, l.z - focus.z) - l.power * 0.35 : 1e9;
     }
+    // tầng có đèn rước: chỗ cuối của bể dành cho quầng ấm của nó
+    const slots = LAMP.on ? POOL - 1 : POOL;
+    if (LAMP.on) { const s = this.pool[slots]; s.i = -1; s.w = 0; s.l.position.set(LAMP.x, LAMP.y + 0.9, LAMP.z); s.l.color.set(0xffa54a); s.l.distance = Math.max(1, LAMP.r * 1.5); s.l.intensity = LAMP.r > 0 ? 17 * (0.93 + 0.07 * Math.sin(t * 9) * Math.sin(t * 14)) : 0; }
     // chọn 8 đèn gần nhất, đèn đang cầm chỗ được ưu tiên một chút để khỏi đổi qua đổi lại
     for (const s of this.pool) if (s.i >= 0 && this.score[s.i] < 1e9) this.score[s.i] -= 1.5;
     for (let k = 0; k < POOL; k++) {
+      if (k >= slots) { this.want[k] = -1; continue; }
       let best = -1, v = 1e8;
       for (let i = 0; i < n; i++) if (this.score[i] < v) { v = this.score[i]; best = i; }
       this.want[k] = best;
       if (best >= 0) this.score[best] = 1e9;
     }
-    for (const s of this.pool) {
+    for (let j = 0; j < slots; j++) {
+      const s = this.pool[j];
       const keep = s.i >= 0 && this.want.includes(s.i);
       s.w += ((keep ? 1 : 0) - s.w) * damp(keep ? 5 : 9, dt);
       if (!keep && s.w < 0.04) {
@@ -176,7 +182,8 @@ void main(){ float d = length(vUv - .5) * 2.; float a = max(0., 1. - d); gl_Frag
       }
     }
     this.real.fill(0);
-    for (const s of this.pool) {
+    for (let j = 0; j < slots; j++) {
+      const s = this.pool[j];
       if (s.i < 0) { s.l.intensity = 0; continue; }
       const l = f.lights[s.i], fl = l.flicker ? 0.88 + 0.12 * Math.sin(t * 9 + s.i * 7) * Math.sin(t * 15.7 + s.i) : 1;
       this.real[s.i] = s.w;

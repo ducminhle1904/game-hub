@@ -8,6 +8,7 @@ import type { GfxApi, Quality, RigApi } from '../contracts.ts';
 import { LOOKS, type Look } from './looks.ts';
 import { VOID } from './stage-env.ts';
 import { U } from './cutaway.ts';
+import { LAMP } from './stage-lantern.ts';
 
 type Preset = BasePreset & { shadow: number };
 const PRESETS: Record<Quality, Preset> = {
@@ -21,14 +22,17 @@ const CAMP: Look = { sky: 0x6f8cff, ground: 0x33203a, moon: 0xa4bcff, shade: [0.
 
 /** vòng sóng âm của tiếng dẫn đường, vẽ trong lớp chỉnh màu nên trong bóng tối đen vẫn thấy. fx.ts ghi: ring = (x, z, bán kính, độ rõ) */
 export const CUE = { ring: new THREE.Uniform(new THREE.Vector4(0, 0, 0, 0)), color: new THREE.Uniform(new THREE.Color()) };
+/** vùng đang báo đòn, không bị bóng đêm của đèn rước làm tối: fx.ts ghi */
+// hậu kỳ không nhận mảng uniform nên gói 8 vùng vào ma trận: mỗi cột a, b là một đoạn (x0, z0, x1, z1), rad là 8 bề dày đầu đoạn rồi 8 bề dày cuối đoạn (quạt thì loe dần)
+export const HOT = { a: new THREE.Matrix4(), b: new THREE.Matrix4(), rad: new THREE.Matrix4() };
 /** sương của hậu kỳ, đọc lại mỗi khung nên đổi tầng là gán thẳng */
 export const MIST = { base: -0.9, height: 1.5, density: 1.6, color: new THREE.Color(), size: 5.5 };
 const SHADES = ['none', 'twin', 'veil', 'eye'] as const;
 /** giây chuyển tầm nhìn, tông màu */ const FADE = 0.4;
 
 const GRADE = `uniform vec3 shade, tint, eyeAt, meAt, ringColor;
-uniform mat4 unproj;
-uniform vec4 ring, sightP, tone;
+uniform mat4 unproj, hotA, hotB, hotRad;
+uniform vec4 ring, sightP, tone, lamp;
 float hn(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(hn(i), hn(i+vec2(1,0)), f.x), mix(hn(i+vec2(0,1)), hn(i+vec2(1,1)), f.x), f.y); }
@@ -54,12 +58,35 @@ void mainImage(const in vec4 i, const in vec2 uv, out vec4 o) {
     float dk = smoothstep(sightP.x - .7, sightP.x + mix(1.2, .5, sightP.z), d);
     c *= 1. - dk * sightP.y * mix(.93, 1., sightP.z);
   }
+  // đèn rước: ngoài quầng sáng tối đi chừng 2/3, không đen kịt. lamp = (x, z, bán kính, bật). Đo trên mặt sàn để khớp vạch sáng
+  if (lamp.w > 0.) {
+    vec2 f = eyeAt.xz + dir.xz * (-eyeAt.y / min(dir.y, -1e-3));
+    float dk = lamp.z > 0. ? smoothstep(lamp.z, lamp.z + .3, length(f - lamp.xy)) : 1.;
+    // vực dưới sàn không được đèn soi: tính độ cao thật của điểm ảnh từ độ sâu, thấp hơn sàn thì tối như ngoài đèn. Tường và đỉnh tường vẫn sáng
+    vec4 at = unproj * vec4(uv*2. - 1., textureLod(tDepth, uv, 0.).r*2. - 1., 1.);
+    dk = max(dk, 1. - smoothstep(-.7, -.25, at.y / at.w));
+    float far = dk;
+    for (int k = 0; k < 8; k++) {
+      float w0 = hotRad[k / 4][k % 4], w1 = hotRad[k / 4 + 2][k % 4];
+      if (w1 <= 0.) continue;
+      vec4 seg = k < 4 ? hotA[k] : hotB[k - 4];
+      vec2 a = seg.xy, ab = seg.zw - a;
+      float h = clamp(dot(f - a, ab) / max(dot(ab, ab), 1e-4), 0., 1.);
+      float wide = mix(w0, w1, h);
+      dk *= smoothstep(wide, wide + .3, length(f - a - ab*h));
+    }
+    // vùng báo đòn ngoài đèn: sàn dưới nó tối hơn nên nâng sáng bù, không được mờ hơn trong đèn
+    c = mix(c, c * 1.55 + .06, (far - dk) * lamp.w);
+    // vật tự phát sáng (mắt quái, đèn giấy, ngọn lửa) giữ gần nguyên
+    dk *= 1. - .8 * smoothstep(.6, .95, max(c.r, max(c.g, c.b)));
+    c = mix(c, c * vec3(.3, .29, .42) + vec3(.008, .004, .02), dk * lamp.w);
+  }
   if (ring.w > 0.) { float d = length(g - ring.xy);
     float a = smoothstep(.22, 0., abs(d - ring.z)) + .6*smoothstep(.16, 0., abs(d - ring.z*.66)) + .35*smoothstep(.12, 0., abs(d - ring.z*.36));
     c = mix(c, ringColor, clamp(a * ring.w, 0., 1.)); }
   o = vec4(clamp(c, 0., 1.), i.a);
 }`;
-const GU = { shade: { value: new THREE.Vector3() }, tint: { value: new THREE.Vector3(1, 1, 1) }, eyeAt: { value: new THREE.Vector3() }, meAt: U.me, unproj: { value: new THREE.Matrix4() }, ring: CUE.ring, ringColor: CUE.color, sightP: { value: new THREE.Vector4() }, tone: { value: new THREE.Vector4() } };
+const GU = { shade: { value: new THREE.Vector3() }, tint: { value: new THREE.Vector3(1, 1, 1) }, eyeAt: { value: new THREE.Vector3() }, meAt: U.me, unproj: { value: new THREE.Matrix4() }, ring: CUE.ring, ringColor: CUE.color, sightP: { value: new THREE.Vector4() }, tone: { value: new THREE.Vector4() }, lamp: { value: new THREE.Vector4() }, hotA: { value: HOT.a }, hotB: { value: HOT.b }, hotRad: { value: HOT.rad } };
 
 export class Gfx implements GfxApi {
   readonly renderer: THREE.WebGLRenderer;
@@ -129,6 +156,7 @@ export class Gfx implements GfxApi {
     for (let i = 0; i < 3; i++) this.tone[i] = to(this.tone[i], this.shadeTo === SHADES[i + 1] ? 1 : 0);
     U.rev.value = this.tone[0];
     GU.sightP.value.set(this.sightR, this.sightOn, this.sightBlack, 0);
+    GU.lamp.value.set(LAMP.x, LAMP.z, LAMP.r, LAMP.on ? 1 : 0);
     GU.tone.value.set(this.tone[0], this.tone[1], this.tone[2], this.clock);
     this.camera.updateMatrixWorld();
     GU.unproj.value.multiplyMatrices(this.camera.matrixWorld, this.camera.projectionMatrixInverse);

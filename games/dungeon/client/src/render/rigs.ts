@@ -5,13 +5,14 @@ import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { dressGeneral, dressLull, dressWatch } from './foes-sleep.ts';
 import type { ClassId, EnemyKind } from '../../../shared/types.ts';
 import { eelBody, eelDress, hookerDress, turtleBody, turtleDress } from './foes-tide.ts';
+import { dressBlower, dressLongarm, dressMoth, mothBody } from './foes-lantern.ts';
 
 export interface Atk { clip: string; /** giây trong clip lúc đòn chạm */ hit: number }
 export interface Def {
   file: string; scale: number; /** đỉnh đầu, m, để đặt tên và thanh máu */ head: number; /** bán kính bóng chân */ blob: number;
+  /** gắn thêm đồ dựng bằng code lên xương hay lên gốc (thân không xương: bone('root') là chính thân); `part` tạo lưới dùng vật liệu của nhân vật */ dress?: (bone: (name: string) => THREE.Object3D | undefined, part: (g: THREE.BufferGeometry) => THREE.Mesh, root: THREE.Object3D) => void;
+  /** thân không có model: dựng bằng code */ make?: () => THREE.BufferGeometry;
   /** màu mắt, đầu gậy */ glow: number; rim: number; skinned: boolean; atk?: Atk[]; idle: string; walk: string; run: string;
-  /** đồ dựng bằng code gắn lên xương (thân không xương: bone('root') là chính thân) */ dress?: (bone: (name: string) => THREE.Object3D | undefined) => void;
-  /** thân không xương dựng bằng code, không tải file */ make?: () => THREE.BufferGeometry;
 }
 const hero = (file: string): Def => ({ file, scale: 0.92, head: 2.55, blob: 0.75, glow: 0xffffff, rim: 0x6a86d8, skinned: true, idle: 'Idle', walk: 'Walking_A', run: 'Running_A' });
 export const HEROES: Record<ClassId, Def> = {
@@ -39,6 +40,10 @@ export const FOES: Record<EnemyKind, Def> = {
   watch: foe('foe_minion', 0.98, 0xffc060, [chop, { clip: 'Spellcast_Raise', hit: 1.1 }], { walk: 'Walking_D_Skeletons', head: 3, dress: dressWatch }),
   lull: foe('foe_caster', 1.02, 0xc890ff, [{ clip: 'Spellcast_Raise', hit: 1.1 }], { idle: 'Sit_Floor_Idle', dress: dressLull }),
   general: foe('foe_brute', 1.3, 0xffb040, [{ clip: 'Taunt', hit: 0.9 }, wide, big], { walk: 'Running_B', run: 'Running_B', rim: 0xc08a45, dress: dressGeneral }),
+  shade: foe('foe_minion', 0.94, 0xb08aff, [], { rim: 0x6a40d0 }),
+  moth: foe('moth', 1.1, 0xffffff, [], { skinned: false, make: mothBody, dress: (_b, part, root) => dressMoth(part, root), head: 2.2, blob: 0.4, rim: 0x9a70c0 }),
+  blower: foe('foe_shooter', 0.98, 0xffb060, [{ clip: 'Spellcast_Shoot', hit: 0.4 }], { dress: dressBlower, rim: 0xc06040 }),
+  longarm: foe('foe_minion', 1.5, 0xd0a0ff, [slash, { clip: '2H_Melee_Attack_Spin', hit: 1.0 }], { dress: dressLongarm, rim: 0x8a50e0, blob: 1.3, head: 3.7 }),
 };
 
 const url = (f: string) => `/models/dungeon/${f}.glb`;

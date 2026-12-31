@@ -17,6 +17,8 @@ import { SH, Sprites } from '@hub/core/render/particles.ts';
 import { Orbit } from './orbit.ts';
 import { CROWD } from './critters.ts';
 import { animateTide, type Creature } from './foes-tide.ts';
+import { animate as lampFoe } from './foes-lantern.ts';
+import { LAMP } from './stage-lantern.ts';
 
 interface Skill { clip: string; /** giây diễn */ dur: number; /** bỏ qua phần giơ tay đầu clip */ from?: number }
 const sk = (clip: string, dur: number, from = 0): Skill => ({ clip, dur, from });
@@ -158,7 +160,7 @@ export class Actor implements Creature {
       this.holding = new Holding(i.root);
     }
     if (def.dress) {
-      def.dress(bone);
+      def.dress((n) => bone(n) ?? bone(n.replace('.', '')), (g) => { const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; return m; }, i.root);
       i.root.traverse((o) => {
         if (o.name === 'dress') this.parts.push(o);
         if (o instanceof THREE.Mesh && o.userData.skin) o.material = this.mat;
@@ -175,7 +177,7 @@ export class Actor implements Creature {
     this.down = this.split = this.full = false; this.setLook(this.def === FOES.lurker ? 4 : 0);
     if (this.band) this.band.visible = false;
     this.root.scale.setScalar(this.def.scale);
-    const u = this.u; u.uDissolve.value = u.uFlash.value = u.uFrost.value = u.uBurn.value = u.uWet.value = u.uOil.value = u.uMark.value = u.uBlink.value = 0;
+    const u = this.u; u.uDissolve.value = u.uFlash.value = u.uFrost.value = u.uBurn.value = u.uWet.value = u.uOil.value = u.uMark.value = u.uBlink.value = u.uShade.value = 0;
     this.low?.stop(); this.up?.stop();
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0);
     this.mesh.castShadow = this.shadow; this.root.visible = true;
@@ -281,7 +283,7 @@ export class Actors implements ActorsApi {
     await Promise.all([loadRigs([...Object.values(HEROES), ...kinds.map((k) => FOES[k])], onProgress), this.orbit.load()]);
     for (const c of ['Running_A', 'Walking_D_Skeletons', 'Running_C', 'Running_B', 'Walking_A']) this.stride.set(c, strideSpeed(HEROES.warrior.file, c));
     // tạo sẵn bể theo số quái có thể cùng sống, lúc đánh không phải dựng thêm
-    const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1, watch: 4, lull: 4, general: 1 };
+    const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1, watch: 4, lull: 4, general: 1, shade: 1, moth: 8, blower: 4, longarm: 1 };
     for (const c of Object.keys(HEROES)) this.fill(c, HEROES[c as ClassId], 1, true);
     for (const k of kinds) this.fill(k, FOES[k], count[k], k === 'lurker');
     // hiện mỗi loại vài khung ở dưới sàn để shader và bộ đệm lên GPU trước
@@ -741,6 +743,8 @@ export class Actors implements ActorsApi {
         this.glow.push(a.x + Math.cos(an) * r, 0.25 + ph * 1.3, a.z + Math.sin(an) * r, SH.FLAME, fs, fs * 1.5, 0.1, 0.55, 1, (1 - ph) * 0.9, i + a.id);
       }
       this.glow.push(a.x, 0.7, a.z, SH.GLOW, 3.4, 3.4, 0.1, 0.4, 1, 0.4);
+    } else if (a.key === 'moth') {
+      // thân không xương: foes-lantern.ts lo
     } else if (a.def.make) {
       animateTide(a, dt, this.t, speed, !!(st & EF.STRANDED), !!(st & (EF.STUN | EF.GROGGY)));
       if (st & EF.GROGGY) this.stars(a);
@@ -770,6 +774,9 @@ export class Actors implements ActorsApi {
     }
     if (st & EF.STUN) this.stars(a);
     a.animate(dt);
+    // tầng có đèn: cờ miễn thương nghĩa là đang đứng trong tối, vẽ thành bóng thay cho vòm khiên
+    u.uShade.value += ((LAMP.on && st & EF.IMMUNE ? 1 : 0) - u.uShade.value) * damp(12, dt);
+    lampFoe(a, dt, this.t, speed);
 
     if (a.split && a.busy <= 0) return dome;
     // bóng nằm lại trên đất, nhỏ và nhạt dần khi thân lên cao
@@ -783,7 +790,7 @@ export class Actors implements ActorsApi {
         this.glow.push(a.x + Math.cos(an) * 1.5, ph * p * 1.4, a.z + Math.sin(an) * 1.5, SH.SMOKE, 0.9, 0.9, 0.3, 0.05, 0.55, (1 - ph) * 0.55, i);
       }
     }
-    if (st & EF.IMMUNE) dome = this.dome(dome, a.x, a.def.head * 0.45, a.z, a.def.head * 0.56, 0xa040ff, 1);
+    if (st & EF.IMMUNE && !LAMP.on) dome = this.dome(dome, a.x, a.def.head * 0.45, a.z, a.def.head * 0.56, 0xa040ff, 1);
     // đóng băng: tinh thể mọc quanh chân
     if (st & EF.FROZEN) for (let i = 0; i < 7; i++) {
       const an = i * 0.9 + a.id, r = rim * 0.95, h = (0.45 + (i % 3) * 0.22) * sc;

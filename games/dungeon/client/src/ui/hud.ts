@@ -25,7 +25,7 @@ const fill = (e: Cached, v: number) => { const k = Math.round(frac(v) * 200) / 2
 const turn = (e: Cached, v: number) => { const k = Math.round(frac(v) * 100); if (changed(e, 'turn', k)) e.style.setProperty('--p', `${k}%`); };
 const num = (e: Cached, v: number) => { const n = Math.ceil(v); if (changed(e, 'num', n)) e.textContent = String(n); };
 
-const CARRY: Record<string, string> = { crate: 'thùng gỗ', oil: 'bình dầu', barrel: 'thùng nổ' };
+const CARRY: Record<string, string> = { crate: 'thùng gỗ', oil: 'bình dầu', barrel: 'thùng nổ', lantern: 'đèn rước' };
 const STATUS: [number, IconName, string][] = [[EF.WET, 'spring', 'wet'], [EF.OILED, 'oil', 'oiled'], [EF.BURN, 'fire', 'burn'], [EF.FROZEN, 'ice', 'frozen'], [EF.MARKED, 'mark', 'marked'], [EF.STUN | EF.GROGGY, 'stun', 'stun'], [EF.IMMUNE, 'shield', 'immune']];
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 const LOST: [number, IconName, string][] = [[PF.BLIND, 'eyeOff', 'Mù'], [PF.MUTE, 'mouthOff', 'Câm: khoá nhắn tin và biểu cảm'], [PF.DEAF, 'earOff', 'Điếc']];
@@ -203,7 +203,7 @@ export function createHud() {
     show(carry, !!me.carry);
     if (me.carry) {
       text(carryText, `Đang khiêng ${CARRY[me.carry] ?? 'đồ'}`);
-      if (changed(carryPic, 'carry', me.carry)) setPic(carryPic, `carry_${me.carry}`);
+      if (changed(carryPic, 'carry', me.carry)) setPic(carryPic, me.carry === 'lantern' ? 'soul_on' : `carry_${me.carry}`);
     }
     const last = me.boons[me.boons.length - 1] ?? '';
     if (me.boons.length !== boonKey || last !== boonLast) {

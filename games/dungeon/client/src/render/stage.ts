@@ -10,6 +10,7 @@ import { Critters } from './critters.ts';
 import { U, setHeroes } from './cutaway.ts';
 import { Debris } from './debris.ts';
 import { Lights, type Flame } from './lights.ts';
+import { LampStage } from './stage-lantern.ts';
 import { ObjBatch } from './stage-batch.ts';
 import { Env } from './stage-env.ts';
 import { curtains } from './stage-sleep.ts';
@@ -40,6 +41,7 @@ export class Stage implements StageApi {
   private debris: Debris | null = null;
   private critters: Critters | null = null;
   /** Giếng Ngập: rãnh, nước */ tide: TideView | null = null;
+  private lamp: LampStage | null = null;
   private marker: THREE.Mesh;
   private marked: number | null = null;
   private t = 0;
@@ -75,6 +77,7 @@ export class Stage implements StageApi {
     for (const o of f.objs) this.addObj(o);
     if (f.tide) { this.tide = new TideView(f); g.add(this.tide.root); }
     if (f.look === 'sleep') { const c = curtains(f); this.batches.push(c); g.add(c); }
+    if (f.objs.some((o) => o.kind === 'lantern')) { this.lamp = new LampStage(f); g.add(this.lamp.root); }
     for (const r of f.rooms) if (r.puzzle?.kind === 'seer') { const s = new SeerGrid(r.puzzle); this.grids.set(r.id, s); g.add(s.root); }
     for (const r of f.rooms) if (r.puzzle?.kind === 'veil') { const s = new VeilGrid(r.puzzle); this.veils.set(r.id, s); g.add(s.root); }
     const flames: Flame[] = [];
@@ -135,6 +138,8 @@ export class Stage implements StageApi {
     if (kind === 'brazier') this.lights.setObj(id, st === 1, snap);
     if (kind === 'camp') this.lights.setObj(id, true, snap);
   }
+  /** chỗ và trạng thái đang vẽ của một món, cho lớp đèn */
+  private at = (id: number) => { const v = this.objs.get(id); return v ? { x: v.root.position.x, z: v.root.position.z, st: v.st, v: v.v } : null; };
   onLand(f: (kind: ObjKind, x: number, z: number, hard: boolean) => void): void { this.moves.onLand = f; }
   held(obj: number): boolean { return this.moves.free(obj); }
   carry(obj: number, at: THREE.Vector3, yaw: number): void { const v = this.objs.get(obj); if (v) this.moves.hold(v, at, yaw); }
@@ -159,6 +164,7 @@ export class Stage implements StageApi {
     this.lights.update(dt, t, FOCUS.set(me.x, 0, me.z));
     for (const v of this.objs.values()) v.update?.(dt, this.t);
     this.moves.update(dt); this.moves.centres(me, U.hold.value);
+    this.lamp?.update(dt, t, this.at);
     for (const g of this.grids.values()) g.update(dt, t);
     for (const g of this.veils.values()) g.update(dt, t);
     this.tide?.update(dt, t, (id) => this.objs.get(id)?.root.position);
@@ -181,6 +187,7 @@ export class Stage implements StageApi {
     this.objBatch?.dispose(); this.objBatch = null;
     this.debris?.dispose(); this.debris = null;
     this.critters?.dispose(); this.critters = null;
+    this.lamp?.dispose(); this.lamp = null;
     this.env?.dispose(); this.field?.dispose(); this.lights.clear();
     this.env = null; this.field = null; this.marked = null; this.marker.visible = false;
     this.floor?.removeFromParent(); this.floor = null;

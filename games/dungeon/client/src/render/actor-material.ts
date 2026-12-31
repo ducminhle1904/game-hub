@@ -4,11 +4,11 @@ import * as THREE from 'three';
 
 export interface ActorUniforms {
   uTime: { value: number }; uFlash: { value: number }; uFrost: { value: number }; uBurn: { value: number }; uWet: { value: number }; uOil: { value: number };
-  uMark: { value: number }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uRim: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number }; uDull: { value: number };
+  uMark: { value: number }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uRim: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number }; uDull: { value: number }; /** đứng ngoài ánh đèn: chỉ còn bóng đen và đôi mắt */ uShade: { value: number };
 }
 export const makeUniforms = (): ActorUniforms => ({
   uTime: { value: 0 }, uFlash: { value: 0 }, uFrost: { value: 0 }, uBurn: { value: 0 }, uWet: { value: 0 }, uOil: { value: 0 },
-  uMark: { value: 0 }, uDissolve: { value: 0 }, uGlow: { value: new THREE.Color(0xffffff) }, uRim: { value: new THREE.Color(0x5566aa) }, uGhost: { value: 0 }, uBlink: { value: 0 }, uDull: { value: 0 },
+  uMark: { value: 0 }, uDissolve: { value: 0 }, uGlow: { value: new THREE.Color(0xffffff) }, uRim: { value: new THREE.Color(0x5566aa) }, uGhost: { value: 0 }, uBlink: { value: 0 }, uDull: { value: 0 }, uShade: { value: 0 },
 });
 
 export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStandardMaterial {
@@ -21,7 +21,7 @@ export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStanda
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vBind;
-uniform float uTime, uFlash, uFrost, uBurn, uWet, uOil, uMark, uDissolve, uGhost, uBlink, uDull;
+uniform float uTime, uFlash, uFrost, uBurn, uWet, uOil, uMark, uDissolve, uGhost, uBlink, uDull, uShade;
 uniform vec3 uGlow, uRim;
 float h3(vec3 p){ return fract(sin(dot(p, vec3(17.1, 113.5, 61.7))) * 43758.5); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -39,7 +39,8 @@ if (uFrost > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .66, .9) + .
       .replace('#include <opaque_fragment>', `
 float fres = pow(1. - saturate(dot(normalize(normal), normalize(vViewPosition))), 2.6);
 outgoingLight += uRim * fres * .55;
-outgoingLight += vColor.rgb * vColor.a * uGlow * 2.6;
+outgoingLight = mix(outgoingLight, outgoingLight * .07 + vec3(.006, .003, .016) + uRim * fres * .16, uShade);
+outgoingLight += vColor.rgb * vColor.a * uGlow * (2.6 + uShade * 2.);
 outgoingLight += uFrost * (vec3(.35, .75, 1.) * fres * 1.5 + vec3(1.) * step(.965, n3(vBind*23. + floor(uTime*3.))) * .9);
 outgoingLight += uWet * vec3(.25, .55, 1.) * fres * 1.2;
 if (uBurn > 0.) { float f = n3(vBind*5. - vec3(0., uTime*6., 0.)); outgoingLight += uBurn * vec3(1., .32, .03) * (smoothstep(.55, .8, f)*1.7 + fres*1.6); }

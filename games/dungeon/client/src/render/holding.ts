@@ -11,6 +11,7 @@ const HOLDS: Partial<Record<ObjKind, Hold>> = {
   crate: { y: 0.52, z: 0.8, r: 0.4, grip: 0.3 },
   oil: { y: 0.44, z: 0.78, r: 0.38, grip: 0.4 },
   barrel: { y: 0.34, z: 0.84, r: 0.43, grip: 0.5 },
+  lantern: { y: 0.6, z: 0.74, r: 0.3, grip: 0.3 },
 };
 /** giây: chờ nhân vật cúi xuống, nhấc lên, đặt xuống. Món và tay đi cùng nhịp này */
 export const BEND = 0.1, LIFT = 0.24, PUT = 0.24;

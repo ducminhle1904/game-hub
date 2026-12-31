@@ -21,6 +21,7 @@ export interface Foe {
   /** bộ nhớ riêng của AI, game.ts không đụng vào */ ai: Record<string, any>;
   /** cú nhảy gần nhất; còn bay khi now < t1, bị ngắt thì bỏ */ leap?: Leap;
   /** hệ số sát thương ăn thêm (Cá Xương mắc cạn) */ frail?: number; /** mai chắn mọi đòn trong nửa góc này phía trước (rad) */ shell?: number;
+  /** hệ số tốc độ do luật của tầng (ngoài ánh đèn) */ pace?: number;
 }
 export interface Hit {
   by: Player | null; dmg: number; heavy?: boolean; elem?: Elem; stun?: number;
@@ -86,11 +87,15 @@ export interface Sim {
   /** chương của lượt */ readonly chapter: ChapterId;
   /** chung một màn hình */ readonly couch: boolean;
   readonly n: number; readonly level: 0 | 1 | 2;
+  /** đèn rước của tầng, bán kính 0 = tắt; null = tầng không có đèn */ lamp: { x: number; z: number; r: number } | null;
+  /** (x,z) có nằm trong ánh đèn không; tầng không có đèn thì chỗ nào cũng sáng */ lit(x: number, z: number): boolean;
 }
 /** Bộ phận chạy theo tầng: tạo khi vào tầng, bỏ khi sang tầng. */
 export interface Part {
   tick(dt: number): void;
   /** người chơi bấm E lên món đồ; true = đã xử lý */ use?(p: Player, o: ObjDef): boolean;
+  /** bấm E khi đang khiêng; true = đã cất món theo cách riêng, khỏi đặt xuống */ putDown?(p: Player): boolean;
+  /** món ném vừa chạm đất; true = đã lo */ landed?(o: ObjDef, by: Player): boolean;
   /** đạn hoặc đòn của người chơi trúng món đồ (cần gạt, chậu than, thùng nổ, tường nứt) */ struck?(o: ObjDef, by: Player | null, elem?: Elem): void;
   /** cả nhóm gục: đặt lại phòng đang đánh về lúc chưa vào */ reset?(r: FloorRoom): void;
   /** cả nhóm gục, gọi cả khi không ở phòng nào, trước khi mọi người đứng dậy ở cõi chung */ wiped?(): void;

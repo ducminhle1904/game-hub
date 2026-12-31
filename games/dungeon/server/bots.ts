@@ -7,6 +7,7 @@ import type { FloorData, FloorRoom, Input, ObjDef, Puzzle, Slot, V2 } from '../s
 import type { Game } from './game.ts';
 import { Nav } from './nav.ts';
 import type { Player } from './player.ts';
+import { play as playLantern } from './botplay/lantern.ts';
 import { play as playCapture } from './botplay/capture.ts';
 import { play as playMind } from './botplay/mind.ts';
 import { play as playRooms } from './botplay/rooms.ts';
@@ -59,7 +60,7 @@ export class Bot {
     if (!g.active) this.seen.clear();
     o.q = ++this.q; o.mx = o.mz = o.b = 0; o.yaw = p.m.yaw;
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
-    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this))) { /* trò tách người tự lo */ }
+    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playLantern(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
     else if (p.life === 'up' && !this.dodge() && !this.revive()) {
       const r = g.active;
@@ -210,6 +211,7 @@ export class Bot {
       if (f.ai.state === 'revive') s -= 8;
       else if (f.kind === 'caster' || f.kind === 'shooter') s -= 3;
       else if (f.kind === 'skull') s -= 2;
+      else if (f.kind === 'moth') s -= 3;
       if (!this.g.world.los(m, f)) s += 10;
       if (s < bs) { bs = s; best = f; }
     }

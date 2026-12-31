@@ -124,5 +124,18 @@ export class Teles {
     this.geo.instanceCount = n;
     upload(this.a, n); upload(this.b, n); upload(this.c, n);
   }
+  /** Vùng đang báo, mỗi cái gói thành một đoạn thẳng có bề dày: lớp chỉnh màu không làm tối phần này (xem `HOT` ở gfx.ts). */
+  hot(a: THREE.Matrix4, b: THREE.Matrix4, rad: THREE.Matrix4): void {
+    let n = 0;
+    rad.elements.fill(0);
+    for (const { e, x, z } of this.items) {
+      if (!e || n >= 8) continue;
+      // quạt hẹp là đoạn loe dần từ gốc, quạt rộng hơn nửa vòng coi như hình tròn
+      const s = e.shape, cone = s.k === 'cone' && s.a < 2 ? s : null, far = s.k === 'line' ? s.l : cone ? cone.r : 0, to = n < 4 ? a : b, k = (n % 4) * 4;
+      to.elements[k] = x; to.elements[k + 1] = z; to.elements[k + 2] = x + Math.sin(e.yaw) * far; to.elements[k + 3] = z + Math.cos(e.yaw) * far;
+      const wide = (cone ? cone.r * Math.sin(cone.a / 2) : s.k === 'line' ? s.w / 2 : s.k === 'ring' ? s.r1 : s.r) + 0.15;
+      rad.elements[n] = cone ? 0.15 : wide; rad.elements[8 + n++] = wide;
+    }
+  }
   clear(): void { for (const i of this.items) i.e = null; this.geo.instanceCount = 0; }
 }

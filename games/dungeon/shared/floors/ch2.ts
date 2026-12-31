@@ -1,4 +1,5 @@
 // Chương 2, Đường Xuống Âm. Tầng giữ chỗ nhỏ nhất: phòng đầu, một phòng đánh, lối ra.
+import { lantern } from './ch2-lantern.ts';
 import { corridorLights, spawnAt } from './rooms.ts';
 import type { Builder, Plan } from './rooms.ts';
 import type { Kit } from './kit.ts';
@@ -17,4 +18,4 @@ function descent(k: Kit): Plan {
   return { name: 'Đường xuống', spawn: spawnAt(start), themes: ['tomb', 'fight', 'shrine'] };
 }
 
-export const CH2: Record<string, Builder> = { descent, tide, sleep };
+export const CH2: Record<string, Builder> = { descent, tide, sleep, lantern };

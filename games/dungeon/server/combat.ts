@@ -267,7 +267,7 @@ export function tickProjs(g: Game, dt: number): void {
       const slack = wall < full ? wall + 0.8 : len;
       let obj: ObjDef | null = null, at = target ? len : Infinity;
       for (const o of g.objs.values()) {
-        if (!STRIKABLE.has(o.kind) || o.st === 2) continue;
+        if (!(STRIKABLE.has(o.kind) || (o.kind === 'lantern' && q.elem === 'fire' && g.lamp?.r === 0)) || o.st === 2) continue;
         const t = along(q, slack, o.x, o.z, 0.65);
         if (t >= 0 && t < at) { at = t; obj = o; }
       }
