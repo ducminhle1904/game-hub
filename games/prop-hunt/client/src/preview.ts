@@ -10,6 +10,10 @@ import { CATALOG, shapesOf, sizeOf } from '../../shared/catalog.ts';
 import { World } from '../../shared/world.ts';
 import type { MapData } from '../../shared/types.ts';
 import type { Quality } from './contracts.ts';
+import { createJuice } from '@hub/core/juice.ts';
+import { MOMENTS } from './feel.ts';
+import { Fx } from './render/fx.ts';
+import { loadModels } from './render/assets.ts';
 
 const q = new URLSearchParams(location.search), num = (k: string, d: number) => Number(q.get(k) ?? d);
 const info = document.getElementById('i')!;
@@ -52,13 +56,20 @@ void shapesOf;
 const props = map.placed.filter((p) => p.prop).length;
 info.textContent ||= `${map.id} seed ${map.seed} | đồ ${map.placed.length} (prop ${props}, ${new Set(map.placed.filter((p) => p.prop).map((p) => p.m)).size} loại) | tương tác ${map.interact.length} | đèn ${map.lights.length} | vùng ${map.zones.length} | vật chạy ${map.movers.length}`;
 gfx.resize(); addEventListener('resize', () => gfx.resize());
+// để quay phim hiệu ứng: window.fx, window.juice
+const fx = new Fx(), calm = matchMedia('(prefers-reduced-motion: reduce)');
+fx.calm = calm.matches; calm.addEventListener('change', () => { fx.calm = calm.matches; });
+await loadModels(['gear/smokebomb']);
+gfx.scene.add(fx.root); gfx.guest(fx.warmGroup());
+const juice = createJuice({ pipe: gfx, camera: gfx.camera, moments: MOMENTS, ear: () => rig.focus, amount: () => 1, calm: () => calm.matches });
+Object.assign(window, { fx, juice });
 addEventListener('wheel', (e) => { rig.distTo = Math.max(14, Math.min(160, rig.distTo * (1 + e.deltaY * 0.001))); });
 addEventListener('pointermove', (e) => { if (e.buttons & 1) { const c = Math.cos(rig.yaw), s = Math.sin(rig.yaw), k = rig.dist * 0.0011; f.x -= (e.movementX * c + e.movementY * s) * k; f.z -= (-e.movementX * s + e.movementY * c) * k; } if (e.buttons & 2) rig.yawTo -= e.movementX * 0.006; });
 addEventListener('contextmenu', (e) => e.preventDefault());
 let last = performance.now(), n = 0;
 const loop = (t: number) => {
   const dt = Math.min(0.05, (t - last) / 1000); last = t; U.time.value += dt;
-  rig.update(gfx.camera, f, dt); stage.update(dt, t / 1000, rig.focus); amb?.update(rig.focus, gfx.camera, gfx.h * gfx.pixelRatio * 0.5);
+  rig.update(gfx.camera, f, dt); stage.update(dt, t / 1000, rig.focus); fx.update(dt, U.time.value); amb?.update(rig.focus, gfx.camera, gfx.h * gfx.pixelRatio * 0.5);
   gfx.render(dt, rig.focus, rig.dist);
   if (++n === 8) { document.title = 'ready'; console.log('draw calls', gfx.renderer.info.render.calls, 'tris', gfx.renderer.info.render.triangles); }
   requestAnimationFrame(loop);

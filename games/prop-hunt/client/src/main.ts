@@ -12,7 +12,8 @@ import type { Solid, StepOpts, StepOut } from '../../shared/world.ts';
 import { buildMap, mapById } from '../../shared/maps/index.ts';
 import type { HudState, SoundKey, UIApi } from './contracts.ts';
 import { createUI } from './ui/index.ts';
-import { shakeAmp } from './ui/quality.ts';
+import { createJuice, RECOIL } from '@hub/core/juice.ts';
+import { MOMENTS } from './feel.ts';
 import { createAudio } from './audio/index.ts';
 import { Net } from '@hub/core/net/client.ts';
 import { Predictor, Remotes } from '@hub/core/net/predict.ts';
@@ -96,7 +97,7 @@ async function buildStage(id: string, seed: number, mine: Loading): Promise<void
 }
 function clearWorld(): void {
   for (const a of actors.values()) a.dispose(); actors.clear(); for (const d of decoys.values()) d.o.removeFromParent(); decoys.clear();
-  fx.clear(); audio.stopLoops(); remotes.clear(); broken.clear(); used.clear(); stepDist.clear(); hover(-1);
+  fx.clear(); gfx.shaker.clear(); gfx.flare.clear(); audio.stopLoops(); remotes.clear(); broken.clear(); used.clear(); stepDist.clear(); hover(-1);
 }
 function setUse(id: number, st: 0 | 1, instant: boolean): void {
   if (!stage || !world) return; const it = stage.map.interact.find((i) => i.id === id); if (!it) return;
@@ -231,7 +232,7 @@ function onEvent(e: GameEvent): void {
     case 'shot': {
       const a = actors.get(e.id), y = a?.s.yaw ?? 0, from = v3(e.from.x + Math.sin(y) * 0.9, e.from.y, e.from.z + Math.cos(y) * 0.9), W = WEAPONS[e.w];
       a?.shoot(e.w); sfx(W.id as SoundKey, e.from, { rate: 0.95 + Math.random() * 0.1 }); fx.spark(from, 5, 0xffd890, 3, 0.14, 0.18, 0); fx.smoke(from, 2, 0xffffff, 0.3, 1.2, 0.3);
-      if (isMe(e.id)) { shake([0.12, 0.35, 0.55, 0.25][e.w]); }
+      juice.fire(isMe(e.id) ? 'shot' : 'shotFar', isMe(e.id) ? { at: from, dir: RECOIL, k: [0.35, 0.7, 1, 0.5][e.w] } : { at: from });
       let first = true;
       const trail = (p: V3, q: V3) => fx.tracer(p, q, e.w === 2 ? 0xfff2b0 : 0xffc86a, e.w === 2 ? 0.1 : 0.05, e.w === 2 ? 190 : 120);
       if (e.via) trail(from, e.via);
@@ -245,19 +246,20 @@ function onEvent(e: GameEvent): void {
     }
     case 'proj': fx.proj(e.pid, e.kind, e, v3(e.vx, e.vy, e.vz), e.turn); if (e.kind === 'orb') { actors.get(e.id)?.shoot(3); sfx('orb', e); } else { actors.get(e.id)?.act('Throw', 0.6, 2); sfx('throw', e); } break;
     case 'boom': {
-      fx.projEnd(e.pid); const near = Math.max(0, 1 - dist(e) / 22);
+      fx.projEnd(e.pid);
       if (e.kind === 'flash') { fx.blastRing(e, e.r, 0xffffff, 0.5); fx.flash(e, 2.5); fx.smoke(e, 14, 0xffffff, 1.3, 7, 0.5, 0.4); fx.spark(e, 30, 0xffffff, 12, 0.22, 0.55); } else fx.explosion(e, e.r, e.kind === 'orb' ? 0xb78bff : 0xff9a4a);
-      sfx(({ orb: 'orbBoom', grenade: 'grenadeBoom', flash: 'flashBoom', barrel: 'barrelBoom' } as const)[e.kind], e, { range: 45 }); shake(near * (e.kind === 'orb' ? 0.35 : 0.8));
+      sfx(({ orb: 'orbBoom', grenade: 'grenadeBoom', flash: 'flashBoom', barrel: 'barrelBoom' } as const)[e.kind], e, { range: 45 }); juice.fire(e.kind === 'flash' ? 'stun' : e.kind === 'orb' ? 'orb' : 'boom', { at: e, r: e.kind === 'grenade' || e.kind === 'barrel' ? e.r : undefined });
       break;
     }
     case 'hit':
       if (isMe(e.by)) { ui.hitmarker(e.dmg, e.kill); sfx(e.kill ? 'killmark' : 'hitmark'); }
-      if (isMe(e.id)) { const s = posOf(e.by), p = pred.view; ui.hurt(e.dmg, s && e.by !== me ? Math.atan2(s.x - p.x, s.z - p.z) - rig.yaw + Math.PI : null); sfx('hurt'); shake(0.4); }
+      if (isMe(e.id)) { const s = posOf(e.by), p = pred.view; ui.hurt(e.dmg, s && e.by !== me ? Math.atan2(s.x - p.x, s.z - p.z) - rig.yaw + Math.PI : null); sfx('hurt');
+        const d = s && e.by !== me ? Math.hypot(p.x - s.x, p.z - s.z) : 0; juice.fire('hurt', { dir: s && d > 0.01 ? { x: (p.x - s.x) / d, z: (p.z - s.z) / d } : null }); }
       actors.get(e.id)?.act('Hit_A', 0.3, 2); break;
     case 'kill': {
       const v = player(e.id), p = posOf(e.id); killFeed(e);
       if (p) { fx.smoke(p, 18, 0xf4eefc, 1, 5, 0.9); fx.spark(chest(p), 24, v?.team === 'prop' ? 0x2fe0bd : 0xff6a52, 8, 0.2, 0.7); fx.symbol(v3(p.x, p.y + 1.6, p.z), '✕', '#FF6A52', 1.6); sfx('death', p); }
-      if (isMe(e.id)) { deadAt = net.time; locked = false; shake(0.8); }
+      if (isMe(e.id)) { deadAt = net.time; locked = false; juice.fire('dead'); }
       break;
     }
     case 'penalty': fx.symbol(v3(e.x, e.y + 0.6, e.z), `-${e.dmg}`, '#FF6A52', 1.2); if (isMe(e.id)) { sfx('penalty'); ui.hurt(e.dmg, null); } if (e.prop >= 0) stage?.shake(e.prop, Math.random() - 0.5, Math.random() - 0.5); break;
@@ -282,18 +284,17 @@ function onEvent(e: GameEvent): void {
     case 'break': breakProp(e.i, false); break;
     case 'warp': for (const p of [e.from, e.to]) { fx.ring(p, 1.8, 0x8f7bff, 0.5); fx.spark(chest(p), 20, 0x9f8bff, 5, 0.16, 0.6, -3); sfx('warp', p); } if (isMe(e.id)) rig.snap(new THREE.Vector3(e.to.x, e.to.y + 1, e.to.z)); break;
     case 'respawn': { const p = posOf(e.id); if (p) { fx.ring(p, 2, 0xffc53d); fx.spark(chest(p), 16, 0xffc53d, 5, 0.16, 0.6, -2); } if (isMe(e.id)) deadAt = 0; break; }
-    case 'knock': { const p = posOf(e.id); if (p) { fx.symbol(v3(p.x, p.y + 1.8, p.z), '✦', '#FFC53D', 1.4); sfx('horn', p); } if (isMe(e.id)) shake(0.7); break; }
+    case 'knock': { const p = posOf(e.id); if (p) { fx.symbol(v3(p.x, p.y + 1.8, p.z), '✦', '#FFC53D', 1.4); sfx('horn', p); } if (isMe(e.id)) { const y = actors.get(e.id)?.s.yaw ?? 0; juice.fire('knock', { dir: { x: -Math.sin(y), z: -Math.cos(y) } }); } break; }
     case 'dash': if (!isMe(e.id)) dashFx(e.id, posOf(e.id)); break;
     case 'jump': if (!isMe(e.id)) { const p = posOf(e.id); if (p) sfx(e.pad ? 'pad' : 'jump', p, { vol: 0.6 }); } break;
     case 'announce': announce(e.k, e.n); break;
     case 'haunt': stage?.shake(e.i, Math.random() - 0.5, Math.random() - 0.5, 1.8); sfx('knock', e, { range: 34 }); break; // không nói ai ám
   }
 }
-const dist = (p: V3) => Math.hypot(p.x - rig.focus.x, p.z - rig.focus.z);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 fx.calm = reducedMotion.matches;
 reducedMotion.addEventListener('change', () => { fx.calm = reducedMotion.matches; });
-const shake = (a: number) => { const k = shakeAmp(a, ui.prefs.shake, reducedMotion.matches); if (k) rig.shake(k); };
+const juice = createJuice({ pipe: gfx, camera: gfx.camera, moments: MOMENTS, ear: () => rig.focus, amount: () => (ui.prefs.shake ? 1 : 0), calm: () => reducedMotion.matches, duck: (to, sec) => audio.duck(to, sec) });
 /** Người tàng hình không tung khói bụi, với mọi người xem; tiếng thì giữ vì là phần của luật. */
 const hidden = (id: number) => !!(((remotes.latest.get(id)?.f ?? 0) | (actors.get(id)?.s.f ?? 0)) & F.CLOAK);
 const dust = (id: number, ...a: Parameters<Fx['smoke']>) => { if (!hidden(id)) fx.smoke(...a); };

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { autoFrom, firstQuality, shakeAmp, upgradePrefs } from '../client/src/ui/quality.ts';
+import { PerspectiveCamera } from 'three';
+import { createJuice } from '@hub/core/juice.ts';
+import { MOMENTS } from '../client/src/feel.ts';
+import { autoFrom, firstQuality, upgradePrefs } from '../client/src/ui/quality.ts';
 
 describe('đồ hoạ Tự động', () => {
   it('người mới: máy tính Cao, cảm ứng Vừa, đều Tự động', () => {
@@ -15,7 +18,14 @@ describe('đồ hoạ Tự động', () => {
 });
 
 describe('rung màn hình', () => {
-  it('tắt thì không rung; máy giảm chuyển động mà vẫn bật thì còn 30%', () => {
-    expect([shakeAmp(0.8, false, false), shakeAmp(0.8, true, false), shakeAmp(0.8, true, true), shakeAmp(0.01, true, false)]).toEqual([0, 0.8, expect.closeTo(0.24), 0]);
+  it('tắt thì không rung; giảm chuyển động mà vẫn bật thì còn 30%', () => {
+    const run = (amount: number, calm: boolean) => {
+      let got = 0;
+      const pipe = { shaker: { shake: (a: number) => { got = a; }, kick() {}, punch() {} }, flare: { burst() {}, wave() {} } };
+      createJuice({ pipe: pipe as never, camera: new PerspectiveCamera(), moments: MOMENTS, ear: () => ({ x: 0, z: 0 }), amount: () => amount, calm: () => calm }).fire('hurt');
+      return got;
+    };
+    const full = MOMENTS.hurt.shake[0];
+    expect([run(0, false), run(1, false), run(1, true)]).toEqual([0, full, expect.closeTo(full * 0.3)]);
   });
 });

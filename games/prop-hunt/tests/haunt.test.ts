@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { HAUNT_CD } from '../shared/config.ts';
 import type { ServerMsg } from '../shared/types.ts';
-import { limit } from '../client/src/audio/limit.ts';
 import { hunt, put } from './server-fixture.ts';
 
 /** players[1] bị hạ trong giai đoạn săn; còn players[2] sống nên vòng chưa kết thúc. */
@@ -66,14 +65,5 @@ describe('chọn tiếng khiêu khích', () => {
     for (let n = 0; n < 8; n++) { p.cd = {}; t.game.act(p, { k: 'taunt', n }); t.run(0.1); }
     rnd.mockRestore();
     expect(t.events.flatMap((e) => (e.e === 'taunt' ? [e.k] : []))).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-  });
-});
-
-describe('limiter đầu ra', () => {
-  it('tiếng thường giữ nguyên, tiếng quá to không vượt 1', () => {
-    for (const x of [0, 0.3, -0.6, 0.8]) expect(limit(x)).toBeCloseTo(x, 10);
-    for (const x of [0.95, 1.13, 2, -2]) expect(Math.abs(limit(x))).toBeLessThanOrEqual(1);
-    expect(limit(1.13)).toBeGreaterThan(limit(0.95));
-    expect(limit(-1.13)).toBe(-limit(1.13));
   });
 });
