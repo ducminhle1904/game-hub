@@ -11,7 +11,7 @@ import { Ribbons, Slashes, hash } from './trails.ts';
 import { Teles } from './tele.ts';
 import { makeSolids } from './fx-solids.ts';
 import { CUES } from '../../../shared/tricks.ts';
-import { CUE } from './gfx.ts';
+import { CUE, HOT } from './gfx.ts';
 import { Keeper } from './keeper.ts';
 import { KNOCKS, OBJ_AT } from './stage-objs.ts';
 
@@ -765,6 +765,7 @@ export class Fx implements FxApi {
     this.slash.update(dt);
     this.parts.update(dt, this.sprites);
     this.tele.update(dt, now, this.follow);
+    this.tele.hot(HOT.a, HOT.b, HOT.rad);
     this.under.end(); this.over.end();
   }
   private readonly follow = (id: number, it: { x: number; z: number }): void => {

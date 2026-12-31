@@ -12,9 +12,9 @@ export const inside = (r: FloorRoom, p: V2, pad = 0) => p.x >= r.x0 + pad && p.x
 /** Quái của một đợt theo cỡ nhóm và mức khó. Đợt viết cho 1 người ở mức Vừa. */
 export function waveList(wave: Partial<Record<EnemyKind, number>>, size: number, level: 0 | 1 | 2): EnemyKind[] {
   return (Object.entries(wave) as [EnemyKind, number][]).flatMap(([kind, c]) => {
-    // quái đặc biệt tăng ít theo số người, không theo độ đông của mức khó
+    // quái đặc biệt tăng ít theo số người, không theo độ đông của mức khó; bóng dài mỗi đợt một con
     const n = Math.max(1, Math.round(c * (ENEMIES[kind].few ? SCALE.few[size - 1] * (level === 0 ? SCALE.easyFew : 1) : LEVEL.count[level][size - 1])));
-    return Array<EnemyKind>(kind === 'brute' ? Math.min(n, SCALE.brutes[size - 1]) : n).fill(kind);
+    return Array<EnemyKind>(kind === 'brute' ? Math.min(n, SCALE.brutes[size - 1]) : kind === 'longarm' ? 1 : n).fill(kind);
   });
 }
 
@@ -80,7 +80,9 @@ export class Encounters implements Part {
     const s = this.s, waves = r.waves!;
     let n = 0;
     for (const f of s.foes.values()) if (!f.dead && f.room === r.id) n++;
-    const due = !this.queue.length && this.wave < waves.length - 1 && (this.wave < 0 || n < this.size * 0.25);
+    // mức Dễ luôn giữ nhịp thường để không bị dồn đông
+    const rush = (s.level > 0 && r.early) || 0.25;
+    const due = !this.queue.length && this.wave < waves.length - 1 && (this.wave < 0 || n < this.size * rush);
     if (due && !this.restAt) this.restAt = s.now + (this.wave < 0 ? 0 : LEVEL.rest[s.level]);
     if (due && s.now >= this.restAt) {
       this.restAt = 0; this.wave++;

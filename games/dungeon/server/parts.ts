@@ -4,6 +4,7 @@ import type { EnemyKind } from '../shared/types.ts';
 import { Boss } from './boss.ts';
 import { Encounters } from './encounters.ts';
 import { Foes } from './foes.ts';
+import { Lantern } from './lantern.ts';
 import { Nav } from './nav.ts';
 import { Puzzles } from './puzzles.ts';
 import { Sleep } from './sleep.ts';
@@ -38,7 +39,7 @@ export function createParts(s: Sim): Parts {
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;
-    if (k === 'lure') return; // Sleep lo
+    if (k === 'lure' || k === 'shadow') return; // Sleep và Lantern tự lo
     if (k === 'veil') veil.start(r); else if (k === 'realms') realms.start(r); else if (k) puzzles.start(r);
   }, () => capture.owed());
   encounters.home.eel = (r) => tide.spot(r);
@@ -50,5 +51,7 @@ export function createParts(s: Sim): Parts {
   const heard = s.ev, sleep = new Sleep(s, foes);
   s.ev = (e) => { heard(e); sleep.hear(e); };
   sleep.open();
-  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep] };
+  // đèn đứng cuối: quái vừa thả trong tick này được xét sáng tối ngay
+  const lantern = s.floor.objs.some((o) => o.kind === 'lantern') ? [new Lantern(s, foes)] : [];
+  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...lantern] };
 }

@@ -280,7 +280,7 @@ export class CouchNet {
   }
   private grabAt(me: V2, c: CouchCtx): V2 | null {
     let best: V2 | null = null, bd = 2.2;
-    for (const o of c.objs) { const d = Math.hypot(o.x - me.x, o.z - me.z); if (d < bd && (o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel') && o.st === 0) { bd = d; best = o; } }
+    for (const o of c.objs) { const d = Math.hypot(o.x - me.x, o.z - me.z); if (d < bd && (o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel' || o.kind === 'lantern') && o.st === 0) { bd = d; best = o; } }
     return best;
   }
   /** đọc snapshot vừa tới: ghế nuôi màn hình đưa cho main.ts và rung, ghế khác chỉ giữ phần riêng */

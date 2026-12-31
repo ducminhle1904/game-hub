@@ -98,6 +98,9 @@ export class Kit {
       // World.setObj dời hộp theo món khi bị ném
       case 'crate': box(0.45, 0.45, true); break;
       case 'barrel': case 'oil': box(0.5, 0.5, true); break;
+      case 'statue': box(0.6, 0.6, true); break;
+      // chỉ bàn thờ đặt đèn mới chặn chân, cột treo đi xuyên được
+      case 'hook': if (v === 1) box(0.55, 0.55, true); break;
     }
     return id;
   }

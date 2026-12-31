@@ -69,6 +69,12 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Tướng Ngủ thức thì gọi lính (`SLEEP.rage`, lúc gầm và khi dưới nửa máu), theo `LEVEL.alive` và `MAX_FOES`. Chỉnh độ khó bằng đợt lính, không tăng sát thương (có test chặn).
 - Chiêu mới phải khai tiếng ồn trong `NOISE` (`shared/sleep.ts`). Đồ đeo của ba quái mới dựng bằng code ở `render/foes-sleep.ts`.
 
+## Đường Rước Đèn (chương 2)
+- Luật sáng nằm ở `server/lantern.ts`: `sim.lamp` (r = 0 là tắt) và `sim.lit(x, z)`, chỉ xét khoảng cách; ngoài sáng quái `immune` và chậm. Trùm sau này đọc hai thứ đó, không tự tính. Số liệu ở `LANTERN` (`shared/config.ts`), bóng in cửa tính ở `shared/lantern.ts` cho cả hai phía.
+- Đèn không bao giờ mất (`recall`); mỗi tầng đúng một cây. Hình: `stage-lantern.ts`, `foes-lantern.ts`, phần làm tối ngoài đèn nằm trong `GRADE` của `gfx.ts`.
+- Đòn của quái chương 2 không quá 70% máu class yếu nhất ở Vừa, 50% ở Dễ, cú thổi 30% (có test): muốn khó hơn thì chỉnh nhịp (`early` của phòng, gồng, hồi chiêu), đừng tăng sát thương.
+- Vòng báo ngoài đèn được giữ sáng qua `HOT` (tối đa 8 vùng). Hậu kỳ của core không nhận mảng uniform nên phải gói vào `mat4`.
+
 ## Thử
 - `?thu=chuong2` chọn chương 2 (chưa mở), `?thu=c2:<tầng>` vào thẳng tầng đó; chỉ ở chơi một mình và chung màn hình. `dev-stage.html?ch=2&n=1`, `tools/balance.ts --chapter 2`.
 - `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại.

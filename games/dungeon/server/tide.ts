@@ -35,8 +35,13 @@ export class Tide implements Part {
   private s: Sim; private foes: Foes;
   constructor(s: Sim, foes: Foes) {
     this.s = s; this.foes = foes;
-    foes.brains.eel = (f, p, d) => this.eel(f, p, d);
-    foes.brains.hooker = (f, p, d, dt) => this.hooker(f, p, d, dt);
+    const brain = (run: (f: Foe, p: Player, d: number, dt: number) => void) => (f: Foe, p: Player | null, dt: number) => {
+      if (foes.busy(f)) return;
+      f.act = ACT.IDLE;
+      if (p) run(f, p, Math.hypot(p.m.x - f.x, p.m.z - f.z), dt);
+    };
+    foes.brains.set('eel', brain((f, p, d) => this.eel(f, p, d)));
+    foes.brains.set('hooker', brain((f, p, d, dt) => this.hooker(f, p, d, dt)));
   }
 
   private grooves(room: number): Groove[] { return this.s.floor.tide?.grooves.filter((g) => g.room === room && (!g.sunk || this.sunk.has(room))) ?? []; }

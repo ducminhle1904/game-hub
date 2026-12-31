@@ -39,7 +39,7 @@ export function arena(k: Kit, r: Room): void {
 /** Rương dựa tường, chỗ khuất lối đi. */
 export function chest(k: Kit, r: Room, slots: Slot[]): void {
   // tránh ngay sau cửa
-  const s = k.pick(slots.filter((a) => k.objs.every((o) => (o.kind !== 'door' && o.kind !== 'crack') || Math.hypot(o.x - a.x, o.z - a.z) > 5.5)));
+  const s = k.pick(slots.filter((a) => k.objs.every((o) => ((o.kind !== 'door' && o.kind !== 'crack') || Math.hypot(o.x - a.x, o.z - a.z) > 5.5) && (o.kind !== 'statue' || Math.hypot(o.x - a.x, o.z - a.z) > 3.2))));
   s.used = true;
   k.obj('chest', s.x + s.nx * 1.1, s.z + s.nz * 1.1, (Math.atan2(s.nx, s.nz) * 180) / Math.PI, r.id);
 }

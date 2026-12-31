@@ -52,6 +52,7 @@ export class Game implements Sim {
   readonly done = new Set<number>();
   readonly tides = new Map<number, TideState>();
   active: FloorRoom | null = null;
+  lamp: Sim['lamp'] = null;
   projs: Proj[] = []; teles: Tele[] = []; zones: Zone[] = []; flights: Flight[] = [];
   draft: Draft | null = null;
   private timers: { at: number; fn: () => void }[] = [];
@@ -87,6 +88,7 @@ export class Game implements Sim {
   /** lượt vừa xong là lượt thắng */
   get won(): boolean { return this.phase === 'over' && !!this.over?.win; }
   get couch(): boolean { return !!this.opts.couch; }
+  lit(x: number, z: number): boolean { const l = this.lamp; return !l || (l.r > 0 && Math.hypot(x - l.x, z - l.z) <= l.r); }
   anyHas(boon: string): boolean { return this.players().some((p) => p.has(boon)); }
   changed(): void { this.host.changed(); }
   rand(): number { return this.random(); }
@@ -199,7 +201,7 @@ export class Game implements Sim {
     else if (f === 'win' || f === 'lose') this.later(2, () => this.finish(f === 'win'));
   }
   stop(): void {
-    this.phase = 'lobby'; this.draft = null; this.over = null; this.active = null;
+    this.phase = 'lobby'; this.draft = null; this.over = null; this.active = null; this.lamp = null;
     this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.timers = []; this.events = [];
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear(); this.fakes.clear(); this.dreams.clear();
     for (const p of this.players()) { p.freshen(); p.ready = false; p.boons = []; }
@@ -214,7 +216,7 @@ export class Game implements Sim {
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear();
     this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.timers = []; this.events = [];
     this.fakes.clear(); this.dreams.clear();
-    this.active = null; this.wipeAt = 0;
+    this.active = null; this.wipeAt = 0; this.lamp = null;
     for (const o of floor.objs) this.objs.set(o.id, { ...o });
     this.players().forEach((p, i) => {
       p.freshen();
@@ -481,7 +483,7 @@ export class Game implements Sim {
     });
     const o: ObjState[] = [];
     for (const id of this.dirty) { const d = this.objs.get(id)!; o.push([d.id, d.st, d.v, d.x, d.z]); }
-    const objs = o.length ? `,"o":${json(o)}` : '';
+    const objs = (this.lamp ? `,"lamp":${json([this.lamp.x, this.lamp.z, this.lamp.r])}` : '') + (o.length ? `,"o":${json(o)}` : '');
     // phần giống nhau chỉ mã hoá một lần: người, quái và sự kiện khác nhau tuỳ cõi và trò đang dính
     const cache = new Map<string, string>(), once = (k: string, make: () => unknown) => { let s = cache.get(k); if (s === undefined) cache.set(k, (s = json(make()))); return s; };
     const loose = this.events.some((q) => q.realm >= 0 || q.to);

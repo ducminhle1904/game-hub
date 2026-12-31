@@ -11,8 +11,8 @@ import { addZone, ignite } from './zones.ts';
 
 export interface Flight { obj: ObjDef; by: Player; at: number; to: V2; from: V2 }
 
-const CARRY: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel']);
-const USABLE: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'chest', 'camp', 'stairs', 'lever', 'mirror', 'altar', 'brazier', 'cloth', 'glass', 'candle', 'pylon', 'valve']);
+const CARRY: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'lantern']);
+const USABLE: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'chest', 'camp', 'stairs', 'lever', 'mirror', 'altar', 'brazier', 'cloth', 'glass', 'candle', 'pylon', 'valve', 'lantern']);
 /** món mà đòn đánh chạm tới được */
 const STRUCK: ReadonlySet<ObjKind> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve']);
 
@@ -21,7 +21,8 @@ function nearest(g: Game, p: Player): ObjDef | null {
   let best: ObjDef | null = null, bd = USE_RANGE;
   for (const o of g.objs.values()) {
     if (!USABLE.has(o.kind)) continue;
-    if (CARRY.has(o.kind) && o.st !== 0) continue;
+    // đèn treo trên cột vẫn nhấc được
+    if (CARRY.has(o.kind) && o.st !== 0 && !(o.kind === 'lantern' && o.st === 3)) continue;
     if ((o.kind === 'chest' || o.kind === 'camp') && o.st !== 0) continue;
     if (o.kind === 'stairs' && o.st !== 1) continue;
     if (o.kind === 'pylon' && o.st !== 1) continue;
@@ -36,10 +37,15 @@ function nearest(g: Game, p: Player): ObjDef | null {
 
 export function useKey(g: Game, p: Player): void {
   if (p.life !== 'up' || p.m.stun > 0) return;
-  if (p.carry >= 0) return dropCarry(g, p);
+  if (p.carry >= 0) {
+    if (!g.parts.list.some((part) => part.putDown?.(p))) dropCarry(g, p);
+    return;
+  }
   const o = nearest(g, p);
   if (!o) return;
   g.ev({ k: 'use', id: p.id, obj: o.id });
+  // đèn tắt thì E là châm, đèn treo thì E là gỡ xuống: bộ phận đèn lo trước
+  if (o.kind === 'lantern' && g.parts.list.some((part) => part.use?.(p, o))) return;
   if (CARRY.has(o.kind)) { p.carry = o.id; p.tie = 0; p.blocking = false; g.setObj(o, 1, p.id); }
   else if (o.kind === 'chest') {
     g.setObj(o, 1);
@@ -95,6 +101,7 @@ export function tickItems(g: Game): void {
 function land(g: Game, f: Flight): void {
   const o = f.obj;
   o.x = f.to.x; o.z = f.to.z;
+  if (g.parts.list.some((part) => part.landed?.(o, f.by))) return;
   if (o.kind === 'barrel') return explode(g, o, f.by);
   if (o.kind === 'oil') {
     g.setObj(o, 2, 0);
@@ -129,7 +136,8 @@ export function strike(g: Game, o: ObjDef, by: Player | null, elem?: Elem): void
 }
 export function strikeArea(g: Game, shape: Shape, x: number, z: number, yaw: number, by: Player | null, elem?: Elem): void {
   for (const o of g.objs.values()) {
-    if (!STRUCK.has(o.kind) || o.st === 2) continue;
+    // đèn đang tắt thì phép lửa châm lại được
+    if (!(STRUCK.has(o.kind) || (o.kind === 'lantern' && elem === 'fire')) || o.st === 2) continue;
     if (inShape(shape, x, z, yaw, o.x, o.z, 0.5)) strike(g, o, by, elem);
   }
 }

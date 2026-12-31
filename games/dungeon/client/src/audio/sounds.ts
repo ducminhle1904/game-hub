@@ -25,6 +25,7 @@ export const SOURCES: Record<SoundKey, Source> = {
   swing: { file: 'swing', max: 2 }, swingHeavy: { file: 'swing', rate: 0.72, synth: [hiss(0.25, 900, 0.5, 10, 120, 0.05), { w: 'sine', f: 110, to: 40, at: 0.13, dur: 0.25, d: 9, g: 0.6 }] },
   shieldUp: { file: 'shield', vol: 0.7 }, shieldHit: { file: 'hitWorld', rate: 1.3, synth: [note(520, 0, 0.2, 0.3, 'tri'), note(1310, 0, 0.15, 0.15)] },
   shieldBreak: { file: 'breakMetal' }, bash: { file: 'breakMetal', rate: 0.8, vol: 0.6, synth: [{ w: 'sine', f: 150, to: 50, dur: 0.3, d: 8, g: 0.8 }] },
+  /** trống đám rước ở tầng đèn */ drum: { synth: [{ w: 'sine', f: 110, to: 52, dur: 0.5, d: 7, g: 0.7 }, { w: 'noise', dur: 0.08, d: 40, g: 0.25, lp: 700 }, { w: 'sine', f: 96, to: 48, at: 0.36, dur: 0.45, d: 8, g: 0.42 }], max: 1 },
   roar: { synth: [{ w: 'saw', f: 130, to: 90, dur: 0.9, a: 0.08, d: 2, g: 0.5, lp: 900, vib: [24, 0.08] }, hiss(0.8, 700, 0.35, 3, 80, 0.1)] },
   bow: { file: 'bow', max: 3 },
   light: { synth: [{ w: 'sine', f: 880, to: 1500, dur: 0.22, d: 10, g: 0.35 }, note(2200, 0.02, 0.18, 0.12)] },

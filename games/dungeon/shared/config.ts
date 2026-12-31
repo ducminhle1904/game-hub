@@ -106,6 +106,10 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   watch: { name: 'Mõ Canh', hp: 70, speed: 1.6, r: 0.5, dmg: 9, windup: 0.7, reach: 1.9, cd: 1.6, mass: 1, few: true },
   lull: { name: 'Bà Ru', hp: 80, speed: 0, r: 0.6, dmg: 10, windup: 1, reach: 3.5, cd: 3.5, mass: 30, few: true },
   general: { name: 'Tướng Ngủ', hp: 420, speed: 2.5, r: 0.8, dmg: 28, windup: 0.9, reach: 3.6, cd: 1.6, mass: 5, elite: true },
+  shade: { name: 'Bóng đứng', hp: 40, speed: 0, r: 0.5, dmg: 0, windup: 1, reach: 0, cd: 9, mass: 99 },
+  moth: { name: 'Thiêu Thân Xương', hp: 24, speed: 4, r: 0.4, dmg: 0, windup: 1.2, reach: 1, cd: 1, mass: 0.6, few: true },
+  blower: { name: 'Kẻ Thổi Đèn', hp: 60, speed: 3, r: 0.45, dmg: 16, windup: 1, reach: 9, cd: 7, mass: 1, few: true },
+  longarm: { name: 'Bóng Dài', hp: 380, speed: 2.3, r: 0.7, dmg: 40, windup: 0.65, reach: 9, cd: 1, mass: 4, elite: true, few: true },
 };
 /** Thanh choáng đầy 100 thì gục `groggy` giây và ăn thêm `more` sát thương. Chỉ quái elite. */
 export const STAGGER = { groggy: 5, more: 1.4, decay: 3 };
@@ -119,6 +123,21 @@ export const SCALE = { count: [1, 1.55, 2.55, 3.6], hp: [1, 1.25, 1.7, 2.2], bos
   /** nhân thời gian gồng */ windup: [1.2, 1, 1],
   /** nhân hồi chiêu của quái, `bossCd` của trùm */ cd: [1.3, 1, 1], bossCd: [1.6, 1, 1],
 };
+/** Đường Rước Đèn: cả tầng chung một cây đèn, quái chỉ mất máu trong ánh đèn (server/lantern.ts). */
+export const LANTERN = {
+  /** bán kính sáng (m) khi khiêng, nằm đất, treo cột; mỗi thiêu thân bám lấy đi `moth` mét, không dưới `min` */
+  radius: { carry: 6, ground: 7, hung: 9 }, moth: 1, min: 3.5,
+  /** hệ số tốc độ của quái ngoài ánh đèn */ darkPace: 0.6,
+  /** giây đèn tắt rồi tự cháy lại; đang khiêng thì nhanh hơn */ out: 4, outCarried: 2,
+  /** đèn ném rơi cách cột chừng này thì tự treo */ snap: 1.2,
+  /** không ai trong `near` mét suốt `lost` giây thì đèn tự về cột */ near: 14, lost: 10,
+  /** thiêu thân: giây lượn quanh đèn trước khi bám */ orbit: 1.2,
+  /** kẻ thổi đèn: hình quạt dài `range`, góc `arc` (rad), đứng cách đèn trong khoảng `keep` mét */ blow: { range: 9, arc: 0.7, keep: [6, 9] },
+  /** bóng dài: tay `min` m khi sát đèn tới `max` m khi cách đèn `at` m, bề ngang cú chém; người gần hơn `sweep` thì quét vòng */
+  reach: { min: 3, max: 9, at: 12, w: 1.6, sweep: 3, sweepR: 3.4, sweepWindup: 0.6 },
+  /** bóng in cửa: chiều dài và sai số che ổ khoá của vệt bóng, giây phải che đủ cả ba */ shadow: { len: 7, tol: 0.8, hold: 1 },
+} as const;
+
 /** quái sống cùng lúc tối đa: giữ 60 FPS và mạng nhẹ */ export const MAX_FOES = 24;
 
 export const BOSS = {

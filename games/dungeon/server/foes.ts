@@ -34,8 +34,8 @@ export class Foes implements Part {
   private corpses: { room: number; x: number; z: number }[] = [];
   private s: Sim;
   private nav: Nav;
-  /** đầu óc của loài do phần riêng của tầng cài */
-  readonly brains: Partial<Record<EnemyKind, (f: Foe, p: Player, d: number, dt: number) => void>> = {};
+  /** loài do bộ phận của tầng lái: thay cho phần cá tính bên dưới, vẫn được lo choáng, hất và chen nhau */
+  readonly brains = new Map<EnemyKind, (f: Foe, p: Player | null, dt: number) => void>();
   constructor(s: Sim, nav: Nav) { this.s = s; this.nav = nav; }
 
   /** quiet: không báo sự kiện hiện hình (kẻ đội lốt, bóng ẩn) */
@@ -110,6 +110,7 @@ export class Foes implements Part {
     let v = ENEMIES[f.kind].speed * k;
     if (f.chill > s.now) v *= STATUS.chillSlow;
     if (f.oiled > s.now) v *= STATUS.oilSlow;
+    v *= f.pace ?? 1;
     // đứng ì một chỗ thì lách ngang một quãng
     ai.stuck += dt;
     if (ai.stuck >= 0.6) {
@@ -121,6 +122,8 @@ export class Foes implements Part {
     f.act = ACT.MOVE;
     s.world.push(f, Math.min(f.r, 0.9));
   }
+  /** hướng đi vòng vật cản tới `to` */
+  path(f: Foe, to: V2): V2 { return this.nav.dir(f.x, f.z, to.x, to.z, this.out); }
   go(f: Foe, p: Player, k: number, dt: number): void {
     const d = this.nav.dir(f.x, f.z, p.m.x, p.m.z, this.out, p.id);
     this.step(f, d.x, d.z, k, dt);
@@ -136,11 +139,11 @@ export class Foes implements Part {
   private separate(): void {
     const list = this.s.foes;
     for (const a of list.values()) {
-      if (a.dead || a.kind === 'pile' || a.ai.hold || flying(a, this.s.now)) continue;
+      if (a.dead || a.kind === 'pile' || a.ai.hold || a.kind === 'moth' || flying(a, this.s.now)) continue;
       let moved = false;
       const ox = a.x, oz = a.z;
       for (const b of list.values()) {
-        if (a === b || b.dead || flying(b, this.s.now)) continue;
+        if (a === b || b.dead || b.kind === 'moth' || flying(b, this.s.now)) continue;
         const dx = a.x - b.x, dz = a.z - b.z, min = (a.r + b.r) * 0.9, d2 = dx * dx + dz * dz;
         if (d2 >= min * min) continue;
         const d = Math.sqrt(d2), k = ((min - d) * ENEMIES[b.kind].mass) / (ENEMIES[a.kind].mass + ENEMIES[b.kind].mass) * 0.5;
@@ -192,7 +195,8 @@ export class Foes implements Part {
       f.act = ACT.IDLE; f.block = false; ai.skull = undefined;
       return;
     }
-    const p = this.target(f);
+    const p = this.target(f), own = this.brains.get(f.kind);
+    if (own) return own(f, p, dt);
     if (f.kind === 'skull') return this.skull(f, p, dt);
     if (f.kind === 'guard') f.block = ai.state === 'idle';
     if (this.busy(f)) return;
@@ -226,7 +230,7 @@ export class Foes implements Part {
       case 'shooter': {
         const see = s.world.los(f, p.m);
         if (!see || d > 11) this.go(f, p, 1, dt);
-        else if (d < 6) this.retreat(f, p, dt);
+        else if (d < 6) this.retreat(f, p.m, dt);
         this.turn(f, p.m.x, p.m.z, 7, dt);
         if (ready && see && d <= def.reach) {
           f.yaw = yaw;
@@ -253,17 +257,16 @@ export class Foes implements Part {
         }
         const see = s.world.los(f, p.m);
         if (!see || d > 10) this.go(f, p, 1, dt);
-        else if (d < 6) this.retreat(f, p, dt);
+        else if (d < 6) this.retreat(f, p.m, dt);
         if (ready && d <= def.reach) this.attack(f, 0, { shape: { k: 'circle', r: 2.2 }, x: p.m.x, z: p.m.z, delay: def.windup, dmg: def.dmg }, 0.6);
         break;
       }
       case 'brute': this.brute(f, p, d, yaw, ready, dt); break;
-      default: this.brains[f.kind]?.(f, p, d, dt);
     }
   }
-  private retreat(f: Foe, p: Player, dt: number): void {
-    const d = Math.hypot(f.x - p.m.x, f.z - p.m.z) || 1;
-    let dx = (f.x - p.m.x) / d, dz = (f.z - p.m.z) / d;
+  retreat(f: Foe, from: V2, dt: number): void {
+    const d = Math.hypot(f.x - from.x, f.z - from.z) || 1;
+    let dx = (f.x - from.x) / d, dz = (f.z - from.z) / d;
     // lưng chạm tường thì trượt ngang
     if (!this.s.world.free(f.x + dx, f.z + dz, f.r)) { const t = dx; dx = -dz * f.ai.side; dz = t * f.ai.side; }
     this.step(f, dx, dz, 0.8, dt);

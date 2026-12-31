@@ -66,6 +66,7 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
         // cửa sập đã kêu qua 'room' lúc vào phòng
         : kind === 'door' ? (st === 1 ? null : 'doorOpen')
         : kind === 'crate' || kind === 'oil' || kind === 'barrel' ? (st === 1 ? 'carry' : st === 2 ? 'break' : null)
+        : kind === 'lantern' ? (st === 1 ? 'carry' : st === 3 ? 'lever' : null) : kind === 'lock' ? (st === 1 ? 'plate' : null)
         : kind === 'mirror' ? 'mirror' : kind === 'heart' ? (st === 2 ? 'heart' : null) : kind === 'crack' ? (st === 1 ? 'break' : null)
         : st !== 1 ? null : kind === 'plate' ? 'plate' : kind === 'crystal' ? 'crystal' : kind === 'lever' ? 'lever' : kind === 'brazier' ? 'brazier'
         : kind === 'chest' ? 'chest' : kind === 'camp' ? 'camp' : kind === 'stairs' ? 'stairs' : null;
