@@ -23,6 +23,9 @@ export class Controls {
     addEventListener('pointerup', (e) => { if (e.button === 0) this.lmb = false; if (e.button === 2) this.rmb = false; if (e.button === 1) this.mmb = false; });
     addEventListener('pointermove', (e) => { this.mx = e.clientX; this.my = e.clientY; if (this.mmb) this.drag += e.movementX; });
     addEventListener('contextmenu', (e) => e.preventDefault());
+    // Kéo chuột trên ảnh hay chữ bôi đen là trình duyệt kéo-thả, rồi gửi pointercancel thay cho pointerup.
+    addEventListener('dragstart', (e) => e.preventDefault());
+    addEventListener('pointercancel', () => { this.lmb = this.rmb = this.mmb = false; });
     el.addEventListener('wheel', (e) => { e.preventDefault(); this.wheel += Math.sign(e.deltaY) * Math.min(1, Math.abs(e.deltaY) / 40); }, { passive: false });
   }
   take(): string[] { const h = this.hits; this.hits = []; return h; }
