@@ -13,7 +13,7 @@ import { stepOpts } from '../../shared/pace.ts';
 import { inWater } from '../../shared/tide.ts';
 import type { PaceIn } from '../../shared/pace.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../../shared/types.ts';
-import type { ClassId, ClientMsg, Elem, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, SelfState, ServerMsg, Slot, SnapEnemy, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
+import type { ClassId, ClientMsg, Elem, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, RoomSettings, SelfState, ServerMsg, Slot, SnapEnemy, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
 import { World, bash, newMove, step } from '../../shared/world.ts';
 import { recordRun } from '../../hub/progress.ts';
 import { createAudio } from './audio/index.ts';
@@ -79,16 +79,16 @@ let hoverFoe = 0, fps = 60, last = performance.now(), here = -1, active: FloorRo
 // ───────── Giao diện ─────────
 const ui = createUI({
   prefs: (p) => { audio.volume(p); if (p.quality !== quality) gfx.setQuality((quality = p.quality)); if (room) net.send({ t: 'profile', name: p.name, skin: 0 }); },
-  solo: (level) => { net = local; goal = ''; local.open(); pendingLevel = level; },
+  solo: (level, chapter) => { net = local; goal = ''; local.open(); pending = { level, chapter }; },
   create: () => enter(null), couch: () => openCouch(), join: (code) => enter(code), leave: () => { net.send({ t: 'leave' }); toMenu(); }, refreshRooms: () => void refreshRooms(),
   demo: (s) => { if (camping && room) camp.demo(s); },
   cls: (c) => { save('dungeon.cls', c); net.send({ t: 'cls', c }); }, settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
   start: () => net.send({ t: 'start' }), kick: (id) => net.send({ t: 'kick', id }), chat: (text) => net.send({ t: 'chat', text }),
-  pick: (i) => { picked = i; net.send({ t: 'pick', i }); audio.play('pick'); camp.take(i); showDraft(); }, hover: (i) => camp.hover(i), emote: (n) => net.send({ t: 'emote', n }), again: () => net.send({ t: 'again' }), resume: () => { local.paused = false; },
+  pick: (i) => { picked = i; net.send({ t: 'pick', i }); audio.play('pick'); camp.take(i); showDraft(); }, hover: (i) => camp.hover(i), emote: (n) => net.send({ t: 'emote', n }), again: () => net.send({ t: 'again' }), next: () => net.send({ t: 'next' }), resume: () => { local.paused = false; },
   sound: (k) => audio.play(({ hover: 'uiHover', click: 'uiClick', back: 'uiBack', open: 'uiOpen', error: 'uiError' } as const)[k]),
 });
 const couchUi = createCouchScreen(couch, {
-  leave: () => toMenu(), level: (level) => couch.send({ t: 'settings', settings: { level } }),
+  leave: () => toMenu(), settings: (settings) => couch.send({ t: 'settings', settings }),
   resume: () => { couch.paused = false; }, stop: () => { couch.paused = false; couch.send({ t: 'stop' }); },
 });
 couch.ctx = () => ({ world, camYaw: rig.yaw, aspect: innerWidth / innerHeight, objs: { [Symbol.iterator]: () => objs.values() }, live: playing, grid: couchGrid() });
@@ -98,7 +98,7 @@ couch.onWhere = (id) => actors.beacon(id);
 camp.tint = (id) => (couch.on ? couch.colorOf(id) : undefined);
 /** chơi chung: quái vừa trúng đòn lúc nào, để chỉ khi đó mới hiện máu */
 const struck = new Map<number, number>();
-let quality = ui.prefs.quality, pendingLevel: 0 | 1 | 2 | null = null;
+let quality = ui.prefs.quality, pending: Partial<RoomSettings> | null = null;
 gfx.setQuality(quality); audio.volume(ui.prefs);
 ctl.busy = () => ui.busy;
 for (const ev of ['pointerdown', 'keydown'] as const) addEventListener(ev, () => audio.unlock(), { once: true });
@@ -259,7 +259,7 @@ function onMsg(m: ServerMsg): void {
     case 'welcome': {
       me = m.id; ui.lan(m.lan);
       if (room) { playing = false; loading = null; clearView(); }
-      if (goal === '' && !room) { if (m.resumed) { quit = true; net.send({ t: 'leave' }); } net.send({ t: 'create', settings: pendingLevel === null ? {} : { level: pendingLevel } }); pendingLevel = null; break; }
+      if (goal === '' && !room) { if (m.resumed) { quit = true; net.send({ t: 'leave' }); } net.send({ t: 'create', settings: pending ?? {} }); pending = null; break; }
       const code = m.resumed ? (room ? undefined : goal) : room?.code ?? goal;
       if (code) net.send({ t: 'join', code });
       break;

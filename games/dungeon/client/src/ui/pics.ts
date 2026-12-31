@@ -18,6 +18,8 @@ export const PICS: readonly string[] = [
   ...CLASS_IDS.flatMap((c) => [0, 1, 2, 3, 4, 5].map((n) => `emote_${c}_${n}`)),
   ...ELEMS.map((e) => `elem_${e}`),
   'soul_on', 'soul_off', 'dash', 'heart', 'king', 'carry_crate', 'carry_oil', 'carry_barrel',
+  // thêm ở cuối để các ô cũ đứng nguyên
+  'turtle', 'keeper',
 ];
 export const ROWS = Math.ceil(PICS.length / COLS);
 const at = new Map(PICS.map((n, i) => [n, i]));

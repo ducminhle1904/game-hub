@@ -80,7 +80,7 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Khó hơn cho nhóm đông nằm ở `keeper.group` (thêm tay xương, nghỉ ngắn hơn), không tăng sát thương hay máu; chơi một mình không đổi.
 
 ## Thử
-- `?thu=chuong2` chọn chương 2 (chưa mở), `?thu=c2:<tầng>` vào thẳng tầng đó; chỉ ở chơi một mình và chung màn hình. `dev-stage.html?ch=2&n=1`, `tools/balance.ts --chapter 2`.
+- `?thu=c2:<tầng>` vào thẳng tầng đó của chương 2; chỉ ở chơi một mình và chung màn hình. `dev-stage.html?ch=2&n=1`, `tools/balance.ts --chapter 2`.
 - `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại.
 - `/dungeon/?thu=<blind|coffin|mimic|illusion|senses|veil|realms>` rồi chơi một mình: ép một trò. Quan tài và kẻ giả dạng cần từ 2 người. `thu=<relics|whisper|win|lose>`: xuống tầng 1 hai giây rồi nhảy tới màn đó.
 - `/dungeon/dev-stage.html`, `dev-actors.html`, `dev-ui.html`, `dev-camp.html`: xem riêng cảnh, nhân vật và hiệu ứng, giao diện, các khu trại. `window.__game` trong trang chơi mở mọi phần cho máy thử.

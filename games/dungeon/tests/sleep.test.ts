@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLASSES, DT, ENEMIES, LEVEL, MAX_FOES, PUZZLE, SCALE, SLEEP } from '../shared/config.ts';
+import { CHAPTERS } from '../shared/chapters.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { coneSees } from '../shared/sleep.ts';
 import { BTN, EF } from '../shared/types.ts';
@@ -9,11 +10,13 @@ import { waveList } from '../server/encounters.ts';
 import { setupRun } from '../tools/run.ts';
 import type { Foe } from '../server/sim.ts';
 
+/** số của tầng này trong chương 2 */
+const SLEEPY = CHAPTERS[2].floors.findIndex((f) => f.build === 'sleep') + 1;
 const CLASSES_ALL: ClassId[] = ['warrior', 'mage', 'healer', 'archer'];
 
 /** Tầng Điện Ngủ thật, người do test bấm. */
 function floor(classes: ClassId[] = ['warrior'], level: 0 | 1 | 2 = 1, seed = 5) {
-  const t = setupRun(classes, seed, level, 'c2:3', false, 2), g = t.g;
+  const t = setupRun(classes, seed, level, `c2:${SLEEPY}`, false, 2), g = t.g;
   const players = t.bots.map((b) => b.p), events: GameEvent[] = t.events;
   let q = 0;
   const room = (name: string) => g.floor.rooms.find((r) => r.name === name)!;
@@ -166,7 +169,7 @@ describe('Mõ Canh', () => {
     return { t, r, w, p, x, z };
   };
   it('cột cao chặn vùng nhìn', () => {
-    const f = buildFloor(3, 3, 1, 2), r = f.rooms.find((x) => x.name === 'Điện Nghìn Giường')!, w = new World(f);
+    const f = buildFloor(SLEEPY, 3, 1, 2), r = f.rooms.find((x) => x.name === 'Điện Nghìn Giường')!, w = new World(f);
     const pillar = f.solids.find((s) => s.hx === 0.75 && s.x > r.x0 && s.x < r.x1 && s.z > r.z0 && s.z < r.z1)!;
     const eye = { x: pillar.x, z: pillar.z - 2.5 };
     expect(coneSees(w, eye, 0, { x: pillar.x, z: pillar.z + 2.5 })).toBe(false);
@@ -463,7 +466,7 @@ describe('cả tầng', () => {
     }
   });
   it('cụm ngủ cách nhau ít nhất 4,5 m, mỗi phòng không quá 20 con, mỗi phòng đúng một chìa; 200 hạt', () => {
-    for (let seed = 1; seed <= 200; seed++) for (const r of buildFloor(3, seed, 4, 2).rooms) {
+    for (let seed = 1; seed <= 200; seed++) for (const r of buildFloor(SLEEPY, seed, 4, 2).rooms) {
       if (!r.sleep) continue;
       const g = r.sleep.groups;
       for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) expect(gap(g[i], g[j])).toBeGreaterThanOrEqual(4.5);

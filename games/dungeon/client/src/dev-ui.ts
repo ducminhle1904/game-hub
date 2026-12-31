@@ -10,7 +10,7 @@ import type { HudState, Tag, TrickView, UIHandlers } from './contracts.ts';
 
 const q = new URLSearchParams(location.search), s = q.get('s') ?? 'menu';
 const log = (name: string) => (...a: unknown[]) => console.debug(name, ...a);
-const handlers = Object.fromEntries(['prefs', 'solo', 'create', 'join', 'leave', 'refreshRooms', 'cls', 'settings', 'ready', 'start', 'kick', 'chat', 'pick', 'emote', 'again', 'resume', 'sound', 'demo', 'hover'].map((k) => [k, log(k)])) as unknown as UIHandlers;
+const handlers = Object.fromEntries(['prefs', 'solo', 'create', 'join', 'leave', 'refreshRooms', 'cls', 'settings', 'ready', 'start', 'kick', 'chat', 'pick', 'emote', 'again', 'next', 'resume', 'sound', 'demo', 'hover'].map((k) => [k, log(k)])) as unknown as UIHandlers;
 const ui = createUI(handlers);
 
 const names = ['Lộc', 'Minh Thư <b>x</b>', 'Bảo', 'Ngọc Anh'];

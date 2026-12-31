@@ -16,7 +16,7 @@ export const STUCK = 60;
 
 export function setupRun(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, force?: string, couch = false, chapter: ChapterId = 1) {
   const clock = { now: 0 };
-  const room = new Room('BOTS', buildFloor, clock, { level, chapter }, { seed: () => seed, force: force ?? (chapter === 2 ? 'chuong2' : undefined), couch });
+  const room = new Room('BOTS', buildFloor, clock, { level, chapter }, { seed: () => seed, force, couch });
   const bots: Bot[] = [];
   classes.forEach((cls, i) => {
     let bot: Bot | null = null;

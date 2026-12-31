@@ -6,10 +6,11 @@ import '@hub/core/ui/base.css';
 import './style.css';
 import { el, button, text, clock } from '@hub/core/ui/dom.ts';
 import { loadProfile, saveProfile } from '@hub/core/profile.ts';
-import { BOONS, CLASSES, CLASS_IDS, DRAFT_TIME, EMOTES, MAX_PLAYERS } from '../../../shared/config.ts';
-import { CHAPTERS, lastFloor, type ChapterId } from '../../../shared/chapters.ts';
+import { BOONS, CLASSES, CLASS_IDS, DRAFT_TIME, EMOTES, MAX_PLAYERS, SOULS } from '../../../shared/config.ts';
+import { CHAPTERS, CHAPTER_IDS, lastFloor, nextChapter, type ChapterId } from '../../../shared/chapters.ts';
 import { PF, type ClassId, type RoomInfo, type RoomListing, type RoomSettings, type RunStats, type Slot } from '../../../shared/types.ts';
 import type { Prefs, Quality, RelicMark, Screen, SeatMark, UIApi, UIHandlers } from '../contracts.ts';
+import { chapterPick } from './chapter-pick.ts';
 import { createHud } from './hud.ts';
 import { icon } from './icons.ts';
 import { pic, setPic, skillPic } from './pics.ts';
@@ -18,7 +19,13 @@ import { titles } from './titles.ts';
 export { titles };
 import { COMBOS, KEYS, LEVEL_NAME, SLOTS, SLOT_KEY } from './text.ts';
 
-const STORE = 'dungeon.prefs';
+const STORE = 'dungeon.prefs', CHAPTER = 'dungeon.chapter';
+/** chương đã chọn lần trước ở menu */
+function loadChapter(): ChapterId {
+  let v: string | null = null;
+  try { v = localStorage.getItem(CHAPTER); } catch { /* bị chặn thì chương 1 */ }
+  return CHAPTER_IDS.find((c) => String(c) === v) ?? 1;
+}
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function loadPrefs(): Prefs {
   const d: Prefs = { name: '', quality: 'high', master: 0.8, music: 0.6, sfx: 1, shake: 1, calm: reduced(), showFps: false };
@@ -67,6 +74,9 @@ export function createUI(h: UIHandlers): UIApi {
   nameIn.addEventListener('input', () => { prefs.name = nameIn.value.trim(); save(); });
   const soloLevel = levels((l) => { level = l; soloLevel.set(l); });
   soloLevel.set(level);
+  let soloCh = loadChapter();
+  const soloChapter = chapterPick(btn, (c) => { soloCh = c; soloChapter.set(c); try { localStorage.setItem(CHAPTER, String(c)); } catch { /* chế độ riêng tư */ } });
+  soloChapter.set(soloCh);
   const codeIn = el('input', 'field code-in');
   codeIn.maxLength = 8; codeIn.placeholder = 'Mã phòng';
   codeIn.setAttribute('aria-label', 'Mã phòng');
@@ -82,10 +92,10 @@ export function createUI(h: UIHandlers): UIApi {
   const menu = el('section', 'screen menu',
     el('div', 'menu-left',
       el('h1', 'logo', el('span', '', 'HẦM'), el('span', 'deep', 'NGỤC')),
-      el('p', 'slogan', 'Rủ bạn xuống hầm: đánh xương, giải đố, hạ Vua Xương.'),
+      el('p', 'slogan', 'Rủ bạn xuống hầm: đánh xương, giải đố, hạ trùm qua hai chương.'),
       el('div', 'card stack name-card', el('label', 'lbl', 'Bạn tên gì?'), nameIn),
-      btn('primary big', () => h.solo(level), icon('solo'), 'Chơi một mình'),
-      el('div', 'card row between level-card', el('span', 'lbl', 'Độ khó'), soloLevel.box),
+      btn('primary big', () => h.solo(level, soloCh), icon('solo'), 'Chơi một mình'),
+      el('div', 'card stack level-card', soloChapter.box, el('div', 'row between', el('span', 'lbl', 'Độ khó'), soloLevel.box)),
       createBtn,
       btn('', () => h.couch(), 'Chơi chung một màn hình'),
       el('div', 'row join-row', codeIn, joinBtn)),
@@ -99,7 +109,7 @@ export function createUI(h: UIHandlers): UIApi {
     roomList.hidden = !list.length;
     roomsCard.classList.toggle('none', !list.length);
     roomList.replaceChildren(...list.map((r) => btn('room-row', () => h.join(r.code),
-      el('span', 'grow', el('strong', '', `Phòng của ${r.host}`), el('small', '', r.phase === 'lobby' ? 'Đang ở sảnh' : `Đang ở tầng ${r.floor}`)),
+      el('span', 'grow', el('strong', '', `Phòng của ${r.host}`), el('small', '', `${CHAPTERS[r.chapter ?? 1].name} · ${r.phase === 'lobby' ? 'ở sảnh' : `tầng ${r.floor}`}`)),
       el('span', 'count', `${r.players}/${MAX_PLAYERS}`), el('span', 'chip', r.code))));
   }
   rooms([]);
@@ -220,6 +230,7 @@ export function createUI(h: UIHandlers): UIApi {
     }
   }
   const lobbyLevel = levels((l) => h.settings({ level: l }));
+  const lobbyChapter = chapterPick(btn, (c) => h.settings({ chapter: c }));
   let ready = false;
   const readyBtn = btn('big', () => h.ready(!ready), 'Sẵn sàng');
   const startBtn = btn('primary big', () => h.start(), 'Xuống hầm');
@@ -248,6 +259,7 @@ export function createUI(h: UIHandlers): UIApi {
         el('div', 'classes', ...classCards.map((c) => c.card)),
         el('div', 'kit-side', kit, kitInfo),
         el('div', 'stack go', el('span', 'lbl', 'Độ khó'), lobbyLevel.box, readyBtn, startBtn))),
+    el('div', 'card lobby-chap', lobbyChapter.box),
     chatBox, signLayer);
 
   function renderRoom() {
@@ -267,6 +279,8 @@ export function createUI(h: UIHandlers): UIApi {
     showKit(mine?.cls ?? CLASS_IDS[0]);
     renderCombos();
     lobbyLevel.set(r.settings.level, !isHost);
+    lobbyChapter.set(r.settings.chapter, !isHost);
+    renderOffer();
     ready = !!mine?.ready;
     text(readyBtn, ready ? 'Bỏ sẵn sàng' : 'Sẵn sàng');
     readyBtn.classList.toggle('on', ready);
@@ -348,11 +362,23 @@ export function createUI(h: UIHandlers): UIApi {
   overTable.hidden = true;
   let results: RunStats[] = [], given = new Map<number, string>();
   const againBtn = btn('primary big', () => h.again(), 'Chơi lại');
+  // thắng mà còn chương sau: chủ phòng đi tiếp được, khách chỉ được báo
+  const nextBtn = btn('primary big', () => h.next()), overNote = el('p', 'over-note');
+  nextBtn.hidden = overNote.hidden = true;
+  let ended: { win: boolean; chapter: ChapterId } | null = null;
+  function renderOffer() {
+    const next = ended?.win ? nextChapter(ended.chapter) : undefined, host = solo || room?.host === me;
+    nextBtn.hidden = !next || !host; overNote.hidden = !next;
+    againBtn.classList.toggle('primary', nextBtn.hidden);
+    if (!next) return;
+    text(nextBtn, `Đi tiếp: ${CHAPTERS[next].name}`);
+    text(overNote, host ? `Đi tiếp là lượt mới: chọn lại phép, đủ ${SOULS.start} lửa hồn, tính giờ từ đầu.` : `Chủ phòng có thể đi tiếp sang ${CHAPTERS[next].name}.`);
+  }
   const showTable = (on: boolean) => { overTable.hidden = !on; tableBtn.textContent = on ? 'Ẩn bảng số' : 'Bảng đủ số'; tableBtn.setAttribute('aria-expanded', String(on)); };
   const tableBtn = btn('', () => showTable(!!overTable.hidden), 'Bảng đủ số');
   tableBtn.setAttribute('aria-controls', 'dg-table');
-  const over = el('section', 'screen over', el('header', 'over-head', overTitle, overSub), overTable,
-    el('div', 'over-bottom', overCards, el('div', 'row actions', againBtn, btn('big', () => { location.href = '/'; }, 'Về sảnh game'), tableBtn)));
+  const over = el('section', 'screen over', el('header', 'over-head', overTitle, overSub, overNote), overTable,
+    el('div', 'over-bottom', overCards, el('div', 'row actions', nextBtn, againBtn, btn('big', () => { location.href = '/'; }, 'Về sảnh game'), tableBtn)));
   const COLS: [string, keyof RunStats][] = [['Sát thương', 'dmg'], ['Hồi máu', 'heal'], ['Chịu đòn', 'taken'], ['Hạ gục', 'kills'], ['Bị gục', 'downs'], ['Cứu', 'revives'], ['Phối hợp', 'combos']];
   /** số chạy từ 0 lên; giảm chuyển động thì hiện ngay */
   function countUp(list: [HTMLElement, number][]) {
@@ -610,6 +636,8 @@ export function createUI(h: UIHandlers): UIApi {
     over(o, id) {
       text(overTitle, o.win ? 'Chiến thắng!' : 'Cả nhóm đã gục');
       over.classList.toggle('lose', !o.win);
+      ended = { win: o.win, chapter: o.chapter };
+      renderOffer();
       const ch = CHAPTERS[o.chapter];
       text(overSub, o.win ? `${ch.won} sau ${clock(o.time)}` : `Dừng ở tầng ${o.floor}/${lastFloor(o.chapter)} sau ${clock(o.time)}`);
       results = o.stats;

@@ -23,7 +23,7 @@ const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(b - a), Math
 export function setupPads(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, chapter: ChapterId = 1) {
   const pads = new Map<number, Pad>();
   const host: PadHost = { code: 'BOTS', url: '', pads, onChange: () => {}, onMsg: () => {}, close: () => {} };
-  const net = new CouchNet(() => host, { seed: () => seed, force: chapter === 2 ? 'chuong2' : undefined });
+  const net = new CouchNet(() => host, { seed: () => seed });
   let world: World | null = null;
   const events: Extract<ServerMsg, { t: 's' }>['ev'] & object = [];
   net.onMsg = (m) => { if (m.t === 's') events.push(...(m.ev ?? [])); };
@@ -44,7 +44,7 @@ export function setupPads(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1
   host.onChange();
   const pick = (i: number, id: string) => host.onMsg(pads.get(i + 1)!, { t: 'pick', id } as { t: string });
   classes.forEach((c, i) => pick(i, c));
-  if (level !== 1) net.send({ t: 'settings', settings: { level } });
+  if (level !== 1 || chapter !== 1) net.send({ t: 'settings', settings: { level, chapter } });
   phones[0].tap(PAD.go);
   net.tick(DT);
   const g = game()!;

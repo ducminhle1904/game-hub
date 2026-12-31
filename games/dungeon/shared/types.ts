@@ -265,7 +265,8 @@ export type ClientMsg =
   /** chọn phép ở vòng draft; i = 3 nhận lời thì thầm */ | { t: 'pick'; i: number }
   /** đánh dấu chỗ hay quái cho đồng đội */ | { t: 'mark'; x: number; z: number; e: number }
   | { t: 'emote'; n: number }
-  /** hết lượt, về sảnh */ | { t: 'again' };
+  /** hết lượt, về sảnh */ | { t: 'again' }
+  /** chủ phòng: thắng rồi, đi tiếp chương sau */ | { t: 'next' };
 
 export type ServerMsg =
   | CommonServerMsg<RoomInfo, RoomListing>

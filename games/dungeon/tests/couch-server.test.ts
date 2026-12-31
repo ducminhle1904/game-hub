@@ -10,7 +10,7 @@ const couch = (size: number, seed: number, force?: string) => setupRun(CLASS_IDS
 describe('chơi chung một màn hình: luật', () => {
   it('không tầng nào có câu đố phải giấu màn hình, kể cả khi ép', () => {
     for (const ch of CHAPTER_IDS) for (let seed = 1; seed <= 60; seed++) {
-      const { g } = setupRun(['warrior'], seed, 1, ch === 2 ? 'chuong2' : undefined, true);
+      const { g } = setupRun(['warrior'], seed, 1, undefined, true, ch);
       for (let n = 1; n <= lastFloor(ch); n++) for (const size of [1, 2, 3, 4]) {
         const kinds = buildFloor(n, g.seed, size, ch).rooms.map((r) => r.puzzle?.kind);
         expect(kinds, `hạt ${seed} tầng ${n}`).not.toContain('veil');

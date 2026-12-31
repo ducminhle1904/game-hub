@@ -9,6 +9,7 @@ body.couch .dg .hud { display: none; }
 .dg .cinfo { display: flex; flex-direction: column; align-items: center; gap: .4em; }
 .dg .ccode { font-size: 2.4em; letter-spacing: .15em; }
 .dg .clist { min-width: 13em; display: flex; flex-direction: column; gap: .25em; }
+.dg .cinfo .chaps { width: 24em; white-space: normal; }
 .dg .cwho { display: flex; align-items: center; gap: .5em; }
 .dg .cwho b { content: ''; width: 1em; height: 1em; flex: none; border-radius: 50%; background: var(--c); border: 2px solid var(--ink); }
 .dg .cwho small { margin-left: auto; }
