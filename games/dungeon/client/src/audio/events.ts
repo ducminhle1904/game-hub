@@ -99,6 +99,9 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'zap': return [['charge', null, 1], ['castShock', null, 0.6]];
     case 'drift': return [['spring', e.path[0], 0.5, 0.6]];
     case 'trick': return e.on && e.id === c.me && (e.what === 'blind' || e.what === 'coffin' || e.what === 'crypt' || e.what === 'mimic') ? [['heartbeat', null]] : [];
+    case 'stir': return [['stir', xz(e.x, e.z)]];
+    case 'wake': return [['wake', xz(e.x, e.z), 0.8]];
+    case 'alarm': return e.dur > 0 ? [['muyu', xz(e.x, e.z)]] : e.ok ? [['bossRoar', xz(e.x, e.z), 0.5, 1.6]] : [['hitBlock', xz(e.x, e.z)]];
     default: return [];
   }
 }

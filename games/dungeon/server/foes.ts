@@ -75,6 +75,8 @@ export class Foes implements Part {
     this.up = this.s.up();
     for (const f of this.s.foes.values()) {
       if (f.dead || ENEMIES[f.kind].boss || f.kind === 'pile') continue;
+      // đang ngủ hay do bộ phận khác lái (Điện Ngủ)
+      if (f.ai.hold) continue;
       this.think(f, dt);
       if (flying(f, this.s.now)) {
         const at = leapAt(f.leap!, this.s.now);
@@ -134,7 +136,7 @@ export class Foes implements Part {
   private separate(): void {
     const list = this.s.foes;
     for (const a of list.values()) {
-      if (a.dead || a.kind === 'pile' || flying(a, this.s.now)) continue;
+      if (a.dead || a.kind === 'pile' || a.ai.hold || flying(a, this.s.now)) continue;
       let moved = false;
       const ox = a.x, oz = a.z;
       for (const b of list.values()) {
@@ -200,6 +202,7 @@ export class Foes implements Part {
     f.act = ACT.IDLE;
     switch (f.kind) {
       // xương đội lốt đã lộ mặt và bóng ẩn đánh như lính
+      case 'watch': // Mõ Canh đã gọi xong thì đánh yếu như lính
       case 'mimic': case 'lurker': case 'minion': {
         // chỉ ba con gần nhất được áp sát, số còn lại lượn vòng ngoài
         let rank = 0, winding = 0;

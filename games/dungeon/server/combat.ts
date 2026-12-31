@@ -1,5 +1,5 @@
 // Sát thương, hồi máu, trạng thái và phản ứng, đòn báo trước, đạn.
-import { CRIT, DOWN, DUO, GUARD, HEART, HEAVY_STAGGER, INTERP, LEVEL, MOVE, REACTS, SCALE, STAGGER, STATUS } from '../shared/config.ts';
+import { CRIT, DOWN, DUO, GUARD, HEART, HEAVY_STAGGER, INTERP, LEVEL, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import type { Elem, ObjDef, ReactKind, Shape, V2 } from '../shared/types.ts';
@@ -21,7 +21,8 @@ export interface Tele { tid: number; o: TeleOpts; t1: number }
 const helpless = (f: Foe, now: number) => f.dead || f.stun > now || f.frozen > now || f.groggy > now;
 
 export function hurtFoe(g: Game, f: Foe, h: Hit): number {
-  if (f.dead) return 0;
+  // phòng chưa vào, hoặc lính canh của câu đố: không đụng được
+  if (f.dead || f.ai.ward) return 0;
   const now = g.now, by = h.by, byId = by?.id ?? 0;
   const front = !!h.from && Math.abs(angDiff(yawTo(f.x, f.z, h.from.x, h.from.z), f.yaw)) < 1.2;
   const shell = !!f.shell && !!h.from && Math.abs(angDiff(yawTo(f.x, f.z, h.from.x, h.from.z), f.yaw)) < f.shell;
@@ -34,6 +35,8 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   if (by?.has('might')) dmg *= 1.15;
   if (by?.has(WHISPER.boon)) dmg *= WHISPER.dmg;
   if (h.heavy && by?.has('breaker')) { dmg *= 1.35; stagger *= 1.35; }
+  // đánh kẻ đang ngủ
+  if (f.ai.sleep) dmg *= SLEEP.mul;
   // phản ứng được gọi sau khi trừ máu của đòn chính
   const reacts: [ReactKind, number][] = [];
   let crit = false;

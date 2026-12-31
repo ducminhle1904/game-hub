@@ -6,6 +6,7 @@ import { Encounters } from './encounters.ts';
 import { Foes } from './foes.ts';
 import { Nav } from './nav.ts';
 import { Puzzles } from './puzzles.ts';
+import { Sleep } from './sleep.ts';
 import { RealmsPuzzle } from './puzzle-realms.ts';
 import { VeilPuzzle } from './puzzle-veil.ts';
 import { Capture } from './tricks/capture.ts';
@@ -37,6 +38,7 @@ export function createParts(s: Sim): Parts {
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;
+    if (k === 'lure') return; // Sleep lo
     if (k === 'veil') veil.start(r); else if (k === 'realms') realms.start(r); else if (k) puzzles.start(r);
   }, () => capture.owed());
   encounters.home.eel = (r) => tide.spot(r);
@@ -44,5 +46,9 @@ export function createParts(s: Sim): Parts {
   const emit = base.get(s) ?? s.ev.bind(s);
   base.set(s, emit);
   s.ev = (e) => { emit(e); if (e.k === 'hit') { foes.onHit(e); mimic.onHit(e); } };
-  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide] };
+  // Điện Ngủ nghe ké chiêu, đạn, đòn trúng để tính tiếng ồn
+  const heard = s.ev, sleep = new Sleep(s, foes);
+  s.ev = (e) => { heard(e); sleep.hear(e); };
+  sleep.open();
+  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep] };
 }

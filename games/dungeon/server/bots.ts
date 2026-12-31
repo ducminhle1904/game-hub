@@ -11,6 +11,7 @@ import { play as playCapture } from './botplay/capture.ts';
 import { play as playMind } from './botplay/mind.ts';
 import { play as playRooms } from './botplay/rooms.ts';
 import { play as playTide } from './botplay/tide.ts';
+import { play as playSleep } from './botplay/sleep.ts';
 import { mirrorSolution } from './puzzles.ts';
 import type { Foe } from './sim.ts';
 
@@ -22,7 +23,7 @@ const dist = (a: V2, b: V2) => Math.hypot(a.x - b.x, a.z - b.z);
 export class Bot {
   private q = 0; private prev = 0;
   private rand: () => number;
-  private out: Input = { q: 0, mx: 0, mz: 0, yaw: 0, b: 0, ax: 0, az: 0 };
+  readonly out: Input = { q: 0, mx: 0, mz: 0, yaw: 0, b: 0, ax: 0, az: 0 };
   private dirv: V2 = { x: 0, z: 0 };
   private err: V2 = { x: 0, z: 0 }; private errAt = 0;
   private react = new Map<number, number>();
@@ -58,7 +59,7 @@ export class Bot {
     if (!g.active) this.seen.clear();
     o.q = ++this.q; o.mx = o.mz = o.b = 0; o.yaw = p.m.yaw;
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
-    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this))) { /* trò tách người tự lo */ }
+    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
     else if (p.life === 'up' && !this.dodge() && !this.revive()) {
       const r = g.active;

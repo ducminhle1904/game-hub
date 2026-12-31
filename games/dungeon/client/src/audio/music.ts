@@ -18,6 +18,10 @@ export const SONGS: Record<Track, Song> = {
   fight: { bpm: 112, bars: [Am, Am, F, E], pad: 0.035, bass: 'x..x..x.x..x..x.', drums: { taiko: 'x.......x.....x.', tom: '....x.......x.x.', shaker: '..x...x...x...x.' }, lead: { inst: 'marimba', pat: '0..2..1.3..2....', vol: 0.16 }, air: 0.2 },
   puzzle: { bpm: 72, bars: [C, Em, F, G], pad: 0.045, bass: 'x...............', drums: {}, lead: { inst: 'celesta', pat: '0.1.2...3...2...', vol: 0.14 }, air: 0.4 },
   boss: { bpm: 132, bars: [Am, F, Dm, E], pad: 0.04, bass: 'x.xx..x.x.xx..xx', drums: { taiko: 'x..x..x.x..x..x.', kick: 'x.......x.......', tom: '....x.......x.xx', rim: '..x...x...x...x.', shaker: 'xxxxxxxxxxxxxxxx' }, lead: { inst: 'marimba', pat: '0.2.3.2.1.3.2.3.', vol: 0.18 }, air: 0.15, build: 16 },
+  // Điện Ngủ: chỉ đệm trầm như tiếng thở và một nhịp mạch khẽ
+  sleep: { bpm: 52, bars: [Am, F, Am, E], pad: 0.065, bass: 'x.......x.......', drums: {}, air: 0.7 },
+  // có con dậy thì trống vào
+  wake: { bpm: 104, bars: [Am, F, Am, E], pad: 0.05, bass: 'x..x....x..x....', drums: { taiko: 'x.....x.x.......', tom: '....x.......x.x.', rim: '..x...x...x...x.' }, air: 0.3 },
   camp: { bpm: 76, bars: [C, G, F, C], pad: 0.05, bass: 'x.......x.......', drums: {}, lead: { inst: 'uke', pat: '0.1.2.3.2.1.2...', vol: 0.3 }, air: 0.35 },
 };
 

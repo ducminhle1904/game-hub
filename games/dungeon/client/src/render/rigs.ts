@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadGltf } from '@hub/core/assets/gltf.ts';
+import { dressGeneral, dressLull, dressWatch } from './foes-sleep.ts';
 import type { ClassId, EnemyKind } from '../../../shared/types.ts';
 import { eelBody, eelDress, hookerDress, turtleBody, turtleDress } from './foes-tide.ts';
 
@@ -35,6 +36,9 @@ export const FOES: Record<EnemyKind, Def> = {
   eel: foe('eel', 1.1, 0x6fffe8, [], { skinned: false, head: 1.4, blob: 0.7, rim: 0x3ac8c0, make: eelBody, dress: eelDress }),
   hooker: foe('foe_minion', 0.98, 0x6fffe8, [{ clip: 'Throw', hit: 0.55 }], { rim: 0x3ac8c0, dress: hookerDress }),
   turtle: foe('turtle', 1, 0x6fffe8, [], { skinned: false, head: 4.3, blob: 2.1, rim: 0x3ac8c0, make: turtleBody, dress: turtleDress }),
+  watch: foe('foe_minion', 0.98, 0xffc060, [chop, { clip: 'Spellcast_Raise', hit: 1.1 }], { walk: 'Walking_D_Skeletons', head: 3, dress: dressWatch }),
+  lull: foe('foe_caster', 1.02, 0xc890ff, [{ clip: 'Spellcast_Raise', hit: 1.1 }], { idle: 'Sit_Floor_Idle', dress: dressLull }),
+  general: foe('foe_brute', 1.3, 0xffb040, [{ clip: 'Taunt', hit: 0.9 }, wide, big], { walk: 'Running_B', run: 'Running_B', rim: 0xc08a45, dress: dressGeneral }),
 };
 
 const url = (f: string) => `/models/dungeon/${f}.glb`;
