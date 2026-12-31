@@ -19,12 +19,12 @@ function lamp(k: Kit, p: V2): void {
   k.prop('hall/candle_triple', p.x, p.z, 0, { s: 1.2 });
   k.light(p.x, 1.5, p.z, CANDLE, 4, 9);
 }
-interface Layout { groups: [...At, EnemyKind[]][]; patrols: { points: At[]; one?: true }[]; pillars?: At[]; screens?: [...At, boolean?][]; lamps: At[]; chests?: At[] }
+interface Layout { groups: [...At, EnemyKind[]][]; patrols: { points: At[] }[]; pillars?: At[]; screens?: [...At, boolean?][]; lamps: At[]; chests?: At[] }
 function bedroom(k: Kit, r: Room, l: Layout): void {
   const at = place(r);
   r.sleep = {
     groups: l.groups.map(([x, z, kinds]) => ({ ...at(x, z), kinds })),
-    patrols: l.patrols.map((q) => ({ points: q.points.map(([x, z]) => at(x, z)), ...(q.one && { one: q.one }) })),
+    patrols: l.patrols.map((q) => ({ points: q.points.map(([x, z]) => at(x, z)) })),
   };
   for (const [x, z] of l.pillars ?? []) k.pillar(at(x, z).x, at(x, z).z, z < 0);
   for (const [x, z, turned] of l.screens ?? []) screen(k, at(x, z), turned);
@@ -53,7 +53,7 @@ export function sleep(k: Kit): Plan {
   // phòng đầu dạy vùng nhìn và tiếng ồn: một lính canh đi ngang giữa phòng, chìa trên giá ở cuối
   bedroom(k, hall, {
     groups: [[-3.5, -5, ['minion', 'minion']]],
-    patrols: [{ points: [[-5, 0], [5, 0]], one: true }],
+    patrols: [{ points: [[-5, 0], [5, 0]] }],
     screens: [[3.5, 3.5]], pillars: [[-3.5, 3.5]], lamps: [[-6, 7], [6, -8]],
   });
   const stand = place(hall)(3.5, -6.5);

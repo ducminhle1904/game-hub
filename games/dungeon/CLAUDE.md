@@ -66,6 +66,7 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 ## Điện Ngủ (chương 2)
 - Phòng `fight` có `FloorRoom.sleep` thay cho `waves`: phòng ngủ kế tiếp được bày sẵn (`ward`, không đụng được) khi phòng trước xong, lấy chìa là qua. Luật ở `server/sleep.ts`, số ở `SLEEP`, tiếng ồn và vùng nhìn ở `shared/sleep.ts`.
 - Cờ trên quái: `ai.hold` = Sleep lái (Foes bỏ qua), `ai.ward` = đòn không ăn, `ai.sleep` = đòn đau gấp `SLEEP.mul`, `ai.efx` = bit EF gửi xuống client.
+- Mỗi đường tuần đúng một Mõ Canh ở mọi cỡ nhóm. Nhân theo số người thì nhóm đông luôn bị lộ, đi lén hết ý nghĩa.
 - Tướng Ngủ thức thì gọi lính (`SLEEP.rage`, lúc gầm và khi dưới nửa máu), theo `LEVEL.alive` và `MAX_FOES`. Chỉnh độ khó bằng đợt lính, không tăng sát thương (có test chặn).
 - Chiêu mới phải khai tiếng ồn trong `NOISE` (`shared/sleep.ts`). Đồ đeo của ba quái mới dựng bằng code ở `render/foes-sleep.ts`.
 

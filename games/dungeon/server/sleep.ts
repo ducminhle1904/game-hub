@@ -53,13 +53,9 @@ export class Sleep implements Part {
       for (const k of g.kinds) base.set(k, (base.get(k) ?? 0) + 1);
       return { g, list: [...base].flatMap(([k, c]) => Array<EnemyKind>(many(c, k)).fill(k)) };
     });
-    const watches = plan.patrols.flatMap((p) => {
-      const n = p.one ? 1 : many(1, 'watch');
-      return Array.from({ length: n }, (_, i) => ({ p, from: i / n }));
-    });
     // đông quá thì bớt lính thường ở cụm đông nhất
     const plain = (l: EnemyKind[]) => l.filter((k) => !ENEMIES[k].few && k !== 'general').length;
-    for (let total = watches.length + groups.reduce((n, g) => n + g.list.length, 0); total > SLEEP.max; total--) {
+    for (let total = plan.patrols.length + groups.reduce((n, g) => n + g.list.length, 0); total > SLEEP.max; total--) {
       const big = groups.reduce((a, b) => (plain(b.list) > plain(a.list) ? b : a));
       big.list.splice(big.list.findLastIndex((k) => !ENEMIES[k].few), 1);
     }
@@ -79,11 +75,10 @@ export class Sleep implements Part {
         if (kind !== 'lull') { f.ai.sleep = true; f.ai.efx = EF.SLEEP; }
       }
     }
-    for (const { p, from } of watches) {
-      // nhiều lính chung một đường thì rải đều theo đường
-      const n = p.points.length, u = from * n, k = Math.floor(u), a = p.points[k % n], b = p.points[(k + 1) % n], t = u - k;
-      const f = this.add('watch', { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, r.id, yawTo(a.x, a.z, b.x, b.z));
-      f.ai.route = p.points; f.ai.i = (k + 1) % n; f.ai.see = 0; f.ai.efx = EF.CONE;
+    // mỗi đường tuần đúng một lính canh ở mọi cỡ nhóm: đông người vốn đã khó nấp hơn
+    for (const { points } of plan.patrols) {
+      const [a, b] = points, f = this.add('watch', a, r.id, yawTo(a.x, a.z, b.x, b.z));
+      f.ai.route = points; f.ai.i = 1; f.ai.see = 0; f.ai.efx = EF.CONE;
     }
     const key = this.keyOf(r);
     if (key) s.setObj(key, this.generalOf(r) ? 0 : 1, 0);
