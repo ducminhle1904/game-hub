@@ -1,5 +1,6 @@
-// Một lượt 3 tầng do bot chơi, không qua mạng. balance.ts và test dùng chung.
+// Một lượt của một chương do bot chơi, không qua mạng. balance.ts và test dùng chung.
 import { DT } from '../shared/config.ts';
+import type { ChapterId } from '../shared/chapters.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import type { ClassId, GameEvent, RunStats } from '../shared/types.ts';
 import { Bot } from '../server/bots.ts';
@@ -13,9 +14,9 @@ export interface RunResult {
 /** không tiến triển quá ngần này giây thì coi là kẹt */
 export const STUCK = 60;
 
-export function setupRun(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, force?: string, couch = false) {
+export function setupRun(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, force?: string, couch = false, chapter: ChapterId = 1) {
   const clock = { now: 0 };
-  const room = new Room('BOTS', buildFloor, clock, { level }, { seed: () => seed, force, couch });
+  const room = new Room('BOTS', buildFloor, clock, { level, chapter }, { seed: () => seed, force: force ?? (chapter === 2 ? 'chuong2' : undefined), couch });
   const bots: Bot[] = [];
   classes.forEach((cls, i) => {
     let bot: Bot | null = null;
@@ -39,8 +40,8 @@ export function setupRun(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1,
   return { room, g, clock, bots, events, tick };
 }
 
-export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 30 * 60, couch = false): RunResult {
-  const t = setupRun(classes, seed, level, undefined, couch), { g, clock, events } = t;
+export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 30 * 60, couch = false, chapter: ChapterId = 1): RunResult {
+  const t = setupRun(classes, seed, level, undefined, couch, chapter), { g, clock, events } = t;
   const res: RunResult = { size: classes.length, seed, win: false, time: 0, floors: [], boss: 0, wipes: 0, stuck: '', deaths: [], stats: [] };
   let floor = 1, floorAt = 0, progress = 0, mark = '', bossAt = 0;
   while (g.running && clock.now < limit) {
@@ -64,7 +65,7 @@ export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, lim
     }
   }
   if (!g.running && !res.floors.length) res.floors.push(clock.now);
-  res.win = g.phase === 'over' && g.n === 3 && g.souls > 0;
+  res.win = g.won;
   res.time = clock.now;
   res.stats = t.bots.map((b) => ({ id: b.p.id, name: b.p.name, cls: b.p.cls, ...b.p.stats }));
   return res;

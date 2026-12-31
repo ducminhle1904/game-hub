@@ -1,6 +1,8 @@
 // Vòng chơi một lượt: tầng, input, gục và cứu, wipe, snapshot. Cài Sim cho quái, câu đố, boss.
 import { rng } from '@hub/core/math.ts';
-import { BOONS, CLASSES, DOWN, DT, ENEMIES, FLOORS, GUARD, MOVE, SNAP_EVERY, SOULS, STAGGER, STATUS, TICK } from '../shared/config.ts';
+import { CHAPTERS, lastFloor, testFloor } from '../shared/chapters.ts';
+import type { ChapterId } from '../shared/chapters.ts';
+import { BOONS, CLASSES, DOWN, DT, ENEMIES, GUARD, MOVE, SNAP_EVERY, SOULS, STAGGER, STATUS, TICK } from '../shared/config.ts';
 import { stepOpts } from '../shared/pace.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../shared/types.ts';
 import type { ClassId, ClientMsg, FloorData, FloorRoom, GameEvent, Input, Mind, ObjDef, ObjState, Phase, ReactKind, RunStats, SnapEnemy, SnapPlayer, V2, ZoneKind, EnemyKind } from '../shared/types.ts';
@@ -20,11 +22,12 @@ import { tickTethers, useSkills } from './skills.ts';
 import { addZone, endZone, ignite, tickZones, zoneEvent } from './zones.ts';
 import type { Zone } from './zones.ts';
 
-export type FloorBuilder = (n: number, seed: number, size: number) => FloorData;
+export type FloorBuilder = (n: number, seed: number, size: number, ch?: ChapterId) => FloorData;
 /** thứ Game cần ở phòng */
 export interface Host {
   readonly players: Map<number, Player>; readonly clock: { now: number };
   readonly level: 0 | 1 | 2;
+  /** chương đang chọn ở sảnh */ readonly chapter: ChapterId;
   changed(): void;
   ended(win: boolean, stats: RunStats[]): void;
 }
@@ -40,7 +43,7 @@ const fine = (v: unknown) => JSON.stringify(v, (_k, x: unknown) => (typeof x ===
 
 export class Game implements Sim {
   phase: Phase = 'lobby';
-  n = 0; seed = 0; souls = SOULS.start; size = 1;
+  n = 0; seed = 0; chapter: ChapterId = 1; souls = SOULS.start; size = 1;
   floor!: FloorData; world!: World; parts!: Parts;
   readonly foes = new Map<number, Foe>();
   readonly objs = new Map<number, ObjDef>();
@@ -59,7 +62,7 @@ export class Game implements Sim {
   private random: () => number = Math.random;
   private started = 0; private wipeAt = 0; private ticks = 0;
   private burnAt = new WeakMap<Foe, number>();
-  private over: { win: boolean; floor: number; time: number; stats: RunStats[] } | null = null;
+  private over: { chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[] } | null = null;
   readonly host: Host;
   private build: FloorBuilder;
   private opts: GameOpts;
@@ -78,6 +81,8 @@ export class Game implements Sim {
   party(): Player[] { return this.players(); }
   realmOf(room: number): number { return this.floor.rooms.find((r) => r.id === room)?.realm ?? 0; }
   get force(): string { return this.opts.force ?? ''; }
+  /** lượt vừa xong là lượt thắng */
+  get won(): boolean { return this.phase === 'over' && !!this.over?.win; }
   get couch(): boolean { return !!this.opts.couch; }
   anyHas(boon: string): boolean { return this.players().some((p) => p.has(boon)); }
   changed(): void { this.host.changed(); }
@@ -173,13 +178,16 @@ export class Game implements Sim {
   start(): void {
     this.seed = (this.opts.seed?.() ?? Math.floor(Math.random() * 0x7fffffff)) >>> 0;
     this.souls = SOULS.start; this.started = this.now; this.over = null;
+    this.chapter = this.host.chapter;
+    const floors = CHAPTERS[this.chapter].floors.map((_, i) => i + 1);
+    const has = (...kinds: string[]) => floors.some((n) => this.build(n, this.seed, 1, this.chapter).rooms.some((r) => kinds.includes(r.puzzle?.kind ?? '')));
     // ép câu đố: dò hạt tới khi có tầng chứa nó
-    if (this.force === 'veil' || this.force === 'realms') for (let k = 0; k < 200; k++, this.seed++) if ([1, 2, 3].some((n) => this.build(n, this.seed, 1).rooms.some((r) => r.puzzle?.kind === this.force))) break;
+    if (this.force === 'veil' || this.force === 'realms') for (let k = 0; k < 200; k++, this.seed++) if (has(this.force)) break;
     // chung màn hình: không tầng nào có câu đố phải giấu màn hình
-    if (this.couch) for (let k = 0; k < 200 && [1, 2, 3].some((n) => this.build(n, this.seed, 1).rooms.some((r) => r.puzzle?.kind === 'veil' || r.puzzle?.kind === 'realms')); k++) this.seed++;
+    if (this.couch) for (let k = 0; k < 200 && has('veil', 'realms'); k++) this.seed++;
     this.memo = { seen: [], last: 0, taken: new Map(), pact: null };
     for (const p of this.players()) { p.boons = []; p.stats = newStats(); p.ready = false; }
-    this.enterFloor(1);
+    this.enterFloor(testFloor(this.force));
     // xem thử các màn ngoài trận: vào tầng hai giây rồi nhảy thẳng tới đó
     const f = this.force;
     if (f === 'relics' || f === 'whisper') this.later(2, () => this.nextFloor());
@@ -196,7 +204,7 @@ export class Game implements Sim {
     this.n = n; this.phase = 'floor'; this.draft = null;
     this.size = Math.min(4, Math.max(1, this.host.players.size));
     this.random = rng((this.seed + n * 7919) | 0);
-    const floor = this.build(n, this.seed, this.size);
+    const floor = this.build(n, this.seed, this.size, this.chapter);
     this.floor = floor; this.world = new World(floor);
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.dirty.clear();
     this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.timers = []; this.events = [];
@@ -212,7 +220,7 @@ export class Game implements Sim {
     this.changed();
   }
   nextFloor(): void {
-    if (this.n >= FLOORS) return this.finish(true);
+    if (this.n >= lastFloor(this.chapter)) return this.finish(true);
     this.draft = startDraft(this);
     this.phase = 'draft';
     for (const p of this.players()) { p.queue = []; sendDraft(this.draft, p); }
@@ -221,7 +229,7 @@ export class Game implements Sim {
   private finish(win: boolean): void {
     this.phase = 'over';
     this.over = {
-      win, floor: this.n, time: Math.round(this.now - this.started),
+      chapter: this.chapter, win, floor: this.n, time: Math.round(this.now - this.started),
       stats: this.players().map((p) => ({ id: p.id, name: p.name, cls: p.cls, ...(Object.fromEntries(Object.entries(p.stats).map(([k, v]) => [k, Math.round(v)])) as unknown as Stats) })),
     };
     for (const p of this.players()) { p.ready = false; p.out?.(JSON.stringify({ t: 'over', ...this.over })); }
@@ -229,8 +237,8 @@ export class Game implements Sim {
     this.changed();
   }
   /** Tiếp tục lượt đã lưu, từ đầu tầng (hoặc từ vòng chọn phép). */
-  resumeRun(n: number, seed: number, souls: number, drafting: boolean): void {
-    this.seed = seed; this.souls = souls; this.started = this.now;
+  resumeRun(n: number, seed: number, souls: number, drafting: boolean, chapter: ChapterId = 1): void {
+    this.chapter = chapter; this.seed = seed; this.souls = souls; this.started = this.now;
     this.enterFloor(n);
     if (drafting) this.nextFloor();
   }
@@ -241,7 +249,7 @@ export class Game implements Sim {
       if (this.floor.objs.some((q) => q.id === o.id)) objs.push([o.id, o.st, o.v, o.x, o.z]);
       else extra.push(o);
     }
-    p.out?.(json({ t: 'floor', n: this.n, seed: this.seed, size: this.size, objs, extra, done: [...this.done], zones: this.zones.map(zoneEvent), now: this.now }));
+    p.out?.(json({ t: 'floor', ch: this.chapter, n: this.n, seed: this.seed, size: this.size, objs, extra, done: [...this.done], zones: this.zones.map(zoneEvent), now: this.now }));
   }
   /** người vừa nối lại */
   resend(p: Player): void {

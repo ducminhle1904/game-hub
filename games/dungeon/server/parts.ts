@@ -1,5 +1,5 @@
 // Quái, đợt đánh, câu đố, boss và các trò tách người của một tầng.
-import type { Foe, Part, Sim } from './sim.ts';
+import type { BossPart, Foe, Part, Sim } from './sim.ts';
 import type { EnemyKind } from '../shared/types.ts';
 import { Boss } from './boss.ts';
 import { Encounters } from './encounters.ts';
@@ -17,13 +17,19 @@ import { Mimic } from './tricks/mimic.ts';
 import { Senses } from './tricks/senses.ts';
 
 export interface Parts { spawn(kind: EnemyKind, x: number, z: number, room: number): Foe; list: Part[] }
+/** bộ phận điều khiển theo loại trùm; hầm nến là null khi chơi chung */
+export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null) => BossPart>> = {
+  king: (s, foes, crypt) => new Boss(s, foes, crypt),
+};
 /** ev gốc của mỗi Sim, để sang tầng không bọc chồng lên nhau */
 const base = new WeakMap<Sim, Sim['ev']>();
 export function createParts(s: Sim): Parts {
   const foes = new Foes(s, new Nav(s)), puzzles = new Puzzles(s), veil = new VeilPuzzle(s, foes), realms = new RealmsPuzzle(s);
   const coffin = new Coffin(s, foes), mimic = new Mimic(s, foes), crypt = new Crypt(s, foes), capture = new Capture(s, foes, { coffin, mimic });
   const tricks = [capture, coffin, mimic, crypt, new Illusion(s), new Senses(s)];
-  const boss = new Boss(s, foes, s.couch ? null : crypt); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
+  // mỗi tầng nhiều nhất một phòng trùm
+  const kind = s.floor.rooms.find((r) => r.kind === 'boss')?.boss ?? 'king';
+  const boss = BOSSES[kind]!(s, foes, s.couch ? null : crypt); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;

@@ -6,7 +6,8 @@ import '@hub/core/ui/base.css';
 import './style.css';
 import { el, button, text, clock } from '@hub/core/ui/dom.ts';
 import { loadProfile, saveProfile } from '@hub/core/profile.ts';
-import { BOONS, CLASSES, CLASS_IDS, DRAFT_TIME, EMOTES, FLOORS, MAX_PLAYERS } from '../../../shared/config.ts';
+import { BOONS, CLASSES, CLASS_IDS, DRAFT_TIME, EMOTES, MAX_PLAYERS } from '../../../shared/config.ts';
+import { CHAPTERS, lastFloor, type ChapterId } from '../../../shared/chapters.ts';
 import { PF, type ClassId, type RoomInfo, type RoomListing, type RoomSettings, type RunStats, type Slot } from '../../../shared/types.ts';
 import type { Prefs, Quality, RelicMark, Screen, SeatMark, UIApi, UIHandlers } from '../contracts.ts';
 import { createHud } from './hud.ts';
@@ -276,12 +277,20 @@ export function createUI(h: UIHandlers): UIApi {
   // ───── CHUYỂN TẦNG ─────
   const loadNum = el('strong', 'load-num'), loadName = el('h2'), loadTip = el('span'), tipPic = pic('heart');
   const loadFill = el('i'), torch = el('span', 'torch', pic('elem_fire'));
-  const nodes = Array.from({ length: FLOORS }, (_, i) => {
-    const n = el('b', 'node', i === FLOORS - 1 ? pic('king') : String(i + 1));
-    n.style.left = `${((i + 1) / FLOORS) * 100}%`;
-    return n;
-  });
-  const path = el('div', 'path', el('div', 'path-track', loadFill), ...nodes, torch);
+  /** chương của tầng đang tải hay đang chơi: đường tiến độ và hình trùm theo nó */
+  let chapter: ChapterId = 1, nodes: HTMLElement[] = [];
+  const track = el('div', 'path-track', loadFill), path = el('div', 'path');
+  const pathFor = (ch: ChapterId) => {
+    chapter = ch;
+    const count = lastFloor(ch), face = CHAPTERS[ch].node;
+    nodes = Array.from({ length: count }, (_, i) => {
+      const n = el('b', 'node', i === count - 1 && face ? pic(face) : String(i + 1));
+      n.style.left = `${((i + 1) / count) * 100}%`;
+      return n;
+    });
+    path.replaceChildren(track, ...nodes, torch);
+  };
+  pathFor(1);
   path.setAttribute('role', 'progressbar');
   const loading = el('section', 'screen loading', el('div', 'load-box', loadNum, loadName, el('p', 'tip', tipPic, loadTip), path));
   /** hình đi kèm mẹo, dò theo từ khoá */
@@ -510,16 +519,19 @@ export function createUI(h: UIHandlers): UIApi {
       room = r; me = id; solo = isSolo;
       renderRoom();
     },
-    loading(p, floor, name, tip) {
-      const k = Math.max(0, Math.min(1, p)), at = (floor - 1 + k) / FLOORS;
+    loading(p, floor, name, tip, ch) {
+      if (ch !== chapter) pathFor(ch);
+      const count = lastFloor(ch), k = Math.max(0, Math.min(1, p)), at = (floor - 1 + k) / count;
       text(loadNum, `Tầng ${floor}`);
       text(loadName, name);
       text(loadTip, tip);
-      setPic(tipPic, TIP_PICS.find(([re]) => re.test(tip))?.[1] ?? 'soul_on');
+      const art = TIP_PICS.find(([re]) => re.test(tip))?.[1];
+      // mẹo về trùm thì hiện mặt trùm của chương này
+      setPic(tipPic, (art === 'king' ? CHAPTERS[ch].node : art) ?? 'soul_on');
       loadFill.style.transform = `scaleX(${at})`;
       torch.style.transform = `translateX(${at * 100}%)`;
       nodes.forEach((n, i) => n.classList.toggle('on', i < floor));
-      path.setAttribute('aria-label', `Tầng ${floor} trên ${FLOORS}`);
+      path.setAttribute('aria-label', `Tầng ${floor} trên ${count}`);
     },
     hud(state) { tricksView.hud(state); hudView.hud(state); }, tags: hudView.tags, number: hudView.number,
     toast(msg, kind = 'info') {
@@ -528,10 +540,10 @@ export function createUI(h: UIHandlers): UIApi {
       while (toasts.children.length > 3) toasts.firstChild!.remove();
       setTimeout(() => t.remove(), 3200);
     },
-    announce(title, sub, kind) {
+    announce(title, sub, kind, face) {
       text(announceTitle, title); text(announceSub, sub);
       banner.className = `announce ${kind}`;
-      const art = /nhóm gục/i.test(title) ? 'soul_off' : kind === 'boss' || /Vua/.test(title) ? 'king' : title === 'Giải xong' ? 'soul_on' : '';
+      const art = face ?? (/nhóm gục/i.test(title) ? 'soul_off' : kind === 'boss' ? CHAPTERS[chapter].node ?? '' : title === 'Giải xong' ? 'soul_on' : '');
       announcePic.hidden = !art;
       if (art) setPic(announcePic, art);
       const ms = kind === 'boss' ? 3200 : 2400;
@@ -598,9 +610,10 @@ export function createUI(h: UIHandlers): UIApi {
     over(o, id) {
       text(overTitle, o.win ? 'Chiến thắng!' : 'Cả nhóm đã gục');
       over.classList.toggle('lose', !o.win);
-      text(overSub, o.win ? `Hạ Vua Xương sau ${clock(o.time)}` : `Dừng ở tầng ${o.floor}/${FLOORS} sau ${clock(o.time)}`);
+      const ch = CHAPTERS[o.chapter];
+      text(overSub, o.win ? `${ch.won} sau ${clock(o.time)}` : `Dừng ở tầng ${o.floor}/${lastFloor(o.chapter)} sau ${clock(o.time)}`);
       results = o.stats;
-      given = titles(o.stats, o.win);
+      given = titles(o.stats, o.win, ch.lost);
       roomVer++;
       const sum = (k: keyof RunStats) => o.stats.reduce((n, s) => n + (s[k] as number), 0);
       const counting: [HTMLElement, number][] = [];

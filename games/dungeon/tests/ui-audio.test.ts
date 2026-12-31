@@ -147,11 +147,11 @@ describe('giao diện', () => {
     const { body, html } = fakeDom();
     const evil = '<img src=x onerror=alert(1)>';
     const ui = createUI(new Proxy({}, { get: () => () => {} }) as UIHandlers);
-    ui.rooms([{ code: 'ABCD', host: evil, players: 1, floor: 1, phase: 'lobby' }]);
-    ui.room({ code: 'ABCD', host: 1, phase: 'lobby', floor: 1, souls: 3, settings: { level: 1 }, players: [{ id: 1, name: evil, cls: 'mage', skin: 0, ready: false, bot: false, ping: 0, away: false, boons: [] }] }, 1, false);
+    ui.rooms([{ code: 'ABCD', host: evil, players: 1, floor: 1, phase: 'lobby', chapter: 1 }]);
+    ui.room({ code: 'ABCD', host: 1, phase: 'lobby', floor: 1, souls: 3, chapter: 1, settings: { level: 1, chapter: 1 }, players: [{ id: 1, name: evil, cls: 'mage', skin: 0, ready: false, bot: false, ping: 0, away: false, boons: [] }] }, 1, false);
     ui.chat(evil, evil, false);
     ui.toast(evil);
-    ui.over({ win: true, floor: 3, time: 60, stats: [stat(1, { name: evil })] }, 1);
+    ui.over({ chapter: 1, win: true, floor: 3, time: 60, stats: [stat(1, { name: evil })] }, 1);
     expect(body.textContent).toContain(evil);
     expect(html.length).toBeGreaterThan(0);
     expect(html.some((h) => h.includes('onerror'))).toBe(false);
@@ -162,7 +162,7 @@ describe('giao diện', () => {
     vi.stubGlobal('innerWidth', 1280); vi.stubGlobal('innerHeight', 720);
     const ui = createUI(new Proxy({}, { get: () => () => {} }) as UIHandlers);
     const player = (id: number, name: string) => ({ id, name, cls: 'archer' as const, skin: 0, ready: true, bot: false, ping: 0, away: id === 2, boons: [] });
-    const info = { code: 'ABCD', host: 1, phase: 'lobby' as const, floor: 1, souls: 3, settings: { level: 1 as const }, players: [player(1, 'An'), player(2, 'Bình')] };
+    const info = { code: 'ABCD', host: 1, phase: 'lobby' as const, floor: 1, souls: 3, chapter: 1 as const, settings: { level: 1 as const, chapter: 1 as const }, players: [player(1, 'An'), player(2, 'Bình')] };
     const marks = [1, 2, 0, 0].map((id, i) => ({ id, x: 200 * i + 200, y: 300, hx: 0, hy: 0 }));
     ui.room(info, 1, false); ui.seats(marks);
     for (const s of ['An', 'Bình', 'đang rớt mạng', 'Mời ra', 'Mời bạn']) expect(body.textContent).toContain(s);

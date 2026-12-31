@@ -1,7 +1,7 @@
 // Đổi mỗi GameEvent thành hiệu ứng: đòn đánh, phép ba nguyên tố, phản ứng đôi, vùng trên sàn, đạn, dây sáng.
 // Mọi thứ lấy từ bể cố định; không tạo mesh hay đèn khi đang đánh.
 import * as THREE from 'three';
-import { CLASSES, cleave } from '../../../shared/config.ts';
+import { CLASSES, ENEMIES, cleave } from '../../../shared/config.ts';
 import type { Elem, GameEvent, ReactKind, V2, ZoneKind } from '../../../shared/types.ts';
 import type { FxApi, FxCtx, SoundKey } from '../contracts.ts';
 import { MOMENTS, type MomentName } from '../feel.ts';
@@ -411,7 +411,7 @@ export class Fx implements FxApi {
         break;
       }
       case 'spawn': {
-        const k = e.kind === 'king' ? 2.6 : e.kind === 'brute' ? 1.7 : 1;
+        const k = ENEMIES[e.kind].boss ? 2.6 : e.kind === 'brute' ? 1.7 : 1;
         this.mark(DE.RUNE, e.x, e.z, 1.1 * k, 1.1 * k, 1, 0x70ffc0, 0.85, true, 0.45, 2);
         this.mark(DE.CRACK, e.x, e.z, k, k, 2.5, 0x070408, 0.9, false, 1.2);
         this.chips(e.x, 0.1, e.z, Math.round(8 * k), 3 * k, 0x6a5a50, 0.11 * k);

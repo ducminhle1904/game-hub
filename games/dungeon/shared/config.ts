@@ -6,8 +6,8 @@ export const TICK = 60, DT = 1 / TICK;
 /** gộp 4 tick một tin input = 15 tin mỗi giây, giữ hạn mức Cloudflare */ export const INPUT_BATCH = 4;
 /** giây vẽ lùi người khác và quái */ export const INTERP = 0.12;
 export const MAX_PLAYERS = 4, AWAY_GRACE = 90, AWAY_GRACE_LOBBY = 30;
-export const FLOORS = 3, CELL = 4;
-export const DEFAULTS: RoomSettings = { level: 1 };
+export const CELL = 4;
+export const DEFAULTS: RoomSettings = { level: 1, chapter: 1 };
 
 export const MOVE = {
   speed: 5.6, accel: 70, friction: 60, radius: 0.45,
@@ -86,7 +86,7 @@ export const ZONES: Record<ZoneKind, { tick: number; dmg: number }> = {
 };
 
 // ── Quái ──
-export interface EnemyDef { name: string; hp: number; speed: number; r: number; dmg: number; /** giây gồng, ít nhất 0,5 để còn né */ windup: number; reach: number; cd: number; /** hất và choáng yếu đi theo hệ số này */ mass: number; elite?: boolean }
+export interface EnemyDef { name: string; hp: number; speed: number; r: number; dmg: number; /** giây gồng, ít nhất 0,5 để còn né */ windup: number; reach: number; cd: number; /** hất và choáng yếu đi theo hệ số này */ mass: number; elite?: boolean; /** trùm: máu theo SCALE.boss, có thanh máu riêng, do bộ phận trùm điều khiển */ boss?: true }
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   minion: { name: 'Lính xương', hp: 54, speed: 3.3, r: 0.5, dmg: 17, windup: 0.55, reach: 1.9, cd: 1, mass: 1 },
   shooter: { name: 'Xương nỏ', hp: 45, speed: 2.9, r: 0.5, dmg: 22, windup: 0.75, reach: 13, cd: 1.6, mass: 1 },
@@ -94,7 +94,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   caster: { name: 'Xương phép', hp: 70, speed: 2.4, r: 0.5, dmg: 32, windup: 1, reach: 12, cd: 2, mass: 1 },
   skull: { name: 'Đầu lâu nổ', hp: 22, speed: 5, r: 0.45, dmg: 40, windup: 0.6, reach: 1.4, cd: 9, mass: 0.6 },
   brute: { name: 'Xương đồ tể', hp: 505, speed: 2.7, r: 0.9, dmg: 36, windup: 0.95, reach: 3.4, cd: 1.6, mass: 5, elite: true },
-  king: { name: 'Vua Xương', hp: 4500, speed: 2.6, r: 1.5, dmg: 38, windup: 1, reach: 4.6, cd: 1.4, mass: 30, elite: true },
+  king: { name: 'Vua Xương', hp: 4500, speed: 2.6, r: 1.5, dmg: 38, windup: 1, reach: 4.6, cd: 1.4, mass: 30, elite: true, boss: true },
   pile: { name: 'Đống xương', hp: 180, speed: 0, r: 1, dmg: 0, windup: 1, reach: 0, cd: 9, mass: 99 },
   mimic: { name: 'Xương đội lốt', hp: 190, speed: 3.6, r: 0.55, dmg: 24, windup: 0.6, reach: 2.1, cd: 1.1, mass: 2 },
   lurker: { name: 'Bóng ẩn', hp: 40, speed: 2.6, r: 0.5, dmg: 16, windup: 0.8, reach: 1.9, cd: 1.8, mass: 1 },

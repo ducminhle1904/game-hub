@@ -1,6 +1,8 @@
 // Phần phòng riêng của Hầm Ngục: class, cài đặt, lưu lượt. Người chơi, chủ phòng, chat, giữ chỗ ở core.
 import { Room as BaseRoom } from '@hub/core/server/room.ts';
-import { AWAY_GRACE, AWAY_GRACE_LOBBY, CLASS_IDS, DEFAULTS, FLOORS, MAX_PLAYERS, SOULS, TICK } from '../shared/config.ts';
+import { CHAPTER_IDS, lastFloor, testsChapter2 } from '../shared/chapters.ts';
+import type { ChapterId } from '../shared/chapters.ts';
+import { AWAY_GRACE, AWAY_GRACE_LOBBY, CLASS_IDS, DEFAULTS, MAX_PLAYERS, SOULS, TICK } from '../shared/config.ts';
 import { PF } from '../shared/types.ts';
 import type { ClientMsg, RoomInfo, RoomListing, RoomSettings, RunStats } from '../shared/types.ts';
 import { Game } from './game.ts';
@@ -11,23 +13,27 @@ import { sanitizeSettings } from './protocol.ts';
 
 interface Saved {
   host: number; settings: RoomSettings; classes: [number, string, string[]][];
-  run?: { floor: number; seed: number; souls: number; draft: boolean; stats: [number, object][] };
+  run?: { chapter?: ChapterId; floor: number; seed: number; souls: number; draft: boolean; stats: [number, object][] };
 }
 
 export class Room extends BaseRoom<Player> implements Host {
   settings: RoomSettings;
   readonly game: Game;
+  /** phòng thử (`?thu=chuong2`): chọn được chương chưa mở */
+  private test: boolean;
 
   constructor(code: string, build: FloorBuilder, clock: { now: number }, settings: unknown = {}, opts: GameOpts = {}) {
     super(code, clock, { maxPlayers: MAX_PLAYERS, awayGrace: AWAY_GRACE, awayGraceLobby: AWAY_GRACE_LOBBY, resync: TICK * 2 });
-    this.settings = sanitizeSettings(settings, DEFAULTS);
+    this.test = testsChapter2(opts.force);
+    this.settings = sanitizeSettings(settings, { ...DEFAULTS, chapter: this.test ? 2 : DEFAULTS.chapter }, this.test);
     this.game = new Game(this, build, opts);
   }
   get running(): boolean { return this.game.running; }
   get level(): RoomSettings['level'] { return this.settings.level; }
+  get chapter(): ChapterId { return this.settings.chapter; }
 
   ended(win: boolean, stats: RunStats[]): void {
-    this.record('run', { win, floor: this.game.n, level: this.settings.level }, stats.flatMap((s) => {
+    this.record('run', { win, floor: this.game.n, level: this.settings.level, chapter: this.game.chapter }, stats.flatMap((s) => {
       const p = this.players.get(s.id), { id: _, name: __, ...result } = s;
       return p ? [{ p, result }] : [];
     }));
@@ -35,7 +41,7 @@ export class Room extends BaseRoom<Player> implements Host {
   save(): unknown {
     const g = this.game;
     const v: Saved = { ...(super.save() as { host: number }), settings: this.settings, classes: [...this.players.values()].map((p) => [p.id, p.cls, p.boons]) };
-    if (g.running) v.run = { floor: g.n, seed: g.seed, souls: g.souls, draft: g.phase === 'draft', stats: [...this.players.values()].map((p) => [p.id, p.stats]) };
+    if (g.running) v.run = { chapter: g.chapter, floor: g.n, seed: g.seed, souls: g.souls, draft: g.phase === 'draft', stats: [...this.players.values()].map((p) => [p.id, p.stats]) };
     return v;
   }
   /** Lượt đang chơi dựng lại từ đầu tầng. */
@@ -50,13 +56,15 @@ export class Room extends BaseRoom<Player> implements Host {
       p.boons = Array.isArray(boons) ? boons.filter(Game.knownBoon) : [];
     }
     const run = s.run;
-    if (!run || !Number.isInteger(run.floor) || run.floor < 1 || run.floor > FLOORS) return;
+    // bản lưu cũ chưa có chương là chương 1
+    const chapter = CHAPTER_IDS.find((c) => c === (run?.chapter ?? 1));
+    if (!run || !chapter || !Number.isInteger(run.floor) || run.floor < 1 || run.floor > lastFloor(chapter)) return;
     for (const [id, stats] of Array.isArray(run.stats) ? run.stats : []) {
       const p = this.players.get(id);
       if (p) p.stats = { ...newStats(), ...stats };
     }
     const souls = Number.isInteger(run.souls) && run.souls > 0 && run.souls <= SOULS.start ? run.souls : SOULS.start;
-    this.game.resumeRun(run.floor, Number(run.seed) >>> 0, souls, run.draft === true);
+    this.game.resumeRun(run.floor, Number(run.seed) >>> 0, souls, run.draft === true, chapter);
   }
 
   protected entering(p: Player): void {
@@ -69,7 +77,7 @@ export class Room extends BaseRoom<Player> implements Host {
   }
   protected removed(p: Player): void { this.game.removed(p); }
   resume(p: Player): void { this.game.resend(p); }
-  protected applySettings(settings: unknown): void { this.settings = sanitizeSettings(settings, this.settings); }
+  protected applySettings(settings: unknown): void { this.settings = sanitizeSettings(settings, this.settings, this.test); }
 
   /** Chơi một mình cũng được: chủ phòng bấm là vào. */
   start(): void { if (this.game.phase === 'lobby' && this.players.size) this.game.start(); }
@@ -89,8 +97,10 @@ export class Room extends BaseRoom<Player> implements Host {
   }
   info(): RoomInfo {
     const base = super.info(), g = this.game;
-    return { ...base, players: base.players as RoomInfo['players'], settings: this.settings, phase: g.phase, floor: g.n, souls: g.souls };
+    return { ...base, players: base.players as RoomInfo['players'], settings: this.settings, phase: g.phase, floor: g.n, souls: g.souls, chapter: this.shown };
   }
-  listing(): RoomListing { return { ...super.listing(), floor: this.game.n, phase: this.game.phase }; }
+  listing(): RoomListing { return { ...super.listing(), floor: this.game.n, phase: this.game.phase, chapter: this.shown }; }
+  /** chương hiện cho người ngoài: ở sảnh là chương đang chọn */
+  private get shown(): ChapterId { return this.game.phase === 'lobby' ? this.chapter : this.game.chapter; }
   protected step(): void { this.game.tick(); }
 }

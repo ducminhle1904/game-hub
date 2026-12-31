@@ -4,6 +4,7 @@ import { damp } from '@hub/core/math.ts';
 import type { FloorData, Placed } from '../../../shared/types.ts';
 import { LOWER_PARS, U } from './cutaway.ts';
 import { FIELD_PARS } from './materials.ts';
+import { LOOKS } from './looks.ts';
 
 const POOL = 8;
 /** vị trí ngọn lửa trên model: [x, y, z, cỡ] */
@@ -63,7 +64,7 @@ export class Lights {
   private info: THREE.InstancedBufferAttribute | null = null;
   private owned: { dispose(): void }[] = [];
   private floor: FloorData | null = null;
-  /** độ sáng đèn lửa theo tầng: tầng sâu nhiều nến, để nguyên thì cả phòng đỏ một màu, át ánh trăng */ private gain = 1;
+  /** độ sáng đèn lửa theo diện mạo của tầng */ private gain = 1;
 
   constructor() {
     for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 1.5); this.pool.push({ l, i: -1, w: 0 }); this.root.add(l); }
@@ -72,7 +73,7 @@ export class Lights {
   build(f: FloorData, extra: Flame[]): void {
     this.clear();
     this.floor = f;
-    this.gain = f.n >= 3 ? 0.75 : 1;
+    this.gain = LOOKS[f.look].lamps;
     f.lights.forEach((l, i) => { const lit = l.obj === undefined || f.objs[l.obj].kind !== 'brazier' || f.objs[l.obj].st === 1; this.on[i] = this.target[i] = lit ? 1 : 0; this.real[i] = 0; this.score[i] = 0; });
     this.on.length = this.target.length = this.real.length = this.score.length = f.lights.length;
     this.flames = [...extra];

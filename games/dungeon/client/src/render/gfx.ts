@@ -5,6 +5,7 @@ import { createEnvMap, type EnvMap } from '@hub/core/render/env.ts';
 import { damp } from '@hub/core/math.ts';
 import type { FloorData, V2 } from '../../../shared/types.ts';
 import type { GfxApi, Quality, RigApi } from '../contracts.ts';
+import { LOOKS, type Look } from './looks.ts';
 import { VOID } from './stage-env.ts';
 import { U } from './cutaway.ts';
 
@@ -15,14 +16,6 @@ const PRESETS: Record<Quality, Preset> = {
   high: { dpr: 1.25, shadow: 2048, ao: 4, bloom: true, air: true, mirror: true, msaa: 4 },
   ultra: { dpr: 2, shadow: 4096, ao: 6, bloom: true, air: true, mirror: true, msaa: 4 },
 };
-interface Look { sky: number; ground: number; moon: number; shade: number[]; tint: number[]; /** màu nền và sương */ fog?: [color: number, near: number, far: number]; sun?: [number, number, number]; /** độ sáng trời, trăng */ hemi?: number; key?: number; /** sương: màu tuyến tính, độ đặc, đáy, bề dày (mét) */ mist: [r: number, g: number, b: number, density: number, base: number, height: number] }
-/** theo tầng: màu trời, đất, trăng và lớp phủ vùng tối, vùng sáng */
-const LOOKS: Look[] = [
-  { sky: 0x8fb4ff, ground: 0x2a2346, moon: 0xa9c4ff, shade: [0.02, 0.045, 0.085], tint: [1.04, 1.0, 0.98], mist: [0.035, 0.065, 0.17, 1.5, -0.9, 1.5] },
-  { sky: 0x92a8ff, ground: 0x2a1c46, moon: 0xaab4ff, shade: [0.04, 0.026, 0.092], tint: [1.04, 0.99, 1.0], mist: [0.065, 0.035, 0.17, 1.5, -0.9, 1.5] },
-  { sky: 0x7f9cf0, ground: 0x2e1838, moon: 0x9fb8ff, shade: [0.045, 0.028, 0.09], tint: [1.04, 0.99, 0.99], hemi: 0.95, key: 1.65, mist: [0.1, 0.028, 0.1, 1.5, -0.9, 1.5] },
-];
-
 /** trại đêm trước cổng hầm: trăng lạnh sau lưng cổng, lửa trại ấm phía trước */
 const CAMP: Look = { sky: 0x6f8cff, ground: 0x33203a, moon: 0xa4bcff, shade: [0.025, 0.035, 0.095], tint: [1.06, 1.0, 0.95], fog: [0x151b3d, 24, 62], sun: [-0.45, 0.8, -0.35], hemi: 0.7, key: 1.6, mist: [0.09, 0.14, 0.27, 0.9, -0.25, 1.1] };
 
@@ -75,7 +68,7 @@ export class Gfx implements GfxApi {
   private moon = new THREE.DirectionalLight(0xa9c4ff, 1);
   private hemi = new THREE.HemisphereLight(0x8fb4ff, 0x2a2346, 1);
   private pipe: ReturnType<typeof createPipeline<Quality, Preset>>;
-  private look = LOOKS[0];
+  private look: Look = LOOKS.crypt;
   private envMap: EnvMap | null = null;
   private dark = 0;
   private darkTo = 0;
@@ -104,7 +97,7 @@ export class Gfx implements GfxApi {
     this.setQuality('high');
   }
   setBiome(f: FloorData | 'camp'): void {
-    this.look = f === 'camp' ? CAMP : LOOKS[(f.n - 1) % LOOKS.length];
+    this.look = f === 'camp' ? CAMP : LOOKS[f.look];
     const [color, near, far] = this.look.fog ?? [VOID, 38, 75], fog = this.scene.fog as THREE.Fog;
     (this.scene.background as THREE.Color).set(color); fog.color.set(color); fog.near = near; fog.far = far;
     const [r, g, b, density, base, height] = this.look.mist; MIST.color.setRGB(r, g, b); Object.assign(MIST, { density, base, height });

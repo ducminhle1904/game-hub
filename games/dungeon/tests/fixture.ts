@@ -11,7 +11,7 @@ export type ObjSpec = Partial<ObjDef> & { kind: ObjDef['kind']; x: number; z: nu
 
 export function fakeFloor(n: number, seed: number, size: number, objs: ObjSpec[] = []): FloorData {
   return {
-    n, seed, size, name: 'Tầng thử', biome: 'crypt', floor: [], props: [], lights: [], solids: [],
+    n, seed, size, name: 'Tầng thử', ch: 1, look: 'crypt', floor: [], props: [], lights: [], solids: [],
     rooms: [{ id: 0, kind: 'fight', name: 'Phòng thử', x0: -20, z0: -20, x1: 20, z1: 20, doors: [] }],
     pockets: {},
     objs: objs.map((o, id) => ({ r: 0, st: 0, v: 0, room: 0, ...o, id })),

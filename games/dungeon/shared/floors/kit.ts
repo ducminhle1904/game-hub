@@ -2,13 +2,13 @@
 import raw from '@hub/assets/kaykit.json' with { type: 'json' };
 import { CELL } from '../config.ts';
 import { rng } from '@hub/core/math.ts';
-import type { Box, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, RoomKind, V2, Pockets } from '../types.ts';
+import type { Box, EnemyKind, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets } from '../types.ts';
 
 export const SIZES = raw as unknown as Record<string, { s: [number, number, number]; t: number }>;
 const DEG = 180 / Math.PI;
 export const TORCH = 0xff8a36, CANDLE = 0xffb865, FIRE = 0xff7a28;
 
-export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number }
+export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind }
 /** Một đoạn tường nhìn từ trong phòng: (x,z) giữa mặt tường, (nx,nz) pháp tuyến quay vào phòng. */
 export interface Slot { x: number; z: number; nx: number; nz: number; /** đã bày đồ */ used?: boolean }
 export interface PropOpts { y?: number; s?: number; solid?: boolean; wall?: boolean }
@@ -32,9 +32,11 @@ export class Kit {
   pick<T>(a: readonly T[]): T { return a[Math.floor(this.rand() * a.length)]; }
   range(a: number, b: number): number { return a + (b - a) * this.rand(); }
 
-  room(kind: RoomKind, name: string, cx: number, cz: number, w: number, d: number, cut = 0): Room {
+  room(kind: RoomKind, name: string, cx: number, cz: number, w: number, d: number, cut = 0, extra: { puzzle?: PuzzleKind; boss?: EnemyKind } = {}): Room {
     const id = this.rooms.length;
     const r: Room = { id, kind, name, cx, cz, w, d, cut, x0: cx * CELL + 0.5, z0: cz * CELL + 0.5, x1: (cx + w) * CELL - 0.5, z1: (cz + d) * CELL - 0.5, doors: [] };
+    if (extra.puzzle) r.make = extra.puzzle;
+    if (extra.boss) r.boss = extra.boss;
     this.rooms.push(r);
     for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (!this.outside(r, i, j)) this.cells.set(`${cx + i},${cz + j}`, id);
     return r;
@@ -215,13 +217,13 @@ export class Kit {
   }
 
   /** Lật tầng theo (sx, sz) rồi đóng gói. */
-  finish(n: number, seed: number, size: number, name: string, sx: number, sz: number, spawn: V2[]): FloorData {
+  finish(n: number, seed: number, size: number, name: string, sx: number, sz: number, spawn: V2[]): Omit<FloorData, 'ch' | 'look'> {
     const round = (v: number) => Math.round(v * 1000) / 1000 || 0;
     const pos = <T extends { x: number; z: number }>(p: T): T => ({ ...p, x: round(p.x * sx), z: round(p.z * sz) });
     const turn = (deg: number) => { const a = deg / DEG; return round(Math.atan2(sx * Math.sin(a), sz * Math.cos(a)) * DEG); };
     const dir = (v: number) => ((Math.round(turn(v * 45) / 45) % 8) + 8) % 8;
     const angled = <T extends { x: number; z: number; r: number }>(p: T): T => ({ ...pos(p), r: turn(p.r) });
-    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, ...r }) => {
+    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, ...r }) => {
       const out: FloorRoom = { ...r, x0: Math.min(r.x0 * sx, r.x1 * sx), x1: Math.max(r.x0 * sx, r.x1 * sx), z0: Math.min(r.z0 * sz, r.z1 * sz), z1: Math.max(r.z0 * sz, r.z1 * sz) };
       if (r.spots) out.spots = r.spots.map(pos);
       const p = r.puzzle;
@@ -240,7 +242,7 @@ export class Kit {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const p of floor) { x0 = Math.min(x0, p.x - 2); x1 = Math.max(x1, p.x + 2); z0 = Math.min(z0, p.z - 2); z1 = Math.max(z1, p.z + 2); }
     return {
-      n, seed, size, name, biome: 'crypt', floor, props, solids: this.solids.map(angled), lights: this.lights.map(pos), rooms, objs,
+      n, seed, size, name, floor, props, solids: this.solids.map(angled), lights: this.lights.map(pos), rooms, objs,
       spawn: spawn.map(pos), pockets, bounds: { x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1 },
     };
   }

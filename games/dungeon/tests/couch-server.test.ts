@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BOSS, CLASS_IDS, FLOORS } from '../shared/config.ts';
+import { CHAPTER_IDS, lastFloor } from '../shared/chapters.ts';
+import { BOSS, CLASS_IDS } from '../shared/config.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { newMove } from '../shared/world.ts';
 import { setupRun } from '../tools/run.ts';
@@ -8,10 +9,10 @@ const couch = (size: number, seed: number, force?: string) => setupRun(CLASS_IDS
 
 describe('chơi chung một màn hình: luật', () => {
   it('không tầng nào có câu đố phải giấu màn hình, kể cả khi ép', () => {
-    for (let seed = 1; seed <= 60; seed++) {
-      const { g } = couch(1, seed);
-      for (let n = 1; n <= FLOORS; n++) for (const size of [1, 2, 3, 4]) {
-        const kinds = buildFloor(n, g.seed, size).rooms.map((r) => r.puzzle?.kind);
+    for (const ch of CHAPTER_IDS) for (let seed = 1; seed <= 60; seed++) {
+      const { g } = setupRun(['warrior'], seed, 1, ch === 2 ? 'chuong2' : undefined, true);
+      for (let n = 1; n <= lastFloor(ch); n++) for (const size of [1, 2, 3, 4]) {
+        const kinds = buildFloor(n, g.seed, size, ch).rooms.map((r) => r.puzzle?.kind);
         expect(kinds, `hạt ${seed} tầng ${n}`).not.toContain('veil');
         expect(kinds, `hạt ${seed} tầng ${n}`).not.toContain('realms');
       }
@@ -21,7 +22,7 @@ describe('chơi chung một màn hình: luật', () => {
     const seen = new Set<string>();
     for (const [seed, force] of [[1, undefined], [2, undefined], [3, 'blind'], [4, 'senses']] as const) {
       const t = couch(4, seed, force);
-      for (let n = 1; n <= FLOORS; n++) {
+      for (let n = 1; n <= lastFloor(1); n++) {
         t.g.enterFloor(n);
         for (const r of t.g.floor.rooms.filter((x) => x.kind === 'fight')) {
           const at = { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 };

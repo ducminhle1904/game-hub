@@ -1,8 +1,9 @@
 // Hợp đồng giữa main.ts (nối dây) và các phần: cảnh, nhân vật, hiệu ứng, giao diện, âm thanh.
+import type { ChapterId } from '../../shared/chapters.ts';
 import type { Juice } from '@hub/core/juice.ts';
 import type { MomentName } from './feel.ts';
 import type * as THREE from 'three';
-import type { ClassId, Elem, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
+import type { ClassId, Elem, EnemyKind, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
 import type { World } from '../../shared/world.ts';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
@@ -112,7 +113,7 @@ export interface HudState {
   floor: number; floors: number; room: string; souls: number;
   me: { cls: ClassId; hp: number; mhp: number; sh: number; st: number; guard: number; el: Elem | null; dash: number; carry: string | null; boons: string[]; down: number; up: number };
   skills: HudSkill[]; mates: HudMate[];
-  boss: { name: string; hp: number; stagger: number; phase: number; immune: boolean } | null;
+  boss: { kind: EnemyKind; name: string; hp: number; stagger: number; phase: number; immune: boolean } | null;
   /** gợi ý phím E cạnh món đồ; hold = 0..1 tiến độ giữ */ prompt: { key: string; text: string; hold: number } | null;
   /** nhắc việc của phòng, ví dụ "Đè đủ 2 phiến đá: 1/2" */ goal: string | null;
   ping: number; fps: number;
@@ -145,18 +146,18 @@ export interface UIApi {
   /** mỗi khung ở màn chọn phép: chỗ đặt thẻ dưới từng bệ */ relics(list: readonly RelicMark[]): void;
   /** màn đen che lúc đổi cảnh: bật thì che ngay, tắt thì mờ dần */ curtain(on: boolean): void;
   portraits(p: Record<ClassId, string>): void;
-  loading(p: number, floor: number, name: string, tip: string): void;
+  loading(p: number, floor: number, name: string, tip: string, ch: ChapterId): void;
   hud(h: HudState): void;
   tags(list: Tag[]): void;
   /** số sát thương, hồi máu bay lên ở điểm màn hình */ number(x: number, y: number, text: string, kind: 'dmg' | 'crit' | 'mine' | 'heal' | 'block' | 'react'): void;
   toast(text: string, kind?: 'info' | 'good' | 'bad'): void;
-  /** chữ lớn giữa màn hình: tên tầng, boss, phòng xong */ announce(title: string, sub: string, kind: 'floor' | 'boss' | 'good' | 'bad'): void;
+  /** chữ lớn giữa màn hình: tên tầng, boss, phòng xong */ announce(title: string, sub: string, kind: 'floor' | 'boss' | 'good' | 'bad', /** tên ô icon; thiếu thì đoán theo tin */ art?: string): void;
   /** viền đỏ khi trúng đòn; angle trên màn hình, 0 = lên */ hurt(k: number, angle: number | null): void;
   chat(name: string, text: string, mine: boolean): void;
   draft(list: string[], ends: number, now: () => number, picked: number | null, done: string[], whisper?: { boon: string; cost: number }): void;
   /** mọi sự kiện trận đấu, để hiện phụ đề tiếng động và thẻ trò */ event(e: GameEvent, c: { me: number; nameOf(id: number): string }): void;
   tricks(v: TrickView): void;
-  over(o: { win: boolean; floor: number; time: number; stats: RunStats[] }, me: number): void;
+  over(o: { chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[] }, me: number): void;
   /** bánh xe biểu cảm: giữ T hiện, thả ra chọn */ wheel(show: boolean): void;
   /** bật/tắt menu tạm dừng, trả trạng thái mới */ pause(): boolean;
   openChat(): void;
