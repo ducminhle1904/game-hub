@@ -226,7 +226,8 @@ async function compare(t, name) {
     await sleep(2500);
   }
   // người đầu bước vào thì phòng khoá và gom cả nhóm, nên phải đặt chỗ lần thứ hai
-  const atAltar = () => t.run((g) => { const r = g.floor.rooms.find((x) => x.puzzle?.kind === 'seer'), z = r.puzzle, altar = g.obj(z.altar); g.players().forEach((p, i) => { p.invulnUntil = 1e9; p.life = 'up'; p.hp = p.mhp; p.m.x = altar.x; p.m.z = altar.z; if (i) p.m.x = altar.x - 4 - i; }); });
+  // ba người kia đứng về phía còn chỗ: xếp vào tường thì bị đẩy lại sát bàn thờ và cũng thấy bản đồ
+  const atAltar = () => t.run((g) => { const r = g.floor.rooms.find((x) => x.puzzle?.kind === 'seer'), z = r.puzzle, altar = g.obj(z.altar), side = altar.x < (r.x0 + r.x1) / 2 ? 1 : -1; g.players().forEach((p, i) => { p.invulnUntil = 1e9; p.life = 'up'; p.hp = p.mhp; p.m.x = altar.x; p.m.z = altar.z; if (i) p.m.x = altar.x + side * (4 + i); }); });
   await atAltar(); await until(() => t.run((g) => g.active?.puzzle?.kind === 'seer')); await sleep(500); await atAltar(); await sleep(500);
   ok('đứng ở bàn thờ: điện thoại có bản đồ, TV không tô ô', await until(async () => { await atAltar(); await sleep(400); return (await t.pads[0].locator('.board i.on').count()) > 0 && (await t.pads[1].locator('.board').count()) === 0; }, 15000));
   ok('TV ghi ai đang thấy đường', await until(() => t.scr.getByText('An đang thấy đường, nghe An chỉ').isVisible(), 5000));
