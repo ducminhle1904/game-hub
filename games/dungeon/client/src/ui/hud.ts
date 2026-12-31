@@ -1,11 +1,13 @@
 // Trong trận: HUD, nhãn bám theo người và quái, số bay. Cập nhật mỗi khung nên chỉ ghi DOM khi giá trị đổi.
 import { cooldown, el, text } from '@hub/core/ui/dom.ts';
-import { BOONS, CLASSES, DOWN, SOULS, BOSS } from '../../../shared/config.ts';
+import { BOONS, CLASSES, DOWN, SOULS } from '../../../shared/config.ts';
 import { EF, PF, type ClassId } from '../../../shared/types.ts';
 import type { HudState, Tag, UIApi } from '../contracts.ts';
 import { icon, svg, type IconName } from './icons.ts';
 import { pic, setPic, skillPic, type Mood } from './pics.ts';
 import { ELEM_NAME, SLOTS, SLOT_KEY } from './text.ts';
+import { BOSS_UI } from './bosses.ts';
+import type { EnemyKind } from '../../../shared/types.ts';
 
 /** nhớ giá trị đã ghi để khung sau khỏi đụng DOM */
 type Cached = HTMLElement & { _v?: Record<string, unknown> };
@@ -64,7 +66,10 @@ export function createHud() {
   const goalText = el('span'), goal = el('div', 'goal', icon('mark'), goalText) as Cached;
 
   const bossName = el('strong'), bossNote = el('small'), bossHp = bar('boss-hp'), bossSt = bar('boss-st');
-  for (const at of BOSS.phases) { const m = el('b', 'mile'); m.style.left = `${at * 100}%`; bossHp.box.append(m); }
+  /** vạch chuyển đoạn, mặt và ghi chú theo loại trùm đang hiện */
+  let bossUi = BOSS_UI.king!, bossKind: EnemyKind = 'king', miles: HTMLElement[] = [];
+  const mileAt = () => bossUi.marks.map((at) => { const m = el('b', 'mile'); m.style.left = `${at * 100}%`; bossHp.box.append(m); return m; });
+  miles = mileAt();
   const bossFace = pic('king', 'boss-face');
   const boss = el('div', 'boss', bossFace, el('div', 'boss-body', el('div', 'boss-head', bossName, bossNote), bossHp.box, bossSt.box)) as Cached;
   const top = el('div', 'hud-top', boss, goal);
@@ -136,8 +141,13 @@ export function createHud() {
 
     show(boss, !!h.boss);
     if (h.boss) {
+      if (h.boss.kind !== bossKind) {
+        bossKind = h.boss.kind; bossUi = BOSS_UI[bossKind]!; bossSeen = 0;
+        for (const m of miles) m.remove();
+        miles = mileAt(); setPic(bossFace, bossUi.face);
+      }
       text(bossName, h.boss.name);
-      text(bossNote, h.boss.immune ? 'Khiên bóng tối: thắp chậu than' : h.boss.stagger >= 1 ? 'Đang choáng, dồn sức!' : h.boss.phase > 1 ? `Đoạn ${h.boss.phase}` : '');
+      text(bossNote, h.boss.immune ? bossUi.immune : h.boss.stagger >= 1 ? 'Đang choáng, dồn sức!' : h.boss.phase > 1 ? `Đoạn ${h.boss.phase}` : '');
       fill(bossHp.i, h.boss.hp); fill(bossSt.i, h.boss.stagger);
       flag(boss, 'immune', h.boss.immune);
       flag(boss, 'groggy', h.boss.stagger >= 1);

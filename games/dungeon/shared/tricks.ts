@@ -1,4 +1,5 @@
 // Số liệu của Kẻ Dắt Hồn và các trò tách người. Chỉnh cân bằng ở đây, luật nằm trong server/tricks/.
+import type { ChapterId } from './chapters.ts';
 import type { TrickId } from './types.ts';
 
 /** Tiếng dẫn đường: nghe lúc bị dắt đi, dò ngược lại để về. `text` là phụ đề, `color` là màu cổng khi phát tiếng. */
@@ -26,5 +27,8 @@ export const SENSES = { sight: 5.5, /** chạm nhau trong tầm này để đổ
 export const VEIL = { /** bóng ẩn, lính thường mỗi đợt */ lurkers: 2, minions: 2, every: 14, fallDmg: 14 } as const;
 export const WHISPER = { cost: 1, /** cần còn ít nhất chừng này lửa hồn mới mời */ minSouls: 2, boon: 'pact', dmg: 1.35 } as const;
 
-/** Trò nào được ra ở phòng đánh nào: director bốc một trò cho mỗi phòng, không lặp trong lượt khi còn trò mới. `n` = tầng, `i` = phòng đánh thứ mấy của tầng. */
-export const DECK: Record<string, TrickId[]> = { '1:1': ['blind'], '2:0': ['illusion', 'senses'], '2:1': ['blind', 'coffin'], '3:0': ['coffin', 'senses', 'illusion'], '3:boss': ['crypt'] };
+/** Trò nào được ra ở phòng đánh nào: director bốc một trò cho mỗi phòng, không lặp trong lượt khi còn trò mới. Theo chương, khoá `n:i`: `n` = tầng, `i` = phòng đánh thứ mấy của tầng. */
+export const DECK: Record<ChapterId, Record<string, TrickId[]>> = {
+  1: { '1:1': ['blind'], '2:0': ['illusion', 'senses'], '2:1': ['blind', 'coffin'], '3:0': ['coffin', 'senses', 'illusion'], '3:boss': ['crypt'] },
+  2: {},
+};

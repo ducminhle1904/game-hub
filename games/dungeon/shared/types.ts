@@ -1,5 +1,6 @@
 // Hợp đồng dữ liệu và giao thức của Hầm Ngục, dùng chung client, server và bản chơi một mình.
 // Quy ước: mét, giây, sàn phẳng y = 0. yaw: hướng mặt = (sin yaw, cos yaw). Góc trong FloorData là độ, chỗ khác là rad.
+import type { ChapterId, LookId } from './chapters.ts';
 import type { BaseRoomInfo, BaseRoomListing, BaseRoomPlayer, CommonClientMsg, CommonServerMsg } from '@hub/core/net/protocol.ts';
 
 export interface V2 { x: number; z: number }
@@ -36,6 +37,7 @@ export interface FloorRoom {
   /** id cửa khoá lại khi giao tranh hay giải đố bắt đầu, mở khi xong */ doors: number[];
   waves?: Partial<Record<EnemyKind, number>>[];
   puzzle?: Puzzle;
+  /** phòng kind 'boss': trùm của phòng */ boss?: EnemyKind;
   /** chỗ quái hiện ra; thiếu thì server tự chọn chỗ trống */ spots?: V2[];
   /** cõi của phòng: 0 hoặc thiếu = cõi chung. Phòng tách riêng lấy id của phòng đầu trong cụm (cell và maze chung một cõi). */ realm?: number;
 }
@@ -75,7 +77,8 @@ export type ObjState = [id: number, st: number, v: number, x: number, z: number]
 
 export interface FloorData {
   n: number; seed: number; /** số người lúc dựng, câu đố và quái tính theo số này */ size: number;
-  name: string; biome: 'crypt';
+  name: string; /** chương */ ch: ChapterId; /** diện mạo, khoá của LOOKS phía client */ look: LookId;
+  /** quái hiện ra ngoài các đợt của phòng, client nạp sẵn model */ extra?: EnemyKind[];
   floor: Placed[]; props: Placed[]; solids: Box[]; lights: Light[];
   rooms: FloorRoom[]; objs: ObjDef[]; pockets: Pockets;
   /** chỗ xuất hiện khi vào tầng, 4 điểm */ spawn: V2[];
@@ -202,10 +205,10 @@ export type TrickId = 'blind' | 'crypt' | 'mimic' | 'coffin' | 'illusion' | 'sen
 
 // ── Phòng chơi ──
 export type Phase = 'lobby' | 'floor' | 'draft' | 'over';
-export interface RoomSettings { /** 0 dễ, 1 vừa, 2 khó */ level: 0 | 1 | 2 }
+export interface RoomSettings { /** 0 dễ, 1 vừa, 2 khó */ level: 0 | 1 | 2; chapter: ChapterId }
 export interface RunPlayer extends BaseRoomPlayer { cls: ClassId; boons: string[] }
-export interface RoomInfo extends BaseRoomInfo { players: RunPlayer[]; settings: RoomSettings; phase: Phase; floor: number; souls: number }
-export interface RoomListing extends BaseRoomListing { floor: number; phase: Phase }
+export interface RoomInfo extends BaseRoomInfo { players: RunPlayer[]; settings: RoomSettings; phase: Phase; floor: number; souls: number; chapter: ChapterId }
+export interface RoomListing extends BaseRoomListing { floor: number; phase: Phase; chapter: ChapterId }
 export interface RunStats { id: number; name: string; cls: ClassId; dmg: number; heal: number; taken: number; kills: number; downs: number; revives: number; combos: number }
 
 export type ClientMsg =
@@ -219,11 +222,11 @@ export type ClientMsg =
 
 export type ServerMsg =
   | CommonServerMsg<RoomInfo, RoomListing>
-  /** vào tầng (hoặc nối lại giữa tầng): client tự buildFloor(n, seed, size) rồi đặt trạng thái objs */
-  | { t: 'floor'; n: number; seed: number; size: number; objs: ObjState[]; /** đồ sinh thêm ngoài FloorData.objs */ extra: ObjDef[]; /** phòng đã xong */ done: number[]; zones: Extract<GameEvent, { k: 'zone' }>[]; now: number }
+  /** vào tầng (hoặc nối lại giữa tầng): client tự buildFloor(n, seed, size, ch) rồi đặt trạng thái objs */
+  | { t: 'floor'; ch: ChapterId; n: number; seed: number; size: number; objs: ObjState[]; /** đồ sinh thêm ngoài FloorData.objs */ extra: ObjDef[]; /** phòng đã xong */ done: number[]; zones: Extract<GameEvent, { k: 'zone' }>[]; now: number }
   | { t: 's'; now: number; ack: number; me: SelfState; p: SnapPlayer[]; e: SnapEnemy[]; /** chỉ những món vừa đổi */ o?: ObjState[]; ev?: GameEvent[] }
   | { t: 'draft'; list: string[]; ends: number; /** id người đã chọn xong */ done: number[]; /** lời mời riêng, chỉ người được mời nhận */ whisper?: { boon: string; /** lửa hồn cả nhóm mất */ cost: number } }
   | { t: 'mind'; m: Mind }
   /** ô an toàn, chỉ gửi cho người đang được thấy; null = thôi thấy */
   | { t: 'seer'; room: number; safe: number[] | null; /** thấy vì đứng ở bàn thờ: chơi chung thì chỉ hiện trên điện thoại người đó */ altar?: boolean }
-  | { t: 'over'; win: boolean; floor: number; time: number; stats: RunStats[] };
+  | { t: 'over'; chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[] };

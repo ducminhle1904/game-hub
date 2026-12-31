@@ -4,11 +4,11 @@ import type { Progress } from '../../../apps/hub/contracts.ts';
 import type { RunStats } from '../shared/types.ts';
 
 const KEY = 'dungeon.stats';
-const COUNTS = ['runs', 'wins', 'deepest', 'combos', 'kills', 'revives'] as const;
+const COUNTS = ['runs', 'wins', /** trong đó thắng chương 2 */ 'wins2', 'deepest', 'combos', 'kills', 'revives'] as const;
 type Stats = Record<(typeof COUNTS)[number], number> & { /** lượt đã cộng gần nhất */ last: string };
 
 function load(raw?: string): Stats {
-  const s: Stats = { runs: 0, wins: 0, deepest: 0, combos: 0, kills: 0, revives: 0, last: '' };
+  const s: Stats = { runs: 0, wins: 0, wins2: 0, deepest: 0, combos: 0, kills: 0, revives: 0, last: '' };
   try {
     const o = JSON.parse(raw ?? localStorage.getItem(KEY) ?? 'null');
     for (const k of COUNTS) if (o?.[k] > 0) s[k] = Math.floor(o[k]);
@@ -34,10 +34,10 @@ export const cloudSave: CloudSave = {
 if (typeof location !== 'undefined' && location.pathname.startsWith('/dungeon')) void createSync(cloudSave).open();
 
 /** Cộng một lần cho mỗi lượt: nối lại thì server gửi lại đúng bản tổng kết cũ. */
-export function recordRun(over: { win: boolean; floor: number; time: number; stats: readonly RunStats[] }, me: number): void {
+export function recordRun(over: { chapter?: number; win: boolean; floor: number; time: number; stats: readonly RunStats[] }, me: number): void {
   const s = load(), p = over.stats.find((q) => q.id === me), run = JSON.stringify([over.win, over.floor, over.time, over.stats]);
   if (!p || s.last === run) return;
-  s.last = run; s.runs++; s.wins += over.win ? 1 : 0; s.deepest = Math.max(s.deepest, over.floor);
+  s.last = run; s.runs++; s.wins += over.win ? 1 : 0; s.wins2 += over.win && over.chapter === 2 ? 1 : 0; s.deepest = Math.max(s.deepest, over.floor);
   s.combos += p.combos; s.kills += p.kills; s.revives += p.revives;
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* chế độ riêng tư */ }
 }
@@ -54,7 +54,7 @@ export function progress(): Progress | null {
       { label: 'Lần phối hợp', value: String(s.combos) },
     ],
     badges: [
-      { name: 'Hạ Vua Xương', hint: 'Thắng một lượt', got: s.wins >= 1, image: 'docs/images/throne.webp' },
+      { name: 'Hạ Vua Xương', hint: 'Thắng một lượt', got: s.wins - s.wins2 >= 1, image: 'docs/images/throne.webp' },
       { name: 'Ăn ý', hint: 'Phối hợp 50 lần', got: s.combos >= 50, image: 'docs/images/crypt.webp' },
       { name: 'Không bỏ bạn', hint: 'Cứu đồng đội 10 lần', got: s.revives >= 10, image: 'docs/images/crypt.webp' },
       { name: 'Thợ dọn xương', hint: 'Hạ 500 quái', got: s.kills >= 500, image: 'docs/images/crypt.webp' },

@@ -15,7 +15,7 @@ const ui = createUI(handlers);
 
 const names = ['Lộc', 'Minh Thư <b>x</b>', 'Bảo', 'Ngọc Anh'];
 const room: RoomInfo = {
-  code: 'KQMT', host: 1, phase: 'lobby', floor: 1, souls: 3, settings: { level: 1 },
+  code: 'KQMT', host: 1, phase: 'lobby', floor: 1, souls: 3, settings: { level: 1, chapter: 1 }, chapter: 1,
   players: CLASS_IDS.map((cls, i) => ({ id: i + 1, name: names[i], cls, skin: 0, ready: i % 2 === 1, bot: false, ping: 24 + i * 9, away: false, boons: [] })),
 };
 const skills = (cls: ClassId) => (['a', 'b', 'q', 'r'] as Slot[]).map((slot, i) => ({ slot, key: slot, name: CLASSES[cls].skills[slot].name, left: [0, 0, 3.4, 17][i], total: CLASSES[cls].skills[slot].cd, held: false }));
@@ -30,7 +30,7 @@ function hudState(kind: string): HudState {
       { id: 3, name: names[2], cls: 'healer', hp: 0, mhp: 95, sh: 0, st: PF.DOWN, down: 11, up: 0, ping: 44, off: { x: innerWidth - 40, y: innerHeight * 0.4, a: 0 } },
       { id: 4, name: names[3], cls: 'archer', hp: 0, mhp: 90, sh: 0, st: PF.GHOST, down: 0, up: 0, ping: 51, off: null },
     ],
-    boss: kind === 'boss' ? { name: 'Vua Xương', hp: 0.54, stagger: 0.7, phase: 2, immune: false } : null,
+    boss: kind === 'boss' ? { kind: 'king', name: 'Vua Xương', hp: 0.54, stagger: 0.7, phase: 2, immune: false } : null,
     prompt: kind === 'down' ? null : { key: 'E', text: 'Giữ để cứu Bảo', hold: 0.6 },
     goal: kind === 'boss' ? 'Thắp đủ chậu than: 1/3' : 'Đè đủ 2 phiến đá: 1/2',
     ping: 28, fps: 60,
@@ -42,7 +42,7 @@ const makeTags = (n: number): Tag[] => Array.from({ length: n }, (_, i) => ({
 }));
 const mateTags: Tag[] = [{ id: 2, foe: false, x: innerWidth * 0.46, y: innerHeight * 0.62, name: names[1], hp: 0.7, sh: 0.15, st: 0, elite: false, color: 0xc9a8ff }];
 
-ui.rooms(q.has('trong') ? [] : [{ code: 'KQMT', host: names[1], players: 2, floor: 1, phase: 'lobby' }, { code: 'ZPRA', host: 'Huy', players: 3, floor: 2, phase: 'floor' }]);
+ui.rooms(q.has('trong') ? [] : [{ code: 'KQMT', host: names[1], players: 2, floor: 1, phase: 'lobby', chapter: 1 }, { code: 'ZPRA', host: 'Huy', players: 3, floor: 2, phase: 'floor', chapter: 1 }]);
 // sảnh: n người đầu, bệ còn lại trống; chân dung và chỗ đặt biển giả lập
 const n = Math.max(1, Math.min(4, Number(q.get('n') ?? 4) || 4));
 if (s === 'lobby') {
@@ -58,11 +58,11 @@ ui.chat(names[1], 'Tui chơi Pháp sư nha', false);
 ui.chat('Lộc', 'Ok, tui đỡ đòn', true);
 
 if (s === 'lobby') ui.screen('lobby');
-else if (s === 'loading') { ui.screen('loading'); ui.loading(0.6, Number(q.get('floor') ?? 2), 'Kho xương', 'Vũng dầu gặp lửa thì bốc cháy lan.'); }
+else if (s === 'loading') { ui.screen('loading'); ui.loading(0.6, Number(q.get('floor') ?? 2), 'Kho xương', 'Vũng dầu gặp lửa thì bốc cháy lan.', 1); }
 else if (s === 'over') {
   ui.screen('over');
   const stats: RunStats[] = CLASS_IDS.map((cls, i) => ({ id: i + 1, name: names[i], cls, dmg: [3120, 5480, 990, 4210][i], heal: [0, 0, 2870, 0][i], taken: [1980, 540, 610, 430][i], kills: [31, 52, 9, 44][i], downs: [1, 3, 0, 2][i], revives: [1, 0, 4, 0][i], combos: [12, 21, 9, 7][i] }));
-  ui.over({ win: !q.has('lose'), floor: 3, time: 1284, stats: stats.slice(0, n) }, 1);
+  ui.over({ chapter: 1, win: !q.has('lose'), floor: 3, time: 1284, stats: stats.slice(0, n) }, 1);
   ui.seats([0.32, 0.44, 0.56, 0.68].map((k, i) => ({ id: i < n ? i + 1 : 0, x: innerWidth * (n === 1 ? 0.5 : k), y: innerHeight * 0.5, hx: 0, hy: 0 })));
 } else if (s === 'trick') trick(q.get('c') ?? 'ally');
 else if (s !== 'menu') {

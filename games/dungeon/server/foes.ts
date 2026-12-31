@@ -23,7 +23,7 @@ export class Foes implements Part {
 
   /** quiet: không báo sự kiện hiện hình (kẻ đội lốt, bóng ẩn) */
   spawn(kind: EnemyKind, x: number, z: number, room: number, quiet = false): Foe {
-    const s = this.s, d = ENEMIES[kind], hp = Math.round(d.hp * (kind === 'king' ? SCALE.boss : SCALE.hp)[s.size - 1]);
+    const s = this.s, d = ENEMIES[kind], hp = Math.round(d.hp * (d.boss ? SCALE.boss : SCALE.hp)[s.size - 1]);
     const f: Foe = {
       id: this.ids++, kind, x, z, yaw: 0, vx: 0, vz: 0, kx: 0, kz: 0, hp, mhp: hp, r: d.r, room, act: ACT.IDLE, dead: false,
       wet: 0, oiled: 0, burn: 0, frozen: 0, mark: 0, chill: 0, stun: 0, groggy: 0, spawn: s.now + SPAWN_GRACE, wetBy: 0, oiledBy: 0, frozenBy: 0, markBy: 0, burnBy: 0,
@@ -57,7 +57,7 @@ export class Foes implements Part {
   tick(dt: number): void {
     this.up = this.s.up();
     for (const f of this.s.foes.values()) {
-      if (f.dead || f.kind === 'king' || f.kind === 'pile') continue;
+      if (f.dead || ENEMIES[f.kind].boss || f.kind === 'pile') continue;
       this.think(f, dt);
       this.knock(f, dt);
     }

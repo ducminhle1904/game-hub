@@ -1,4 +1,5 @@
 // Phép giữa tầng: chọn ngẫu nhiên có hạt, lọc theo class của mình và đồng đội.
+import { lastFloor } from '../shared/chapters.ts';
 import { BOONS, DRAFT_TIME } from '../shared/config.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import type { FloorRoom } from '../shared/types.ts';
@@ -40,12 +41,12 @@ export function startDraft(g: Game): Draft {
   whisper(g, d);
   return d;
 }
-/** Lời thì thầm: mỗi lượt một lần, sau tầng 1 hoặc 2. */
+/** Lời thì thầm: mỗi lượt một lần, sau một trong hai tầng đầu tiên tính ngược từ tầng cuối của chương. */
 function whisper(g: Game, d: Draft): void {
-  const forced = g.force === 'whisper', list = g.players().filter((p) => !d.done.has(p.id));
-  if (!forced && (g.n > 2 || runs.has(g.memo) || g.souls < WHISPER.minSouls || g.players().length < 2 || g.players().some((p) => p.has(WHISPER.boon)))) return;
-  // sau tầng 1 tung đồng xu, chưa trúng thì sau tầng 2 chắc chắn có
-  if (!list.length || (!forced && g.n === 1 && g.rand() >= 0.5)) return;
+  const last = lastFloor(g.chapter), forced = g.force === 'whisper', list = g.players().filter((p) => !d.done.has(p.id));
+  if (!forced && (g.n >= last || runs.has(g.memo) || g.souls < WHISPER.minSouls || g.players().length < 2 || g.players().some((p) => p.has(WHISPER.boon)))) return;
+  // trước đó tung đồng xu, chưa trúng thì sau tầng áp chót chắc chắn có
+  if (!list.length || (!forced && g.n < last - 1 && g.rand() >= 0.5)) return;
   d.whisper = list[Math.floor(g.rand() * list.length)].id;
   runs.set(g.memo, { floor: g.n });
 }

@@ -1,6 +1,6 @@
 // Bot chơi như người: đọc những gì thấy trên màn hình, chỉ tác động qua Input, có độ trễ phản xạ và sai số ngắm.
 import { rng } from '@hub/core/math.ts';
-import { CLASSES, DOWN, MOVE, USE_RANGE } from '../shared/config.ts';
+import { CLASSES, DOWN, ENEMIES, MOVE, USE_RANGE } from '../shared/config.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
 import { BTN } from '../shared/types.ts';
 import type { FloorData, FloorRoom, Input, ObjDef, Puzzle, Slot, V2 } from '../shared/types.ts';
@@ -220,8 +220,8 @@ export class Bot {
   }
   private light(r: FloorRoom): boolean {
     const g = this.g, p = this.p;
-    const king = [...g.foes.values()].find((f) => f.kind === 'king');
-    if (!king?.immune || [...g.foes.values()].some((f) => f.kind === 'pile')) return false;
+    const boss = [...g.foes.values()].find((f) => ENEMIES[f.kind].boss);
+    if (!boss?.immune || [...g.foes.values()].some((f) => f.kind === 'pile')) return false;
     const dark = [...g.objs.values()].filter((o) => o.kind === 'brazier' && o.room === r.id && o.st === 0);
     if (!dark.length) return false;
     // mỗi người một chậu cho đỡ giẫm chân nhau

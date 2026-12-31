@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lane } from '@hub/core/server/lane.ts';
-import { DRAFT_TIME, DT, FLOORS } from '../shared/config.ts';
+import { lastFloor } from '../shared/chapters.ts';
+import { DRAFT_TIME, DT } from '../shared/config.ts';
 import { BTN } from '../shared/types.ts';
 import { Player } from '../server/player.ts';
 import { parseGame, parseRaw } from '../server/protocol.ts';
@@ -13,7 +14,7 @@ const last = <T extends { t: string }>(list: T[] | undefined, t: string) => [...
 describe('vòng chơi', () => {
   it('một người: chơi hết các tầng rồi thắng, again về sảnh', () => {
     const t = setup(['mage'], { objs: stairs }), [p] = t.players;
-    for (let n = 1; n < FLOORS; n++) {
+    for (let n = 1; n < lastFloor(1); n++) {
       expect(t.g.n).toBe(n);
       t.press(p, BTN.USE);
       expect(t.g.phase).toBe('draft');
@@ -24,7 +25,7 @@ describe('vòng chơi', () => {
     }
     t.press(p, BTN.USE);
     expect(t.g.phase).toBe('over');
-    expect(last(t.msgs.get(p.id), 'over')).toMatchObject({ win: true, floor: FLOORS });
+    expect(last(t.msgs.get(p.id), 'over')).toMatchObject({ win: true, floor: lastFloor(1) });
     t.room.handle(p, { t: 'again' });
     expect(t.g.phase).toBe('lobby');
   });
@@ -82,7 +83,7 @@ it('gói tin rác không làm sập', () => {
   const junk = ['', '{', 'null', '[]', '1', '{"t":"in"}', '{"t":"in","i":[null,1,{"q":"a"}]}', '{"t":"cls","c":"__proto__"}', '{"t":"pick","i":"x"}', '{"t":"mark"}', '{"t":"emote","n":{}}', '{"t":"create","settings":5}'];
   for (const raw of junk) expect(() => parseRaw(raw)).not.toThrow();
   expect(parseGame({ t: 'in', i: [{ q: 1, mx: 99, mz: -99, yaw: 1e9, b: 1023, ax: 'x', az: 1e99 }] })).toEqual({ t: 'in', i: [{ q: 1, mx: 1, mz: -1, yaw: 0, b: 63, ax: 0, az: 1000 }] });
-  const l = lane({ id: 'dungeon', dt: DT, parse: parseGame, player: (id, n, s, out) => new Player(id, n, s, false, out), room: (c, clock, s) => new Room(c, fakeFloor, clock, s) });
+  const l = lane({ id: 'dungeon', dt: DT, parse: parseGame, player: (id, n, s, out) => new Player(id, n, s, false, out), room: (c, clock, s) => new Room(c, (n, seed, size) => fakeFloor(n, seed, size), clock, s) });
   const sock = { send() {}, close() {}, open: true, backlog: () => 0 };
   const link = l.connect(sock);
   for (const raw of junk) link.message(raw);

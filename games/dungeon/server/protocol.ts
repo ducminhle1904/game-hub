@@ -1,5 +1,6 @@
 // Kiểm tra và kẹp gói tin riêng của Hầm Ngục (tin chung do core đọc). Không bao giờ ném lỗi.
 import { clamp } from '@hub/core/math.ts';
+import { CHAPTERS, CHAPTER_IDS } from '../shared/chapters.ts';
 import { int, isObj, num, parseCommon } from '@hub/core/server/validate.ts';
 import type { Obj } from '@hub/core/server/validate.ts';
 import { CLASS_IDS, DEFAULTS, EMOTES } from '../shared/config.ts';
@@ -15,9 +16,11 @@ function input(v: unknown): Input | null {
     ax: coord(v.ax), az: coord(v.az),
   };
 }
-export function sanitizeSettings(s: unknown, base: RoomSettings = DEFAULTS): RoomSettings {
+/** Tin cài đặt có thể chỉ mang mức khó hoặc chỉ mang chương. test: phòng thử, chọn được cả chương chưa mở. */
+export function sanitizeSettings(s: unknown, base: RoomSettings = DEFAULTS, test = false): RoomSettings {
   const l = isObj(s) ? int(s.level, 0, 2) : null;
-  return { level: l === null ? base.level : (l as RoomSettings['level']) };
+  const c = isObj(s) ? CHAPTER_IDS.find((x) => x === s.chapter && (test || CHAPTERS[x].open)) : undefined;
+  return { level: l === null ? base.level : (l as RoomSettings['level']), chapter: c ?? base.chapter };
 }
 export function parseGame(m: Obj): ClientMsg | null {
   switch (m.t) {

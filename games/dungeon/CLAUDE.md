@@ -7,7 +7,8 @@ Co-op 1 đến 4 người đi từng tầng hầm: đánh quái, giải đố, �
 |---|---|
 | `shared/types.ts` | Giao thức và dữ liệu tầng. `shared/config.ts`: mọi số cân bằng |
 | `shared/world.ts`, `shapes.ts`, `beam.ts`, `pace.ts` | Va chạm và bước đi, vùng đánh, tia sáng, hệ số tốc độ: client và server gọi cùng hàm |
-| `shared/floors/` | Dựng tầng tất định từ `(n, seed, size)` |
+| `shared/chapters.ts` | Bảng chương: tầng, trùm, diện mạo, lời màn kết |
+| `shared/floors/` | Dựng tầng tất định từ `(n, seed, size, ch)`: `ch<n>.ts` là bộ dựng của từng chương, `rooms.ts` phần chung |
 | `server/` | 60 Hz, snapshot 20 Hz. `sim.ts` là hợp đồng bên trong. Không dùng API của Node |
 | `server/tricks/`, `shared/tricks.ts` | Kẻ Dắt Hồn và các trò tách người, `director.ts` bốc trò cho từng phòng; số liệu ở `tricks.ts` |
 | `client/src/render/camp*.ts` | Mọi màn ngoài trận là một cảnh 3D nhiều khu: menu, sảnh, chọn phép, cầu thang, thắng, thua |
@@ -47,10 +48,16 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Icon chiêu, chân dung, biểu cảm nằm trong một tấm `/icons/dungeon.webp`, chụp từ model thật. Danh sách ô ở `client/src/ui/pics.ts`; đổi model hay danh sách thì chụp lại bằng `node tools/pics.mjs <địa chỉ Vite>`.
 - Phần tự sáng tô trắng trong Blender, game nhân màu vào.
 
-- Không khí theo tầng ở bảng `LOOKS` của `gfx.ts` (`mist`: màu tuyến tính, độ đặc, đáy, bề dày). Đáy thấp hơn sàn để sương nằm ở vực; trong phòng đậm lên là che vòng báo đòn. Trại ngoài trời bật sương, các khu hầm tắt (`camp.ts`).
+- Không khí theo tầng ở bảng `LOOKS` của `client/src/render/looks.ts`, khoá là `FloorData.look` (`mist`: màu tuyến tính, độ đặc, đáy, bề dày). Đáy thấp hơn sàn để sương nằm ở vực; trong phòng đậm lên là che vòng báo đòn. Trại ngoài trời bật sương, các khu hầm tắt (`camp.ts`).
 - Vệt trăng trên sàn nằm chung mesh với luồng sáng ở `stage-env.ts` (thuộc tính `aKind`), không thêm lệnh vẽ.
 
+## Thêm vào một chương
+- **Tầng:** viết bộ dựng trong `shared/floors/ch<n>.ts` và ghi tên vào bảng xuất của file đó; thêm `{ look, build }` vào `CHAPTERS[n].floors`. Câu đố và trùm khai ở tham số cuối của `k.room(..., { puzzle, boss })`, không theo tên phòng. Diện mạo mới: thêm vào `LookId` và `LOOKS`. Trò tách người của tầng: `DECK[n]` trong `shared/tricks.ts`. Model mới trong `kit.glb`: chạy lại `kit`.
+- **Quái:** thêm vào cuối `ENEMY_KINDS`, `ENEMIES`, `FOES` (`rigs.ts`) và số dựng sẵn ở `actors.ts`. Client tự nạp quái có trong `waves` và `boss`; con xuất hiện ngoài đợt thì ghi vào `extra` mà bộ dựng trả về.
+- **Trùm:** là quái có `boss: true`; lớp điều khiển theo `BossPart`, đăng ký ở `BOSSES` (`server/parts.ts`); lời và vạch máu ở `BOSS_UI` (`client/src/ui/bosses.ts`); đồ bày riêng của phòng ở `furnish` (`shared/floors/index.ts`, mẫu `kingHall`); đặt `boss`, `node` trong `CHAPTERS`. Mỗi tầng nhiều nhất một phòng trùm.
+
 ## Thử
+- `?thu=chuong2` chọn chương 2 (chưa mở), `?thu=c2:<tầng>` vào thẳng tầng đó; chỉ ở chơi một mình và chung màn hình. `dev-stage.html?ch=2&n=1`, `tools/balance.ts --chapter 2`.
 - `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại.
 - `/dungeon/?thu=<blind|coffin|mimic|illusion|senses|veil|realms>` rồi chơi một mình: ép một trò. Quan tài và kẻ giả dạng cần từ 2 người. `thu=<relics|whisper|win|lose>`: xuống tầng 1 hai giây rồi nhảy tới màn đó.
 - `/dungeon/dev-stage.html`, `dev-actors.html`, `dev-ui.html`, `dev-camp.html`: xem riêng cảnh, nhân vật và hiệu ứng, giao diện, các khu trại. `window.__game` trong trang chơi mở mọi phần cho máy thử.

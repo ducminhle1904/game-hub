@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import kit from '@hub/assets/kaykit.json' with { type: 'json' };
+import { CHAPTERS, CHAPTER_IDS, lastFloor } from '../shared/chapters.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { trace } from '../shared/beam.ts';
 import { USE_RANGE } from '../shared/config.ts';
@@ -35,10 +36,10 @@ const seedWith = (n: number, kind: string) => { let s = 1; while (!buildFloor(n,
 describe('cụm phòng tách riêng', () => {
   const gap = (a: FloorRoom, b: FloorRoom) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.z0 - b.z1, b.z0 - a.z1));
   it('đúng tầng, xa đường chính ít nhất 12 m, không nối cửa, tới được mọi chỗ; 200 hạt', () => {
-    for (const n of [1, 2, 3]) for (let seed = 1; seed <= 200; seed++) {
+    for (let n = 1; n <= lastFloor(1); n++) for (let seed = 1; seed <= 200; seed++) {
       const f = buildFloor(n, seed, 1 + (seed % 4)), tag = `tầng ${n} hạt ${seed}`, { cell, crypt } = f.pockets;
       expect(!!cell, tag).toBe(true);
-      expect(!!crypt, tag).toBe(n === 3);
+      expect(!!crypt, tag).toBe(f.rooms.some((r) => r.boss === 'king'));
       const apart = f.rooms.filter((r) => r.realm), main = f.rooms.filter((r) => !r.realm);
       for (const a of apart) {
         for (const b of main) expect(gap(a, b), `${tag} ${a.name} / ${b.name}`).toBeGreaterThanOrEqual(12);
@@ -88,12 +89,16 @@ describe('cụm phòng tách riêng', () => {
   });
 });
 
+/** mọi tầng của mọi chương */
+const ALL = CHAPTER_IDS.flatMap((ch) => Array.from({ length: lastFloor(ch) }, (_, i) => [ch, i + 1] as const));
+
 describe('dựng tầng', () => {
-  for (const n of [1, 2, 3]) for (const size of [1, 2, 3, 4]) {
-    it(`tầng ${n}, ${size} người, 30 seed`, () => {
+  for (const [ch, n] of ALL) for (const size of [1, 2, 3, 4]) {
+    it(`chương ${ch}, tầng ${n}, ${size} người, 30 seed`, () => {
       for (let seed = 1; seed <= 30; seed++) {
-        const f = buildFloor(n, seed, size), tag = `seed ${seed}`;
-        expect(JSON.stringify(buildFloor(n, seed, size)), tag).toBe(JSON.stringify(f));
+        const f = buildFloor(n, seed, size, ch), tag = `seed ${seed}`;
+        expect(JSON.stringify(buildFloor(n, seed, size, ch)), tag).toBe(JSON.stringify(f));
+        expect([f.ch, f.n, f.look], tag).toEqual([ch, n, CHAPTERS[ch].floors[n - 1].look]);
         for (const p of [...f.floor, ...f.props]) expect(kit, p.m).toHaveProperty([p.m]);
         for (const p of f.spawn) expect(new World(f).free(p.x, p.z, R), `${tag} spawn`).toBe(true);
         // phòng tách riêng loang từ chỗ tới của nó
@@ -125,8 +130,8 @@ describe('dựng tầng', () => {
     });
   }
   it('có ít nhất 3 kiểu bố cục mỗi tầng, đủ loại phòng và câu đố theo số người', () => {
-    for (const n of [1, 2, 3]) {
-      const shapes = new Set(Array.from({ length: 30 }, (_, s) => buildFloor(n, s + 1, 2).rooms.map((r) => `${r.x0},${r.z0}`).join()));
+    for (const [ch, n] of ALL) {
+      const shapes = new Set(Array.from({ length: 30 }, (_, s) => buildFloor(n, s + 1, 2, ch).rooms.map((r) => `${r.x0},${r.z0}`).join()));
       expect(shapes.size).toBeGreaterThanOrEqual(3);
     }
     for (const size of [1, 2, 4]) {

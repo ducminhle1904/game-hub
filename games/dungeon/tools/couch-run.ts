@@ -7,6 +7,7 @@ import { CouchNet } from '../client/src/couch/net.ts';
 import { Bot } from '../server/bots.ts';
 import type { Game } from '../server/game.ts';
 import type { Player } from '../server/player.ts';
+import type { ChapterId } from '../shared/chapters.ts';
 import { CLASSES, DT } from '../shared/config.ts';
 import { BTN } from '../shared/types.ts';
 import type { ClassId, Input, ObjDef, ServerMsg } from '../shared/types.ts';
@@ -19,10 +20,10 @@ const YAW = Math.PI / 4;
 const NUMS: [number, number][] = [[BTN.A, PAD.main], [BTN.DASH, PAD.dash], [BTN.B, PAD.b], [BTN.Q, PAD.q], [BTN.R, PAD.r], [BTN.USE, PAD.act]];
 const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
 
-export function setupPads(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1) {
+export function setupPads(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, chapter: ChapterId = 1) {
   const pads = new Map<number, Pad>();
   const host: PadHost = { code: 'BOTS', url: '', pads, onChange: () => {}, onMsg: () => {}, close: () => {} };
-  const net = new CouchNet(() => host, { seed: () => seed });
+  const net = new CouchNet(() => host, { seed: () => seed, force: chapter === 2 ? 'chuong2' : undefined });
   let world: World | null = null;
   const events: Extract<ServerMsg, { t: 's' }>['ev'] & object = [];
   net.onMsg = (m) => { if (m.t === 's') events.push(...(m.ev ?? [])); };
@@ -90,8 +91,8 @@ export function setupPads(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1
 }
 
 /** kẹt = quá `limit` giây giả lập mà chưa xong; `stall` giây đầu tiên đứng im được ghi lại để tìm chỗ */
-export function playCouch(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 25 * 60): RunResult {
-  const t = setupPads(classes, seed, level), { g, events } = t;
+export function playCouch(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 25 * 60, chapter: ChapterId = 1): RunResult {
+  const t = setupPads(classes, seed, level, chapter), { g, events } = t;
   const res: RunResult = { size: classes.length, seed, win: false, time: 0, floors: [], boss: 0, wipes: 0, stuck: '', deaths: [], stats: [] };
   let floor = 1, floorAt = 0, progress = 0, mark = '', bossAt = 0, stall = '';
   const where = () => `tầng ${g.n}, ${g.active?.name ?? 'đường đi'}, seed ${seed}, quái ${[...g.foes.values()].map((f) => `${f.kind}@${f.x.toFixed(1)},${f.z.toFixed(1)}`).join(' ')}, người ${t.bots.map((b) => `${CLASSES[b.p.cls].name}:${b.p.life}@${b.p.m.x.toFixed(1)},${b.p.m.z.toFixed(1)}`).join(' ')}`;
@@ -113,7 +114,7 @@ export function playCouch(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1
   }
   if (g.running) res.stuck = stall || where();
   if (!g.running && !res.floors.length) res.floors.push(t.net.time);
-  res.win = g.phase === 'over' && g.n === 3 && g.souls > 0;
+  res.win = g.won;
   res.time = t.net.time;
   res.stats = t.bots.map((b) => ({ id: b.p.id, name: b.p.name, cls: b.p.cls, ...b.p.stats }));
   return res;

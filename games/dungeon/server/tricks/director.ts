@@ -42,7 +42,7 @@ export class Director implements Part {
     const forced = tricks.find((t) => t.id === s.force);
     if (forced) return forced;
     const i = s.floor.rooms.filter((q) => q.kind === 'fight').findIndex((q) => q.id === r.id);
-    const deck = (DECK[`${s.n}:${i}`] ?? []).map((id) => tricks.find((t) => t.id === id)).filter((t): t is Trick => !!t);
+    const deck = (DECK[s.chapter][`${s.n}:${i}`] ?? []).map((id) => tricks.find((t) => t.id === id)).filter((t): t is Trick => !!t);
     const fresh = deck.filter((t) => !s.memo.seen.includes(t.id)), pool = fresh.length ? fresh : deck;
     return pool.length ? pool[Math.floor(s.rand() * pool.length)] : null;
   }

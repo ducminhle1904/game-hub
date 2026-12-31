@@ -4,6 +4,7 @@ import { rng } from '@hub/core/math.ts';
 import type { FloorData } from '../../../shared/types.ts';
 import { U } from './cutaway.ts';
 import { FIELD_PARS } from './materials.ts';
+import { LOOKS } from './looks.ts';
 
 export const VOID = 0x0c1026;
 const DEPTH = 7;
@@ -54,7 +55,7 @@ export class Env {
 
     const plane = new THREE.PlaneGeometry(130, 130); plane.rotateX(-Math.PI / 2);
     this.abyss = add(plane, new THREE.ShaderMaterial({
-      uniforms: { uTime: U.time, base: { value: new THREE.Color(VOID) }, mist: { value: new THREE.Color(f.n === 2 ? 0x3a2a6c : f.n === 3 ? 0x4c2250 : 0x1f3d6b) } },
+      uniforms: { uTime: U.time, base: { value: new THREE.Color(VOID) }, mist: { value: new THREE.Color(LOOKS[f.look].abyss) } },
       vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: `varying vec3 vW; uniform float uTime; uniform vec3 base, mist; ${NOISE}
 void main(){ vec2 p = vW.xz * .09; float a = n(p + uTime * .05), b = n(p * 2.3 - uTime * .08 + a);

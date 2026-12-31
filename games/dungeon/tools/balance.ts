@@ -1,9 +1,11 @@
 // Cho bot chơi nhanh hơn thời gian thật rồi in số đo cân bằng.
-// npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1
+// npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1 --chapter 1
 // --couch: bật luật chơi chung màn hình; --pad: như --couch nhưng bot bấm qua tay cầm (couch-run.ts)
 import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { lastFloor } from '../shared/chapters.ts';
+import type { ChapterId } from '../shared/chapters.ts';
 import { CLASS_IDS } from '../shared/config.ts';
 import type { ClassId } from '../shared/types.ts';
 import { play } from './run.ts';
@@ -16,6 +18,8 @@ const team = (size: number, k: number): ClassId[] => Array.from({ length: size }
 
 const [lo, hi = lo] = arg('size', '1..4').split('..').map(Number);
 const runs = Number(arg('runs', '40')), level = Number(arg('level', '1')) as 0 | 1 | 2;
+const chapter = Number(arg('chapter', '1')) as ChapterId;
+const floors = Array.from({ length: lastFloor(chapter) }, (_, i) => i);
 const jobs: [size: number, k: number][] = [];
 for (let s = lo; s <= hi; s++) for (let k = 0; k < runs; k++) jobs.push([s, k]);
 
@@ -23,7 +27,7 @@ if (process.argv.includes('--worker')) {
   const [part, of] = arg('worker', '0/1').split('/').map(Number);
   for (let i = part; i < jobs.length; i += of) {
     const [t, seed] = [team(...jobs[i]), 1000 + jobs[i][1]];
-    const r = process.argv.includes('--pad') ? playCouch(t, seed, level) : play(t, seed, level, 30 * 60, process.argv.includes('--couch'));
+    const r = process.argv.includes('--pad') ? playCouch(t, seed, level, 25 * 60, chapter) : play(t, seed, level, 30 * 60, process.argv.includes('--couch'), chapter);
     process.stdout.write(`${JSON.stringify(r)}\n`);
   }
 } else {
@@ -41,11 +45,11 @@ if (process.argv.includes('--worker')) {
 function report(all: RunResult[]): void {
   const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
-  console.log(`mức ${level}\ncỡ  thắng  lượt thắng  tầng1  tầng2  tầng3  boss  wipe  kẹt`);
+  console.log(`mức ${level}\ncỡ  thắng  lượt thắng  ${floors.map((i) => `tầng${i + 1}`).join('  ')}  boss  wipe  kẹt`);
   for (let size = lo; size <= hi; size++) {
     const g = all.filter((r) => r.size === size), won = g.filter((r) => r.win);
     const floor = (i: number) => mmss(avg(g.filter((r) => r.floors[i] !== undefined).map((r) => r.floors[i])));
-    console.log(`${size}   ${String(Math.round((won.length / g.length) * 100)).padStart(3)}%   ${mmss(avg(won.map((r) => r.time))).padStart(6)}    ${floor(0)}   ${floor(1)}   ${floor(2)}   ${Math.round(avg(g.filter((r) => r.boss > 0).map((r) => r.boss)))}s  ${avg(g.map((r) => r.wipes)).toFixed(1)}   ${g.filter((r) => r.stuck).length}`);
+    console.log(`${size}   ${String(Math.round((won.length / g.length) * 100)).padStart(3)}%   ${mmss(avg(won.map((r) => r.time))).padStart(6)}    ${floors.map(floor).join('   ')}   ${Math.round(avg(g.filter((r) => r.boss > 0).map((r) => r.boss)))}s  ${avg(g.map((r) => r.wipes)).toFixed(1)}   ${g.filter((r) => r.stuck).length}`);
   }
   console.log('\nclass      sát thương  hồi máu  đóng góp  bị đánh  gục');
   for (const cls of CLASS_IDS) {

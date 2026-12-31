@@ -5,7 +5,8 @@ import { Predictor, Remotes } from '@hub/core/net/predict.ts';
 import { visit } from '@hub/core/profile.ts';
 import { openPads } from '@hub/core/pad/screen.ts';
 import { trace } from '../../shared/beam.ts';
-import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, FLOORS, INPUT_BATCH, INTERP, MOVE } from '../../shared/config.ts';
+import { lastFloor } from '../../shared/chapters.ts';
+import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, INPUT_BATCH, INTERP, MOVE } from '../../shared/config.ts';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { stepOpts } from '../../shared/pace.ts';
 import type { PaceIn } from '../../shared/pace.ts';
@@ -21,6 +22,7 @@ import { Early, keepFor, tapsB } from './early.ts';
 import type { Cast } from './early.ts';
 import { LocalNet } from './local.ts';
 import { findUse } from './use.ts';
+import { BOSS_UI } from './ui/bosses.ts';
 import { createMarks } from './couch/marks.ts';
 import { CouchNet } from './couch/net.ts';
 import { createCouchScreen } from './couch/screen.ts';
@@ -112,10 +114,11 @@ const ctx: FxCtx = {
 let lift = 0;
 /** out: chờ cảnh trại diễn xong tới lúc màn đen, gọi khi tầng đã dựng xong */
 async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Promise<void>): Promise<boolean> {
-  const key = `${f.n}:${f.seed}:${f.size}`, w = new World(f), next = new Stage(), want = (stageKey = key);
+  const key = `${f.ch}:${f.n}:${f.seed}:${f.size}`, w = new World(f), next = new Stage(), want = (stageKey = key);
   // các trò tách người thả thêm quái ngoài đợt của phòng
   const kinds = new Set<string>(['pile', 'minion', 'shooter', 'mimic']);
-  for (const r of f.rooms) { if (r.puzzle?.kind === 'veil') kinds.add('lurker'); for (const wave of r.waves ?? []) for (const k of Object.keys(wave)) kinds.add(k); if (r.kind === 'boss') { kinds.add('king'); kinds.add('minion'); } }
+  for (const r of f.rooms) { if (r.puzzle?.kind === 'veil') kinds.add('lurker'); for (const wave of r.waves ?? []) for (const k of Object.keys(wave)) kinds.add(k); if (r.boss) kinds.add(r.boss); }
+  for (const k of f.extra ?? []) kinds.add(k);
   next.onLand((kind, x, z, hard) => { fx.thud(x, z, hard); if (!hard || kind === 'crate') audio.play('carry', { x, z }, { vol: hard ? 1 : 0.6 }); if (hard && kind === 'crate') juice.fire('heavy', { at: { x, z } }); });
   await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4))]);
   await out();
@@ -174,13 +177,13 @@ const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó
 const STAIRS = 1700;
 async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> {
   loading = m; playing = false; held = []; self = null; draft = null; picked = null;
-  const f = buildFloor(m.n, m.seed, m.size), tip = TIPS[Math.floor(Math.random() * TIPS.length)];
+  const f = buildFloor(m.n, m.seed, m.size, m.ch), tip = TIPS[Math.floor(Math.random() * TIPS.length)];
   // tab ẩn thì camera không chạy: không để cảnh trại giữ chân việc tải tầng
   const leap = () => Promise.race([camp.enter(), new Promise<void>((r) => setTimeout(r, 2000))]);
   let built = false, from = 0;
   const stairs = () => { from = performance.now(); camp.depth(0); toCamp('descend'); ui.screen('loading'); };
-  const progress = (p: number) => { ui.loading(p, m.n, f.name, tip); camp.depth(p); };
-  ui.loading(0, m.n, f.name, tip);
+  const progress = (p: number) => { ui.loading(p, m.n, f.name, tip, f.ch); camp.depth(p); };
+  ui.loading(0, m.n, f.name, tip, f.ch);
   // từ sảnh thì lao qua cổng, tải chưa xong mới tới cầu thang; giữa hai tầng thì đi cầu thang luôn
   const gate = camping && (campAt === 'lobby' || campAt === 'menu');
   let dive = Promise.resolve();
@@ -233,7 +236,7 @@ function settle(): void { goal = null; clearTimeout(waitT); ui.joining(null); }
 async function refreshRooms(): Promise<void> {
   try {
     const res = await fetch('/api/rooms', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
-    const data = (await res.json()) as { lan: string[]; rooms: { game: string; code: string; host: string; players: number; info: Pick<RoomListing, 'floor' | 'phase'> }[] };
+    const data = (await res.json()) as { lan: string[]; rooms: { game: string; code: string; host: string; players: number; info: Pick<RoomListing, 'floor' | 'phase' | 'chapter'> }[] };
     ui.lan(data.lan); ui.rooms(data.rooms.filter((r) => r.game === 'dungeon').map((r) => ({ ...r.info, code: r.code, host: r.host, players: r.players })));
   } catch { ui.rooms([]); }
 }
@@ -336,12 +339,15 @@ function onEvent(e: GameEvent): void {
     case 'ghost': if (e.id === me) ui.toast('Bạn là hồn ma: chuột trái thổi chậm quái, qua phòng là sống lại.', 'info'); break;
     case 'wipe': ui.announce('Cả nhóm gục', `Còn ${e.souls} lửa hồn`, 'bad'); active = null; break;
     case 'mark': { const w = nameOf(e.id); if (e.id !== me) ui.toast(e.e ? `${w}: đánh con này!` : `${w}: lại chỗ này!`, 'info'); break; }
-    case 'boss':
-      if (e.what === 'intro') { ui.announce(ENEMIES.king.name, 'Chủ nhân của ngai xương', 'boss'); audio.track('boss'); }
-      if (e.what === 'phase') { bossPhase = e.n; gfx.darkness(e.n === 2 ? 1 : 0); if (e.n === 2) ui.announce('Bóng tối phủ xuống', 'Thắp chậu than để phá khiên', 'boss'); if (e.n === 3) ui.announce('Vua Xương nổi giận', 'Tản ra và giữ khoảng cách', 'boss'); }
-      if (e.what === 'split') ui.announce('Vua rã xương', 'Phá mọi đống gần như cùng lúc', 'boss');
-      if (e.what === 'dead') { gfx.darkness(0); ui.announce('Vua Xương gục ngã', 'Ngai xương im tiếng', 'good'); audio.track('explore'); }
+    case 'boss': {
+      const kind = floor!.rooms.find((r) => r.boss)!.boss!, say = BOSS_UI[kind]!;
+      const announce = ([title, sub]: [string, string], tone: 'boss' | 'good' = 'boss') => ui.announce(title, sub, tone, say.face);
+      if (e.what === 'intro') { announce([ENEMIES[kind].name, say.intro]); audio.track('boss'); }
+      if (e.what === 'phase') { bossPhase = e.n; const p = say.phases[e.n]; gfx.darkness(p?.dark ? 1 : 0); if (p) announce(p.say); }
+      if (e.what === 'split' && say.split) announce(say.split);
+      if (e.what === 'dead') { gfx.darkness(0); announce(say.dead, 'good'); audio.track('explore'); }
       break;
+    }
   }
 }
 /** trạng thái riêng của mình do server gửi, và trò đang diễn */
@@ -475,7 +481,7 @@ function foeTags(): HudState['boss'] {
   let boss: HudState['boss'] = null;
   for (const { e } of foes.latest.values()) {
     const kind = ENEMY_KINDS[e[1]];
-    if (kind === 'king') { boss = { name: ENEMIES.king.name, hp: e[5] / 1000, stagger: e[8] / 100, phase: bossPhase, immune: !!(e[6] & 64) }; continue; }
+    if (ENEMIES[kind].boss) { boss = { kind, name: ENEMIES[kind].name, hp: e[5] / 1000, stagger: e[8] / 100, phase: bossPhase, immune: !!(e[6] & 64) }; continue; }
     const h = actors.head(e[0], true, v2), sc = h && screen(h.x, h.y + 0.25, h.z);
     const elite = !!ENEMIES[kind].elite, quiet = couch.on && !elite && performance.now() - (struck.get(e[0]) ?? -1e9) > 2000;
     // trạng thái phản ứng vẫn phải thấy dù thanh máu đã ẩn
@@ -506,7 +512,7 @@ function hud(s: SnapPlayer): void {
   ui.tags(tagList);
   const r = floor!.rooms.find((q) => q.id === here);
   ui.hud({
-    floor: floor!.n, floors: FLOORS, room: r?.name ?? floor!.name, souls: room?.souls ?? 0,
+    floor: floor!.n, floors: lastFloor(floor!.ch), room: r?.name ?? floor!.name, souls: room?.souls ?? 0,
     me: { cls: s.cls, hp: s.hp, mhp: s.mhp, sh: s.sh, st: s.st, guard: self!.guard / 100, el: s.el ?? null, dash: 1 - pred.m.dashCd / MOVE.dashCd, carry: s.carry ?? null, boons: self!.boons, down: s.down ?? 0, up: s.up ?? 0 },
     skills, mates: mateList, boss, prompt, goal: goalText(), ping: net.ping, fps,
   });
@@ -597,7 +603,7 @@ function couchFrame(dt: number): CouchHud {
   const boss = foeTags();
   ui.tags(tagList);
   const r = floor!.rooms.find((q) => q.id === here);
-  return { arrows, now: net.time, floor: `Tầng ${floor!.n}/${FLOORS} · ${r?.name ?? floor!.name}`, souls: room?.souls ?? 0, goal: couch.seeing ? `${couch.seeing} đang thấy đường, nghe ${couch.seeing} chỉ` : goalText(), boss, players: [...mates.latest.values()] };
+  return { arrows, now: net.time, floor: `Tầng ${floor!.n}/${lastFloor(floor!.ch)} · ${r?.name ?? floor!.name}`, souls: room?.souls ?? 0, goal: couch.seeing ? `${couch.seeing} đang thấy đường, nghe ${couch.seeing} chỉ` : goalText(), boss, players: [...mates.latest.values()] };
 }
 function frame(t: number): void {
   requestAnimationFrame(frame);

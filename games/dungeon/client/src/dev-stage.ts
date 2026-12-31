@@ -1,5 +1,5 @@
 // ?trick=objs|veil: dựng các món mới của trò tách người cạnh chỗ xuất hiện (&st=0|1|2, &ev=knock|crackOpen|snuff|guide).
-// Trang xem thử cảnh: ?n=1&seed=7&size=2[&q=high][&shot]. WASD đi, Space lướt, chuột phải xoay, lăn chuột zoom, phím 1..9 đổi trạng thái món đồ.
+// Trang xem thử cảnh: ?n=1&seed=7&size=2[&ch=2][&q=high][&shot]. WASD đi, Space lướt, chuột phải xoay, lăn chuột zoom, phím 1..9 đổi trạng thái món đồ.
 import * as THREE from 'three';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { newMove, step, World } from '../../shared/world.ts';
@@ -26,13 +26,13 @@ body.castShadow = true;
 const nose = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.2, 0.35), new THREE.MeshStandardMaterial({ color: 0xffe0a0 }));
 nose.position.set(0, 0.45, 0.45); body.add(nose); gfx.scene.add(body);
 
-let floor = buildFloor(+(q.get('n') ?? 1), +(q.get('seed') ?? 7), +(q.get('size') ?? 2));
+let floor = buildFloor(+(q.get('n') ?? 1), +(q.get('seed') ?? 7), +(q.get('size') ?? 2), q.get('ch') === '2' ? 2 : 1);
 let world = new World(floor), move = newMove(floor.spawn[0], Math.PI);
 let state = new Map<number, ObjState>();
 const seen = new Set<number>();
 
 async function load(n = floor.n, seed = floor.seed, size = floor.size): Promise<void> {
-  floor = buildFloor(n, seed, size); world = new World(floor); move = newMove(floor.spawn[0], Math.PI);
+  floor = buildFloor(n, seed, size, floor.ch); world = new World(floor); move = newMove(floor.spawn[0], Math.PI);
   state = new Map(floor.objs.map((o) => [o.id, [o.id, o.st, o.v, o.x, o.z]]));
   seen.clear();
   gfx.setBiome(floor);

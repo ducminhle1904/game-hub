@@ -6,6 +6,7 @@ import { makeDungeon } from '../../../server/def.ts';
 import type { GameOpts } from '../../../server/game.ts';
 import { CLASS_IDS, DT, INTERP, MAX_PLAYERS } from '../../../shared/config.ts';
 import { BTN, PF } from '../../../shared/types.ts';
+import { CHAPTERS } from '../../../shared/chapters.ts';
 import type { ClassId, ClientMsg, ObjDef, RoomInfo, SelfState, ServerMsg, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import { findUse } from '../use.ts';
@@ -148,14 +149,14 @@ export class CouchNet {
       if (m.room!.phase === 'lobby') { this.floorKey = ''; this.told = false; this.snap = null; }
       this.onMsg(m); this.onChange();
     } else if (m.t === 'floor') {
-      const key = `${m.n}:${m.seed}:${m.size}`;
+      const key = `${m.ch}:${m.n}:${m.seed}:${m.size}`;
       this.now = m.now;
       if (key !== this.floorKey) { this.floorKey = key; this.told = false; this.snap = null; this.sentSafe = ''; for (const x of this.seats.values()) { x.draft = null; x.self = null; x.seer = null; x.raw = ''; x.hidden = true; } this.onMsg(m); }
     } else if (m.t === 'draft') {
       this.floorKey = '';
       // màn hình lớn không được lộ ai được mời gì
       this.onMsg({ t: 'draft', list: [], ends: m.ends, done: m.done });
-    } else if (m.t === 'over') { if (!this.told) { this.told = true; this.win = m.win; this.given = titles(m.stats, m.win); this.onMsg(m); } }
+    } else if (m.t === 'over') { if (!this.told) { this.told = true; this.win = m.win; this.given = titles(m.stats, m.win, CHAPTERS[m.chapter].lost); this.onMsg(m); } }
   }
   /** đang đứng ở bàn thờ và còn người khác để chỉ đường: ô an toàn chỉ hiện trên điện thoại người đó */
   private secret(s: Seat): boolean { return !!s.seer?.altar && this.seats.size > 1; }

@@ -1,5 +1,6 @@
 // Hợp đồng bên trong server: game.ts (người chơi, chiêu, vùng, món đồ) cài Sim; foes.ts, boss.ts, puzzles.ts, encounters.ts chỉ nói chuyện qua Sim.
 // Không dùng API riêng của Node: code này chạy ở Node, Cloudflare và ngay trong trình duyệt.
+import type { ChapterId } from '../shared/chapters.ts';
 import type { Elem, EnemyKind, FloorData, FloorRoom, GameEvent, Input, Mind, ObjDef, ReactKind, Shape, TeleKind, V2, ZoneKind } from '../shared/types.ts';
 import type { World } from '../shared/world.ts';
 import type { Player } from './player.ts';
@@ -78,6 +79,7 @@ export interface Sim {
   /** id người → ảo giác chỉ người đó thấy; không nằm trong foes */ readonly dreams: Map<number, Foe[]>;
   /** nhớ qua các tầng của một lượt */ readonly memo: { seen: TrickId[]; /** người vừa bị bắt */ last: number; /** số lần mỗi người bị bắt */ taken: Map<number, number>; /** lời thì thầm chưa lộ */ pact: { id: number; boon: string } | null };
   /** ép một trò hay câu đố khi thử, '' = bốc thường */ readonly force: string;
+  /** chương của lượt */ readonly chapter: ChapterId;
   /** chung một màn hình */ readonly couch: boolean;
   readonly n: number; readonly level: 0 | 1 | 2;
 }
@@ -95,6 +97,8 @@ export interface Part {
   /** người chơi bấm G đánh dấu */ marked?(p: Player, at: V2, foe: number): void;
 }
 /** Một trò: director chọn lúc và gọi start, trò tự lo tới hết. */
+/** trùm: vào phòng thì `start`, còn lại như mọi Part (`tick`, `reset`…) */
+export interface BossPart extends Part { start(r: FloorRoom): void }
 export interface Trick extends Part {
   readonly id: TrickId;
   /** đang diễn */ readonly on: boolean;

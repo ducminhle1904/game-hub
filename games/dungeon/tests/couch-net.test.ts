@@ -21,7 +21,7 @@ function setup(n: number) {
   let world: World | null = null, objs: ObjDef[] = [];
   net.onMsg = (m) => {
     got.push(m);
-    if (m.t === 'floor') { const f = buildFloor(m.n, m.seed, m.size); world = new World(f); objs = f.objs; }
+    if (m.t === 'floor') { const f = buildFloor(m.n, m.seed, m.size, m.ch); world = new World(f); objs = f.objs; }
   };
   net.ctx = () => ({ world, camYaw: Math.PI / 4, aspect: 16 / 9, objs, live: true });
   net.open();
