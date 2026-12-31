@@ -3,6 +3,7 @@ import { PadView } from '@hub/core/pad/wire.ts';
 import type { PadUi } from '@hub/core/pad/ui.ts';
 import type { Pad, PadHost } from '@hub/core/pad/screen.ts';
 import { CLASS_IDS, DT } from '../shared/config.ts';
+import { lastFloor } from '../shared/chapters.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import type { ObjDef, ServerMsg } from '../shared/types.ts';
 import { World } from '../shared/world.ts';
@@ -98,6 +99,33 @@ describe('CouchNet', () => {
     const n = t.got.length;
     t.run(0.5);
     expect(t.got.length).toBeGreaterThan(n + 20);
+  });
+  it('mức khó và chương chọn trên màn hình lớn khi chưa ai vào được áp cho phòng, mọi người rời rồi vào lại vẫn giữ', () => {
+    const t = setup(0);
+    t.net.send({ t: 'settings', settings: { level: 2 } });
+    t.net.send({ t: 'settings', settings: { chapter: 2 } });
+    expect(t.net.settings).toEqual({ level: 2, chapter: 2 });
+    t.add(1);
+    expect(t.net.info!.settings).toEqual({ level: 2, chapter: 2 });
+    // đổi khi đã có phòng rồi mọi người rời: phải giữ bản mới nhất, không phải bản chọn lúc trống
+    t.net.send({ t: 'settings', settings: { level: 0 } }); t.run(0.1);
+    t.pads.delete(1); t.host.onChange(); t.run(0.1);
+    expect(t.net.info).toBeNull();
+    t.add(2);
+    expect(t.net.info!.settings).toEqual({ level: 0, chapter: 2 });
+  });
+  it('thắng chương 1: nút lớn của chủ phòng là Đi tiếp sang chương 2, khách bấm không được', () => {
+    const t = setup(2);
+    t.start();
+    const g = (t.net as unknown as { lane: { rooms: Map<string, { game: Game }> } }).lane.rooms.values().next().value!.game;
+    g.enterFloor(lastFloor(1)); g.nextFloor(); t.run(0.2);
+    expect(t.pads.get(1)!.ui).toMatchObject({ buttons: [{ label: 'Đi tiếp' }, { label: 'Chơi lại' }] });
+    expect(t.pads.get(1)!.ui).not.toHaveProperty('big');
+    t.phones[1].tap(PAD.go); t.run(0.2);
+    expect([g.phase, g.chapter]).toEqual(['over', 1]);
+    t.phones[0].tap(PAD.go); t.run(0.2);
+    expect([g.phase, g.chapter, g.n]).toEqual(['floor', 2, 1]);
+    expect(t.got.filter((m) => m.t === 'floor').at(-1)).toMatchObject({ ch: 2, n: 1 });
   });
   it('rớt 6 giây rồi nối lại vẫn là nhân vật cũ', () => {
     const t = setup(2);

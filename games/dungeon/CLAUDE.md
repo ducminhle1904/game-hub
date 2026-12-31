@@ -73,14 +73,14 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 ## Đường Rước Đèn (chương 2)
 - Luật sáng nằm ở `server/lantern.ts`: `sim.lamp` (r = 0 là tắt) và `sim.lit(x, z)`, chỉ xét khoảng cách; ngoài sáng quái `immune` và chậm. Trùm sau này đọc hai thứ đó, không tự tính. Số liệu ở `LANTERN` (`shared/config.ts`), bóng in cửa tính ở `shared/lantern.ts` cho cả hai phía.
 - Đèn không bao giờ mất (`recall`); mỗi tầng đúng một cây. Hình: `stage-lantern.ts`, `foes-lantern.ts`, phần làm tối ngoài đèn nằm trong `GRADE` của `gfx.ts`.
-- Đòn của quái chương 2 không quá 70% máu class yếu nhất ở Vừa, 50% ở Dễ, cú thổi 30% (có test): muốn khó hơn thì chỉnh nhịp (`early` của phòng, gồng, hồi chiêu), đừng tăng sát thương.
+- Đòn của quái chương 2 không quá 70% máu class yếu nhất ở Vừa, 50% ở Dễ, cú thổi 30% (có test): muốn khó hơn thì chỉnh nhịp (`early` của phòng theo [Vừa, Khó], gồng, hồi chiêu), đừng tăng sát thương.
 - Vòng báo ngoài đèn được giữ sáng qua `HOT` (tối đa 8 vùng). Hậu kỳ của core không nhận mảng uniform nên phải gói vào `mat4`.
 - Trùm Kẻ Dắt Hồn (`server/keeper.ts`, số ở `LANTERN.keeper`, phòng `Bến Hồn`): rung chuông → chia bóng → đòi đèn; đoạn chỉ tiến, client nạp lại suy đoạn từ máu trùm. Bot ở `server/botplay/keeper.ts`, test ở `tests/keeper.test.ts`.
 - Bóng giả là `Foe` `keeper` giữ máu gấp `HUSK`, đánh lại số ngẫu nhiên: không thêm gì vào snapshot làm lộ con thật; dấu duy nhất là `EF.SHADOW` khi đèn đủ gần.
 - Khó hơn cho nhóm đông nằm ở `keeper.group` (thêm tay xương, nghỉ ngắn hơn), không tăng sát thương hay máu; chơi một mình không đổi.
 
 ## Thử
-- `?thu=chuong2` chọn chương 2 (chưa mở), `?thu=c2:<tầng>` vào thẳng tầng đó; chỉ ở chơi một mình và chung màn hình. `dev-stage.html?ch=2&n=1`, `tools/balance.ts --chapter 2`.
+- `?thu=c2:<tầng>` vào thẳng tầng đó của chương 2; chỉ ở chơi một mình và chung màn hình. `dev-stage.html?ch=2&n=1`, `tools/balance.ts --chapter 2`.
 - `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại.
 - `/dungeon/?thu=<blind|coffin|mimic|illusion|senses|veil|realms>` rồi chơi một mình: ép một trò. Quan tài và kẻ giả dạng cần từ 2 người. `thu=<relics|whisper|win|lose>`: xuống tầng 1 hai giây rồi nhảy tới màn đó.
 - `/dungeon/dev-stage.html`, `dev-actors.html`, `dev-ui.html`, `dev-camp.html`: xem riêng cảnh, nhân vật và hiệu ứng, giao diện, các khu trại. `window.__game` trong trang chơi mở mọi phần cho máy thử.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLASS_IDS, DT, LEVEL, PUZZLE, TIDE } from '../shared/config.ts';
+import { CHAPTERS } from '../shared/chapters.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { stepOpts } from '../shared/pace.ts';
 import { grooveAt, inRect, inWater } from '../shared/tide.ts';
@@ -11,10 +12,12 @@ import { Player } from '../server/player.ts';
 import { Room } from '../server/room.ts';
 import type { Foe } from '../server/sim.ts';
 
+/** số của tầng này trong chương 2 */
+const TIDAL = CHAPTERS[2].floors.findIndex((f) => f.build === 'tide') + 1;
 /** Vào thẳng Giếng Ngập; `open` bỏ đợt quái và các trò để tự dàn cảnh trong một phòng. */
-function setup(classes: ClassId[] = ['warrior'], seed = 5) {
+function setup(classes: ClassId[] = ['warrior'], seed = 17) {
   const clock = { now: 0 }, msgs: ServerMsg[][] = [];
-  const room = new Room('TIDE', buildFloor, clock, { level: 1, chapter: 2 }, { seed: () => seed, force: 'c2:2' });
+  const room = new Room('TIDE', buildFloor, clock, { level: 1, chapter: 2 }, { seed: () => seed, force: `c2:${TIDAL}` });
   const add = (cls: ClassId) => {
     const got: ServerMsg[] = [], p = new Player(msgs.length + 1, 'P', 0, false, (s) => got.push(JSON.parse(s)));
     msgs.push(got); room.join(p); room.handle(p, { t: 'cls', c: cls });
@@ -356,8 +359,8 @@ describe('Cụ Rùa Đội Bia', () => {
 describe('dựng tầng', () => {
   it('200 hạt: dựng tất định, cửa, chỗ xuất hiện, rương không nằm trong rãnh, cửa không bị đồ chặn', () => {
     for (let seed = 1; seed <= 200; seed++) {
-      const size = 1 + (seed % 4), f = buildFloor(2, seed, size, 2), tag = `hạt ${seed}`, w = new World(f);
-      expect(JSON.stringify(buildFloor(2, seed, size, 2)), tag).toBe(JSON.stringify(f));
+      const size = 1 + (seed % 4), f = buildFloor(TIDAL, seed, size, 2), tag = `hạt ${seed}`, w = new World(f);
+      expect(JSON.stringify(buildFloor(TIDAL, seed, size, 2)), tag).toBe(JSON.stringify(f));
       const keep = [...f.spawn, ...f.objs.filter((o) => o.kind === 'door' || o.kind === 'chest' || o.kind === 'stairs')];
       for (const p of keep) expect(f.tide!.grooves.some((g) => inRect(g, p.x, p.z)), `${tag} ${p.x},${p.z}`).toBe(false);
       for (const o of f.objs) if (o.kind === 'door') { w.setObj([o.id, 0, 0, o.x, o.z]); expect(w.free(o.x, o.z, 0.6), `${tag} cửa ${o.id}`).toBe(true); }

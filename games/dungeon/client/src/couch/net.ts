@@ -4,10 +4,10 @@ import type { Lane, Link } from '@hub/core/server/lane.ts';
 import type { Pad, PadHost } from '@hub/core/pad/screen.ts';
 import { makeDungeon } from '../../../server/def.ts';
 import type { GameOpts } from '../../../server/game.ts';
-import { CLASS_IDS, DT, INTERP, MAX_PLAYERS } from '../../../shared/config.ts';
+import { CLASS_IDS, DEFAULTS, DT, INTERP, MAX_PLAYERS } from '../../../shared/config.ts';
 import { BTN, PF } from '../../../shared/types.ts';
-import { CHAPTERS } from '../../../shared/chapters.ts';
-import type { ClassId, ClientMsg, ObjDef, RoomInfo, SelfState, ServerMsg, V2 } from '../../../shared/types.ts';
+import { CHAPTERS, nextChapter } from '../../../shared/chapters.ts';
+import type { ClassId, ClientMsg, ObjDef, RoomInfo, RoomSettings, SelfState, ServerMsg, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import { findUse } from '../use.ts';
 import { titles } from '../ui/titles.ts';
@@ -53,11 +53,13 @@ export class CouchNet {
   host: PadHost | null = null;
   readonly seats = new Map<number, Seat>();
   info: RoomInfo | null = null;
+  /** mức khó và chương: chọn được từ lúc chưa ai vào, tạo phòng thì áp; có phòng rồi thì theo phòng */
+  settings: RoomSettings = { ...DEFAULTS };
   private lane: Lane | null = null;
   private feed: Seat | null = null;
   /** snapshot gần nhất của ghế nuôi màn hình */ snap: Snap | null = null;
   private acc = 0; private now = 0; private beat = 0;
-  private lagged = 0; private tug = 0; private floorKey = ''; private told = false; private sentSafe = ''; private win = false; private given = new Map<number, string>();
+  private lagged = 0; private tug = 0; private floorKey = ''; private told = false; private sentSafe = ''; private win = false; private next = false; private given = new Map<number, string>();
   private openHost: () => PadHost; private opts: GameOpts;
 
   constructor(openHost: () => PadHost, opts: GameOpts = {}) { this.openHost = openHost; this.opts = opts; }
@@ -80,10 +82,12 @@ export class CouchNet {
     for (const s of this.seats.values()) s.link?.closed();
     this.host?.close();
     this.seats.clear(); this.lane = null; this.host = null; this.feed = null; this.info = null; this.snap = null;
-    this.acc = this.now = this.lagged = this.tug = 0; this.paused = false; this.floorKey = ''; this.told = false; this.sentSafe = '';
+    this.acc = this.now = this.lagged = this.tug = 0; this.paused = false; this.floorKey = ''; this.told = false; this.sentSafe = ''; this.settings = { ...DEFAULTS };
   }
   /** lệnh từ chuột trên màn hình lớn: đi bằng ghế chủ phòng */
   send(m: ClientMsg): void {
+    // chưa có phòng thì nhớ lại, có phòng thì server trả bản mới về qua tin `room`
+    if (m.t === 'settings' && !this.info) { Object.assign(this.settings, m.settings); return; }
     const all = [...this.seats.values()], s = all.find((x) => x.link && x.id === this.info?.host) ?? all.find((x) => x.link);
     if (s) this.to(s, m);
   }
@@ -130,7 +134,7 @@ export class CouchNet {
   get draftEnds(): number { for (const s of this.seats.values()) if (s.draft) return s.draft.ends; return 0; }
   picked(id: number): boolean { for (const s of this.seats.values()) if (s.id === id) return !!s.draft?.done.includes(id); return false; }
 
-  private enter(s: Seat): void { this.to(s, this.info ? { t: 'join', code: this.info.code } : { t: 'create', settings: {} }); }
+  private enter(s: Seat): void { this.to(s, this.info ? { t: 'join', code: this.info.code } : { t: 'create', settings: this.settings }); }
   private drain(s: Seat): void {
     while (s.inbox.length) this.receive(s, JSON.parse(s.inbox.shift()!) as ServerMsg);
   }
@@ -140,7 +144,7 @@ export class CouchNet {
     if (m.t === 'mind' || m.t === 'chat') return;
     if (m.t === 'seer') { s.seer = m.safe ? m : null; return this.shared(m.room); }
     if (m.t === 'room' && !m.room) return;
-    if (m.t === 'room') this.info = m.room;
+    if (m.t === 'room') { this.info = m.room; this.settings = { ...m.room!.settings }; }
     if (m.t === 'draft') s.draft = m;
     if (this.feed && !this.feed.link) this.feed = null;
     this.feed ??= s;
@@ -156,7 +160,7 @@ export class CouchNet {
       this.floorKey = '';
       // màn hình lớn không được lộ ai được mời gì
       this.onMsg({ t: 'draft', list: [], ends: m.ends, done: m.done });
-    } else if (m.t === 'over') { if (!this.told) { this.told = true; this.win = m.win; this.given = titles(m.stats, m.win, CHAPTERS[m.chapter].lost); this.onMsg(m); } }
+    } else if (m.t === 'over') { if (!this.told) { this.told = true; this.win = m.win; this.next = m.win && !!nextChapter(m.chapter); this.given = titles(m.stats, m.win, CHAPTERS[m.chapter].lost); this.onMsg(m); } }
   }
   /** đang đứng ở bàn thờ và còn người khác để chỉ đường: ô an toàn chỉ hiện trên điện thoại người đó */
   private secret(s: Seat): boolean { return !!s.seer?.altar && this.seats.size > 1; }
@@ -253,7 +257,11 @@ export class CouchNet {
       else if (phase === 'lobby') {
         if (go) { if (s.id === this.info!.host) this.to(s, { t: 'start' }); else this.to(s, { t: 'ready', on: !this.info!.players.find((p) => p.id === s.id)?.ready }); }
         if (alt) s.chosen = false;
-      } else if (phase === 'over' && go) this.to(s, { t: 'again' });
+      } else if (phase === 'over') {
+        // server chỉ nghe chủ phòng
+        if (go) this.to(s, { t: this.next && s.id === this.info!.host ? 'next' : 'again' });
+        else if (alt && this.next) this.to(s, { t: 'again' });
+      }
       s.drive.reset(view); s.ring = null;
       return;
     }
@@ -321,7 +329,7 @@ export class CouchNet {
     const d = s.draft;
     pad.show(padUi({
       seat: s.seat, zoom: this.zoom, name: s.name, phase: info.phase, host: s.id === info.host, paused: this.paused, chosen: s.chosen, cls: p?.cls ?? 'warrior', ready: !!p?.ready,
-      s: me, self: s.self, now: this.time, hurt: this.time - s.hurtAt < 0.45, use: s.use, win: this.win, grid, title: this.given.get(s.id),
+      s: me, self: s.self, now: this.time, hurt: this.time - s.hurtAt < 0.45, use: s.use, win: this.win, next: this.next, grid, title: this.given.get(s.id),
       draft: d && { list: d.list, whisper: d.whisper, done: d.done.includes(s.id) },
     }));
   }

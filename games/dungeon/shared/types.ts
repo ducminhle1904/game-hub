@@ -37,7 +37,7 @@ export interface FloorRoom {
   /** mép trong của phòng, m */ x0: number; z0: number; x1: number; z1: number;
   /** id cửa khoá lại khi giao tranh hay giải đố bắt đầu, mở khi xong */ doors: number[];
   waves?: Partial<Record<EnemyKind, number>>[];
-  /** đợt sau vào khi đợt trước còn dưới ngần này phần quân số, bỏ trống = 0.25; mức Dễ luôn 0.25 */ early?: number;
+  /** đợt sau vào khi đợt trước còn dưới ngần này phần quân số, ở [Vừa, Khó]; bỏ trống = 0.25, mức Dễ luôn 0.25 */ early?: [number, number];
   puzzle?: Puzzle;
   /** phòng kind 'boss': trùm của phòng */ boss?: EnemyKind;
   /** chỗ quái hiện ra; thiếu thì server tự chọn chỗ trống */ spots?: V2[];
@@ -265,7 +265,8 @@ export type ClientMsg =
   /** chọn phép ở vòng draft; i = 3 nhận lời thì thầm */ | { t: 'pick'; i: number }
   /** đánh dấu chỗ hay quái cho đồng đội */ | { t: 'mark'; x: number; z: number; e: number }
   | { t: 'emote'; n: number }
-  /** hết lượt, về sảnh */ | { t: 'again' };
+  /** hết lượt, về sảnh */ | { t: 'again' }
+  /** chủ phòng: thắng rồi, đi tiếp chương sau */ | { t: 'next' };
 
 export type ServerMsg =
   | CommonServerMsg<RoomInfo, RoomListing>

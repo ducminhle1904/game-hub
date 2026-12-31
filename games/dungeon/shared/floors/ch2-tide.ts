@@ -50,7 +50,7 @@ export function tide(k: Kit): Plan {
   groove(k, hall, -11.5, 11.5, 2.6, 5.4); groove(k, hall, -11.5, 11.5, -5.4, -2.6); groove(k, hall, -1.6, 1.6, -6, 6);
   fightRoom(k, hall, [[-6.5, -6.6], [6.5, -6.6], [-6.5, 6.6], [6.5, 6.6]], [['oil', -8.5, 0], ['barrel', 8.5, 0.6], ['crate', 8.5, -0.8], ['crate', -4.5, 7.6]], [2.8, 0],
     [[-8.5, -7], [-3.5, -7.5], [3.5, -7.5], [8.5, -7], [-8, 1.2], [-4.5, -1], [6, -1], [8.5, 7], [3.5, 7.5], [-8.5, 7]]);
-  hall.waves = [{ minion: 4 }, { guard: 2, minion: 2, eel: 2 }, { guard: 2, shooter: 2, eel: 2 }, { guard: 3, eel: 2, hooker: 1 }];
+  hall.waves = [{ minion: 4 }, { guard: 1, minion: 3, eel: 2 }, { guard: 2, shooter: 1, eel: 2 }, { guard: 2, minion: 1, eel: 1, hooker: 1 }];
 
   // thứ tự rãnh của phòng này: rãnh dưới, kênh giữa, rãnh trên (luật câu đố dựa vào đó)
   groove(k, sluice, -10, 10, 1, 4); groove(k, sluice, -1.5, 1.5, -4, 1.5); groove(k, sluice, -11, 11, -5.6, -3.2);
@@ -67,7 +67,7 @@ export function tide(k: Kit): Plan {
     [[-10.5, -7.8], [-3.5, -7.8], [3.5, -7.8], [10.5, -7.8], [-10.5, 7.8], [-3.5, 7.8], [3.5, 7.8], [10.5, 7.8], [-0.8, -1.2], [10.5, 0]]);
   k.obj('lever', ...at(long, -9.4, 0), 0, long.id);
   k.obj('lever', ...at(long, 9.4, -0.6), 0, long.id);
-  long.waves = [{ minion: 3, eel: 3 }, { guard: 3, shooter: 1, eel: 2 }, { guard: 3, hooker: 1, eel: 2 }, { guard: 3, hooker: 1, eel: 2 }];
+  long.waves = [{ minion: 4, eel: 2 }, { guard: 2, minion: 1, eel: 2 }, { guard: 2, shooter: 1, eel: 2 }, { guard: 2, minion: 1, hooker: 1, eel: 1 }];
 
   // đầm: nước gần kín, chừa bốn bệ góc và bệ giữa; bệ giữa chìm ở đoạn 2
   groove(k, pond, -7, 7, 2.5, 8); groove(k, pond, -7, 7, -8, -2.5); groove(k, pond, -13, -4, -5, 5); groove(k, pond, 4, 13, -5, 5);

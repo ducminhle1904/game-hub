@@ -16,12 +16,12 @@ export const BOSS_UI: Partial<Record<EnemyKind, BossUi>> = {
     immune: 'Khiên bóng tối: thắp chậu than', marks: BOSS.phases,
   },
   keeper: {
-    face: 'king', intro: 'Kẻ đã rung chuông bắt người suốt đường xuống',
+    face: 'keeper', intro: 'Kẻ đã rung chuông bắt người suốt đường xuống',
     phases: { 2: { say: ['Hắn chia bóng', 'Chỉ kẻ thật mới đổ bóng dưới ánh đèn'] }, 3: { say: ['Đòi đèn', 'Hắn săn người cầm đèn'] } },
     dead: ['Kẻ Dắt Hồn tan theo sương', 'Chuông im, đường về đã sáng'], immune: 'Mang đèn lại gần: ngoài ánh đèn hắn không mất máu', marks: LANTERN.keeper.phases,
   },
   turtle: {
-    face: 'king', intro: 'Mai đá chắn trước, lưng hở',
+    face: 'turtle', intro: 'Mai đá chắn trước, lưng hở',
     phases: { 2: { say: ['Bệ giữa chìm xuống', 'Nấp sau cột hay lên bệ góc khi sóng quét'] } },
     dead: ['Cụ Rùa chìm xuống đáy', 'Nước rút hết'], immune: '', marks: [TIDE.turtle.phase],
   },

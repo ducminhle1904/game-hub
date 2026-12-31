@@ -1,8 +1,8 @@
 // Phần phòng riêng của Hầm Ngục: class, cài đặt, lưu lượt. Người chơi, chủ phòng, chat, giữ chỗ ở core.
 import { Room as BaseRoom } from '@hub/core/server/room.ts';
-import { CHAPTER_IDS, lastFloor, testsChapter2 } from '../shared/chapters.ts';
+import { CHAPTER_IDS, lastFloor, nextChapter, testsChapter2 } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
-import { AWAY_GRACE, AWAY_GRACE_LOBBY, CLASS_IDS, DEFAULTS, MAX_PLAYERS, SOULS, TICK } from '../shared/config.ts';
+import { AWAY_GRACE, AWAY_GRACE_LOBBY, CLASS_IDS, MAX_PLAYERS, SOULS, TICK } from '../shared/config.ts';
 import { PF } from '../shared/types.ts';
 import type { ClientMsg, RoomInfo, RoomListing, RoomSettings, RunStats } from '../shared/types.ts';
 import { Game } from './game.ts';
@@ -19,13 +19,13 @@ interface Saved {
 export class Room extends BaseRoom<Player> implements Host {
   settings: RoomSettings;
   readonly game: Game;
-  /** phòng thử (`?thu=chuong2`): chọn được chương chưa mở */
+  /** phòng thử (`?thu=c2:<tầng>`): luôn là chương 2, dù máy người chơi nhớ chương khác */
   private test: boolean;
 
   constructor(code: string, build: FloorBuilder, clock: { now: number }, settings: unknown = {}, opts: GameOpts = {}) {
     super(code, clock, { maxPlayers: MAX_PLAYERS, awayGrace: AWAY_GRACE, awayGraceLobby: AWAY_GRACE_LOBBY, resync: TICK * 2 });
     this.test = testsChapter2(opts.force);
-    this.settings = sanitizeSettings(settings, { ...DEFAULTS, chapter: this.test ? 2 : DEFAULTS.chapter }, this.test);
+    this.settings = this.tested(sanitizeSettings(settings));
     this.game = new Game(this, build, opts);
   }
   get running(): boolean { return this.game.running; }
@@ -78,7 +78,15 @@ export class Room extends BaseRoom<Player> implements Host {
   }
   protected removed(p: Player): void { this.game.removed(p); }
   resume(p: Player): void { this.game.resend(p); }
-  protected applySettings(settings: unknown): void { this.settings = sanitizeSettings(settings, this.settings, this.test); }
+  protected applySettings(settings: unknown): void { this.settings = this.tested(sanitizeSettings(settings, this.settings)); }
+  private tested(s: RoomSettings): RoomSettings { return this.test ? { ...s, chapter: 2 } : s; }
+  /** Thắng một chương: chủ phòng đưa cả nhóm sang chương sau, cùng phòng, cùng class và mức khó, thành một lượt mới. */
+  private onward(): void {
+    const next = this.game.won ? nextChapter(this.game.chapter) : undefined;
+    if (!next) return;
+    this.settings = { ...this.settings, chapter: next };
+    this.game.start();
+  }
 
   /** Chơi một mình cũng được: chủ phòng bấm là vào. */
   start(): void { if (this.game.phase === 'lobby' && this.players.size) this.game.start(); }
@@ -93,6 +101,7 @@ export class Room extends BaseRoom<Player> implements Host {
         if (this.game.phase === 'lobby') { p.cls = m.c; p.picked = true; this.changed(); }
         break;
       case 'again': if (p.id === this.hostId && this.game.phase === 'over') this.game.stop(); break;
+      case 'next': if (p.id === this.hostId) this.onward(); break;
       default: super.handle(p, m);
     }
   }

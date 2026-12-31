@@ -131,11 +131,11 @@ export interface TrickView {
 }
 export interface UIHandlers {
   prefs(p: Prefs): void;
-  /** chơi một mình, chạy ngay trong máy */ solo(level: RoomSettings['level']): void;
+  /** chơi một mình, chạy ngay trong máy */ solo(level: RoomSettings['level'], chapter: ChapterId): void;
   create(): void; /** một màn hình, điện thoại làm tay cầm */ couch(): void; join(code: string): void; leave(): void; refreshRooms(): void;
   /** trỏ hoặc bấm vào một chiêu ở sảnh; null = rời ra */ demo(s: Slot | null): void;
   cls(c: ClassId): void; settings(s: Partial<RoomSettings>): void; ready(on: boolean): void; start(): void; kick(id: number): void; chat(text: string): void;
-  pick(i: number): void; /** trỏ, focus vào thẻ phép; null = rời ra */ hover(i: number | null): void; emote(n: number): void; again(): void; resume(): void;
+  pick(i: number): void; /** trỏ, focus vào thẻ phép; null = rời ra */ hover(i: number | null): void; emote(n: number): void; again(): void; /** chủ phòng: đi tiếp chương sau */ next(): void; resume(): void;
   sound(k: 'hover' | 'click' | 'back' | 'open' | 'error'): void;
 }
 export interface UIApi {

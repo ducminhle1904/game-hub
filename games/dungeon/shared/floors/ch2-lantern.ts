@@ -34,9 +34,9 @@ export function lantern(k: Kit): Plan {
 
   // ── Hành lang tượng: hai cột treo, hai hàng tượng ──
   // đợt đầu dễ; xương nỏ đứng bắn từ trong tối nên phải mang đèn tới
-  hall.waves = [{ minion: 3 }, { minion: 4, moth: 1 }, { minion: 4, shooter: 2 }, { minion: 4, shooter: 2 }, { minion: 4, moth: 2 }];
+  hall.waves = [{ minion: 3 }, { minion: 3, shooter: 1, moth: 1 }, { guard: 2, shooter: 2, moth: 1 }, { brute: 1, minion: 2, shooter: 2 }, { guard: 2, caster: 1, moth: 2 }];
   // đợt sau vào hơi sớm: chưa dọn sạch quầng sáng đã phải tính chỗ đặt đèn. Cao hơn nữa thì đông quá chương 1
-  hall.early = yard.early = 0.4;
+  hall.early = yard.early = [0.4, 0.75];
   const h = mid(hall);
   for (const [x, z] of [[0, 3.5], [0, -3.5]]) k.obj('hook', h.x + x, h.z + z, 0, hall.id);
   for (const x of [-6, 6]) for (const z of [-7, 0, 7]) k.obj('statue', h.x + x, h.z + z, x < 0 ? 90 : -90, hall.id);
@@ -44,7 +44,7 @@ export function lantern(k: Kit): Plan {
   shadowRoom(k, court);
 
   // ── Sân rước: bốn cột treo (arena lo cột đá và đồ) ──
-  yard.waves = [{ minion: 4, moth: 2 }, { blower: 1, minion: 2, shooter: 2 }, { longarm: 1, moth: 2, blower: 1 }, { minion: 4, shooter: 2 }, { minion: 4, moth: 1 }, { minion: 3 }];
+  yard.waves = [{ minion: 4, moth: 1 }, { blower: 1, guard: 1, shooter: 2 }, { longarm: 1, moth: 2, blower: 1 }, { brute: 1, minion: 2, shooter: 2 }, { guard: 2, caster: 1, moth: 1 }, { brute: 1, shooter: 2 }];
   const y = mid(yard);
   for (const [x, z] of [[0, -8.5], [-9, 1], [9, -3], [0, 8]]) k.obj('hook', y.x + x, y.z + z, 0, yard.id);
   k.light(mid(camp).x, 3, mid(camp).z + 3, PAPER, 4, 10);

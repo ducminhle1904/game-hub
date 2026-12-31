@@ -4,6 +4,7 @@ import { CLASSES } from '../../shared/config.ts';
 import type { ClassId, Elem, Slot } from '../../shared/types.ts';
 import { Actor } from './render/actors.ts';
 import { loadSolids } from './render/assets.ts';
+import { Keeper } from './render/keeper.ts';
 import { FOES, HEROES, loadRigs, type Def } from './render/rigs.ts';
 import { COLS, PICS, ROWS, type Mood } from './ui/pics.ts';
 
@@ -414,6 +415,12 @@ function shot(name: string): Shot {
     a.u.uGlow.value.set(0x8a20ff);
     return headShot(a, 3.7);
   }
+  if (name === 'turtle') return { objs: [actor(FOES.turtle, 'Idle', 0.01).root], dir: [0.5, 0.3, 0.8] };
+  if (name === 'keeper') {
+    // đúng hình trong game: thân, hai tay, mắt, đèn; không lấy bàn tay trồi quanh nạn nhân
+    const body = new Keeper().root.children[0];
+    return { objs: [body], cut: 1.02, dir: [0.2, 0.1, 1] };
+  }
   if (name === 'skill_warrior_r' satisfies `skill_${ClassId}_${Slot}`) {
     const a = hero('warrior', 'Idle', 0.01);
     const y = 1.85;
@@ -426,7 +433,7 @@ function shot(name: string): Shot {
 }
 
 async function run(): Promise<void> {
-  [relics, campSet, objSet] = await Promise.all([loadSolids('relics'), loadSolids('camp'), loadSolids('objs'), loadRigs([...Object.values(HEROES), FOES.king])]).then((r) => [r[0], r[1], r[2]] as const);
+  [relics, campSet, objSet] = await Promise.all([loadSolids('relics'), loadSolids('camp'), loadSolids('objs'), loadRigs([...Object.values(HEROES), FOES.king, FOES.turtle])]).then((r) => [r[0], r[1], r[2]] as const);
   const only = q.get('only'), list = only ? PICS.filter((n) => n.startsWith(only)) : PICS;
   const sheet = document.createElement('canvas');
   sheet.width = COLS * CELL; sheet.height = (only ? Math.ceil(list.length / COLS) : ROWS) * CELL;

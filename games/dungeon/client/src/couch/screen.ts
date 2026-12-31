@@ -6,6 +6,7 @@ import { CLASSES, LEVEL, SOULS } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
 import type { RoomSettings, SnapPlayer } from '../../../shared/types.ts';
 import { LEVEL_NAME } from '../ui/text.ts';
+import { chapterPick } from '../ui/chapter-pick.ts';
 import { pic, setPic } from '../ui/pics.ts';
 import { TRICK_TEXT } from '../ui/tricks.ts';
 import type { CouchNet } from './net.ts';
@@ -15,10 +16,11 @@ import { SEAT_COLORS } from './pads.ts';
 export interface Arrow { x: number; y: number; angle: number; color: string; name: string }
 export interface CouchHud { arrows: readonly Arrow[]; /** giờ phòng */ now: number; floor: string; souls: number; goal: string | null; boss: { name: string; hp: number } | null; players: readonly SnapPlayer[] }
 
-export function createCouchScreen(net: CouchNet, on: { leave(): void; level(l: RoomSettings['level']): void; resume(): void; stop(): void }) {
+export function createCouchScreen(net: CouchNet, on: { leave(): void; settings(s: Partial<RoomSettings>): void; resume(): void; stop(): void }) {
   const qr = el('div', 'cq'), code = el('strong', 'ccode'), url = el('small'), list = el('div', 'clist'), hint = el('p', '', 'Quét mã bằng điện thoại để vào chơi (tối đa 4 người).');
-  const levels = LEVEL.hp.map((_, i) => button('small', () => on.level(i as RoomSettings['level']), LEVEL_NAME[i]));
-  const lobby = el('div', 'clobby card', qr, el('div', 'cinfo', el('h2', '', 'Chơi chung một màn hình'), hint, code, url, el('div', 'crow', ...levels, button('small back', on.leave, 'Thoát'))), list);
+  const levels = LEVEL.hp.map((_, i) => button('small', () => on.settings({ level: i as RoomSettings['level'] }), LEVEL_NAME[i]));
+  const chapters = chapterPick((cls, fn, ...kids) => button(cls, fn, ...kids), (chapter) => on.settings({ chapter }));
+  const lobby = el('div', 'clobby card', qr, el('div', 'cinfo', el('h2', '', 'Chơi chung một màn hình'), hint, code, url, chapters.box, el('div', 'crow', ...levels, button('small back', on.leave, 'Thoát'))), list);
   const draft = el('div', 'cbanner card');
   const where = el('strong'), souls = el('span', 'csouls'), goal = el('div', 'cgoal card'), bossName = el('strong'), bossBar = el('i'), boss = el('div', 'cboss card', bossName, el('span', 'cmeter', bossBar));
   const cards = SEAT_COLORS.map((color) => {
@@ -51,7 +53,8 @@ export function createCouchScreen(net: CouchNet, on: { leave(): void; level(l: R
           list.dataset.key = key;
           list.replaceChildren(...rows.map(([color, name, cls, note]) => { const row = el('div', 'cwho', el('b'), el('strong', '', name), el('span', '', cls), el('small', '', note)); row.style.setProperty('--c', color); return row; }));
         }
-        levels.forEach((b, i) => { b.classList.toggle('on', info?.settings.level === i); b.disabled = !info; });
+        levels.forEach((b, i) => b.classList.toggle('on', net.settings.level === i));
+        chapters.set(net.settings.chapter);
       }
       if (phase === 'draft') {
         // chỉ ai xong, ai đang chọn: không lộ ai được thì thầm

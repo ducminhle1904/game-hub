@@ -109,7 +109,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   shade: { name: 'Bóng đứng', hp: 40, speed: 0, r: 0.5, dmg: 0, windup: 1, reach: 0, cd: 9, mass: 99 },
   moth: { name: 'Thiêu Thân Xương', hp: 24, speed: 4, r: 0.4, dmg: 0, windup: 1.2, reach: 1, cd: 1, mass: 0.6, few: true },
   blower: { name: 'Kẻ Thổi Đèn', hp: 60, speed: 3, r: 0.45, dmg: 16, windup: 1, reach: 9, cd: 7, mass: 1, few: true },
-  keeper: { name: 'Kẻ Dắt Hồn', hp: 2750, speed: 3.4, r: 1.1, dmg: 38, windup: 1.3, reach: 4, cd: 1.5, mass: 30, elite: true, boss: true },
+  keeper: { name: 'Kẻ Dắt Hồn', hp: 3200, speed: 3.4, r: 1.1, dmg: 38, windup: 1.3, reach: 4, cd: 1.5, mass: 30, elite: true, boss: true },
   longarm: { name: 'Bóng Dài', hp: 380, speed: 2.3, r: 0.7, dmg: 40, windup: 0.65, reach: 9, cd: 1, mass: 4, elite: true, few: true },
 };
 /** Thanh choáng đầy 100 thì gục `groggy` giây và ăn thêm `more` sát thương. Chỉ quái elite. */
