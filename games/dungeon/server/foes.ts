@@ -1,5 +1,5 @@
 // Cá tính sáu loài quái. Mọi đòn đều báo trước bằng tele nên né được.
-import { ENEMIES, MAX_FOES, MOVE, SCALE, STATUS } from '../shared/config.ts';
+import { ENEMIES, LEVEL, MAX_FOES, MOVE, SCALE, STATUS } from '../shared/config.ts';
 import { angDiff, yawTo } from '../shared/shapes.ts';
 import { ACT } from '../shared/types.ts';
 import type { EnemyKind, GameEvent, V2 } from '../shared/types.ts';
@@ -28,7 +28,7 @@ export class Foes implements Part {
       id: this.ids++, kind, x, z, yaw: 0, vx: 0, vz: 0, kx: 0, kz: 0, hp, mhp: hp, r: d.r, room, act: ACT.IDLE, dead: false,
       wet: 0, oiled: 0, burn: 0, frozen: 0, mark: 0, chill: 0, stun: 0, groggy: 0, spawn: s.now + SPAWN_GRACE, wetBy: 0, oiledBy: 0, frozenBy: 0, markBy: 0, burnBy: 0,
       stagger: 0, immune: false, block: false, taunt: 0, tauntUntil: 0, hist: [],
-      ai: { state: 'idle', until: 0, next: s.now + SPAWN_GRACE + s.rand() * 0.8, n: Math.floor(s.rand() * 3), side: s.rand() < 0.5 ? 1 : -1, target: 0, stuck: 0, px: x, pz: z, unstick: 0, revive: s.now + 6, revives: 0, haste: SCALE.haste[s.size - 1] },
+      ai: { state: 'idle', until: 0, next: s.now + SPAWN_GRACE + s.rand() * 0.8, n: Math.floor(s.rand() * 3), side: s.rand() < 0.5 ? 1 : -1, target: 0, stuck: 0, px: x, pz: z, unstick: 0, revive: s.now + 6, revives: 0, haste: SCALE.haste[s.size - 1] * (d.boss ? LEVEL.bossCd : LEVEL.cd)[s.level] },
     };
     // hiện ra đã quay mặt về người gần nhất
     let near = Infinity;
@@ -138,6 +138,8 @@ export class Foes implements Part {
   /** Bắt đầu một đòn: gồng, báo trước, rồi hồi thế `recover` giây. */
   attack(f: Foe, n: number, o: Omit<TeleOpts, 'foe' | 'kind'> & { kind?: TeleOpts['kind'] }, recover: number): TeleOpts {
     const s = this.s, t: TeleOpts = { kind: 'danger', ...o, foe: f };
+    // vòng dựng xác (ally) không phải đòn đánh người nên giữ nguyên giờ
+    if (t.kind !== 'ally') t.delay *= LEVEL.windup[s.level];
     s.tele(t);
     s.ev({ k: 'eatk', id: f.id, n, dur: t.delay });
     f.ai.state = 'wind'; f.ai.until = s.now + t.delay; f.ai.rec = recover; f.act = ACT.WINDUP;
@@ -256,8 +258,9 @@ export class Foes implements Part {
   }
   private skull(f: Foe, p: Player | null, dt: number): void {
     const s = this.s, ai = f.ai, def = ENEMIES.skull;
+    const fuse = def.windup * LEVEL.windup[s.level];
     const boom = (): TeleOpts => ({
-      kind: 'danger', shape: { k: 'circle', r: SKULL_R }, x: f.x, z: f.z, delay: def.windup, dmg: def.dmg, push: 8, foe: f,
+      kind: 'danger', shape: { k: 'circle', r: SKULL_R }, x: f.x, z: f.z, delay: fuse, dmg: def.dmg, push: 8, foe: f,
       then: () => {
         const by = s.all().find((q) => q.id === ai.lastBy) ?? null;
         f.dead = true; f.hp = 0;
@@ -277,7 +280,7 @@ export class Foes implements Part {
     if (Math.hypot(p.m.x - f.x, p.m.z - f.z) > def.reach + 0.2) return this.go(f, p, 1, dt);
     ai.skull = boom(); ai.lit = true;
     s.tele(ai.skull);
-    s.ev({ k: 'eatk', id: f.id, n: 0, dur: def.windup });
+    s.ev({ k: 'eatk', id: f.id, n: 0, dur: fuse });
     f.act = ACT.WINDUP;
   }
 }

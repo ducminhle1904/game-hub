@@ -1,5 +1,5 @@
 // Món đồ: nhặt, khiêng, ném, thùng nổ, tim, rương, lửa trại, và phím E.
-import { CAMP_HEAL, HEART, MOVE, PROPS, THROW, USE_RANGE } from '../shared/config.ts';
+import { CAMP_HEAL, HEART, LEVEL, MOVE, PROPS, THROW, USE_RANGE } from '../shared/config.ts';
 import { inShape } from '../shared/shapes.ts';
 import type { Elem, Input, ObjDef, ObjKind, Shape, V2 } from '../shared/types.ts';
 import { heal, hurtFoe, hurtPlayer } from './combat.ts';
@@ -115,7 +115,7 @@ export function explode(g: Game, o: ObjDef, by: Player | null): void {
     const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx, dz) || 1;
     hurtFoe(g, f, { by, dmg: PROPS.barrelDmg, heavy: true, elem: 'fire', push: { x: dx / d, z: dz / d, v: 10 } });
   }
-  for (const p of g.up()) if (Math.hypot(p.m.x - x, p.m.z - z) <= r) hurtPlayer(g, p, PROPS.barrelDmg / 2, { from: { x, z }, push: 8, raw: true });
+  for (const p of g.up()) if (Math.hypot(p.m.x - x, p.m.z - z) <= r) hurtPlayer(g, p, PROPS.barrelDmg / 2 * LEVEL.dmg[g.level], { from: { x, z }, push: 8, raw: true });
   strikeArea(g, { k: 'circle', r }, x, z, 0, by, 'fire');
   ignite(g, x, z, r, by);
 }

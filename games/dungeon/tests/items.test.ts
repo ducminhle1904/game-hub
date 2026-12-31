@@ -55,6 +55,11 @@ describe('món đồ', () => {
     t.press(w, BTN.USE); t.press(w, BTN.A, { x: 0, z: 6 }); t.run(THROW.dur);
     expect(t.g.zones).toMatchObject([{ kind: 'oil', z: 6 }]);
   });
+  it.each([[0, 0.65], [1, 1], [2, 1.22]] as const)('mức %i: thùng nổ làm người mất nửa sát thương nhân %f', (level, k) => {
+    const t = setup(['warrior'], { level, objs: [{ kind: 'barrel', x: 0, z: 2 }] }), [w] = t.players;
+    t.press(w, BTN.A);
+    expect(w.mhp - w.hp).toBeCloseTo((PROPS.barrelDmg / 2) * k);
+  });
   it('thùng nổ nổ dây chuyền, người nhận nửa, gọi struck tường nứt', () => {
     const t = setup(['warrior'], { objs: [{ kind: 'barrel', x: 0, z: 2 }, { kind: 'barrel', x: 0, z: 5 }, { kind: 'crack', x: 0, z: 8 }] }), [w] = t.players;
     const f = t.foe('brute', 1, 5);

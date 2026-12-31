@@ -17,7 +17,7 @@ function floor1(k: Kit, alt: boolean): Plan {
   k.open([2, -19], [2, -20], true); k.open([2, -20], [2, -21]);
   corridorLights(k, [[1, -8], [2, -20]]);
   a.waves = [{ minion: 4 }, { minion: 3, shooter: 2 }, { minion: 3, skull: 2 }, { guard: 1, shooter: 2, minion: 2 }];
-  b.waves = [{ minion: 5 }, { shooter: 3, guard: 1 }, { guard: 1, skull: 3, minion: 3 }, { guard: 2, shooter: 2, minion: 3 }];
+  b.waves = [{ minion: 5 }, { shooter: 3, guard: 1 }, { guard: 1, skull: 3, minion: 3 }, { guard: 1, shooter: 2, minion: 4 }];
   cellPocket(k, -4, 6);
   if (alt) { const t = k.room('twin', 'Hai cõi', 0, -30, 5, 4); t.realm = t.id; }
   return { name: 'Cửa mộ', spawn: spawnAt(start), themes: ['tomb', 'fight', 'shrine', 'fight', 'shrine'] };

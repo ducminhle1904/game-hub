@@ -102,8 +102,15 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
 /** Thanh choáng đầy 100 thì gục `groggy` giây và ăn thêm `more` sát thương. Chỉ quái elite. */
 export const STAGGER = { groggy: 5, more: 1.4, decay: 3 };
 /** theo số người 1..4 */
-export const SCALE = { count: [1, 1.55, 2.55, 3.6], hp: [1, 1.25, 1.7, 2.2], boss: [0.9, 1.9, 3.4, 4.9], dmg: [1, 1.15, 1.3, 1.45], /** hồi chiêu của quái và vua: đông người thì ra đòn dày hơn */ haste: [1, 0.85, 0.62, 0.34] };
-/** theo mức khó 0..2 */ export const LEVEL = { hp: [0.8, 1, 1.25], dmg: [0.65, 1, 1.22] };
+export const SCALE = { count: [1, 1.55, 2.55, 3.6], hp: [1, 1.25, 1.7, 2.2], boss: [0.9, 1.9, 3.4, 4.9], dmg: [1, 1.15, 1.3, 1.45], /** số đồ tể tối đa mỗi đợt */ brutes: [1, 2, 2, 3], /** hồi chiêu của quái và vua: đông người thì ra đòn dày hơn */ haste: [1, 0.85, 0.62, 0.34] };
+/** theo mức khó 0..2 */ export const LEVEL = {
+  hp: [0.8, 1, 1.25], dmg: [0.65, 1, 1.22],
+  /** nhân số quái mỗi đợt, theo số người 1..4 */ count: [[0.7, 1, 1.5, 2], SCALE.count, SCALE.count],
+  /** trần quái còn sống để đợt thả thêm, theo số người */ alive: [[5, 7, 9, 12], [24, 24, 24, 24], [24, 24, 24, 24]],
+  /** giây nghỉ trước đợt sau */ rest: [1, 0, 0],
+  /** nhân thời gian gồng */ windup: [1.2, 1, 1],
+  /** nhân hồi chiêu của quái, `bossCd` của trùm */ cd: [1.3, 1, 1], bossCd: [1.6, 1, 1],
+};
 /** quái sống cùng lúc tối đa: giữ 60 FPS và mạng nhẹ */ export const MAX_FOES = 24;
 
 export const BOSS = {
