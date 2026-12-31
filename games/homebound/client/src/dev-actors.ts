@@ -1,6 +1,8 @@
 // Trang xem nhân vật, quái, lõi, hiệu ứng trên nền phẳng. ?s=<cảnh>&t=<giây mô phỏng>&freeze=1&back=1&bar=0
 import * as THREE from 'three';
 import { loadGltf } from '@hub/core/assets/gltf.ts';
+import { createJuice } from '@hub/core/juice.ts';
+import { bent, MOMENTS } from './feel.ts';
 import { F, type SnapLoad, type SnapFoe, type SnapPlayer } from '../../shared/types.ts';
 import { Gfx } from './render/gfx.ts';
 import { Actors } from './render/actors.ts';
@@ -180,13 +182,18 @@ function make(t: number): { f: Frame; eye: [number, number, number]; look: [numb
 }
 
 let t = 0, updateMs = 0, fired = -1;
+// người nghe: người đầu tiên của cảnh, cảnh không có người thì đứng trước gốc
+const ear = { x: 0, z: 4 };
+const juice = createJuice({ pipe: gfx, camera: gfx.camera, moments: MOMENTS, ear: () => ear, amount: () => 1, calm: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
 const flat = new THREE.Vector3();
 function step(draw = true): void {
   t += DT;
   const { f, eye, look } = make(t);
+  if (f.players[0]) { ear.x = f.players[0].x; ear.z = f.players[0].z; }
   if (scene === 'wave' && t < DT * 1.5) actors.wave(2);
   if (scene === 'toss' && Math.floor(t / 1) !== fired) { fired = Math.floor(t); for (const p of f.players) actors.toss(p.id); }
   if (scene === 'boss' && q.get('slam') && t >= 1 && fired < 0) { fired = 0; actors.slam(1, 1.2); fx.ring({ x: 0, y: 0, z: 0 }, 6, 1.2); }
+  if (scene === 'boss' && fired === 0 && q.get('slam') && t >= 2.2) { fired = 1; const p = { x: 0, y: 0, z: 0 }; fx.quake(p, 6); juice.fire('slam', { at: bent(p, gfx.camera.position) }); }
   if (scene === 'fx' && fired < 0 && t > Number(q.get('t') ?? 2) - 0.35) {
     fired = 0;
     fx.lob('spit', { x: -5, y: 2.5, z: -3 }, { x: -3, y: 0, z: 0 }, 0.9, 1.6); fx.lob('boom', { x: 5, y: 1, z: 3 }, { x: 3, y: 0, z: -1 }, 0.9, 3.6);
@@ -211,6 +218,8 @@ function step(draw = true): void {
   gfx.camera.position.set(...eye);
   if (q.get('back')) gfx.camera.position.z = -eye[2];
   gfx.camera.lookAt(...look); gfx.camera.updateMatrixWorld();
+  const w = actors.popped();
+  if (w) { fx.wreck(w); juice.fire('wreck', { at: bent(w, gfx.camera.position) }); }
   fx.update(DT, gfx.camera);
   if (!draw) return;
   gfx.sky({ clock: Number(q.get('clock') ?? (scene === 'raid' ? 0.6 : 0.3)), night: Number(q.get('night') ?? (scene === 'raid' ? 0.45 : 0.2)), storm: 0, inside: false });
@@ -228,6 +237,7 @@ document.title = 'ready';
 
 const count = () => { gfx.renderer.info.reset(); gfx.render(0, { x: 0, y: 0, z: 0 }); return { calls: gfx.renderer.info.render.calls, triangles: gfx.renderer.info.render.triangles }; };
 Object.assign(window, { __actors: {
+  fx, juice, actors, gfx,
   /** nòng lệch hướng ngắm bao nhiêu độ, mỗi người đang hiện súng */
   gun() {
     const out: number[] = [], { f } = make(t);

@@ -1,10 +1,12 @@
 // Mọi GameEvent: có hình, có tiếng, có phản hồi trên giao diện.
+import type { Juice } from '@hub/core/juice.ts';
 import { damp } from '@hub/core/math.ts';
 import { BOOM, BOSS, FLY } from '../../shared/config.ts';
 import { ITEMS, LOADS, SITES, UPGRADES } from '../../shared/data.ts';
 import type { MapData } from '../../shared/map.ts';
 import type { GameEvent, MoveState, SelfState, SnapFoe, SnapLoad, SnapPlayer, V3 } from '../../shared/types.ts';
 import type { AudioApi, UIApi } from './contracts.ts';
+import { bent, type MomentName } from './feel.ts';
 import { FOE_HUES } from './render/fx.ts';
 import { bearing, digging } from './play.ts';
 import type { Views } from './views.ts';
@@ -14,17 +16,17 @@ export interface EventCtx {
   readonly me: number; readonly map: MapData; readonly yaw: number;
   who(id: number): V3 | null; foe(id: number): V3 | null; name(id: number): string;
   /** chỗ đồ nặng đang vẽ */ load(k: number): V3 | null;
-  shake(a: number): void;
+  juice: Juice<MomentName>;
   cine(k: 'crash' | 'liftoff'): void;
 }
 
 export function createEvents(c: EventCtx) {
-  const { ui, audio } = c, { actors, fx, camp } = c.views;
+  const { ui, audio } = c, { actors, fx, camp, gfx } = c.views;
+  const seen = (p: V3) => bent(p, gfx.camera.position);
   let myHit = 0, rockAt = -Infinity;
   /** việc hẹn giờ theo giờ trong game: tạm dừng thì đứng */ const later: { t: number; run: () => void }[] = [];
   const color = (k: number) => ITEMS[k].color;
   const ground = (x: number, z: number, up = 0): V3 => ({ x, y: c.map.height(x, z) + up, z });
-  const near = (p: V3, r: number) => { const m = c.who(c.me); return m ? Math.max(0, 1 - Math.hypot(p.x - m.x, p.z - m.z) / r) : 0; };
   /** điểm đạn chạm của phát bắn ngay trước `foeHit`; hạt nổ thì không có */
   let struck: V3 | null = null;
   /** tia trúng đạn; Mẹ Gai to nên toé đúng chỗ đạn chạm, không thì chìm trong bụng */
@@ -39,7 +41,7 @@ export function createEvents(c: EventCtx) {
       case 'shot':
         struck = e.hit === 'foe' ? e.to : null;
         if (mine) { if (e.hit === 'foe') { myHit = performance.now(); ui.hitmarker(false); } break; }
-        fx.bolt(e.from, e.to, e.hit, actors.hueAt(e.to)); actors.shoot(e.id); audio.play('shot', e.from);
+        fx.bolt(e.from, e.to, e.hit, actors.hueAt(e.to)); actors.shoot(e.id); audio.play('shot', e.from); c.juice.fire('shotFar', { at: seen(e.from) });
         break;
       case 'foeHit': { const f = c.foe(e.id); actors.foeHit(e.id); if (f) { hitSpark(f); audio.play('hitFoe', f); } break; }
       case 'foeDie': audio.play('foeDie', c.foe(e.id)); if (performance.now() - myHit < 150) ui.hitmarker(true); break;
@@ -52,7 +54,7 @@ export function createEvents(c: EventCtx) {
         const p = { x: f.x, y: f.y, z: f.z };
         fx.ring(p, e.r, e.for); audio.play('roar', p);
         // chạm đất mới giậm, tung bụi và rung
-        later.push({ t: e.for, run: () => { audio.play('slam', p); fx.quake(p, e.r); c.shake(near(p, e.r + 6)); } });
+        later.push({ t: e.for, run: () => { audio.play('slam', p); fx.quake(p, e.r); c.juice.fire('slam', { at: seen(p) }); } });
         break;
       }
       case 'hurt': {
@@ -62,7 +64,8 @@ export function createEvents(c: EventCtx) {
         if (!mine) break;
         const m = c.who(c.me);
         if (f && m) ui.hurt(bearing(m, f, c.yaw));
-        c.shake(0.7);
+        const far = f && m ? Math.hypot(m.x - f.x, m.z - f.z) : 0;
+        c.juice.fire('hurt', { dir: far > 0.01 ? { x: (m!.x - f!.x) / far, z: (m!.z - f!.z) / far } : null });
         break;
       }
       case 'down': audio.play('down', c.who(e.id)); if (!mine) ui.toast(`${c.name(e.id)} đã gục${e.why === 'o2' ? ' vì hết oxy' : ''}`, 'bad'); break;
@@ -71,11 +74,11 @@ export function createEvents(c: EventCtx) {
       case 'grab': audio.play('grab', c.load(e.k)); if (e.duo && !mine) ui.toast(`${c.name(e.id)} đỡ đầu kia`, 'good'); break;
       case 'drop':
         audio.play('drop', c.load(e.k));
-        if (e.why === 'strain') { ui.toast('Tuột tay! Hai người đi cùng nhịp nhé', 'bad'); c.shake(0.4); }
+        if (e.why === 'strain') { ui.toast('Tuột tay! Hai người đi cùng nhịp nhé', 'bad'); c.juice.fire('strain'); }
         break;
       case 'dock': {
         const to = e.k ? c.map.pad : c.map.dock;
-        audio.play('dock'); fx.dock(ground(to.x, to.z));
+        audio.play('dock'); fx.dock(ground(to.x, to.z)); c.juice.fire('dock', { at: seen(ground(to.x, to.z)) });
         if (e.k) ui.banner(`Đã lắp ${LOADS[e.k].name}`, 'Tàu Nhảy thêm một phần');
         else { camp.power(true, false); ui.banner('Trại đã có điện', 'Lõi lò đã về nhà'); }
         break;
@@ -101,7 +104,7 @@ export function createEvents(c: EventCtx) {
       case 'lay': { const at = ground(e.x, e.z); audio.play('lay', at); fx.dust(at, 6); break; }
       case 'eat': { const p = c.who(e.id); audio.play('eat', p); if (p) fx.sparkle({ x: p.x, y: p.y + 1.2, z: p.z }, '#ff4f6d'); break; }
       case 'toss': actors.toss(e.id); fx.lob('boom', e.from, e.to, e.for, BOOM.r); audio.play('toss', e.from); break;
-      case 'boom': fx.boom(e.at, BOOM.r); audio.play('boom', e.at); c.shake(near(e.at, 18)); break;
+      case 'boom': fx.boom(e.at, BOOM.r); audio.play('boom', e.at); c.juice.fire('boom', { at: seen(e.at) }); break;
       case 'rock': { const r = c.map.rocks[e.i]; fx.chips(ground(r.x, r.z, 1.5), '#9a8f86', 16); 
         // một hạt nổ phá mấy tảng: một banner, một tiếng
         if (performance.now() - rockAt > 1500) { audio.play('rock', ground(r.x, r.z)); ui.banner('Đá đã vỡ', 'Đường vào đã thông'); }
@@ -143,7 +146,7 @@ export function createEvents(c: EventCtx) {
   on.tick = (dt: number) => {
     // thân Mẹ Gai vỡ theo hình (trễ sau sự kiện foeDie) nên hỏi phần vẽ
     const w = actors.popped();
-    if (w) { fx.wreck(w); c.shake(0.5 * near(w, 30)); }
+    if (w) { fx.wreck(w); audio.play('boom', w, { vol: 1.3, rate: 0.7 }); c.juice.fire('wreck', { at: seen(w) }); }
     for (let k = later.length - 1; k >= 0; k--) if ((later[k].t -= dt) <= 0) later.splice(k, 1)[0].run();
   };
   on.clear = () => { later.length = 0; };

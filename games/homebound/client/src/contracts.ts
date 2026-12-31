@@ -26,7 +26,7 @@ export interface GfxApi {
 export interface RigApi {
   yaw: number; pitch: number; /** 0..1 đang ngắm */ aim: number;
   /** px chuột */ look(dx: number, dy: number, sens: number): void;
-  shake(a: number): void; snap(p: V3): void;
+  snap(p: V3): void;
   update(cam: THREE.PerspectiveCamera, to: V3, aiming: boolean, dt: number): void;
 }
 // ── render/stage.ts: class Stage implements StageApi. Phần đứng yên của Rêu: đất, trời, nước, cây, khoang, xác khoang, trại cũ, Rùa Núi, mưa bào tử ──
@@ -149,4 +149,5 @@ export interface AudioApi {
   play(k: SoundKey, at?: V3 | null, o?: { vol?: number; rate?: number }): void;
   listener(p: V3, yaw: number): void; volumes(master: number, music: number, sfx: number): void;
   ambience(a: Ambience, dt: number): void;
+  /** nhạc lùi cho cú lớn: còn `to` (0..1), giữ `sec` giây */ duck(to: number, sec: number): void;
 }

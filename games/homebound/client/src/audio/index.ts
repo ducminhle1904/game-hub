@@ -1,5 +1,5 @@
 // Âm thanh: mp3 có sẵn cho tiếng đời thường, Web Audio tổng hợp phần còn lại, kèm nền (rừng ngày, đêm, bão, tàu, menu) và nhạc theo mức căng.
-import { softLimit } from '@hub/core/audio/limit.ts';
+import { Mixer } from '@hub/core/audio/mixer.ts';
 import { impulse, hz, renderNote, type Tuned } from '@hub/core/audio/synth.ts';
 import { keepAudio } from '@hub/core/audio/unlock.ts';
 import { clamp } from '@hub/core/math.ts';
@@ -24,8 +24,8 @@ const SYNTHS: Partial<Record<SoundKey, number>> = {
 
 /** `offline`: dựng ngay trên context cho sẵn, để đo độ to; `ready` xong khi mp3 đã nạp */
 export function createAudio(offline?: OfflineAudioContext): AudioApi & { readonly ready: Promise<void> } {
-  let ctx: BaseAudioContext | null = null, ready = Promise.resolve();
-  let master: GainNode, sfx: GainNode, mus: GainNode, hum: GainNode, wind: GainNode, rain: GainNode, birds: GainNode, night: GainNode, siren: GainNode, tense: GainNode, air: BiquadFilterNode;
+  let ctx: BaseAudioContext | null = null, mix: Mixer | null = null, ready = Promise.resolve();
+  let sfx: GainNode, mus: GainNode, hum: GainNode, wind: GainNode, rain: GainNode, birds: GainNode, night: GainNode, siren: GainNode, tense: GainNode, air: BiquadFilterNode;
   const vol = { master: 0.8, music: 0.6, sfx: 1 }, ear = { x: 0, z: 0, yaw: 0 };
   const amb: Ambience = { place: 'menu', night: 0, storm: 0, danger: 0, alarm: 0, power: false };
   let live = 0, next = 0, bar = 0, heard = false;
@@ -42,7 +42,7 @@ export function createAudio(offline?: OfflineAudioContext): AudioApi & { readonl
   const apply = () => {
     if (!ctx) return;
     const t = ctx.currentTime, set = (g: AudioParam, v: number) => g.setTargetAtTime(v, t, 0.6);
-    master.gain.setTargetAtTime(vol.master, t, 0.05); sfx.gain.setTargetAtTime(vol.sfx, t, 0.05); mus.gain.setTargetAtTime(vol.music, t, 0.05);
+    mix!.volumes(vol.master, vol.music, vol.sfx);
     const out = amb.place === 'reu', st = out ? amb.storm : 0, dn = amb.night, ship = amb.place !== 'reu';
     set(wind.gain, out ? 0.05 + 0.1 * st : 0.015); set(air.frequency, 350 + 900 * st - 150 * dn);
     set(rain.gain, st * 0.14); set(birds.gain, out ? (1 - dn) * (1 - st) * 0.07 : 0); set(night.gain, out ? dn * (1 - st) * 0.035 : 0);
@@ -79,14 +79,11 @@ export function createAudio(offline?: OfflineAudioContext): AudioApi & { readonl
   }
 
   function build(c: BaseAudioContext) {
-    const comp = c.createDynamicsCompressor(), half = c.createGain(), shaper = c.createWaveShaper();
-    comp.threshold.value = -14; comp.ratio.value = 4; half.gain.value = 0.5;
-    shaper.curve = Float32Array.from({ length: 2049 }, (_, i) => softLimit((i / 1024 - 1) * 2, 0.8, 0.19));
+    mix = new Mixer(c);
     const gain = (to: AudioNode, v = 0) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; };
-    master = c.createGain(); master.connect(comp).connect(half).connect(shaper).connect(c.destination);
-    sfx = gain(master, 1); mus = gain(master, 1); tense = gain(mus); wind = gain(sfx); rain = gain(sfx); birds = gain(sfx); night = gain(sfx); hum = gain(sfx); siren = gain(sfx);
+    sfx = mix.sfx; mus = gain(mix.music, 1); tense = gain(mus); wind = gain(sfx); rain = gain(sfx); birds = gain(sfx); night = gain(sfx); hum = gain(sfx); siren = gain(sfx);
     const rev = c.createConvolver(), wet = c.createGain();
-    rev.buffer = impulse(c); wet.gain.value = 0.35; mus.connect(wet).connect(rev).connect(master);
+    rev.buffer = impulse(c); wet.gain.value = 0.35; mus.connect(wet).connect(rev).connect(mix.music);
     const osc = (f: number, to: AudioNode | AudioParam, type: OscillatorType = 'sine') => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to as AudioNode); o.start(); return o; };
     const loop = (b: AudioBuffer, to: AudioNode) => { const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(to); s.start(); };
     const make = (sec: number, f: (i: number, t: number) => number) => { const b = c.createBuffer(1, c.sampleRate * sec, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = f(i, i / c.sampleRate) * Math.min(1, i / 2000, (d.length - i) / 2000); return b; };
@@ -158,6 +155,7 @@ export function createAudio(offline?: OfflineAudioContext): AudioApi & { readonl
       }
       if (!left) { out.disconnect(); p.disconnect(); }
     },
+    duck(to, sec) { mix?.duck(to, sec); },
     listener(p, yaw) { ear.x = p.x; ear.z = p.z; ear.yaw = yaw; },
     volumes(m, mu, s) { vol.master = m; vol.music = mu; vol.sfx = s; apply(); },
     ambience(a) {

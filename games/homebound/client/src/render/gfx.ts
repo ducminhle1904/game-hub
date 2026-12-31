@@ -108,6 +108,8 @@ export class Gfx implements GfxApi {
     }
     this.scene.environmentIntensity = inside ? 0.25 : t.envI;
   }
+  get shaker() { return this.pipe.shaker; }
+  get flare() { return this.pipe.flare; }
   get pixelRatio(): number { return this.pipe.pixelRatio; }
   settle(o?: { all?: boolean; progress?(k: number): void }): Promise<void> { return this.pipe.settle(o); }
   guest(put: () => (() => void) | null): void { void this.pipe.guest(put); }
