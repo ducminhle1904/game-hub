@@ -4,10 +4,12 @@ import * as THREE from 'three';
 import { showLost } from '../ui/lost.ts';
 import { rebuildEnvMaps, warmSky } from './env.ts';
 import { Governor } from './governor.ts';
+import { Flare } from './flare.ts';
 import { contextAlive, pickPower } from './ios.ts';
 import { Ceiling, LossWatch, lossDetail, type LossCause } from './loss.ts';
 import { Post, type Air, type Ao, type Bloom, type Grade } from './post.ts';
 import { alphaProbe } from './probe.ts';
+import { Shaker } from './shake.ts';
 import { CLOUD, patchSun } from './shadow.ts';
 import { Stream } from './stream.ts';
 
@@ -81,7 +83,7 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   const compile = renderer.compile;
   renderer.compile = (...a) => (down() ? new Set() : compile.apply(renderer, a));
 
-  const stream = new Stream(renderer, scene, camera);
+  const stream = new Stream(renderer, scene, camera), shaker = new Shaker(), flare = new Flare();
   let suggested: Q | null = null, drawn = false, /** số lượt `settle` đang chờ */ settling = 0;
   let preset = o.presets[level], post: Post | null = null, lastFrame = 0, work = 0;
   /** hậu kỳ của mức vừa chọn, đang chuẩn bị shader: bộ cũ vẽ tiếp tới lúc nó xong nên đổi mức không khựng, không chớp */ let next: Post | null = null;
@@ -166,6 +168,7 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
 
   const api = {
     renderer,
+    /** rung, giật, bật góc nhìn; thường gọi qua `juice.ts` */ shaker, /** ánh chớp, sóng ép; thường gọi qua `juice.ts` */ flare,
     get level() { return level; }, get preset() { return preset; }, get scale() { return gov.scale; },
     /** chậm mà hạ độ phân giải không giúp gì, chỉ còn cách hạ mức */
     get stuck() { return gov.stuck; },
@@ -203,7 +206,9 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
       drawn = true;
       const t = performance.now(); renderer.info.reset();
       if (next && next.prime(stream, false) === 0) { post!.dispose(); post = next; next = null; fit(); }
-      const done = post!.render(stream); work = performance.now() - t;
+      const moved = shaker.push(camera), done = post!.render(stream, flare);
+      if (moved) shaker.pop(camera);
+      shaker.step(dt); flare.step(dt); work = performance.now() - t;
       if (done && !probe.busy && !stream.busy && !document.hidden && seconds() >= lookAt) probe.ask();
     },
     /** số vật đáng lẽ thấy mà khung vừa rồi chưa có shader để vẽ, thêm một khi mức vừa chọn chưa thay vào xong */ get pending() { return stream.pending + (next ? 1 : 0); },

@@ -4,13 +4,17 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 
 | File | Việc |
 |---|---|
-| `math.ts` | `clamp, damp, wrap, smooth, rng`. Thuần, dùng được ở server |
+| `math.ts` | `clamp, damp, wrap, smooth, rng`, lò xo `Spring`. Thuần, dùng được ở server |
+| `juice.ts` | Một khoảnh khắc, một lời gọi: camera, ánh chớp, sóng ép, nhạc lùi cùng khung và cùng độ mạnh. Mục Khoảnh khắc |
 | `render/pipeline.ts` | Renderer, mức chất lượng, độ phân giải động, chờ shader (`settle`, `guest`) |
 | `render/post.ts`, `shaders.ts`, `gl.ts` | Hậu kỳ viết thẳng trên WebGL2: che khuất, ánh sáng dội, bóng của đèn điểm, bloom, quầng đèn, vệt nắng, sương, chỉnh màu, phóng nét |
 | `render/stream.ts` | Nạp shader ngầm: vật chưa có shader thì chưa vẽ, luồng chính không bao giờ đứng chờ |
 | `render/shadow.ts` | Bóng nắng mềm dần theo khoảng cách, bóng mây (`CLOUD`), lá xuyên sáng (`LEAFY`) |
 | `render/mirror.ts` | Sàn bóng, nước soi cảnh, lấy từ khung hình trước (`gloss`, `MIRROR_GLSL`) |
 | `render/grass.ts` | Cỏ mọc trên lưới có sẵn (`buildGrass`) |
+| `render/shake.ts` | `pipe.shaker`: rung, giật, bật góc nhìn bằng ma trận chiếu rồi trả lại, nên phép ngắm và nhãn tên không lệch |
+| `render/flare.ts` | `pipe.flare`: ánh chớp hắt lên cảnh và sóng méo hình, tính ở bước cuối của hậu kỳ. Không phải đèn thật |
+| `render/particles.ts` | Bể hạt vẽ bằng shader: 8 hình (`SH`), 2 lệnh vẽ cho tất cả, trống thì không vẽ |
 | `render/governor.ts` | Thuần: từ nhịp khung hình quyết định độ phân giải động và đề nghị mức (`suggest`) cho chế độ Tự động |
 | `render/loss.ts` | Thuần: mất WebGL context thì chờ bao lâu, hạ mức nào, khi nào báo |
 | `render/geometry.ts` | Dựng hình low poly tô màu đỉnh, pháp tuyến mượt theo góc |
@@ -18,7 +22,7 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 | `render/env.ts` | Ánh sáng môi trường từ màu trời (`createEnvMap`), bù độ tươi (`vivid`) |
 | `assets/gltf.ts` | Nạp GLB: meshopt, thử lại, nhớ theo URL |
 | `assets/glb.ts` | Thuần: đọc luồng tải GLB, tiến độ theo cỡ thật ghi ở đầu file, đúng cả khi máy chủ nén |
-| `audio/` | Nhạc cụ tổng hợp, chặn đỉnh, `keepAudio` mở tiếng khi trình duyệt chặn tự phát |
+| `audio/` | Bàn trộn `Mixer` (nén, chặn đỉnh, bịt tai, nhạc lùi `Duck`), nhạc cụ tổng hợp, `keepAudio` mở tiếng khi trình duyệt chặn tự phát |
 | `ui/` | Tạo phần tử DOM, font, nền trang, CSS cảm ứng và vùng an toàn |
 | `input/` | Chế độ chuột hay cảm ứng, điều khiển ảo, việc của trang game trên điện thoại |
 | `net/` | Giao thức chung, `Net` (nối lại, đồng hồ), `Predictor`, `Remotes` |
@@ -53,6 +57,31 @@ Dịch một shader mất tới 80 ms, cả cảnh từng làm trang đứng g�
 - `gloss()` và `vivid()` bọc ngoài `onBeforeCompile`: gọi sau khi đã vá xong. Mặt nước tự viết thì chỉ gọi `mirror()` ở chỗ tia có thể trúng vật, như `uSolid` ở `apps/hub/scene/sea.ts`: mỗi tia tới 20 lượt đọc độ sâu. `mirror()` coi mọi thứ ngang hoặc thấp hơn gốc tia là chính mặt gương nên bỏ qua: chỉ dùng cho mặt nằm ngang.
 - Lớp nào chỉ hiện ở một vùng (gần bờ, ban đêm, ở xa) thì đặt trong `if` của đúng vùng đó. Đạo hàm (`fwidth`, `dFdx`) phải lấy ngoài mọi nhánh.
 - Tam giác nhỏ hơn vài điểm ảnh làm mỗi điểm bị tô nhiều lần khi khử răng cưa 4 mẫu: lưới đất, nước phải thưa dần theo khoảng cách.
+
+## Khoảnh khắc
+Cú nổ, cú đánh, trùm gục. Game khai bảng `MOMENTS` ở `client/src/feel.ts` (Câu Cá: `src/feel.ts`), rồi gọi `fire` ngay chỗ đang phát tiếng và tung hạt của sự kiện đó. Muốn chỉnh một cú thì sửa một dòng trong bảng.
+```ts
+const juice = createJuice({ pipe, camera, moments: MOMENTS, ear: () => me, amount: () => prefs.shake, calm: () => prefs.calm, duck: (to, sec) => audio.duck(to, sec) });
+juice.fire('boom', { at: e, r: e.r });              // nổ: đẩy ra xa tâm nổ, yếu dần theo khoảng cách tới `ear`
+juice.fire('hurt', { dir: awayFrom(foe), k: 0.6 }); // `dir`: hướng lực đi, dài 1 (súng của mình: `RECOIL`); `k`: độ mạnh
+```
+Thang chung cho mọi game. Rung, giật, bật tính bằng phần của chiều cao màn hình nên camera gần hay xa vẫn cùng cảm giác:
+
+| Cỡ | Ví dụ | `shake` | `kick` | `punch` | `flash.power` | `duck` |
+|---|---|---|---|---|---|---|
+| Nhẹ, lặp liên tục | súng của mình, đòn nặng trúng quái | 0 đến 0,003 | 0,002 đến 0,006 | | 8 đến 20 | |
+| Vừa | mình bị đánh, đứt dây | 0,006 đến 0,008 | 0,008 đến 0,012 | | 20 đến 35 | |
+| Mạnh | nổ gần, trùm giậm | 0,012 đến 0,016 | 0,008 đến 0,012 | 0,015 đến 0,02 | 50 đến 70 | còn 0,45, giữ 0,35 giây |
+| Một lần trong trận | trùm gục, cá huyền thoại | 0,02 đến 0,024 | | 0,03 đến 0,04 | 80 đến 100 | còn 0,2, giữ 1,2 giây |
+
+- Đừng tự dời, xoay camera để rung: tia ngắm và nhãn tên lấy từ camera sẽ lệch theo. Phim có máy quay riêng thì được.
+- Đừng thêm `PointLight` để chớp: mọi điểm ảnh trả tiền cho nó ở mọi khung, kể cả khi tắt. Chớp lẻ không thuộc khoảnh khắc nào thì gọi thẳng `pipe.flare.burst`.
+- Cảnh ban ngày lấy nửa mức chớp trong bảng, `sec` khoảng 0,25: nền sáng bắt chớp mạnh, quá tay thì quái đổi màu và vùng báo nhạt đi. Màu chớp nhạt hơn màu hạt, không thì sàn thành một mảng sơn.
+- Nhiều nhất 3 chớp và 1 sóng cùng lúc, cú mạnh hơn chiếm chỗ. Chớp từ 40 trở lên mà quá ba lần một giây thì engine tự dịu đi (WCAG 2.3.1), hạt và lưới tự sáng thì game vẫn phải tự lo.
+- Rung mạnh thì ngắn. Trên hình tương phản cao (vùng báo kẻ sọc, tia sáng xoay) rung lâu làm mép sáng tối đảo liên tục, đo ra thành nháy: quá 0,5 giây thì quay phim xem lại số nháy.
+- `amount` là thanh rung của người chơi, `calm` là giảm chuyển động (cài đặt của game hoặc `prefers-reduced-motion`). Tắt hết rồi vẫn phải hiểu chuyện gì vừa xảy ra.
+- Khoảnh khắc lộ thứ luật đang giấu (người tàng hình, kẻ giả dạng) thì không được bắn.
+- Khựng đòn, làm chậm hình là việc của game: chỉ dừng hoạt hình, không dừng mô phỏng khi chơi mạng.
 
 ## Cảm ứng
 - `mode.ts`: `isTouch()`, `onInputMode(fn)`, CSS dùng `html[data-input=touch]`. Đổi theo thao tác gần nhất nên phải nghe đổi, đừng đọc một lần lúc mở trang.
