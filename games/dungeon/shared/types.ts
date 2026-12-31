@@ -111,13 +111,14 @@ export type TideStep = 'dry' | 'warn' | 'flood';
 export interface TideState { st: TideStep; until: number; sunk?: boolean }
 
 // ── Quái ──
-export const ENEMY_KINDS = ['minion', 'shooter', 'guard', 'caster', 'skull', 'brute', 'king', 'pile', 'mimic', 'lurker', 'eel', 'hooker', 'turtle', 'watch', 'lull', 'general', 'shade', 'moth', 'blower', 'longarm'] as const;
-/** lính xương, xương nỏ, xương khiên, xương phép, đầu lâu nổ, xương đồ tể (tinh nhuệ), Vua Xương, đống xương của vua, xương đội lốt, bóng ẩn (chỉ người đeo khăn thấy), Cá Xương, Thợ Kéo Chài, Cụ Rùa Đội Bia, Mõ Canh, Bà Ru, Tướng Ngủ, bóng đứng ở cổng (không đánh), thiêu thân xương, kẻ thổi đèn, bóng dài */
+export const ENEMY_KINDS = ['minion', 'shooter', 'guard', 'caster', 'skull', 'brute', 'king', 'pile', 'mimic', 'lurker', 'eel', 'hooker', 'turtle', 'watch', 'lull', 'general', 'shade', 'moth', 'blower', 'longarm', 'keeper'] as const;
+/** lính xương, xương nỏ, xương khiên, xương phép, đầu lâu nổ, xương đồ tể (tinh nhuệ), Vua Xương, đống xương của vua, xương đội lốt, bóng ẩn (chỉ người đeo khăn thấy), Cá Xương, Thợ Kéo Chài, Cụ Rùa Đội Bia, Mõ Canh, Bà Ru, Tướng Ngủ, bóng đứng ở cổng (không đánh), thiêu thân xương, kẻ thổi đèn, bóng dài, Kẻ Dắt Hồn */
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 /** Bit trạng thái của quái trong snapshot. IMMUNE: khiên bóng tối, đánh không mất máu. */
 export const EF = { WET: 1, OILED: 2, BURN: 4, FROZEN: 8, MARKED: 16, STUN: 32, IMMUNE: 64, CHILL: 128, GROGGY: 256, SPAWN: 512, BLOCK: 1024,
   /** Điện Ngủ: đang ngủ, cựa mình, lính canh đang gõ mõ, đang thấy người, còn đi canh (vẽ vùng nhìn) */ SLEEP: 2048, STIR: 4096, ALARM: 8192, SEEING: 16384, CONE: 32768,
-  /** Cá Xương mắc cạn */ STRANDED: 65536 } as const;
+  /** Cá Xương mắc cạn */ STRANDED: 65536,
+  /** Kẻ Dắt Hồn thật đang in bóng (đèn đủ gần lúc hắn chia bóng), đang hở lưng hay đang cúi */ SHADOW: 131072, OPEN: 262144 } as const;
 export const ACT = { IDLE: 0, MOVE: 1, WINDUP: 2, STRIKE: 3, CAST: 4 } as const;
 /** kind = chỉ số trong ENEMY_KINDS, hp = phần nghìn, stagger = phần trăm thanh choáng */
 export type SnapEnemy = [id: number, kind: number, x: number, z: number, yaw: number, hp: number, st: number, act: number, stagger: number];
@@ -185,6 +186,8 @@ export type GameEvent =
   | { k: 'stagger'; id: number; dur: number }
   /** xương phép dựng lại xác, boss chuyển đoạn: phase 1..3, 'split' rã xương, 'join' ghép lại */
   | { k: 'boss'; id: number; what: 'intro' | 'phase' | 'split' | 'join' | 'dead'; n: number }
+  /** chiêu của Kẻ Dắt Hồn: con `id` ở (x,z) diễn trong `dur` giây; 'hand' thì (x,z) là chỗ tay trồi */
+  | { k: 'keeper'; what: 'ring' | 'hand' | 'split' | 'burst' | 'found' | 'grab' | 'turn' | 'bend' | 'got' | 'call'; id: number; x: number; z: number; dur: number }
   /** món ném đi bay cung từ from tới to trong dur giây */
   | { k: 'throw'; obj: number; id: number; fx: number; fz: number; x: number; z: number; dur: number }
   | { k: 'boom'; x: number; z: number; r: number }

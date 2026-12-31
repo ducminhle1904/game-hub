@@ -80,6 +80,7 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'mark': return [['ping', xz(e.x, e.z)]];
     case 'emote': return [['chat', c.at(e.id, false)]];
     case 'bell': return [['bell', xz(e.x, e.z)]];
+    case 'keeper': return [[({ ring: 'bell', hand: 'boneRise', split: 'taken', burst: 'skullFuse', found: 'stagger', grab: 'foeSwing', turn: 'ping', bend: 'cueChain', got: 'snuff', call: 'bell' } as const)[e.what], xz(e.x, e.z)]];
     case 'taken': return [['taken', e.id === c.me ? null : xz(e.x, e.z)]];
     case 'back': return [['back', e.id === c.me ? null : xz(e.x, e.z)]];
     case 'cue': return [[CUE_KEY[CUES[e.n].id], e.led ? null : xz(e.x, e.z)]];

@@ -200,7 +200,7 @@ describe('không bao giờ mất đèn', () => {
     for (const near of [true, false]) {
       const t = lamp(), p = t.players[0];
       t.past();
-      const h = t.hooks().at(-1)!, m = t.mid(t.fight()[1]);
+      const h = t.hooks().filter((q) => q.room === t.fight()[1].id).at(-1)!, m = t.mid(t.fight()[1]);
       t.carry(p, m);
       const to = near ? { x: h.x + 0.6, z: h.z } : { x: m.x + 0.5, z: m.z - 2 };
       p.m.yaw = Math.atan2(to.x - p.m.x, to.z - p.m.z);

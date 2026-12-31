@@ -1,4 +1,4 @@
-// Chương 2, Đường Rước Đèn: cổng, hành lang tượng, bóng in cửa, sân rước, nhà nghỉ. Cả tầng chung một cây đèn (server/lantern.ts).
+// Chương 2, Đường Rước Đèn: cổng, hành lang tượng, bóng in cửa, sân rước, nhà nghỉ, Bến Hồn (trùm). Cả tầng chung một cây đèn (server/lantern.ts).
 import { corridorLights, mid, spawnAt } from './rooms.ts';
 import type { Plan } from './rooms.ts';
 import type { Kit, Room } from './kit.ts';
@@ -11,15 +11,17 @@ export function lantern(k: Kit): Plan {
   const court = k.room('puzzle', 'Bóng in cửa', -4, -15, 6, 5);
   const yard = k.room('fight', 'Sân rước', -4, -23, 7, 6);
   const camp = k.room('camp', 'Nhà nghỉ', -2, -28, 4, 3);
-  k.room('exit', 'Cầu thang xuống', -2, -33, 3, 3);
-  for (const z of [-2, -10, -17, -25, -30]) k.corridor(-1, z, 1, 2);
+  const shore = k.room('boss', 'Bến Hồn', -4, -37, 7, 7, 0, { boss: 'keeper' });
+  k.room('exit', 'Cầu thang xuống', -2, -42, 3, 3);
+  for (const z of [-2, -10, -17, -25, -30, -39]) k.corridor(-1, z, 1, 2);
   const gate = k.open([-1, 0], [-1, -1], true);
   k.open([-1, -2], [-1, -3], true);
   k.open([-1, -8], [-1, -9], true); k.open([-1, -10], [-1, -11], true);
   k.open([-1, -15], [-1, -16], true); k.open([-1, -17], [-1, -18], true);
   k.open([-1, -23], [-1, -24], true); k.open([-1, -25], [-1, -26]);
-  k.open([-1, -28], [-1, -29]); k.open([-1, -30], [-1, -31]);
-  corridorLights(k, [[-1, -1], [-1, -9], [-1, -16], [-1, -24], [-1, -29]]);
+  k.open([-1, -28], [-1, -29]); k.open([-1, -30], [-1, -31], true);
+  k.open([-1, -37], [-1, -38], true); k.open([-1, -39], [-1, -40]);
+  corridorLights(k, [[-1, -1], [-1, -9], [-1, -16], [-1, -24], [-1, -29], [-1, -38]]);
   // cửa cổng khoá tới khi bóng đứng bị đèn soi và đánh tan
   k.objs[gate].st = 1;
 
@@ -46,7 +48,11 @@ export function lantern(k: Kit): Plan {
   const y = mid(yard);
   for (const [x, z] of [[0, -8.5], [-9, 1], [9, -3], [0, 8]]) k.obj('hook', y.x + x, y.z + z, 0, yard.id);
   k.light(mid(camp).x, 3, mid(camp).z + 3, PAPER, 4, 10);
-  return { name: 'Đường rước đèn', spawn: spawnAt(start), themes: ['tomb', 'fight', null, 'fight', 'camp', 'shrine'], extra: ['shade'] };
+  // ── Bến Hồn: bốn cột gần bốn góc, giữa để trống cho Kẻ Dắt Hồn ──
+  const b = mid(shore);
+  for (const [x, z] of [[-9, -9], [9, -9], [-9, 9], [9, 9]]) k.obj('hook', b.x + x, b.z + z, 0, shore.id);
+  for (const x of [-12, 12]) k.light(b.x + x, 3, b.z, VIOLET, 3, 11);
+  return { name: 'Đường rước đèn', spawn: spawnAt(start), themes: ['tomb', 'fight', null, 'fight', 'camp', 'shrine', 'shrine'], extra: ['shade'] };
 }
 
 /** Đèn đặt đúng chỗ (L) thì bóng tượng trái chỉ vào ổ 1, tượng phải vào ổ 2; ổ 3 cần một người đứng hoặc một cái thùng. */

@@ -75,6 +75,9 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Đèn không bao giờ mất (`recall`); mỗi tầng đúng một cây. Hình: `stage-lantern.ts`, `foes-lantern.ts`, phần làm tối ngoài đèn nằm trong `GRADE` của `gfx.ts`.
 - Đòn của quái chương 2 không quá 70% máu class yếu nhất ở Vừa, 50% ở Dễ, cú thổi 30% (có test): muốn khó hơn thì chỉnh nhịp (`early` của phòng, gồng, hồi chiêu), đừng tăng sát thương.
 - Vòng báo ngoài đèn được giữ sáng qua `HOT` (tối đa 8 vùng). Hậu kỳ của core không nhận mảng uniform nên phải gói vào `mat4`.
+- Trùm Kẻ Dắt Hồn (`server/keeper.ts`, số ở `LANTERN.keeper`, phòng `Bến Hồn`): rung chuông → chia bóng → đòi đèn; đoạn chỉ tiến, client nạp lại suy đoạn từ máu trùm. Bot ở `server/botplay/keeper.ts`, test ở `tests/keeper.test.ts`.
+- Bóng giả là `Foe` `keeper` giữ máu gấp `HUSK`, đánh lại số ngẫu nhiên: không thêm gì vào snapshot làm lộ con thật; dấu duy nhất là `EF.SHADOW` khi đèn đủ gần.
+- Khó hơn cho nhóm đông nằm ở `keeper.group` (thêm tay xương, nghỉ ngắn hơn), không tăng sát thương hay máu; chơi một mình không đổi.
 
 ## Thử
 - `?thu=chuong2` chọn chương 2 (chưa mở), `?thu=c2:<tầng>` vào thẳng tầng đó; chỉ ở chơi một mình và chung màn hình. `dev-stage.html?ch=2&n=1`, `tools/balance.ts --chapter 2`.

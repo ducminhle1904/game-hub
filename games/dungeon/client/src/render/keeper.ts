@@ -86,6 +86,51 @@ outgoingLight += vec3(.3, .95, .72) * fr * .8;
   return m;
 }
 
+const GLOW_EYE = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xbfffe6).multiplyScalar(2.6) }), GLOW_LAMP = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x8dffc0).multiplyScalar(2.6) });
+let shapes: THREE.BufferGeometry[] | null = null, cloth: THREE.MeshStandardMaterial | null = null;
+/** Hình của hắn, dùng chung cho cảnh bắt người và trận trùm: thân, tay chuông, tay đèn lồng (gốc ở vai), mắt, ruột đèn. */
+export function keeperFigure(shadow: boolean): { body: THREE.Group; bell: THREE.Mesh; lamp: THREE.Mesh } {
+  shapes ??= [robe(), bellArm(), lanternArm(),
+    merge([-0.11, 0.11].map((x) => place(paint(new THREE.SphereGeometry(0.045, 8, 6), 0xffffff), x, 2.29, 0.245, 0, [1.3, 0.8, 1]))),
+    place(paint(new THREE.OctahedronGeometry(0.1, 1), 0xffffff), -0.4, -0.65, 0.84, 0, [1, 1.4, 1])];
+  cloth ??= clothMaterial();
+  const body = new THREE.Group();
+  const add = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; parent.add(o); return o; };
+  add(shapes[0], cloth, body).castShadow = shadow;
+  const bell = add(shapes[1], cloth, body), lamp = add(shapes[2], cloth, body);
+  bell.position.set(0.42, 1.82, 0); lamp.position.set(-0.42, 1.82, 0);
+  add(shapes[3], GLOW_EYE, body);
+  add(shapes[4], GLOW_LAMP, lamp);
+  return { body, bell, lamp };
+}
+
+/** bàn tay trồi dưới chân lúc trùm ra chiêu 'hand': tối đa `GRIPS` chỗ cùng lúc */
+const GRIPS = 4, FINGERS = 6;
+export class Grips {
+  readonly mesh = new THREE.InstancedMesh(boneHand(), BONE_MAT, GRIPS * FINGERS);
+  private list = Array.from({ length: GRIPS }, () => ({ x: 0, z: 0, t: 1, wind: 0 }));
+  private i = 0; private warm = 3;
+  constructor() { this.mesh.frustumCulled = false; this.mesh.position.y = -30; for (let i = 0; i < GRIPS * FINGERS; i++) this.mesh.setMatrixAt(i, M.identity()); }
+  /** ở (x,z), sau `wind` giây thì chộp */
+  add(x: number, z: number, wind: number): void { const g = this.list[this.i++ % GRIPS]; g.x = x; g.z = z; g.wind = wind; g.t = 0; }
+  clear(): void { for (const g of this.list) g.t = g.wind = 0; }
+  update(dt: number): void {
+    if (this.warm > 0) { if (--this.warm === 0) this.mesh.position.y = 0; return; }
+    for (let k = 0; k < GRIPS; k++) {
+      const g = this.list[k];
+      g.t += dt;
+      // nhú đầu ngón lúc báo, vọt lên đúng lúc đánh, rồi rút xuống
+      const rise = g.t < g.wind ? 0.3 * (g.t / g.wind) : Math.max(0, Math.min(1, (g.t - g.wind) * 12 + 0.3, (g.wind + 0.6 - g.t) * 4)), on = g.t < g.wind + 0.6;
+      for (let i = 0; i < FINGERS; i++) {
+        const a = (i / FINGERS) * Math.PI * 2, r = 0.85 + (i % 2) * 0.45;
+        Q.setFromEuler(EU.set(0.3, a + Math.PI, 0, 'YXZ'));
+        this.mesh.setMatrixAt(k * FINGERS + i, M.compose(A.set(g.x + Math.sin(a) * r, -0.9 + rise, g.z + Math.cos(a) * r), Q, B.setScalar(on ? 2.4 + (i % 3) * 0.3 : 0)));
+      }
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
 /** số bàn tay trồi quanh nạn nhân */ const HANDS = 6;
 export class Keeper {
   readonly root = new THREE.Group();
@@ -99,14 +144,8 @@ export class Keeper {
   private warm = 3;
 
   constructor() {
-    const mat = clothMaterial();
-    const add = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; parent.add(o); return o; };
-    add(robe(), mat, this.body).castShadow = true;
-    this.bell = add(bellArm(), mat, this.body); this.bell.position.set(0.42, 1.82, 0);
-    this.lamp = add(lanternArm(), mat, this.body); this.lamp.position.set(-0.42, 1.82, 0);
-    const eyes = merge([-0.11, 0.11].map((x) => place(paint(new THREE.SphereGeometry(0.045, 8, 6), 0xffffff), x, 2.29, 0.245, 0, [1.3, 0.8, 1])));
-    add(eyes, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xbfffe6).multiplyScalar(2.6) }), this.body);
-    add(place(paint(new THREE.OctahedronGeometry(0.1, 1), 0xffffff), -0.4, -0.65, 0.84, 0, [1, 1.4, 1]), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x8dffc0).multiplyScalar(2.6) }), this.lamp);
+    const f = keeperFigure(true);
+    this.body.add(...f.body.children); this.bell = f.bell; this.lamp = f.lamp;
     this.hands.frustumCulled = false;
     this.root.add(this.body, this.hands);
     this.root.position.y = -30; // vẽ thử dưới sàn vài khung để shader lên GPU trước

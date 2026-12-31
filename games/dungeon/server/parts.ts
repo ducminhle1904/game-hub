@@ -19,12 +19,14 @@ import { Mimic } from './tricks/mimic.ts';
 import { Senses } from './tricks/senses.ts';
 import { Tide } from './tide.ts';
 import { Turtle } from './tide-turtle.ts';
+import { Keeper } from './keeper.ts';
 
 export interface Parts { spawn(kind: EnemyKind, x: number, z: number, room: number): Foe; list: Part[] }
 /** bộ phận điều khiển theo loại trùm; hầm nến là null khi chơi chung */
-export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null, tide: Tide) => BossPart>> = {
+export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null, tide: Tide, lantern: Lantern | undefined) => BossPart>> = {
   king: (s, foes, crypt) => new Boss(s, foes, crypt),
   turtle: (s, foes, _crypt, tide) => new Turtle(s, foes, tide),
+  keeper: (s, foes, _crypt, _tide, lantern) => new Keeper(s, foes, lantern!),
 };
 /** ev gốc của mỗi Sim, để sang tầng không bọc chồng lên nhau */
 const base = new WeakMap<Sim, Sim['ev']>();
@@ -35,7 +37,9 @@ export function createParts(s: Sim): Parts {
   // mỗi tầng nhiều nhất một phòng trùm
   const kind = s.floor.rooms.find((r) => r.kind === 'boss')?.boss ?? 'king';
   const tide = new Tide(s, foes);
-  const boss = BOSSES[kind]!(s, foes, s.couch ? null : crypt, tide); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
+  // tạo trước trùm vì Kẻ Dắt Hồn cần nó; vẫn đứng cuối danh sách
+  const lantern = s.floor.objs.some((o) => o.kind === 'lantern') ? new Lantern(s, foes) : undefined;
+  const boss = BOSSES[kind]!(s, foes, s.couch ? null : crypt, tide, lantern); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;
@@ -52,6 +56,5 @@ export function createParts(s: Sim): Parts {
   s.ev = (e) => { heard(e); sleep.hear(e); };
   sleep.open();
   // đèn đứng cuối: quái vừa thả trong tick này được xét sáng tối ngay
-  const lantern = s.floor.objs.some((o) => o.kind === 'lantern') ? [new Lantern(s, foes)] : [];
-  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...lantern] };
+  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(lantern ? [lantern] : [])] };
 }

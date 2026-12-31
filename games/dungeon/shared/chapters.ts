@@ -22,7 +22,7 @@ export const CHAPTERS: Record<ChapterId, ChapterDef> = {
   2: {
     name: 'Đường Xuống Âm', blurb: 'Lối đi sâu dưới ngai, nơi người chết còn chưa yên.', open: false,
     floors: [{ look: 'crypt', build: 'descent' }, { look: 'tide', build: 'tide' }, { look: 'sleep', build: 'sleep' }, { look: 'lantern', build: 'lantern' }],
-    won: 'Tới đáy Đường Xuống Âm', lost: 'Gục trên đường xuống âm',
+    boss: 'keeper', won: 'Hạ Kẻ Dắt Hồn', lost: 'Gục bên Bến Hồn', node: 'king',
   },
 };
 export const lastFloor = (ch: ChapterId): number => CHAPTERS[ch].floors.length;
