@@ -81,7 +81,7 @@ export class Encounters implements Part {
     let n = 0;
     for (const f of s.foes.values()) if (!f.dead && f.room === r.id) n++;
     // mức Dễ luôn giữ nhịp thường để không bị dồn đông
-    const rush = (s.level > 0 && r.early) || 0.25;
+    const rush = (s.level > 0 && r.early?.[s.level - 1]) || 0.25;
     const due = !this.queue.length && this.wave < waves.length - 1 && (this.wave < 0 || n < this.size * rush);
     if (due && !this.restAt) this.restAt = s.now + (this.wave < 0 ? 0 : LEVEL.rest[s.level]);
     if (due && s.now >= this.restAt) {

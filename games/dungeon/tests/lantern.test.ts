@@ -430,18 +430,19 @@ describe('bản đồ tầng đèn', () => {
 });
 
 describe('nhịp đợt quái', () => {
-  it('đợt trước còn hơn một phần tư: ở Vừa đợt sau đã vào sớm; ở Dễ còn một phần tư vẫn chờ', () => {
-    const next = (level: 0 | 1, left: number) => {
-      const t = lamp(['warrior'], { level }), yard = t.fight()[1], p = t.players[0];
-      p.invulnUntil = Infinity;
+  it('đợt trước còn hơn một phần tư: Vừa đã cho đợt sau vào, Khó vào sớm hơn nữa, Dễ vẫn chờ', () => {
+    const next = (level: 0 | 1 | 2, left: number, team: ClassId[] = ['warrior', 'mage']) => {
+      const t = lamp(team, { level }), yard = t.fight()[1];
+      for (const q of t.players) q.invulnUntil = Infinity;
       for (const q of t.g.floor.rooms) if (q.id < yard.id) t.g.done.add(q.id);
-      const m = t.mid(yard); t.place(p, m.x, m.z); t.run(1);
+      const m = t.mid(yard); for (const q of t.players) t.place(q, m.x, m.z); t.run(1);
       const keep = [...t.g.foes.values()].filter((f) => f.kind === 'minion' && f.room === yard.id).slice(0, left);
       for (const f of [...t.g.foes.values()]) if (!keep.includes(f)) t.g.foes.delete(f.id);
       expect(t.g.foes.size, `mức ${level}`).toBe(left);
       t.run(2);
-      return t.g.foes.size;
+      return t.g.foes.size > left;
     };
-    expect([next(0, 1), next(1, 2) > 2]).toEqual([1, true]);
+    // hai người thì đợt đầu 7 con ở Vừa và Khó; Dễ phải bốn người mới đủ đông để thấy khác biệt
+    expect([next(0, 3, ['warrior', 'mage', 'healer', 'archer']), next(1, 2), next(1, 4), next(2, 4)]).toEqual([false, true, false, true]);
   });
 });
