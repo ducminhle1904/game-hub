@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOSS, CLASSES, CLASS_IDS, LEVEL, SCALE, SOULS } from '../shared/config.ts';
+import { BOSS, CLASSES, CLASS_IDS, LEVEL, MAX_FOES, SCALE, SOULS } from '../shared/config.ts';
 import type { ClassId } from '../shared/types.ts';
 import { newMove } from '../shared/world.ts';
 import { CRYPT } from '../shared/tricks.ts';
@@ -111,7 +111,7 @@ describe('Vua Xương', () => {
 
 describe('Vua Xương bịt mắt', () => {
   /** vào đoạn 2 với hầm nến giả dựng thêm vào tầng boss, chờ tới lúc có người bị kéo xuống */
-  function below(classes: ClassId[] = ['warrior', 'mage']) {
+  function below(classes: ClassId[] = ['warrior', 'mage'], crowd = 0) {
     const t = atBoss(classes), { g } = t;
     const room = { id: 99, kind: 'crypt' as const, name: 'Hầm', x0: 200, z0: 200, x1: 220, z1: 220, doors: [], realm: 99 };
     g.floor.rooms.push(room);
@@ -123,6 +123,7 @@ describe('Vua Xương bịt mắt', () => {
     const k = t.king();
     t.hit(k, k.mhp * 0.4); t.idle(0.1);
     for (const p of t.piles()) t.hit(p, 9999);
+    while (g.foes.size < crowd) g.spawn('minion', (t.r.x0 + t.r.x1) / 2, (t.r.z0 + t.r.z1) / 2, t.r.id);
     t.idle(4 + 2.5);
     const p = crypt.victim!;
     const lit = () => candles.filter((id) => g.obj(id).st === 1).length;
@@ -140,6 +141,12 @@ describe('Vua Xương bịt mắt', () => {
       t.room.tick();
     }
     expect([t.p.realm, t.lit(), t.k.immune, t.crypt.on]).toEqual([0, 0, false, false]);
+  });
+  it('lính dưới hầm đủ số, nhưng không vượt giới hạn quái khi phòng vua đang đầy', () => {
+    const under = (t: ReturnType<typeof below>) => [...t.g.foes.values()].filter((f) => f.room === 99).length;
+    expect(under(below())).toBe(CRYPT.minions);
+    const t = below(undefined, MAX_FOES);
+    expect([t.p.realm, t.g.foes.size]).toEqual([99, MAX_FOES]);
   });
   it('gục hoặc quá giờ: về với 40% máu, khiên còn', () => {
     for (const how of ['fell', 'late']) {
