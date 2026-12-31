@@ -77,6 +77,14 @@ describe('nạp shader theo luồng', () => {
     expect(r.shots.some((s) => s.seen.includes('ô'))).toBe(true);
     expect([m.count, m.boundingSphere]).toEqual([0, null]);
   });
+  it('món gộp chưa vào chỗ lúc settle: xong thì không giữ khối bao nằm ở gốc, vào chỗ rồi vẫn thấy', async () => {
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 2), side = new Stream(r.renderer, r.scene, r.camera, r.rt); r.scene.add(m);
+    await side.settle();
+    expect([m.boundingSphere, m.geometry.boundingSphere]).toEqual([null, null]);
+    for (let i = 0; i < 2; i++) m.setMatrixAt(i, new THREE.Matrix4().makeTranslation(50, 0, i));
+    r.camera.position.set(50, 0, 10); r.camera.updateMatrixWorld();
+    expect(new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(r.camera.projectionMatrix, r.camera.matrixWorldInverse)).intersectsObject(m)).toBe(true);
+  });
   it('khách: bày ra để mồi rồi dọn ngay, xong thì báo; chưa bày được thì không bắt ai chờ', async () => {
     r.add('a'); let done = false, can = false; const guest = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()); guest.name = 'khách';
     r.stream.guests.push({ put: () => { if (!can) return null; r.scene.add(guest); return () => guest.removeFromParent(); }, done: () => { done = true; } });

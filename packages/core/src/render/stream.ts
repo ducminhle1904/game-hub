@@ -66,6 +66,7 @@ export class Stream {
   private sets = new Map<string, Known>(); private known: Known = { seen: new WeakMap(), asked: new WeakMap(), done: new WeakMap() }; private key = '';
   /** bộ đèn của khung đã vẽ gần nhất, và bắt đầu giữ hình từ lúc nào */ private drawn = ''; private held = 0;
   private now: Thing[] = []; private later: Thing[] = []; private lights: THREE.Light[] = []; private tally = 0; private hiddenLights = 0; private placed = false; private sort = true;
+  /** vật chưa có khối bao lúc `settle` chạm tới */ private blank = new Set<{ boundingSphere?: THREE.Sphere | null }>();
   private undo: (() => void)[] = []; /** theo kiểu bộ đệm vẽ */ private tiny = new Map<string, THREE.WebGLRenderTarget>(); /** bản đồ bóng tí hon của từng đèn */ private shades = new Map<THREE.Light, THREE.WebGLRenderTarget>();
   private frustum = new THREE.Frustum(); private m = new THREE.Matrix4(); private forms = new WeakMap<THREE.BufferGeometry, string>();
   /** bản sao vật liệu bóng đổ của three theo mặt vẽ và ảnh màu: cùng tham số nên cùng chương trình */ private deep = new Map<string, THREE.Material>();
@@ -94,9 +95,24 @@ export class Stream {
     this.seal();
   }
 
+  /**
+   * `settle` gọi trước mỗi bước, xong hết thì gọi `drop`. three nhớ mãi khối bao của lần hỏi đầu, mà lúc này game chưa chạy khung nào nên món gộp còn nằm cả ở gốc:
+   * giữ khối bao ấy thì rời gốc là cả nhóm bị cắt bỏ. Song sắt ở Hầm Ngục từng chặn đường mà không hiện hình vì vậy.
+   */
+  note(): void {
+    for (const s of this.pace.all.keys()) s.scene.traverse((o) => {
+      const d = o as Thing;
+      if (d.boundingSphere === null) this.blank.add(d);
+      if (d.geometry?.boundingSphere === null) this.blank.add(d.geometry);
+    });
+  }
+  /** Trả khối bao về trống, khung thật đầu tiên tự tính lại. */
+  drop(): void { for (const o of this.blank) o.boundingSphere = null; this.blank.clear(); }
   /** Cảnh phụ: chờ tới khi mọi vật, cả vật đang ẩn, vẽ được ngay. */
   async settle(): Promise<void> {
-    for (const end = performance.now() + GIVE_UP; performance.now() < end && !this.r.getContext().isContextLost() && this.prime(this.pace.all.get(this)!, true, []) > 0; ) await new Promise((ok) => setTimeout(ok, 16));
+    const step = () => { this.note(); return this.prime(this.pace.all.get(this)!, true, []); };
+    for (const end = performance.now() + GIVE_UP; performance.now() < end && !this.r.getContext().isContextLost() && step() > 0; ) await new Promise((ok) => setTimeout(ok, 16));
+    this.drop();
   }
 
   /** Vẽ thử những shader ngoài cảnh đã dịch xong, xong cái nào bỏ cái đó. */
