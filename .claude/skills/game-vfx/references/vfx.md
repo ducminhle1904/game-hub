@@ -29,7 +29,7 @@ Từ quan trọng nhất xuống. Phần lớn hiệu ứng chỉ cần ba.
 | 2. Tương phản | Làm lớp chính bật ra | Quầng tối hay khói sẫm phía sau, chớp 1 khung |
 | 3. Hướng | Lực đi về đâu | Tia lửa, mảnh văng theo hướng đòn, không toả đều |
 | 4. Dấu vết | Chuyện đã xảy ra | Vết cháy, nứt trên sàn, mờ |
-| 5. Ánh sáng | Gắn hiệu ứng vào cảnh | Đèn mượn từ bể đèn, 0,1 đến 0,3 giây |
+| 5. Ánh sáng | Gắn hiệu ứng vào cảnh | Ánh chớp của engine qua `juice.fire`, 0,1 đến 0,3 giây |
 
 - Lớp phụ phải tối hơn, mờ hơn, viền mềm hơn lớp chính. Kiểm: tắt lớp 1, đường cong phải sụt rõ.
 - Hình nói loại: nhọn là nguy hiểm, tròn là lành hay phòng thủ, đứt gãy là điện, loang là lửa và độc. Đừng chỉ dựa vào màu; `tele.ts` ở Hầm Ngục cho mỗi loại vùng một hoa văn riêng để người mù màu đọc được.
@@ -43,7 +43,7 @@ Từ quan trọng nhất xuống. Phần lớn hiệu ứng chỉ cần ba.
 - **Cộng sáng (additive) chỉ dùng được trên nền tối.** Trên cỏ sáng của Đường Về hay trời biển Câu Cá nó biến mất hoặc thành mảng trắng: dùng trộn thường màu đậm, hoặc lót một lớp sẫm bên dưới.
 - Cộng sáng chồng nhau thì cháy trắng. Bốn hiệu ứng một chỗ phải còn đọc được, nên giảm độ đục khi có nhiều cái cùng lúc.
 - Muốn có quầng: màu vượt ngưỡng bloom (0,92 ở Hầm Ngục, 0,95 ở Prop Hunt, 1 ở Đường Về, 1,05 ở Câu Cá). Không cần `toneMapped: false`: engine nén sáng ở bước cuối. Mức `low` tắt bloom, nên hình phải đứng được khi không có quầng.
-- Ở mức cao, engine tự thêm vào hiệu ứng: đèn mượn có quầng trong không khí và làm đồ xung quanh đổ bóng, lửa và phép vượt ngưỡng kéo vệt sáng trên sàn bóng. Đèn chỉ để chớp, không cần quầng thì `light.userData.halo = 0`.
+- Engine tự thêm vào hiệu ứng: ánh chớp hắt lên mọi mặt gần nó và sáng cả trong không khí, ở mọi mức, nhưng không đổ bóng. Ở mức cao, lửa và phép vượt ngưỡng còn kéo vệt sáng trên sàn bóng.
 - Màu của kẻ địch và của phe mình phải khác nhau xuyên suốt game. Chiêu của đồng đội vẽ nhạt hơn chiêu của mình.
 
 ## Công thức từng loại
@@ -61,7 +61,8 @@ Từ quan trọng nhất xuống. Phần lớn hiệu ứng chỉ cần ba.
 ## Có sẵn trong repo
 | Cần | Ở đâu |
 |---|---|
-| Hạt bằng shader, 8 hình (`SH`: glow, spark, shard, smoke, ring, star, flame, plus), 2 lệnh vẽ cho tất cả | `dungeon/client/src/render/particles.ts` |
+| Rung, giật, ánh chớp, sóng ép, nhạc lùi trong cùng một khung | `juice.fire` và bảng `feel.ts` của game; thang số ở `packages/core/CLAUDE.md`, mục Khoảnh khắc |
+| Hạt bằng shader, 8 hình (`SH`: glow, spark, shard, smoke, ring, star, flame, plus), 2 lệnh vẽ cho tất cả | `Particles` ở `packages/core/src/render/particles.ts` |
 | Hình trên sàn, 13 loại (`DE`: scorch, crack, rune, frost, shock...) | `dungeon/.../fx-decals.ts` |
 | Dải sáng, tia sét, vệt chém | `dungeon/.../trails.ts` |
 | Vùng báo dùng chung hình với server | `dungeon/.../tele.ts`, `shared/shapes.ts` |
@@ -70,12 +71,12 @@ Từ quan trọng nhất xuống. Phần lớn hiệu ứng chỉ cần ba.
 | Vòng ôm mặt đất gồ ghề | `homebound/.../drape.ts` |
 | Khói khối có bóng đổ | `Pool` ở `prop-hunt/client/src/render/fx.ts` |
 
-Hiệu ứng mới ở Hầm Ngục thường chỉ là vài lời gọi `mark`, `puff`, `sparks`, `bolt`, `after` trong `fx.ts`. Game khác cần hạt của Hầm Ngục thì chuyển vào `packages/core`, không chép.
+Hiệu ứng mới ở Hầm Ngục thường chỉ là vài lời gọi `mark`, `puff`, `sparks`, `bolt`, `after` trong `fx.ts`. Cú nào hẹn giờ bằng `after` thì tiếng và `fire` cũng gọi trong đó, không thì tiếng đi trước hình.
 
 ## Giá
 - Tạo sẵn bể cỡ cố định, `update()` không cấp phát. Đầy bể thì cướp hạt cũ nhất.
 - Chỗ tốn nhất là vẽ chồng: khói to sát camera tốn hơn cả nghìn tia lửa. Ít tấm mà to vừa, bỏ điểm ảnh gần trong suốt.
-- Số đèn trong cảnh cố định. Mượn đèn, đặt cường độ, trả lại.
+- Số đèn trong cảnh cố định. Chớp thì gọi `juice.fire`, không thêm đèn.
 - Trong suốt thì `depthWrite: false`, đặt `renderOrder` rõ ràng. Lưới instanced thì tắt `frustumCulled` hoặc tự tính khung bao.
 - Mọi thứ tính theo `dt`: tắt dần bằng `Math.exp(-k * dt)`, sinh hạt bằng bộ cộng dồn, không "mỗi khung một hạt".
 

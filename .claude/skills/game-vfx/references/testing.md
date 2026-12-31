@@ -21,7 +21,7 @@ dev.emit({k:'react',id:0,kind:'conduct',x:0,z:0,duo:true,by:1})                 
 ```
 Phản ứng đôi trong trận còn có quái ướt đứng cạnh và sự kiện `hit` đi kèm: dùng `?scene=reacts&r=conduct&at=999` (`at=999` để kịch bản không tự chạy) rồi `emit` cả `react` lẫn `hit` cho id 101 đến 103.
 
-`--do` chạy trong trang nên thử được cả bản sửa trước khi đụng code: ghi đè một hàm rồi mới bật, mã dài thì `--do @/tmp/phim/thu.js`. `private` của TypeScript không chặn gì lúc chạy: `dev.fx.react = function (kind, x, z) { this.mark(7, ...); this.bolt(...); }`. Số của `SH`, `DE` ở `particles.ts`, `fx-decals.ts`. Ví dụ tách phần rung khỏi phần hình: `dev.fx.ctx.rig.shake = () => {}` (gọi một lần `dev.emit({k:'x'})` trước để có `ctx`).
+`--do` chạy trong trang nên thử được cả bản sửa trước khi đụng code: ghi đè một hàm rồi mới bật, mã dài thì `--do @/tmp/phim/thu.js`. `private` của TypeScript không chặn gì lúc chạy: `dev.fx.react = function (kind, x, z) { this.mark(7, ...); this.bolt(...); }`. Số của `SH` ở `packages/core/src/render/particles.ts`, `DE` ở `fx-decals.ts`. Ví dụ tách phần rung khỏi phần hình: `[...document.querySelectorAll('canvas')].find((c) => c.pipe).pipe.shaker.push = () => false` (game nào cũng dùng được).
 
 Nhiều cái một lúc: gọi `emit` bốn lần ở bốn chỗ gần nhau trong cùng `--do`.
 

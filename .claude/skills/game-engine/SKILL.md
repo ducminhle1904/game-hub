@@ -13,6 +13,7 @@ Engine ở đây là **lớp vẽ**: nhận `scene` và `camera` của three.js 
 | Tụt khung thì tự giảm độ phân giải rồi phóng nét lại | Sàn bóng, sàn ướt (`gloss`), nước soi cảnh (`assets/water.ts` của skill này) |
 | Che khuất, ánh sáng dội, bóng của đèn, bloom, khử răng cưa, theo từng mức | Cỏ (`buildGrass`), lá cho nắng xuyên (`LEAFY`), bóng mây (`CLOUD`) |
 | Máy thu hồi GPU thì tự dựng lại, hoặc báo người chơi | Ánh sáng trời (`createEnvMap`), độ tươi của màu (`vivid`) |
+| Rung, giật camera (`pipe.shaker`), ánh chớp và sóng ép (`pipe.flare`): không có cú nào thì không tốn gì | Bảng khoảnh khắc (`createJuice`): camera, chớp, nhạc cùng phản ứng với một cú |
 
 | Việc | Đọc |
 |---|---|
@@ -36,7 +37,7 @@ Engine ở đây là **lớp vẽ**: nhận `scene` và `camera` của three.js 
    - Màn tải: bày cảnh, đặt đèn và camera đúng chỗ, rồi `await pipe.settle({ all: true, progress })`. Gọi sớm hơn là mồi nhầm bản shader.
    - Đồ chưa có trong cảnh lúc đó (món sẽ cầm, nơi sắp tới) thì đưa cho `pipe.guest(...)`, không thì lúc xuất hiện nó hiện trễ.
    - Người chơi bấm chọn mức thì `setQuality(q, true)`. Để Tự động thì hỏi `pipe.suggest()` khoảng 2 giây một lần.
-6. **Hiệu ứng, chuyển động**: skill `game-vfx`, khi cảnh đã ổn.
+6. **Hiệu ứng, chuyển động**: skill `game-vfx`, khi cảnh đã ổn. Cú mạnh thì gọi `juice.fire`: `packages/core/CLAUDE.md`, mục Khoảnh khắc.
 7. **Nghiệm thu** theo bảng dưới, rồi thêm một hai cảnh tiêu biểu của game vào `SCENES` trong `scripts/scenes.mjs`: lần sau ai sửa engine sẽ không bỏ sót game này.
 
 ## Làm đẹp cảnh đang có
