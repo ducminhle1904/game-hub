@@ -34,7 +34,7 @@ export function createParts(s: Sim): Parts {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;
     if (k === 'veil') veil.start(r); else if (k === 'realms') realms.start(r); else if (k) puzzles.start(r);
-  });
+  }, () => capture.owed());
   // combat không có đường báo cho Part nên nghe ké sự kiện trúng đòn
   const emit = base.get(s) ?? s.ev.bind(s);
   base.set(s, emit);

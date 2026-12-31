@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DT } from '../shared/config.ts';
+import { DT, MAX_FOES } from '../shared/config.ts';
 import { BLIND, COFFIN } from '../shared/tricks.ts';
 import { BTN, PF } from '../shared/types.ts';
 import type { ClassId, FloorData, GameEvent } from '../shared/types.ts';
@@ -23,9 +23,9 @@ function floor(n: number, seed: number, size: number): FloorData {
   return f;
 }
 
-function make(classes: ClassId[] = ['warrior', 'mage']) {
+function make(classes: ClassId[] = ['warrior', 'mage'], build = floor) {
   const clock = { now: 0 }, events: GameEvent[] = [];
-  const room = new Room('TEST', floor, clock, { level: 1 }, { seed: () => 3 });
+  const room = new Room('TEST', build, clock, { level: 1 }, { seed: () => 3 });
   const players = classes.map((c, i) => {
     const p = new Player(i + 1, `P${i + 1}`, 0, false, (s) => { const m = JSON.parse(s); if (m.t === 's' && !i) events.push(...(m.ev ?? [])); });
     room.join(p); room.handle(p, { t: 'cls', c });
@@ -58,7 +58,7 @@ function make(classes: ClassId[] = ['warrior', 'mage']) {
   const press = (p: Player, b: number) => {
     for (const v of [b, 0]) { room.handle(p, { t: 'in', i: [{ q: p.lastQ + 1, mx: 0, mz: 0, yaw: 0, b: v, ax: p.m.x, az: p.m.z + 1 }] }); tick(); }
   };
-  return { room, g, players, capture, coffin, events, tick, run, until, to, has, start, arrive, toMaze, killPack, step, clean, press, r };
+  return { room, g, clock, players, capture, coffin, events, tick, run, until, to, has, start, arrive, toMaze, killPack, step, clean, press, r };
 }
 const mateOf = (t: ReturnType<typeof make>, p: Player) => t.players.find((q) => q !== p)!;
 
@@ -88,6 +88,24 @@ describe('Bịt Mắt', () => {
     t.clean(p);
     expect(p.fx & PF.EYE).toBeTruthy();
     expect(t.has('back').at(-1).how).toBe('free');
+  });
+  it('phòng chính đang đầy quái: chỗ trống tiếp theo dành cho phòng giam', () => {
+    const t = make(['warrior', 'mage'], (n, seed, size) => { const f = floor(n, seed, size); f.rooms[0].waves = [{ minion: 80 }]; return f; });
+    const safe = () => { for (const q of t.players) q.invulnUntil = 1e9; };
+    safe();
+    expect(t.g.foes.size).toBe(MAX_FOES);
+    t.start();
+    t.until(() => (safe(), t.capture.phase === 'cell'));
+    let next = t.clock.now, most = 0;
+    const since = t.clock.now, inCell = () => [...t.g.foes.values()].some((f) => f.room === 1);
+    while (!inCell() && t.clock.now < since + 20) {
+      // cả nhóm hạ mỗi 2 giây một con ở phòng chính
+      if (t.clock.now >= next) { next += 2; const f = [...t.g.foes.values()].find((x) => x.room === 0)!; t.g.hurtFoe(f, { by: t.players[0], dmg: 9999 }); }
+      safe(); t.tick();
+      most = Math.max(most, t.g.foes.size);
+    }
+    expect(t.clock.now - since).toBeLessThan(5);
+    expect(most).toBeLessThanOrEqual(MAX_FOES);
   });
   it('sai cổng: mất máu, làm lại đúng lượt; đồng đội bấm G chỉ cổng', () => {
     const t = make(), p = t.toMaze(), hp = p.hp, right = t.capture.rightGate();

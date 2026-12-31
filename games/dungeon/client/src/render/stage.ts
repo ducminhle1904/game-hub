@@ -19,6 +19,10 @@ import { createObj, gone, KNOCKS, loadObjs, OBJ_AT, type ObjView } from './stage
 
 const RAD = Math.PI / 180;
 
+// vòng đánh dấu món đang nhắm: dùng chung, mỗi tầng một Stage mới
+const RING = new THREE.RingGeometry(0.86, 1.06, 40).rotateX(-Math.PI / 2);
+const RING_MAT = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe08a).multiplyScalar(1.8), transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
+
 export class Stage implements StageApi {
   readonly root = new THREE.Group();
   private lights = new Lights();
@@ -40,8 +44,7 @@ export class Stage implements StageApi {
 
   constructor() {
     this.root.add(this.lights.root);
-    const ring = new THREE.RingGeometry(0.86, 1.06, 40); ring.rotateX(-Math.PI / 2);
-    this.marker = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe08a).multiplyScalar(1.8), transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.marker = new THREE.Mesh(RING, RING_MAT);
     this.marker.visible = false; this.marker.renderOrder = 3;
     this.root.add(this.marker);
   }

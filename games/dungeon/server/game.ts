@@ -3,13 +3,14 @@ import { rng } from '@hub/core/math.ts';
 import { CHAPTERS, lastFloor, testFloor } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
 import { BOONS, CLASSES, DOWN, DT, ENEMIES, GUARD, MOVE, SNAP_EVERY, SOULS, STAGGER, STATUS, TICK } from '../shared/config.ts';
+import { WHISPER } from '../shared/tricks.ts';
 import { stepOpts } from '../shared/pace.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../shared/types.ts';
 import type { ClassId, ClientMsg, FloorData, FloorRoom, GameEvent, Input, Mind, ObjDef, ObjState, Phase, ReactKind, RunStats, SnapEnemy, SnapPlayer, V2, ZoneKind, EnemyKind } from '../shared/types.ts';
 import { World, newMove, step } from '../shared/world.ts';
 import * as combat from './combat.ts';
 import type { Proj, Tele } from './combat.ts';
-import { pick, sendDraft, settle, startDraft } from './draft.ts';
+import { giveRandomBoon, pick, sendDraft, settle, startDraft } from './draft.ts';
 import type { Draft } from './draft.ts';
 import { dropCarry, tickItems, useKey } from './items.ts';
 import type { Flight } from './items.ts';
@@ -236,10 +237,14 @@ export class Game implements Sim {
     this.host.ended(win, this.over.stats);
     this.changed();
   }
+  get elapsed(): number { return this.now - this.started; }
+  /** rương đã mở của tầng này: lưu lại để dựng lại không phát phép lần nữa */
+  openChests(): number[] { return [...this.objs.values()].filter((o) => o.kind === 'chest' && o.st !== 0).map((o) => o.id); }
   /** Tiếp tục lượt đã lưu, từ đầu tầng (hoặc từ vòng chọn phép). */
-  resumeRun(n: number, seed: number, souls: number, drafting: boolean, chapter: ChapterId = 1): void {
-    this.chapter = chapter; this.seed = seed; this.souls = souls; this.started = this.now;
+  resumeRun(n: number, seed: number, souls: number, drafting: boolean, chapter: ChapterId = 1, elapsed = 0, chests: number[] = []): void {
+    this.chapter = chapter; this.seed = seed; this.souls = souls; this.started = this.now - elapsed;
     this.enterFloor(n);
+    for (const id of chests) { const o = this.objs.get(id); if (o?.kind === 'chest') this.setObj(o, 1); }
     if (drafting) this.nextFloor();
   }
 
@@ -264,6 +269,9 @@ export class Game implements Sim {
     p.freshen();
     const mate = this.alive().find((q) => q !== p) ?? this.players().find((q) => q !== p);
     p.m = newMove(mate ? mate.m : this.floor.spawn[0]);
+    // bù phép bằng đồng đội ít phép nhất; lời thì thầm không tính
+    const counts = this.players().filter((q) => q !== p).map((q) => q.boons.filter((b) => b !== WHISPER.boon).length);
+    for (let i = counts.length ? Math.min(...counts) : 0; i > 0; i--) giveRandomBoon(this, p);
     this.resend(p);
   }
   removed(p: Player): void {

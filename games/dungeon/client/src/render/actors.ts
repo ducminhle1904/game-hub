@@ -223,6 +223,7 @@ export class Actors implements ActorsApi {
   private spawned = new Set<number>();
   private stamp = 0; private t = 0; private warm = 3;
   private dummies = new THREE.Group();
+  /** loại đã có hình mồi: dựng lại mỗi tầng thì mỗi hình thêm một texture xương, không ai trả */ private primed = new Set<string>();
   private blobs = new Decals(64, false, 2);
   private rings = new Decals(40, true, 3);
   private orbit = new Orbit();
@@ -265,7 +266,8 @@ export class Actors implements ActorsApi {
     for (let i = 0; i < 3; i++) { const s = this.icons[i]; s.visible = true; s.position.set(0, -30, 0); s.frustumCulled = false; }
     this.guide.visible = true; this.guide.position.set(0, -30, 0);
     for (const [key, list] of this.pool) {
-      if (!list.length) continue;
+      if (!list.length || this.primed.has(key)) continue;
+      this.primed.add(key);
       const a = new Actor(list[0].def, key in HEROES);
       a.reset(0, 0, 0); a.root.position.y = -30; if (a.band) a.band.visible = true; a.mesh.frustumCulled = false; this.dummies.add(a.root);
       if (key === 'warrior') { const g = new Actor(a.def, true); g.reset(0, 0, 0); g.setLook(1); g.root.position.y = -30; g.mesh.frustumCulled = false; this.dummies.add(g.root); }
