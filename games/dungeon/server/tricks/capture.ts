@@ -42,6 +42,7 @@ export class Capture implements Trick {
   private room: FloorRoom | null = null;
   private at = 0; private arrived = 0; private said = 0;
   private wave = 0; private pack: Foe[] = [];
+  /** quái của đợt này còn chờ chỗ để hiện */ private due: EnemyKind[] = [];
   private cueAt = 0; private cueI = 0; private lit = 0; private shown = false;
   private guideAt = new Map<number, number>();
   private eyes = new Set<number>();
@@ -86,7 +87,7 @@ export class Capture implements Trick {
     const s = this.s, c = this.pocket, from = { x: p.m.x, z: p.m.z };
     const bag = CUES.map((_, i) => i);
     this.cues = Array.from({ length: BLIND.cues }, () => bag.splice(Math.floor(s.rand() * bag.length), 1)[0]);
-    this.said = this.passed = this.wave = 0; this.pack = []; this.guideAt.clear(); this.shown = false;
+    this.said = this.passed = this.wave = 0; this.pack = []; this.due = []; this.guideAt.clear(); this.shown = false;
     this.phase = 'led'; this.at = s.now + BLIND.led;
     s.setObj(s.obj(c.door), 1);
     for (const id of c.gates) s.setObj(s.obj(id), 0);
@@ -108,14 +109,19 @@ export class Capture implements Trick {
       this.pack = this.pack.filter((f) => !f.dead);
       s.mind(p, { sight: p.mind.sight + BLIND.perKill * dead });
     }
-    if (!this.pack.length && this.wave < waves.length) {
-      const r = s.room(c.room), n = Math.min(waves[this.wave], MAX_FOES - s.foes.size);
-      for (let i = 0; i < n; i++) {
-        const kind: EnemyKind = this.wave === 1 && i === 0 ? 'shooter' : 'minion', a = freeNear(s, p.m, 4, 7, r);
+    if (!this.due.length && !this.pack.length && this.wave < waves.length)
+      this.due = Array.from({ length: waves[this.wave] }, (_, i): EnemyKind => (this.wave === 1 && i === 0 ? 'shooter' : 'minion'));
+    // phòng đang đầy quái thì con nào có chỗ hiện trước, phần còn lại chờ
+    const n = Math.min(this.due.length, MAX_FOES - s.foes.size);
+    if (n > 0) {
+      const r = s.room(c.room), first = this.due.length === waves[this.wave];
+      for (const kind of this.due.splice(0, n)) {
+        const a = freeNear(s, p.m, 4, 7, r);
         this.pack.push(this.foes.spawn(kind, a.x, a.z, r.id));
       }
-      if (n > 0) s.ev({ k: 'room', id: r.id, what: 'wave', n: ++this.wave });
-    } else if (!this.pack.length && s.obj(c.door).st === 1) {
+      if (first) s.ev({ k: 'room', id: r.id, what: 'wave', n: this.wave + 1 });
+      if (!this.due.length) this.wave++;
+    } else if (!this.due.length && !this.pack.length && s.obj(c.door).st === 1) {
       s.ev({ k: 'room', id: c.room, what: 'clear', n: 0 });
       s.setObj(s.obj(c.door), 0);
     }
@@ -124,6 +130,11 @@ export class Capture implements Trick {
       s.mind(p, { left: BLIND.cues, sight: BLIND.mazeSight });
       this.shuffle();
     }
+  }
+  /** số chỗ phòng giam đang chờ: đợt quái ở phòng chính nhường cho nó */
+  owed(): number {
+    if (!this.on || this.phase !== 'cell') return 0;
+    return this.due.length || (this.pack.length ? 0 : (BLIND.waves[this.victim!.cls][this.wave] ?? 0));
   }
   /** cổng mang tiếng cần tìm ở lượt này */
   rightGate(): number { return this.lit; }
@@ -180,7 +191,7 @@ export class Capture implements Trick {
   /** Dọn phòng giam và mê lộ; không đụng chỗ đứng của nạn nhân. */
   private end(p: Player): void {
     const s = this.s, c = this.pocket;
-    this.on = false; this.victim = null; this.pack = [];
+    this.on = false; this.victim = null; this.pack = []; this.due = [];
     this.foes.clearRoom(c.room);
     s.setObj(s.obj(c.door), 1);
     for (const id of c.gates) s.setObj(s.obj(id), 0);

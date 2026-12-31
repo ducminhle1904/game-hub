@@ -14,7 +14,9 @@ export class Encounters implements Part {
   private wave = -1; private size = 0; private queue: EnemyKind[] = [];
   private s: Sim; private foes: Foes;
   private started: (r: FloorRoom) => void;
-  constructor(s: Sim, foes: Foes, started: (r: FloorRoom) => void) { this.s = s; this.foes = foes; this.started = started; }
+  /** số chỗ phải chừa cho trò đang chờ thả quái */
+  private owed: () => number;
+  constructor(s: Sim, foes: Foes, started: (r: FloorRoom) => void, owed: () => number = () => 0) { this.s = s; this.foes = foes; this.started = started; this.owed = owed; }
 
   tick(): void {
     const s = this.s, r = s.active;
@@ -74,7 +76,7 @@ export class Encounters implements Part {
       this.size = this.queue.length;
       s.ev({ k: 'room', id: r.id, what: 'wave', n: this.wave + 1 });
     }
-    while (this.queue.length && s.foes.size < MAX_FOES) {
+    while (this.queue.length && s.foes.size + this.owed() < MAX_FOES) {
       const a = this.spot(r);
       this.foes.spawn(this.queue.shift()!, a.x, a.z, r.id);
       n++;

@@ -13,7 +13,7 @@ import { sanitizeSettings } from './protocol.ts';
 
 interface Saved {
   host: number; settings: RoomSettings; classes: [number, string, string[]][];
-  run?: { chapter?: ChapterId; floor: number; seed: number; souls: number; draft: boolean; stats: [number, object][] };
+  run?: { chapter?: ChapterId; floor: number; seed: number; souls: number; draft: boolean; stats: [number, object][]; time?: number; chests?: number[] };
 }
 
 export class Room extends BaseRoom<Player> implements Host {
@@ -41,7 +41,7 @@ export class Room extends BaseRoom<Player> implements Host {
   save(): unknown {
     const g = this.game;
     const v: Saved = { ...(super.save() as { host: number }), settings: this.settings, classes: [...this.players.values()].map((p) => [p.id, p.cls, p.boons]) };
-    if (g.running) v.run = { chapter: g.chapter, floor: g.n, seed: g.seed, souls: g.souls, draft: g.phase === 'draft', stats: [...this.players.values()].map((p) => [p.id, p.stats]) };
+    if (g.running) v.run = { chapter: g.chapter, floor: g.n, seed: g.seed, souls: g.souls, draft: g.phase === 'draft', stats: [...this.players.values()].map((p) => [p.id, p.stats]), time: g.elapsed, chests: g.openChests() };
     return v;
   }
   /** Lượt đang chơi dựng lại từ đầu tầng. */
@@ -64,7 +64,8 @@ export class Room extends BaseRoom<Player> implements Host {
       if (p) p.stats = { ...newStats(), ...stats };
     }
     const souls = Number.isInteger(run.souls) && run.souls > 0 && run.souls <= SOULS.start ? run.souls : SOULS.start;
-    this.game.resumeRun(run.floor, Number(run.seed) >>> 0, souls, run.draft === true, chapter);
+    const time = Number.isFinite(run.time) && run.time! > 0 ? run.time! : 0;
+    this.game.resumeRun(run.floor, Number(run.seed) >>> 0, souls, run.draft === true, chapter, time, Array.isArray(run.chests) ? run.chests : []);
   }
 
   protected entering(p: Player): void {

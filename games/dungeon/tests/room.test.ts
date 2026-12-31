@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { lane } from '@hub/core/server/lane.ts';
 import { lastFloor } from '../shared/chapters.ts';
-import { DRAFT_TIME, DT } from '../shared/config.ts';
+import { BOONS, DRAFT_TIME, DT } from '../shared/config.ts';
+import { WHISPER } from '../shared/tricks.ts';
 import { BTN } from '../shared/types.ts';
 import { Player } from '../server/player.ts';
 import { parseGame, parseRaw } from '../server/protocol.ts';
@@ -67,6 +68,33 @@ describe('vòng chơi', () => {
     r.restore(saved);
     expect([r.game.n, r.game.seed, r.game.souls, q.cls, q.boons]).toEqual([2, 42, 2, 'archer', p.boons]);
     expect(r.game.phase).toBe('floor');
+  });
+  it('dựng lại sau khi server khởi động lại: đồng hồ lượt chạy tiếp, rương đã mở vẫn mở và không phát phép nữa', () => {
+    const objs = [{ kind: 'chest' as const, x: 0, z: 1 }];
+    const t = setup(['archer'], { objs }), [p] = t.players;
+    t.press(p, BTN.USE);
+    t.run(30);
+    const saved = JSON.parse(JSON.stringify(t.room.save()));
+    const clock = { now: 100 };
+    const r = new Room('TEST', (n, s, z) => fakeFloor(n, s, z, objs), clock);
+    const q = new Player(p.id, 'P', 0, false);
+    r.players.set(q.id, q);
+    r.restore(saved);
+    const boons = [...q.boons];
+    expect(boons).toHaveLength(1);
+    q.m.x = 0; q.m.z = 0;
+    for (const b of [BTN.USE, 0]) { r.handle(q, { t: 'in', i: [{ q: q.lastQ + 1, mx: 0, mz: 0, yaw: 0, b, ax: 0, az: 1 }] }); clock.now += DT; r.tick(); }
+    expect([r.game.obj(0).st, q.boons]).toEqual([1, boons]);
+    expect(r.game.elapsed).toBeGreaterThan(30);
+  });
+  it('vào muộn được bù phép bằng đồng đội ít phép nhất, không tính lời thì thầm', () => {
+    const t = setup(['warrior', 'mage']), [a, b] = t.players;
+    a.boons.push('vigor', 'ember', WHISPER.boon);
+    b.boons.push('ember', WHISPER.boon);
+    const q = t.add();
+    expect(q.boons).toHaveLength(1);
+    expect(q.boons).not.toContain(WHISPER.boon);
+    expect(!BOONS[q.boons[0]].cls || BOONS[q.boons[0]].cls === q.cls).toBe(true);
   });
   it('snapshot làm tròn 2 số lẻ và mang ack', () => {
     const t = setup(), [p] = t.players;
