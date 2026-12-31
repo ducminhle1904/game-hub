@@ -1,5 +1,5 @@
 // Vua Xương bịt mắt: ở đoạn khiên bóng tối, vua kéo một người xuống hầm; dập hết nến tim thì khiên vỡ.
-import { USE_RANGE } from '../../shared/config.ts';
+import { MAX_FOES, USE_RANGE } from '../../shared/config.ts';
 import { BLIND, CRYPT } from '../../shared/tricks.ts';
 import { BTN } from '../../shared/types.ts';
 import type { FloorRoom, ObjDef, Pockets } from '../../shared/types.ts';
@@ -38,7 +38,7 @@ export class Crypt implements Trick {
     s.ev({ k: 'taken', id: p.id, ...from });
     s.mind(p, { hold: '', obj: -1, sight: CRYPT.sight, until: this.at, left: 0 });
     for (const id of c.candles) s.setObj(s.obj(id), 1);
-    for (let i = 0; i < CRYPT.minions; i++) {
+    for (let i = 0; i < CRYPT.minions && s.foes.size < MAX_FOES; i++) {
       const a = freeNear(s, c.at, 4, 7, room);
       this.foes.spawn('minion', a.x, a.z, room.id);
     }

@@ -183,6 +183,12 @@ describe('Quan tài sống', () => {
     const smash = (o: typeof full) => { for (let i = 0; i < 3; i++) t.coffin.struck(o); };
     return { ...t, p, full, empty, smash };
   };
+  it('phòng đang đầy quái: đập nhầm không làm vượt giới hạn quái', () => {
+    const t = locked();
+    while (t.g.foes.size < MAX_FOES - 1) t.g.spawn('minion', 0, 0, t.r.id);
+    t.smash(t.empty);
+    expect([t.g.foes.size, t.empty.st]).toEqual([MAX_FOES, 1]);
+  });
   it('bốn quan tài cách nhau, gõ nắp, đập đúng thì ra với nửa máu', () => {
     const t = locked(), boxes = [...t.coffin.boxes];
     expect(boxes).toHaveLength(COFFIN.count);

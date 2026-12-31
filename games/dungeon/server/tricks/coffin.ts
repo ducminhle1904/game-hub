@@ -1,4 +1,5 @@
 // Quan tài sống: một người bị nhốt trong một trong bốn quan tài, gõ nắp để đồng đội tìm ra.
+import { MAX_FOES } from '../../shared/config.ts';
 import { BLIND, COFFIN } from '../../shared/tricks.ts';
 import { BTN } from '../../shared/types.ts';
 import type { FloorRoom, Input, ObjDef, V2 } from '../../shared/types.ts';
@@ -97,7 +98,7 @@ export class Coffin implements Trick {
     if (full) {
       p.hp = Math.round(p.mhp * COFFIN.backHp);
       this.open(p, 'saved');
-    } else for (let i = 0; i < COFFIN.minions; i++) {
+    } else for (let i = 0; i < COFFIN.minions && s.foes.size < MAX_FOES; i++) {
       const a = freeNear(s, o, 0.6, 1.5, this.room);
       this.foes.spawn('minion', a.x, a.z, this.room!.id);
     }
