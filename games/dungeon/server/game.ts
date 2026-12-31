@@ -2,7 +2,7 @@
 import { rng } from '@hub/core/math.ts';
 import { CHAPTERS, lastFloor, testFloor } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
-import { BOONS, CLASSES, DOWN, DT, ENEMIES, GUARD, MOVE, SNAP_EVERY, SOULS, STAGGER, STATUS, TICK } from '../shared/config.ts';
+import { BOONS, CLASSES, DOWN, DT, ENEMIES, GUARD, INTERP, MOVE, SNAP_EVERY, SOULS, STAGGER, STATUS, TICK } from '../shared/config.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import { stepOpts } from '../shared/pace.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../shared/types.ts';
@@ -99,6 +99,8 @@ export class Game implements Sim {
   lag(p: Player | null): number { return combat.lagOf(p); }
   /** vị trí của quái vào lúc t */
   past(f: Foe, t: number): V2 {
+    // quái đang nhảy được máy người chơi vẽ đúng giờ, không lùi INTERP như quái khác
+    if (f.leap && t < f.leap.t1 && t + INTERP > f.leap.t0) t += INTERP;
     for (let i = f.hist.length - 1; i >= 0; i--) if (f.hist[i].t <= t + 1e-6) return f.hist[i];
     return f.hist[0] ?? f;
   }
@@ -375,6 +377,7 @@ export class Game implements Sim {
     this.souls--;
     this.ev({ k: 'wipe', souls: this.souls });
     if (this.souls <= 0) { this.sendSnapshot(); return this.finish(false); }
+    for (const q of this.foes.values()) this.cancel(q);
     for (const t of this.teles) this.ev({ k: 'teleEnd', tid: t.tid, hit: false });
     while (this.zones.length) endZone(this, 0);
     for (const f of this.flights) this.setObj(f.obj, 0, 0);

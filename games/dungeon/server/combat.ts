@@ -4,6 +4,7 @@ import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import type { Elem, ObjDef, ReactKind, Shape, V2 } from '../shared/types.ts';
 import type { Game } from './game.ts';
+import { footing } from './foes.ts';
 import { dropCarry, strike } from './items.ts';
 import type { Player } from './player.ts';
 import type { Foe, Hit, TeleOpts } from './sim.ts';
@@ -186,6 +187,11 @@ export function tele(g: Game, o: TeleOpts): number {
   return tid;
 }
 export function cancel(g: Game, f: Foe): void {
+  // đang giữa cú nhảy thì rơi xuống ngay, không kẹt trong cột hay treo trên không
+  if (f.leap && g.now < f.leap.t1) {
+    const at = footing(g, f, f.x, f.z, { x: f.leap.fx, z: f.leap.fz });
+    f.x = at.x; f.z = at.z; f.leap = undefined;
+  }
   for (let i = g.teles.length - 1; i >= 0; i--) if (g.teles[i].o.foe === f) {
     g.ev({ k: 'teleEnd', tid: g.teles[i].tid, hit: false });
     g.teles.splice(i, 1);

@@ -132,6 +132,7 @@ async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Prom
   await gfx.settle({ all: true });
   return stageKey === want;
 }
+actors.now = ctx.now;
 actors.relics((id) => (id === me ? self?.boons : info(id)?.boons) ?? []);
 function clearView(): void { gfx.shaker.clear(); gfx.flare.clear(); marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); fx.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; }
 /** trại trước cổng hầm: nền của menu và sảnh, nạp một lần rồi giữ suốt trang */

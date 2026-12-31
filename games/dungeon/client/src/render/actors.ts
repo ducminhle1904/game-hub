@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { damp } from '@hub/core/math.ts';
 import { angDiff } from '../../../shared/shapes.ts';
-import { CLASSES, ENEMIES } from '../../../shared/config.ts';
+import { CLASSES, ENEMIES, LEAP } from '../../../shared/config.ts';
+import { leapAt, type Leap, type LeapPos } from '../../../shared/leap.ts';
 import { ACT, EF, ENEMY_KINDS, PF } from '../../../shared/types.ts';
 import type { ClassId, EnemyKind, GameEvent, SnapEnemy, ObjKind } from '../../../shared/types.ts';
 import type { ActorsApi, ViewPlayer } from '../contracts.ts';
@@ -27,6 +28,10 @@ const SKILLS: Record<ClassId, { a: Skill[]; b?: Skill; q: Skill; r: Skill }> = {
 /** sáu biểu cảm theo thứ tự EMOTES, dáng như tấm ảnh emote_*: clip, bắt đầu từ giây, tốc độ, giây diễn */
 const EMOTE: [string, number, number, number][] = [['Spellcast_Raise', 0.5, 1, 1.8], ['PickUp', 0, 0.8, 1.6], ['Spellcast_Long', 0.4, 1, 1.8], ['Death_A', 0.3, 0.02, 2.2], ['Cheer', 0, 1, 1.4], ['Sit_Floor_Idle', 0, 1, 2.6]];
 const EYE = new Map<number, THREE.Color>();
+/** clip nhảy bổ: khuỵu sâu nhất, rời đất (giây trong clip); vũ khí chạm đất ở `atk.hit` */
+const LEAP_LOW = 0.1, LEAP_OFF = 0.2;
+/** thời gian khuỵu so với thời gian bay, đúng ở mọi mức khó */
+const CROUCH = LEAP.crouch / (LEAP.delay - LEAP.crouch);
 const glowColor = (h: number) => EYE.get(h) ?? (EYE.set(h, new THREE.Color(h)), EYE.get(h)!);
 
 const SENSE = [PF.BLIND, PF.MUTE, PF.DEAF];
@@ -104,6 +109,8 @@ export class Actor {
   /** đòn đang diễn: giây còn lại, clip, cả thân */ busy = 0; atkHit = 0; full = false;
   /** giây còn diễn biểu cảm, và biểu cảm số mấy */ emo = 0; emoN = 0;
   /** 0..1 di vật đã toả đủ vòng quanh vai */ spread = 1;
+  /** cú nhảy đang vẽ và vòng báo của nó; lift = độ cao thân, o* = phần lệch còn phải trả về vị trí nội suy */
+  leap: Leap | null = null; tid = 0; lift = 0; ox = 0; oy = 0; oz = 0; blend = 0; pin = false; near = Infinity;
   dying = 0; split = false; down = false; sh = 0; cls: ClassId = 'warrior'; me = false;
   private shell: [THREE.SkinnedMesh, THREE.SkinnedMesh] | null = null;
   /** viền và bóng xuyên tường theo màu ghế; null = tắt */
@@ -151,6 +158,7 @@ export class Actor {
   reset(x: number, z: number, yaw: number): void {
     this.x = this.px = x; this.z = this.pz = z; this.yaw = yaw; this.vx = this.vz = this.kx = this.kz = 0;
     this.flash = this.flashWait = this.frost = this.stop = this.rise = this.busy = this.dying = this.roll = this.fuse = this.st = this.act = this.emo = 0;
+    this.leap = null; this.lift = this.blend = 0; this.pin = false;
     this.spread = 1; this.carrying = false; this.holding?.reset();
     this.down = this.split = this.full = false; this.setLook(this.def === FOES.lurker ? 4 : 0);
     if (this.band) this.band.visible = false;
@@ -221,6 +229,8 @@ export class Actors implements ActorsApi {
   private pool = new Map<string, Actor[]>();
   private dead: Actor[] = [];
   private spawned = new Set<number>();
+  now: () => number = () => 0;
+  private leapPos: LeapPos = { x: 0, z: 0, y: 0, k: 0 };
   private stamp = 0; private t = 0; private warm = 3;
   private dummies = new THREE.Group();
   /** loại đã có hình mồi: dựng lại mỗi tầng thì mỗi hình thêm một texture xương, không ai trả */ private primed = new Set<string>();
@@ -321,7 +331,7 @@ export class Actors implements ActorsApi {
     }
     for (const [id, a] of this.fs) if (a.stamp !== stamp) {
       this.fs.delete(id); this.snapF.delete(id);
-      a.dying = 0.001; a.st = 0; a.u.uFrost.value = 0; a.u.uBurn.value = 0;
+      a.dying = 0.001; a.st = 0; a.leap = null; a.u.uFrost.value = 0; a.u.uBurn.value = 0;
       a.both('Death_C_Skeletons', 0.08, 1.7, true, true);
       this.dead.push(a);
     }
@@ -356,6 +366,13 @@ export class Actors implements ActorsApi {
       const x = atk[e.n % atk.length], rate = x.hit / Math.max(0.2, e.dur);
       a.both(x.clip, 0.12, rate, true, true);
       a.atkHit = x.hit; a.busy = e.dur + 0.45; a.full = true;
+    } else if (e.k === 'leap') {
+      const a = this.fs.get(e.id);
+      // nghe quá muộn (vào lại phòng) thì thôi, cứ theo vị trí trong snapshot
+      if (a && this.now() < e.t1) { a.leap = e; a.tid = e.tid; a.blend = 0; a.pin = false; a.near = Infinity; a.atkHit = 0; }
+    } else if (e.k === 'teleEnd') {
+      // bị ngắt giữa chừng: rơi xuống, trả về vị trí server
+      if (!e.hit) for (const a of this.fs.values()) if (a.leap && a.tid === e.tid) this.drop(a);
     } else if (e.k === 'hit') {
       const a = this.fs.get(e.id);
       if (!a) return;
@@ -442,13 +459,14 @@ export class Actors implements ActorsApi {
   figure(player: number): THREE.Mesh | undefined { return this.ps.get(player)?.mesh; }
   head(id: number, foe: boolean, out: THREE.Vector3): THREE.Vector3 | null {
     const a = (foe ? this.fs : this.ps).get(id);
-    return a ? out.set(a.x, a.def.head, a.z) : null;
+    return a ? out.set(a.x, a.def.head + a.lift, a.z) : null;
   }
+  lift(foe: number): number { return this.fs.get(foe)?.lift ?? 0; }
   foeAt(ray: THREE.Ray): number {
     let best = 0, near = Infinity;
     for (const [id, a] of this.fs) {
       const r = a.def.blob * 1.15 + 0.15;
-      this.tmp.set(a.x, a.def.head * 0.45, a.z);
+      this.tmp.set(a.x, a.def.head * 0.45 + a.lift, a.z);
       if (ray.distanceSqToPoint(this.tmp) > r * r) continue;
       const d = ray.origin.distanceToSquared(this.tmp);
       if (d < near) { near = d; best = id; }
@@ -473,6 +491,8 @@ export class Actors implements ActorsApi {
       a.dying += dt;
       const quick = a.key === 'skull';
       const k = Math.min(1, Math.max(0, (a.dying - (quick ? 0 : 0.55)) / (quick ? 0.15 : 0.75)));
+      // chết giữa không trung thì rơi ngay
+      a.lift = Math.max(0, a.lift - dt * 14); a.root.position.y = a.lift;
       a.u.uDissolve.value = k; a.u.uFlash.value = Math.max(0, 1 - a.dying * 8);
       a.mesh.castShadow = a.shadow && k < 0.5;
       this.blobs.push(a.x, 0.03, a.z, a.def.blob, DE.BLOB, 0x000000, 0.45 * (1 - k));
@@ -495,7 +515,7 @@ export class Actors implements ActorsApi {
   private stars(a: Actor): void {
     for (let i = 0; i < 4; i++) {
       const an = this.t * 3.4 + (i * Math.PI) / 2, r = 0.5 * a.def.scale;
-      this.glow.push(a.x + Math.cos(an) * r, a.def.head + 0.1 + Math.sin(an * 2) * 0.06, a.z + Math.sin(an) * r, SH.STAR, 0.34, 0.34, 1, 0.8, 0.15, 1);
+      this.glow.push(a.x + Math.cos(an) * r, a.lift + a.def.head + 0.1 + Math.sin(an * 2) * 0.06, a.z + Math.sin(an) * r, SH.STAR, 0.34, 0.34, 1, 0.8, 0.15, 1);
     }
   }
   /** hiệu ứng nhỏ hợp nghĩa của biểu cảm: Cảm ơn, Lại đây, Cứu tôi, Hay quá */
@@ -646,10 +666,41 @@ export class Actors implements ActorsApi {
     return dome;
   }
 
+  /** Thôi vẽ theo cú nhảy: khung sau đo độ lệch so với vị trí nội suy rồi trượt về trong 0,1 giây. */
+  private drop(a: Actor): void {
+    a.leap = null; a.blend = 1; a.pin = true;
+    if (a.low) a.low.rate = a.up!.rate = 1.5;
+  }
+  /** Chỗ đứng của quái khung này: trong cú nhảy thì theo `leapAt`, không thì theo vị trí nội suy. */
+  private place(a: Actor, x: number, z: number, dt: number): LeapPos {
+    const out = this.leapPos, l = a.leap;
+    if (l) {
+      const now = this.now(), atk = a.def.atk?.find((q) => q.clip === a.low?.name);
+      if (atk) {
+        // tua clip theo đúng đồng hồ của cú nhảy: khuỵu, bật, chém xuống đúng lúc chạm đất
+        const c = Math.min(1, Math.max(0, 1 - (l.t0 - now) / ((l.t1 - l.t0) * CROUCH))), k = (now - l.t0) / (l.t1 - l.t0);
+        const time = now < l.t0 ? (c < 0.7 ? LEAP_LOW * Math.sin((c / 0.7) * Math.PI / 2) : LEAP_LOW + (LEAP_OFF - LEAP_LOW) * (c - 0.7) / 0.3) : LEAP_OFF + (atk.hit - LEAP_OFF) * Math.min(1, k);
+        if (now < l.t1) { a.low!.seek(time); a.up!.seek(time); }
+        else if (a.low!.held) { a.low!.seek(atk.hit); a.up!.seek(atk.hit); a.low!.rate = a.up!.rate = 1.5; }
+      }
+      // chạm đất rồi thì đứng đó tới khi vị trí nội suy (đi sau INTERP) tới nơi
+      // đã tới = sát điểm đáp, hoặc ở gần mà thôi tiến lại (server vừa bị thân người đẩy lệch)
+      const d = Math.hypot(x - l.x, z - l.z), arrived = d < 0.05 || (d < 1.5 && d > a.near - 1e-3);
+      if (now >= l.t1) a.near = d;
+      if (now < l.t1 || (!arrived && now < l.t1 + 0.8)) return leapAt(l, now, out);
+      this.drop(a);
+    }
+    if (a.pin) { a.pin = false; a.ox = a.x - x; a.oy = a.lift; a.oz = a.z - z; }
+    a.blend = Math.max(0, a.blend - dt / 0.1);
+    out.x = x + (a.blend ? a.ox * a.blend : 0); out.z = z + (a.blend ? a.oz * a.blend : 0); out.y = a.blend ? a.oy * a.blend : 0;
+    return out;
+  }
+
   private foe(a: Actor, s: SnapEnemy, dt: number, dome: number): number {
-    const [, , x, z, yaw, , st, act] = s;
-    const speed = a.move(dt, x, z, yaw), u = a.u, sc = a.def.scale, rim = a.def.blob;
+    const [, , x, z, yaw, , st, act] = s, at = this.place(a, x, z, dt);
+    const speed = a.move(dt, at.x, at.z, yaw), u = a.u, sc = a.def.scale, rim = a.def.blob;
     a.st = st; a.act = act;
+    a.lift = at.y; a.root.position.y = at.y;
     a.busy = Math.max(0, a.busy - dt);
     if (a.rise > 0) a.rise = Math.max(0, a.rise - dt);
     a.body.position.y = a.rise > 0 ? -a.def.head / sc * 0.85 * (a.rise / 0.9) ** 2 : 0;
@@ -695,7 +746,9 @@ export class Actors implements ActorsApi {
     a.animate(dt);
 
     if (a.split && a.busy <= 0) return dome;
-    if (a.def !== FOES.lurker) this.blobs.push(a.x, 0.03, a.z, rim * (a.rise > 0 ? 1 - a.rise : 1), DE.BLOB, 0x000000, a.shadow ? 0.55 : 0.75);
+    // bóng nằm lại trên đất, nhỏ và nhạt dần khi thân lên cao
+    const high = 1 - a.lift / 7;
+    if (a.def !== FOES.lurker) this.blobs.push(a.x, 0.03, a.z, rim * (a.rise > 0 ? 1 - a.rise : 1) * high, DE.BLOB, 0x000000, (a.shadow ? 0.55 : 0.75) * high);
     if (a.def === FOES.king) {
       this.rings.push(a.x, 0.04, a.z, 2.5, DE.RUNE, 0x8a3ad8, 0.55, 1);
       const p = a.def.head * 0.5;
@@ -712,11 +765,11 @@ export class Actors implements ActorsApi {
     }
     if (st & EF.BURN) for (let i = 0; i < 5; i++) {
       const ph = (this.t * 1.7 + i * 0.21) % 1, an = i * 2.5 + a.id;
-      this.glow.push(a.x + Math.cos(an) * rim * 0.5, 0.4 + ph * a.def.head * 0.8, a.z + Math.sin(an) * rim * 0.5, SH.FLAME, 0.5 * sc * (1 - ph * 0.5), 0.75 * sc * (1 - ph * 0.5), 1, 0.42, 0.04, 1 - ph, i + a.id);
+      this.glow.push(a.x + Math.cos(an) * rim * 0.5, a.lift + 0.4 + ph * a.def.head * 0.8, a.z + Math.sin(an) * rim * 0.5, SH.FLAME, 0.5 * sc * (1 - ph * 0.5), 0.75 * sc * (1 - ph * 0.5), 1, 0.42, 0.04, 1 - ph, i + a.id);
     }
     if (st & EF.MARKED) {
       this.rings.push(a.x, 0.06, a.z, rim * 1.6, DE.AIM, 0xffb020, 1, 0, -this.t * 2);
-      this.glow.push(a.x, a.def.head + 0.45 + Math.sin(this.t * 5) * 0.1, a.z, SH.SHARD, 0.34, 0.6, 1, 0.7, 0.1, 1);
+      this.glow.push(a.x, a.lift + a.def.head + 0.45 + Math.sin(this.t * 5) * 0.1, a.z, SH.SHARD, 0.34, 0.6, 1, 0.7, 0.1, 1);
     }
     return dome;
   }

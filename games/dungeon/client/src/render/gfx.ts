@@ -96,7 +96,7 @@ export class Gfx implements GfxApi {
     this.scene.add(this.moon, this.moon.target, this.hemi);
     this.setQuality('high');
   }
-  setBiome(f: FloorData | 'camp'): void {
+  setBiome(f: Pick<FloorData, 'look'> | 'camp'): void {
     this.look = f === 'camp' ? CAMP : LOOKS[f.look];
     const [color, near, far] = this.look.fog ?? [VOID, 38, 75], fog = this.scene.fog as THREE.Fog;
     (this.scene.background as THREE.Color).set(color); fog.color.set(color); fog.near = near; fog.far = far;

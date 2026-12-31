@@ -50,6 +50,8 @@ export interface ActorsApi {
   /** nạp sẵn model, clip của các class và loài quái */ load(foes: Iterable<string>, onProgress?: (p: number) => void): Promise<void>;
   /** vị trí đã nội suy (mình thì đã dự đoán) */ players(list: ViewPlayer[], me: number): void;
   foes(list: SnapEnemy[]): void;
+  /** cùng đồng hồ với vòng báo, để cú nhảy của quái chạm đất đúng lúc đòn đánh */ now: () => number;
+  /** quái đang ở cao bao nhiêu khỏi mặt đất */ lift(foe: number): number;
   /** di vật của các phép đã chọn bay quanh từng người; hàm tra theo id, gọi mỗi khung nên không cấp phát */ relics(of: (id: number) => readonly string[]): void;
   /** diễn hoạt theo sự kiện: skill, dash, eatk, hit, down, up, spawn, stagger, boss, emote… */ event(e: GameEvent): void;
   /** khựng đòn: chỉ dừng hoạt hình của hai bên, không dừng mô phỏng */ hitstop(ids: { player?: number; foe?: number }, sec: number): void;

@@ -2,7 +2,9 @@
 // ?scene=heroes|foes|king|skills|elements|reacts|tele|crowd  ?shot&at=giây: chạy tới đúng lúc đó rồi đứng yên.
 import * as THREE from 'three';
 import { ENEMY_KINDS, ACT, EF, PF } from '../../shared/types.ts';
-import type { ClassId, Elem, EnemyKind, FloorData, GameEvent, ReactKind, Shape, SnapEnemy, SnapPlayer, TeleKind } from '../../shared/types.ts';
+import { INTERP, LEAP } from '../../shared/config.ts';
+import { leapAt } from '../../shared/leap.ts';
+import type { ClassId, Elem, EnemyKind, GameEvent, ReactKind, Shape, SnapEnemy, SnapPlayer, TeleKind } from '../../shared/types.ts';
 import type { FxCtx, StageApi } from './contracts.ts';
 import { createJuice } from '@hub/core/juice.ts';
 import { MOMENTS } from './feel.ts';
@@ -21,7 +23,7 @@ for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3
 
 // ── Cảnh: dùng đúng renderer, đèn và hậu kỳ của game ──
 const gfx = new Gfx(document.getElementById('c') as HTMLCanvasElement);
-gfx.setBiome({ n: 1 } as FloorData);
+gfx.setBiome({ look: 'crypt' });
 addEventListener('resize', () => gfx.resize());
 const scene = gfx.scene, camera = gfx.camera;
 for (const [x, z] of [[-10, -7], [10, -7]]) { const l = new THREE.PointLight(0xff8a3a, 40, 20, 1.6); l.position.set(x, 3, z); scene.add(l); }
@@ -42,6 +44,7 @@ const actors = new Actors(), fx = new Fx();
 scene.add(actors.root, fx.root);
 let T = 0;
 const classes = new Map<number, ClassId>();
+actors.now = () => T;
 const ctx: FxCtx = { actors, stage, juice, me: 1, clsOf: (id) => classes.get(id) ?? 'warrior', now: () => T, play: () => {} };
 const emit = (e: GameEvent) => { actors.event(e); fx.event(e, ctx); };
 
@@ -245,6 +248,18 @@ scenes.misc = () => {
 };
 const va = new THREE.Vector3(), vb = new THREE.Vector3();
 
+/** cú nhảy như server phát: con quái `id` từ chỗ đang đứng bổ xuống (x,z), vị trí snapshot đi sau INTERP; `cut` = giây bị ngắt */
+function leap(id: number, x: number, z: number, cut?: number): void {
+  const f = foes.find((e) => e[0] === id)!, l = { fx: f[2], fz: f[3], x, z, t0: T + LEAP.crouch, t1: T + LEAP.delay, up: Math.min(LEAP.maxUp, LEAP.up + Math.hypot(x - f[2], z - f[3]) * LEAP.perM) };
+  const n = ++tid, born = T;
+  f[4] = face(f[2], f[3], x, z);
+  emit({ k: 'tele', tid: n, kind: 'danger', shape: { k: 'circle', r: 3 }, x, z, yaw: 0, t0: T, t1: l.t1 });
+  emit({ k: 'eatk', id, n: 2, dur: LEAP.delay });
+  emit({ k: 'leap', id, tid: n, ...l });
+  const end = born + (cut ?? LEAP.delay), trail = () => { const at = leapAt(l, Math.min(end, T - INTERP)); f[2] = at.x; f[3] = at.z; if (T - INTERP < end) on(T + 1e-6, trail); };
+  on(T, trail);
+  on(end, () => emit({ k: 'teleEnd', tid: n, hit: cut === undefined }));
+}
 function step(dt: number): void {
   T += dt;
   for (let i = 0; i < timeline.length; i++) if (timeline[i][0] <= T) { const [, fn] = timeline.splice(i--, 1)[0]; fn(); }
@@ -275,7 +290,7 @@ function loop(now: number): void {
 await actors.load(ENEMY_KINDS);
 (scenes[scene3] ?? scenes.heroes)();
 (window as any).dev = {
-  actors, fx, juice, emit, scene, gfx, renderer: gfx.renderer,
+  actors, fx, juice, emit, leap, scene, gfx, renderer: gfx.renderer,
   info: () => ({ ...gfx.renderer.info.render, programs: gfx.renderer.info.programs?.length }),
   times,
   /** chạy n khung liền, mỗi khung chờ GPU xong: trả thời gian thật từng khung */

@@ -1,8 +1,10 @@
 // Cá tính sáu loài quái. Mọi đòn đều báo trước bằng tele nên né được.
-import { ENEMIES, LEVEL, MAX_FOES, MOVE, SCALE, STATUS } from '../shared/config.ts';
+import { ENEMIES, LEAP, LEVEL, MAX_FOES, MOVE, SCALE, STATUS } from '../shared/config.ts';
+import { leapAt } from '../shared/leap.ts';
 import { angDiff, yawTo } from '../shared/shapes.ts';
 import { ACT } from '../shared/types.ts';
 import type { EnemyKind, GameEvent, V2 } from '../shared/types.ts';
+import type { World } from '../shared/world.ts';
 import type { Nav } from './nav.ts';
 import type { Player } from './player.ts';
 import type { Foe, Part, Sim, TeleOpts } from './sim.ts';
@@ -11,6 +13,19 @@ export const SPAWN_GRACE = 0.8;
 const MELEE_SLOTS = 3, REVIVE_TIME = 2, REVIVE_EVERY = 11, REVIVE_MAX = 3, SKULL_R = 2.4, SKULL_FOE_DMG = 40;
 
 export const helpless = (f: Foe, now: number) => f.stun > now || f.frozen > now || f.groggy > now;
+
+/** đang trong cú nhảy, kể cả lúc khuỵu lấy đà: không ai đẩy được */
+const flying = (f: Foe, now: number) => !!f.leap && now < f.leap.t1;
+/** Chỗ trống gần (x,z) nhất cho thân con này, trong phòng của nó; không có thì trả `back`. */
+export function footing(s: { world: World; room(id: number): { x0: number; z0: number; x1: number; z1: number } }, f: Foe, x: number, z: number, back: V2): V2 {
+  const r = s.room(f.room), pad = Math.min(f.r, 0.9);
+  for (let d = 0; d <= 8; d += 0.25) for (let i = 0; i < (d ? 24 : 1); i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const px = Math.min(r.x1 - pad, Math.max(r.x0 + pad, x + Math.sin(a) * d)), pz = Math.min(r.z1 - pad, Math.max(r.z0 + pad, z + Math.cos(a) * d));
+    if (s.world.free(px, pz, pad)) return { x: px, z: pz };
+  }
+  return { x: back.x, z: back.z };
+}
 
 export class Foes implements Part {
   private ids = 1;
@@ -59,7 +74,10 @@ export class Foes implements Part {
     for (const f of this.s.foes.values()) {
       if (f.dead || ENEMIES[f.kind].boss || f.kind === 'pile') continue;
       this.think(f, dt);
-      this.knock(f, dt);
+      if (flying(f, this.s.now)) {
+        const at = leapAt(f.leap!, this.s.now);
+        f.x = at.x; f.z = at.z; f.kx = f.kz = 0;
+      } else this.knock(f, dt);
     }
     this.separate();
   }
@@ -114,10 +132,11 @@ export class Foes implements Part {
   private separate(): void {
     const list = this.s.foes;
     for (const a of list.values()) {
-      if (a.dead || a.kind === 'pile') continue;
+      if (a.dead || a.kind === 'pile' || flying(a, this.s.now)) continue;
       let moved = false;
+      const ox = a.x, oz = a.z;
       for (const b of list.values()) {
-        if (a === b || b.dead) continue;
+        if (a === b || b.dead || flying(b, this.s.now)) continue;
         const dx = a.x - b.x, dz = a.z - b.z, min = (a.r + b.r) * 0.9, d2 = dx * dx + dz * dz;
         if (d2 >= min * min) continue;
         const d = Math.sqrt(d2), k = ((min - d) * ENEMIES[b.kind].mass) / (ENEMIES[a.kind].mass + ENEMIES[b.kind].mass) * 0.5;
@@ -128,6 +147,9 @@ export class Foes implements Part {
         const dx = a.x - p.m.x, dz = a.z - p.m.z, min = a.r + MOVE.radius * 0.8, d = Math.hypot(dx, dz);
         if (d < min && d > 1e-4) { a.x += (dx / d) * (min - d); a.z += (dz / d) * (min - d); moved = true; }
       }
+      // chồng sâu vào nhau (vừa đáp giữa đám đông, người lướt vào giữa thân vua) thì giãn ra qua vài tick, không văng cả mét trong một tick
+      const far = Math.hypot(a.x - ox, a.z - oz);
+      if (far > 0.5) { a.x = ox + (a.x - ox) * 0.5 / far; a.z = oz + (a.z - oz) * 0.5 / far; }
       if (moved) this.s.world.push(a, Math.min(a.r, 0.9));
       // to xác như vua có thể bị ngai hay cột đẩy lọt tường: giữ trong phòng
       const r = this.s.room(a.room), pad = Math.min(a.r, 0.9);
@@ -136,14 +158,14 @@ export class Foes implements Part {
   }
 
   /** Bắt đầu một đòn: gồng, báo trước, rồi hồi thế `recover` giây. */
-  attack(f: Foe, n: number, o: Omit<TeleOpts, 'foe' | 'kind'> & { kind?: TeleOpts['kind'] }, recover: number): TeleOpts {
+  attack(f: Foe, n: number, o: Omit<TeleOpts, 'foe' | 'kind'> & { kind?: TeleOpts['kind'] }, recover: number): { tid: number; delay: number } {
     const s = this.s, t: TeleOpts = { kind: 'danger', ...o, foe: f };
     // vòng dựng xác (ally) không phải đòn đánh người nên giữ nguyên giờ
     if (t.kind !== 'ally') t.delay *= LEVEL.windup[s.level];
-    s.tele(t);
+    const tid = s.tele(t);
     s.ev({ k: 'eatk', id: f.id, n, dur: t.delay });
     f.ai.state = 'wind'; f.ai.until = s.now + t.delay; f.ai.rec = recover; f.act = ACT.WINDUP;
-    return t;
+    return { tid, delay: t.delay };
   }
   /** true = đang bận với đòn, chưa làm gì khác được. */
   busy(f: Foe): boolean {
@@ -247,9 +269,14 @@ export class Foes implements Part {
     const leap = ready && d < 11 && (ai.n % 3 === 2 || d > 6 || !s.world.los(f, p.m));
     if (!leap && d > def.reach - 0.8) this.go(f, p, 1, dt);
     if (leap) {
-      const x = p.m.x, z = p.m.z;
-      f.yaw = yaw; ai.n = 0;
-      this.attack(f, 2, { shape: { k: 'circle', r: 3 }, x, z, delay: 1.1, dmg: def.dmg, push: 8, then: () => { f.x = x; f.z = z; s.world.push(f, 0.9); } }, 0.9);
+      // chỗ đáp chốt trước khi báo: vòng báo, sát thương và thân cùng một điểm
+      const { x, z } = footing(s, f, p.m.x, p.m.z, f);
+      f.yaw = yawTo(f.x, f.z, x, z); ai.n = 0; f.kx = f.kz = 0;
+      // trừ một chút để sai số cộng dồn của đồng hồ không đẩy lúc đáp sang tick sau
+      const { tid, delay } = this.attack(f, 2, { shape: { k: 'circle', r: 3 }, x, z, delay: LEAP.delay - 1e-6, dmg: def.dmg, push: 8, then: () => { f.x = x; f.z = z; s.world.push(f, 0.9); } }, 0.9);
+      const up = Math.min(LEAP.maxUp, LEAP.up + Math.hypot(x - f.x, z - f.z) * LEAP.perM);
+      f.leap = { fx: f.x, fz: f.z, x, z, t0: s.now + delay * (LEAP.crouch / LEAP.delay), t1: s.now + delay, up };
+      s.ev({ k: 'leap', id: f.id, tid, ...f.leap });
     } else if (ready && d <= def.reach) {
       f.yaw = yaw;
       const n = ai.n++ % 2;

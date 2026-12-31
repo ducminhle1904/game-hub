@@ -6,7 +6,7 @@ import type { ClassId, Elem, EnemyKind, GameEvent, Slot, V2 } from '../../../sha
 export type Cue = [k: SoundKey, at: V2 | null, vol?: number, rate?: number];
 export interface CueCtx {
   clsOf(id: number): ClassId; at(id: number, foe: boolean): V2 | null; me: number;
-  /** loài quái theo id và vùng báo trước đang chờ, giữ giữa các sự kiện */ foes: Map<number, EnemyKind>; teles: Map<number, { x: number; z: number; big: boolean }>;
+  /** loài quái theo id và vùng báo trước đang chờ, giữ giữa các sự kiện */ foes: Map<number, EnemyKind>; teles: Map<number, { x: number; z: number; big: boolean; /** cú đáp của quái nhảy bổ */ leap?: boolean }>;
 }
 
 const CAST: Record<Elem, SoundKey> = { fire: 'castFire', ice: 'castIce', shock: 'castShock' };
@@ -35,8 +35,9 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'teleEnd': {
       const t = c.teles.get(e.tid);
       c.teles.delete(e.tid);
-      return t && e.hit && t.big ? [['bossSlam', t]] : [];
+      return t && e.hit && t.leap ? [['bossSlam', t, 0.6, 1.3]] : t && e.hit && t.big ? [['bossSlam', t]] : [];
     }
+    case 'leap': { const t = c.teles.get(e.tid); if (t) t.leap = true; return []; }
     case 'zone': return e.kind === 'oil' ? [['oil', xz(e.x, e.z), 0.6]] : e.kind === 'fire' ? [['blaze', xz(e.x, e.z), 0.6]] : e.kind === 'frost' ? [['freeze', xz(e.x, e.z), 0.5]] : [];
     case 'zoneEnd': return [];
     case 'hit': {

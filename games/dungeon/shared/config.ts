@@ -5,6 +5,8 @@ export const TICK = 60, DT = 1 / TICK;
 /** snapshot mỗi 3 tick = 20 Hz */ export const SNAP_EVERY = 3;
 /** gộp 4 tick một tin input = 15 tin mỗi giây, giữ hạn mức Cloudflare */ export const INPUT_BATCH = 4;
 /** giây vẽ lùi người khác và quái */ export const INTERP = 0.12;
+/** cú nhảy của xương đồ tể: giây báo trước, trong đó khuỵu `crouch` giây rồi bay; cao `up` cộng `perM` mỗi mét, tối đa `maxUp` */
+export const LEAP = { delay: 1.1, crouch: 0.5, up: 1.6, perM: 0.1, maxUp: 2.8 } as const;
 export const MAX_PLAYERS = 4, AWAY_GRACE = 90, AWAY_GRACE_LOBBY = 30;
 export const CELL = 4;
 export const DEFAULTS: RoomSettings = { level: 1, chapter: 1 };
