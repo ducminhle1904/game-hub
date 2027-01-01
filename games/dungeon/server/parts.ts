@@ -46,8 +46,8 @@ export function createParts(s: Sim): Parts {
   // tạo trước trùm vì Kẻ Dắt Hồn cần nó; vẫn đứng cuối danh sách
   const lantern = s.floor.objs.some((o) => o.kind === 'lantern') ? new Lantern(s, foes) : undefined;
   const boss = BOSSES[kind]?.(s, foes, s.couch ? null : crypt, tide, lantern) ?? new IdleBoss(s, foes, kind); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
-  new Boar(s, foes, fell);
   const bamboo = s.floor.bamboo && new Bamboo(s, foes), guide = bamboo && new GuidePuzzle(s, bamboo);
+  new Boar(s, foes, fell, bamboo);
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;

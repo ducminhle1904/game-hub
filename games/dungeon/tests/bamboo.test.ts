@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rng } from '@hub/core/math.ts';
 import { Predictor } from '@hub/core/net/predict.ts';
 import { CHAPTERS } from '../shared/chapters.ts';
-import { BAMBOO, DT, INPUT_BATCH, MOVE, PUZZLE, SCALE } from '../shared/config.ts';
+import { BAMBOO, BOAR, DT, INPUT_BATCH, MOVE, PUZZLE, SCALE } from '../shared/config.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { advance, clone, glide, newSoul, nodeAt, solve, turnBack } from '../shared/guide.ts';
 import type { GuideState } from '../shared/guide.ts';
@@ -164,6 +164,59 @@ describe('kẹp quái', () => {
     expect(p.hp).toBe(p.mhp);
     expect(t.g.world.free(p.m.x, p.m.z, MOVE.radius - 0.01)).toBe(true);
     expect(Math.abs(p.m.z - w.z)).toBeLessThan(0.9);
+  });
+});
+
+describe('Lợn Lòi và vách tre', () => {
+  /** lợn đứng cách vách `gap` m, người ở bên kia vách `beyond` m; `late` giây sau khi nó bắt đầu cào đất thì gõ (âm = gõ trước), null = vách đã mọc sẵn */
+  const rush = (gap: number, beyond: number, late: number | null) => {
+    const t = setup(), r = t.open('Sân Đình'), p = t.players[0], up = t.up(r.id)[0], w = wallOf(t, 'Sân Đình', (late === null ? up : 1 - up) as 0 | 1);
+    // dải thoáng: không đá, không vách kia trên đường chạy
+    const other = wallOf(t, 'Sân Đình', (1 - w.row) as 0 | 1), away = Math.sign(w.z - other.z);
+    const x = Array.from({ length: 15 }, (_, i) => w.x - 7 + i).find((q) => [...Array(12).keys()].every((i) => { const d = i / 2 + 1.5; return t.g.world.free(q, w.z + away * d, 1) && (d > 3.5 || t.g.world.free(q, w.z - away * d, 0.9)); }))!;
+    const f = t.g.spawn('boar', x, w.z + away * gap, r.id), los = t.g.world.los;
+    f.spawn = 0; f.hp = f.mhp = 1e5; f.ai.next = 0;
+    t.g.world.los = () => true;
+    const track: V2[] = [], hold = () => t.place(p, x, w.z - away * beyond);
+    hold(); p.invulnUntil = Infinity;
+    if (late !== null && late < 0) { f.stun = t.g.now - late; t.rule.knock(r.id, null); }
+    let wound = 0, knocked = late === null || late < 0;
+    for (let i = 0; i < 4 / DT; i++) {
+      hold(); t.tick(); track.push({ x: f.x, z: f.z });
+      if (!wound && f.leap) wound = t.g.now;
+      if (wound && !knocked && t.g.now >= wound + late! - 1e-6) { knocked = true; expect(t.rule.knock(r.id, null)).toBe(true); }
+      if (f.leap && t.g.now > f.leap.t1 + 0.1) break;
+      if (f.ai.hold) break;
+    }
+    t.g.world.los = los;
+    expect(wound).toBeGreaterThan(0);
+    return { t, r, w, f, away, track, side: (f.z - w.z) * away };
+  };
+  const STOP = BAMBOO.thick / 2 + 0.5;
+  it('vách đang mọc: húc tới sát vách thì dừng, vùng báo không kéo sang bên kia', () => {
+    const { t, w, away, side } = rush(5, 1.5, null);
+    expect(side).toBeGreaterThan(STOP);
+    for (const e of t.events()) if (e.k === 'tele' && e.shape.k === 'line' && e.shape.w === BOAR.w) expect((e.z + Math.cos(e.yaw) * e.shape.l - w.z) * away).toBeGreaterThan(-0.5);
+  });
+  it.each([-0.4, 0, 0.2, 0.4])('tre mọc lúc nó đang cào đất hay đang lao (gõ lệch %s giây): không bao giờ sang bên kia', (late) => {
+    const { t, r, w, f, away, side, track } = rush(5, 2.5, late);
+    expect(t.g.obj(w.obj).st).toBe(1);
+    expect(side).toBeGreaterThan(STOP);
+    expect(f.ai.hold || Math.abs(side) < 2.2).toBe(true);
+    for (const q of track) expect((q.z - w.z) * away).toBeGreaterThan(0);
+    // báo lại đúng một lần
+    expect(t.events().filter((e) => e.k === 'leap').length).toBe(late < 0 ? 1 : 2);
+    // vùng báo cuối cùng trùng chỗ nó dừng, và vẫn báo trước ít nhất 0,5 giây
+    const tele = t.events().filter((e): e is Extract<GameEvent, { k: 'tele' }> => e.k === 'tele' && e.shape.k === 'line' && e.shape.w === BOAR.w).at(-1)!;
+    expect(tele.t1 - tele.t0).toBeGreaterThan(0.5);
+    expect((tele.z + Math.cos(tele.yaw) * (tele.shape as { l: number }).l - w.z) * away).toBeGreaterThan(-0.5);
+    expect(t.up(r.id)).toEqual([w.row]);
+  });
+  it('đứng cào đất trên luống lúc tre khép thì bị kẹp như quái khác', () => {
+    const { f, t } = rush(1.2, 3, 0.1);
+    expect(f.ai.hold).toBe(true);
+    expect(f.leap).toBeUndefined();
+    expect(t.g.world.free(f.x, f.z, 0.6)).toBe(true);
   });
 });
 

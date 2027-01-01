@@ -104,6 +104,7 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 ## Làng Trong Luỹ Tre (tầng `village`, chương 3)
 - Luật tre ở `server/bamboo.ts`, số ở `BAMBOO`. Hai dãy (0 ngà, 1 lam) luôn đổi trong cùng một nhịp và luôn đúng một dãy mọc; có test đi hết 200 hạt. Khe giữa hai vách phải rộng hơn 1,9 m.
 - Client không đoán giờ khép: vách mọc, rút theo `setObj`, tin `bamboo` chỉ để vẽ báo trước và đếm hồi. Server gạt người khỏi chân vách từ trước lúc khép (`ease`) nên hình không giật.
+- Quái lao sát đất (`leap.up` = 0) phải tính cả vách sắp mọc: `Bamboo.rising(phòng, giờ)`, xét xong trước lúc rời chỗ như `recheck` của `server/boar.ts`. Lợn Lòi đứng hay lao trên luống lúc tre khép thì bị kẹp.
 - Phòng trùm khai `asleep`: tre nằm yên tới khi trùm gọi `arm(phòng)`; `disarm` cho rút hết, `knock` gõ hộ, `state` đọc dãy đang mọc. Chỗ đặt cây, trống, bìa rừng có sẵn ở `floor.bamboo.treant`.
 - Dắt Hồn Về: luật bay ở `shared/guide.ts`, server, bot, gợi ý và test gọi chung. Đổi vách hay chỗ xuất phát thì chạy `tests/bamboo.test.ts`, nó duyệt hết trạng thái để tìm ngõ cụt.
 - Hình ở `render/stage-bamboo.ts`. Vách thành mắt lưới đúng chỗ có vùng báo đòn phía sau (đọc `HOT`), nên đừng tăng chiều cao 2 m hay đổi sang vật liệu chung.

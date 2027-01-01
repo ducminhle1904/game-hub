@@ -74,8 +74,7 @@ export function village(k: Kit): Plan {
   k.bamboo.hall = { ...at(yard, -16.6, 0), r: -90 };
   // hai dải đầu sân; server thả phần lớn quái ở dải xa nhóm
   yard.spots = [-1, 1].flatMap((s) => [-5, -1.5, 1.5, 5].map((x) => at(yard, x + s, s * 8.4)));
-  // TẠM: con khiên ở đợt bốn giữ chỗ cho Lợn Lòi, chờ bộ não của nó ở tầng 1
-  yard.waves = [{ minion: 5 }, { guard: 2, shooter: 1 }, { brute: 1, minion: 2 }, { drummer: 1, guard: 1, caster: 1 }, { guard: 1, minion: 3, shooter: 1 }];
+  yard.waves = [{ minion: 5 }, { guard: 2, shooter: 1 }, { brute: 1, minion: 2 }, { drummer: 1, boar: 1, caster: 1 }, { guard: 1, minion: 3, shooter: 1 }];
 
   // ── Miếu Bỏ: mâm cúng ba mươi tháng Chạp còn ấm ──
   { const p = at(camp, -4.2, -4.75); k.obj('shrine', p.x, p.z, 0, camp.id, 0, 1); k.light(p.x, 2, p.z + 1.6, WARM, 6, 10); }

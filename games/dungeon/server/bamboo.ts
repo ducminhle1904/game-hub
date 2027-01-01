@@ -4,7 +4,7 @@ import { BAMBOO, ENEMIES, MOVE, SCALE, USE_RANGE } from '../shared/config.ts';
 import { bandOf } from '../shared/bamboo.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
 import { ACT, EF } from '../shared/types.ts';
-import type { BambooRoom, BambooRow, BambooWall, FloorRoom, GameEvent, ObjDef, V2 } from '../shared/types.ts';
+import type { BambooRoom, BambooRow, BambooWall, Box, FloorRoom, GameEvent, ObjDef, V2 } from '../shared/types.ts';
 import type { Foes } from './foes.ts';
 import type { Player } from './player.ts';
 import type { Foe, Part, Sim } from './sim.ts';
@@ -38,6 +38,13 @@ export class Bamboo implements Part {
   }
   state(room: number): Stand | undefined { return this.stands.get(room); }
   walls(room: number, row?: BambooRow): BambooWall[] { return (this.s.floor.bamboo?.walls ?? []).filter((w) => w.room === room && (row === undefined || w.row === row)); }
+  /** Hộp chắn của các vách chưa mọc nhưng sẽ mọc trước giờ `t`. */
+  rising(room: number, t: number): Box[] {
+    const b = this.stands.get(room);
+    if (!b?.at || b.at >= t) return [];
+    const walls = this.walls(room, b.up < 0 ? b.def.first : other(b.up as BambooRow));
+    return this.s.floor.solids.filter((o) => walls.some((w) => w.obj === o.obj)).map((o) => ({ ...o, obj: undefined }));
+  }
   stalks(room: number): ObjDef[] { return this.s.floor.objs.filter((o) => o.kind === 'stalk' && o.room === room).map((o) => this.s.obj(o.id)); }
 
   /** Gõ: dãy đang nằm sẽ mọc sau `warn` giây. Trả false khi còn hồi hoặc tre đang nằm yên. */
@@ -92,8 +99,8 @@ export class Bamboo implements Part {
     for (const p of s.party()) if (p.awaySince) s.world.push(p.m, MOVE.radius);
     const walls = this.walls(b.def.room, row);
     for (const f of [...s.foes.values()]) {
-      // đang nhảy thì không dính; trùm không bao giờ dính
-      if (f.dead || f.room !== b.def.room || ENEMIES[f.kind].boss || s.now < (f.ai.pinRest ?? 0) || (f.leap && s.now < f.leap.t1)) continue;
+      // đang bay trên đầu tre thì không dính, lao sát đất (Lợn Lòi) thì có; trùm không bao giờ dính
+      if (f.dead || f.room !== b.def.room || ENEMIES[f.kind].boss || s.now < (f.ai.pinRest ?? 0) || (f.leap?.up && s.now < f.leap.t1)) continue;
       if (walls.some((w) => inBand(w, f.x, f.z, f.r))) this.pin(f, by);
     }
   }
