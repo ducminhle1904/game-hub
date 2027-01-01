@@ -31,6 +31,7 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 - Chỉnh cảm giác chơi, lên ý tưởng hay viết mô tả game: dùng skill `game-keywords`.
 - Làm hay sửa hiệu ứng, chuyển động của nhân vật, quái, đồ vật: dùng skill `game-vfx`. Quay từng khung và đo: `.claude/skills/game-vfx/scripts/film.mjs`.
 - Dựng cảnh, ánh sáng, mức đồ hoạ, tốc độ vẽ, hay sửa `packages/core/src/render/`: dùng skill `game-engine`. Soi mọi cảnh, so với bản cũ, đo ms: `.claude/skills/game-engine/scripts/scenes.mjs`.
+- Trình bày đề xuất, bản đánh giá, kế hoạch cho người duyệt: dùng skill `visual-brief`, ra một file HTML nhiều hình ít chữ.
 
 ## Bẫy khi vẽ
 - `InstancedMesh` mà mọi ô khởi đầu ở cỡ 0: three tính khối bao rỗng một lần rồi cắt bỏ mãi, vật không bao giờ hiện. Tắt `frustumCulled`, hoặc đặt sẵn `boundingSphere` như `games/dungeon/client/src/render/stage-grid.ts`.
