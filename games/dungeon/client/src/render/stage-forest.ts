@@ -11,7 +11,7 @@ import { MAT, shiny, surface } from './materials.ts';
 import { Rain } from './stage-rain.ts';
 
 /** đất chạy ra ngoài mép phòng (m), cỡ mảng đất để loại phần ngoài khung, khoảng tán phải lùi khỏi mép phòng */
-const OUT = 24, CHUNK = 24, SETBACK = 1.5;
+const OUT = 24, CHUNK = 24, SETBACK = 1.5, /** cây gần mép hơn mức này mới đổ bóng */ CAST = 6.5;
 const RIM = surface({ vertexColors: true, roughness: 0.9 }, 'rim'), LOW = surface({ vertexColors: true, roughness: 0.9 });
 const DRY = surface({ vertexColors: true, roughness: 0.96 }), WET = shiny(surface({ vertexColors: true, roughness: 0.72 }), { amount: 0.8, rim: 1.2, blur: 0, far: 0, wet: 0.55 });
 
@@ -79,14 +79,15 @@ export class Forest {
     this.soil(rim, look, high, n1, seed);
     const tint = (hex: number, k = 0.12) => { const c = new THREE.Color(hex), v = 1 + (rand() - 0.5) * k * 2; return c.multiplyScalar(v); };
 
-    const trees: Item[] = [];
+    // cây đứng sâu thì bóng không tới sân, mà bóng của cả rừng nặng hơn phần nhìn thấy
+    const close: Item[] = [], deep: Item[] = [];
     for (const t of plantRim(wild, rim, seed + 1)) {
-      const T = TREES[t.kind], y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
+      const T = TREES[t.kind], trees = rim.at(t.x, t.z) < CAST ? close : deep, y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
       const bark = tint(look.bark);
       trees.push({ g: T.trunk, x: t.x, y, z: t.z, r: t.yaw, s, c: bark }, { g: `${T.trunk}_over`, x: t.x, y: y + OVER * t.s, z: t.z, r: t.yaw, s, c: bark });
       trees.push({ g: T.crown, x: t.x + (T.x * c + T.z * sn) * t.s, y: y + T.y * t.s, z: t.z + (T.z * c - T.x * sn) * t.s, r: t.yaw, s, c: tint(look.leaf[Math.floor(rand() * 3)], 0.14) });
     }
-    this.batch(trees, RIM, true);
+    this.batch(close, RIM, true); this.batch(deep, RIM, false);
 
     const low: Item[] = [], G = 1.05;
     for (let j = 0; j * G < rim.h - 1; j++) for (let i = 0; i * G < rim.w - 1; i++) {

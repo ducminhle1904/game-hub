@@ -23,15 +23,16 @@ function limb(pts: THREE.Vector3[], r0: number, r1: number, hex: number, seg = 5
     return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
   });
 }
-function crown(parts: [x: number, y: number, z: number, r: number][], seed: number, flat = 0.78): THREE.BufferGeometry {
+function crown(parts: [x: number, y: number, z: number, r: number][], seed: number, flat = 0.78, /** số khối đầu được chia mịn */ fine = parts.length): THREE.BufferGeometry {
   const rand = rng(seed);
-  return lit(merge(parts.map(([x, y, z, r]) => place(blob(r, 1, W, rand, 0.13, 0.16), x, y, z, rand() * 6, [1, flat, 1]))), 0.55, 1.18);
+  return lit(merge(parts.map(([x, y, z, r], i) => place(blob(r, i < fine ? 1 : 0, W, rand, 0.13, 0.16), x, y, z, rand() * 6, [1, flat, 1]))), 0.55, 1.18);
 }
 const SHAPES: Record<string, () => THREE.BufferGeometry> = {
   // cây rìa: thân ở (0,0,0), tán dời gốc về tâm của nó để co lại đúng chỗ khi hạ
   ...Object.fromEntries([1, 2, 3].flatMap((k) => [[`edge${k}`, () => part(`edge${k}`, false)], [`edge${k}_over`, () => part(`edge${k}`, true)], [`edge${k}_top`, () => { const t = TREES[k - 1]; return model(`edge${k}_top`).translate(-t.x, -t.y, -t.z); }]])),
   // tầng thấp, không có hộp chắn
-  shrub: () => crown([[0, 0.28, 0, 0.55], [0.5, 0.2, 0.2, 0.4], [-0.4, 0.18, -0.3, 0.42]], 21, 0.85),
+  // hàng trăm bụi một khung: chỉ khối giữa chia mịn
+  shrub: () => crown([[0, 0.28, 0, 0.55], [0.5, 0.2, 0.2, 0.42], [-0.4, 0.18, -0.3, 0.44]], 21, 0.85, 1),
   fern: () => lit(merge(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * 6.283, s = Math.sin(a), c = Math.cos(a); return merge([leaf(V(s * 0.05, 0.05, c * 0.05), V(s * 0.45, 0.5, c * 0.45), 0.16), leaf(V(s * 0.45, 0.5, c * 0.45), V(s * 0.88, 0.3, c * 0.88), 0.13, 0.01)]); })), 0.8, 1.1),
   pebble: () => lit(merge([place(blob(0.34, 0, W, rng(31), 0.2), 0, 0.1, 0, 0, [1.2, 0.75, 1]), place(blob(0.2, 0, W, rng(32), 0.2), 0.42, 0.06, 0.16)]), 0.7, 1.1),
   shroom: () => lit(merge([[0, 0, 0.3, 1], [0.26, 0.1, 0.2, 0.7], [-0.16, 0.22, 0.16, 0.6]].flatMap(([x, z, h, s]) => [place(cyl(0.05, 0.07, h, 5, W), x, h / 2, z), place(cyl(0.02, 0.19, 0.14, 7, W), x, h + 0.04, z, 0, [s, 1, s])])), 0.8, 1.15),
@@ -81,7 +82,7 @@ function part(name: string, over: boolean): THREE.BufferGeometry {
   while (!over && ring.length) {
     const leg = [ring.pop()!];
     for (const a of leg) for (let k = ring.length - 1; k >= 0; k--) if (Math.hypot(ring[k][0] - a[0], ring[k][2] - a[2]) < 0.5) leg.push(...ring.splice(k, 1));
-    const cx = leg.reduce((t, v) => t + v[0], 0) / leg.length, cz = leg.reduce((t, v) => t + v[2], 0) / leg.length, top = (x: number, z: number) => [x, LOW_WALL + 0.002, z, 0, 1, 0, 1, 1, 1];
+    const cx = leg.reduce((t, v) => t + v[0], 0) / leg.length, cz = leg.reduce((t, v) => t + v[2], 0) / leg.length, top = (x: number, z: number) => [x, LOW_WALL + 0.002, z, 0, 1, 0, 0.5, 0.36, 0.22];
     leg.sort((a, b) => Math.atan2(b[2] - cz, b[0] - cx) - Math.atan2(a[2] - cz, a[0] - cx));
     leg.forEach((a, k) => { const b = leg[(k + 1) % leg.length]; rows.push(top(cx, cz), top(a[0], a[2]), top(b[0], b[2])); });
   }

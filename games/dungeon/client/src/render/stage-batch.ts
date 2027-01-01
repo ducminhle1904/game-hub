@@ -36,6 +36,8 @@ export class ObjBatch {
       for (const g of f.geos) { v += g.attributes.position.count; ix += g.index?.count ?? 0; }
       const mesh = new THREE.BatchedMesh(CAPACITY, v, Math.max(1, ix), mat);
       mesh.castShadow = f.cast; mesh.receiveShadow = mat !== GLOW; mesh.sortObjects = false;
+      // khối bao của cả mẻ tính một lần, lúc món còn ẩn chưa có chỗ đứng: để nguyên thì món hiện ra sau (màn sáng lối ra) bị cắt mất. Từng món vẫn tự loại
+      mesh.frustumCulled = false;
       const geos = new Map<THREE.BufferGeometry, number>();
       for (const g of f.geos) geos.set(g, mesh.addGeometry(g));
       this.batches.set(mat, { mesh, geos });
