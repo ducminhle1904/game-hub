@@ -164,7 +164,7 @@ describe('Ngã Ba Hạc', () => {
     for (const at of [0, 1, 2]) for (const miss of [1, 2]) {
       const t = raft('Ngã Ba Hạc', ALL);
       let since = 0, back: { dist: number; off: number } | null = null;
-      t.run(75, () => {
+      t.run(110, () => {
         if (!since && whats(t.events).includes('whirl')) since = t.clock.now;
         if (since && !back && t.clock.now > since + RAFT.fork.whirl) back = { ...t.g.raft! };
         aim(t, (k, i) => (i === at && !since ? (k.gate + miss) % 3 : k.gate))();

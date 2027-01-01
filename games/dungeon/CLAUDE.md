@@ -106,6 +106,7 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Vật ở x của sông thì nằm ở `x - off` so với tâm bè. Thứ tự đợt quái theo mét sông (`Encounters.pace`), sạch quái thì bến trôi tới rồi mới mở cửa.
 - Quái chỉ lên bè bằng sự kiện `leap` từ bờ, không được đặt thẳng lên bè (có test). Kẻ Chống Sào tính như một người khi chia sức lái.
 - Việc lái phải có lợi: đổi số ở `RAFT` thì chạy `npx tsx tools/raft.ts --runs 80 --level 1`, so nhóm biết lái với nhóm không lái.
+- Ngã Ba Hạc phải thấy cửa rồi mới bị hút: `render/raft-cam.ts` lùi camera, xoay cho mũi bè hướng lên rồi trả lại khi rời phòng; luồng sáng trên nước là `aimOf` ở `shared/raft.ts`. Đổi `RAFT.fork` (`pull`, `slow`) hay góc nhìn thì đo lại: hai cù lao của cửa đang nhắm phải vào khung ít nhất 4 giây trước lúc hút, kể cả khi đứng sát đuôi bè và trên TV.
 - Hình ở `render/stage-raft.ts`: mỗi bến là một nhóm trôi được, đồ vật gắn vào nhóm của chỗ nó nằm (`home`). Ván lái không sáng quá 0,75, sáng nữa là ăn mất sọc cam của vùng báo. Xem riêng: `dev-stage.html?ch=3&n=2&raft=0..2&dist=<m>&off=<m>`.
 
 ## Làng Trong Luỹ Tre (tầng `village`, chương 3)

@@ -29,7 +29,8 @@ import { createMarks } from './couch/marks.ts';
 import { CouchNet } from './couch/net.ts';
 import { createCouchScreen } from './couch/screen.ts';
 import type { CouchHud } from './couch/screen.ts';
-import { GroupCam, ZOOM } from './couch/view.ts';
+import { RaftCam } from './render/raft-cam.ts';
+import { FAR, GroupCam, ZOOM } from './couch/view.ts';
 import { setHeroes } from './render/cutaway.ts';
 import { LAMP } from './render/stage-lantern.ts';
 import { Actors } from './render/actors.ts';
@@ -52,7 +53,7 @@ const camp = new Camp(fx, createJuice({ ...feelOf, moments: CAMP_MOMENTS, ear: (
 const sleepFx = new SleepFx();
 REST.of = (room) => { const k = stage?.bamboo?.knocks.get(room); return k ? { left: Math.max(0, k.ready - net.time), total: k.cd } : null; };
 const online = new Net<ClientMsg, ServerMsg>('dungeon'), local = new LocalNet();
-const couch = new CouchNet(openPads, { force: new URLSearchParams(location.search).get('thu') ?? undefined }), marks = createMarks(), groupCam = new GroupCam();
+const couch = new CouchNet(openPads, { force: new URLSearchParams(location.search).get('thu') ?? undefined }), marks = createMarks(), groupCam = new GroupCam(), raftCam = new RaftCam();
 let net: Net<ClientMsg, ServerMsg> | LocalNet | CouchNet = online;
 /** input đã ra Húc khiên: phát lại tới đó thì lao lại */
 const bashes = new Map<number, number>();
@@ -148,7 +149,7 @@ async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Prom
 }
 actors.now = ctx.now; actors.onSplash = (x, z) => { fx.splash(x, z); audio.play('spring', { x, z }, { vol: 0.6, rate: 0.7 }); };
 actors.relics((id) => (id === me ? self?.boons : info(id)?.boons) ?? []);
-function clearView(): void { LAMP.on = false; lampTo = null; gfx.shaker.clear(); gfx.flare.clear(); marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); actors.deck = null; fx.clear(); sleepFx.clear(); stage?.bamboo?.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; raged = false; }
+function clearView(): void { LAMP.on = false; lampTo = null; gfx.shaker.clear(); gfx.flare.clear(); marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); actors.deck = null; raftCam.reset(rig); fx.clear(); sleepFx.clear(); stage?.bamboo?.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; raged = false; }
 /** trại trước cổng hầm: nền của menu và sảnh, nạp một lần rồi giữ suốt trang */
 let camping = false, campAt: CampView = 'menu', campReady: Promise<void> | null = null;
 function dropStage(): void { stage?.dispose(); stage?.root.removeFromParent(); stage = null; floor = null; world = null; }
@@ -192,6 +193,7 @@ function couchLobby(): void {
 const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó vỡ vụn.', 'Achilles giơ khiên che được cả người đứng ngay phía sau, nhưng gót chân sau lưng thì hở.', 'Vũng dầu gặp lửa thì bốc cháy lan.', 'Gục thì đừng thoát: đồng đội giữ E để cứu, qua phòng là sống lại.', 'Tường nứt gặp thùng nổ thì sao nhỉ?', 'Thanh vàng dưới máu boss đầy thì nó choáng, dồn đòn lúc đó.', 'Nước lên thì Trụ Sấm nạp điện: đánh vào là giật mọi quái đang ướt.', 'Cá Xương mắc cạn khi nước rút, đánh lúc đó đau gấp rưỡi.', 'Quái đang ngủ: đi bộ thì êm, đánh và tung chiêu thì ồn.', 'Tránh vùng sáng trước mặt Mõ Canh, hoặc húc choáng nó trước khi mõ vang.', 'Đường Rước Đèn: quái ngoài ánh đèn không mất máu, đặt đèn xuống rồi hãy đánh.', 'Đèn treo lên cột thì sáng rộng nhất, và cả nhóm đều rảnh tay.', 'Trên bè, nửa nhóm đứng cùng một mạn là bè sang hết cỡ. Lùa quái vào vệt đá ngầm rồi hãy né.', 'Hàng trôi sông chỉ vớt được khi bè đã lệch sang bên đó.'];
 /** cảnh xuống cầu thang chạy ít nhất chừng này (ms), kẻo tải nhanh thì chỉ loé qua */
 const STAIRS = 1700;
+/** góc đã quay sẵn cho tầng này */ let spun = 0;
 async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> {
   loading = m; playing = false; held = []; self = null; draft = null; picked = null;
   const f = buildFloor(m.n, m.seed, m.size, m.ch), tip = TIPS[Math.floor(Math.random() * TIPS.length)];
@@ -224,6 +226,8 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
   // tin tới trong lúc tải: áp trạng thái món đồ, bỏ phần trình diễn đã qua
   const late = held; held = [];
   late.forEach((s, i) => snapshot(s, i < late.length - 1));
+  // tầng bè: mở màn nhìn từ đuôi bè về mũi, vì nửa trên màn hình thấy xa hơn, đá và cửa sông tới từ đó. Sang tầng khác thì trả lại
+  rig.yawTo -= spun; spun = f.raft && Math.cos(rig.yawTo) * f.raft.dir > 0 ? Math.PI : 0; rig.yawTo += spun;
   const p = mine(); if (p) rig.snap(p);
   groupCam.reset();
 }
@@ -715,7 +719,7 @@ function couchFrame(dt: number): CouchHud {
   const fresh = groupCam.dist;
   const fight = active;
   groupCam.update(anchors.length ? anchors : here3, dt, rig.yaw, innerWidth / innerHeight, { foes: fight ? [...foes.latest.values()].map(({ e }) => ({ x: e[2], z: e[3] })) : [], room: fight, zoom: ZOOM[couch.zoom] });
-  cam.x = groupCam.x; cam.z = groupCam.z; rig.distTo = groupCam.dist;
+  cam.x = groupCam.x; cam.z = groupCam.z; rig.distTo = raftCam.update(stage!.raft?.scout(anchors.length ? anchors : here3, 7.4) ?? null, rig, cam, groupCam.dist, FAR, dt);
   if (jump || !fresh) { jump = false; rig.snap(cam); }
   gfx.sight(0, false); gfx.shade('none'); audio.muffle(false);
   rig.update(gfx.camera, cam, dt);
@@ -763,7 +767,9 @@ function frame(t: number): void {
     gfx.sight(mind.sight || (s.st & PF.BLIND ? SENSES.sight : 0), mind.hold === 'led' || mind.hold === 'coffin');
     gfx.shade(s.st & PF.VEIL ? 'veil' : active?.kind === 'twin' || floor!.rooms.find((r) => r.id === here)?.kind === 'twin' ? 'twin' : s.st & PF.EYE ? 'eye' : 'none');
     audio.muffle(!!(s.st & PF.DEAF));
-    sync(s); rig.update(gfx.camera, cam, dt);
+    sync(s);
+    // mức xa gần người chơi đã lăn phải còn nguyên lúc rời ngã ba
+    const zoom = rig.distTo; rig.distTo = raftCam.update(stage.raft?.scout([p], 5, 0.5) ?? null, rig, cam, zoom, 38, dt); rig.update(gfx.camera, cam, dt); rig.distTo = zoom;
     const r = floor!.rooms.find((q) => p.x >= q.x0 && p.x <= q.x1 && p.z >= q.z0 && p.z <= q.z1);
     if (r && r.id !== here) { here = r.id; stage.reveal(r.id); }
     lampFrame(dt, s); actors.update(dt, net.time, gfx.camera); ties(); aimRing(s);

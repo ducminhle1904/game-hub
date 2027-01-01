@@ -88,7 +88,7 @@ export class Raft implements Part {
     if (q.end) want = Math.min(D.v, Math.sqrt(2 * D.a * Math.max(0, q.end - q.dist)));
     else if (this.stuck) want = 0;
     else {
-      if (this.room!.puzzle && this.s.alive().length <= 1) want *= RAFT.fork.solo;
+      if (this.room!.puzzle) want *= RAFT.fork.slow;
       this.time += dt;
       if (!this.room!.puzzle && this.time >= RAFT.limit) { this.stuck = true; this.ev('stuck'); }
     }

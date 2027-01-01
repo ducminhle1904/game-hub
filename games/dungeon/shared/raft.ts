@@ -58,5 +58,10 @@ export const forkAt = (c: Course, dist: number): number => c.forks.filter((k) =>
 export const midOf = (c: Course, dist: number): number => c.forks[forkAt(c, dist)]?.mid ?? c.end;
 /** cửa gần nhất khi bè lệch `off` so với giữa dòng */
 export const gateOf = (off: number): number => GATES.reduce((b, x, i) => (Math.abs(x - off) < Math.abs(GATES[b] - off) ? i : b), 0);
+/** Cửa bè sẽ vào nếu cả nhóm cứ đứng như bây giờ. v, vx: m/giây; không ai lái thì bè chỉ trôi về giữa dòng chứ không vượt qua. */
+export function aimOf(k: Fork, s: Pick<RaftState, 'dist' | 'off'>, v: number, vx: number): number {
+  const rel = s.off - k.mid, left = Math.max(0, k.at - RAFT.fork.pull - s.dist), to = rel + (v > 0.2 ? (vx * left) / v : 0);
+  return gateOf(Math.abs(vx) <= RAFT.back + 0.05 && to * rel < 0 ? 0 : to);
+}
 /** đang đứng trên ván lái bên nào: -1, 1, 0 = khoảng giữa */
 export const boardAt = (r: FloorRoom, x: number): -1 | 0 | 1 => (x >= r.x1 - RAFT.board ? 1 : x <= r.x0 + RAFT.board ? -1 : 0);

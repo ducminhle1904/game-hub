@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { clamp, damp, rng } from '@hub/core/math.ts';
 import { box, cyl, merge, place } from '@hub/core/render/geometry.ts';
 import { RAFT } from '../../../shared/config.ts';
-import { course, forkAt, GATES, laneAt, middle, type Course, type GoodsKind } from '../../../shared/raft.ts';
+import { aimOf, course, forkAt, GATES, laneAt, middle, type Course, type GoodsKind } from '../../../shared/raft.ts';
 import type { FloorData, FloorRoom, V2 } from '../../../shared/types.ts';
 import { U } from './cutaway.ts';
 import { OVER, TREES, wood } from './forest-shapes.ts';
 import { LOOKS } from './looks.ts';
+import type { Scout } from './raft-cam.ts';
 import { RaftTrack } from './raft-track.ts';
 import { river } from './river.ts';
 import { MAT, surface } from './materials.ts';
@@ -68,7 +69,7 @@ void main(){
   vec3 c = mix(vec3(.012, .07, .075), vec3(.035, .15, .14), a * .7 + b * .3);
   c += vec3(.07, .15, .12) * streak * .5 + uSun * glint * .22;
   // bóng bè đổ xuống nước
-  vec2 r = vW.xz - uRaft.xy; float side = sign(r.x), lead = clamp(uSide * side, 0., 1.5);
+  vec2 r = vW.xz - uRaft.xy; float lead = clamp(uSide * r.x / 9., 0., 1.5);
   c *= 1. - .5 * smoothstep(1.6, .2, rect(r + vec2(.9, .3), vec2(10.1, 8.2)));
   // bọt: mạn bè (dày ở bên đang lấn tới), sóng mũi, vệt đuôi
   float wob = n(p * 1.9 + uTime * .7) * .55, d = rect(r, vec2(10.15, 8.1));
@@ -147,7 +148,7 @@ class Leg {
   private banks: Heap; private trees: Heap; private things: Heap;
   private slots: { side: number; i: number; k: number; bank: number[]; trees: number[]; low: { id: number; x: number; z: number; r: number; s: number }[]; wood: { dx: number; dz: number; kind: number; s: number; r: number }[] }[] = [];
   private reefs: { id: number; g: THREE.BufferGeometry; x: number; at: number; r: number; ry: number; s: number }[] = [];
-  /** cồn giữa các cửa sông, cùng cọc và hạc đậu trên đó */ private bars: { x: number; at: number; parts: { id: number; m: THREE.Matrix4; bird: boolean }[] }[] = [];
+  /** cồn hai bên mỗi cửa sông, cùng cọc và hạc đậu trên đó; under: 0..1 đã lún bao nhiêu */ readonly bars: { x: number; at: number; under: number; parts: { id: number; m: THREE.Matrix4; bird: boolean }[] }[] = [];
   private prow: THREE.Mesh; private glow: THREE.Mesh[]; private ring: THREE.Mesh;
   private heat = [0, 0];
   constructor(readonly room: FloorRoom, f: FloorData, readonly dir: 1 | -1, geos: { bank: THREE.BufferGeometry[]; deck: THREE.BufferGeometry; prow: THREE.BufferGeometry; float: THREE.BufferGeometry; ring: THREE.BufferGeometry }, owned: { dispose(): void }[], batch: (o: THREE.Object3D) => void) {
@@ -176,18 +177,18 @@ class Leg {
     this.shore.add(this.banks.mesh, this.trees.mesh);
     // đá, cồn giữa các cửa sông, phao chở hàng, cọc
     const reef = ['reef_a', 'reef_b', 'reef_c'].map(river), stuff = [...reef, river('sandbar'), river('stake'), river('crane_stand'), geos.float, river('drift_log')];
-    this.things = new Heap(MAT.solid, stuff, plan.rocks.length + plan.goods.length + plan.forks.length * 16 + 4, true, 'vật trên sông');
+    this.things = new Heap(MAT.solid, stuff, plan.rocks.length + plan.goods.length + plan.forks.length * 32 + 4, true, 'vật trên sông');
     plan.rocks.forEach((k, i) => this.reefs.push({ g: reef[i % 3], x: k.x, at: k.at, ry: rand() * 6.283, r: i % 3 === 1 ? 2.1 : 1.7, s: 1, id: this.things.add(reef[i % 3], at(k.x, WATER, dir * k.at)) }));
-    for (const k of plan.forks) for (const e of [-1, 1]) {
-      // cồn cát dài nằm giữa hai cửa: bè lọt qua khe còn lại, hai đầu cồn cắm cọc và có hạc đậu
+    for (const k of plan.forks) for (const e of [-3, -1, 1, 3]) {
+      // cửa nào cũng có cồn cát dài ở hai bên: bè lọt qua khe còn lại, hai đầu cồn cắm cọc và có hạc đậu
       const x = k.mid + (e * RAFT.fork.gate) / 2, z = (d: number) => dir * (k.at + d);
-      const bar: (typeof this.bars)[number] = { x, at: k.at + 7, parts: [] }, put = (g: string, m: THREE.Matrix4, bird = false) => bar.parts.push({ id: this.things.add(river(g), m), m: m.clone(), bird });
+      const bar: (typeof this.bars)[number] = { x, at: k.at + 7, under: 0, parts: [] }, put = (g: string, m: THREE.Matrix4, bird = false) => bar.parts.push({ id: this.things.add(river(g), m), m: m.clone(), bird });
       this.bars.push(bar);
       put('sandbar', at(x, WATER, z(7), Math.PI / 2, [1.15, 1.25, 0.56]));
       for (const [d, j] of [[1.2, 0], [13, 1]]) this.reefs.push({ g: reef[(j + (e > 0 ? 1 : 0)) % 3], x, at: k.at + d, ry: rand() * 6, r: 1.35, s: 0.72, id: this.things.add(reef[(j + (e > 0 ? 1 : 0)) % 3], at(x, WATER, z(d), 1, 0.72)) });
       for (let j = 0; j < 3; j++) put('stake', at(x + (rand() - 0.5) * 1.2, WATER - 0.1, z(3.4 + j * 3.2), rand() * 6));
       const open = Math.abs(x - (k.mid + GATES[k.gate])) < RAFT.fork.gate * 0.6;
-      if (open) put('crane_stand', at(x - e * 0.2, WATER + 0.75, z(6), dir === 1 ? 0 : Math.PI, 1.25), true);
+      if (open) put('crane_stand', at(x - Math.sign(e) * 0.2, WATER + 0.75, z(6), dir === 1 ? 0 : Math.PI, 1.25), true);
     }
     for (const g of plan.goods) {
       const view = createObj({ id: -1, kind: g.kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: room.id }, look), raft = new THREE.Group();
@@ -248,7 +249,7 @@ class Leg {
     for (; n < reef.length; n++) reef[n].set(0, 0, 0);
     // vừa qua cửa đã lái sang hướng khác thì bè đè lên cồn: cồn lún xuống nước, hạc bay lên
     for (const b of this.bars) {
-      const s = HALF + b.at - dist, under = smooth(12.7, 11.4, Math.abs(b.x - off)) * smooth(HALF + 8.5, HALF + 7, Math.abs(s));
+      const s = HALF + b.at - dist, under = b.under = smooth(12.7, 11.4, Math.abs(b.x - off)) * smooth(HALF + 8.5, HALF + 7, Math.abs(s));
       if (Math.abs(s) < 40) for (const p of b.parts) { M.copy(p.m); if (p.bird) { M.scale(S.setScalar(1 - under)); M.elements[13] += under * 5; } else M.elements[13] -= under * 3.4; this.things.move(p.id, M); }
     }
     let next: Goods | null = null;
@@ -281,10 +282,13 @@ class Leg {
 
 // ── Đàn hạc, đèn giả, cây trôi bịt cửa, dấu hai bên mạn của Ngã Ba Hạc ──
 const BIRDS = 5;
+/** giây một lượt bay, m/giây, m trước mũi bè lúc cất cánh, m vòng lượn khi đã tới cửa */
+const FLY = { sec: 7, v: 2.4, from: 1, ring: 1.7 };
 class Cranes {
   readonly root = new THREE.Group();
   /** gợi ý đã nghe: 1 là hạc bay cả ở ngã ba và in bóng, 2 là cây trôi bịt cửa sai */ hint = 0;
   private flock: Heap; private ids: number[] = []; private logs: number[] = []; private lamps: THREE.Group[] = []; private signs: THREE.Mesh[] = []; private heap: Heap;
+  private fork = -1; private since = 0;
   constructor(private leg: Leg, owned: { dispose(): void }[]) {
     const b = river('crane_body'), w = river('crane_wing'), m = river('crane_wing').clone().scale(-1, 1, 1);
     // lật gương thì đổi chiều tam giác
@@ -306,21 +310,24 @@ class Cranes {
   update(t: number, on: boolean, people: readonly V2[]): void {
     const { leg } = this, { plan, dist, off, c, dir } = leg, n = forkAt(plan, dist), k = plan.forks[n], X = (x: number) => c.x + x - off, Z = (d: number) => c.z + dir * (HALF + d - dist);
     const fly = on && !!k && (n < 2 || this.hint > 0);
+    // sang ngã mới thì bay lượt mới; ngã đầu chờ camera xoay xong
+    if (!on) this.fork = -1; else if (n !== this.fork) { this.fork = n; this.since = t + (n ? 0.3 : 1.2); }
     for (let i = 0; i < BIRDS; i++) {
-      const show = fly, u = ((t / 4.6 + i * 0.045) % 1 + 1) % 1, lane = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.3;
+      const show = fly, age = t < this.since ? 0 : (t - this.since) % FLY.sec, lane = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.5;
       if (show) {
-        // từ trên đuôi bè lượn về phía cửa đúng, cong dần sang bên
-        const from = off, to = k.mid + GATES[k.gate], e = smooth(0.1, 0.9, u), x = lerp(from, to, e), d = lerp(dist - 9, k.at + 8, u), e2 = smooth(0.1, 0.9, u + 0.02), yaw = Math.atan2(lerp(from, to, e2) - x, dir * (k.at + 17 - dist) * 0.02), fade = smooth(0, 0.08, u) * smooth(1, 0.9, u);
-        const px = X(x) + Math.cos(yaw) * lane, pz = Z(d) - Math.sin(yaw) * lane - dir * Math.abs(lane) * 0.8, y = 3.6 + Math.sin(t * 1.3 + i) * 0.25, flap = Math.sin(t * 7 + i * 1.1) * 0.55;
-        this.bird(i, px, y, pz, yaw, flap, fade * 1.15, 1); this.bird(i + BIRDS, px - 1.2, WATER + 0.05, pz - 0.4, yaw, flap, this.hint > 0 ? fade * 1.3 : 0, 0.01);
+        // cất cánh ngay trước mũi bè, bay thẳng về cửa đúng; cửa đã gần thì lượn vòng trên đó chờ bè tới
+        const gx = X(k.mid + GATES[k.gate]), gz = Z(k.at + 5), sx = c.x, sz = Z(dist + FLY.from), dx = gx - sx, dz = gz - sz, l = Math.hypot(dx, dz) || 1, go = Math.max(0, age * FLY.v - Math.abs(lane) * 0.8), near = smooth(l - 3, l + 2, go), m = Math.min(go, l), head = Math.atan2(dx, dz), w = t * 1.5 + (i * 6.283) / BIRDS;
+        const fx = sx + (dx / l) * m + Math.cos(head) * lane, fz = sz + (dz / l) * m - Math.sin(head) * lane, px = lerp(fx, gx + Math.sin(w) * FLY.ring, near), pz = lerp(fz, gz + Math.cos(w) * FLY.ring, near);
+        const yaw = near > 0.5 ? w + Math.PI / 2 : head, fade = smooth(0, 0.35, age) * smooth(FLY.sec, FLY.sec - 0.45, age), y = 2.6 + Math.sin(t * 1.3 + i) * 0.25, flap = Math.sin(t * 7 + i * 1.1) * 0.55;
+        this.bird(i, px, y, pz, yaw, flap, fade * 1.5, 1); this.bird(i + BIRDS, px - 1.2, WATER + 0.05, pz - 0.4, yaw, flap, this.hint > 0 ? fade * 1.6 : 0, 0.01);
       } else { this.bird(i, 0, -50, 0, 0, 0, 0, 1); this.bird(i + BIRDS, 0, -50, 0, 0, 0, 0, 1); }
     }
     // ngã hai: đèn lồng có mắt treo hai bên cửa sai, lắc như gọi
     const f = plan.forks[1], sway = Math.sin(t * 2.2) * 0.07;
     this.lamps.forEach((g, i) => {
-      const side = i ? 1 : -1, x = f.mid + GATES[f.fake] + (side * RAFT.fork.gate) / 2, real = Math.abs(x - f.mid) < RAFT.fork.gate, d = f.at + 2.6;
-      g.visible = on && real && Math.abs(d - dist) < 34;
-      const m = at(X(x) - side * 0.6, g.visible ? WATER + 0.3 : -50, Z(d), (dir === 1 ? Math.PI : 0) - side * 0.5, 1.35, 0, sway);
+      const side = i ? 1 : -1, x = f.mid + GATES[f.fake] + (side * RAFT.fork.gate) / 2, d = f.at + 2.6, under = leg.bars.find((b) => b.x === x && b.at === f.at + 7)?.under ?? 0;
+      g.visible = on && under < 0.9 && Math.abs(d - dist) < 34;
+      const m = at(X(x) - side * 0.6, g.visible ? WATER + 0.3 - under * 5 : -50, Z(d), (dir === 1 ? Math.PI : 0) - side * 0.5, 1.35, 0, sway);
       this.heap.move(g.userData.id as number, m); g.children[0].matrixAutoUpdate = false; g.children[0].matrix.copy(m); g.children[0].matrixWorldNeedsUpdate = true;
     });
     const shut = on && k && this.hint > 1 ? [0, 1, 2].filter((g) => g !== k.gate) : [];
@@ -334,6 +341,36 @@ class Cranes {
   private bird(i: number, x: number, y: number, z: number, yaw: number, flap: number, s: number, thin: number): void {
     this.flock.move(this.ids[i * 3], at(x, y, z, yaw, [s, s * thin, s]));
     for (const k of [1, -1]) this.flock.move(this.ids[i * 3 + (k > 0 ? 1 : 2)], at(x + k * 0.13 * s * Math.cos(yaw), y + 0.1 * s * thin, z - k * 0.13 * s * Math.sin(yaw), yaw, [s, s * thin, s], 0, k * flap * (thin < 1 ? 0.3 : 1)));
+  }
+}
+/** Ba luồng nước dẫn tới ba cửa của ngã sắp tới: luồng bè đang theo thì sáng và chảy, hai luồng kia mờ. */
+const STEP = 2.5, PER = 12;
+class Lanes {
+  readonly mesh: THREE.InstancedMesh; private lit = [0, 0, 0]; private on = 0; private tint = new THREE.Color();
+  constructor(private leg: Leg, owned: { dispose(): void }[]) {
+    const g = merge([-1, 1].map((s) => place(new THREE.PlaneGeometry(1.25, 0.42).rotateX(-Math.PI / 2), s * 0.46, 0, -0.26, s * 0.62))), m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+    this.mesh = new THREE.InstancedMesh(g, m, 3 * (PER + 1)); this.mesh.frustumCulled = false; this.mesh.name = 'luồng vào cửa'; this.mesh.renderOrder = 3;
+    for (let i = 0; i < this.mesh.count; i++) { this.mesh.setMatrixAt(i, at(0, -50, 0)); this.mesh.setColorAt(i, this.tint.set(0)); }
+    owned.push(g, m, this.mesh);
+  }
+  /** aim: cửa đang nhắm, -1 = bè không đi tới (chưa rời bến, bị cuốn lùi, cập bến) */
+  update(dt: number, t: number, aim: number): void {
+    const { c, dir, dist, off, plan } = this.leg, k = plan.forks[forkAt(plan, dist)];
+    this.on += ((aim >= 0 && k ? 1 : 0) - this.on) * damp(6, dt);
+    this.mesh.visible = !!k;
+    if (!k) return;
+    const put = (i: number, x: number, d: number, yaw: number, s: number, a: number) => { this.mesh.setMatrixAt(i, at(c.x + x - off, WATER + 0.07, c.z + dir * (HALF + d - dist), yaw, s)); this.mesh.setColorAt(i, this.tint.setHex(0x58d8ff).multiplyScalar(a)); };
+    for (let g = 0; g < 3; g++) {
+      this.lit[g] += ((g === aim ? 1 : 0) - this.lit[g]) * damp(9, dt);
+      const lit = this.lit[g], a = this.on * (0.3 + 0.9 * lit), gx = k.mid + GATES[g], d0 = dist + 1.4, L = k.at + 3 - d0, flow = (t * 3.2) % STEP;
+      for (let j = 0; j < PER; j++) {
+        const d = j * STEP + flow, u = d / Math.max(0.1, L), x = lerp(off, gx, smooth(0, 1, u)), x2 = lerp(off, gx, smooth(0, 1, u + 0.03));
+        put(g * (PER + 1) + j, x, d0 + d, Math.atan2(x2 - x, dir * 0.03 * L), 0.85 + lit * 0.35, a * smooth(0, 1.5, d) * smooth(L, L - 1.5, d));
+      }
+      // dấu lớn nằm ngay giữa cửa
+      put(g * (PER + 1) + PER, gx, k.at + 4.5, dir === 1 ? 0 : Math.PI, 2.6 + lit * (0.9 + 0.25 * Math.sin(t * 5)), a * smooth(-1.5, 2, k.at - dist));
+    }
+    this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor!.needsUpdate = true;
   }
 }
 /** nửa dấu: ba cửa nhìn theo hướng trôi, cửa thứ `bad` bị gạch đỏ */
@@ -357,7 +394,7 @@ export class RaftView {
   readonly root = new THREE.Group();
   /** chặng đang chạy hoặc sắp lên: số thứ tự trong `FloorData.raft.rooms` */ private done = 0; private active = -1;
   private legs: Leg[]; private lands: { root: THREE.Group; forest: Forest; env: Env; camp: number | null }[] = [];
-  private cranes: Cranes; private water: THREE.Mesh; private wake: THREE.Mesh;
+  private cranes: Cranes; private lanes: Lanes; private water: THREE.Mesh; private wake: THREE.Mesh;
   private owned: { dispose(): void }[] = [];
   private track = new RaftTrack(); private now = this.track.now;
   private flow = new THREE.Vector2(); private rooms: number[]; readonly dir: 1 | -1;
@@ -383,7 +420,7 @@ export class RaftView {
     this.owned.push(geos.deck, geos.prow, geos.float, geos.ring, ...geos.bank);
     this.legs = def.rooms.map((id) => new Leg(f.rooms[id], f, dir, geos, this.owned, batch));
     for (const l of this.legs) this.root.add(l.root);
-    this.cranes = new Cranes(this.legs[0], this.owned); this.legs[0].root.add(this.cranes.root);
+    this.cranes = new Cranes(this.legs[0], this.owned); this.lanes = new Lanes(this.legs[0], this.owned); this.legs[0].root.add(this.cranes.root, this.lanes.mesh);
     // bến: mỗi mảnh đất giữa hai bè là một nhóm riêng; mép nước không kèm mảng đất phía sau như hai bờ
     const edge = ['bank_a', 'bank_b'].map(river);
     for (let k = 0; k <= this.legs.length; k++) {
@@ -437,6 +474,13 @@ export class RaftView {
   /** fork: đang ở ngã mấy, null = chặng đánh */
   get leg(): { /** tâm bè */ x: number; off: number; dist: number; docking: boolean; fork: number | null } | null { const l = this.legs[this.active]; return l ? { x: l.c.x, off: l.off, dist: l.dist, docking: this.now.end > 0, fork: l.fork ? forkAt(l.plan, l.dist) : null } : null; }
 
+  /** Ở ngã ba: chỗ camera nên nhìn để thấy cả người đứng sau cùng lẫn cửa sông sắp tới, mũi bè hướng lên. ahead: tâm nhìn cách người sau cùng mấy mét; đứng lùi về đuôi thì nhích thêm `more` phần quãng lùi. null = camera như thường. */
+  scout(people: readonly V2[], ahead: number, more = 0): Scout | null {
+    const l = this.legs[this.active];
+    if (!l?.fork || this.now.end || !people.length) return null;
+    const back = clamp(Math.min(...people.map((p) => (p.z - l.c.z) * this.dir)), -7, 5);
+    return { x: l.c.x, z: l.c.z + this.dir * (back + ahead - Math.min(0, back) * more), yaw: this.dir === 1 ? Math.PI : 0 };
+  }
   update(dt: number, t: number, focus: V2): void {
     const { crew, view } = this, { dir, legs, lands } = this, a = this.active, cur = legs[a] as Leg | undefined, slow = crew.calm ? 0.5 : 1;
     let gap = 99;
@@ -477,7 +521,12 @@ export class RaftView {
     });
     const other = legs[near - 1];
     this.uni.uRaft2.value.set(other?.c.x ?? 0, other ? other.c.z + other.root.position.z : 0, dir, other?.root.visible ? 1 : 0);
-    if (legs[0].root.visible) this.cranes.update(t, a === 0, crew.people);
+    if (legs[0].root.visible) {
+      const k = a === 0 && !this.now.end && this.now.v > 0.1 ? legs[0].plan.forks[forkAt(legs[0].plan, this.now.dist)] : undefined;
+      this.cranes.update(t, a === 0, crew.people);
+      // gợi ý hai: cửa sai đã bị bịt, nước đưa vào cửa đúng
+      this.lanes.update(dt, t, !k ? -1 : this.cranes.hint > 1 ? k.gate : aimOf(k, this.now, this.now.v, this.now.vx));
+    }
     this.uni.uSpeed.value += (speed - this.uni.uSpeed.value) * damp(4, dt); this.uni.uSide.value += ((cur ? this.now.vx / RAFT.steer : 0) - this.uni.uSide.value) * damp(6, dt);
     this.water.position.x = Math.round(focus.x / 10) * 10; this.water.position.z = Math.round(focus.z / 10) * 10;
     this.streak(cur);
