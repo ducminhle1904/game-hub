@@ -3,8 +3,9 @@ import math, sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent / 'models'))
+# models đứng trước heroes trong sys.path: cả hai đều có _kit.py, ở đây cần bản của models
 sys.path.insert(0, str(HERE.parent.parent / 'heroes'))
+sys.path.insert(0, str(HERE.parent / 'models'))
 from _lib import box, circle, lathe, mesh, move, tube
 from _kit import named, prism
 
