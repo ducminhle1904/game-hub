@@ -13,8 +13,10 @@ export const MOMENTS = {
   castS: { flash: { color: 0xffffff, power: 32, r: 9, sec: 0.25, up: 1.6 }, shake: [0.002, 0.18], range: 16 },
   castM: { flash: { color: 0xffffff, power: 56, r: 12, sec: 0.4, up: 1.6 }, shake: [0.006, 0.28], range: 20 },
   castL: { flash: { color: 0xffffff, power: 85, r: 16, sec: 0.55, up: 1.6 }, shake: [0.011, 0.4], kick: 0.007, wave: [6, 0.45, 0.009], duck: [0.55, 0.3], range: 24 },
-  /** thiên thạch chạm đất: chớp vừa đủ rọi sàn, mạnh hơn thì người đứng ngoài vùng cũng đỏ như trúng đòn */
-  meteor: { flash: { color: 0xff7a18, power: 50, r: 14, sec: 0.4, up: 1.6 }, shake: [0.014, 0.4], kick: 0.009, punch: 0.018, wave: [6, 0.45, 0.012], duck: [0.45, 0.4], range: 24 },
+  /** xe rồng Helios xuất phát: không chớp đèn, xe vàng và dải nắng đã đủ sáng, chớp thêm là vượt ngưỡng nháy */
+  ride: { shake: [0.012, 0.4], kick: 0.007, punch: 0.015, wave: [5, 0.4, 0.01], duck: [0.5, 0.35], range: 24 },
+  /** sét của Zeus: một chớp */
+  zeus: { flash: { color: 0xb89bff, power: 60, r: 13, sec: 0.25, up: 2 }, shake: [0.012, 0.3], kick: 0.006, wave: [5, 0.35, 0.009], duck: [0.5, 0.3], range: 24 },
   /** thùng nổ */
   boom: { flash: { color: 0xff7a18, power: 60, r: 13, sec: 0.35, up: 1.2 }, shake: [0.014, 0.4], kick: 0.01, punch: 0.015, wave: [5, 0.35, 0.01], duck: [0.45, 0.35], range: 24 },
   /** đòn vùng của quái chạm đất, r từ 3 trở lên */

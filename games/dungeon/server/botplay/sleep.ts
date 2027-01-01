@@ -1,7 +1,7 @@
 // Bot chơi: Điện Ngủ. Lén tới chỗ chìa (tránh vùng nhìn), có con dậy thì đánh; câu đố thì gây tiếng dụ lính canh rồi né sang bên.
 // Trả true là đã lo xong lượt này, bot.ts bỏ qua phần thường.
 import { angDiff, yawTo } from '../../shared/shapes.ts';
-import { SLEEP } from '../../shared/config.ts';
+import { CLASSES, SLEEP } from '../../shared/config.ts';
 import { BTN } from '../../shared/types.ts';
 import type { FloorRoom, Puzzle, V2 } from '../../shared/types.ts';
 import type { Bot } from '../bots.ts';
@@ -38,7 +38,7 @@ export function play(b: Bot): boolean {
   const drum = foes.find((f) => f.ai.drum && dist(f, p.m) < 6);
   if (drum) {
     b.face(drum.x, drum.z);
-    if (p.cls === 'warrior') { if (b.ready('q')) b.tap(BTN.Q); else { b.go(drum.x, drum.z, 1.8); b.tap(BTN.A); } } else b.tap(BTN.A);
+    if (CLASSES[p.cls].melee) { if (b.ready('q')) b.tap(BTN.Q); else { b.go(drum.x, drum.z, 1.8); b.tap(BTN.A); } } else b.tap(BTN.A);
     return true;
   }
   if (foes.some((f) => !f.ai.hold || (f.kind === 'general' && !f.ai.sleep))) { b.fight(r); return true; }
@@ -82,7 +82,7 @@ function lure(b: Bot, r: FloorRoom, z: Lure): void {
   if (b.team()[0] !== p) { b.go((r.x0 + r.x1) / 2 + (p.id % 2 ? 6 : -6), grate.z + s * 8, 0.6); return; }
   // đã gọi nó, hay nó đang đứng đó: nép sang bên
   if (guard.ai.goal || guard.ai.drum) { b.go(aside.x, aside.z, 0.4); return; }
-  const reach = p.cls === 'warrior' ? 1.6 : 2.6;
+  const reach = CLASSES[p.cls].melee ? 1.6 : 2.6;
   if (Math.abs(guard.x - lit.x) > reach + 1.2) { b.go(aside.x, aside.z, 0.4); return; }
   if (!b.go(lit.x, grate.z + s * 0.9, 0.35)) return;
   b.face(lit.x, grate.z - s * 3);

@@ -12,7 +12,7 @@ export interface CueCtx {
 const CAST: Record<Elem, SoundKey> = { fire: 'castFire', ice: 'castIce', shock: 'castShock' };
 function skill(cls: ClassId, s: Slot, n: number, el: Elem | undefined): SoundKey {
   if (cls === 'warrior') return { a: n === 2 ? 'swingHeavy' : 'swing', b: 'shieldUp', q: 'bash', r: 'roar' }[s] as SoundKey;
-  if (cls === 'mage') return s === 'b' ? 'swapElem' : s === 'r' ? 'meteor' : CAST[el ?? 'fire'];
+  if (cls === 'mage') return s === 'b' ? 'swapElem' : s === 'r' ? 'sunCall' : CAST[el ?? 'fire'];
   if (cls === 'healer') return ({ a: 'light', b: 'tether', q: 'spring', r: 'dawn' } as const)[s];
   return ({ a: 'bow', b: 'oil', q: 'mark', r: 'rain' } as const)[s];
 }

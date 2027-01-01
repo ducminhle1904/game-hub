@@ -26,7 +26,7 @@ function pylon(b: Bot, r: FloorRoom): boolean {
   const near = [...g.foes.values()].filter((f) => !f.dead && f.room === r.id), wet = near.filter((f) => f.wet > g.now).length;
   if (!wet || (wet < Math.min(3, near.length) && g.tides.get(r.id)!.until - g.now > 2.5)) return false;
   if (b.team().some((q) => q !== p && dist(q.m, o) < dist(p.m, o) - 0.5) || b.dodge()) return false;
-  if (p.cls !== 'warrior' && dist(p.m, o) < 13 && g.world.los(p.m, o)) { b.face(o.x, o.z); b.tap(BTN.A); return true; }
+  if (!CLASSES[p.cls].melee && dist(p.m, o) < 13 && g.world.los(p.m, o)) { b.face(o.x, o.z); b.tap(BTN.A); return true; }
   if (b.go(o.x, o.z, USE_RANGE - 0.3)) { b.face(o.x, o.z); b.tap(BTN.USE); }
   return true;
 }
@@ -54,7 +54,7 @@ function sluice(b: Bot, r: FloorRoom, z: Extract<Puzzle, { kind: 'sluice' }>): v
 }
 
 function boss(b: Bot, r: FloorRoom, k: Foe): void {
-  const g = b.g, p = b.p, m = p.m, team = b.team(), melee = p.cls === 'warrior';
+  const g = b.g, p = b.p, m = p.m, team = b.team(), melee = !!CLASSES[p.cls].melee;
   const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
   const pillars = g.floor.solids.filter((s) => s.hx === 0.75 && s.hz === 0.75 && s.x > r.x0 && s.x < r.x1 && s.z > r.z0 && s.z < r.z1);
   // sóng quét: chạy tới chỗ nấp gần nhất (sau cột giữa hoặc bệ góc)
@@ -71,10 +71,10 @@ function boss(b: Bot, r: FloorRoom, k: Foe): void {
   const swing = () => {
     if (!behind || d > (melee ? 2.4 + k.r : 14)) return;
     b.face(k.x, k.z); b.tap(BTN.A);
-    if (p.cls === 'mage' && p.el !== 'fire') b.tap(BTN.B);
-    for (const s of ['r', 'q'] as const) if (b.ready(s) && CLASSES[p.cls].skills[s].dmg > 0 && p.cls !== 'healer') { b.tap(s === 'r' ? BTN.R : BTN.Q); break; }
+    if (CLASSES[p.cls].elem && p.el !== 'fire') b.tap(BTN.B);
+    for (const s of ['r', 'q'] as const) if (b.ready(s) && CLASSES[p.cls].skills[s].dmg > 0 && !CLASSES[p.cls].tie) { b.tap(s === 'r' ? BTN.R : BTN.Q); break; }
   };
-  if (p.cls === 'healer') {
+  if (CLASSES[p.cls].tie) {
     const low = team.reduce((a, q) => (q.hp / q.mhp < a.hp / a.mhp ? q : a), p);
     if (b.ready('r') && low.hp < low.mhp * 0.45) b.tap(BTN.R);
     if (b.ready('q') && low.hp < low.mhp * 0.8 && dist(low.m, m) < 11) { b.tap(BTN.Q); b.face(low.m.x, low.m.z); return; }

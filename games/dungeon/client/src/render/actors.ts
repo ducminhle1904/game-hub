@@ -15,6 +15,7 @@ import { FOES, HEROES, Layer, clipLength, instance, loadRigs, strideSpeed, type 
 import { Decals, DE } from './fx-decals.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
 import { Orbit } from './orbit.ts';
+import { Hecate } from './hecate.ts';
 import { CROWD } from './critters.ts';
 import { animateTide, type Creature } from './foes-tide.ts';
 import { animate as lampFoe } from './foes-lantern.ts';
@@ -24,7 +25,7 @@ import { LAMP } from './stage-lantern.ts';
 interface Skill { clip: string; /** giây diễn */ dur: number; /** bỏ qua phần giơ tay đầu clip */ from?: number }
 const sk = (clip: string, dur: number, from = 0): Skill => ({ clip, dur, from });
 const SKILLS: Record<ClassId, { a: Skill[]; b?: Skill; q: Skill; r: Skill }> = {
-  warrior: { a: [sk('1H_Melee_Attack_Slice_Diagonal', 0.4, 0.15), sk('1H_Melee_Attack_Slice_Horizontal', 0.4, 0.18), sk('1H_Melee_Attack_Chop', 0.52, 0.4)], q: sk('Block_Attack', 0.45), r: sk('Cheer', 1.0, 0.15) },
+  warrior: { a: [sk('1H_Melee_Attack_Stab', 0.38, 0.3), sk('1H_Melee_Attack_Stab', 0.38, 0.3), sk('1H_Melee_Attack_Slice_Horizontal', 0.5, 0.22)], q: sk('Block_Attack', 0.45), r: sk('Cheer', 1.0, 0.15) },
   mage: { a: [sk('Spellcast_Shoot', 0.42, 0.1)], b: sk('Use_Item', 0.3, 0.4), q: sk('Spellcast_Raise', 0.65, 0.4), r: sk('Spellcast_Long', 1.2, 0.3) },
   healer: { a: [sk('Spellcast_Shoot', 0.42, 0.1)], q: sk('Spellcast_Raise', 0.65, 0.4), r: sk('Spellcast_Long', 1.2, 0.3) },
   archer: { a: [sk('2H_Ranged_Shoot', 0.36, 0.05)], b: sk('Throw', 0.5, 0.35), q: sk('2H_Ranged_Shoot', 0.45), r: sk('Spellcast_Raise', 0.8, 0.4) },
@@ -103,6 +104,7 @@ export class Actor implements Creature {
   readonly mixer: THREE.AnimationMixer | null; readonly low: Layer | null; readonly up: Layer | null;
   hand: THREE.Object3D | null = null;
   /** hai khe cầm vũ khí */ private slots: THREE.Object3D[] = [];
+  private carry: { o: THREE.Object3D; turn: THREE.Quaternion; base: THREE.Quaternion }[] = []; private carried = 0;
   /** đầu gậy trong hệ toạ độ của khe cầm tay */ readonly tip = new THREE.Vector3();
   /** 0 thường, 1 hồn ma, 2 bóng mờ cõi kia, 3 trong gương, 4 bóng ẩn */ look = 0;
   /** khăn bịt mắt, chỉ anh hùng */ band: THREE.Mesh | null = null;
@@ -114,6 +116,8 @@ export class Actor implements Creature {
   /** đòn đang diễn: giây còn lại, clip, cả thân */ busy = 0; atkHit = 0; full = false;
   /** giây còn diễn biểu cảm, và biểu cảm số mấy */ emo = 0; emoN = 0;
   /** 0..1 di vật đã toả đủ vòng quanh vai */ spread = 1;
+  /** góc vòng mặt nạ Hecate */ wheel = 0;
+  /** vành khiên vàng lúc đã nạp đầy, chỉ Achilles */ rimGlow: THREE.Mesh | null = null;
   /** cú nhảy đang vẽ và vòng báo của nó; lift = độ cao thân, o* = phần lệch còn phải trả về vị trí nội suy */
   leap: Leap | null = null; tid = 0; lift = 0; ox = 0; oy = 0; oz = 0; blend = 0; pin = false; near = Infinity;
   dying = 0; split = false; down = false; sh = 0; cls: ClassId = 'warrior'; me = false;
@@ -147,10 +151,11 @@ export class Actor implements Creature {
     this.mixer = def.skinned ? new THREE.AnimationMixer(i.root) : null;
     this.low = this.mixer && new Layer(this.mixer, false); this.up = this.mixer && new Layer(this.mixer, true);
     if (this.hand) {
-      // trượng trị liệu dựng thẳng đứng ở dáng nghỉ, gậy pháp sư chạy dọc trục Y của khe
-      this.root.updateWorldMatrix(true, true);
-      if (def === HEROES.healer) this.hand.worldToLocal(this.hand.getWorldPosition(this.tip).setY(this.tip.y + 1.4 * def.scale));
-      else this.tip.set(0, def === HEROES.mage ? 1.3 : 0.1, 0);
+      this.tip.set(...(def.tip ?? [0, 0.1, 0]));
+    }
+    for (const c of def.carry ?? []) {
+      const o = i.root.getObjectByName(c.bone) ?? i.root.getObjectByName(c.bone.replace('.', ''));
+      if (o) this.carry.push({ o, turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(...c.euler)), base: o.quaternion.clone() });
     }
     this.u.uGlow.value.copy(glowColor(def.glow)); this.u.uRim.value.set(def.rim);
     // khăn bịt mắt trên đầu anh hùng, mảnh áo choàng của xương đội lốt: gắn theo xương
@@ -159,6 +164,14 @@ export class Actor implements Creature {
       this.band = new THREE.Mesh(bandGeo(), BAND_MAT); this.band.visible = false; this.band.position.set(0, 0.47, -0.02); this.band.scale.set(0.95, 1.2, 0.95);
       bone('head')?.add(this.band);
       this.holding = new Holding(i.root);
+    }
+    if (def === HEROES.warrior) {
+      // vành khiên: toạ độ khe cầm, khớp khiên trong tools/dungeon/greek.mjs
+      const slot = this.slots.find((s) => s.name.endsWith('l'));
+      if (slot) {
+        this.rimGlow = new THREE.Mesh(new THREE.TorusGeometry(0.53, 0.045, 6, 28), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc030).multiplyScalar(1.6) }));
+        this.rimGlow.position.set(0, 0.04, 0.12); this.rimGlow.visible = false; slot.add(this.rimGlow);
+      }
     }
     if (def.dress) {
       def.dress((n) => bone(n) ?? bone(n.replace('.', '')), (g) => { const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; return m; }, i.root);
@@ -177,6 +190,8 @@ export class Actor implements Creature {
     this.wind = this.windDur = this.atk = this.mem = 0; this.spread = 1; this.carrying = false; this.holding?.reset();
     this.down = this.split = this.full = false; this.setLook(this.def === FOES.lurker ? 4 : 0);
     if (this.band) this.band.visible = false;
+    if (this.rimGlow) this.rimGlow.visible = false;
+    this.wheel = 0;
     this.root.scale.setScalar(this.def.scale);
     const u = this.u; u.uDissolve.value = u.uFlash.value = u.uFrost.value = u.uBurn.value = u.uWet.value = u.uOil.value = u.uMark.value = u.uBlink.value = u.uShade.value = 0;
     this.low?.stop(); this.up?.stop();
@@ -219,11 +234,22 @@ export class Actor implements Creature {
     if (this.stop > 0) { this.stop -= dt; return; }
     if (!this.mixer || this.st & EF.FROZEN) return;
     this.holding?.restore();
+    // trả khe cầm về đúng clip trước khi mixer chạy: mixer không ghi lại giá trị không đổi
+    if (this.carried) for (const c of this.carry) c.o.quaternion.copy(c.base);
     this.low!.update(dt); this.up!.update(dt);
     this.mixer.update(dt);
+    if (this.carry.length) {
+      const on = CARRY.test(this.up!.name) ? 1 : 0;
+      // vào đòn thì bỏ xoay ngay cho mũi vũ khí đúng hướng, ra đòn mới dựng lên dần
+      this.carried = on ? this.carried + (1 - this.carried) * damp(14, dt) : 0;
+      for (const c of this.carry) { c.base.copy(c.o.quaternion); c.o.quaternion.multiply(tmpQ.identity().slerp(c.turn, this.carried)); }
+    }
   }
 }
 
+/** clip thân trên mà vũ khí được xoay theo `Def.carry` */
+const CARRY = /^(Idle|Unarmed_Idle|Walking_|Running_|Sit_|Hit_|2H_Melee_Idle)/;
+const tmpQ = new THREE.Quaternion();
 /** quái đứng cạnh nhau thở lệch nhịp: chỗ bắt đầu clip đứng tính theo id, quay phim lại vẫn y như cũ */
 const idlePhase = (a: Actor): number => ((a.id * 0.618034) % 1) * clipLength(a.def.idle);
 
@@ -252,6 +278,7 @@ export class Actors implements ActorsApi {
   private blobs = new Decals(64, false, 2);
   private rings = new Decals(40, true, 3);
   private orbit = new Orbit();
+  private hecate = new Hecate();
   private glow = new Sprites(500, true, 12);
   private domes: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
   private tmp = new THREE.Vector3();
@@ -261,7 +288,7 @@ export class Actors implements ActorsApi {
   /** bàn tay xương nắm tay mình khi đang bị dắt đi */ private guide = new THREE.Mesh(boneHand(), BONE_MAT);
 
   constructor() {
-    this.root.add(this.blobs.mesh, this.rings.mesh, this.glow.mesh, this.dummies, this.guide, this.orbit.root);
+    this.root.add(this.blobs.mesh, this.rings.mesh, this.glow.mesh, this.dummies, this.guide, this.orbit.root, this.hecate.mesh);
     this.guide.visible = false; this.guide.frustumCulled = false; this.guide.scale.setScalar(1.3);
     const mats = [0, 1, 2].map(iconMaterial);
     for (let i = 0; i < 12; i++) { const s = new THREE.Sprite(mats[i % 3]); s.scale.setScalar(0.62); s.visible = false; s.renderOrder = 20; this.icons.push(s); this.root.add(s); }
@@ -498,7 +525,7 @@ export class Actors implements ActorsApi {
     this.t = t % 1000;
     if (this.warm > 0 && --this.warm === 0) { this.dummies.visible = false; for (const d of this.domes) d.visible = false; this.guide.visible = false; for (const s of this.icons) s.visible = false; }
     this.blobs.time.value = this.rings.time.value = this.t;
-    this.blobs.begin(); this.rings.begin(); this.glow.begin();
+    this.blobs.begin(); this.rings.begin(); this.glow.begin(); this.hecate.begin();
     CROWD.length = 0;
     LAMP.cast = null;
     let dome = 0;
@@ -522,7 +549,7 @@ export class Actors implements ActorsApi {
     }
     if (this.warm === 0) for (let i = dome; i < this.domes.length; i++) this.domes[i].visible = false;
     if (this.warm === 0) for (let i = this.icon; i < this.icons.length; i++) this.icons[i].visible = false;
-    this.blobs.end(); this.rings.end(); this.glow.end(); this.orbit.end();
+    this.blobs.end(); this.rings.end(); this.glow.end(); this.orbit.end(); this.hecate.end();
   }
 
   /** vòng khiên bóng tối, khiên phép */
@@ -612,7 +639,6 @@ export class Actors implements ActorsApi {
           if (stun) a.up!.play('Hit_B', 0.15, 0.6);
           else if (block) a.up!.play('Blocking', 0.08);
           else if (revive) a.up!.play('Interact', 0.15);
-          else if (a.cls === 'archer' && speed < 0.5 && !pose && !hold.busy) a.up!.play('2H_Ranged_Aiming', 0.2);
           else a.up!.play(move.clip, 0.16, move.rate);
         }
       }
@@ -678,8 +704,15 @@ export class Actors implements ActorsApi {
     if (s.st & PF.BLOCK && !down) dome = this.dome(dome, a.x + Math.sin(a.yaw) * 0.75, 1.05 + (this.floorMarks ? 0 : s.y), a.z + Math.cos(a.yaw) * 0.75, 0.78, 0x6fb8ff, 0.7);
     if (ghost) this.glow.push(a.x, a.root.position.y + 1, a.z, SH.GLOW, 2.2, 2.6, 0.2, 0.5, 1, 0.25);
     // đầu gậy phát sáng theo nguyên tố đang cầm
-    if ((a.cls === 'mage' || a.cls === 'healer') && a.hand && !ghost && !hold.busy) {
-      const c = glowColor(a.cls === 'healer' ? 0x7dffd8 : s.el === 'ice' ? 0x6fd4ff : s.el === 'shock' ? 0xb89bff : 0xff7a22);
+    const shot = CLASSES[a.cls].shot;
+    if (a.rimGlow) {
+      a.rimGlow.visible = !!(s.st & PF.CHARGED) && !down;
+      if (a.rimGlow.visible) { const p = a.rimGlow.getWorldPosition(this.tmp); this.glow.push(p.x, p.y, p.z, SH.GLOW, 1.5, 1.5, 1, 0.65, 0.1, 0.35 + Math.sin(this.t * 4) * 0.08); }
+    }
+    // dáng nằm (màn thua ở trại) không có cờ gục: xét thêm tên clip
+    if (CLASSES[a.cls].elem && !down && !ghost && !/^(Death|Lie)/.test(a.low!.name)) a.wheel = this.hecate.around(a.x, a.root.position.y, a.z, a.yaw, s.el ?? 'fire', a.wheel, this.t, dt, this.glow);
+    if ((shot === 'elem' || shot === 'light') && a.hand && !ghost && !hold.busy) {
+      const c = glowColor(shot === 'light' ? 0x7dffd8 : s.el === 'ice' ? 0x6fd4ff : s.el === 'shock' ? 0xb89bff : 0xff7a22);
       const p = this.hand(a.id, this.tmp), k = 1 + Math.sin(this.t * 8 + a.id) * 0.12;
       this.glow.push(p.x, p.y, p.z, SH.GLOW, 0.85 * k, 0.85 * k, c.r, c.g, c.b, 0.85);
       this.glow.push(p.x, p.y, p.z, SH.STAR, 0.34 * k, 0.34 * k, 1, 1, 1, 0.7);
@@ -824,6 +857,6 @@ export class Actors implements ActorsApi {
     this.orbit.end(); this.ps.clear(); this.fs.clear(); this.snapP.clear(); this.snapF.clear(); this.dead.length = 0; this.spawned.clear();
     for (const d of this.domes) d.visible = false;
     this.guide.visible = false; for (const s of this.icons) s.visible = false;
-    this.blobs.begin(); this.blobs.end(); this.rings.begin(); this.rings.end(); this.glow.begin(); this.glow.end();
+    this.blobs.begin(); this.blobs.end(); this.rings.begin(); this.rings.end(); this.glow.begin(); this.glow.end(); this.hecate.begin(); this.hecate.end();
   }
 }

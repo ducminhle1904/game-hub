@@ -1,5 +1,5 @@
 // Sát thương, hồi máu, trạng thái và phản ứng, đòn báo trước, đạn.
-import { CRIT, DOWN, DUO, GUARD, HEART, HEAVY_STAGGER, INTERP, LEVEL, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hard2 } from '../shared/config.ts';
+import { CLASSES, CRIT, DOWN, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, LEVEL, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hard2 } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import type { Elem, ObjDef, ReactKind, Shape, V2 } from '../shared/types.ts';
@@ -12,7 +12,7 @@ import type { Foe, Hit, TeleOpts } from './sim.ts';
 export interface Proj {
   pid: number; by: Player | null; foe: Foe | null;
   x: number; z: number; dx: number; dz: number; speed: number; left: number;
-  dmg: number; elem?: Elem; /** tia sáng của trị liệu: tỉ lệ hồi máu */ mend: number; pierce: number; hit: Set<number>;
+  dmg: number; elem?: Elem; /** tia sáng hồi máu: tỉ lệ hồi máu */ mend: number; pierce: number; hit: Set<number>;
   /** chỗ bắn ra, để xét khiên */ from: V2;
 }
 export interface Tele { tid: number; o: TeleOpts; t1: number }
@@ -149,8 +149,11 @@ const shields = (p: Player, from: V2) => p.blocking && Math.abs(angDiff(yawTo(p.
 export function hurtPlayer(g: Game, p: Player, dmg: number, o: HurtOpts = {}): number {
   if (!p.active || (!o.pure && g.now < p.invulnUntil)) return 0;
   if (!o.raw) dmg *= LEVEL.dmg[g.level] * SCALE.dmg[g.size - 1];
+  const heel = CLASSES[p.cls].heel;
+  if (heel && !o.pure && o.from && Math.abs(angDiff(yawTo(p.m.x, p.m.z, o.from.x, o.from.z), p.m.yaw)) > HEEL_ARC) dmg *= heel;
   const blocked = !o.pure && !!o.from && shields(p, o.from);
   if (blocked) {
+    p.charge = Math.min(GUARD.charge, p.charge + dmg);
     p.guard -= dmg * GUARD.cut * GUARD.cost * (p.has('wall') ? 0.6 : 1);
     if (p.guard <= 0) { p.guard = 0; p.blocking = false; p.brokenUntil = g.now + GUARD.broken; }
     dmg *= 1 - GUARD.cut;
@@ -177,7 +180,7 @@ export function hurtPlayer(g: Game, p: Player, dmg: number, o: HurtOpts = {}): n
   if (p.hp < 0.5) {
     p.hp = 0;
     if (g.fell(p)) return lost;
-    p.life = 'down'; p.tie = 0; p.blocking = false; p.sh = 0; p.revive = 0;
+    p.life = 'down'; p.tie = 0; p.blocking = false; p.sh = 0; p.revive = 0; p.charge = 0;
     p.downUntil = g.now + DOWN.bleed; p.stats.downs++;
     dropCarry(g, p);
     g.ev({ k: 'down', id: p.id });
@@ -246,7 +249,7 @@ export function tickProjs(g: Game, dt: number): void {
         if (t >= 0) { len = t; best = p; }
       }
       if (best) {
-        // dũng sĩ giơ khiên đứng ngay trước mặt thì đỡ thay
+        // người giơ khiên đứng ngay trước mặt thì đỡ thay
         const v: Player = best, cover = g.up().find((w) => w !== v && shields(w, q.from)
           && Math.hypot(v.m.x - w.m.x, v.m.z - w.m.z) <= GUARD.cover
           && (v.m.x - w.m.x) * Math.sin(w.m.yaw) + (v.m.z - w.m.z) * Math.cos(w.m.yaw) < 0);

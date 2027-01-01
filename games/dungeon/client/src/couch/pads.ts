@@ -14,10 +14,10 @@ const pic = (name: string): PadPic | undefined => { const i = PICS.indexOf(name)
 
 /** tên chiêu trên nút tròn của tay cầm: tối đa khoảng 9 chữ */
 const SHORT: Record<ClassId, Record<'a' | 'b' | 'q' | 'r', string>> = {
-  warrior: { a: 'Chém', b: 'Khiên', q: 'Húc', r: 'Gầm' },
-  mage: { a: 'Tia phép', b: 'Đổi hệ', q: 'Vòng', r: 'Sao rơi' },
-  healer: { a: 'Tia sáng', b: 'Dây sáng', q: 'Suối', r: 'Bình minh' },
-  archer: { a: 'Bắn', b: 'Dầu', q: 'Đánh dấu', r: 'Mưa tên' },
+  warrior: { a: 'Giáo', b: 'Khiên', q: 'Húc', r: 'Thét' },
+  mage: { a: 'Lửa đuốc', b: 'Hecate', q: 'Bùa', r: 'Xe rồng' },
+  healer: { a: 'Tia sáng', b: 'Dây rắn', q: 'Suối', r: 'Zeus' },
+  archer: { a: 'Bắn', b: 'Dầu', q: 'Máu đầu', r: 'Mưa tên' },
 };
 
 export interface PadCtx {

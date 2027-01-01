@@ -31,7 +31,7 @@ function wrap(b: Bot): Memo {
 }
 
 function attack(b: Bot, f: Foe): void {
-  const p = b.p, d = Math.hypot(f.x - p.m.x, f.z - p.m.z), reach = p.cls === 'warrior' ? 2.2 : (CLASSES[p.cls].skills.a.range ?? 10) * 0.6;
+  const p = b.p, d = Math.hypot(f.x - p.m.x, f.z - p.m.z), reach = CLASSES[p.cls].melee ? 2.2 : (CLASSES[p.cls].skills.a.range ?? 10) * 0.6;
   if (d > reach || !b.g.world.los(p.m, f)) b.go(f.x, f.z, reach);
   b.face(f.x, f.z);
   if (d <= reach + 0.5) b.tap(BTN.A);

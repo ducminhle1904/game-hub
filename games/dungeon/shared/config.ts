@@ -22,53 +22,67 @@ export const PACE = { block: 0.5, carry: 0.72, tether: 0.8, ghost: 1.1, down: 0.
 export interface SkillDef {
   name: string; desc: string; cd: number; dmg: number;
   /** đánh nặng: vỡ băng, nổ dấu, tăng thanh choáng */ heavy?: boolean;
+  /** chiêu lao người theo hướng mặt tới hết `range`: client phải đoán trước */ lunge?: boolean;
   /** tầm đặt chiêu tối đa */ range?: number; /** vùng đánh */ shape?: Shape; /** tốc độ đạn */ speed?: number;
   /** giây từ lúc bấm tới lúc trúng */ delay?: number; stun?: number; dur?: number; heal?: number; elem?: Elem;
 }
-export interface ClassDef { name: string; role: string; /** việc riêng khi giải đố */ verb: string; hp: number; color: number; skills: Record<Slot, SkillDef> }
+export interface ClassDef {
+  name: string; role: string; /** việc riêng khi giải đố */ verb: string; hp: number; color: number; skills: Record<Slot, SkillDef>;
+  /** đánh gần */ melee?: boolean; /** chuột phải giơ khiên */ guard?: boolean; /** chuột phải nối dây với đồng đội */ tie?: boolean;
+  /** cầm nguyên tố, đổi bằng chuột phải */ elem?: boolean; /** gót chân: đòn từ sau lưng đau gấp ngần này */ heel?: number; /** đánh thường ba nhịp */ combo?: boolean;
+  /** hình viên đạn đánh thường */ shot?: 'arrow' | 'light' | 'elem'; /** bắn cần gạt từ xa */ pull?: boolean; /** soi ô an toàn quanh mình */ glimpse?: boolean;
+}
 export const CLASS_IDS = ['warrior', 'mage', 'healer', 'archer'] as const satisfies readonly ClassId[];
 export const CLASSES: Record<ClassId, ClassDef> = {
   warrior: {
-    name: 'Dũng sĩ', role: 'Đỡ đòn', verb: 'Giơ khiên chặn chông và tên cho người đi sau', hp: 140, color: 0x4f8fe0,
+    name: 'Achilles', role: 'Đỡ đòn', verb: 'Giơ khiên chặn chông và tên cho người đi sau', hp: 140, color: 0x4f8fe0,
+    melee: true, guard: true, combo: true, heel: 1.25,
     skills: {
-      a: { name: 'Chém ba nhịp', desc: 'Nhịp thứ ba là đòn nặng, làm vỡ quái đóng băng.', cd: 0.42, dmg: 17, shape: { k: 'cone', r: 2.6, a: 2.0 } },
-      b: { name: 'Giơ khiên', desc: 'Giữ để chặn đòn từ phía trước, che cho cả đồng đội đứng sau.', cd: 0, dmg: 0 },
-      q: { name: 'Húc khiên', desc: 'Lao tới, choáng quái trên đường. Đòn nặng.', cd: 7, dmg: 26, heavy: true, stun: 1.2, range: 5, shape: { k: 'line', l: 5, w: 2 } },
-      r: { name: 'Tiếng gầm', desc: 'Kéo mọi quái về phía mình, cho cả nhóm lớp giáp.', cd: 24, dmg: 0, dur: 4, shape: { k: 'circle', r: 9 } },
+      a: { name: 'Giáo ba nhịp', desc: 'Hai nhịp đâm thẳng, nhịp ba quét rộng và là đòn nặng, làm vỡ quái đóng băng.', cd: 0.42, dmg: 17, shape: { k: 'line', l: 3.4, w: 1.2 } },
+      b: { name: 'Khiên Hephaestus', desc: 'Giữ để chặn đòn phía trước cho mình và người đứng sau, chặn đủ nhiều thì cú Húc khiên kế tiếp choáng lâu hơn.', cd: 0, dmg: 0 },
+      q: { name: 'Húc khiên', desc: 'Lao tới, làm choáng quái trên đường bằng đòn nặng.', cd: 7, dmg: 26, heavy: true, stun: 1.2, lunge: true, range: 5, shape: { k: 'line', l: 5, w: 2 } },
+      r: { name: 'Tiếng thét bên hào', desc: 'Kéo mọi quái về phía mình và cho cả nhóm một lớp giáp.', cd: 24, dmg: 0, dur: 4, shape: { k: 'circle', r: 9 } },
     },
   },
   mage: {
-    name: 'Pháp sư', role: 'Sát thương phép', verb: 'Châm lửa chậu than từ xa', hp: 85, color: 0x9a6cf0,
+    name: 'Medea', role: 'Sát thương phép', verb: 'Châm lửa chậu than từ xa', hp: 85, color: 0x9a6cf0,
+    elem: true, shot: 'elem',
     skills: {
-      a: { name: 'Tia phép', desc: 'Bắn theo nguyên tố đang cầm.', cd: 0.5, dmg: 10, speed: 19, range: 16 },
-      b: { name: 'Đổi nguyên tố', desc: 'Lửa, băng, sét. Quái ướt gặp băng thì đóng băng, gặp sét thì giật cả đám.', cd: 0.3, dmg: 0 },
-      q: { name: 'Vòng nguyên tố', desc: 'Nổ một vùng theo nguyên tố đang cầm.', cd: 7, dmg: 22, range: 13, delay: 0.55, shape: { k: 'circle', r: 3 } },
-      r: { name: 'Thiên thạch', desc: 'Giáng xuống một vùng lớn. Đòn nặng.', cd: 26, dmg: 65, heavy: true, range: 14, delay: 1.1, shape: { k: 'circle', r: 4.5 } },
+      a: { name: 'Lửa đuốc', desc: 'Ném tia từ ngọn đuốc theo nguyên tố đang cầm.', cd: 0.5, dmg: 10, speed: 19, range: 16 },
+      b: { name: 'Ba mặt Hecate', desc: 'Đổi giữa lửa, băng và sét: quái ướt gặp băng thì đóng băng, gặp sét thì giật cả đám.', cd: 0.3, dmg: 0 },
+      q: { name: 'Vòng bùa', desc: 'Nổ một vùng theo nguyên tố đang cầm.', cd: 7, dmg: 22, range: 13, delay: 0.55, shape: { k: 'circle', r: 3 } },
+      r: { name: 'Xe rồng Helios', desc: 'Xe lao thẳng về phía điểm ngắm, húc mỗi quái một đòn lửa nặng và để lại vệt lửa.', cd: 26, dmg: 65, heavy: true, elem: 'fire', range: 14, delay: 0.6, shape: { k: 'line', l: 14, w: 3.5 } },
     },
   },
   healer: {
-    name: 'Trị liệu', role: 'Hồi máu', verb: 'Soi ô an toàn quanh mình cho cả nhóm thấy', hp: 95, color: 0x55c98a,
+    name: 'Asclepius', role: 'Hồi máu', verb: 'Soi ô an toàn quanh mình cho cả nhóm thấy', hp: 95, color: 0x55c98a,
+    tie: true, glimpse: true, shot: 'light',
     skills: {
-      a: { name: 'Tia sáng', desc: 'Trúng quái thì hồi máu cho đồng đội yếu nhất gần đó.', cd: 0.48, dmg: 24, speed: 20, range: 15, heal: 0.6 },
-      b: { name: 'Dây sáng', desc: 'Giữ để nối với đồng đội: hồi máu liên tục, quái chạm dây bị bỏng.', cd: 0, dmg: 14, range: 11, heal: 10 },
-      q: { name: 'Suối lành', desc: 'Vùng nước hồi máu, làm quái đứng trong bị ướt.', cd: 9, dmg: 0, range: 11, dur: 6, heal: 9, shape: { k: 'circle', r: 3.2 } },
-      r: { name: 'Bình minh', desc: 'Hồi máu lớn, dựng dậy người gục, ngắt đòn của quái.', cd: 38, dmg: 30, heal: 50, shape: { k: 'circle', r: 9 } },
+      a: { name: 'Tia sáng', desc: 'Tia trúng quái thì hồi máu cho đồng đội yếu nhất gần đó.', cd: 0.48, dmg: 24, speed: 20, range: 15, heal: 0.6 },
+      b: { name: 'Dây rắn', desc: 'Giữ để nối với đồng đội: hồi máu liên tục, quái chạm dây bị bỏng.', cd: 0, dmg: 14, range: 11, heal: 10 },
+      q: { name: 'Suối Epidaurus', desc: 'Vùng nước hồi máu, làm quái đứng trong bị ướt.', cd: 9, dmg: 0, range: 11, dur: 6, heal: 9, shape: { k: 'circle', r: 3.2 } },
+      r: { name: 'Chọc giận Zeus', desc: 'Hồi máu lớn, dựng người gục, ngắt đòn quái quanh mình, một giây sau sét giáng xuống chỗ vừa đứng.', cd: 38, dmg: 30, heavy: true, elem: 'shock', heal: 50, delay: 1, shape: { k: 'circle', r: 9 } },
     },
   },
   archer: {
-    name: 'Cung thủ', role: 'Sát thương xa', verb: 'Bắn trúng cần gạt từ xa', hp: 90, color: 0xe8a13c,
+    name: 'Atalanta', role: 'Sát thương xa', verb: 'Bắn trúng cần gạt từ xa', hp: 90, color: 0xe8a13c,
+    shot: 'arrow', pull: true,
     skills: {
-      a: { name: 'Bắn tên', desc: 'Tên bay nhanh, tầm xa.', cd: 0.4, dmg: 20, speed: 27, range: 20 },
-      b: { name: 'Bình dầu', desc: 'Ném vũng dầu làm chậm, gặp lửa thì bốc cháy lan.', cd: 6, dmg: 0, range: 12, dur: 9, shape: { k: 'circle', r: 2.8 } },
-      q: { name: 'Đánh dấu', desc: 'Đánh dấu quái quanh điểm ngắm: đòn nặng tiếp theo chí mạng và hồi máu.', cd: 8, dmg: 8, range: 18, dur: 6, shape: { k: 'circle', r: 3 } },
-      r: { name: 'Mưa tên', desc: 'Trút tên xuống một vùng trong ba giây.', cd: 24, dmg: 14, range: 16, dur: 3, shape: { k: 'circle', r: 4.2 } },
+      a: { name: 'Tên săn', desc: 'Tên bay nhanh, tầm xa.', cd: 0.4, dmg: 20, speed: 27, range: 20 },
+      b: { name: 'Bình dầu', desc: 'Ném vũng dầu làm quái chậm, gặp lửa thì bốc cháy lan.', cd: 6, dmg: 0, range: 12, dur: 9, shape: { k: 'circle', r: 2.8 } },
+      q: { name: 'Máu đầu', desc: 'Đánh dấu quái quanh điểm ngắm: đòn nặng tiếp theo chí mạng và hồi máu.', cd: 8, dmg: 8, range: 18, dur: 6, shape: { k: 'circle', r: 3 } },
+      r: { name: 'Mưa tên Artemis', desc: 'Trút tên xuống một vùng trong ba giây.', cd: 24, dmg: 14, range: 16, dur: 3, shape: { k: 'circle', r: 4.2 } },
     },
   },
 };
-/** nghỉ lâu hơn chừng này giữa hai nhát thì combo của dũng sĩ về nhịp đầu */
+/** nghỉ lâu hơn chừng này giữa hai nhát thì combo giáo về nhịp đầu */
 export const COMBO_GAP = 1.2;
 /** Khiên: chặn trong góc `arc` phía trước, giảm `cut` sát thương, mỗi điểm chặn tốn `cost` sức khiên, hết thì vỡ `broken` giây. `cover`: đồng đội đứng sau trong tầm này cũng được che đạn. */
-export const GUARD = { arc: 2.4, cut: 0.85, cost: 0.9, regen: 14, broken: 3, cover: 2.4 };
+export const GUARD = { arc: 2.4, cut: 0.85, cost: 0.9, regen: 14, broken: 3, cover: 2.4, /** chặn được ngần này sát thương (trước khi giảm) thì khiên nạp đầy: cú Húc kế tiếp choáng lâu gấp `stunMul` */ charge: 60, stunMul: 1.5 };
+/** đòn lệch hướng mặt quá ngần này (rad) là đánh vào gót */ export const HEEL_ARC = (Math.PI * 2) / 3;
+/** nhịp ba của giáo: quét nón, đòn nặng, sát thương nhân `mul` */ export const SWEEP = { shape: { k: 'cone', r: 3.1, a: 2.6 } as Shape, mul: 1.7 };
+/** Xe rồng Helios: mũi xe chạy `speed` m/giây, cứ `gap` mét để lại một vùng lửa */ export const HELIOS = { speed: 28, gap: 3.6, fireR: 1.75, fireDur: 2.5 };
+/** sét của Chọc giận Zeus */ export const ZEUS = { r: 4 };
 
 // ── Trạng thái và phản ứng ──
 /** giây mỗi trạng thái bám trên quái */ export const STATUS = { wet: 5, oiled: 6, burn: 4, frozen: 2.4, chill: 3, mark: 6, burnDps: 9, chillSlow: 0.6, oilSlow: 0.6 };
@@ -214,21 +228,20 @@ export const BOONS: Record<string, BoonDef> = {
   ember: { name: 'Than hồng', desc: 'Lửa cháy đau gấp rưỡi.' },
   deepfreeze: { name: 'Băng sâu', desc: 'Đóng băng lâu thêm 1 giây.' },
   wall: { name: 'Khiên thành', desc: 'Khiên hao ít hơn 40%, chặn xong thì đánh trả sóng xung kích.', cls: 'warrior' },
-  twin: { name: 'Song tinh', desc: 'Tia phép bắn thêm một tia nhỏ.', cls: 'mage' },
-  bloom: { name: 'Hoa nước', desc: 'Suối lành rộng hơn 25% và chữa mạnh hơn 30%.', cls: 'healer' },
+  twin: { name: 'Song tinh', desc: 'Lửa đuốc bắn thêm một tia nhỏ.', cls: 'mage' },
+  bloom: { name: 'Hoa nước', desc: 'Suối Epidaurus rộng hơn 25% và chữa mạnh hơn 30%.', cls: 'healer' },
   pierce: { name: 'Tên xuyên', desc: 'Tên xuyên qua một quái.', cls: 'archer' },
-  duoStorm: { name: 'Mưa giông', desc: 'Suối lành còn giật sét quái mỗi 2 giây.', cls: 'healer', duo: 'mage' },
+  duoStorm: { name: 'Mưa giông', desc: 'Suối Epidaurus còn giật sét quái mỗi 2 giây.', cls: 'healer', duo: 'mage' },
   duoHammer: { name: 'Búa băng', desc: 'Vỡ vụn lan rộng gấp đôi.', cls: 'warrior', duo: 'mage' },
   duoOil: { name: 'Lửa hoang', desc: 'Vũng dầu cháy lâu gấp đôi.', cls: 'mage', duo: 'archer' },
   pact: { name: 'Khế ước', desc: 'Sát thương +35%. Đổi bằng một lửa hồn của cả nhóm.' },
-  duoHunt: { name: 'Săn đôi', desc: 'Dấu của bạn hồi 8 máu cho cả nhóm khi nổ.', cls: 'archer', duo: 'warrior' },
+  duoHunt: { name: 'Săn đôi', desc: 'Dấu Máu đầu của bạn hồi 8 máu cho cả nhóm khi nổ.', cls: 'archer', duo: 'warrior' },
 };
 export const EMOTES = ['Chào', 'Cảm ơn', 'Lại đây', 'Cứu tôi', 'Hay quá', 'Đợi chút'] as const;
 
-/** Vùng trúng của nhát chém thứ n (0..2) trong chuỗi ba nhịp: server tính trúng, client vẽ vệt theo đúng hình này. */
-export function cleave(n: number): Extract<Shape, { k: 'cone' }> {
-  const c = CLASSES.warrior.skills.a.shape as Extract<Shape, { k: 'cone' }>;
-  return n === 2 ? { k: 'cone', r: c.r + 0.5, a: c.a + 0.6 } : c;
+/** Vùng trúng của nhịp giáo thứ n (0..2) trong chuỗi ba nhịp: server tính trúng, client vẽ vệt theo đúng hình này. */
+export function cleave(n: number): Shape {
+  return n === 2 ? SWEEP.shape : CLASSES.warrior.skills.a.shape!;
 }
 
 /** Giếng Ngập: nhịp nước, Trụ Sấm, cần cống, quái, câu đố thùng trôi và Cụ Rùa. */

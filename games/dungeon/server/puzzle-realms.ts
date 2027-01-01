@@ -1,5 +1,5 @@
 // Hai cõi: nhóm tách đôi ở hai bản của cùng một phòng, đè phiến bên này thì song sắt bên kia mở.
-import { MOVE, PUZZLE } from '../shared/config.ts';
+import { CLASSES, MOVE, PUZZLE } from '../shared/config.ts';
 import type { FloorRoom, ObjDef, Puzzle, V2 } from '../shared/types.ts';
 import type { Player } from './player.ts';
 import type { Part, Sim } from './sim.ts';
@@ -81,7 +81,7 @@ export class RealmsPuzzle implements Part {
     return true;
   }
   struck(o: ObjDef, by: Player | null): void {
-    if (this.room && this.s.active === this.room && this.z.ends.includes(o.id) && by?.cls === 'archer') this.pull(o);
+    if (this.room && this.s.active === this.room && this.z.ends.includes(o.id) && by && CLASSES[by.cls].pull) this.pull(o);
   }
   private pull(o: ObjDef): void {
     this.set(o, 1);

@@ -13,11 +13,18 @@ export interface Def {
   file: string; scale: number; /** đỉnh đầu, m, để đặt tên và thanh máu */ head: number; /** bán kính bóng chân */ blob: number;
   /** gắn thêm đồ dựng bằng code lên xương hay lên gốc (thân không xương: bone('root') là chính thân); `part` tạo lưới dùng vật liệu của nhân vật */ dress?: (bone: (name: string) => THREE.Object3D | undefined, part: (g: THREE.BufferGeometry) => THREE.Mesh, root: THREE.Object3D) => void;
   /** thân không có model: dựng bằng code */ make?: () => THREE.BufferGeometry;
+  /** đầu vũ khí trong hệ khe cầm tay phải (m, theo dáng nghỉ) */ tip?: [number, number, number];
+  /** xoay thêm khe cầm khi không đánh (đứng, đi, chạy): clip KayKit chĩa vũ khí ngang, đồ dài cần dựng lên */ carry?: { bone: string; euler: [number, number, number] }[];
   /** màu mắt, đầu gậy */ glow: number; rim: number; skinned: boolean; atk?: Atk[]; idle: string; walk: string; run: string;
 }
-const hero = (file: string): Def => ({ file, scale: 0.92, head: 2.55, blob: 0.75, glow: 0xffffff, rim: 0x6a86d8, skinned: true, idle: 'Idle', walk: 'Walking_A', run: 'Running_A' });
+const hero = (file: string, o: Partial<Def> = {}): Def => ({ file, scale: 0.92, head: 2.55, blob: 0.75, glow: 0xffffff, rim: 0x6a86d8, skinned: true, idle: 'Idle', walk: 'Walking_A', run: 'Running_A', ...o });
 export const HEROES: Record<ClassId, Def> = {
-  warrior: hero('hero_warrior'), mage: hero('hero_mage'), archer: hero('hero_archer'), healer: hero('hero_healer'),
+  // giáo dựng đứng, khiên quay ra trước
+  warrior: hero('hero_warrior', { tip: [0, 1.8, 0], carry: [{ bone: 'handslot.r', euler: [0, 0, 1.4] }, { bone: 'handslot.l', euler: [-0.95, 0, 0] }] }),
+  mage: hero('hero_mage', { tip: [0, 1.45, 0], carry: [{ bone: 'handslot.r', euler: [0, 0.2, 1.45] }] }),
+  // cung dựng đứng cạnh người, tay đưa ra ngoài cho khỏi khuất đầu; lúc giương cung clip đã đặt đúng nên không xoay
+  archer: hero('hero_archer', { tip: [0, 0.1, 0], carry: [{ bone: 'upperarm.l', euler: [0.412, -0.243, 0.208] }, { bone: 'handslot.l', euler: [0, 0.771, 1.742] }] }),
+  healer: hero('hero_healer', { tip: [0.24, 1.29, 0.01], carry: [{ bone: 'handslot.r', euler: [0, 0.25, 1.45] }] }),
 };
 const foe = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<Def> = {}): Def =>
   ({ file, scale, head: 2.4 * scale, blob: 0.75 * scale, glow, rim: 0x8a5a9a, skinned: true, atk, /* Walking_D sải quá ngắn so với tốc độ trong config, chân trượt */ idle: 'Idle_Combat', walk: 'Running_B', run: 'Running_C', ...o });

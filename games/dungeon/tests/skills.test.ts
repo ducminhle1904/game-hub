@@ -21,7 +21,7 @@ describe('dũng sĩ', () => {
     t.place(w, 0, 0, 0);
     t.hold(w, BTN.B, 0.1);
     expect(t.g.hurtPlayer(w, 20, { from: { x: 0, z: 3 } })).toBeCloseTo(20 * (1 - GUARD.cut));
-    expect(t.g.hurtPlayer(w, 20, { from: { x: 0, z: -3 } })).toBeCloseTo(20);
+    expect(t.g.hurtPlayer(w, 20, { from: { x: 0, z: -3 } })).toBeCloseTo(20 * CLASSES.warrior.heel!);
     t.g.hurtPlayer(w, 200, { from: { x: 0, z: 3 } });
     expect(w.guard).toBe(0);
     t.hold(w, BTN.B, 1);
@@ -69,7 +69,7 @@ describe('pháp sư', () => {
     t.run(1); t.press(m, BTN.A); t.run(0.6);
     expect(f.chill).toBeGreaterThan(t.g.now);
   });
-  it('vòng nguyên tố và thiên thạch nổ sau độ trễ', () => {
+  it('vòng bùa và xe rồng ra sau độ trễ', () => {
     const t = setup(['mage']), [m] = t.players, f = t.foe('brute', 0, 8);
     t.press(m, BTN.Q, { x: 0, z: 8 });
     expect(f.hp).toBe(f.mhp);

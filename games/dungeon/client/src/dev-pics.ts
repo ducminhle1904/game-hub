@@ -110,6 +110,13 @@ function arrow(a: V3, b: V3, head = 0x9ff6ff): THREE.Object3D[] {
     ...[-1, 1].flatMap((s) => [0, 0.13].map((k) => stick(p(a, k + 0.1), p(a, k - 0.06, s * 0.15), 0.035, 0.03, 0xe8404c))),
   ];
 }
+/** khiên đồng tròn của Achilles: vành vàng, vòng xanh, sao giữa */
+function aspis(): THREE.Group {
+  const g = new THREE.Group(), face: V3 = [Math.PI / 2, 0, 0];
+  g.add(cyl(0.95, 0.95, 0.12, 0xd9982e, [0, 0, 0], face, false, 28), torus(0.95, 0.1, 0xf7cf6a, [0, 0, 0.04]), torus(0.68, 0.06, 0x2f6fe0, [0, 0, 0.08]),
+    slab(Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8, r = i % 2 ? 0.2 : 0.52; return [Math.cos(a) * r, Math.sin(a) * r]; }), 0.06, 0xfff0c0, [0, 0, 0.11], false, 0.02), ball(0.16, 0xf2bc45, [0, 0, 0.16]));
+  return g;
+}
 function flask(at: V3, s = 1): THREE.Object3D[] {
   const g = new THREE.Group(); g.position.set(...at); g.scale.setScalar(s);
   g.add(ball(0.5, 0x57466a, [0, 0, 0], false, 2), cyl(0.17, 0.2, 0.34, 0x57466a, [0, 0.55, 0]), cyl(0.22, 0.22, 0.1, 0xf2bc45, [0, 0.72, 0]), cyl(0.14, 0.12, 0.2, 0xa56a3c, [0, 0.86, 0]),
@@ -120,17 +127,15 @@ function flask(at: V3, s = 1): THREE.Object3D[] {
 // ---------- chiêu và đồ lặt vặt ----------
 const ELEMS: Elem[] = ['fire', 'ice', 'shock'];
 const ICONS: Record<string, () => THREE.Object3D[]> = {
-  skill_warrior_a: () => {
-    const sword = camp('gear_sword_2handed', solidMat, [0, 0, 0]);
-    sword.geometry = sword.geometry.clone().center();
-    sword.rotation.z = -Math.PI / 4; sword.scale.setScalar(1.55 / span(sword.geometry));
-    sword.position.z = 0.15;
-    return [sword, crescent(1.02, 0.4, -0.55, 2.25, 0x9fe4ff, [-0.08, -0.08, -0.15]), crescent(0.72, 0.16, -0.1, 1.9, 0xffffff, [-0.08, -0.08, -0.1])];
-  },
-  skill_warrior_b: () => [camp('gear_shield_badge')],
+  skill_warrior_a: () => [
+    stick([-1.05, -1.05, 0], [0.5, 0.5, 0], 0.07, 0.07, 0xa56a3c), stick([0.45, 0.45, 0], [0.62, 0.62, 0], 0.12, 0.12, 0xf2bc45),
+    stick([0.6, 0.6, 0], [1.12, 1.12, 0], 0.24, 0.01, 0xe8f0ff),
+    ...[-0.34, 0.34].map((o) => stick([-0.55 + o, -0.55 - o, -0.1], [0.55 + o * 0.6, 0.55 - o * 0.6, -0.1], 0.005, 0.07, 0x9fe4ff, true)),
+  ],
+  skill_warrior_b: () => [aspis()],
   skill_warrior_q: () => {
-    const sh = camp('gear_shield_badge');
-    sh.geometry = sh.geometry.clone().center(); sh.scale.setScalar(1.35 / span(sh.geometry)); sh.rotation.set(0, 0.5, -0.3); sh.position.set(0.25, 0, 0.3);
+    const sh = aspis();
+    sh.scale.setScalar(0.68); sh.rotation.set(0, 0.5, -0.3); sh.position.set(0.25, 0, 0.3);
     return [sh, ...[0.45, 0, -0.45].map((y, i) => stick([-1.15 + (i % 2) * 0.2, y - 0.1, 0], [-0.1, y + 0.12, 0], 0.01, 0.09, i === 1 ? 0xffffff : 0x9fe4ff, true)),
       ...[0.75, 0.1, -0.55].map((a) => stick([0.72 + Math.cos(a) * 0.12, 0.02 + Math.sin(a) * 0.55, 0.35], [0.72 + Math.cos(a) * 0.5, 0.02 + Math.sin(a) * 0.95, 0.35], 0.09, 0.01, 0xffd040, true))];
   },
@@ -140,20 +145,24 @@ const ICONS: Record<string, () => THREE.Object3D[]> = {
     ...[0, 1, 2].map((i) => torus(0.64, 0.075, 0xb080ff, [0, -0.03, -0.2], [0, 0, i * ((Math.PI * 2) / 3) + 2.05], true, 1.15)),
   ],
   skill_mage_r: () => [
-    add(new THREE.DodecahedronGeometry(0.55), mat(0x6a4250), [-0.22, -0.3, 0], [0.4, 0.3, 0.2]),
-    ...[[-0.45, -0.45], [-0.05, -0.28], [-0.3, -0.06]].map(([x, y]) => ball(0.12, 0xffb030, [x, y, 0.45], true, 0)),
-    ...[[0.55, 0.4, 0, 1.15, 0xff6a20], [0.34, 0.14, 0.62, 1.0, 0xffb030], [0.14, 0.34, 0.95, 0.5, 0xffb030]].map(([w, x, y, l, c]) => stick([-0.22 + x * 0.2, -0.3 + y * 0.2, -0.2], [x * 0.4 + l * 0.75, y * 0.4 + l * 0.65, -0.2], w, 0.02, c, true)),
+    // mặt trời, thân xe vàng, hai bánh và vệt lửa
+    ball(0.34, 0xfff2a0, [0.35, 0.5, -0.2], true, 2),
+    ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return stick([0.35 + c * 0.42, 0.5 + s * 0.42, -0.2], [0.35 + c * 0.68, 0.5 + s * 0.68, -0.2], 0.08, 0.01, 0xffb428, true); }),
+    cube(0.85, 0.5, 0.35, 0xf2bc45, [0.25, -0.25, 0.1]), cube(0.95, 0.12, 0.4, 0xffe68a, [0.25, 0.05, 0.1]),
+    torus(0.33, 0.085, 0xffd040, [0.2, -0.62, 0.35]), ball(0.09, 0xfff2a0, [0.2, -0.62, 0.35], true),
+    ...[-0.15, -0.45, -0.72].map((y, i) => stick([-1.15 + i * 0.15, y - 0.08, 0.1], [-0.3, y, 0.1], 0.01, 0.13, i === 1 ? 0xffb030 : 0xff6a20, true)),
   ],
   skill_healer_a: () => {
     const star = (r: number, hex: number, z: number) => slab(Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4, k = i % 2 ? r * 0.3 : r; return [Math.cos(a) * k, Math.sin(a) * k]; }), 0.06, hex, [0.45, 0.45, z], true, 0.01);
     return [stick([-0.9, -0.9, 0], [0.4, 0.4, 0], 0.03, 0.22, 0xffd860, true), stick([-0.55, -0.55, 0.15], [0.42, 0.42, 0.15], 0.01, 0.09, 0xfffbe0, true), star(0.62, 0xffe680, 0.2), ball(0.2, 0xffffff, [0.45, 0.45, 0.3], true)];
   },
   skill_healer_b: () => {
-    const wave = (phase: number, r: number, hex: number) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => {
-      const k = i / 12, off = Math.sin(k * Math.PI * 2 + phase) * 0.24 * Math.sin(k * Math.PI);
-      return new THREE.Vector3(-0.62 + 1.24 * k - off * 0.7, -0.62 + 1.24 * k + off * 0.7, 0);
-    })), 40, r, 6), mat(hex, true));
-    return [wave(0, 0.085, 0xffd860), wave(Math.PI, 0.055, 0xfff8d0), ...[-1, 1].flatMap((s) => [ball(0.24, 0xfff4c0, [s * 0.66, s * 0.66, 0], true), torus(0.33, 0.055, 0xf2bc45, [s * 0.66, s * 0.66, 0])])];
+    const at = (k: number) => { const off = Math.sin(k * Math.PI * 2.5) * 0.3; return new THREE.Vector3(-0.85 + 1.5 * k - off * 0.7, -0.85 + 1.5 * k + off * 0.7, 0); };
+    const body = add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 21 }, (_, i) => at(i / 20))), 60, 0.12, 6), mat(0x2fbe62));
+    const h = at(1).add(new THREE.Vector3(0.16, 0.16, 0));
+    return [body, ball(0.24, 0x4fd878, [h.x, h.y, 0]), ball(0.055, 0xfff070, [h.x - 0.1, h.y + 0.08, 0.22], true), ball(0.055, 0xfff070, [h.x + 0.1, h.y - 0.08, 0.22], true),
+      ...[-0.05, 0.07].map((o) => stick([h.x + 0.15, h.y + 0.15, 0.05], [h.x + 0.4 + o, h.y + 0.4 - o, 0.05], 0.025, 0.008, 0xff4050, true)),
+      ...[[-0.5, 0.4], [0.5, -0.45]].flatMap(([x, y]) => [cube(0.3, 0.1, 0.08, 0x70ff90, [x, y, 0], undefined, true), cube(0.1, 0.3, 0.08, 0x70ff90, [x, y, 0], undefined, true)])];
   },
   skill_healer_q: () => [
     cyl(0.95, 0.8, 0.24, 0x8d8a9e, [0, -0.62, 0]), cyl(0.78, 0.78, 0.06, 0x50d8f0, [0, -0.49, 0], undefined, true),
@@ -162,16 +171,17 @@ const ICONS: Record<string, () => THREE.Object3D[]> = {
     ...[[-0.46, 0.6], [0.5, 0.56]].flatMap(([x, y]) => [cube(0.3, 0.1, 0.08, 0x70ff90, [x, y, 0], undefined, true), cube(0.1, 0.3, 0.08, 0x70ff90, [x, y, 0], undefined, true)]),
   ],
   skill_healer_r: () => [
-    ball(0.48, 0xffd030, [0, -0.1, 0], true, 3), ball(0.33, 0xfff2a0, [0, -0.1, 0.24], true, 3),
-    ...Array.from({ length: 7 }, (_, i) => { const a = (i / 6) * Math.PI * (i < 7 ? 1 : 0) - 0.0, c = Math.cos(a), s = Math.sin(a); return stick([c * 0.6, -0.1 + s * 0.6, 0], [c * (i % 2 ? 0.92 : 1.08), -0.1 + s * (i % 2 ? 0.92 : 1.08), 0], 0.11, 0.01, 0xffb428, true); }),
-    cube(2.1, 0.16, 0.6, 0xf2903c, [0, -0.62, 0.2]), cube(1.4, 0.12, 0.5, 0xd8663c, [0, -0.82, 0.2]),
+    bolt([0, 0.18, 0.1], 1.9),
+    torus(0.75, 0.07, 0x9a6cff, [0, -0.72, 0], [1.25, 0, 0], true),
+    ...[[-0.6, 0.35], [0.62, 0.1]].flatMap(([x, y]) => [cube(0.34, 0.11, 0.08, 0x70ff90, [x, y, 0], undefined, true), cube(0.11, 0.34, 0.08, 0x70ff90, [x, y, 0], undefined, true)]),
   ],
   skill_archer_a: () => {
+    // cung cong của Atalanta: hai cánh, bọc tay cầm màu kem, dây kéo về đuôi tên
     const g = new THREE.Group(); g.rotation.z = -Math.PI / 4;
-    g.add(cube(0.22, 1.2, 0.2, 0xa56a3c, [0, -0.25, 0]), cube(0.34, 0.34, 0.22, 0x74472f, [0, -0.82, 0]),
-      torus(0.72, 0.085, 0x8b93ad, [0, -0.35, 0.02], [0, 0, Math.PI * 0.17], false, Math.PI * 0.66),
-      stick([-0.62, 0.02, 0.05], [0, -0.3, 0.14], 0.022, 0.022, 0xf7f4ff, true), stick([0.62, 0.02, 0.05], [0, -0.3, 0.14], 0.022, 0.022, 0xf7f4ff, true),
-      ...arrow([0, -0.3, 0.16], [0, 0.82, 0.16]));
+    const limb = (s: number) => [stick([0, 0.42, 0], [s * 0.5, 0.3, 0], 0.11, 0.1, 0xa5562e), stick([s * 0.5, 0.3, 0], [s * 0.86, -0.08, 0], 0.1, 0.07, 0xa5562e), stick([s * 0.86, -0.08, 0], [s * 1.02, -0.02, 0], 0.07, 0.05, 0xf2bc45)];
+    g.add(...limb(-1), ...limb(1), stick([-0.16, 0.42, 0.01], [0.16, 0.42, 0.01], 0.14, 0.14, 0xf4ead8),
+      ...[-1, 1].map((s) => stick([s * 0.9, -0.07, 0.05], [0, -0.55, 0.14], 0.024, 0.024, 0xf7f4ff, true)),
+      ...arrow([0, -0.55, 0.16], [0, 0.8, 0.16]));
     return [g];
   },
   skill_archer_b: () => [...flask([0.12, 0.05, 0.2]).map((o) => { o.rotation.z = -0.5; return o; }),
@@ -219,11 +229,6 @@ for (const e of ELEMS) {
   };
 }
 
-function span(g: THREE.BufferGeometry): number {
-  g.computeBoundingBox();
-  const s = g.boundingBox!.getSize(new THREE.Vector3());
-  return Math.max(s.x, s.y, s.z);
-}
 
 // ---------- chụp ----------
 interface Shot {
@@ -300,19 +305,8 @@ function actor(def: Def, clip: string, at: number): Actor {
 const hero = (c: ClassId, clip: string, at: number): Actor => {
   const a = actor(HEROES[c], clip, at);
   a.u.uRim.value.set(CLASSES[c].color);
-  if (c === 'healer') dropHalo(a.mesh);
   return a;
 };
-/** vòng sáng của Trị liệu lơ lửng cao làm người bé đi và cụt ở mép ô: bỏ tam giác nằm trên khe hở dưới vòng (dáng gốc) */
-function dropHalo(m: THREE.Mesh): void {
-  const p = m.geometry.attributes.position, ys = Array.from({ length: p.count }, (_, i) => p.getY(i)).sort((a, b) => b - a);
-  const tall = ys[0] - ys[ys.length - 1];
-  let cut = Infinity, gap = tall * 0.02;
-  for (let k = 1; k < ys.length && ys[0] - ys[k] < tall * 0.3; k++) if (ys[k - 1] - ys[k] > gap) { gap = ys[k - 1] - ys[k]; cut = ys[k - 1]; }
-  const g = m.geometry.clone(), index = Array.from(g.index!.array), keep: number[] = [];
-  for (let i = 0; i < index.length; i += 3) if (p.getY(index[i]) < cut) keep.push(index[i], index[i + 1], index[i + 2]);
-  g.setIndex(keep); m.geometry = g;
-}
 const bonePos = (a: Actor, name: string) => { a.root.updateMatrixWorld(true); return a.root.getObjectByName(name)!.getWorldPosition(new THREE.Vector3()); };
 
 /** phủ màu lên phần đã vẽ */
@@ -334,8 +328,8 @@ function face(c: ClassId, mood: Mood): Shot {
   const head = a.root.getObjectByName('head')!;
   if (mood === 'hurt') { a.body.rotation.set(-0.12, 0, 0.2); head.rotateX(-0.3); }
   if (mood === 'weak') { head.rotateZ(-0.17); a.body.rotation.z = -0.08; }
-  // mũ pháp sư rộng nên lùi khung
-  const size = c === 'mage' ? (mood === 'weak' ? 2.35 : 2.2) : 1.95;
+  // vầng trăng của Medea và chùm lông mũ Achilles cao hơn đầu nên lùi khung
+  const size = c === 'mage' || c === 'warrior' ? (mood === 'weak' ? 2.35 : 2.2) : 1.95;
   a.stow(true);
   /** điểm trên mặt, theo xương đầu (mắt ở khoảng y 0.3, trước 0.45) */
   const on = (x: number, y: number, z = 0.5) => { scene.updateMatrixWorld(true); return head.localToWorld(new THREE.Vector3(x, y, z)); };
@@ -397,7 +391,7 @@ const MARKS: ((x: CanvasRenderingContext2D) => void)[] = [
   (x) => { x.fillStyle = '#ffffff'; x.strokeStyle = INK; x.lineWidth = 3; for (const i of [0, 1, 2]) { x.beginPath(); x.arc(82 + i * 18, 22, 7, 0, 7); x.stroke(); x.fill(); } },
 ];
 
-/** bốn góc của đầu: Dũng sĩ gầm, Vua Xương */
+/** bốn góc của đầu: Achilles thét, Vua Xương */
 function headShot(a: Actor, cut: number): Shot { return { objs: [a.root], cut, dir: [0.12, 0.08, 1] }; }
 
 function shot(name: string): Shot {

@@ -48,6 +48,8 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 
 - Icon chiêu, chân dung, biểu cảm nằm trong một tấm `/icons/dungeon.webp`, chụp từ model thật. Danh sách ô ở `client/src/ui/pics.ts`; đổi model hay danh sách thì chụp lại bằng `node tools/pics.mjs <địa chỉ Vite>`.
 - Phần tự sáng tô trắng trong Blender, game nhân màu vào.
+- Bốn tướng (Achilles `warrior`, Medea `mage`, Asclepius `healer`, Atalanta `archer`; id giữ theo dữ liệu đã lưu) là thân KayKit cộng đồ dựng ở `packages/assets/tools/dungeon/greek.mjs`. Dựng riêng: `build-dungeon.mjs --only=hero_`.
+- Năng lực của tướng (`melee`, `guard`, `tie`, `elem`...) khai trên `ClassDef`; chỉ rẽ theo id ở chỗ chạy chiêu và vẽ chiêu. Vũ khí dài dựng lên khi không đánh bằng `Def.carry` (`rigs.ts`).
 
 - Không khí theo tầng ở bảng `LOOKS` của `client/src/render/looks.ts`, khoá là `FloorData.look` (`mist`: màu tuyến tính, độ đặc, đáy, bề dày). Đáy thấp hơn sàn để sương nằm ở vực; trong phòng đậm lên là che vòng báo đòn. Trại ngoài trời bật sương, các khu hầm tắt (`camp.ts`).
 - Vệt trăng trên sàn nằm chung mesh với luồng sáng ở `stage-env.ts` (thuộc tính `aKind`), không thêm lệnh vẽ.
@@ -86,4 +88,4 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - `/dungeon/dev-stage.html`, `dev-actors.html`, `dev-ui.html`, `dev-camp.html`: xem riêng cảnh, nhân vật và hiệu ứng, giao diện, các khu trại. `window.__game` trong trang chơi mở mọi phần cho máy thử.
 
 ## Ngân sách
-60 FPS ở 1600x900 mức `high` với 4 người và 24 quái. Dưới 160 draw call, dưới 350 nghìn tam giác tính cả bóng. Quái dưới 2.500 tam giác, anh hùng dưới 7.000, đồ tương tác dưới 1.800, di vật dưới 900. GLB tải từ menu tới tầng 1 dưới 3,5 MB.
+60 FPS ở 1600x900 mức `high` với 4 người và 24 quái. Dưới 160 draw call, dưới 350 nghìn tam giác tính cả bóng. Quái dưới 2.500 tam giác, anh hùng dưới 12.000, đồ tương tác dưới 1.800, di vật dưới 900. GLB tải từ menu tới tầng 1 dưới 4 MB.

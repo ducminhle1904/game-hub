@@ -4,6 +4,7 @@ import { CLASSES, DT, THROW } from '../../../shared/config.ts';
 import type { SkillDef } from '../../../shared/config.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../../../shared/types.ts';
 import type { Input, ObjDef, Slot, SnapEnemy, SnapPlayer, V2 } from '../../../shared/types.ts';
+import { inShape } from '../../../shared/shapes.ts';
 import type { World } from '../../../shared/world.ts';
 import { Early, keepFor, tapsB } from '../early.ts';
 import type { Cast } from '../early.ts';
@@ -140,12 +141,14 @@ export class Drive {
     const me = c.self, d: SkillDef = me.carry ? { ...CLASSES[me.cls].skills.a, range: THROW.range, shape: undefined } : CLASSES[me.cls].skills[slot];
     /** chiêu đặt vùng: kéo dài bao nhiêu thì xa bấy nhiêu */
     const placed = d.range !== undefined && d.shape?.k === 'circle';
-    const reach = d.range ?? (d.shape?.k === 'cone' ? d.shape.r + 1.5 : 6);
+    const reach = d.range ?? (d.shape?.k === 'cone' ? d.shape.r + 1.5 : d.shape?.k === 'line' ? d.shape.l + 0.7 : 6);
+    /** chiêu chạy theo đường thẳng tầm xa: chọn hướng qua nhiều quái nhất */
+    const lane = d.range !== undefined && d.shape?.k === 'line' && !d.lunge ? d.shape : null;
     if (ax || ay) {
       const v = camDir(ax, ay, c.camYaw), l = Math.hypot(v.x, v.z) || 1, k = (placed ? Math.min(1, l) * reach : reach) / l;
       return { x: me.x + v.x * k, z: me.z + v.z * k };
     }
-    if (me.cls === 'healer' && !me.carry && (slot === 'b' || slot === 'q')) {
+    if (CLASSES[me.cls].tie && !me.carry && (slot === 'b' || slot === 'q')) {
       let best: SnapPlayer | null = slot === 'q' ? me : null;
       for (const q of c.players) {
         if (q.id === me.id || q.ho || q.st & (PF.DOWN | PF.GHOST | PF.AWAY) || Math.hypot(q.x - me.x, q.z - me.z) > reach) continue;
@@ -163,16 +166,17 @@ export class Drive {
       let s = dist + Math.abs(turnTo(hint, Math.atan2(e[2] - me.x, e[3] - me.z))) * 2 + (e[6] & (EF.IMMUNE | EF.SPAWN) ? 20 : 0) - (RANK[ENEMY_KINDS[e[1]]] ?? 0);
       // chiêu đặt vùng: chỗ đông quái đáng hơn chỗ gần
       if (placed) for (const f of c.foes) if (f !== e && Math.hypot(f[2] - e[2], f[3] - e[3]) <= (d.shape as { r: number }).r) s -= 3;
+      if (lane) for (const f of c.foes) if (f !== e && inShape(lane, me.x, me.z, Math.atan2(e[2] - me.x, e[3] - me.z), f[2], f[3], 0.5)) s -= 3;
       if (s < bs) { bs = s; best = e; }
       if (e[0] === this.target) { keep = e; ks = s; }
     }
     if (slot === 'a') { if (keep && ks < bs + 1.5) best = keep; this.target = best?.[0] ?? 0; }
     if (best) {
-      const v = this.seen.get(best[0]), t = d.speed ? Math.min(0.6, Math.hypot(best[2] - me.x, best[3] - me.z) / d.speed) : placed ? d.delay ?? 0 : 0;
+      const v = this.seen.get(best[0]), t = d.speed ? Math.min(0.6, Math.hypot(best[2] - me.x, best[3] - me.z) / d.speed) : d.delay ?? 0;
       return { x: best[2] + (v?.vx ?? 0) * t, z: best[3] + (v?.vz ?? 0) * t };
     }
     // hết quái: cung thủ ngắm cần gạt xa, pháp sư hệ lửa ngắm chậu chưa cháy
-    const thing = slot === 'a' && !me.carry ? me.cls === 'archer' ? this.mark(c, 'lever', 22, hint) : me.cls === 'mage' && me.el === 'fire' ? this.mark(c, 'brazier', 14, hint) : null : null;
+    const thing = slot === 'a' && !me.carry ? CLASSES[me.cls].pull ? this.mark(c, 'lever', 22, hint) : CLASSES[me.cls].elem && me.el === 'fire' ? this.mark(c, 'brazier', 14, hint) : null : null;
     return thing ?? this.ahead(me, hint, placed ? reach * 0.6 : reach);
   }
 }

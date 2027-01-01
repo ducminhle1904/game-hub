@@ -84,11 +84,24 @@ export class Slashes {
     for (let i = 0; i < n; i++) {
       const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-        uniforms: { k: { value: 0 }, color: { value: new THREE.Color() }, arc: { value: 2 }, flip: { value: 1 } },
-        vertexShader: `uniform float arc, flip; varying vec2 v; void main(){ v = uv;
+        uniforms: { k: { value: 0 }, color: { value: new THREE.Color() }, arc: { value: 2 }, flip: { value: 1 }, line: { value: 0 } },
+        vertexShader: `uniform float arc, flip, line; varying vec2 v; void main(){ v = uv;
   float r = length(position.xz), a = (uv.x - .5) * arc * flip;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(sin(a)*r, position.y, cos(a)*r, 1.); }`,
-        fragmentShader: `uniform float k; uniform vec3 color; varying vec2 v; void main(){
+  // line: đâm thẳng, arc là bề rộng (theo cỡ đã thu bằng chiều dài)
+  vec3 q = line > .5 ? vec3((uv.x - .5) * arc, position.y, uv.y) : vec3(sin(a)*r, position.y, cos(a)*r);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.); }`,
+        fragmentShader: `uniform float k, line; uniform vec3 color; varying vec2 v; void main(){
+  if (line > .5) {
+    // mũi phóng hết tầm trong 1/4 đầu rồi rút về
+    float tip = k < .25 ? 1. - pow(1. - k*4., 3.) : 1. - smoothstep(.5, 1., k)*.65;
+    float from = smoothstep(.3, 1., k) * .7, y = v.y, x = abs(v.x - .5) * 2.;
+    if (y > tip || y < from) discard;
+    float barb = tip - y, half_ = barb < .3 ? barb / .3 : .22;
+    float body = smoothstep(half_, half_ * .5, x), core = smoothstep(half_ * .45, 0., x);
+    float glow = (1. - x) * .16;
+    float al = (body * .9 + glow) * smoothstep(from, from + .35, y) * (1. - smoothstep(.7, 1., k));
+    gl_FragColor = vec4(mix(color, vec3(1.), core*.85), al); return;
+  }
   float head = min(1., k*2.2), tail = max(0., k*1.7 - .7);
   float u = v.x; if (u > head || u < tail) discard;
   float s = (u - tail) / max(.001, head - tail);
@@ -104,7 +117,14 @@ export class Slashes {
   play(x: number, y: number, z: number, yaw: number, o: { r: number; arc: number; color: number; dur: number; roll?: number; pitch?: number; flip?: 1 | -1 }): void {
     const a = this.list[this.next++ % this.list.length], m = a.mesh;
     m.position.set(x, y, z); m.rotation.set(o.pitch ?? 0, yaw, o.roll ?? 0, 'YXZ'); m.scale.setScalar(o.r);
-    const u = m.material.uniforms; u.color.value.setHex(o.color); u.arc.value = o.arc; u.flip.value = o.flip ?? 1; u.k.value = 0;
+    const u = m.material.uniforms; u.color.value.setHex(o.color); u.line.value = 0; u.arc.value = o.arc; u.flip.value = o.flip ?? 1; u.k.value = 0;
+    a.t = 0; a.dur = o.dur; m.visible = true;
+  }
+  /** vệt đâm thẳng dài `l`, rộng `w`, cùng bể và shader với vệt chém */
+  thrust(x: number, y: number, z: number, yaw: number, o: { l: number; w: number; color: number; dur: number }): void {
+    const a = this.list[this.next++ % this.list.length], m = a.mesh;
+    m.position.set(x, y, z); m.rotation.set(0, yaw, 0, 'YXZ'); m.scale.setScalar(o.l);
+    const u = m.material.uniforms; u.color.value.setHex(o.color); u.line.value = 1; u.arc.value = o.w / o.l; u.k.value = 0;
     a.t = 0; a.dur = o.dur; m.visible = true;
   }
   update(dt: number): void {

@@ -3,9 +3,9 @@ import { MIST } from './gfx.ts';
 import * as THREE from 'three';
 import { damp } from '@hub/core/math.ts';
 import { Stream } from '@hub/core/render/stream.ts';
-import { CLASSES } from '../../../shared/config.ts';
+import { CLASSES, HELIOS } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
-import type { ClassId, Elem, GameEvent, Slot, ZoneKind } from '../../../shared/types.ts';
+import type { ClassId, Elem, GameEvent, Shape, Slot, ZoneKind } from '../../../shared/types.ts';
 import type { CampApi, CampSeat, CampView, FxApi, FxCtx, RelicMark, SeatMark, StageApi, ViewPlayer } from '../contracts.ts';
 import type { Juice } from '@hub/core/juice.ts';
 import type { MomentName } from '../feel.ts';
@@ -47,24 +47,6 @@ const pose = (): Pose => ({ pos: new THREE.Vector3(), to: new THREE.Vector3(), f
 function heights(m: THREE.SkinnedMesh): number[] {
   const v = new THREE.Vector3();
   return Array.from({ length: m.geometry.attributes.position.count }, (_, i) => m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).y);
-}
-/** vòng sáng của Trị liệu lơ lửng cao: hạ sát đầu cho ảnh chân dung (trên một bản sao hình, trong trận giữ nguyên) */
-function lowerHalo(m: THREE.SkinnedMesh): THREE.BufferGeometry | null {
-  const ys = heights(m), sorted = [...ys].sort((a, b) => b - a);
-  // khe hở lớn nhất ở phần đỉnh là khoảng giữa vòng và đầu
-  let i = -1, gap = 0.06;
-  for (let k = 1; k < sorted.length && sorted[0] - sorted[k] < 0.8; k++) if (sorted[k - 1] - sorted[k] > gap) { gap = sorted[k - 1] - sorted[k]; i = k; }
-  if (i < 0) return null;
-  const cut = sorted[i - 1], drop = cut - sorted[i] - 0.02;
-  const g = m.geometry.clone(), src = m.geometry.attributes.position, p = new THREE.Float32BufferAttribute(src.count * 3, 3);
-  for (let k = 0; k < src.count; k++) p.setXYZ(k, src.getX(k), src.getY(k), src.getZ(k));
-  g.setAttribute('position', p); m.geometry = g;
-  const v = new THREE.Vector3(), at = ys.indexOf(sorted[0]), before = m.getVertexPosition(at, v).applyMatrix4(m.matrixWorld).y;
-  p.setY(at, p.getY(at) + 0.1);
-  const unit = (m.getVertexPosition(at, v).applyMatrix4(m.matrixWorld).y - before) / 0.1;
-  p.setY(at, p.getY(at) - 0.1);
-  for (let k = 0; k < src.count; k++) if (ys[k] >= cut) p.setY(k, p.getY(k) - drop / unit);
-  return g;
 }
 
 export class Camp implements CampApi {
@@ -177,10 +159,7 @@ export class Camp implements CampApi {
     const halo = soft(0x7f9cff, 0.7, 17); halo.position.set(7.5, 10, -34.1); this.out.add(halo);
     const warm = soft(0xff8a36, 0.22, 9); warm.rotation.x = -Math.PI / 2; warm.position.set(0, 0.06, FIRE_Z); this.out.add(warm);
     this.buildKing();
-    const healer = new Actor(HEROES.healer, false), mesh = healer.mesh as THREE.SkinnedMesh, own = mesh.geometry;
-    healer.reset(0, 0, 0); healer.both('Idle', 0.01); healer.animate(0.02); healer.root.updateMatrixWorld(true);
-    const low = lowerHalo(mesh);
-    this.rooms.load(parts, boons, this.mat, low && { own, low });
+    this.rooms.load(parts, boons, this.mat);
     this.sit();
     this.apply();
     onProgress?.(1);
@@ -345,16 +324,22 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     this.emit({ k: 'zone', zid, kind, x: this.dummyAt.x, z: this.dummyAt.z, r, until: 1e12 });
     this.after(sec, () => this.emit({ k: 'zoneEnd', zid }));
   }
+  private telegraph(shape: Shape, x: number, z: number, yaw: number, dur: number, el: Elem): void {
+    const tid = this.zid++, t0 = this.ctx.now();
+    this.emit({ k: 'tele', tid, kind: 'ally', shape, x, z, yaw, t0, t1: t0 + dur, el });
+    this.after(dur, () => this.emit({ k: 'teleEnd', tid, hit: true }));
+  }
   private cast(s: Slot, me: Seat): number {
     const cls = me.p.cls, d = this.dummyAt, def = CLASSES[cls].skills[s], far = Math.hypot(d.x - me.x, d.z - me.z), id = this.myId;
-    if (s === 'b' && (cls === 'warrior' || cls === 'healer')) { this.hold = 1.5; if (cls === 'warrior') me.p.st = PF.BLOCK; return 1.9; }
-    if (s === 'b' && cls === 'mage') this.el = this.el === 'fire' ? 'ice' : this.el === 'ice' ? 'shock' : 'fire';
-    const el = cls === 'mage' ? this.el : undefined;
+    const c = CLASSES[cls];
+    if (s === 'b' && (c.guard || c.tie)) { this.hold = 1.5; if (c.guard) me.p.st = PF.BLOCK; return 1.9; }
+    if (s === 'b' && c.elem) this.el = this.el === 'fire' ? 'ice' : this.el === 'ice' ? 'shock' : 'fire';
+    const el = c.elem ? this.el : undefined;
     me.p.el = el;
     this.emit({ k: 'skill', id, s, n: this.combo, q: 0, x: me.x, z: me.z, ax: d.x, az: d.z, el });
     if (s === 'a') {
-      if (cls === 'warrior') { this.combo = (this.combo + 1) % 3; this.after(0.16, () => this.strike(this.combo === 0)); return 0.75; }
-      const pid = -(this.zid++), speed = def.speed!, look = cls === 'archer' ? 'arrow' : cls === 'healer' ? 'light' : this.el;
+      if (c.combo) { this.combo = (this.combo + 1) % 3; this.after(0.16, () => this.strike(this.combo === 0)); return 0.75; }
+      const pid = -(this.zid++), speed = def.speed!, look = c.shot === 'elem' ? this.el : c.shot!;
       this.emit({ k: 'proj', pid, by: id, q: 0, look, x: me.x, z: me.z, yaw: me.p.yaw, speed, range: far });
       this.after(far / speed, () => { this.emit({ k: 'projEnd', pid, x: d.x, z: d.z, hit: true }); this.strike(false, el); });
       return 0.75;
@@ -362,9 +347,14 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     if (cls === 'warrior') {
       if (s === 'q') { this.actors.lunge(id, far - 1); this.after(0.15, () => this.strike(true)); } else this.after(0.2, () => this.strike(true));
     } else if (cls === 'mage') {
-      if (s !== 'b') this.after(def.delay!, () => this.strike(true, s === 'r' ? 'fire' : this.el));
+      if (s === 'r') {
+        // đường xe vừa qua hình nộm; mũi xe tới nó sau khi vệt nắng đầy
+        this.telegraph({ k: 'line', l: far + 2.5, w: 2.4 }, me.x, me.z, me.p.yaw, def.delay!, 'fire');
+        this.after(def.delay! + far / HELIOS.speed, () => this.strike(true, 'fire'));
+      } else if (s === 'q') this.after(def.delay!, () => this.strike(true, this.el));
     } else if (cls === 'healer') {
-      if (s === 'q') this.zone('spring', 2, 1.3); else this.after(0.1, () => this.strike(true));
+      if (s === 'q') this.zone('spring', 2, 1.3);
+      else { this.telegraph({ k: 'circle', r: 2.2 }, d.x, d.z, 0, def.delay!, 'shock'); this.after(def.delay!, () => this.strike(true, 'shock')); }
     } else if (s === 'b') this.after(0.4, () => this.zone('oil', 1.8, 1.1));
     else if (s === 'q') this.after(0.15, () => this.strike());
     else { this.zone('rain', 2.2, 1.8); for (const t of [0.35, 0.8, 1.25]) this.after(t, () => this.strike()); }
@@ -466,14 +456,12 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
       for (const b of cast) b.root.visible = b === a;
       rim.color.set(CLASSES[c].color);
       a.root.updateMatrixWorld(true);
-      const own = c === 'healer' ? lowerHalo(a.mesh as THREE.SkinnedMesh) : null;
       // đỉnh mũ sát mép trên, cắt ngang hông
       const top = heights(a.mesh as THREE.SkinnedMesh).reduce((m, y) => Math.max(m, y), 0) + 0.04, h = Math.max(1.85, top - 0.7);
       const d = h / 2 / Math.tan((cam.fov * Math.PI) / 360), mid = top - h / 2;
       cam.position.set(d * 0.37, mid + d * 0.08, d * 0.93); cam.lookAt(0, mid, 0);
       rt.viewport.set(i * W, 0, W, H); rt.scissor.copy(rt.viewport);
       stream.draw(rt);
-      own?.dispose();
     });
     r.setRenderTarget(target); r.setClearColor(clear, alpha);
     const buf = new Uint8Array(W * N * H * 4);

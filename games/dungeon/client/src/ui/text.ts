@@ -12,10 +12,10 @@ export const KEYS: [string, string][] = [
 ];
 /** combo giữa hai class; chỉ hiện khi trong đội đủ cả hai */
 export const COMBOS: { need: ClassId[]; name: string; how: string }[] = [
-  { need: ['healer', 'mage'], name: 'Đóng băng, giật dây', how: 'Trị liệu làm ướt, Pháp sư gọi băng hoặc sét.' },
-  { need: ['warrior', 'mage'], name: 'Vỡ vụn', how: 'Pháp sư đóng băng, Dũng sĩ đập vỡ.' },
-  { need: ['archer', 'mage'], name: 'Bùng cháy', how: 'Cung thủ đổ dầu, Pháp sư châm lửa.' },
-  { need: ['archer', 'warrior'], name: 'Chí mạng', how: 'Cung thủ đánh dấu, Dũng sĩ húc khiên.' },
-  { need: ['healer', 'warrior'], name: 'Lá chắn suối', how: 'Dũng sĩ giữ quái trong suối lành, cả nhóm đứng sau.' },
-  { need: ['healer', 'archer'], name: 'Trụ vững', how: 'Trị liệu giữ dây sáng, Cung thủ trút tên.' },
+  { need: ['healer', 'mage'], name: 'Đóng băng, giật dây', how: 'Asclepius làm ướt, Medea gọi băng hoặc sét.' },
+  { need: ['warrior', 'mage'], name: 'Vỡ vụn', how: 'Medea đóng băng, Achilles đập vỡ.' },
+  { need: ['archer', 'mage'], name: 'Bùng cháy', how: 'Atalanta đổ dầu, Medea châm lửa.' },
+  { need: ['archer', 'warrior'], name: 'Chí mạng', how: 'Atalanta đánh Máu đầu, Achilles húc khiên.' },
+  { need: ['healer', 'warrior'], name: 'Lá chắn suối', how: 'Achilles giữ quái trong Suối Epidaurus, cả nhóm đứng sau.' },
+  { need: ['healer', 'archer'], name: 'Trụ vững', how: 'Asclepius giữ Dây rắn, Atalanta trút tên.' },
 ];

@@ -73,12 +73,22 @@ describe('phần hình', () => {
     const skill = { k: 'skill', id: 1, n: 0, q: 0, x: 0, z: 0, ax: 0, az: 5 } as const, boss = { k: 'boss', id: 9, n: 1 } as const;
     const cases: [Partial<GameEvent> & { k: string }, string, string, number][] = [
       [{ ...skill, s: 'q', el: 'fire' }, 'castM', 'burstFire', 0.55], [{ ...skill, s: 'q', el: 'ice' }, 'castM', 'burstIce', 0.55], [{ ...skill, s: 'q', el: 'shock' }, 'castM', 'burstShock', 0.55],
-      [{ ...skill, s: 'r' }, 'meteor', 'meteorHit', 1.1], [{ ...boss, what: 'join' }, 'castL', 'bossCrash', 0.55], [{ ...boss, what: 'dead' }, 'bossDead', 'bossBlast', 1.6],
+      [{ ...boss, what: 'join' }, 'castL', 'bossCrash', 0.55], [{ ...boss, what: 'dead' }, 'bossDead', 'bossBlast', 1.6],
     ];
     for (const [e, moment, sound, when] of cases) {
       const log = play(e, 2), a = log.filter((l) => l.what === moment), b = log.filter((l) => l.what === sound);
       expect([a.length, b.length], sound).toEqual([1, 1]);
       expect(a[0].at, sound).toBe(b[0].at); expect(Math.abs(a[0].at - when), sound).toBeLessThan(0.034);
+    }
+  });
+  it('xe rồng xuất phát và sét Zeus giáng: tiếng và khoảnh khắc ra đúng khung có `teleEnd`', () => {
+    for (const [shape, el, moment, sound] of [[{ k: 'line', l: 14, w: 3.5 }, 'fire', 'ride', 'chariot'], [{ k: 'circle', r: 4 }, 'shock', 'zeus', 'thunder']] as const) {
+      const log: string[] = [], fx = new Fx();
+      const ctx = { juice: { fire: (what: string) => log.push(what) }, play: (what: string) => log.push(what), stage: { boom() {} }, now: () => 0 } as unknown as FxCtx;
+      fx.event({ k: 'tele', tid: 7, kind: 'ally', shape, x: 0, z: 0, yaw: 0, t0: 0, t1: 1, el }, ctx);
+      expect(log, sound).toEqual([]);
+      fx.event({ k: 'teleEnd', tid: 7, hit: true }, ctx);
+      expect(log, sound).toEqual([moment, sound]);
     }
   });
   it('bị đánh: chỉ mình thấy rung; chung một màn hình thì ghế nào trúng cũng rung, nhẹ hơn', () => {
@@ -125,13 +135,16 @@ describe('phần hình', () => {
     expect(a.flash).toBe(0);
     expect(Math.hypot(a.kx, a.kz)).toBeGreaterThan(0);
   });
-  it('vệt chém của chiến binh đúng bằng vùng trúng mà server dùng', () => {
+  it('vệt đâm và vệt quét của giáo đúng bằng vùng trúng mà server dùng', () => {
     const drawn = (n: number) => {
-      let got: { r: number; arc: number } | null = null;
-      const fx = Object.assign(Object.create(Fx.prototype) as object, { soft: true, v: new THREE.Vector3(), slash: { play: (_x: number, _y: number, _z: number, _yaw: number, o: { r: number; arc: number }) => { got = o; } }, after: () => {} });
+      let got: unknown = null;
+      const slash = {
+        play: (_x: number, _y: number, _z: number, _yaw: number, o: { r: number; arc: number }) => { got = { k: 'cone', r: o.r, a: o.arc }; },
+        thrust: (_x: number, _y: number, _z: number, _yaw: number, o: { l: number; w: number }) => { got = { k: 'line', l: o.l, w: o.w }; },
+      };
+      const fx = Object.assign(Object.create(Fx.prototype) as object, { soft: true, v: new THREE.Vector3(), slash, after: () => {} });
       (fx as unknown as { skill(e: unknown, c: unknown): void }).skill({ k: 'skill', id: 1, s: 'a', n, q: 0, x: 0, z: 0, ax: 0, az: 1 }, { clsOf: () => 'warrior', actors: { hand: () => new THREE.Vector3() } });
-      const o = got as unknown as { r: number; arc: number };
-      return { k: 'cone', r: o.r, a: o.arc };
+      return got;
     };
     for (const n of [0, 1, 2]) expect(drawn(n)).toEqual(cleave(n));
   });

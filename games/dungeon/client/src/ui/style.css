@@ -260,6 +260,7 @@ html, body { background: #1b1230; }
 .dg .res .meter { width: 12em; }
 .dg .res .meter > i { background: #4f8fe0; }
 .dg .res.blocking { background: #cfe4ff; }
+.dg .res.charged { border-color: #e8a13c; box-shadow: 0 0 .6em #ffb000; }
 .dg .res.empty { background: var(--bad); }
 .dg .elem-ic { width: 2em; height: 2em; }
 .dg .elem[data-el=fire] { background: #ffb08a; }

@@ -1,6 +1,6 @@
 // Nhân vật, quái và clip của Hầm Ngục. Mỗi con gộp thành MỘT lưới có xương, màu nướng vào đỉnh (không texture):
 // 28 nhân vật cùng lúc thì mỗi con chỉ tốn 1 draw call (cộng 1 cho bóng).
-// Dùng: node tools/build-dungeon.mjs [thư mục chứa các repo KayKit]
+// Dùng: node tools/build-dungeon.mjs [thư mục chứa các repo KayKit] [--only=hero_]  (chỉ dựng file bắt đầu bằng tiền tố đó)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,8 +11,10 @@ import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer
 import { coarser } from './lod.mjs';
 import { sampler, mulPoint, mulDir, mul } from './dungeon/bake.mjs';
 import { extras, color as hex, GLOW } from './dungeon/extras.mjs';
+import { greek } from './dungeon/greek.mjs';
 
-const src = process.argv[2] ?? path.join(os.homedir(), 'git/game-assets-raw/kaykit');
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '';
+const src = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? path.join(os.homedir(), 'git/game-assets-raw/kaykit');
 const out = path.resolve(import.meta.dirname, '../public/models/dungeon');
 fs.mkdirSync(out, { recursive: true });
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
@@ -44,7 +46,7 @@ function bag() {
 }
 
 /** Thêm mọi tam giác của một node. bind = [joint, ...] thì gắn cứng vào khớp đó; không thì giữ trọng số gốc (đổi số khớp theo tên). */
-async function addNode(g, node, { matrix, joint, jointIndex, recolor, glow }) {
+async function addNode(g, node, { matrix, joint, jointIndex, recolor, glow, warp }) {
   const skin = node.getSkin(), names = skin?.listJoints().map((j) => j.getName());
   for (const p of node.getMesh().listPrimitives()) {
     const mat = p.getMaterial(), tex = await sampler(mat), isGlow = glow ?? mat?.getName() === 'Glow';
@@ -54,6 +56,7 @@ async function addNode(g, node, { matrix, joint, jointIndex, recolor, glow }) {
       let pos = P.getElement(i, []), nrm = N ? N.getElement(i, []) : [0, 1, 0];
       const uv = U ? U.getElement(i, []) : [0, 0];
       if (matrix) { pos = mulPoint(matrix, pos); nrm = mulDir(matrix, nrm); }
+      if (warp) pos = warp(pos);
       let c = tex(uv[0], uv[1]);
       if (isGlow) c = GLOW;
       else if (recolor) c = recolor(c, uv, node.getName());
@@ -101,7 +104,8 @@ async function write(doc, file) {
 }
 
 /** Một nhân vật có xương: parts = node giữ lại của file gốc, add = model rời gắn vào khớp. */
-async function character(file, { base, pack, parts, add = [], made, recolor, budget }) {
+async function character(file, { base, pack, parts, add = [], more = [], made, recolor, warp, budget }) {
+  if (!file.startsWith(only)) return;
   const doc = await io.read(find(base, pack)), root = doc.getRoot(), skin = root.listSkins()[0];
   const jointIndex = new Map(skin.listJoints().map((j, i) => [j.getName(), i]));
   const world = (name) => skin.listJoints()[jointIndex.get(name)].getWorldMatrix();
@@ -109,14 +113,19 @@ async function character(file, { base, pack, parts, add = [], made, recolor, bud
   const meshNodes = root.listNodes().filter((n) => n.getMesh());
   for (const n of meshNodes) {
     if (!parts.test(n.getName())) continue;
-    if (n.getSkin()) await addNode(g, n, { jointIndex, recolor });
+    if (n.getSkin()) await addNode(g, n, { jointIndex, recolor, warp });
     else await addNode(g, n, { jointIndex, recolor, matrix: n.getWorldMatrix(), joint: n.getParentNode().getName() });
+  }
+  // bộ phận có xương mượn của nhân vật khác (cùng bộ khớp)
+  for (const o of more) {
+    const d = await io.read(find(o.base, pack));
+    for (const n of d.getRoot().listNodes().filter((x) => x.getMesh() && o.parts.test(x.getName()))) await addNode(g, n, { jointIndex, recolor: o.recolor });
   }
   for (const a of add) {
     const d = await io.read(find(a.m, a.pack ?? pack)), m = world(a.joint);
     for (const n of d.getRoot().listNodes().filter((x) => x.getMesh())) await addNode(g, n, { jointIndex, joint: a.joint, matrix: mul(m, n.getWorldMatrix()), recolor: a.recolor });
   }
-  if (made) for (const e of extras[made]((name) => mulPoint(world(name), [0, 0, 0]))) {
+  if (made) for (const e of greek[made]?.(world) ?? extras[made]((name) => mulPoint(world(name), [0, 0, 0]))) {
     const map = e.pos.map((p, i) => g.vert(p, e.nrm[i], e.col, e.glow, [jointIndex.get(e.joint), e.joint2 ? jointIndex.get(e.joint2) : 0, 0, 0], e.joint2 ? [1 - e.mix[i], e.mix[i], 0, 0] : [1, 0, 0, 0]));
     for (const i of e.idx) g.idx.push(map[i]);
   }
@@ -136,6 +145,7 @@ async function character(file, { base, pack, parts, add = [], made, recolor, bud
 
 /** Đồ tĩnh ghép từ Halloween Bits (đầu lâu nổ, đống xương). */
 async function prop(file, list, budget, made) {
+  if (!file.startsWith(only)) return;
   const g = bag(), jointIndex = new Map();
   for (const a of list) {
     const d = await io.read(find(a.m, HALL));
@@ -154,27 +164,37 @@ async function prop(file, list, budget, made) {
   console.log(file, `${idx.length / 3} tam giác`);
 }
 
-// ── Trị liệu: thân pháp sư đổi áo trắng, viền xanh ngọc và vàng ──
-function robeWhite([r, g, b], [u, v], part) {
-  // tóc đen nhìn từ trên thành cái mũ: đổi sang vàng mật (mắt, mày nằm ở ô màu khác nên giữ nguyên)
-  if (part === 'Mage_Head' && u >= 0.125 && u < 0.25 && v < 0.1875) return hex(0xc29256).map((c) => c * (0.7 + 5 * (r + g + b)));
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
-  if (d < 0.015) return [r, g, b];
-  let h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  h *= 60;
-  const l = 0.3 * r + 0.59 * g + 0.11 * b;
-  // da, tóc và đồ da (cam, nâu) giữ nguyên
-  if (h >= 12 && h < 40) return [r, g, b];
-  if (h >= 40 && h < 75) return hex(0xf2c14e).map((c) => c * (0.6 + l));
-  if (h >= 180 && h < 260) return hex(0x2bbfae).map((c) => c * Math.min(1.3, 0.45 + l * 3));
-  return hex(0xf4efe2).map((c) => c * Math.min(1, 0.55 + l * 2.2));
-}
-const bone = /Arm|Body|Head|Jaw|Eyes|Leg|Skull/;
+// ── Bốn tướng Hy Lạp: đầu, tay, chân KayKit đổi màu theo ô bảng màu (8x8); thân và đồ dựng ở dungeon/greek.mjs ──
+const SKIN = 0xf3b48c;
+/** cols: ô cột của bảng màu -> màu mới, ô không khai giữ nguyên */
+const paint = (cols) => (c, [u, v]) => {
+  const h = cols[Math.floor(u * 8)];
+  return h === undefined ? c : hex(h).map((x) => x * (1.08 - 0.3 * ((v * 4) % 1)));
+};
+/** ép tóc vào trong để không lòi qua mũ */
+const underHelmet = (p) => {
+  const d = [p[0], p[1] - 1.68, p[2]], l = Math.hypot(...d);
+  return p[1] > 1.72 && l > 0.52 ? [d[0] * 0.52 / l, 1.68 + d[1] * 0.52 / l, d[2] * 0.52 / l] : p;
+};
+/** búi tóc sau gáy của Mage lòi ra khỏi khăn trùm */
+const underHood = (p) => {
+  const back = p[1] < 1.5 ? -0.26 : -0.45;
+  return p[2] < back ? [p[0], p[1], back + (p[2] - back) * 0.05] : p;
+};
+const hero = async (file, { head, hair, made, arm: [sleeve, cuff], leg: [boot, shin = SKIN, top = SKIN], warp }) => character(file, {
+  base: head, pack: ADV, parts: new RegExp(`^${head}_Head$`), recolor: paint({ 1: hair, 3: 0xe9b44c }), warp, made,
+  more: [
+    { base: 'Mage', parts: /^Mage_Arm/, recolor: paint({ 0: sleeve, 4: cuff, 7: SKIN }) },
+    { base: 'Rogue', parts: /^Rogue_Leg/, recolor: paint({ 3: boot, 0: shin, 7: top }) },
+  ],
+  budget: 12000,
+});
+await hero('hero_warrior.glb', { head: 'Knight', hair: 0xf0c869, made: 'achilles', arm: [SKIN, 0xe9b44c], leg: [0xe9b44c, SKIN, 0x2c4f9a], warp: underHelmet });
+await hero('hero_mage.glb', { head: 'Mage', hair: 0x241a2e, made: 'medea', arm: [0x6b3fc4, 0xe9b44c], leg: [0x3a2358, 0x3a2358, 0x3a2358], warp: underHood });
+await hero('hero_archer.glb', { head: 'Rogue', hair: 0xc4562a, made: 'atalanta', arm: [SKIN, 0x7a4a30], leg: [0x7a4a30] });
+await hero('hero_healer.glb', { head: 'Barbarian', hair: 0xe8e2d6, made: 'asclepius', arm: [0xf6f0e0, 0xe9b44c], leg: [0x7a4a30] });
 
-await character('hero_warrior.glb', { base: 'Knight', pack: ADV, parts: /Knight_|^1H_Sword$|^Badge_Shield$/, budget: 6900 });
-await character('hero_mage.glb', { base: 'Mage', pack: ADV, parts: /Mage_|^2H_Staff$/, budget: 6900 });
-await character('hero_archer.glb', { base: 'Rogue_Hooded', pack: ADV, parts: /Rogue_|^2H_Crossbow$/, add: [{ m: 'quiver', joint: 'chest' }], made: 'quiverPlace', budget: 6900 });
-await character('hero_healer.glb', { base: 'Mage', pack: ADV, parts: /Mage_(Arm|Body|Head|Leg|Cape)/, recolor: robeWhite, made: 'healer', budget: 6900 });
+const bone = /Arm|Body|Head|Jaw|Eyes|Leg|Skull/;
 
 await character('foe_minion.glb', { base: 'Skeleton_Minion', pack: SKE, parts: bone, add: [{ m: 'Skeleton_Blade', joint: 'handslot.r' }], budget: 2300 });
 await character('foe_shooter.glb', { base: 'Skeleton_Rogue', pack: SKE, parts: new RegExp(`${bone.source}|Hood|Cape`), add: [{ m: 'Skeleton_Crossbow', joint: 'handslot.r' }], budget: 2300 });
@@ -193,7 +213,7 @@ await prop('foe_pile.glb', [
 // ── Clip ──
 const HERO_CLIPS = /^(1H_Melee_Attack_(Chop|Slice_Diagonal|Slice_Horizontal|Stab)|2H_Melee_Attack_(Chop|Slice|Spin|Stab)|2H_Melee_Idle|Block|Blocking|Block_Attack|Block_Hit|Spellcast_(Long|Raise|Shoot)|Spellcasting|[12]H_Ranged_(Aiming|Shoot|Reload|Shooting)|Dodge_\w+|Running_(A|B|Strafe_Left|Strafe_Right)|Walking_(A|Backwards)|Death_[AB]|Lie_(Down|Idle|StandUp)|Hit_[AB]|Cheer|Interact|PickUp|Throw|Use_Item|Idle|Sit_Floor_Idle|Sit_Floor_StandUp|Sit_Chair_Idle|Unarmed_Idle)$/;
 const BONE_CLIPS = /^(Spawn_Ground_Skeletons|Skeletons_Awaken_(Floor|Standing)|Death_C_Skeletons|Death_C_Skeletons_Resurrect|Taunt|Taunt_Longer|Spellcast_Summon|1H_Melee_Attack_Jump_Chop|Idle_Combat|Walking_D_Skeletons|Running_C)$/;
-{
+if ('anim_fight.glb'.startsWith(only)) {
   const doc = await io.read(find('Knight', ADV)), root = doc.getRoot();
   const drop = (a) => { for (const c of a.listChannels()) c.dispose(); for (const s of a.listSamplers()) s.dispose(); a.dispose(); };
   for (const a of root.listAnimations()) if (!HERO_CLIPS.test(a.getName())) drop(a);

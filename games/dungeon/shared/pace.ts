@@ -1,5 +1,5 @@
 // StepOpts từ trạng thái nhân vật: client dự đoán và server mô phỏng phải lấy cùng một chỗ.
-import { PACE, TIDE } from './config.ts';
+import { CLASSES, PACE, TIDE } from './config.ts';
 import { BTN, PF } from './types.ts';
 import type { ClassId } from './types.ts';
 import type { StepOpts } from './world.ts';
@@ -10,8 +10,8 @@ export function stepOpts(p: PaceIn, locked = false): StepOpts {
   let pace = down ? PACE.down : ghost ? PACE.ghost : 1;
   if (!down && !ghost) {
     if (p.carry) pace *= PACE.carry;
-    else if (p.b & BTN.B && p.cls === 'warrior' && p.guard > 0) pace *= PACE.block;
-    else if (p.b & BTN.B && p.cls === 'healer') pace *= PACE.tether;
+    else if (p.b & BTN.B && CLASSES[p.cls].guard && p.guard > 0) pace *= PACE.block;
+    else if (p.b & BTN.B && CLASSES[p.cls].tie) pace *= PACE.tether;
     if (swift) pace *= 1.06;
     if (p.wet) pace *= TIDE.slow;
   }

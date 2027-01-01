@@ -33,7 +33,7 @@ export const SOURCES: Record<SoundKey, Source> = {
   castIce: { synth: [...chord([1760, 2350, 2960], 0.03, 0.25, 0.14), hiss(0.2, 9000, 0.15, 14, 4000)] },
   castShock: { synth: [{ w: 'square', f: 900, to: 120, dur: 0.18, d: 9, g: 0.35, vib: [70, 0.5] }, hiss(0.15, 7000, 0.3, 20, 1500)] },
   swapElem: { file: 'swap', rate: 1.25, vol: 0.7 },
-  /** tiếng rơi; tiếng nổ là `meteorHit` lúc chạm đất */ meteor: { synth: [{ w: 'sine', f: 900, to: 90, dur: 1.1, a: 0.5, g: 0.3 }, hiss(1.1, 900, 0.4, 0.5, 100, 0.8)], max: 2 },
+  /** gọi xe: rít dâng lên trong lúc vệt nắng đầy; xe lao đi là `chariot` */ sunCall: { synth: [{ w: 'saw', f: 180, to: 720, dur: 0.62, a: 0.45, g: 0.18, lp: 2200 }, hiss(0.62, 1200, 0.3, 0.6, 200, 0.5), ...chord([587, 740, 880], 0.12, 0.35, 0.1)], max: 2 },
   rain: { file: 'bow', rate: 0.8, synth: [hiss(1.4, 5000, 0.25, 1, 1200, 0.2), ...rattle(10, 0.12, 900, 0.18)], max: 2 },
   spring: { synth: [...chord([523, 659, 784, 1047], 0.07, 0.6, 0.18), hiss(0.6, 2500, 0.18, 4, 600, 0.1)] },
   dawn: { file: 'heal', synth: chord([392, 523, 659, 784, 1047, 1319], 0.08, 1.2, 0.18, 'tri'), max: 2 },
@@ -51,11 +51,12 @@ export const SOURCES: Record<SoundKey, Source> = {
   conduct: { synth: [{ w: 'square', f: 300, to: 1400, dur: 0.35, d: 5, g: 0.35, vib: [55, 0.6] }, hiss(0.4, 8000, 0.4, 7, 1800)] },
   blaze: { file: 'flashBoom', rate: 0.8, vol: 0.5, synth: [hiss(0.9, 1400, 0.55, 3.5, 90, 0.1)] },
   boom: { file: 'barrelBoom' },
-  // cú nổ mà fx.ts hẹn giờ: Vòng nguyên tố, Thiên thạch chạm đất
+  // cú nổ mà fx.ts hẹn giờ: Vòng bùa của Medea
   burstFire: { file: 'grenadeBoom', rate: 1.2, vol: 0.55, synth: [hiss(0.5, 1600, 0.45, 6, 90)] },
   burstIce: { file: 'breakGlass', rate: 0.75, vol: 0.5, synth: [{ w: 'sine', f: 170, to: 50, dur: 0.35, d: 8, g: 0.6 }, hiss(0.4, 9000, 0.25, 8, 2500)] },
   burstShock: { synth: [{ w: 'square', f: 1300, to: 70, dur: 0.3, d: 8, g: 0.4, vib: [65, 0.5] }, hiss(0.3, 8000, 0.45, 12, 1000), { w: 'sine', f: 130, to: 40, dur: 0.35, d: 8, g: 0.6 }] },
-  meteorHit: { file: 'barrelBoom', rate: 0.6, synth: [{ w: 'sine', f: 80, to: 28, dur: 0.9, d: 4, g: 0.9 }], max: 2 },
+  chariot: { file: 'flashBoom', rate: 0.9, vol: 0.6, synth: [hiss(0.7, 2200, 0.6, 3, 200, 0.04), { w: 'saw', f: 300, to: 90, dur: 0.55, d: 4, g: 0.3, lp: 1400 }, ...rattle(7, 0.06, 420, 0.3)], max: 2 },
+  thunder: { file: 'barrelBoom', rate: 0.85, vol: 0.8, synth: [{ w: 'square', f: 1600, to: 60, dur: 0.35, d: 7, g: 0.4, vib: [65, 0.5] }, hiss(0.9, 5000, 0.5, 4, 120), { w: 'sine', f: 90, to: 32, dur: 0.8, d: 4, g: 0.8 }], max: 2 },
 
   // Giếng Ngập: nước ào dâng (báo trước), nước ập tới, trụ ngân điện
   surge: { synth: [hiss(1.5, 1400, 0.55, 0.6, 120, 1.1), { w: 'sine', f: 70, to: 150, dur: 1.5, a: 0.8, g: 0.25 }], max: 1 },
