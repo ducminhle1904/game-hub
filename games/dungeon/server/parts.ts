@@ -12,6 +12,7 @@ import { Boar } from './boar.ts';
 import { Fell } from './fell.ts';
 import { Ford } from './puzzle-ford.ts';
 import { Puzzles } from './puzzles.ts';
+import { Raft } from './raft.ts';
 import { GuidePuzzle } from './puzzle-guide.ts';
 import { Sleep } from './sleep.ts';
 import { RealmsPuzzle } from './puzzle-realms.ts';
@@ -60,6 +61,7 @@ export function createParts(s: Sim): Parts {
     if (k === 'veil') veil.start(r); else if (k === 'realms') realms.start(r); else if (k) puzzles.start(r);
   }, () => capture.owed());
   encounters.home.eel = (r) => tide.spot(r);
+  const raft = s.floor.raft ? new Raft(s, foes, encounters) : undefined;
   if (bamboo) encounters.place = (r) => bamboo.spot(r);
   // combat không có đường báo cho Part nên nghe ké sự kiện trúng đòn
   const emit = base.get(s) ?? s.ev.bind(s);
@@ -71,5 +73,5 @@ export function createParts(s: Sim): Parts {
   sleep.open();
   bamboo?.open();
   // đèn đứng cuối: quái vừa thả trong tick này được xét sáng tối ngay
-  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(bamboo ? [bamboo, guide!] : [])] };
+  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : []), ...(bamboo ? [bamboo, guide!] : [])] };
 }

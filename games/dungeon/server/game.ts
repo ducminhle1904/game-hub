@@ -55,6 +55,7 @@ export class Game implements Sim {
   readonly tides = new Map<number, TideState>();
   active: FloorRoom | null = null;
   lamp: Sim['lamp'] = null;
+  raft: Sim['raft'] = null;
   fate?: Fate;
   projs: Proj[] = []; teles: Tele[] = []; zones: Zone[] = []; flights: Flight[] = [];
   draft: Draft | null = null;
@@ -209,7 +210,7 @@ export class Game implements Sim {
     else if (f === 'win' || f === 'lose') this.later(2, () => this.finish(f === 'win'));
   }
   stop(): void {
-    this.phase = 'lobby'; this.draft = null; this.over = null; this.fate = undefined; this.active = null; this.lamp = null;
+    this.phase = 'lobby'; this.draft = null; this.over = null; this.fate = undefined; this.active = null; this.lamp = null; this.raft = null;
     this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = [];
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear(); this.fakes.clear(); this.dreams.clear();
     for (const p of this.players()) { p.heart = 0; p.freshen(); p.ready = false; p.boons = []; }
@@ -224,7 +225,7 @@ export class Game implements Sim {
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear();
     this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = [];
     this.fakes.clear(); this.dreams.clear();
-    this.active = null; this.wipeAt = 0; this.lamp = null;
+    this.active = null; this.wipeAt = 0; this.lamp = null; this.raft = null;
     for (const o of floor.objs) this.objs.set(o.id, { ...o });
     this.players().forEach((p, i) => {
       p.heart = this.heart;
@@ -520,7 +521,7 @@ export class Game implements Sim {
     });
     const o: ObjState[] = [];
     for (const id of this.dirty) { const d = this.objs.get(id)!; o.push([d.id, d.st, d.v, d.x, d.z]); }
-    const objs = (this.lamp ? `,"lamp":${json([this.lamp.x, this.lamp.z, this.lamp.r])}` : '') + (o.length ? `,"o":${json(o)}` : '');
+    const objs = (this.lamp ? `,"lamp":${json([this.lamp.x, this.lamp.z, this.lamp.r])}` : '') + (this.raft ? `,"raft":${json([this.raft.dist, this.raft.off, this.raft.end])}` : '') + (o.length ? `,"o":${json(o)}` : '');
     // phần giống nhau chỉ mã hoá một lần: người, quái và sự kiện khác nhau tuỳ cõi và trò đang dính
     const cache = new Map<string, string>(), once = (k: string, make: () => unknown) => { let s = cache.get(k); if (s === undefined) cache.set(k, (s = json(make()))); return s; };
     const loose = this.events.some((q) => q.realm >= 0 || q.to);

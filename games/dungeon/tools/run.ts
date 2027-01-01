@@ -1,5 +1,5 @@
 // Một lượt của một chương do bot chơi, không qua mạng. balance.ts và test dùng chung.
-import { DT } from '../shared/config.ts';
+import { DT, RAFT } from '../shared/config.ts';
 import { CHAPTERS } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
 import { buildFloor } from '../shared/floors/index.ts';
@@ -57,10 +57,10 @@ export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, lim
     }
     events.length = 0;
     if (g.n !== floor || !g.running) { res.floors.push(clock.now - floorAt); floor = g.n; floorAt = clock.now; }
-    // tiến triển = sang tầng, xong phòng, đổi phòng, hoặc quái bớt máu
+    // tiến triển = sang tầng, xong phòng, đổi phòng, quái bớt máu, hoặc bè qua một ngã sông
     let hp = 0;
     if (g.active && !g.active.puzzle) for (const f of g.foes.values()) hp += Math.ceil(f.hp / 20);
-    const now = `${g.n}/${g.done.size}/${g.active?.id}/${hp}/${g.souls}`;
+    const now = `${g.n}/${g.done.size}/${g.active?.id}/${hp}/${g.souls}/${g.active?.puzzle && g.raft ? Math.floor(g.raft.dist / RAFT.fork.len) : ''}`;
     if (now !== mark) { mark = now; progress = clock.now; }
     else if (clock.now - progress > STUCK) {
       res.stuck = `tầng ${g.n}, ${g.active?.name ?? 'đường đi'}, seed ${seed}, quái ${[...g.foes.values()].map((f) => `${f.kind}@${f.x.toFixed(1)},${f.z.toFixed(1)}`).join(' ')}, người ${t.bots.map((b) => `${b.p.cls}:${b.p.life}@${b.p.m.x.toFixed(1)},${b.p.m.z.toFixed(1)}`).join(' ')}`;

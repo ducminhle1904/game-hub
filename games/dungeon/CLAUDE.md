@@ -105,6 +105,14 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Cây chắn phòng giấu (`fell.hide`) luôn vỡ khi chạm đất; cây ở câu đố `ford` không dò lối, sai khấc thì 8 giây sau mọc lại. `tests/fell.test.ts` duyệt hết trạng thái câu đố.
 - Góc nghiêng (`lean` ở `render/stage-fell.ts`) là hàm của giờ server, đừng cộng dồn theo khung. Tán che quái thì đổi sang `MAT.thin` đã mồi sẵn.
 
+## Sông Bạch Hạc (chương 3)
+- Bè đứng yên, cảnh trôi: luật chỉ là ba số `sim.raft` (đã trôi, lệch ngang, mét cập bến) ở `server/raft.ts`; va chạm, tìm đường, vùng báo không biết có sông. Lịch đá, hàng trôi, ba ngã suy từ hạt trong `shared/raft.ts` nên không gửi qua mạng.
+- Vật ở x của sông thì nằm ở `x - off` so với tâm bè. Thứ tự đợt quái theo mét sông (`Encounters.pace`), sạch quái thì bến trôi tới rồi mới mở cửa.
+- Quái chỉ lên bè bằng sự kiện `leap` từ bờ, không được đặt thẳng lên bè (có test). Kẻ Chống Sào tính như một người khi chia sức lái.
+- Việc lái phải có lợi: đổi số ở `RAFT` thì chạy `npx tsx tools/raft.ts --runs 80 --level 1`, so nhóm biết lái với nhóm không lái.
+- Ngã Ba Hạc phải thấy cửa rồi mới bị hút: `render/raft-cam.ts` lùi camera, xoay cho mũi bè hướng lên rồi trả lại khi rời phòng; luồng sáng trên nước là `aimOf` ở `shared/raft.ts`. Đổi `RAFT.fork` (`pull`, `slow`) hay góc nhìn thì đo lại: hai cù lao của cửa đang nhắm phải vào khung ít nhất 4 giây trước lúc hút, kể cả khi đứng sát đuôi bè và trên TV.
+- Hình ở `render/stage-raft.ts`: mỗi bến là một nhóm trôi được, đồ vật gắn vào nhóm của chỗ nó nằm (`home`). Ván lái không sáng quá 0,75, sáng nữa là ăn mất sọc cam của vùng báo. Xem riêng: `dev-stage.html?ch=3&n=2&raft=0..2&dist=<m>&off=<m>`.
+
 ## Làng Trong Luỹ Tre (tầng `village`, chương 3)
 - Luật tre ở `server/bamboo.ts`, số ở `BAMBOO`. Hai dãy (0 ngà, 1 lam) luôn đổi trong cùng một nhịp và luôn đúng một dãy mọc; có test đi hết 200 hạt. Khe giữa hai vách phải rộng hơn 1,9 m.
 - Client không đoán giờ khép: vách mọc, rút theo `setObj`, tin `bamboo` chỉ để vẽ báo trước và đếm hồi. Server gạt người khỏi chân vách từ trước lúc khép (`ease`) nên hình không giật.

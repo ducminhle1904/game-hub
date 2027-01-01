@@ -40,6 +40,7 @@ export interface StageApi {
   /** gọi đúng khung cây chạm đất, cây mọc lại */ onTimber(f: (what: 'land' | 'grow', o: TimberFx) => void): void;
   /** ô an toàn của câu đố nhìn hộ, null = tắt */ safe(room: number, tiles: number[] | null): void;
   spike(i: number): void;
+  /** bè trôi về phía z nào, 0 = tầng không có bè */ readonly flow: -1 | 0 | 1;
   /** phòng đã vào: bỏ lớp tối che phòng */ reveal(room: number, snap?: boolean): void;
   /** vụ nổ ở (x, z): dơi bay, mạng nhện rung */ boom(x: number, z: number): void;
   /** (x,z) là điểm đầu vùng khép của một luống tre */ reed(x: number, z: number): boolean;
@@ -67,6 +68,7 @@ export interface ActorsApi {
   /** toạ độ tay phải hoặc đầu gậy để bắn hiệu ứng */ hand(player: number, out: THREE.Vector3): THREE.Vector3;
   /** ôm món trước ngực: ghi chỗ đáy món vào out, trả hướng mặt; gọi mỗi khung còn ôm. null = không thấy người này */ hold(player: number, kind: ObjKind, out: THREE.Vector3): number | null;
   /** nhún rồi hất món đi, sure = server đã báo ném; trả số giây nữa món rời tay */ heave(player: number, sure: boolean): number;
+  /** tâm bè đang trôi: quái bị đá quét chết thì văng qua mạn gần nhất, chạm nước thì gọi `onSplash`; null = không có bè */ deck: number | null; /** bờ sông xê dịch khung này */ bank: V2; onSplash: (x: number, z: number) => void;
   /** đỉnh đầu, để đặt tên và thanh máu */ head(id: number, foe: boolean, out: THREE.Vector3): THREE.Vector3 | null;
   foeAt(ray: THREE.Ray): number;
   update(dt: number, t: number, cam: THREE.Camera): void;
@@ -77,6 +79,7 @@ export interface FxCtx { actors: ActorsApi; stage: StageApi; juice: Juice<Moment
 export interface FxApi {
   readonly root: THREE.Group;
   event(e: GameEvent, c: FxCtx): void;
+  /** nước bắn lên ở (x, z) */ splash(x: number, z: number, k?: number): void;
   /** bụi tung khi món chạm đất */ thud(x: number, z: number, hard: boolean): void;
   /** bụi, lá khi cây chạm đất hay mọc lại */ timber(what: 'land' | 'grow', o: TimberFx): void;
   /** đường tia sáng câu đố gương */ beam(pts: V2[] | null, lit: boolean): void;

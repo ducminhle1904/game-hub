@@ -10,6 +10,7 @@ import type { Player } from './player.ts';
 import { chop, play as playFell } from './botplay/fell.ts';
 import { play as playBamboo } from './botplay/bamboo.ts';
 import { play as playLantern } from './botplay/lantern.ts';
+import { play as playRaft } from './botplay/raft.ts';
 import { play as playKeeper } from './botplay/keeper.ts';
 import { play as playTiger } from './botplay/tiger.ts';
 import { play as playCapture } from './botplay/capture.ts';
@@ -36,6 +37,7 @@ export class Bot {
   private seen = new Set<number>(); private seenRoom = -1;
   private want = -1; private wantAt = 0; private skip = new Set<number>();
   private jam = 0; private stuckAt = 0; private last: V2 = { x: 0, z: 0 }; private sideUntil = 0; private side = 1;
+  /** biết lái bè; tắt để đo phần lợi của việc lái. helm = bên đang muốn lái */ steer = true; helm: -1 | 0 | 1 = 0; helmAt = 0;
   /** ép phiếu cho số phận con cọp; trống = xen kẽ theo hạt */ vote?: Fate; /** biết nấp sau cây lúc cọp rình */ hide = false;
   readonly g: Game; readonly p: Player;
   constructor(g: Game, p: Player, seed = p.id) { this.g = g; this.p = p; this.rand = rng(seed * 2654435761); }
@@ -65,7 +67,7 @@ export class Bot {
     if (!g.active) this.seen.clear();
     o.q = ++this.q; o.mx = o.mz = o.b = 0; o.yaw = p.m.yaw;
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
-    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playLantern(this) || playTiger(this) || playFell(this) || playBamboo(this))) { /* trò tách người tự lo */ }
+    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playLantern(this) || playTiger(this) || playFell(this) || playRaft(this) || playBamboo(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
     else if (p.life === 'shade') this.follow();
     else if (p.life === 'up' && !this.dodge() && !this.revive()) {
@@ -215,7 +217,7 @@ export class Bot {
       if (this.skip.has(o.id)) continue;
       if (o.kind === 'heart' && o.st !== 2 && hp < 0.8 && dist(o, m) < 8 && this.nav.clear(m.x, m.z, o.x, o.z)) { this.go(o.x, o.z, 0.3); return; }
       if (o.kind === 'camp' && o.st === 0 && this.team().some((q) => q.hp < q.mhp * 0.8)) goal = o;
-      else if (o.kind === 'chest' && o.st === 0 && g.done.has(o.room) && !goal) goal = o;
+      else if (o.kind === 'chest' && o.st === 0 && !goal && (g.done.has(o.room) || ['camp', 'exit'].includes(g.room(o.room).kind))) goal = o;
     }
     if (goal) {
       if (goal.id !== this.want) { this.want = goal.id; this.wantAt = g.now; }

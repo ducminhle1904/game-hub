@@ -5,6 +5,7 @@ import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { dressGeneral, dressLull, dressWatch } from './foes-sleep.ts';
 import type { ClassId, EnemyKind } from '../../../shared/types.ts';
 import { eelBody, eelDress, hookerDress, turtleBody, turtleDress } from './foes-tide.ts';
+import { frogBody, frogDress, polerDress } from './foes-raft.ts';
 import { dressDrummer, loadVillage } from './foes-village.ts';
 import { dressBlower, dressLongarm, dressMoth, mothBody } from './foes-lantern.ts';
 import { keeperCore, keeperDress } from './foes-keeper.ts';
@@ -44,7 +45,7 @@ const foe = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<D
   ({ file, scale, head: 2.4 * scale, blob: 0.75 * scale, glow, rim: 0x8a5a9a, skinned: true, atk, /* Walking_D sải quá ngắn so với tốc độ trong config, chân trượt */ idle: 'Idle_Combat', walk: 'Running_B', run: 'Running_C', ...o });
 const chop: Atk = { clip: '1H_Melee_Attack_Chop', hit: 0.55 }, slash: Atk = { clip: '1H_Melee_Attack_Slice_Diagonal', hit: 0.42 }, sweep: Atk = { clip: '1H_Melee_Attack_Slice_Horizontal', hit: 0.45 };
 const big: Atk = { clip: '2H_Melee_Attack_Chop', hit: 0.8 }, wide: Atk = { clip: '2H_Melee_Attack_Slice', hit: 0.5 }, spin: Atk = { clip: '2H_Melee_Attack_Spin', hit: 1.0 };
-const jump: Atk = { clip: '1H_Melee_Attack_Jump_Chop', hit: 0.75 };
+export const jump: Atk = { clip: '1H_Melee_Attack_Jump_Chop', hit: 0.75 };
 /** thú bốn chân: mọi clip của nó lấy trong `<file>.glb`; stand: dáng choáng, die: dáng chết, call: dáng gầm */
 const beast = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<Def> & { call?: string } = {}): Def => {
   const own = (c: string) => `${file}/${c}`, { call = 'idle', ...rest } = o;
@@ -80,8 +81,8 @@ export const FOES: Record<EnemyKind, Def> = {
   tiger: beast('tiger', 1.12, 0xffc23a, [{ clip: 'swipe', hit: 0.5 }, { clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }, { clip: 'roar', hit: 0.55, rest: 1.1 }], { head: 2.9, blob: 1.5, rim: 0xe8e0c0, call: 'roar', large: true }),
   // Chương 3, dáng TẠM mượn từ quái gần nhất; PR làm con nào thì thay con đó
   tranh: foe('foe_minion', 0.98, 0x9affc8, [], { rim: 0x60c090, dress: dressTranh, fade: 0.4 }),
-  frog: foe('foe_minion', 0.75, 0x8dff5a, [jump], { rim: 0x60a040 }),
-  poler: foe('foe_minion', 0.98, 0x6fffe8, [sweep], { rim: 0x3ac8c0, dress: hookerDress }),
+  frog: foe('frog', 1.1, 0x8dff5a, [], { skinned: false, head: 1.9, blob: 0.85, rim: 0x60a040, make: frogBody, dress: frogDress }),
+  poler: foe('foe_minion', 0.98, 0x6fffe8, [sweep], { rim: 0x3ac8c0, head: 3, dress: polerDress }),
   drummer: foe('foe_minion', 0.9, 0xffc060, [chop], { rim: 0xc08a45, head: 2.5, dress: dressDrummer, gear: loadVillage }),
   root: foe('foe_pile', 1.1, 0xc0e080, [], { skinned: false, head: 1.6, blob: 1.1, rim: 0x709040 }),
   treant: foe('foe_king', 2.5, 0xc0e080, [big, wide, { clip: 'Spellcast_Summon', hit: 2.4 }], { head: 6.6, blob: 2, rim: 0x709040 }),

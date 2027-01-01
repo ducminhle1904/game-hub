@@ -111,6 +111,9 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'whisper': return [['whisper', null]];
     // nước: báo trước thì ào, ngập thì ập, cạn thì thôi
     case 'tide': return e.st === 'warn' ? [['surge', null, 0.8]] : e.st === 'flood' ? [['flood', null, 0.7], ['charge', null, 0.7]] : [];
+    // bè: vệt đá chốt thì nước réo ở mũi (tiếng quét do `fx.ts` phát cùng khung với hình), cửa sông đúng sai, cập bến
+    case 'rock': return [['surge', xz(e.x, e.z), 1, 1.35]];
+    case 'raft': return [[({ go: 'flood', stuck: 'bossCrash', dock: 'ping', end: 'grate', catch: 'chest', pass: 'gateOk', whirl: 'gateBad' } as const)[e.what], null, e.what === 'go' || e.what === 'stuck' ? 0.5 : 0.8]];
     case 'zap': return [['charge', null, 1], ['castShock', null, 0.6]];
     case 'drift': return [['spring', e.path[0], 0.5, 0.6]];
     case 'trick': return e.on && e.id === c.me && (e.what === 'blind' || e.what === 'coffin' || e.what === 'crypt' || e.what === 'mimic') ? [['heartbeat', null]] : [];

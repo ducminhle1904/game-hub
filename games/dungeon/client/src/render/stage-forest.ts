@@ -74,7 +74,8 @@ export class Forest {
   private grass: Grass[] = [];
   private blades = 1;
   private rain: Rain | null = null;
-  constructor(f: FloorData) {
+  /** band: chỉ dựng phần đất có z trong khoảng này (bến bè: hai đầu là sông) */
+  constructor(f: FloorData, private band: readonly [number, number] = [-Infinity, Infinity]) {
     const wild = f.wild!, look = LOOKS[f.look].wild!, seed = f.seed * 77 + f.n * 13, rim = new Rim(wild, f.bounds), hall = f.bamboo?.hall, rand = rng(seed), n1 = noise(seed % 91);
     const high = (x: number, z: number) => { const d = rim.at(x, z); return d <= 0.5 ? 0 : smooth(0.5, 5, d) * (n1(x * 0.35, z * 0.35) * 0.55 + d * 0.035); };
     this.soil(rim, look, high, n1, seed);
@@ -83,6 +84,7 @@ export class Forest {
     // cây đứng sâu thì bóng không tới sân, mà bóng của cả rừng nặng hơn phần nhìn thấy
     const close: Item[] = [], deep: Item[] = [];
     for (const t of plantRim(wild, rim, seed + 1, f.bamboo ? 0.6 : 0)) {
+      if (t.z < band[0] + 1.2 || t.z > band[1] - 1.2) continue;
       if (hall && Math.hypot(t.x - hall.x, t.z - hall.z) < 5.5) continue;
       const T = TREES[t.kind], trees = rim.at(t.x, t.z) < CAST ? close : deep, y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
       if (!T.trunk) { trees.push({ g: T.crown, x: t.x, y: y + T.y, z: t.z, r: t.yaw, s, c: tint(0xc8d0c8, 0.14) }); continue; }
@@ -95,7 +97,7 @@ export class Forest {
     const low: Item[] = [], G = 1.05;
     for (let j = 0; j * G < rim.h - 1; j++) for (let i = 0; i * G < rim.w - 1; i++) {
       const x = rim.x0 + (i + rand()) * G, z = rim.z0 + (j + rand()) * G, a = rand(), b = rand(), s = 0.75 + rand() * 0.6, r = rand() * 6.283, d = rim.at(x, z);
-      if (d < 0.55 || d > 11 || a > 0.92 - d * 0.06 || wild.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 1)) continue;
+      if (d < 0.55 || d > 11 || z < band[0] + 0.4 || z > band[1] - 0.4 || a > 0.92 - d * 0.06 || wild.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 1)) continue;
       const g = b < 0.44 ? 'shrub' : b < 0.8 ? 'fern' : b < 0.93 ? 'pebble' : 'shroom', k = g === 'shrub' && d < 1.1 ? 0.75 : 1;
       low.push({ g, x, y: high(x, z), z, r, s: [s * k, s * k, s * k], c: g === 'pebble' ? tint(look.stone) : g === 'shroom' ? tint(0xe8dccb) : tint(b < 0.2 ? look.leaf[Math.floor(rand() * 3)] : look.low, 0.16) });
     }
@@ -139,9 +141,9 @@ export class Forest {
         c.copy(earth).lerp(moss, smooth(0.38, 0.68, n1(x * 0.17, z * 0.17) * 0.65 + n1(x * 0.5 + 9, z * 0.5) * 0.35)).lerp(far, smooth(0, 2.4, d)).multiplyScalar(k);
         col.push(c.r, c.g, c.b);
         // đổi chéo xen kẽ để không lộ hàng
-        if (i < w && j < h) { const a = j * (w + 1) + i, b = a + 1, e = a + w + 1, g = e + 1; if ((i + j) % 2) ix.push(a, e, b, b, e, g); else ix.push(a, e, g, a, g, b); }
+        if (i < w && j < h && z > this.band[0] - 0.01 && z < this.band[1] - 0.99) { const a = j * (w + 1) + i, b = a + 1, e = a + w + 1, g = e + 1; if ((i + j) % 2) ix.push(a, e, b, b, e, g); else ix.push(a, e, g, a, g, b); }
       }
-      if (near > OUT) continue;
+      if (near > OUT || !ix.length) continue;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); g.computeBoundingSphere();
       const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'đất'; this.ground.push(g); this.root.add(m);

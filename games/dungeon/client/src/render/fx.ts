@@ -1,7 +1,7 @@
 // Đổi mỗi GameEvent thành hiệu ứng: đòn đánh, phép ba nguyên tố, phản ứng đôi, vùng trên sàn, đạn, dây sáng.
 // Mọi thứ lấy từ bể cố định; không tạo mesh hay đèn khi đang đánh.
 import * as THREE from 'three';
-import { CLASSES, ENEMIES, HERCULES, cleave } from '../../../shared/config.ts';
+import { CLASSES, ENEMIES, HERCULES, RAFT, cleave } from '../../../shared/config.ts';
 import type { Elem, GameEvent, ReactKind, V2, ZoneKind } from '../../../shared/types.ts';
 import type { FxApi, FxCtx, SoundKey, TimberFx } from '../contracts.ts';
 import { MOMENTS, type MomentName } from '../feel.ts';
@@ -158,6 +158,21 @@ export class Fx implements FxApi {
     }
   }
   thud(x: number, z: number, hard: boolean): void { this.puff(SH.SMOKE, x, 0.15, z, hard ? 14 : 7, 0.45, 0xa89a88, 0x4a4038, hard ? 0.6 : 0.42, hard ? 0.7 : 0.5, { out: hard ? 3 : 1.6, add: false, a: hard ? 0.5 : 0.35 }); }
+  /** nước bắn: món rơi xuống sông, hàng được vớt, quái văng khỏi bè */
+  splash(x: number, z: number, k = 1): void {
+    this.puff(SH.SMOKE, x, 0.1, z, Math.round(9 * k), 0.5 * k, 0xf0fbff, 0x7fb8c0, 0.6 * k, 0.6, { up: 3.2 * k, out: 1.6 * k, add: false, a: 0.7 });
+    this.chips(x, 0.1, z, Math.round(8 * k), 3 * k, 0xd8f2f6, 0.08);
+  }
+  /** Đá ngầm quét dọc bè: cột nước xuyên khe ván chạy từ mũi về đuôi, ván vụn bắn sang hai bên. */
+  private reef(x: number, z: number): void {
+    const N = 9, dir = this.ctx?.stage.flow ?? 1, half = RAFT.rock.w / 2;
+    for (let i = 0; i < N; i++) this.after(i * 0.02, () => {
+      const pz = z - (dir * (i + 0.5) * RAFT.d) / N;
+      for (const s of [-1, 0, 1]) this.puff(SH.SMOKE, x + s * half * 0.62, 0.15, pz, this.soft ? 2 : 3, 0.6, 0xf4fdff, 0x86bcc4, s ? 0.75 : 1.05, 0.55, { up: s ? 3.4 : 6, out: 1.2, add: false, a: 0.75 });
+      this.chips(x + rnd(-half, half), 0.2, pz, 4, 5, i % 2 ? 0x8a8078 : 0xdff6fa, 0.13);
+      if (i % 2) this.mark(DE.SHOCK, x, pz, 0.6, half * 1.1, 0.35, 0xbfefff, 0.55);
+    });
+  }
   timber(what: 'land' | 'grow', o: TimberFx): void {
     const dx = Math.sin(o.yaw), dz = Math.cos(o.yaw), n = Math.max(3, Math.round(o.len));
     if (what === 'grow') { this.leaves(o.x, 1.2, o.z, 10, 0.5, o.leaf, 2.4); this.puff(SH.SMOKE, o.x, 0.15, o.z, 5, 0.4, 0xa89a88, 0x4a4038, 0.5, 0.5, { out: 1.4, add: false, a: 0.3 }); return; }
@@ -556,6 +571,8 @@ export class Fx implements FxApi {
         break;
       }
       case 'tele': this.tele.add(e); break;
+      // `dur` tính từ lúc server báo, tin tới trễ chừng nửa nhịp mạng
+      case 'rock': this.after(e.dur, () => { this.reef(e.x, e.z); c.play('flood', { x: e.x, z: e.z }); c.play('break', { x: e.x, z: e.z }); }); break;
       case 'leap': {
         // bụi lúc rời đất; bị ngắt trong lúc khuỵu thì thôi
         this.leaps.add(e.tid);
@@ -641,6 +658,8 @@ export class Fx implements FxApi {
       }
       case 'spawn': {
         if (e.kind === 'tiger') this.cat = e.id;
+        // trên bờ sông: lá xao động rồi quái bật ra; bờ còn trôi nên không để dấu dưới đất
+        if (c.actors.deck !== null && Math.abs(e.x - c.actors.deck) > RAFT.w / 2) { this.puff(SH.SHARD, e.x, 0.5, e.z, 10, 0.9, 0xc8d878, 0x4a6a28, 0.26, 0.7, { up: 2.6, out: 1.8, add: false }); break; }
         const k = ENEMIES[e.kind].boss ? 2.6 : e.kind === 'brute' ? 1.7 : 1;
         this.mark(DE.RUNE, e.x, e.z, 1.1 * k, 1.1 * k, 1, 0x70ffc0, 0.85, true, 0.45, 2);
         this.mark(DE.CRACK, e.x, e.z, k, k, 2.5, 0x070408, 0.9, false, 1.2);
