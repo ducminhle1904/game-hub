@@ -1,0 +1,161 @@
+// Vỏ rừng: đất chạy ra ngoài mép phòng, hàng cây rìa, bụi thấp, cỏ, vật có hộp chắn, trụ và cổng. Chỗ đặt tính từ `FloorData.wild`, tất định theo hạt.
+// Trong sân không có tán: tán gần nhất cách mép phòng 1,5 m, cây ở cạnh quay về camera luôn hạ (`lowerVert(true)`), rậm là nhờ bụi thấp và bóng lá (`CLOUD`).
+import * as THREE from 'three';
+import { rng } from '@hub/core/math.ts';
+import { buildGrass, type Grass } from '@hub/core/render/grass.ts';
+import type { ClumpKind, FloorData, Wild } from '../../../shared/types.ts';
+import { DETAIL } from './cutaway.ts';
+import { OVER, TREES, wood } from './forest-shapes.ts';
+import { LOOKS, type WildLook } from './looks.ts';
+import { MAT, shiny, surface } from './materials.ts';
+import { Rain } from './stage-rain.ts';
+
+/** đất chạy ra ngoài mép phòng (m), cỡ mảng đất để loại phần ngoài khung, khoảng tán phải lùi khỏi mép phòng */
+const OUT = 24, CHUNK = 24, SETBACK = 1.5, /** cây gần mép hơn mức này mới đổ bóng */ CAST = 6.5;
+const RIM = surface({ vertexColors: true, roughness: 0.9 }, 'rim'), LOW = surface({ vertexColors: true, roughness: 0.9 });
+const DRY = surface({ vertexColors: true, roughness: 0.96 }), WET = shiny(surface({ vertexColors: true, roughness: 0.72 }), { amount: 0.8, rim: 1.2, blur: 0, far: 0, wet: 0.55 });
+
+/** Khoảng cách ra ngoài mép phòng hay lối đi (0 = đang ở trong) và hướng ra ngoài, trên lưới 1 m. */
+export class Rim {
+  readonly x0: number; readonly z0: number; readonly w: number; readonly h: number;
+  private d: Float32Array; private nx: Float32Array; private nz: Float32Array;
+  constructor(wild: Wild, b: FloorData['bounds']) {
+    this.x0 = Math.floor(b.x0) - OUT; this.z0 = Math.floor(b.z0) - OUT; this.w = Math.ceil(b.x1) + OUT - this.x0 + 1; this.h = Math.ceil(b.z1) + OUT - this.z0 + 1;
+    const n = this.w * this.h;
+    this.d = new Float32Array(n).fill(1e9); this.nx = new Float32Array(n); this.nz = new Float32Array(n);
+    for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) {
+      const x = this.x0 + i, z = this.z0 + j, k = j * this.w + i;
+      for (const c of wild.cells) {
+        const rx = x - c.x, rz = z - c.z, dx = Math.max(0, Math.abs(rx) - c.h), dz = Math.max(0, Math.abs(rz) - c.h), d = Math.hypot(dx, dz);
+        if (d >= this.d[k]) continue;
+        this.d[k] = d; this.nx[k] = d ? (Math.sign(rx) * dx) / d : 0; this.nz[k] = d ? (Math.sign(rz) * dz) / d : 0;
+      }
+    }
+  }
+  private mix(a: Float32Array, x: number, z: number): number {
+    const u = Math.min(this.w - 1.001, Math.max(0, x - this.x0)), v = Math.min(this.h - 1.001, Math.max(0, z - this.z0)), i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, k = j * this.w + i;
+    return (a[k] * (1 - s) + a[k + 1] * s) * (1 - t) + (a[k + this.w] * (1 - s) + a[k + this.w + 1] * s) * t;
+  }
+  /** m, tính từ mép trong của hàng cây (nằm trong ô 0,5 m) */
+  at(x: number, z: number): number { const d = this.mix(this.d, x, z); return d > 0.01 ? d + 0.5 : 0; }
+  /** góc của hướng ra ngoài */
+  yaw(x: number, z: number): number { return Math.atan2(this.mix(this.nx, x, z), this.mix(this.nz, x, z)); }
+}
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** nhiễu giá trị mềm 0..1 */
+function noise(seed: number): (x: number, z: number) => number {
+  const h = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7 + seed * 17.3) * 43758.5453; return s - Math.floor(s); };
+  return (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = smooth(0, 1, x - i), v = smooth(0, 1, z - j); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v; };
+}
+
+interface Item { g: string; x: number; y: number; z: number; r: number; s: [number, number, number]; c: THREE.Color }
+/** cây rìa của một tầng: chỗ, cỡ, loại; thuần để test được khoảng lùi của tán */
+export function plantRim(wild: Wild, rim: Rim, seed: number): { kind: number; x: number; z: number; s: number; yaw: number }[] {
+  const rand = rng(seed), out: { kind: number; x: number; z: number; s: number; yaw: number }[] = [], G = 2.35;
+  for (let j = 0; j * G < rim.h - 1; j++) for (let i = 0; i * G < rim.w - 1; i++) {
+    const x = rim.x0 + (i + 0.2 + rand() * 0.6) * G, z = rim.z0 + (j + 0.2 + rand() * 0.6) * G, s = 0.85 + rand() * 0.35, pick = Math.floor(rand() * 3), skip = rand();
+    const d = rim.at(x, z) - 0.6; // 0,5 của `Rim.at`, 0,1 bù nội suy
+    if (d > 17 || skip < (d > 8 ? 0.3 : 0.06)) continue;
+    // tán phải nằm trọn ngoài khoảng lùi; không vừa cây lớn thì cây non
+    const kind = [pick, 0, 3].find((k) => d >= SETBACK + (TREES[k].r + Math.hypot(TREES[k].x, TREES[k].z)) * s * TREES[k].k);
+    if (kind === undefined || wild.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 1.6)) continue;
+    out.push({ kind, x, z, s: s * TREES[kind].k, yaw: rim.yaw(x, z) + (rand() - 0.5) * 0.7 });
+  }
+  return out;
+}
+
+const CLUMP_H: Record<ClumpKind, number> = { bush: 0.95, rock: 0.85, boulder: 1.75, log: 0.72, stump: 0.72 };
+
+export class Forest {
+  readonly root = new THREE.Group();
+  private batches: THREE.BatchedMesh[] = [];
+  private ground: THREE.BufferGeometry[] = [];
+  private grass: Grass[] = [];
+  private blades = 1;
+  private rain: Rain | null = null;
+  constructor(f: FloorData) {
+    const wild = f.wild!, look = LOOKS[f.look].wild!, seed = f.seed * 77 + f.n * 13, rim = new Rim(wild, f.bounds), rand = rng(seed), n1 = noise(seed % 91);
+    const high = (x: number, z: number) => { const d = rim.at(x, z); return d <= 0.5 ? 0 : smooth(0.5, 5, d) * (n1(x * 0.35, z * 0.35) * 0.55 + d * 0.035); };
+    this.soil(rim, look, high, n1, seed);
+    const tint = (hex: number, k = 0.12) => { const c = new THREE.Color(hex), v = 1 + (rand() - 0.5) * k * 2; return c.multiplyScalar(v); };
+
+    // cây đứng sâu thì bóng không tới sân, mà bóng của cả rừng nặng hơn phần nhìn thấy
+    const close: Item[] = [], deep: Item[] = [];
+    for (const t of plantRim(wild, rim, seed + 1)) {
+      const T = TREES[t.kind], trees = rim.at(t.x, t.z) < CAST ? close : deep, y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
+      const bark = tint(look.bark);
+      trees.push({ g: T.trunk, x: t.x, y, z: t.z, r: t.yaw, s, c: bark }, { g: `${T.trunk}_over`, x: t.x, y: y + OVER * t.s, z: t.z, r: t.yaw, s, c: bark });
+      trees.push({ g: T.crown, x: t.x + (T.x * c + T.z * sn) * t.s, y: y + T.y * t.s, z: t.z + (T.z * c - T.x * sn) * t.s, r: t.yaw, s, c: tint(look.leaf[Math.floor(rand() * 3)], 0.14) });
+    }
+    this.batch(close, RIM, true); this.batch(deep, RIM, false);
+
+    const low: Item[] = [], G = 1.05;
+    for (let j = 0; j * G < rim.h - 1; j++) for (let i = 0; i * G < rim.w - 1; i++) {
+      const x = rim.x0 + (i + rand()) * G, z = rim.z0 + (j + rand()) * G, a = rand(), b = rand(), s = 0.75 + rand() * 0.6, r = rand() * 6.283, d = rim.at(x, z);
+      if (d < 0.55 || d > 11 || a > 0.92 - d * 0.06 || wild.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 1)) continue;
+      const g = b < 0.44 ? 'shrub' : b < 0.8 ? 'fern' : b < 0.93 ? 'pebble' : 'shroom', k = g === 'shrub' && d < 1.1 ? 0.75 : 1;
+      low.push({ g, x, y: high(x, z), z, r, s: [s * k, s * k, s * k], c: g === 'pebble' ? tint(look.stone) : g === 'shroom' ? tint(0xe8dccb) : tint(b < 0.2 ? look.leaf[Math.floor(rand() * 3)] : look.low, 0.16) });
+    }
+    this.batch(low, LOW, false);
+
+    const solid: Item[] = wild.clumps.map((c) => ({ g: c.kind, x: c.x, y: 0, z: c.z, r: (c.r * Math.PI) / 180, s: [c.hx * 1.06, CLUMP_H[c.kind], c.hz * 1.08], c: tint(c.kind === 'bush' ? look.leaf[Math.floor(rand() * 3)] : c.kind === 'log' || c.kind === 'stump' ? look.bark : look.stone) }));
+    // cổng và khung cửa rễ có sẵn hai gốc đúng chỗ hai trụ; lối thông trống mới dùng trụ rời
+    const white = new THREE.Color(0xffffff), frames = [...wild.gates.map((g) => ({ ...g, g: 'gate' })), ...f.objs.filter((o) => o.kind === 'door' && !wild.gates.some((g) => Math.hypot(g.x - o.x, g.z - o.z) < 1)).map((o) => ({ x: o.x, z: o.z, r: o.r, g: 'roots_frame' }))];
+    for (const o of frames) for (const [g, y] of [[o.g, 0], [`${o.g}_over`, OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
+    for (const p of wild.posts) if (!frames.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2.5)) solid.push({ g: 'post', x: p.x, y: 0, z: p.z, r: rand() * 6.283, s: [1, 0.9 + rand() * 0.25, 1], c: tint(look.bark) });
+    this.batch(solid, MAT.wall, true);
+
+    if (LOOKS[f.look].rain) { this.rain = new Rain(); this.root.add(this.rain.mesh); }
+  }
+  /** Đất một lưới 1 m có màu đỉnh, chia mảng; cỏ mọc trên chính lưới đó, mỗi mảng một lượt vẽ. */
+  private soil(rim: Rim, look: WildLook, high: (x: number, z: number) => number, n1: (x: number, z: number) => number, seed: number): void {
+    const earth = new THREE.Color(look.earth), moss = new THREE.Color(look.moss), far = new THREE.Color(look.far), low = new THREE.Color(look.low), c = new THREE.Color(), mat = look.wet ? WET : DRY, rand = rng(seed + 2);
+    for (let cj = 0; cj < rim.h - 1; cj += CHUNK) for (let ci = 0; ci < rim.w - 1; ci += CHUNK) {
+      const w = Math.min(CHUNK, rim.w - 1 - ci), h = Math.min(CHUNK, rim.h - 1 - cj), pos: number[] = [], col: number[] = [], ix: number[] = [];
+      let near = Infinity;
+      for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) {
+        const x = rim.x0 + ci + i, z = rim.z0 + cj + j, d = rim.at(x, z), k = 0.93 + n1(x * 1.7 + 40, z * 1.7) * 0.14;
+        near = Math.min(near, d);
+        pos.push(x, high(x, z), z);
+        c.copy(earth).lerp(moss, smooth(0.38, 0.68, n1(x * 0.17, z * 0.17) * 0.65 + n1(x * 0.5 + 9, z * 0.5) * 0.35)).lerp(far, smooth(0, 2.4, d)).multiplyScalar(k);
+        col.push(c.r, c.g, c.b);
+        // đổi chéo xen kẽ để không lộ hàng
+        if (i < w && j < h) { const a = j * (w + 1) + i, b = a + 1, e = a + w + 1, g = e + 1; if ((i + j) % 2) ix.push(a, e, b, b, e, g); else ix.push(a, e, g, a, g, b); }
+      }
+      if (near > OUT) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'đất'; this.ground.push(g); this.root.add(m);
+      if (near > 7) continue;
+      const grass = buildGrass({
+        on: g, density: 9, height: 0.34, width: 0.06, seed: Math.floor(rand() * 1e6), vivid: 1.3,
+        grow: (p, color) => { const d = rim.at(p.x, p.z), k = d <= 0 ? (n1(p.x * 0.45, p.z * 0.45) > 0.72 ? 0.16 : 0) : smooth(0, 1, d) * (1 - smooth(4.5, 7, d)); color.lerp(low, 0.35 * smooth(0, 1.5, d)); return k; },
+      });
+      // mỗi mảng tự loại khi ngoài khung, và chỉ vẽ một lượt thay vì mặt sau rồi mặt trước
+      grass.mesh.geometry.boundingSphere = g.boundingSphere!.clone(); grass.mesh.frustumCulled = true; (grass.mesh.material as THREE.Material).forceSinglePass = true; grass.mesh.name = 'cỏ';
+      this.grass.push(grass); this.root.add(grass.mesh);
+    }
+  }
+  private batch(items: Item[], mat: THREE.Material, cast: boolean): void {
+    if (!items.length) return;
+    const geos = new Map<string, number>(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), m = new THREE.Matrix4();
+    let v = 0;
+    for (const o of items) if (!geos.has(o.g)) { geos.set(o.g, -1); v += wood(o.g).attributes.position.count; }
+    const bm = new THREE.BatchedMesh(items.length, v, 1, mat);
+    bm.castShadow = cast; bm.receiveShadow = true; bm.sortObjects = false; bm.name = mat === RIM ? 'cây rìa' : cast ? 'vật rừng' : 'bụi thấp';
+    for (const g of geos.keys()) geos.set(g, bm.addGeometry(wood(g)));
+    for (const o of items) { const id = bm.addInstance(geos.get(o.g)!); bm.setMatrixAt(id, m.compose(new THREE.Vector3(o.x, o.y, o.z), q.setFromAxisAngle(up, o.r), new THREE.Vector3(...o.s))); bm.setColorAt(id, o.c); }
+    this.batches.push(bm); this.root.add(bm);
+  }
+  update(dt: number, focus: { x: number; z: number }): void {
+    if (this.blades !== DETAIL.grass) { this.blades = DETAIL.grass; for (const g of this.grass) g.amount(this.blades); }
+    for (const g of this.grass) g.time.value += dt;
+    this.rain?.update(focus);
+  }
+  dispose(): void {
+    for (const b of this.batches) b.dispose();
+    for (const g of this.ground) g.dispose();
+    for (const g of this.grass) g.dispose();
+    this.rain?.dispose(); this.root.removeFromParent();
+  }
+}

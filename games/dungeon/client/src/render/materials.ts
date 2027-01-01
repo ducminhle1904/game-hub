@@ -2,23 +2,27 @@
 import * as THREE from 'three';
 import { vivid } from '@hub/core/render/env.ts';
 import { gloss, type Gloss } from '@hub/core/render/mirror.ts';
-import { DITHER_MAIN, DITHER_PARS, LOWER_PARS, LOWER_VERT, U } from './cutaway.ts';
+import { DITHER_MAIN, DITHER_PARS, LOWER_PARS, lowerVert, U } from './cutaway.ts';
 
 export const FIELD_PARS = /* glsl */ `
-uniform sampler2D uField; uniform vec4 uFieldBox;
+uniform sampler2D uField; uniform vec4 uFieldBox; uniform vec3 uUnseen;
 vec3 roomShade(vec3 c, vec3 wp){
   vec4 f = texture2D(uField, (wp.xz - uFieldBox.xy) * uFieldBox.zw);
   c *= 1. - f.g * .5 * (1. - smoothstep(.02, 1.7, wp.y));
-  return mix(c * vec3(.16, .17, .3), c, f.r);
+  return mix(c * uUnseen, c, f.r);
 }`;
 
-export function patch<M extends THREE.MeshStandardMaterial>(m: M, wall: boolean, rim = 0.16): M {
+/** uniform mà FIELD_PARS cần, cho shader tự viết */
+export const FIELD_UNI = { uField: U.field, uFieldBox: U.fieldBox, uUnseen: U.unseen };
+
+/** wall: hạ khi che người; 'rim' = cây rìa của rừng, hạ theo cả cạnh phòng */
+export function patch<M extends THREE.MeshStandardMaterial>(m: M, wall: boolean | 'rim', rim = 0.16): M {
   m.onBeforeCompile = (s) => {
-    s.uniforms.uField = U.field; s.uniforms.uFieldBox = U.fieldBox;
+    Object.assign(s.uniforms, FIELD_UNI); s.uniforms.uRim = U.rim; s.uniforms.uCap = U.cap; s.uniforms.uTime = U.time;
     s.uniforms.uMe = U.me; s.uniforms.uHeroes = U.heroes; s.uniforms.uCamDir = U.camDir; s.uniforms.uHeroView = U.heroView; s.uniforms.uHold = U.hold;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWp; varying float vCap;\n${wall ? LOWER_PARS : ''}`)
-      .replace('#include <project_vertex>', wall ? `vCap = 0.;\n${LOWER_VERT}` : `vCap = 0.;
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWp; varying float vCap;\n${wall ? LOWER_PARS : ''}${wall === 'rim' ? 'uniform float uTime;' : ''}`)
+      .replace('#include <project_vertex>', wall ? `vCap = 0.;\n${lowerVert(wall === 'rim')}` : `vCap = 0.;
 #include <project_vertex>
 vec4 wpC = vec4(transformed, 1.0);
 #ifdef USE_BATCHING
@@ -29,19 +33,19 @@ wpC = instanceMatrix * wpC;
 #endif
 vWp = (modelMatrix * wpC).xyz;`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWp; varying float vCap;\n${FIELD_PARS}\n${DITHER_PARS}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWp; varying float vCap; uniform vec3 uRim, uCap;\n${FIELD_PARS}\n${DITHER_PARS}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${DITHER_MAIN}`)
       .replace('#include <opaque_fragment>', `float rimK = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
-outgoingLight += vec3(.45, .55, 1.) * rimK * ${rim.toFixed(2)} * (.2 + diffuseColor.rgb);
+outgoingLight += uRim * rimK * ${rim.toFixed(2)} * (.2 + diffuseColor.rgb);
 // mặt cắt của tường đã hạ: sẫm lại để đọc ra là mặt cắt
-outgoingLight = mix(outgoingLight, vec3(.05, .045, .09), vCap * .78);
+outgoingLight = mix(outgoingLight, uCap, vCap * .78);
 outgoingLight = roomShade(outgoingLight, vWp);
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `dg${wall ? 1 : 0}${rim}`;
+  m.customProgramCacheKey = () => `dg${wall === 'rim' ? 2 : wall ? 1 : 0}${rim}`;
   return m;
 }
-export const surface = (p: THREE.MeshStandardMaterialParameters, wall = false): THREE.MeshStandardMaterial =>
+export const surface = (p: THREE.MeshStandardMaterialParameters, wall: boolean | 'rim' = false): THREE.MeshStandardMaterial =>
   vivid(patch(new THREE.MeshStandardMaterial({ roughness: 0.68, metalness: 0, ...p }), wall), 1.3);
 
 /** Vật liệu chung cho hình dựng bằng code (tô màu đỉnh), sống suốt trang nên không tính vào tài nguyên của tầng. */

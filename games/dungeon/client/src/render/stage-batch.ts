@@ -9,7 +9,7 @@ const CAPACITY = 700, OFF_LAYER = 31;
 /** mọi món phát sáng chung một vật liệu, màu đặt theo từng món */
 const GLOW = new THREE.MeshBasicMaterial();
 const keyOf = (m: THREE.Material): THREE.Material => (m instanceof THREE.MeshBasicMaterial ? GLOW : m);
-const sample = (kind: ObjKind) => createObj({ id: 0, kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: 0 });
+const sample = (kind: ObjKind, wild = false) => createObj({ id: 0, kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: 0 }, wild);
 /** Tạo sẵn hình từng loại món, mỗi nhịp một loại. Gọi lúc còn ở menu (model đã nạp) để bấm xuống hầm không khựng. */
 export async function warmObjs(): Promise<void> {
   await loadObjs();
@@ -22,9 +22,9 @@ export class ObjBatch {
   private items: { src: THREE.Mesh; mesh: THREE.BatchedMesh; id: number }[] = [];
 
   /** Dựng thử mỗi loại một món để biết trước mọi hình, món sinh thêm giữa trận vẫn đủ chỗ. */
-  constructor(parent: THREE.Object3D) {
+  constructor(parent: THREE.Object3D, wild = false) {
     const found = new Map<THREE.Material, { geos: Set<THREE.BufferGeometry>; cast: boolean }>();
-    for (const kind of KINDS) sample(kind).root.traverse((o) => {
+    for (const kind of KINDS) sample(kind, wild).root.traverse((o) => {
       if (!batchable(o)) return;
       const k = keyOf(o.material);
       let f = found.get(k);
@@ -36,6 +36,8 @@ export class ObjBatch {
       for (const g of f.geos) { v += g.attributes.position.count; ix += g.index?.count ?? 0; }
       const mesh = new THREE.BatchedMesh(CAPACITY, v, Math.max(1, ix), mat);
       mesh.castShadow = f.cast; mesh.receiveShadow = mat !== GLOW; mesh.sortObjects = false;
+      // khối bao của cả mẻ tính một lần, lúc món còn ẩn chưa có chỗ đứng: để nguyên thì món hiện ra sau (màn sáng lối ra) bị cắt mất. Từng món vẫn tự loại
+      mesh.frustumCulled = false;
       const geos = new Map<THREE.BufferGeometry, number>();
       for (const g of f.geos) geos.set(g, mesh.addGeometry(g));
       this.batches.set(mat, { mesh, geos });

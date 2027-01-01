@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { createPipeline, type Preset as BasePreset } from '@hub/core/render/pipeline.ts';
 import { createEnvMap, type EnvMap } from '@hub/core/render/env.ts';
+import { CLOUD } from '@hub/core/render/shadow.ts';
 import { damp } from '@hub/core/math.ts';
 import type { FloorData, V2 } from '../../../shared/types.ts';
 import type { GfxApi, Quality, RigApi } from '../contracts.ts';
-import { LOOKS, type Look } from './looks.ts';
+import { BASE, LOOKS, type Look } from './looks.ts';
 import { VOID } from './stage-env.ts';
-import { U } from './cutaway.ts';
+import { DETAIL, U } from './cutaway.ts';
 import { LAMP } from './stage-lantern.ts';
 
 type Preset = BasePreset & { shadow: number };
@@ -96,6 +97,8 @@ export class Gfx implements GfxApi {
   private hemi = new THREE.HemisphereLight(0x8fb4ff, 0x2a2346, 1);
   private pipe: ReturnType<typeof createPipeline<Quality, Preset>>;
   private look: Look = LOOKS.crypt;
+  private after: Partial<Look> | undefined; private turn = 0; private turnTo = 0;
+  /** độ sáng trời, trăng */ private sky = [0.85, 1.35];
   private envMap: EnvMap | null = null;
   private dark = 0;
   private darkTo = 0;
@@ -125,24 +128,40 @@ export class Gfx implements GfxApi {
   }
   setBiome(f: Pick<FloorData, 'look'> | 'camp'): void {
     this.look = f === 'camp' ? CAMP : LOOKS[f.look];
-    const [color, near, far] = this.look.fog ?? [VOID, 38, 75], fog = this.scene.fog as THREE.Fog;
-    (this.scene.background as THREE.Color).set(color); fog.color.set(color); fog.near = near; fog.far = far;
-    const [r, g, b, density, base, height] = this.look.mist; MIST.color.setRGB(r, g, b); Object.assign(MIST, { density, base, height });
+    this.after = f === 'camp' ? undefined : LOOKS[f.look].after;
+    this.turn = this.turnTo = 0;
     this.sunDir.fromArray(this.look.sun ?? [0.45, 1, 0.2]).normalize();
-    this.hemi.color.set(this.look.sky); this.hemi.groundColor.set(this.look.ground); this.moon.color.set(this.look.moon);
     this.envMap?.dispose();
-    this.envMap = createEnvMap(this.renderer, { sky: this.look.sky, horizon: 0x4a3c70, ground: this.look.ground, sunColor: 0xffb070, sunDir: [0.4, 0.5, 0.3] });
+    this.envMap = createEnvMap(this.renderer, { sky: this.look.sky, horizon: this.look.horizon ?? BASE.horizon, ground: this.look.ground, sunColor: this.look.envSun ?? BASE.envSun, sunDir: [0.4, 0.5, 0.3] });
     this.scene.environment = this.envMap.texture;
     this.dark = this.darkTo = 0;
-    this.applyGrade(); this.applyLight();
+    this.applySky(); this.applyLight();
   }
-  private applyGrade(): void {
-    GU.shade.value.fromArray(this.look.shade); GU.tint.value.fromArray(this.look.tint);
+  /** Trời đổi sang `after` của diện mạo (hạ trùm thì tạnh mưa, hửng nắng): chỉ đổi số, không dịch lại shader. */
+  clearUp(on: boolean, snap = false): void { this.turnTo = on && this.after ? 1 : 0; if (snap) { this.turn = this.turnTo; this.applySky(); this.applyLight(); } }
+  /** Ghi mọi màu của diện mạo, hoà `turn` phần sang `after`. */
+  private applySky(): void {
+    const a = this.look, z = this.after ?? a, t = this.turn, fog = this.scene.fog as THREE.Fog;
+    const num = (x: number, y = x) => x + (y - x) * t, hex = (o: THREE.Color, x: number, y = x) => o.set(x).lerp(TMP.set(y), t), vec = (o: THREE.Vector3, x: readonly number[], y: readonly number[] = x) => o.fromArray(x).lerp(TMV.fromArray(y), t);
+    const fa = a.fog ?? [VOID, 38, 75], fz = z.fog ?? fa;
+    hex(this.scene.background as THREE.Color, fa[0], fz[0]); hex(fog.color, fa[0], fz[0]); fog.near = num(fa[1], fz[1]); fog.far = num(fa[2], fz[2]);
+    const m = a.mist.map((v, i) => num(v, z.mist?.[i]));
+    MIST.color.setRGB(m[0], m[1], m[2]); MIST.density = m[3]; MIST.base = m[4]; MIST.height = m[5];
+    hex(this.hemi.color, a.sky, z.sky); hex(this.hemi.groundColor, a.ground, z.ground); hex(this.moon.color, a.moon, z.moon);
+    this.sky = [num(a.hemi ?? 0.85, z.hemi), num(a.key ?? 1.35, z.key)];
+    vec(GU.shade.value, a.shade, z.shade); vec(GU.tint.value, a.tint, z.tint);
+    vec(U.rim.value, a.rim ?? BASE.rim, z.rim); vec(U.cap.value, a.cap ?? BASE.cap, z.cap); vec(U.unseen.value, a.unseen ?? BASE.unseen, z.unseen);
+    const s = a.shaft ?? BASE.shaft, e = z.shaft ?? s;
+    vec(U.ray.value, s.ray, e.ray); vec(U.pool.value, s.pool, e.pool); vec(U.spark.value, s.spark, e.spark); vec(U.dust.value, s.dust, e.dust); U.bars.value = num(s.bars, e.bars);
+    U.rain.value = num(a.rain ?? 0, z.rain);
+    // bóng lá dùng lớp bóng mây chung cả trang: diện mạo không khai thì về 0
+    const l = a.leaves ?? BASE.leaves, k = z.leaves ?? l;
+    CLOUD.w = num(l[0], k[0]); CLOUD.z = 1 / num(l[1], k[1]); CLOUD.wind = a.leaves ? [0.1, 0.066] : [0.9, 0.5];
   }
   private applyLight(): void {
     const k = 1 - this.dark * 0.72;
     this.renderer.toneMappingExposure = 1.12 - this.dark * 0.15;
-    this.hemi.intensity = (this.look.hemi ?? 0.85) * k; this.moon.intensity = (this.look.key ?? 1.35) * k; this.scene.environmentIntensity = 0.3 * k;
+    this.hemi.intensity = this.sky[0] * k; this.moon.intensity = this.sky[1] * k; this.scene.environmentIntensity = 0.3 * k;
   }
   sight(r: number, black: boolean): void { this.blackTo = black ? 1 : 0; this.sightTo = r > 0 ? r : black ? 1.7 : 0; }
   shade(k: (typeof SHADES)[number]): void { this.shadeTo = k; }
@@ -170,12 +189,14 @@ export class Gfx implements GfxApi {
   adapt(): void { this.pipe.adapt(); }
   setQuality(q: Quality): void {
     const { shadow } = PRESETS[q];
+    DETAIL.grass = { low: 0, medium: 0.5, high: 1, ultra: 1 }[q];
     this.moon.shadow.mapSize.set(shadow, shadow);
     this.moon.shadow.map?.dispose(); this.moon.shadow.map = null;
     this.pipe.setQuality(q); this.resize();
   }
   resize(): void { this.w = window.innerWidth; this.h = window.innerHeight; this.pipe.resize(); }
   render(dt: number, focus: THREE.Vector3, dist: number): void {
+    if (this.turn !== this.turnTo) { this.turn = Math.min(1, Math.max(0, this.turn + Math.sign(this.turnTo - this.turn) * dt / CLEAR_UP)); this.applySky(); this.applyLight(); }
     if (this.dark !== this.darkTo) {
       this.dark += (this.darkTo - this.dark) * damp(3, dt);
       if (Math.abs(this.dark - this.darkTo) < 0.005) this.dark = this.darkTo;
@@ -194,6 +215,8 @@ export class Gfx implements GfxApi {
     this.pipe.render(dt);
   }
 }
+/** giây trời chuyển */ const CLEAR_UP = 5;
+const TMP = new THREE.Color(), TMV = new THREE.Vector3();
 const R = new THREE.Vector3(), Up = new THREE.Vector3();
 
 /** Camera nhìn chéo bám nhân vật: xoay quanh trục đứng, nghiêng cố định. */

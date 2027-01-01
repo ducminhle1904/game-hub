@@ -38,7 +38,7 @@ def taper(name, path, radii, n, color, cap=True, angle=40, **kw):
         # mang hướng của vòng trước sang vòng sau nên ống không bị vặn
         side = side or (V((0, 1, 0)) if abs(d.y) < 0.9 else V((1, 0, 0)))
         side = (side - d * side.dot(d)).normalized()
-        up = side.cross(d)
+        up = d.cross(side)  # vòng đi ngược chiều kim đồng hồ quanh hướng ống, mặt mới quay ra ngoài
         if radii[j] > 1e-6:
             ring = [p + (side * math.cos(2 * math.pi * i / n) + up * math.sin(2 * math.pi * i / n)) * radii[j] for i in range(n)]
             if j == 0 and p.z == 0 and abs(d.z) > 0.5:

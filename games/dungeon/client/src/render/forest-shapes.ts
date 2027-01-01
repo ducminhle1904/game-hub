@@ -1,0 +1,106 @@
+// Hình của vỏ rừng: cây rìa, cổng, cửa rễ, lối ra lấy từ forest.glb; bụi, đá, cỏ cây thấp dựng bằng code. Mọi nơi lấy hình qua `wood(tên)`.
+// Hình tô trắng xám thì màu thật do bảng `LOOKS[..].wild` nhân vào từng món; cổng, cửa, lối ra mang màu sẵn.
+import * as THREE from 'three';
+import { rng } from '@hub/core/math.ts';
+import { blob, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { loadSolids } from './assets.ts';
+import { LOW_WALL } from './cutaway.ts';
+
+const W = 0xffffff;
+/** độ cao đặt các phần `*_over`: trên mức cắt 1 m thì chỗ cắt đứng yên khi cây đung đưa (`lowerVert`) */
+export const OVER = LOW_WALL + 1;
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** sáng dần từ mặt dưới lên mặt trên, cho khối lá ra khối dù nắng phẳng */
+function lit(g: THREE.BufferGeometry, lo: number, hi: number): THREE.BufferGeometry {
+  const n = g.attributes.normal, c = g.attributes.color;
+  for (let i = 0; i < n.count; i++) { const k = lo + (hi - lo) * (n.getY(i) * 0.5 + 0.5); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); }
+  return g;
+}
+/** cành, rễ: các khúc nối nhau, thon dần */
+function limb(pts: THREE.Vector3[], r0: number, r1: number, hex: number, seg = 5): THREE.BufferGeometry[] {
+  return pts.slice(1).map((b, i) => {
+    const a = pts[i], n = pts.length - 1, d = b.clone().sub(a), g = cyl(r0 + ((r1 - r0) * (i + 1)) / n, r0 + ((r1 - r0) * i) / n, d.length() * 1.06, seg, hex, 0.16, i < n - 1);
+    return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  });
+}
+function crown(parts: [x: number, y: number, z: number, r: number][], seed: number, flat = 0.78, /** số khối đầu được chia mịn */ fine = parts.length): THREE.BufferGeometry {
+  const rand = rng(seed);
+  return lit(merge(parts.map(([x, y, z, r], i) => place(blob(r, i < fine ? 1 : 0, W, rand, 0.13, 0.16), x, y, z, rand() * 6, [1, flat, 1]))), 0.55, 1.18);
+}
+const SHAPES: Record<string, () => THREE.BufferGeometry> = {
+  // cây rìa: thân ở (0,0,0), tán dời gốc về tâm của nó để co lại đúng chỗ khi hạ
+  ...Object.fromEntries([1, 2, 3].flatMap((k) => [[`edge${k}`, () => part(`edge${k}`, false)], [`edge${k}_over`, () => part(`edge${k}`, true)], [`edge${k}_top`, () => { const t = TREES[k - 1]; return model(`edge${k}_top`).translate(-t.x, -t.y, -t.z); }]])),
+  // tầng thấp, không có hộp chắn
+  // hàng trăm bụi một khung: chỉ khối giữa chia mịn
+  shrub: () => crown([[0, 0.28, 0, 0.55], [0.5, 0.2, 0.2, 0.42], [-0.4, 0.18, -0.3, 0.44]], 21, 0.85, 1),
+  fern: () => lit(merge(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * 6.283, s = Math.sin(a), c = Math.cos(a); return merge([leaf(V(s * 0.05, 0.05, c * 0.05), V(s * 0.45, 0.5, c * 0.45), 0.16), leaf(V(s * 0.45, 0.5, c * 0.45), V(s * 0.88, 0.3, c * 0.88), 0.13, 0.01)]); })), 0.8, 1.1),
+  pebble: () => lit(merge([place(blob(0.34, 0, W, rng(31), 0.2), 0, 0.1, 0, 0, [1.2, 0.75, 1]), place(blob(0.2, 0, W, rng(32), 0.2), 0.42, 0.06, 0.16)]), 0.7, 1.1),
+  shroom: () => lit(merge([[0, 0, 0.3, 1], [0.26, 0.1, 0.2, 0.7], [-0.16, 0.22, 0.16, 0.6]].flatMap(([x, z, h, s]) => [place(cyl(0.05, 0.07, h, 5, W), x, h / 2, z), place(cyl(0.02, 0.19, 0.14, 7, W), x, h + 0.04, z, 0, [s, 1, s])])), 0.8, 1.15),
+  // vật có hộp chắn: vừa khít hộp x ±1, z ±1, cao 1
+  bush: () => crown([[-0.55, 0.42, 0.1, 0.62], [0.5, 0.46, -0.08, 0.66], [0, 0.5, 0.25, 0.6], [0.02, 0.4, -0.5, 0.5]], 41, 0.86),
+  rock: () => lit(merge([place(blob(0.85, 1, W, rng(42), 0.16, 0.1), -0.22, 0.34, 0, 0.4, [0.92, 0.72, 1.02]), place(blob(0.5, 1, W, rng(43), 0.16, 0.1), 0.62, 0.22, 0.2, 1, [0.9, 0.8, 1.2])]), 0.6, 1.12),
+  boulder: () => lit(merge([place(blob(0.98, 1, W, rng(44), 0.14, 0.1), 0, 0.42, 0, 0.3, [1.05, 0.66, 1.05]), place(blob(0.5, 1, W, rng(45), 0.16, 0.1), 0.45, 0.2, 0.55)]), 0.55, 1.12),
+  log: () => merge([lit(place(cyl(0.9, 0.95, 2.05, 8, W, 0.16), 0, 0.5, 0, 0, [0.52, 1, 1], 0, Math.PI / 2), 0.65, 1.12)]),
+  stump: () => lit(merge([cyl(0.72, 0.86, 1, 8, W, 0.14).translate(0, 0.5, 0), place(cyl(0.6, 0.6, 0.04, 8, 0xfff0c8), 0, 1.01, 0), ...[0.4, 1.9, 3.6, 5.1].flatMap((a) => limb([V(Math.sin(a) * 0.6, 0.4, Math.cos(a) * 0.6), V(Math.sin(a) * 1.15, -0.05, Math.cos(a) * 1.15)], 0.28, 0.1, W, 4))]), 0.7, 1.1),
+  // trụ hai bên lối: gốc to gãy ngang, có rễ
+  post: () => lit(merge([...limb([V(0, -0.2, 0), V(0.05, 1.6, 0.04), V(-0.06, 3, 0)], 0.62, 0.4, W, 7), ...[0, 1.3, 2.5, 3.8, 5].flatMap((a) => limb([V(Math.sin(a) * 0.35, 0.8, Math.cos(a) * 0.35), V(Math.sin(a) * 1.05, -0.06, Math.cos(a) * 1.05)], 0.26, 0.08, W, 4)), ...limb([V(-0.1, 2.9, 0.1), V(-0.22, 3.5, 0.18)], 0.16, 0.02, W, 4), ...limb([V(0.16, 2.9, -0.1), V(0.24, 3.3, -0.12)], 0.14, 0.02, W, 4)]), 0.65, 1.12),
+  // phần trên đầu của cổng, khung cửa, lối ra tách riêng, gốc ở OVER: món có gốc trên 0,5 m thì co mất khi hạ, chứ không bẹp thành tấm ván chắn lối
+  gate: () => part('gate', false), gate_over: () => merge([part('gate', true), lamp(model('gate_glow')).translate(0, -OVER, 0)]),
+  roots_frame: () => part('roots_frame', false), roots_frame_over: () => part('roots_frame', true),
+  exit: () => part('exit', false), exit_over: () => part('exit', true),
+  ...Object.fromEntries(['roots_l', 'roots_r', 'exit_block', 'exit_glow'].map((k) => [k, () => model(k)])),
+};
+/** lá dẹt từ a tới b */
+function leaf(a: THREE.Vector3, b: THREE.Vector3, w0: number, w1 = w0): THREE.BufferGeometry {
+  const side = b.clone().sub(a).cross(V(0, 1, 0)).normalize(), p = [a.clone().addScaledVector(side, -w0), a.clone().addScaledVector(side, w0), b.clone().addScaledVector(side, w1), b.clone().addScaledVector(side, -w1)], g = new THREE.BufferGeometry();
+  // hai mặt: vật liệu chung chỉ vẽ mặt trước
+  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0].flatMap((i) => p[i].toArray()), 3));
+  return paint(g, W, 0.12, rng(5));
+}
+let glb = new Map<string, THREE.BufferGeometry>();
+/** Nạp forest.glb; Stage chờ xong mới dựng tầng rừng. */
+export async function loadWood(): Promise<void> { glb = await loadSolids('forest'); }
+function model(name: string): THREE.BufferGeometry {
+  const g = glb.get(name);
+  if (!g) throw new Error(`Thiếu hình ${name} trong forest.glb`);
+  return g.index ? g.toNonIndexed() : g.clone();
+}
+/** Nửa dưới (có mặt cắt bịt kín) hay nửa trên của model, cắt phẳng ở mức tường hạ. Bóp thẳng cả thân cong xuống mức đó thì mặt cắt rách thành mảnh. */
+function part(name: string, over: boolean): THREE.BufferGeometry {
+  const g = model(name), at = [g.attributes.position, g.attributes.normal, g.attributes.color], H = LOW_WALL - 0.002, rows: number[][] = [], ring: number[][] = [];
+  const side = (v: number[]) => (over ? v[1] - H : H - v[1]);
+  for (let i = 0; i < at[0].count; i += 3) {
+    const tri = [0, 1, 2].map((k) => at.flatMap((a) => [a.getX(i + k), a.getY(i + k), a.getZ(i + k)])), poly: number[][] = [];
+    tri.forEach((a, k) => {
+      const b = tri[(k + 1) % 3], da = side(a), db = side(b);
+      if (da >= 0) poly.push(a);
+      if (da * db < 0) { const t = da / (da - db), m = a.map((v, c) => v + (b[c] - v) * t); poly.push(m); ring.push(m); }
+    });
+    for (let k = 2; k < poly.length; k++) rows.push(poly[0], poly[k - 1], poly[k]);
+  }
+  // mỗi chân một mặt cắt: gom các điểm nằm gần nhau rồi quạt quanh tâm, nhô lên đúng mức để nhận màu mặt cắt (`vCap`)
+  while (!over && ring.length) {
+    const leg = [ring.pop()!];
+    for (const a of leg) for (let k = ring.length - 1; k >= 0; k--) if (Math.hypot(ring[k][0] - a[0], ring[k][2] - a[2]) < 0.5) leg.push(...ring.splice(k, 1));
+    const cx = leg.reduce((t, v) => t + v[0], 0) / leg.length, cz = leg.reduce((t, v) => t + v[2], 0) / leg.length, top = (x: number, z: number) => [x, LOW_WALL + 0.002, z, 0, 1, 0, 0.5, 0.36, 0.22];
+    leg.sort((a, b) => Math.atan2(b[2] - cz, b[0] - cx) - Math.atan2(a[2] - cz, a[0] - cx));
+    leg.forEach((a, k) => { const b = leg[(k + 1) % leg.length]; rows.push(top(cx, cz), top(a[0], a[2]), top(b[0], b[2])); });
+  }
+  const out = new THREE.BufferGeometry();
+  ['position', 'normal', 'color'].forEach((k, c) => out.setAttribute(k, new THREE.Float32BufferAttribute(rows.flatMap((v) => v.slice(c * 3, c * 3 + 3)), 3)));
+  return over ? out.translate(0, -OVER, 0) : out;
+}
+/** tô sáng quá 1 để tự phát sáng trong vật liệu thường */
+function lamp(g: THREE.BufferGeometry): THREE.BufferGeometry { const c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 2.4, c.getY(i) * 2.4, c.getZ(i) * 2.4); return g; }
+const made = new Map<string, THREE.BufferGeometry>();
+/** Hình theo tên, dựng một lần rồi dùng chung mọi tầng. */
+export function wood(name: string): THREE.BufferGeometry {
+  let g = made.get(name);
+  if (!g) { const f = SHAPES[name]; if (!f) throw new Error(`Không có hình rừng ${name}`); made.set(name, (g = f())); g.deleteAttribute('uv'); }
+  return g;
+}
+/** cây rìa: thân, tán, tâm tán so với gốc, bán kính tán (m), hệ số cỡ. Số đo từ forest.glb; đổi model thì đo lại */
+export const TREES = [
+  { trunk: 'edge1', crown: 'edge1_top', x: -0.09, y: 5, z: -0.08, r: 2.32, k: 1 }, { trunk: 'edge2', crown: 'edge2_top', x: -0.14, y: 5, z: -0.11, r: 3.42, k: 1 },
+  { trunk: 'edge3', crown: 'edge3_top', x: 0.3, y: 5, z: 0.01, r: 3.7, k: 1 }, /** cây non */ { trunk: 'edge1', crown: 'edge1_top', x: -0.09, y: 5, z: -0.08, r: 2.32, k: 0.42 },
+] as const;
