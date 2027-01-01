@@ -14,7 +14,7 @@ def body():
     t = Tube([(0, 0.92, -0.99, 0.08, 0.09), (0, 0.90, -0.91, 0.24, 0.25), (0, 0.86, -0.66, 0.36, 0.36), (0, 0.85, -0.28, 0.39, 0.38, 0.37), (0, 0.87, 0.08, 0.41, 0.50, 0.40),
               (0, 0.90, 0.36, 0.44, 0.63, 0.43), (0, 0.92, 0.62, 0.38, 0.52, 0.38), (0, 0.92, 0.84, 0.28, 0.34, 0.30)])
     bones = chain([('hips', 0, 0), ('chest', -0.12, 0.34), ('neck', 0.54, 0.16), ('head', 0.80, 0.12)], lambda v: v.z)
-    return striped('body', t, 14, HIDE, [], DARK, bones, belly=lambda a, s: DARK if abs(a) > 2.05 else MANE if abs(a) < (0.3 if s < 0.7 else 0.75) else None, extra=[0.11, 0.30, 0.52, 0.76, 1.0, 1.22, 1.42, 1.62], shade=lambda v: 0.85 + 0.25 * v.y)
+    return striped('body', t, 14, HIDE, [], DARK, bones, belly=lambda a, s: DARK if abs(a) > 2.05 else MANE if abs(a) < 0.3 else DARK if abs(a) < 0.75 and s > 0.5 else None, extra=[0.11, 0.30, 0.52, 0.76, 1.0, 1.22, 1.42, 1.62], shade=lambda v: 0.85 + 0.25 * v.y)
 
 
 def mane():

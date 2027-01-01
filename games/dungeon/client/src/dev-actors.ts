@@ -125,7 +125,7 @@ const scenes: Record<string, () => void> = {
       const hex = (k: string, d: number) => parseInt(q.get(k) ?? d.toString(16), 16), step = +(q.get('step') ?? 9), cols = Math.min(names.length, Math.ceil(Math.sqrt(names.length * 1.6)));
       names.forEach((n, i) => {
         const g = new THREE.Group();
-        for (const part of [n, `${n}_top`]) { const geo = all.get(part); if (geo) { const m = new THREE.InstancedMesh(geo, MAT.solid, 1); m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color(part.endsWith('_top') ? hex('leaf', 0x7f9a8c) : /^edge/.test(n) ? hex('bark', 0x6a625c) : 0xffffff)); m.castShadow = m.receiveShadow = true; g.add(m); } }
+        for (const part of [n, `${n.replace(/_trunk$/, '')}_top`]) { const geo = all.get(part); if (geo) { const m = new THREE.InstancedMesh(geo, MAT.solid, 1); m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color(part.endsWith('_top') ? hex('leaf', 0x7f9a8c) : /^edge/.test(n) ? hex('bark', 0x6a625c) : 0xffffff)); m.castShadow = m.receiveShadow = true; g.add(m); } }
         const lit = all.get(`${n}_glow`); if (lit) g.add(new THREE.Mesh(lit, glow(+(q.get('glow') ?? 0xffb050), 1.8)));
         g.position.set(((i % cols) - (cols - 1) / 2) * step, 0, (Math.floor(i / cols) - (Math.ceil(names.length / cols) - 1) / 2) * step);
         scene.add(g);

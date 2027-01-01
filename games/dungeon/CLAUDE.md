@@ -46,6 +46,8 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 | `relics.glb` | `relics` | Di vật của phép: `boon_<id>` và phần tự sáng `boon_<id>Glow`. Phép mới phải có di vật |
 | `camp.glb` | `camp` | Đồ của các khu trại |
 | `river.glb`, `village.glb`, `treant.glb` | `river`, `village`, `treant` | Chương 3: sông và bè, làng và tre, Mộc Tinh. Tên node, gốc xoay, chỗ gắn ở đầu từng file dựng; chỉ nạp ở đúng tầng. Xem bằng `dev-actors.html?scene=models` |
+| `forest.glb` | `forest` | Chương 3: cây, cổng, cửa rễ, lán, bếp, hang cọp, đồ câu đố và chọn cứu hay giết. `edge1..3` và mọi `*_top` tô trắng xám để nhân màu vỏ cây, màu lá của tầng; `*_glow` vẽ tự sáng. Xem bằng `dev-actors.html?scene=solids&f=forest&only=<node,...>` |
+| `tiger.glb`, `boar.glb` | `beasts` | Thú bốn chân: lưới, xương và clip nằm chung một file, nên không dùng `anim_fight.glb`. Hình ở `beasts/<tên>.py`, clip ở `beasts/clips-<tên>.mjs`; đổi bảng `HIT` ở đó thì đổi `hit` trong `rigs.ts`. Xem bằng `dev-actors.html?scene=beast&k=tiger&clip=roar` |
 
 - Icon chiêu, chân dung, biểu cảm nằm trong một tấm `/icons/dungeon.webp`, chụp từ model thật. Danh sách ô ở `client/src/ui/pics.ts`; đổi model hay danh sách thì chụp lại bằng `node tools/pics.mjs <địa chỉ Vite>`.
 - Phần tự sáng tô trắng trong Blender, game nhân màu vào.
@@ -61,6 +63,7 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - **Trần sát thương** (70% máu class yếu nhất ở Vừa, 50% ở Dễ) có `tests/ceiling.test.ts` tự đi qua mọi loài của mọi tầng.
 - **Tầng:** viết bộ dựng trong `shared/floors/ch<n>.ts` và ghi tên vào bảng xuất của file đó; thêm `{ look, build }` vào `CHAPTERS[n].floors`. Câu đố và trùm khai ở tham số cuối của `k.room(..., { puzzle, boss })`, không theo tên phòng. Diện mạo mới: thêm vào `LookId` và `LOOKS`. Trò tách người của tầng: `DECK[n]` trong `shared/tricks.ts`. Model mới trong `kit.glb`: chạy lại `kit`.
 - **Quái:** thêm vào cuối `ENEMY_KINDS`, `ENEMIES`, `FOES` (`rigs.ts`) và số dựng sẵn ở `actors.ts`. Client tự nạp quái có trong `waves` và `boss`; con xuất hiện ngoài đợt thì ghi vào `extra` mà bộ dựng trả về.
+- **Thú bốn chân:** khai bằng `beast()` ở `rigs.ts`, tên clip là `<file>/<clip>`. Clip riêng ngoài đi, đánh, chết (rình, thở dốc, quỵ, nằm chờ, cúi đầu) gọi `actors.act(id, clip, { dur, loop, hold })`; đổi dáng đi bằng `actors.gait(id, 'stalk')`.
 - **Trùm:** là quái có `boss: true`; lớp điều khiển theo `BossPart`, đăng ký ở `BOSSES` (`server/parts.ts`), chưa có thì nó đứng yên (`boss-idle.ts`); lời và vạch máu ở `BOSS_UI` (`client/src/ui/bosses.ts`); đồ bày riêng của phòng ở `furnish` (`shared/floors/index.ts`, mẫu `kingHall`); đặt `boss`, `node` trong `CHAPTERS`. Mỗi tầng nhiều nhất một phòng trùm.
 
 ## Giếng Ngập (tầng `tide`, chương 2)
