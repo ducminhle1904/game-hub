@@ -123,9 +123,10 @@ export class TreantView {
       const to = Math.max(2.2, l - R - 0.55);
       Object.assign(r, { e, yaw: Math.atan2(dx, dz), x: dx / l, z: dz / l, ox: this.ox, n: Math.min(PIECES, Math.max(0, Math.round((to - 2.2) / STEP))), burst: false });
     } else if (e.what === 'lash' || e.what === 'sweep' || e.what === 'gaze') { this.act[e.what] = e; if (e.what === 'lash') this.lashX = this.ox; }
+    else if (e.what === 'open' || e.what === 'shut') { const rip = e.what === 'open' && e.n === 4; this.at.get('torn')!.visible = rip; for (const s of [1, -1]) this.at.get(`bark${s}`)!.visible = !rip; if (e.n === 2) delete this.act.fruit; }
     else if (e.what === 'wave') this.flood.surge(e.t, e.dur);
     else if (e.what === 'shake' || e.what === 'roll' || e.what === 'bounce') this.act.fruit = e;
-    else if (e.what === 'burst' || (e.what === 'open' && e.n === 2)) delete this.act.fruit;
+    else if (e.what === 'burst') delete this.act.fruit;
   }
   private stop(): void { for (const r of this.rises) r.e = null; this.act = {}; }
   clear(): void { this.stop(); this.flood.clear(); if (this.mode !== 'dead') this.mode = 'sleep'; }

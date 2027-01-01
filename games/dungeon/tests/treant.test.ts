@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../shared/chapters.ts';
-import { DT, FELL, HEART, SCALE, TREANT } from '../shared/config.ts';
+import { DT, FELL, HEART, SCALE, TIGER, TREANT } from '../shared/config.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { BRINK, fruitAt, laneStart, rootAt, yardOf } from '../shared/treant.ts';
 import { BTN, EF } from '../shared/types.ts';
-import type { ClassId, GameEvent, ServerMsg } from '../shared/types.ts';
+import type { ClassId, Fate, GameEvent, ServerMsg } from '../shared/types.ts';
 import { newMove } from '../shared/world.ts';
 import type { Bamboo } from '../server/bamboo.ts';
 import { Player } from '../server/player.ts';
@@ -16,7 +16,7 @@ const VILLAGE = CHAPTERS[3].floors.findIndex((f) => f.build === 'village') + 1;
 type Ev = Extract<GameEvent, { k: 'treant' }>;
 
 /** Vào thẳng Gốc Chiên Đàn, trùm đã hiện. Mặc định nó không tự ra đòn và không có lính, để test ra lệnh. */
-function yard(classes: ClassId[] = ['warrior'], o: { seed?: number; wild?: boolean } = {}) {
+function yard(classes: ClassId[] = ['warrior'], o: { seed?: number; wild?: boolean; fate?: Fate | null } = {}) {
   const clock = { now: 0 }, msgs: ServerMsg[][] = [], events: GameEvent[] = [];
   const room = new Room('MOC', buildFloor, clock, { level: 1, chapter: 3 }, { seed: () => o.seed ?? 17, force: `c3:${VILLAGE}` });
   const players = classes.map((cls, i) => {
@@ -26,8 +26,9 @@ function yard(classes: ClassId[] = ['warrior'], o: { seed?: number; wild?: boole
   });
   const g = room.game, seq = new Map<number, number>();
   room.handle(players[0], { t: 'start' });
+  if (o.fate !== undefined) g.fate = o.fate ?? undefined;
   const y = yardOf(g.floor)!, boss = () => [...g.foes.values()].find((f) => f.kind === 'treant')!;
-  const hush = (k: Foe | undefined) => { if (!o.wild) { if (k) k.ai.next = Infinity; for (const f of g.foes.values()) if (f.kind !== 'treant' && f.kind !== 'root') g.foes.delete(f.id); } };
+  const hush = (k: Foe | undefined) => { if (!o.wild) { if (k) k.ai.next = Infinity; for (const f of g.foes.values()) if (f.kind !== 'treant' && f.kind !== 'root' && f.kind !== 'tiger') g.foes.delete(f.id); } };
   const tick = () => { hush(boss()); clock.now += DT; room.tick(); }, run = (sec: number) => { for (let i = 0; i < Math.round(sec / DT); i++) tick(); };
   const press = (p: Player, b: number, at = { x: p.m.x, z: p.m.z + 3 }) => { for (const bits of [b, 0]) { const n = (seq.get(p.id) ?? 0) + 1; seq.set(p.id, n); room.handle(p, { t: 'in', i: [{ q: n, mx: 0, mz: 0, yaw: Math.atan2(at.x - p.m.x, at.z - p.m.z), b: bits, ax: at.x, az: at.z }] }); tick(); } };
   /** đặt người theo sân: x tính từ giữa, z tính từ giữa về phía trước mặt trùm */
@@ -231,7 +232,7 @@ describe('trống hội', () => {
 
 describe('nước lên', () => {
   /** sang thẳng đoạn 3, trả giờ con nước đầu tiên */
-  const flood = (t: ReturnType<typeof yard>) => { t.drop(TREANT.phases[1]); t.tick(); t.place(t.players[0], 0, 10); return t.moc.surge; };
+  const flood = (t: ReturnType<typeof yard>) => { t.drop(TREANT.phases[1]); t.tick(); t.moc.debt.clear(); t.place(t.players[0], 0, 10); return t.moc.surge; };
   const reach = (t: ReturnType<typeof yard>, off: number) => { const at = t.moc.surge; while (t.clock.now < at - 1e-6) { t.moc.off = off; t.tick(); } t.run(0.1); };
 
   it('lệch trong khoảng cho phép lúc nước tới thì cọc đâm trúng tim; lệch quá thì rễ quét trước mũi, tim vẫn khép', () => {
@@ -355,4 +356,79 @@ it('thân cây chặn chân mà không chặn đạn, ở mọi kiểu lật', (
     expect(t.g.world.los({ x: cx, z: cz + f * 8 }, { x, z })).toBe(true);
     expect(Math.abs(laneStart(t.y, 1).x - t.wallOf(1).x)).toBeLessThan(0.01);
   }
+});
+
+describe('món nợ của con cọp', () => {
+  const cats = (t: ReturnType<typeof yard>) => [...t.g.foes.values()].filter((f) => f.kind === 'tiger');
+  const debts = (t: ReturnType<typeof yard>) => t.acts('debt').map((e) => e.n);
+  const last = (fate: Fate | null, o: { wild?: boolean; seed?: number; classes?: ClassId[] } = {}) => { const t = yard(o.classes ?? ['warrior'], { ...o, fate }); t.drop(TREANT.phases[0]); t.tick(); t.drop(TREANT.phases[1]); return t; };
+
+  it('đã cứu (hay bản lưu cũ chưa có số phận): cọp chạy ra, xé vỏ cho tim hở 6 giây, rồi rời sân; cả trận một lần', () => {
+    for (const fate of ['saved', null] as const) {
+      const t = last(fate), e = t.until('open', 12);
+      expect([e.n, e.dur, debts(t)]).toEqual([4, TREANT.heart.open, [1]]);
+      const c = cats(t)[0], k = t.boss();
+      expect(Math.hypot(c.x - k.x, c.z - k.z), 'đứng sát thân lúc xé').toBeLessThan(4.5);
+      t.run(4);
+      expect(cats(t)).toHaveLength(0);
+      t.run(40);
+      expect(debts(t)).toEqual([1, 2]);
+    }
+  });
+  it('mọi bước của cọp là chạy hoặc nhảy có đường bay, không dịch chỗ tức thời', () => {
+    const t = last('saved');
+    let was: { x: number; z: number } | null = null, top = 0;
+    for (let i = 0; i < 8 / DT; i++) { t.tick(); const c = cats(t)[0]; if (c && was) top = Math.max(top, Math.hypot(c.x - was.x, c.z - was.z) / DT); was = c ? { x: c.x, z: c.z } : null; }
+    expect(top).toBeGreaterThan(5); expect(top).toBeLessThan(TIGER.pounce.speed * 1.2);
+  });
+  it('tim đang hở lúc sang đoạn cuối thì khép lại, và cọp chờ đủ 6 giây mới xé', () => {
+    const t = yard(['warrior'], { fate: 'saved' });
+    t.drop(TREANT.phases[0]); t.tick();
+    expect(t.moc.bare(2)).toBe(true);
+    t.run(1); t.drop(TREANT.phases[1]);
+    const shut = t.acts('shut').at(-1)!, e = t.until('open', 12);
+    expect(t.moc.phase).toBe(3);
+    expect(e.n).toBe(4);
+    expect(e.t - shut.t).toBeGreaterThanOrEqual(TREANT.heart.rest - 1e-6);
+  });
+  it('đã giết: hồn cọp vồ đúng hai lượt, báo đủ giây, có đường nhảy, rồi tan; tim không hở nhờ nó', () => {
+    const t = last('slain', { classes: ['warrior', 'mage'] }), from = t.events.length;
+    const ids = new Set<number>(); t.run(8); for (const e of t.events.slice(from)) if (e.k === 'leap') ids.add(e.id);
+    const ev = t.events.slice(from), leaps = ev.filter((e) => e.k === 'leap'), rings = ev.filter((e) => e.k === 'tele' && leaps.some((l) => l.k === 'leap' && l.tid === e.tid));
+    expect(debts(t)).toEqual([-1, -2]); expect(ids.size).toBe(1);
+    expect(leaps).toHaveLength(2); expect(rings).toHaveLength(2);
+    for (const e of rings) if (e.k === 'tele') expect(e.t1 - e.t0).toBeGreaterThanOrEqual(1 - 1e-6);
+    expect(cats(t)).toHaveLength(0);
+    expect(t.acts('open')).toHaveLength(0);
+  });
+  it('lúc hồn cọp vồ thì trùm không ra đòn nào', () => {
+    const t = last('slain', { wild: true }), from = t.events.length, gone = () => t.events.findIndex((e) => e.k === 'tiger' && e.what === 'leave');
+    while (gone() < 0) t.tick();
+    const during = t.events.slice(from, gone());
+    expect(during.filter((e) => e.k === 'leap')).toHaveLength(2);
+    expect(during.filter((e) => e.k === 'treant' && ['rise', 'lash', 'sweep'].includes(e.what))).toHaveLength(0);
+  });
+  it('cọp và hồn cọp không ăn đòn, không chắn đạn, không phải quái của phòng: trùm gục là xong trận', () => {
+    for (const fate of ['saved', 'slain'] as const) {
+      const t = last(fate);
+      while (!cats(t).length) t.tick();
+      const c = cats(t)[0], hp = c.hp;
+      expect(t.g.hurtFoe(c, { by: t.players[0], dmg: 500 })).toBe(0);
+      expect(c.hp).toBe(hp);
+      t.boss().hp = 0; t.boss().dead = true; t.tick(); t.tick();
+      expect(t.g.done.has(t.y.room.id)).toBe(true);
+      expect(cats(t)).toHaveLength(0);
+      expect(t.events.filter((e) => e.k === 'boss' && e.what === 'dead')).toHaveLength(1);
+    }
+  });
+  it('cả nhóm gục giữa cảnh rồi đánh lại: cọp về như chưa tới, và tới lại một lần', () => {
+    const t = last('saved');
+    while (!cats(t).length) t.tick();
+    for (const p of t.players) { p.hp = 0; t.g.hurtPlayer(p, 999, {}); }
+    for (let i = 0; i < 20 / DT && cats(t).length; i++) t.tick();
+    expect(cats(t)).toHaveLength(0);
+    t.run(6); t.enter();
+    t.drop(TREANT.phases[0]); t.tick(); t.drop(TREANT.phases[1]); t.run(12);
+    expect(debts(t).filter((n) => n === 1)).toHaveLength(2);
+  });
 });

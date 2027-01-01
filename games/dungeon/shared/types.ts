@@ -171,7 +171,7 @@ export const EF = { WET: 1, OILED: 2, BURN: 4, FROZEN: 8, MARKED: 16, STUN: 32, 
   /** Điện Ngủ: đang ngủ, cựa mình, lính canh đang gõ mõ, đang thấy người, còn đi canh (vẽ vùng nhìn) */ SLEEP: 2048, STIR: 4096, ALARM: 8192, SEEING: 16384, CONE: 32768,
   /** Cá Xương mắc cạn */ STRANDED: 65536,
   /** Kẻ Dắt Hồn thật đang in bóng (đèn đủ gần lúc hắn chia bóng), đang hở lưng hay đang cúi */ SHADOW: 131072, OPEN: 262144,
-  /** chương 3: dính tre hoặc bị cây đè, rễ đang chạy ngầm, tim Mộc Tinh đang hở, cọp đã quỵ chờ nhóm chọn */ PINNED: 524288, UNDER: 1048576, HEART: 2097152, FELLED: 4194304,
+  /** chương 3: dính tre hoặc bị cây đè, rễ đang chạy ngầm hoặc là hồn cọp, tim Mộc Tinh đang hở, cọp đã quỵ chờ nhóm chọn */ PINNED: 524288, UNDER: 1048576, HEART: 2097152, FELLED: 4194304,
   /** bị Heracles nhấc trên đầu · hoá đá (kèm FROZEN) · đang ngủ vì khúc ru · dính nọc */ HELD: 8388608, STONE: 16777216, LULL: 33554432, VENOM: 67108864,
   /** đã hoá lợn · bị bẫy dây trói · bị dụ */ PIG: 134217728, SNARE: 268435456, LURED: 536870912 } as const;
 export const ACT = { IDLE: 0, MOVE: 1, WINDUP: 2, STRIKE: 3, CAST: 4 } as const;
@@ -330,8 +330,9 @@ export type GameEvent =
 export type TigerAct = 'stalk' | 'growl' | 'call' | 'point' | 'mute' | 'lure' | 'crash' | 'pant' | 'fell' | 'free' | 'bow' | 'dig' | 'leave' | 'slay' | 'die';
 /** rise: rễ trồi ở (x,z), n = 1 là chỗ thêm · lash: quất tới (x,z) · sweep: quét gốc · shake: quả gỗ bên n (-1, 1) rung · roll: nó rơi xuống rồi lăn, dur = giây báo · bounce: dội tre, n = quãng tới vách (m) · burst: lăn hết lối rồi vỡ
  * wave: con nước đang dồn tới, dur = còn bao lâu thì xô bãi vào gốc · rake: cọc trượt, rễ quét dải trước mũi bãi
- * open: tim hở, n = nhờ gì (1 cây, 2 quả gỗ, 3 cọc, 4 cọp) · shut: khép lại · gaze: nhìn trống */
-export type TreantAct = 'rise' | 'lash' | 'sweep' | 'shake' | 'roll' | 'bounce' | 'burst' | 'wave' | 'rake' | 'open' | 'shut' | 'gaze';
+ * open: tim hở, n = nhờ gì (1 cây, 2 quả gỗ, 3 cọc, 4 cọp) · shut: khép lại · gaze: nhìn trống
+ * debt: món nợ của con cọp, n = 1 nó tới, 2 xé xong quay đầu đi; -1 hồn nó hiện ra, -2 tan */
+export type TreantAct = 'rise' | 'lash' | 'sweep' | 'shake' | 'roll' | 'bounce' | 'burst' | 'wave' | 'rake' | 'open' | 'shut' | 'gaze' | 'debt';
 /** blind: Bịt Mắt · crypt: Vua Xương bịt mắt · mimic: kẻ giả dạng · coffin: quan tài sống · illusion: ảo giác riêng · senses: mù, câm, điếc. Khăn và hai cõi là câu đố, thì thầm ở vòng chọn phép. */
 export type TrickId = 'blind' | 'crypt' | 'mimic' | 'coffin' | 'illusion' | 'senses';
 

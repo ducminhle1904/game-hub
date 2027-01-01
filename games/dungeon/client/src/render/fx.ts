@@ -261,6 +261,8 @@ export class Fx implements FxApi {
     if (e.what === 'open') {
       // tim lộ: dằm gỗ văng khỏi miệng hốc, một vòng sáng kem ở gốc
       if (e.n === 1) for (const s of [-1, 1]) this.chips(e.x + s * 2, 1, e.z, 16, 7, 0x8a6a44, 0.16);
+      // cọp xé: ba vệt vuốt chéo qua ngực cây, vỏ văng thành mảng
+      if (e.n === 4) { for (const i of [-1, 0, 1]) this.bolt(e.x - 1.3 + i * 0.55, 3.2, e.z, e.x + 0.9 + i * 0.55, 0.4, e.z, 0.3, 0.13, 0xfff2d0, 0); this.chips(e.x, 1.8, e.z, 22, 9, 0x5a4632, 0.3); }
       this.chips(e.x, 1.6, e.z, 26, 7, 0xd9c39c, 0.13); this.shed(e.x, e.z, 20);
       this.mark(DE.SHOCK, e.x, e.z, 1.5, 7, 0.6, 0xfff0cf, 0.9); this.puff(SH.STAR, e.x, 1.6, e.z, 16, 1.4, 0xfffbe8, 0xffe0a0, 0.45, 0.8, { out: 4, up: 1.5 });
       this.fire('castM', e.x, e.z, 0xfff0cf, 0.8);

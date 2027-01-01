@@ -16,6 +16,8 @@ export function yardOf(f: FloorData): Yard | null {
 /** hướng mặt trước của thân */
 export const frontYaw = (y: Yard): number => (y.f > 0 ? 0 : Math.PI);
 
+/** chỗ trong sân: x tính từ giữa, z tính từ giữa về phía trước mặt trùm */
+export const spot = (y: Yard, x: number, z: number): V2 => ({ x: y.cx + x, z: y.cz + y.f * z });
 /** giữa rễ cái, chỗ cây phải đè trúng */
 export const rootAt = (y: Yard): V2 => ({ x: y.x, z: y.z + y.f * TREANT.root.z });
 

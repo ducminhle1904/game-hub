@@ -430,5 +430,8 @@ export const TREANT = {
   /** lính gọi lúc sang đoạn 2, từ 3 người thì một con là Kẻ Gõ Tre */ call: 2,
   /** nước lên: cứ `every` giây một con nước xô bãi tới, thấy trước `surge` giây; gốc cây trôi lệch tối đa `off` m với vận tốc `drift`, cả nhóm lái được `steer` m/giây; lúc nước tới mà lệch không quá `tol` m thì mũi cọc đâm trúng tim, trượt thì rễ quét dải rộng `w` trước mũi. board = bề rộng hai bên sân tính là đứng lái */
   flood: { first: 9, /** dải đất sát gốc sụt trong chừng này giây */ sink: 1.2, every: 13, surge: 2, off: 3, drift: 0.45, steer: 1.7, tol: 0.9, board: 10, rake: { w: 5, warn: 1, dmg: 26, push: 6 } },
+  /** con cọp ở đoạn cuối (server/treant-tiger.ts), chỗ tính từ tâm sân [x, z về phía trước mặt trùm]. wait = giây từ lúc sang đoạn, nước đã lên xong.
+   * Cứu: chạy trên bờ từ `in` tới `bank`, nhảy qua nước tới `land`, chạy tới trước tim (`front`), mỗi chặng `legs` giây; vỏ rách lúc `tear`, đứng lại `stay` giây rồi về. Giết: hồn cọp hiện trong `rise` giây rồi vồ `pounces` lượt */
+  debt: { wait: 2, /* phía x dương: camera để mặc định thì bờ bên đó nằm trong màn hình, ở mọi kiểu lật tầng */ in: [13.5, -12], bank: [9.5, -11.5], land: [9, -2.4], front: -3.7, legs: [0.5, 0.75, 0.7], tear: 2.45, stay: 0.7, rise: 0.8, pounces: 2 },
   /** trống hội: trùm nhìn trống `gaze` giây, `cd` giây dùng lại được */ drum: { gaze: 3, cd: 20 },
 } as const;

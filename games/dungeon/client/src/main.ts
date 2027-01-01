@@ -393,7 +393,12 @@ function onEvent(e: GameEvent): void {
       if (e.what === 'bow') ui.announce('Rừng nợ các ngươi một lần', 'Cọp sẽ mở hang, trong có rương tim', 'good', 'tiger');
       if (e.what === 'die') { actors.fangOn = true; ui.announce('Rừng sẽ nhớ', 'Cả nhóm mang Nanh Cọp, đánh đau hơn tới hết lượt', 'boss', 'tiger'); }
       break;
-    case 'treant': if (e.what === 'open') learned.add(bossPhase); break;
+    case 'treant':
+      if (e.what === 'open' && e.n !== 4) learned.add(bossPhase);
+      // nói lúc nó đi: bảng chữ lớn hiện sớm hơn thì che mất đường chạy và cú vồ
+      if (e.what === 'debt' && e.n === 2) ui.announce('Rừng trả nợ.', 'Con cọp các ngươi tha đã xé vỏ cho tim hở', 'good', 'tiger');
+      if (e.what === 'debt' && e.n === -2) ui.announce('Rừng đòi nợ.', 'Con cọp các ngươi giết đã đòi xong', 'boss', 'tiger');
+      break;
     case 'zap': stage?.tide?.zap(e.obj, e.ids, e.dur); break;
     case 'drift': stage?.drift(e.obj, e.path, e.dur); break;
     case 'fell': stage?.fell(e); break;
@@ -620,6 +625,8 @@ function treantGoal(r: FloorRoom): { text: string; at: V2[] } | null {
     return up.length ? { text: 'Rễ cái che tim: đứng phía ngoài gốc cây, đánh cho cây đổ đè lên rễ', at: learned.has(1) ? [] : up } : { text: 'Đánh thân, chờ cây mọc lại', at: [] };
   }
   if (bossPhase === 3) {
+    const cat = [...foes.latest.values()].find(({ e }) => ENEMY_KINDS[e[1]] === 'tiger')?.e;
+    if (cat) return { text: cat[6] & EF.UNDER ? 'Hồn cọp đang vồ: ra khỏi vòng báo' : 'Con cọp các ngươi tha đang lao tới giúp', at: [] };
     const y = yardOf(floor!)!, off = k[2] - y.x, side = Math.sign(off);
     if (Math.abs(off) <= TREANT.flood.tol) return { text: 'Mũi cọc đang thẳng tim: giữ nguyên tới khi con nước xô bãi vào', at: [] };
     return { text: 'Đứng dồn về dải mũi tên để lái mũi cọc vào thẳng tim', at: learned.has(3) ? [] : [0, 6].map((z) => ({ x: y.cx + side * 8.5, z: y.cz + y.f * z })) };
@@ -687,7 +694,7 @@ function foeTags(): HudState['boss'] {
     // đoạn của Kẻ Dắt Hồn và Mộc Tinh suy từ máu: nạp lại trang giữa trận thì không còn sự kiện chuyển đoạn
     const marks = kind === 'keeper' ? LANTERN.keeper.phases : kind === 'treant' ? TREANT.phases : null;
     if (marks) bossPhase = 1 + marks.filter((m) => e[5] / 1000 <= m).length;
-    if (kind === 'tiger') { if (vote) continue; bossPhase = 1 + TIGER.phases.filter((m) => e[5] / 1000 <= m).length; }
+    if (kind === 'tiger') { if (vote || e[6] & EF.IMMUNE) continue; bossPhase = 1 + TIGER.phases.filter((m) => e[5] / 1000 <= m).length; }
     if (ENEMIES[kind].boss) { boss = { kind, name: ENEMIES[kind].name, hp: e[5] / 1000, stagger: e[8] / 100, phase: bossPhase, immune: !!(e[6] & EF.IMMUNE) && ((boss as HudState['boss'])?.immune ?? true) }; if (e[6] & EF.STUN) boss.stagger = 1; continue; }
     const h = actors.head(e[0], true, v2), sc = h && screen(h.x, h.y + 0.25, h.z);
     const elite = !!ENEMIES[kind].elite, quiet = couch.on && !elite && performance.now() - (struck.get(e[0]) ?? -1e9) > 2000;
@@ -849,7 +856,7 @@ function couchFrame(dt: number): CouchHud {
   const here3 = view.filter((q) => !q.ho && !q.re), anchors = here3.filter((q) => !(q.st & PF.AWAY));
   const fresh = groupCam.dist;
   const fight = active;
-  groupCam.update(anchors.length ? anchors : here3, dt, rig.yaw, innerWidth / innerHeight, { foes: fight ? [...foes.latest.values()].map(({ e }) => ({ x: e[2], z: e[3] })) : [], room: fight, zoom: ZOOM[couch.zoom] * (leanFrom ? 0.85 : 1) });
+  groupCam.update(anchors.length ? anchors : here3, dt, rig.yaw, innerWidth / innerHeight, { foes: fight ? [...foes.latest.values()].filter(({ e }) => !(ENEMY_KINDS[e[1]] === 'tiger' && e[6] & EF.IMMUNE)).map(({ e }) => ({ x: e[2], z: e[3] })) : [], room: fight, zoom: ZOOM[couch.zoom] * (leanFrom ? 0.85 : 1) });
   cam.x = groupCam.x; cam.z = groupCam.z; rig.distTo = raftCam.update(stage!.raft?.scout(anchors.length ? anchors : here3, 7.4) ?? null, rig, cam, groupCam.dist, FAR, dt);
   if (jump || !fresh) { jump = false; rig.snap(cam); }
   gfx.sight(0, false); gfx.shade('none'); audio.muffle(false);

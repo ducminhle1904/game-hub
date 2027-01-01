@@ -12,6 +12,7 @@ import type { Fell, FellHost } from './fell.ts';
 import { helpless } from './foes.ts';
 import type { Foes } from './foes.ts';
 import type { Player } from './player.ts';
+import { Debt } from './treant-tiger.ts';
 import type { BossPart, Foe, Sim } from './sim.ts';
 
 const INTRO = 2;
@@ -25,7 +26,7 @@ const dist = (a: V2, b: V2) => Math.hypot(a.x - b.x, a.z - b.z);
 export class Treant implements BossPart, FellHost {
   private king: Foe | null = null;
   private room: FloorRoom | null = null;
-  private yard!: Yard;
+  yard!: Yard; readonly debt: Debt;
   phase = 1;
   private n = 0; private last = '';
   private openUntil = 0; private readyAt = 0; private gazeUntil = 0; private drumAt = 0;
@@ -35,7 +36,7 @@ export class Treant implements BossPart, FellHost {
   /** chỗ rễ trồi thêm còn chờ: giờ và người bị nhắm */ private later: { at: number; id: number }[] = [];
   /** sự kiện còn đang diễn, để gửi lại cho người vào lại */ private live = new Map<'heart' | 'fruit' | 'gaze' | 'wave', Ev>();
   private s: Sim; private foes: Foes; private bamboo: Bamboo;
-  constructor(s: Sim, foes: Foes, bamboo: Bamboo, fell: Fell) { this.s = s; this.foes = foes; this.bamboo = bamboo; fell.host = this; }
+  constructor(s: Sim, foes: Foes, bamboo: Bamboo, fell: Fell) { this.s = s; this.foes = foes; this.bamboo = bamboo; fell.host = this; this.debt = new Debt(s, foes, this); }
 
   /** tim đang hở */
   get open(): boolean { return this.openUntil > 0; }
@@ -58,7 +59,7 @@ export class Treant implements BossPart, FellHost {
   private clear(): void {
     this.king = null; this.room = null; this.phase = 1; this.n = 0; this.last = '';
     this.openUntil = this.readyAt = this.gazeUntil = this.drumAt = this.nextFruit = this.off = this.vx = this.waveAt = 0;
-    this.surging = false; this.sunk = 0; this.fruit = this.root = null; this.later = []; this.live.clear();
+    this.surging = false; this.sunk = 0; this.fruit = this.root = null; this.later = []; this.live.clear(); this.debt.clear();
   }
   reset(r: FloorRoom): void { if (this.room === r) { this.clear(); this.drum(0); this.brink(0); } }
 
@@ -70,7 +71,7 @@ export class Treant implements BossPart, FellHost {
     k.x = this.yard.x + this.off; k.z = this.yard.z; k.kx = k.kz = k.vx = k.vz = 0;
     if (k.dead) {
       s.ev({ k: 'boss', id: k.id, what: 'dead', n: this.phase });
-      this.bamboo.disarm(r.id); this.drum(0); this.brink(0); this.drop();
+      this.bamboo.disarm(r.id); this.drum(0); this.brink(0); this.drop(); this.debt.end();
       this.foes.clearRoom(r.id);
       this.clear();
       s.clear(r, 'clear');
@@ -78,6 +79,7 @@ export class Treant implements BossPart, FellHost {
     }
     if (this.phase < 3 && k.hp <= k.mhp * TREANT.phases[this.phase - 1]) this.next(k, r, this.phase + 1);
     if (this.openUntil && s.now >= this.openUntil) this.shut(k);
+    this.debt.tick(dt);
     if (this.phase === 1) this.guard();
     if (this.drumAt && s.now >= this.drumAt) { this.drumAt = 0; this.drum(1); }
     if (this.fruit) this.roll(k, this.fruit);
@@ -102,8 +104,15 @@ export class Treant implements BossPart, FellHost {
     // mỗi đoạn một sân: rễ cái rút, cây gãy hết để nhường chỗ cho tre
     this.pull(); for (const id of s.floor.bamboo!.treant!.trees) { const o = s.obj(id); if (o.st === 0 || o.st === 3) s.setObj(o, 2); }
     if (phase === 2) { this.bamboo.arm(r.id); this.call(r); this.nextFruit = s.now + TREANT.calm; }
-    else { this.bamboo.disarm(r.id); this.flow = s.rand() < 0.5 ? -1 : 1; this.waveAt = s.now + TREANT.flood.first; this.sunk = s.now + TREANT.flood.sink; }
+    else { this.bamboo.disarm(r.id); this.flow = s.rand() < 0.5 ? -1 : 1; this.waveAt = s.now + TREANT.flood.first; this.sunk = s.now + TREANT.flood.sink; this.owed(k); }
   }
+  /** Sang đoạn cuối: tim khép lại, rồi tới món nợ của con cọp. */
+  private owed(k: Foe): void {
+    const s = this.s;
+    if (this.openUntil) { this.shut(k); this.readyAt = s.now + TREANT.heart.rest; }
+    k.ai.next = Math.max(k.ai.next, this.debt.start(s.fate ?? 'saved', k, this.readyAt));
+  }
+  tear(): void { this.bare(BY.tiger); }
   /** Làm đúng việc: tim hở. Trả false khi vừa khép chưa đủ lâu. */
   bare(by: number): boolean {
     const s = this.s, k = this.king;

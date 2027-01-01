@@ -25,6 +25,7 @@ export function foesOf(f: Pick<FloorData, 'rooms' | 'extra' | 'wild'>, fresh: bo
     if (r.puzzle?.kind === 'veil') all.add('lurker');
     (r.waves ?? []).forEach((w, i) => { for (const k of Object.keys(w)) { all.add(k); if (r === first && i < 2) now.add(k); } });
     if (r.boss) all.add(r.boss);
+    if (r.boss === 'treant') all.add('tiger'); // cọp trả nợ hay hồn cọp đòi nợ
   }
   const kinds = [...all].filter((k): k is EnemyKind => k in FOES), files = new Set(kinds.filter((k) => now.has(k)).map((k) => FOES[k].file));
   // chung file với con đã có thì hoãn cũng không bớt được gì

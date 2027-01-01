@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { damp } from '@hub/core/math.ts';
 import { angDiff } from '../../../shared/shapes.ts';
-import { CLASSES, ENEMIES, LEAP, PERSEUS, RAFT, SLEEP } from '../../../shared/config.ts';
+import { CLASSES, ENEMIES, LEAP, PERSEUS, RAFT, SLEEP, TREANT } from '../../../shared/config.ts';
 import { leapAt, type Leap, type LeapPos } from '../../../shared/leap.ts';
 import { ACT, EF, ENEMY_KINDS, PF } from '../../../shared/types.ts';
 import type { ClassId, EnemyKind, GameEvent, SnapEnemy, ObjKind, V2 } from '../../../shared/types.ts';
@@ -370,7 +370,7 @@ export class Actors implements ActorsApi {
     // tạo sẵn bể theo số quái có thể cùng sống, lúc đánh không phải dựng thêm
     const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1, watch: 4, lull: 4, general: 1, shade: 1, moth: 8, blower: 4, longarm: 1, keeper: 8, boar: 4, tranh: 3, tiger: 1, frog: 4, poler: 4, drummer: 3, root: 4, treant: 1 };
     for (const c of Object.keys(HEROES) as ClassId[]) if (ready(HEROES[c])) this.fill(c, HEROES[c], 1, true);
-    for (const k of kinds) this.fill(k, FOES[k], count[k], k === 'lurker');
+    for (const k of kinds) this.fill(k, FOES[k], count[k], k === 'lurker' || k === 'tiger');
     // hiện mỗi loại vài khung ở dưới sàn để shader và bộ đệm lên GPU trước
     for (let i = 0; i < 3; i++) { const s = this.icons[i]; s.visible = true; s.position.set(0, -30, 0); s.frustumCulled = false; }
     this.guide.visible = true; this.guide.position.set(0, -30, 0);
@@ -450,7 +450,7 @@ export class Actors implements ActorsApi {
       if (!a) {
         const kind = ENEMY_KINDS[s[1]];
         if (!ready(FOES[kind])) continue; // model còn đang tải ngầm: hiện ra ngay khi về
-        a = this.take(kind, FOES[kind], kind === 'lurker'); a.id = s[0]; a.reset(s[2], s[3], s[4]); a.both(a.def.idle, 0.01, 1, false, false, idlePhase(a));
+        a = this.take(kind, FOES[kind], kind === 'lurker' || kind === 'tiger'); a.id = s[0]; a.reset(s[2], s[3], s[4]); a.both(a.def.idle, 0.01, 1, false, false, idlePhase(a));
         if (this.spawned.delete(s[0]) || s[6] & EF.SPAWN) this.appear(a);
         this.fs.set(s[0], a);
       }
@@ -1008,7 +1008,10 @@ export class Actors implements ActorsApi {
       if (a.split && a.busy <= 0) a.root.visible = false;
     }
     if (st & EF.STUN) this.stars(a);
-    if (a.exit === 'mist') { u.uDissolve.value = Math.min(0.99, u.uDissolve.value + dt / a.mist); a.mesh.castShadow = u.uDissolve.value < 0.5; }
+    if (a.key === 'tiger' && st & EF.UNDER && !a.look) { a.setLook(4); u.uDissolve.value = 0.99; }
+    if (a.exit === 'mist') { u.uDissolve.value = Math.min(0.99, u.uDissolve.value + dt / a.mist); a.mesh.castShadow = !a.look && u.uDissolve.value < 0.5; }
+    // hồn cọp tụ lại từ sương
+    else if (a.look === 4 && u.uDissolve.value > 0) u.uDissolve.value = Math.max(0, u.uDissolve.value - dt / TREANT.debt.rise);
     if (a.key === 'tiger' && a.gait) this.eyes(a);
     a.animate(dt);
     // tầng có đèn: cờ miễn thương nghĩa là đang đứng trong tối, vẽ thành bóng thay cho vòm khiên
@@ -1029,7 +1032,7 @@ export class Actors implements ActorsApi {
         this.glow.push(a.x + Math.cos(an) * 1.5, ph * p * 1.4, a.z + Math.sin(an) * 1.5, SH.SMOKE, 0.9, 0.9, 0.3, 0.05, 0.55, (1 - ph) * 0.55, i);
       }
     }
-    if (st & EF.IMMUNE && !LAMP.on && a.key !== 'root') dome = this.dome(dome, a.x, a.def.head * 0.45, a.z, a.def.head * 0.56, 0xa040ff, 1);
+    if (st & EF.IMMUNE && !LAMP.on && a.key !== 'root' && a.key !== 'tiger') dome = this.dome(dome, a.x, a.def.head * 0.45, a.z, a.def.head * 0.56, 0xa040ff, 1);
     // đóng băng: tinh thể mọc quanh chân
     if (st & EF.FROZEN && !(st & EF.STONE)) for (let i = 0; i < 7; i++) {
       const an = i * 0.9 + a.id, r = rim * 0.95, h = (0.45 + (i % 3) * 0.22) * sc;
