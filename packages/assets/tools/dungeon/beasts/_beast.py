@@ -19,7 +19,7 @@ def skeleton(name):
 
 def solid(name, verts, faces, color, bones, glow=0, angle=50, shade=None):
     """Một object. color: mã màu hoặc hàm(chỉ số mặt). bones: hàm(đỉnh) -> {xương: trọng số}, hoặc tên một xương.
-    shade: hàm(đỉnh) -> độ sáng nhân vào màu."""
+    shade: hàm(đỉnh) -> độ sáng nhân vào màu, hoặc bộ ba số nhân từng kênh."""
     me = bpy.data.meshes.new(name)
     me.from_pydata([(v[0], -v[2], v[1]) for v in verts], [], faces)
     col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
@@ -27,7 +27,7 @@ def solid(name, verts, faces, color, bones, glow=0, angle=50, shade=None):
         c = lin(color(p.index) if callable(color) else color)
         for l in p.loop_indices:
             k = shade(verts[me.loops[l].vertex_index]) if shade else 1
-            col.data[l].color = (*[min(1.0, x * k) for x in c], 1)
+            col.data[l].color = (*[min(1.0, x * m) for x, m in zip(c, k if isinstance(k, tuple) else (k, k, k))], 1)
     me.shade_smooth()
     me.set_sharp_from_angle(angle=math.radians(angle))
     o = bpy.data.objects.new(name, me)
