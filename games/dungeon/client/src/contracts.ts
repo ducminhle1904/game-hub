@@ -54,6 +54,10 @@ export interface ViewPlayer extends SnapPlayer { dim?: boolean }
 export interface ActorsApi {
   /** hoá đá: fx nghe để kêu */ onStone(fn: (x: number, z: number) => void): void;
   stoned(foe: number): boolean; holding(player: number): boolean; has(player: number, relic: string): boolean;
+  /** khoảnh khắc của tướng đợt 3: vào bóng, đâm lén, đáp đất, đỡ gương, hoá lợn, thú hiện */ onMoment(fn: (what: 'cloak' | 'ambush' | 'land' | 'parry' | 'pig' | 'unpig' | 'pet', x: number, z: number, y: number) => void): void;
+  /** thú của Circe và thùng lợn, đã nội suy */ pets(list: readonly { id: number; kind: 'pig' | 'wolf' | 'lion'; x: number; z: number; yaw: number; bite: boolean; size?: number }[]): void;
+  /** đồ của vùng: bẫy, ngựa, táo */ prop(kind: 'snare' | 'horse' | 'apple', x: number, z: number, r: number, age: number, left: number, dying: number, fx: number, fz: number): void;
+  behind(foe: number, player: number): boolean;
   /** một nốt nhạc bay ở chỗ này trong khung kế */ glyph(x: number, y: number, z: number, size: number): void;
   readonly root: THREE.Group;
   /** nạp sẵn model, clip của quái và các class nêu tên */ load(foes: Iterable<string>, onProgress?: (p: number) => void, classes?: readonly ClassId[]): Promise<void>;
@@ -183,14 +187,18 @@ export interface UIApi {
 // ── audio/index.ts: export function createAudio(): AudioApi ──
 export type SoundKey =
   | 'uiHover' | 'uiClick' | 'uiBack' | 'uiOpen' | 'uiError' | 'uiReady' | 'chat' | 'pick'
-  | 'swing' | 'swingHeavy' | 'shieldUp' | 'shieldHit' | 'shieldBreak' | 'bash' | 'roar' | 'bow' | 'light' | 'castFire' | 'castIce' | 'castShock' | 'swapElem' | 'sunCall' | 'rain' | 'spring' | 'dawn' | 'tether' | 'oil' | 'mark' | 'dash'
+  | 'swing' | 'swingHeavy' | 'shieldUp' | 'shieldHit' | 'shieldBreak' | 'bash' | 'bow' | 'light' | 'castFire' | 'castIce' | 'castShock' | 'swapElem' | 'sunCall' | 'rain' | 'spring' | 'dawn' | 'tether' | 'oil' | 'mark' | 'dash'
   | 'hitBone' | 'hitHeavy' | 'hitBlock' | 'crit' | 'freeze' | 'shatter' | 'conduct' | 'blaze' | 'boom' | 'burstFire' | 'burstIce' | 'burstShock' | 'chariot' | 'thunder'
-  | 'boneStep' | 'boneRise' | 'boneDie' | 'foeSwing' | 'foeShoot' | 'foeCast' | 'skullFuse' | 'stagger' | 'bossRoar' | 'bossSlam' | 'bossSplit' | 'bossJoin' | 'bossDie' | 'bossCrash' | 'bossBlast'
+  | 'boneStep' | 'boneRise' | 'boneDie' | 'foeSwing' | 'foeShoot' | 'foeCast' | 'skullFuse' | 'stagger' | 'bossRoar' | 'roar' | 'bossSlam' | 'bossSplit' | 'bossJoin' | 'bossDie' | 'bossCrash' | 'bossBlast'
   | 'hurt' | 'down' | 'ghost' | 'revive' | 'heal' | 'heart' | 'step'
   | 'doorLock' | 'doorOpen' | 'plate' | 'mirror' | 'crystal' | 'lever' | 'brazier' | 'spike' | 'chest' | 'chop' | 'timberCrack' | 'timberFall' | 'sprout' | 'grunt' | 'carry' | 'throw' | 'break' | 'stairs' | 'solved' | 'roomClear' | 'wipe' | 'win' | 'ping' | 'camp'
   | 'surge' | 'flood' | 'charge' | 'bell' | 'taken' | 'back' | 'cueDrip' | 'cueChain' | 'cueFire' | 'cueWind' | 'cueRat' | 'cueChoir' | 'gateOk' | 'gateBad' | 'guide' | 'knock' | 'coffinBreak' | 'snuff' | 'unmask' | 'puff' | 'swap' | 'clothOn' | 'clothOff' | 'cross' | 'grate' | 'whisper' | 'heartbeat'
   | 'hush' | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'soulTurn' | 'soulHome'
-  /** Orpheus: một nốt (cao độ theo `rate`), một hợp âm đàn; Medusa: rắn rít, hoá đá */ | 'note' | 'lyre' | 'snake' | 'petrify';
+  /** Orpheus: một nốt (cao độ theo `rate`), một hợp âm đàn; Medusa: rắn rít, hoá đá */ | 'note' | 'lyre' | 'snake' | 'petrify'
+  /** Perseus: gió mũ, kính vang, rít bổ; Odysseus: dây bật, gỗ kẽo kẹt; Circe: lợn, sói; táo rơi */ | 'cloak' | 'parry' | 'plunge' | 'snap' | 'creak' | 'pig' | 'growl' | 'apple'
+  /** vũ khí: tiếng ra đòn và tiếng trúng riêng từng tướng (`weapons.ts`) */ | 'spear' | 'spearSweep' | 'staff' | 'hunt' | 'club' | 'clubSmash' | 'fang' | 'harpe' | 'ithaca' | 'wand'
+  | 'hitSpear' | 'hitFire' | 'hitIce' | 'hitZap' | 'hitBowl' | 'hitThud' | 'hitClub' | 'hitString' | 'hitBite' | 'hitSlice' | 'hitDeep' | 'hitPop'
+  /** chiêu R và hai chiêu Circe tách riêng */ | 'warcry' | 'lionRoar' | 'echo' | 'pour' | 'hex';
 export type Track = 'menu' | 'explore' | 'fight' | 'puzzle' | 'boss' | 'camp' | 'dark' | 'sleep' | 'wake';
 export interface AudioApi {
   /** gọi sau cử chỉ đầu tiên */ unlock(): void;

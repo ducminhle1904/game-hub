@@ -10,6 +10,7 @@ import type { FxCtx, StageApi } from './contracts.ts';
 import { createJuice } from '@hub/core/juice.ts';
 import { MOMENTS } from './feel.ts';
 import { Actors } from './render/actors.ts';
+import { Beasts, BEAST_CAP, type Beast, type BeastView } from './render/beasts3.ts';
 import { SleepFx } from './render/foes-sleep.ts';
 import { TigerFx } from './render/foes-tiger.ts';
 import { World } from '../../shared/world.ts';
@@ -26,7 +27,7 @@ if (shot) document.body.classList.add('shot');
 const BEASTS = { tiger: ['idle', 'walk', 'run', 'stalk', 'pounce', 'land', 'swipe', 'roar', 'stun', 'pant', 'hit', 'collapse', 'wait', 'bow', 'die'], boar: ['idle', 'walk', 'run', 'paw', 'charge', 'gore', 'hit', 'stun', 'die'] };
 const LOOPS = /^(idle|walk|run|stalk|stun|pant|wait|charge)$/;
 const nav = document.getElementById('nav')!, stats = document.getElementById('stats')!;
-for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=b', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye', 'models&set=river', 'models&set=village', 'models&set=treant', 'models&set=gear', ...Object.entries(BEASTS).flatMap(([k, list]) => list.map((c) => `beast&k=${k}&clip=${c}`)), 'hunt&k=tiger&v=2', 'hunt&k=tiger&v=6', 'hunt&k=boar&v=3.4', 'hunt&k=boar&v=10', 'pounce', 'solids&f=forest', 'h2&m=ha', 'h2&m=hb', 'h2&m=hq', 'h2&m=hr', 'h2&m=oa', 'h2&m=ob', 'h2&m=oq', 'h2&m=or', 'h2&m=ma', 'h2&m=mb', 'h2&m=mq', 'h2&m=mr', 'h2&m=worst']) {
+for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=b', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye', 'models&set=river', 'models&set=village', 'models&set=treant', 'models&set=gear', ...Object.entries(BEASTS).flatMap(([k, list]) => list.map((c) => `beast&k=${k}&clip=${c}`)), 'hunt&k=tiger&v=2', 'hunt&k=tiger&v=6', 'hunt&k=boar&v=3.4', 'hunt&k=boar&v=10', 'pounce', 'solids&f=forest', 'h2&m=ha', 'h2&m=hb', 'h2&m=hq', 'h2&m=hr', 'h2&m=oa', 'h2&m=ob', 'h2&m=oq', 'h2&m=or', 'h2&m=ma', 'h2&m=mb', 'h2&m=mq', 'h2&m=mr', 'h2&m=worst', 'h3&m=pa', 'h3&m=pb', 'h3&m=pq', 'h3&m=pr', 'h3&m=oa', 'h3&m=ob', 'h3&m=oq', 'h3&m=or', 'h3&m=ca', 'h3&m=cb', 'h3&m=cq', 'h3&m=cr', 'h3&m=apple', 'h3&m=worst', 'h3&m=worst&mix', 'beasts3', 'beasts3&row&v=2']) {
   const a = document.createElement('a'); a.href = `?scene=${s}`; a.textContent = s.replace('&', ' '); nav.append(a);
 }
 
@@ -47,7 +48,7 @@ if (scene3 !== 'models') for (const [x, z] of [[-10, -7], [10, -7]]) { const l =
 }
 const focus = new THREE.Vector3(0, 0.8, 0);
 const juice = createJuice({ pipe: gfx, camera, moments: MOMENTS, ear: () => focus, amount: () => 1, calm: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
-const stage = { boom() {} } as unknown as StageApi;
+const stage = { boom() {}, reed() {} } as unknown as StageApi;
 
 const actors = new Actors(), fx = new Fx();
 scene.add(actors.root, fx.root);
@@ -80,8 +81,8 @@ const skill = (p: SnapPlayer, s: 'a' | 'b' | 'q' | 'r', tx: number, tz: number, 
 const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
 let tid = 0, pid = 0, zid = 0;
 const tele = (kind: TeleKind, shape: Shape, x: number, z: number, yaw: number, dur: number, el?: Elem) => { emit({ k: 'tele', tid: ++tid, kind, shape, x, z, yaw, t0: T, t1: T + dur, el }); const id = tid; on(T + dur, () => emit({ k: 'teleEnd', tid: id, hit: true })); };
-const proj = (by: number, look: 'arrow' | 'light' | 'note' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone', x: number, z: number, yaw: number, speed = 19, range = 16) => emit({ k: 'proj', pid: ++pid, by, q: 0, look, x, z, yaw, speed, range });
-const zone = (kind: 'oil' | 'fire' | 'spring' | 'rain' | 'frost' | 'nest', x: number, z: number, r: number, dur: number) => emit({ k: 'zone', zid: ++zid, kind, x, z, r, until: T + dur });
+const proj = (by: number, look: 'arrow' | 'charm' | 'light' | 'note' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone', x: number, z: number, yaw: number, speed = 19, range = 16) => emit({ k: 'proj', pid: ++pid, by, q: 0, look, x, z, yaw, speed, range });
+const zone = (kind: 'oil' | 'fire' | 'spring' | 'rain' | 'frost' | 'nest' | 'snare' | 'horse' | 'wine' | 'apple', x: number, z: number, r: number, dur: number) => emit({ k: 'zone', zid: ++zid, kind, x, z, r, until: T + dur });
 
 const sleepFx = new SleepFx();
 scene.add(sleepFx.root);
@@ -394,6 +395,70 @@ scenes.h2 = () => {
   if (shot) on(0.3, go);
   (window as any).go = () => go();
 };
+scenes.h3 = () => {
+  const m = q.get('m') ?? 'pa';
+  dist = 17; pitch = 0.85; focus.set(0, 0.8, -1);
+  type Pet = { id: number; kind: 'pig' | 'wolf' | 'lion'; x: number; z: number; yaw: number; bite: boolean; size?: number };
+  let pets: Pet[] = [], run = (_dt: number) => {};
+  tick = (dt) => { run(dt); actors.pets(pets); };
+  const cls = (m === 'apple' ? 'archer' : m[0] === 'p' ? 'perseus' : m[0] === 'o' ? 'odysseus' : 'circe') as ClassId;
+  const ring = (id: Shape) => (id.k === 'circle' ? id.r : 2);
+  if (m === 'w' || m === 'w4') {
+    // đòn thường: `&c=<tướng>&el=`; `w4`: bốn người đánh liên tục vào 12 quái, `&c=a,b,c,d`
+    const list = (q.get('c') ?? 'warrior').split(',') as ClassId[], el = (q.get('el') ?? 'fire') as Elem;
+    dist = m === 'w' ? 13 : 22; focus.set(0, 0.8, m === 'w' ? -0.1 : -0.6); if (m === 'w') yaw = 1.15; if (q.has('far')) { dist = 27; yaw = 0.78; }
+    const ps = list.map((c, i) => hero(c, m === 'w' ? 0 : (i - 1.5) * 2.6, 1, Math.PI, CLASSES[c].elem ? { el } : {}));
+    const all = m === 'w' ? [foe('minion', 0, -1.1, 0)] : Array.from({ length: 12 }, (_, i) => foe('minion', ((i % 4) - 1.5) * 2.6, -1 - Math.floor(i / 4) * 1.1, 0));
+    const swing = (p: SnapPlayer, i: number, n: number) => {
+      const f = all[m === 'w' ? 0 : i], c = CLASSES[p.cls];
+      skill(p, 'a', f[2], f[3], n, p.el);
+      const land = () => emit({ k: 'hit', id: f[0], dmg: 20, by: p.id, x: f[2], z: f[3], el: p.el });
+      if (!c.shot) return on(T + 0.06, land);
+      const look = c.shot === 'elem' ? el : c.shot, d = Math.hypot(f[2] - p.x, f[3] - p.z), speed = c.skills.a.speed!;
+      proj(p.id, look, p.x, p.z, face(p.x, p.z, f[2], f[3]), speed, d);
+      const id = pid;
+      on(T + d / speed, () => { emit({ k: 'projEnd', pid: id, x: f[2], z: f[3], hit: true }); land(); });
+    };
+    go = () => {
+      if (m === 'w') return swing(ps[0], 0, 0);
+      ps.forEach((p, i) => { let n = 0; const again = () => { swing(p, i, n++); on(T + CLASSES[p.cls].skills.a.cd, again); }; again(); });
+    };
+  } else if (m === 'worst') {
+    // tệ nhất: bốn Circe, 24 quái hoá lợn, 12 sói, 4 sư tử; `&mix` trộn ba tướng đợt 3
+    dist = 30; pitch = 0.95;
+    const cl = (q.has('mix') ? ['perseus', 'odysseus', 'circe', 'perseus'] : ['circe', 'circe', 'circe', 'circe']) as ClassId[];
+    const ps = cl.map((c, i) => hero(c, Math.cos(i * 1.57) * 2.5, Math.sin(i * 1.57) * 2.5 + 1, i * 1.57));
+    const all = Array.from({ length: 24 }, (_, i) => foe('minion', Math.cos((i / 24) * 6.283) * (5 + (i % 3) * 1.5), Math.sin((i / 24) * 6.283) * (4 + (i % 3) * 1.5) + 1));
+    go = () => {
+      all.forEach((x, i) => { x[6] = q.has('mix') ? [EF.SNARE, EF.LURED, EF.PIG][i % 3] : EF.PIG; });
+      pets = Array.from({ length: 16 }, (_, i) => ({ id: 500 + i, kind: i < 4 ? 'lion' : 'wolf', x: Math.cos(i * 0.39) * 4, z: Math.sin(i * 0.39) * 4 + 1, yaw: i, bite: i % 3 === 0 }));
+      if (q.has('mix')) { ps[0].st = PF.HIDDEN; ps[3].st = PF.MIRROR; zone('snare', -3, 0, 1.15, 5); zone('horse', 3, -1, 1, 3); zone('wine', 0, -4, 2.2, 5); }
+      else { zone('wine', -3, 0, 2.2, 5); zone('wine', 3, 1, 2.2, 5); ps.forEach((p, i) => skill(p, i % 2 ? 'b' : 'r', p.x, p.z - 3)); }
+    };
+  } else {
+    const h = hero(cls, 0, 2, Math.PI);
+    const f = [foe('minion', -0.7, -1, 0), foe('minion', 0.9, -1.4, 0), foe('brute', 0, -3, 0)];
+    if (m === 'pa') { for (const x of f) x[3] += 1.4; go = () => { skill(h, 'a', 0, -1, 0); on(T + 0.45, () => skill(h, 'a', 0, -1, 1)); on(T + 0.9, () => skill(h, 'a', 0, -1, 2)); }; }
+    else if (m === 'pb') go = () => { h.st = PF.HIDDEN; skill(h, 'b', 0, -2); on(T + 1.5, () => { h.z = 0.4; skill(h, 'a', 0, -2); h.st = 0; emit({ k: 'hit', id: f[0][0], dmg: 40, by: h.id, x: f[0][2], z: f[0][3] }); }); };
+    else if (m === 'pq') go = () => {
+      h.st = PF.MIRROR; skill(h, 'q', 0, -2); proj(-1, 'bolt', 0, -4, 0, 10, 6);
+      const old = pid; on(T + 0.4, () => { emit({ k: 'projEnd', pid: old, x: 0, z: 1, hit: false }); emit({ k: 'proj', pid: ++pid, by: h.id, q: 0, look: 'bolt', x: 0, z: 1, yaw: Math.PI, speed: 10, range: 6 }); });
+      f[0][2] = 0.5; f[0][3] = 0.4; on(T + 1.1, () => { f[0][6] = EF.STUN; f[0][3] = -0.3; });
+    };
+    else if (m === 'pr') go = () => { h.st = PF.SKY; skill(h, 'r', 0, -2); on(T, () => tele('ally', { k: 'circle', r: ring(CLASSES.perseus.skills.r.shape!) }, 0, -2, 0, CLASSES.perseus.skills.r.dur!)); let u = 0; run = (dt) => { if (h.st & PF.SKY) { u += dt; h.z = 2 - 4 * Math.min(1, u / 0.7); if (u >= 0.7) h.st = 0; } }; };
+    else if (m === 'oa') go = () => { skill(h, 'a', 0, -3); proj(h.id, 'arrow', h.x, h.z, Math.PI, 20, 8); on(T + 0.15, () => emit({ k: 'hit', id: f[1][0], dmg: 30, by: h.id, x: 0.2, z: -1.2 })); };
+    else if (m === 'ob') go = () => { skill(h, 'b', 0, -2); on(T + 0.4, () => zone('oil', 0, -1.5, 1.8, 2.5)); };
+    else if (m === 'oq') go = () => { skill(h, 'q', 0, 0); zone('snare', 0, 0, 1.15, 9); const id = zid; on(T + 1.6, () => { emit({ k: 'zoneEnd', zid: id }); f[0][2] = 0; f[0][3] = 0; f[0][6] = EF.SNARE; }); };
+    else if (m === 'or') go = () => { skill(h, 'r', 0, -2); zone('horse', 0, -2, 1, 3); const id = zid; for (const x of f) x[6] = EF.LURED; on(T + 3, () => { emit({ k: 'zoneEnd', zid: id }); for (const x of f) x[6] = 0; emit({ k: 'skill', id: h.id, s: 'r', n: 1, q: -1, x: h.x, z: h.z, ax: 0, az: -2 }); }); };
+    else if (m === 'ca') go = () => { skill(h, 'a', 0, -1); proj(h.id, 'charm', h.x, h.z, face(h.x, h.z, -0.7, -1), 12, 3.4); };
+    else if (m === 'cb') go = () => { skill(h, 'b', 0, -1.5); zone('wine', 0, -1.5, 2, 4); };
+    else if (m === 'cq') go = () => { skill(h, 'q', 0, -1.6); on(T + 0.2, () => { for (const x of f) x[6] = EF.PIG; }); on(T + 2.4, () => { for (const x of f) x[6] = 0; }); };
+    else if (m === 'cr') go = () => { skill(h, 'r', h.x, h.z); let u = 0; pets = [-1, 0, 1].map((k) => ({ id: 500 + k, kind: k ? 'wolf' : 'lion', x: k * 1.4, z: 1.2, yaw: Math.PI, bite: false }) as Pet); run = (dt) => { u += dt; for (const p of pets) { if (p.z > -0.4) p.z -= dt * 2.4; else p.bite = true; } if (u > 2.5) pets = []; }; };
+    else go = () => { skill(h, 'b', 0, -2); zone('apple', 0, -2, 5, 3); on(T + 0.3, () => { for (const x of f) x[6] = EF.LURED; }); };
+  }
+  if (shot) on(0.3, go);
+  (window as any).go = () => go();
+};
 const va = new THREE.Vector3(), vb = new THREE.Vector3();
 
 /** cú nhảy như server phát: con quái `id` từ chỗ đang đứng bổ xuống (x,z), vị trí snapshot đi sau INTERP; `cut` = giây bị ngắt */
@@ -435,7 +500,25 @@ function loop(now: number): void {
   requestAnimationFrame(loop);
 }
 
-await actors.load(ENEMY_KINDS, undefined, CLASS_IDS);
+// thú của Circe: đủ sức chứa đi vòng; `&row` mỗi loài một con đi thẳng ngang màn hình với tốc độ v
+const beasts = new Beasts();
+scenes.beasts3 = () => {
+  const list: BeastView[] = [], row = q.has('row'), v = +(q.get('v') ?? 2.5);
+  (Object.keys(BEAST_CAP) as Beast[]).forEach((kind, k) => {
+    for (let i = 0; i < (row ? 1 : BEAST_CAP[kind]); i++) list.push({ id: k * 100 + i, kind, x: 0, z: 0, yaw: 0, bite: false });
+  });
+  scene.add(beasts.root);
+  if (row) { dist = 11; pitch = 0.75; }
+  tick = (dt) => {
+    list.forEach((b, i) => {
+      if (row) { b.x = ((T * v + 4) % 10) - 5; b.z = (i - 1) * 1.8; b.yaw = Math.PI / 2; return; }
+      const r = 2.5 + (i % 5) * 1.3, a = (i * 2.4) + (T * v) / r;
+      b.x = Math.sin(a) * r; b.z = Math.cos(a) * r; b.yaw = a + Math.PI / 2; b.bite = (T + i * 0.31) % 2 < 0.3;
+    });
+    beasts.update(list, dt);
+  };
+};
+await Promise.all([actors.load(ENEMY_KINDS, undefined, CLASS_IDS), beasts.load()]);
 if (scene3 === 'models') {
   const { showModels, dressModels } = await import('./dev-models.ts'), root = new THREE.Group();
   scene.add(root);
@@ -479,7 +562,11 @@ function everything(): void {
   all.forEach((fn, i) => on(T + i * 0.07, fn));
 }
 if (shot) {
+  // mồi shader trước, không thì khung chụp thiếu vật
+  step(1 / 60); await gfx.settle({ all: true });
   for (let i = 0; i < Math.round(at * 60); i++) { step(1 / 60); if (i % 2 === 0) gfx.render(1 / 30, focus, dist); }
   step(1 / 240); gfx.render(1 / 240, focus, dist);
+  // shader biên dịch xong sau vài khung: công cụ chụp gọi vẽ lại đúng khoảnh khắc này
+  (window as any).redraw = () => gfx.render(1 / 240, focus, dist);
   document.title = 'ready';
 } else requestAnimationFrame(loop);

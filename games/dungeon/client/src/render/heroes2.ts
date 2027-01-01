@@ -16,7 +16,7 @@ const box = (w: number, h: number, x: number, y: number, c: number, rz = 0) => p
 /** Nốt nhạc và chữ z: hai lô instanced, luôn quay về camera (camera trận không xoay theo trục đứng nhiều). */
 export class Glyphs {
   readonly root = new THREE.Group();
-  private note: THREE.InstancedMesh; private zed: THREE.InstancedMesh; private n = 0; private z = 0;
+  private note: THREE.InstancedMesh; private zed: THREE.InstancedMesh; private ask: THREE.InstancedMesh; private n = 0; private z = 0; private a = 0;
   constructor(cap = 96) {
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     const note = mergeGeometries([
@@ -24,17 +24,19 @@ export class Glyphs {
       box(0.07, 0.56, 0.17, 0.28, 0xff8ac4), box(0.26, 0.09, 0.28, 0.5, 0xffc0e0, -0.6),
     ]);
     const zed = mergeGeometries([box(0.34, 0.08, 0, 0.16, 0xffa8d8), box(0.08, 0.42, 0, 0, 0xffa8d8, -0.75), box(0.34, 0.08, 0, -0.16, 0xffa8d8)]);
+    const ask = mergeGeometries([paint(new THREE.TorusGeometry(0.14, 0.05, 6, 12, Math.PI * 1.4).rotateZ(-Math.PI * 0.4).translate(0, 0.16, 0), 0xfff070), box(0.09, 0.14, 0, -0.04, 0xfff070), box(0.1, 0.1, 0, -0.24, 0xfff070)]);
+    this.ask = new THREE.InstancedMesh(ask, mat, 32);
     this.note = new THREE.InstancedMesh(note, mat, cap); this.zed = new THREE.InstancedMesh(zed, mat, cap);
-    for (const x of [this.note, this.zed]) { x.instanceMatrix.setUsage(THREE.DynamicDrawUsage); x.count = 0; x.frustumCulled = false; this.root.add(x); }
+    for (const x of [this.note, this.zed, this.ask]) { x.instanceMatrix.setUsage(THREE.DynamicDrawUsage); x.count = 0; x.frustumCulled = false; this.root.add(x); }
   }
-  begin(): void { this.n = this.z = 0; }
-  add(kind: 'note' | 'z', x: number, y: number, z: number, size: number, yaw = 0): void {
-    const mesh = kind === 'note' ? this.note : this.zed, i = kind === 'note' ? this.n : this.z;
+  begin(): void { this.n = this.z = this.a = 0; }
+  add(kind: 'note' | 'z' | 'q', x: number, y: number, z: number, size: number, yaw = 0): void {
+    const mesh = kind === 'note' ? this.note : kind === 'z' ? this.zed : this.ask, i = kind === 'note' ? this.n : kind === 'z' ? this.z : this.a;
     if (i >= mesh.instanceMatrix.count || size <= 0) return;
     mesh.setMatrixAt(i, m.compose(p.set(x, y, z), q.setFromAxisAngle(UP, yaw), s3.setScalar(size)));
-    if (kind === 'note') this.n++; else this.z++;
+    if (kind === 'note') this.n++; else if (kind === 'z') this.z++; else this.a++;
   }
-  end(): void { this.note.count = this.n; this.zed.count = this.z; this.note.instanceMatrix.needsUpdate = this.zed.instanceMatrix.needsUpdate = true; }
+  end(): void { this.note.count = this.n; this.zed.count = this.z; this.ask.count = this.a; this.note.instanceMatrix.needsUpdate = this.zed.instanceMatrix.needsUpdate = this.ask.instanceMatrix.needsUpdate = true; }
 }
 
 interface Spot { x: number; z: number; yaw: number; y: number; a: Actor }
@@ -42,7 +44,7 @@ interface Spot { x: number; z: number; yaw: number; y: number; a: Actor }
 export class Heroes2 {
   readonly root = new THREE.Group();
   private floor = new Decals(48, true, 5);
-  private glyphs = new Glyphs();
+  readonly glyphs = new Glyphs();
   /** gom trong khung này để quái và người khác đọc; `holders` của khung trước (quái cập nhật sau người) */
   private beaters: Spot[] = []; private gazers: Spot[] = []; private shades: Spot[] = []; private orphei: Spot[] = [];
   /** lần bấm Đừng ngoảnh lại gần nhất của từng Orpheus, và bóng nào theo ai (snapshot không nói) */

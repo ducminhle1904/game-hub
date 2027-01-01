@@ -18,6 +18,10 @@ const NOISE: Record<ClassId, Record<Slot, Noise | null>> = {
   heracles: { a: n(A, 'self'), b: n(A, 'self'), q: n(Q, 'self'), r: n(R, 'self') },
   orpheus: { a: n(A, 'proj'), b: null, q: null, r: n(R, 'self') },
   medusa: { a: n(A, 'self'), b: null, q: n(Q, 'aim'), r: n(R, 'self') },
+  perseus: { a: n(A, 'self'), b: null, q: null, r: n(R, 'aim') },
+  // bình dầu kêu lúc vũng dầu hiện ra, chung với bình dầu khiêng ném; ngựa gỗ kêu lúc nổ
+  odysseus: { a: n(A, 'proj'), b: null, q: n(Q, 'aim'), r: n(R, 'aim') },
+  circe: { a: n(A, 'proj'), b: n(Q, 'aim'), q: n(Q, 'aim'), r: n(R, 'self') },
 };
 /** tiếng ồn của một chiêu, null = êm */
 export const noiseOf = (cls: ClassId, s: Slot): Noise | null => NOISE[cls][s];

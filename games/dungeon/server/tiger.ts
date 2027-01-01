@@ -5,7 +5,7 @@ import { leapAt } from '../shared/leap.ts';
 import { ACT, EF } from '../shared/types.ts';
 import type { FloorRoom, ObjDef, TigerAct, V2 } from '../shared/types.ts';
 import { Ballot } from './fate.ts';
-import { footing, helpless } from './foes.ts';
+import { footing, helpless, visible } from './foes.ts';
 import type { Fell } from './fell.ts';
 import type { Foes } from './foes.ts';
 import type { Player } from './player.ts';
@@ -114,7 +114,7 @@ export class Tiger implements BossPart {
 
   /** Người đứng xa đồng đội nhất, trừ người vừa bị vồ; ai đang khiêu khích thì nhắm người đó. */
   private prey(but = 0): Player | null {
-    const s = this.s, k = this.king!, up = s.alive();
+    const s = this.s, k = this.king!, up = visible(s.alive(), s.now);
     if (k.tauntUntil > s.now) { const t = up.find((p) => p.id === k.taunt && p.id !== but); if (t) return t; }
     const pool = up.filter((p) => p.id !== this.last && p.id !== but), list = pool.length ? pool : up.filter((p) => p.id !== but);
     let best: Player | null = null, bd = -1;
@@ -263,7 +263,7 @@ export class Tiger implements BossPart {
   private claw(k: Foe, dt: number): boolean {
     const s = this.s, C = T.claw, R = T.roar;
     let p: Player | null = null;
-    for (const q of s.alive()) if (!p || dist(q.m, k) < dist(p.m, k)) p = q;
+    for (const q of visible(s.alive(), s.now)) if (!p || dist(q.m, k) < dist(p.m, k)) p = q;
     if (!p) return true;
     if (this.fresh) this.until = s.now + C.chase;
     const d = dist(p.m, k);

@@ -194,7 +194,7 @@ export class Raft implements Part {
     if (!p) return;
     this.foes.turn(f, p.m.x, p.m.z, 5, dt);
     const d = Math.hypot(p.m.x - f.x, p.m.z - f.z);
-    if (s.now >= f.ai.next && d <= def.reach) this.pounce(f, p.m, LEAP.crouch, def.windup - LEAP.crouch);
+    if (s.now >= f.ai.next && !((f.snare ?? 0) > s.now) && d <= def.reach) this.pounce(f, p.m, LEAP.crouch, def.windup - LEAP.crouch);
     else if (d > 4) this.foes.go(f, p, 1, dt);
   }
 

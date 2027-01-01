@@ -60,11 +60,17 @@ export function loadSolids(file: string): Promise<Map<string, THREE.BufferGeomet
       const list: THREE.BufferGeometry[] = [];
       node.traverse((o) => { if (o instanceof THREE.Mesh) list.push(plain(o.geometry, o.matrixWorld, SOLID_ATTRS)); });
       const m = list.length > 1 ? mergeGeometries(list) : list[0];
-      if (m) out.set(node.name, m);
+      // extras của node (khớp hông thú) đi kèm hình
+      if (m) { m.userData = node.userData; out.set(node.name, m); }
     }
     return out;
   }, (e) => { console.warn(e); return new Map(); })));
   return p;
+}
+/** viên ngọc đứng tạm chỗ di vật đang tải, cùng định dạng với loadSolids */
+export function waitGem(r = 0.22): THREE.BufferGeometry {
+  const src = new THREE.OctahedronGeometry(r);
+  return plain(src, new THREE.Matrix4(), SOLID_ATTRS);
 }
 /** meshopt lượng tử hoá toạ độ: đổi về Float32 thì vật liệu cảnh dùng được và gộp chung được với hình dựng bằng code. Thiếu màu thì tô trắng. */
 function plain(src: THREE.BufferGeometry, m: THREE.Matrix4, attrs: readonly (readonly [string, number])[]): THREE.BufferGeometry {

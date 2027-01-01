@@ -1,8 +1,9 @@
 // Chiêu của bốn class. Mọi chiêu kích từ nút trong Input.
-import { CLASSES, COMBO_GAP, DOWN, DT, ENEMIES, GUARD, HELIOS, HERCULES, MEDUSA, MOVE, ORPHEUS, ZEUS, cleave } from '../shared/config.ts';
+import { CLASSES, COMBO_GAP, DOWN, DT, ENEMIES, GUARD, HELIOS, HERCULES, MEDUSA, MOVE, ODYSSEUS, ORPHEUS, PERSEUS, ZEUS, cleave } from '../shared/config.ts';
 import type { SkillDef } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
-import { bash } from '../shared/world.ts';
+import { bash, dropSpot, soar } from '../shared/world.ts';
+import { herd, hex, setTrap } from './heroes3.ts';
 import { BTN, PF } from '../shared/types.ts';
 import type { Elem, Input, Shape, Slot, V2 } from '../shared/types.ts';
 import type { Proj } from './combat.ts';
@@ -168,9 +169,35 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
       }
       break;
     }
+    case 'perseus': {
+      // đòn ra khỏi Mũ Hades: nặng và đau gấp đôi; chiêu nào khác cũng làm hiện hình
+      const ambush = (s === 'a' || s === 'r') && p.hiddenUntil > g.now;
+      if (s !== 'b') p.hiddenUntil = 0;
+      if (s === 'a') swing(g, p, n, yaw, ambush);
+      else if (s === 'b') p.hiddenUntil = g.now + def.dur!;
+      else if (s === 'q') p.mirrorUntil = g.now + def.dur! + (p.has('aegis') ? PERSEUS.aegisDur : 0);
+      else dive(g, p, def, i, ambush ? PERSEUS.ambush : 1);
+      break;
+    }
+    case 'odysseus': {
+      if (s === 'a') {
+        const q = shot(g, p, def, 'arrow', undefined, yaw, def.dmg, 0, CLASSES[p.cls].through! - 1);
+        if (p.has('axes')) q.ramp = ODYSSEUS.axe;
+      } else if (s === 'b') addZone(g, 'oil', aim.x, aim.z, (def.shape as { r: number }).r, def.dur!, p);
+      else if (s === 'q') setTrap(g, p, aim);
+      else addZone(g, 'horse', aim.x, aim.z, ODYSSEUS.pull, def.dur!, p);
+      break;
+    }
+    case 'circe': {
+      if (s === 'a') shot(g, p, def, 'charm', undefined, yaw, def.dmg);
+      else if (s === 'b') addZone(g, 'wine', aim.x, aim.z, (def.shape as { r: number }).r, def.dur!, p);
+      else if (s === 'q') hex(g, p, aim);
+      else herd(g, p);
+      break;
+    }
     case 'archer': {
       if (s === 'a') shot(g, p, def, 'arrow', undefined, yaw, def.dmg, 0, p.has('pierce') ? 1 : 0);
-      else if (s === 'b') addZone(g, 'oil', aim.x, aim.z, (def.shape as { r: number }).r, def.dur!, p);
+      else if (s === 'b') addZone(g, 'apple', aim.x, aim.z, (def.shape as { r: number }).r, def.dur!, p);
       else if (s === 'q') {
         for (const f of foesIn(g, p, def.shape!, aim.x, aim.z, 0)) {
           // trừ máu trước rồi mới đánh dấu
@@ -220,7 +247,7 @@ export function tickRides(g: Game): void {
   }
 }
 
-function shot(g: Game, p: Player, def: SkillDef, look: 'arrow' | 'light' | 'note' | Elem, elem: Elem | undefined, yaw: number, dmg: number, mend = 0, pierce = 0): Proj {
+function shot(g: Game, p: Player, def: SkillDef, look: 'arrow' | 'light' | 'note' | 'charm' | Elem, elem: Elem | undefined, yaw: number, dmg: number, mend = 0, pierce = 0): Proj {
   const pid = g.nextId(), x = p.m.x, z = p.m.z;
   const q: Proj = { pid, by: p, foe: null, x, z, dx: Math.sin(yaw), dz: Math.cos(yaw), speed: def.speed!, left: def.range!, dmg, elem, mend, pierce, hit: new Set(), from: { x, z } };
   g.projs.push(q);
@@ -265,10 +292,29 @@ export function tickTethers(g: Game): void {
 }
 
 /** Một nhịp đánh gần; nhịp cuối của chuỗi là đòn nặng. */
-function swing(g: Game, p: Player, n: number, yaw: number): void {
-  const c = CLASSES[p.cls], def = c.skills.a, last = n === c.combo! - 1, shape = cleave(n, p.cls), at = { x: p.m.x, z: p.m.z };
-  for (const f of foesIn(g, p, shape, at.x, at.z, yaw)) hurtFoe(g, f, { by: p, dmg: def.dmg * (last ? c.finish! : 1), heavy: last, from: at, push: { x: Math.sin(yaw), z: Math.cos(yaw), v: last ? 7 : 2.5 } });
-  strikeArea(g, shape, at.x, at.z, yaw, p, undefined, { heavy: last });
+function swing(g: Game, p: Player, n: number, yaw: number, ambush = false): void {
+  const c = CLASSES[p.cls], def = c.skills.a, last = n === (c.combo ?? 0) - 1, shape = cleave(n, p.cls), at = { x: p.m.x, z: p.m.z }, heavy = last || ambush;
+  for (const f of foesIn(g, p, shape, at.x, at.z, yaw)) {
+    const back = c.backstab && Math.abs(angDiff(yawTo(f.x, f.z, at.x, at.z), f.yaw)) > PERSEUS.front ? c.backstab : 1;
+    hurtFoe(g, f, { by: p, dmg: def.dmg * (last ? c.finish! : 1) * back * (ambush ? PERSEUS.ambush : 1), heavy, from: at, push: { x: Math.sin(yaw), z: Math.cos(yaw), v: last ? 7 : 2.5 } });
+  }
+  strikeArea(g, shape, at.x, at.z, yaw, p, undefined, { heavy });
+}
+/** Bổ từ trời: bay `dur` giây (không trúng đòn, không điều khiển được) rồi cắm xuống. */
+function dive(g: Game, p: Player, def: SkillDef, i: Input, mul: number): void {
+  const to = dropSpot(g.world, p.m, { x: i.ax, z: i.az }, def.range!), r = (def.shape as { r: number }).r, tid = g.nextId();
+  soar(p.m, to, def.dur!);
+  p.skyUntil = g.now + def.dur!; p.invulnUntil = Math.max(p.invulnUntil, p.skyUntil + 0.1); p.mirrorUntil = 0;
+  g.ev({ k: 'tele', tid, kind: 'ally', shape: def.shape!, x: to.x, z: to.z, yaw: 0, t0: g.now, t1: p.skyUntil });
+  g.later(def.dur!, () => {
+    const done = p.skyUntil > 0 && p.active;
+    p.skyUntil = 0;
+    g.ev({ k: 'teleEnd', tid, hit: done });
+    if (!done) return;
+    const at = { x: p.m.x, z: p.m.z }, shape: Shape = { k: 'circle', r };
+    for (const f of foesIn(g, p, shape, at.x, at.z, 0)) hurtFoe(g, f, { by: p, dmg: def.dmg * mul, heavy: true, from: at });
+    strikeArea(g, shape, at.x, at.z, 0, p, undefined, { heavy: true, from: at });
+  });
 }
 
 // ── Heracles: vật ──

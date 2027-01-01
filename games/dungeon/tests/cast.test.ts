@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME, menuCast, roomCast } from '../client/src/render/cast.ts';
+import { HOME, menuCast, propsFor, roomCast } from '../client/src/render/cast.ts';
 
 describe('tướng phải tải', () => {
   it('menu chỉ cần bốn tướng, tướng chọn lần trước được ngồi một chỗ', () => {
@@ -11,5 +11,9 @@ describe('tướng phải tải', () => {
   });
   it('trận chỉ cần tướng có trong phòng, không trùng', () => {
     expect(roomCast([{ cls: 'medusa' }, { cls: 'mage' }, { cls: 'medusa' }])).toEqual(['medusa', 'mage']);
+  });
+  it('đồ chiêu chỉ kéo theo khi phòng có tướng đó, không trùng', () => {
+    expect(propsFor(['warrior', 'medusa'])).toEqual([]);
+    expect(propsFor(['circe', 'odysseus', 'circe'])).toEqual(['circe_beasts', 'odysseus_props']);
   });
 });

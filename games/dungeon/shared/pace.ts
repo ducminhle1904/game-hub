@@ -12,6 +12,7 @@ export function stepOpts(p: PaceIn, locked = false): StepOpts {
     if (p.carry) pace *= CLASSES[p.cls].porter ? 1 : PACE.carry;
     else if (p.b & BTN.B && CLASSES[p.cls].guard && p.guard > 0) pace *= PACE.block;
     else if (p.b & BTN.B && (CLASSES[p.cls].tie || CLASSES[p.cls].beat || CLASSES[p.cls].gaze)) pace *= PACE.tether;
+    if (p.st & PF.MIRROR) pace *= PACE.block;
     if (swift) pace *= 1.06;
     if (p.wet) pace *= TIDE.slow;
   }

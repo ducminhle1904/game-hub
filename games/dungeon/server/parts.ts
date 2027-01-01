@@ -30,7 +30,7 @@ import { Keeper } from './keeper.ts';
 import { Tiger } from './tiger.ts';
 import { Tranh } from './tranh.ts';
 
-export interface Parts { spawn(kind: EnemyKind, x: number, z: number, room: number): Foe; list: Part[] }
+export interface Parts { spawn(kind: EnemyKind, x: number, z: number, room: number): Foe; list: Part[]; /** loài do bộ phận của tầng lái, và đường đi chung */ brains: ReadonlyMap<EnemyKind, unknown>; nav: Nav }
 /** bộ phận điều khiển theo loại trùm; hầm nến là null khi chơi chung */
 export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null, tide: Tide, lantern: Lantern | undefined, tranh: Tranh, fell: Fell) => BossPart>> = {
   king: (s, foes, crypt) => new Boss(s, foes, crypt),
@@ -41,7 +41,7 @@ export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt
 /** ev gốc của mỗi Sim, để sang tầng không bọc chồng lên nhau */
 const base = new WeakMap<Sim, Sim['ev']>();
 export function createParts(s: Sim): Parts {
-  const foes = new Foes(s, new Nav(s)), fell = new Fell(s, foes), puzzles = new Puzzles(s), veil = new VeilPuzzle(s, foes), realms = new RealmsPuzzle(s);
+  const nav = new Nav(s), foes = new Foes(s, nav), fell = new Fell(s, foes), puzzles = new Puzzles(s), veil = new VeilPuzzle(s, foes), realms = new RealmsPuzzle(s);
   const coffin = new Coffin(s, foes), mimic = new Mimic(s, foes), crypt = new Crypt(s, foes), capture = new Capture(s, foes, { coffin, mimic });
   const tricks = [capture, coffin, mimic, crypt, new Illusion(s), new Senses(s)];
   // mỗi tầng nhiều nhất một phòng trùm
@@ -73,5 +73,5 @@ export function createParts(s: Sim): Parts {
   sleep.open();
   bamboo?.open();
   // đèn đứng cuối: quái vừa thả trong tick này được xét sáng tối ngay
-  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : []), ...(bamboo ? [bamboo, guide!] : [])] };
+  return { brains: foes.brains, nav, spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : []), ...(bamboo ? [bamboo, guide!] : [])] };
 }

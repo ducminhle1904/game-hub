@@ -5,7 +5,7 @@ import type { Leap } from './leap.ts';
 import type { BaseRoomInfo, BaseRoomListing, BaseRoomPlayer, CommonClientMsg, CommonServerMsg } from '@hub/core/net/protocol.ts';
 
 export interface V2 { x: number; z: number }
-export type ClassId = 'warrior' | 'mage' | 'healer' | 'archer' | 'heracles' | 'orpheus' | 'medusa';
+export type ClassId = 'warrior' | 'mage' | 'healer' | 'archer' | 'heracles' | 'orpheus' | 'medusa' | 'perseus' | 'odysseus' | 'circe';
 /** a = chuột trái, b = chuột phải, q = phím Q, r = phím R (tuyệt chiêu) */
 export type Slot = 'a' | 'b' | 'q' | 'r';
 export type Elem = 'fire' | 'ice' | 'shock';
@@ -172,10 +172,14 @@ export const EF = { WET: 1, OILED: 2, BURN: 4, FROZEN: 8, MARKED: 16, STUN: 32, 
   /** Cá Xương mắc cạn */ STRANDED: 65536,
   /** Kẻ Dắt Hồn thật đang in bóng (đèn đủ gần lúc hắn chia bóng), đang hở lưng hay đang cúi */ SHADOW: 131072, OPEN: 262144,
   /** chương 3: dính tre hoặc bị cây đè, rễ đang chạy ngầm, tim Mộc Tinh đang hở, cọp đã quỵ chờ nhóm chọn */ PINNED: 524288, UNDER: 1048576, HEART: 2097152, FELLED: 4194304,
-  /** bị Heracles nhấc trên đầu · hoá đá (kèm FROZEN) · đang ngủ vì khúc ru · dính nọc */ HELD: 8388608, STONE: 16777216, LULL: 33554432, VENOM: 67108864 } as const;
+  /** bị Heracles nhấc trên đầu · hoá đá (kèm FROZEN) · đang ngủ vì khúc ru · dính nọc */ HELD: 8388608, STONE: 16777216, LULL: 33554432, VENOM: 67108864,
+  /** đã hoá lợn · bị bẫy dây trói · bị dụ */ PIG: 134217728, SNARE: 268435456, LURED: 536870912 } as const;
 export const ACT = { IDLE: 0, MOVE: 1, WINDUP: 2, STRIKE: 3, CAST: 4 } as const;
 /** kind = chỉ số trong ENEMY_KINDS, hp = phần nghìn, stagger = phần trăm thanh choáng */
 export type SnapEnemy = [id: number, kind: number, x: number, z: number, yaw: number, hp: number, st: number, act: number, stagger: number];
+
+/** thú của Circe: kind 0 sói, 1 sư tử; bite = vừa cắn */
+export type SnapPet = [id: number, kind: 0 | 1, x: number, z: number, yaw: number, bite: 0 | 1];
 
 /** Bit trạng thái của người chơi trong snapshot. */
 export const PF = { BLOCK: 1, DOWN: 2, GHOST: 4, STUN: 8, REVIVING: 16, AWAY: 32, SEER: 64, SLOW: 128,
@@ -183,7 +187,8 @@ export const PF = { BLOCK: 1, DOWN: 2, GHOST: 4, STUN: 8, REVIVING: 16, AWAY: 32
   /** mất tầm nhìn, mất tiếng nói, mất tiếng báo đòn */ BLIND: 512, MUTE: 1024, DEAF: 2048,
   /** đang đeo khăn */ VEIL: 4096, /** Mắt Đêm */ EYE: 8192,
   /** đây là xương đội lốt người này: client bỏ bóng, không báo cho người chơi */ FAKE: 16384, /** đang thấy ảo giác */ DREAM: 32768, /** khiên đã nạp đầy: cú Húc kế tiếp choáng lâu hơn */ CHARGED: 65536,
-  /** khoác da sư tử · đang đàn giữ nhịp · đang hé mắt · bóng đi theo Orpheus */ LION: 131072, BEAT: 262144, GAZE: 524288, SHADE: 1048576 } as const;
+  /** khoác da sư tử · đang đàn giữ nhịp · đang hé mắt · bóng đi theo Orpheus */ LION: 131072, BEAT: 262144, GAZE: 524288, SHADE: 1048576,
+  /** đội Mũ Hades · giơ khiên gương · đang bay để bổ xuống */ HIDDEN: 2097152, MIRROR: 4194304, SKY: 8388608 } as const;
 export interface SnapPlayer {
   id: number; cls: ClassId; x: number; y: number; z: number; yaw: number;
   hp: number; mhp: number; /** giáp phép tạm thời */ sh: number; st: number;
@@ -211,7 +216,7 @@ export interface SelfState { m: MoveState; cd: Record<Slot, number>; /** sức k
 export type Shape = { k: 'circle'; r: number } | { k: 'cone'; r: number; /** rad, cả góc */ a: number } | { k: 'line'; l: number; w: number } | { k: 'ring'; r0: number; r1: number };
 /** danger: tránh ra · stack: chụm vào chia sát thương · spread: tản ra · ally: của phe mình */
 export type TeleKind = 'danger' | 'stack' | 'spread' | 'ally';
-export type ZoneKind = 'oil' | 'fire' | 'spring' | 'rain' | 'frost' | 'nest';
+export type ZoneKind = 'oil' | 'fire' | 'spring' | 'rain' | 'frost' | 'nest' | 'snare' | 'horse' | 'wine' | 'apple';
 export type ReactKind = 'conduct' | 'freeze' | 'shatter' | 'blaze' | 'crit';
 
 export type GameEvent =
@@ -219,7 +224,7 @@ export type GameEvent =
   | { k: 'skill'; id: number; s: Slot; n: number; q: number; x: number; z: number; ax: number; az: number; el?: Elem }
   | { k: 'dash'; id: number; q: number }
   /** đạn bay thẳng từ (x,z) theo yaw; by > 0 người chơi, < 0 quái; heavy = nặng */
-  | { k: 'proj'; pid: number; by: number; q: number; look: 'arrow' | 'light' | 'note' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone'; x: number; z: number; yaw: number; speed: number; range: number }
+  | { k: 'proj'; pid: number; by: number; q: number; look: 'arrow' | 'light' | 'note' | 'charm' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone'; x: number; z: number; yaw: number; speed: number; range: number }
   | { k: 'projEnd'; pid: number; x: number; z: number; hit: boolean }
   /** vùng báo trước, đánh xuống ở t1; follow = id người bị bám theo */
   | { k: 'tele'; tid: number; kind: TeleKind; shape: Shape; x: number; z: number; yaw: number; t0: number; t1: number; follow?: number; el?: Elem }
@@ -246,6 +251,8 @@ export type GameEvent =
   /** món ném đi bay cung từ from tới to trong dur giây */
   | { k: 'throw'; obj: number; id: number; fx: number; fz: number; x: number; z: number; dur: number }
   | { k: 'boom'; x: number; z: number; r: number }
+  /** thùng gỗ `obj` hoá lợn (on) hay thành thùng lại */
+  | { k: 'hexbox'; obj: number; on: boolean }
   /** món mới sinh ra; món có sẵn đổi trạng thái thì server chỉ gửi ObjState, client tự phát sự kiện này */
   | { k: 'obj'; o: ObjDef }
   | { k: 'use'; id: number; obj: number }
@@ -345,7 +352,7 @@ export type ServerMsg =
   | CommonServerMsg<RoomInfo, RoomListing>
   /** vào tầng (hoặc nối lại giữa tầng): client tự buildFloor(n, seed, size, ch) rồi đặt trạng thái objs */
   | { t: 'floor'; ch: ChapterId; n: number; seed: number; size: number; objs: ObjState[]; /** đồ sinh thêm ngoài FloorData.objs */ extra: ObjDef[]; /** phòng đã xong */ done: number[]; /** phòng đang diễn, cho người vào lại giữa chừng */ active?: number; zones: Extract<GameEvent, { k: 'zone' }>[]; /** số phận con cọp đã chốt ở lượt này */ fate?: Fate; now: number }
-  | { t: 's'; now: number; ack: number; me: SelfState; p: SnapPlayer[]; e: SnapEnemy[]; /** đèn rước [x, z, bán kính sáng], bán kính 0 = tắt; chỉ có ở tầng có đèn */ lamp?: [number, number, number]; /** bè [đã trôi, lệch ngang, mét cập bến (0 = chưa biết)]; chỉ có khi một chặng đang chạy */ raft?: [number, number, number]; /** chỉ những món vừa đổi */ o?: ObjState[]; ev?: GameEvent[] }
+  | { t: 's'; now: number; ack: number; me: SelfState; p: SnapPlayer[]; e: SnapEnemy[]; /** thú của Circe, chỉ có khi đang có con nào */ pets?: SnapPet[]; /** đèn rước [x, z, bán kính sáng], bán kính 0 = tắt; chỉ có ở tầng có đèn */ lamp?: [number, number, number]; /** bè [đã trôi, lệch ngang, mét cập bến (0 = chưa biết)]; chỉ có khi một chặng đang chạy */ raft?: [number, number, number]; /** chỉ những món vừa đổi */ o?: ObjState[]; ev?: GameEvent[] }
   | { t: 'draft'; list: string[]; ends: number; /** id người đã chọn xong */ done: number[]; /** lời mời riêng, chỉ người được mời nhận */ whisper?: { boon: string; /** lửa hồn cả nhóm mất */ cost: number } }
   | { t: 'mind'; m: Mind }
   /** ô an toàn, chỉ gửi cho người đang được thấy; null = thôi thấy */

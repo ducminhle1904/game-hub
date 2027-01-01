@@ -57,6 +57,7 @@ requestAnimationFrame(frame);
 
 void camp.load().then(async () => {
   camp.seats(seats, solo);
+  void camp.wantRelics();
   const demo = q.get('demo') as Slot | null;
   if (demo) setTimeout(() => camp.demo(demo), 1200);
   const pics = await faces();

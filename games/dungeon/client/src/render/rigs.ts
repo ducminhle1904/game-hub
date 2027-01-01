@@ -41,6 +41,9 @@ export const HEROES: Record<ClassId, Def> = {
   heracles: hero('hero_heracles', { tip: [0, 1.2, 0], head: 2.75, carry: [{ bone: 'handslot.r', euler: [-1.731, 0.14, 1.918] }] }),
   orpheus: hero('hero_orpheus', { tip: [0, 0.1, 0], head: 2.8, carry: [{ bone: 'handslot.l', euler: [-1.487, 0.011, -1.575] }] }),
   medusa: hero('hero_medusa', { tip: [0, 0.1, 0], head: 2.85 }),
+  perseus: hero('hero_perseus', { tip: [0.2, 0.95, 0], head: 2.75, carry: [{ bone: 'handslot.r', euler: [0, 0, 1.4] }, { bone: 'handslot.l', euler: [-0.95, 0, 0] }] }),
+  odysseus: hero('hero_odysseus', { tip: [0, 0.1, 0], head: 2.8, carry: [{ bone: 'upperarm.l', euler: [0.412, -0.243, 0.208] }, { bone: 'handslot.l', euler: [0, 0.771, 1.742] }] }),
+  circe: hero('hero_circe', { tip: [0, 0.9, 0], head: 2.75, carry: [{ bone: 'handslot.r', euler: [0, 0.2, 1.45] }] }),
 };
 const foe = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<Def> = {}): Def =>
   ({ file, scale, head: 2.4 * scale, blob: 0.75 * scale, glow, rim: 0x8a5a9a, skinned: true, atk, /* Walking_D sải quá ngắn so với tốc độ trong config, chân trượt */ idle: 'Idle_Combat', walk: 'Running_B', run: 'Running_C', ...o });

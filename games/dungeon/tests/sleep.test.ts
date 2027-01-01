@@ -78,7 +78,7 @@ describe('tiếng ồn', () => {
       expect(gap(list[0], me), cls).toBeGreaterThan(5);
     }
   });
-  it('chiêu đặt vùng kêu tại điểm đặt: Q 7, R 14, bình dầu 4', () => {
+  it('chiêu đặt vùng kêu tại điểm đặt: Q 7, R 14, táo 4', () => {
     for (const [cls, b, r] of [['mage', BTN.Q, 7], ['mage', BTN.R, 14], ['archer', BTN.Q, 7], ['archer', BTN.R, 14], ['archer', BTN.B, 4]] as const) {
       const { list, aim } = press(cls, b);
       expect(list.map((e) => e.r), `${cls} ${b}`).toEqual([r]);

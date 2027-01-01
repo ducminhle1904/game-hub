@@ -31,6 +31,7 @@ export class Player extends BasePlayer {
   /** id quái đang nhấc trên đầu, 0 = không */ held = 0; heldUntil = 0;
   lionUntil = 0; /** đang giữ nút đàn, đang hé mắt */ beating = false; gazing = false;
   shade: Shade | null = null;
+  /** giờ hết đội Mũ Hades, hết giơ gương, đáp xuống */ hiddenUntil = 0; mirrorUntil = 0; skyUntil = 0;
   el: Elem = 'fire';
   /** id đồng đội đang nối dây sáng, 0 = không */ tie = 0; tieAt = 0;
   /** id món đang khiêng, -1 = không */ carry = -1;
@@ -50,6 +51,7 @@ export class Player extends BasePlayer {
   freshen(hpFrac = 1): void {
     this.charge = 0;
     this.held = this.heldUntil = this.lionUntil = 0; this.beating = this.gazing = false; this.shade = null;
+    this.hiddenUntil = this.mirrorUntil = this.skyUntil = 0;
     this.mhp = CLASSES[this.cls].hp + (this.has('vigor') ? 30 : 0) + this.heart;
     this.hp = Math.round(this.mhp * hpFrac);
     this.life = 'up';

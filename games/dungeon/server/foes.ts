@@ -4,6 +4,7 @@ import { leapAt } from '../shared/leap.ts';
 import { onRaft } from '../shared/raft.ts';
 import { angDiff, yawTo } from '../shared/shapes.ts';
 import { ACT } from '../shared/types.ts';
+import { grooveAt } from '../shared/tide.ts';
 import type { EnemyKind, GameEvent, V2 } from '../shared/types.ts';
 import type { World } from '../shared/world.ts';
 import type { Nav } from './nav.ts';
@@ -26,6 +27,12 @@ export function footing(s: { world: World; room(id: number): { x0: number; z0: n
     if (s.world.free(px, pz, pad)) return { x: px, z: pz };
   }
   return { x: back.x, z: back.z };
+}
+
+/** Bỏ người đang đội Mũ Hades; không còn ai thì: quái thường chịu thua, trùm và quái do tầng lái (`must`) vẫn thấy. */
+export function visible(list: Player[], now: number, must = true): Player[] {
+  const seen = list.filter((p) => !(p.hiddenUntil > now));
+  return seen.length || !must ? seen : list;
 }
 
 export class Foes implements Part {
@@ -97,7 +104,7 @@ export class Foes implements Part {
   target(f: Foe): Player | null {
     const s = this.s;
     let best: Player | null = null, bd = Infinity;
-    for (const p of this.around(f)) {
+    for (const p of visible(this.around(f), s.now, !!ENEMIES[f.kind].boss || this.brains.has(f.kind) || !!f.ai.hold)) {
       if (f.tauntUntil > s.now && p.id === f.taunt) return p;
       const d = Math.hypot(p.m.x - f.x, p.m.z - f.z) - (p.id === f.ai.target ? 2 : 0);
       if (d < bd) { bd = d; best = p; }
@@ -112,6 +119,7 @@ export class Foes implements Part {
   /** Đi theo hướng (dx,dz) đơn vị với phần tốc độ k. */
   step(f: Foe, dx: number, dz: number, k: number, dt: number): void {
     const s = this.s, ai = f.ai;
+    if ((f.snare ?? 0) > s.now) return;
     let v = ENEMIES[f.kind].speed * k;
     if (f.chill > s.now) v *= STATUS.chillSlow;
     if (f.oiled > s.now) v *= STATUS.oilSlow;
@@ -193,6 +201,22 @@ export class Foes implements Part {
     return false;
   }
 
+  /** lợn chạy loạn: không ra khỏi phòng, không xuống vực, xuống nước */
+  private pig(f: Foe, dt: number): void {
+    const s = this.s, ai = f.ai, r = s.room(f.room);
+    if (s.now >= (ai.pigTurn ?? 0)) { ai.pigTurn = s.now + 0.4 + s.rand() * 0.5; ai.pigYaw = s.rand() * Math.PI * 2; }
+    const dx = Math.sin(ai.pigYaw), dz = Math.cos(ai.pigYaw), x = f.x + dx * 0.6, z = f.z + dz * 0.6, pad = Math.min(f.r, 0.9);
+    if (x < r.x0 + pad || x > r.x1 - pad || z < r.z0 + pad || z > r.z1 - pad || !s.world.free(x, z, pad) || (s.floor.tide && grooveAt(s.floor, x, z))) { ai.pigTurn = 0; f.act = ACT.IDLE; return; }
+    f.yaw = ai.pigYaw;
+    this.step(f, dx, dz, 1.1, dt);
+  }
+  /** bị dụ: đi tới điểm dụ rồi quẩn quanh đó */
+  private lured(f: Foe, dt: number): void {
+    const l = f.lure!;
+    if (Math.hypot(l.x - f.x, l.z - f.z) > 1.2 + f.r) { const d = this.path(f, l); this.step(f, d.x, d.z, 1, dt); }
+    this.turn(f, l.x, l.z, 6, dt);
+  }
+
   private think(f: Foe, dt: number): void {
     const s = this.s, ai = f.ai;
     f.vx = f.vz = 0;
@@ -200,6 +224,12 @@ export class Foes implements Part {
       if (ai.state !== 'idle') { s.cancel(f); ai.state = 'idle'; }
       f.act = ACT.IDLE; f.block = false; ai.skull = undefined;
       return;
+    }
+    const pig = (f.pig ?? 0) > s.now;
+    if (pig || (f.lure && s.now < f.lure.until)) {
+      if (ai.state !== 'idle') { s.cancel(f); ai.state = 'idle'; }
+      f.act = ACT.IDLE; f.block = false; ai.skull = undefined;
+      return pig ? this.pig(f, dt) : this.lured(f, dt);
     }
     const p = this.target(f), own = this.brains.get(f.kind);
     if (own) return own(f, p, dt);
@@ -281,7 +311,7 @@ export class Foes implements Part {
     const s = this.s, def = ENEMIES.brute, ai = f.ai;
     this.turn(f, p.m.x, p.m.z, 4, dt);
     // kẹt sau vật cản thì cũng nhảy, khỏi đứng nhìn nhau
-    const leap = ready && d < 11 && (ai.n % 3 === 2 || d > 6 || !s.world.los(f, p.m));
+    const leap = ready && !((f.snare ?? 0) > s.now) && d < 11 && (ai.n % 3 === 2 || d > 6 || !s.world.los(f, p.m));
     if (!leap && d > def.reach - 0.8) this.go(f, p, 1, dt);
     if (leap) {
       // chỗ đáp chốt trước khi báo: vòng báo, sát thương và thân cùng một điểm

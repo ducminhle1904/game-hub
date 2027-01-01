@@ -1,4 +1,5 @@
 // Tầng giả nhỏ, quái giả đứng yên và vài hàm điều khiển phòng cho test.
+import { Nav } from '../server/nav.ts';
 import { CLASSES, DT, ENEMIES } from '../shared/config.ts';
 import { BTN } from '../shared/types.ts';
 import type { ClassId, EnemyKind, FloorData, GameEvent, Input, ObjDef, ServerMsg } from '../shared/types.ts';
@@ -44,7 +45,7 @@ export function setup(classes: ClassId[] = ['warrior'], o: { objs?: ObjSpec[]; l
   let nextFoe = 1000;
   const room = new Room(o.code ?? 'TEST', (n, seed, size) => ({ ...fakeFloor(n, seed, size, o.objs), solids: o.walls ?? [] }), clock, { level: o.level ?? 1 }, {
     seed: () => 42,
-    parts: (s) => ({ spawn: (kind, x, z, r) => makeFoe(s, nextFoe++, kind, x, z, r), list: [part] }),
+    parts: (s) => ({ brains: new Map(), nav: new Nav(s), spawn: (kind, x, z, r) => makeFoe(s, nextFoe++, kind, x, z, r), list: [part] }),
   });
   const g = room.game;
   const msgs = new Map<number, ServerMsg[]>();

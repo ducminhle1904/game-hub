@@ -180,6 +180,7 @@ export class Stage implements StageApi {
   /** chỗ và trạng thái đang vẽ của một món, cho lớp đèn */
   private at = (id: number) => { const v = this.objs.get(id); return v ? { x: v.root.position.x, z: v.root.position.z, st: v.st, v: v.v } : null; };
   onLand(f: (kind: ObjKind, x: number, z: number, hard: boolean) => void): void { this.moves.onLand = f; }
+  /** thùng đang hoá lợn thì ẩn đi, lợn do `actors` vẽ */ hide(obj: number, on: boolean): void { const v = this.objs.get(obj); if (v) v.root.visible = !on; }
   held(obj: number): boolean { return this.moves.free(obj); }
   carry(obj: number, at: THREE.Vector3, yaw: number): void { const v = this.objs.get(obj); if (v) this.moves.hold(v, at, yaw); }
   fly(obj: number, from: V2, to: V2, dur: number, wait: number): void { const v = this.objs.get(obj); if (v) this.moves.fly(v, from, to, dur, wait); }

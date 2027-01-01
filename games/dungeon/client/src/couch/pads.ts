@@ -17,10 +17,13 @@ const SHORT: Record<ClassId, Record<'a' | 'b' | 'q' | 'r', string>> = {
   warrior: { a: 'Giáo', b: 'Khiên', q: 'Húc', r: 'Thét' },
   mage: { a: 'Lửa đuốc', b: 'Hecate', q: 'Bùa', r: 'Xe rồng' },
   healer: { a: 'Tia sáng', b: 'Dây rắn', q: 'Suối', r: 'Zeus' },
-  archer: { a: 'Bắn', b: 'Dầu', q: 'Máu đầu', r: 'Mưa tên' },
+  archer: { a: 'Bắn', b: 'Táo', q: 'Máu đầu', r: 'Mưa tên' },
   heracles: { a: 'Chùy', b: 'Vật', q: 'Bổ', r: 'Da sư tử' },
   orpheus: { a: 'Nốt', b: 'Nhịp', q: 'Ru', r: 'Gọi về' },
   medusa: { a: 'Rắn cắn', b: 'Hé mắt', q: 'Ổ rắn', r: 'Tháo khăn' },
+  perseus: { a: 'Liềm', b: 'Mũ Hades', q: 'Gương', r: 'Bổ trời' },
+  odysseus: { a: 'Bắn', b: 'Dầu', q: 'Bẫy', r: 'Ngựa gỗ' },
+  circe: { a: 'Đũa', b: 'Rượu', q: 'Hoá lợn', r: 'Bầy thú' },
 };
 
 export interface PadCtx {
