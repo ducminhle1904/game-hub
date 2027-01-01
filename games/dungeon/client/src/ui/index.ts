@@ -91,7 +91,7 @@ export function createUI(h: UIHandlers): UIApi {
   const menu = el('section', 'screen menu',
     el('div', 'menu-left',
       el('h1', 'logo', el('span', '', 'HẦM'), el('span', 'deep', 'NGỤC')),
-      el('p', 'slogan', 'Rủ bạn xuống hầm: đánh xương, giải đố, hạ trùm qua hai chương.'),
+      el('p', 'slogan', 'Rủ bạn xuống hầm: đánh xương, giải đố, hạ trùm qua ba chương.'),
       el('div', 'card stack name-card', el('label', 'lbl', 'Bạn tên gì?'), nameIn),
       btn('primary big', () => h.solo(chosen.level, chosen.chapter), icon('solo'), 'Chơi một mình'),
       el('div', 'card stack level-card', soloChapter.box, el('div', 'row between', el('span', 'lbl', 'Độ khó'), soloLevel.box)),

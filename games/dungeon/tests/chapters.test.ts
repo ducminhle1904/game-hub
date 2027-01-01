@@ -69,9 +69,14 @@ describe('chương', () => {
   });
 });
 
+/** chạy `fn` như thể chương 3 còn ẩn hay đã mở, rồi trả lại như cũ */
+const withHidden = (on: boolean, fn: () => void) => {
+  const was = CHAPTERS[3].hidden, set = (v?: true) => { if (v) CHAPTERS[3].hidden = v; else delete CHAPTERS[3].hidden; };
+  set(on || undefined);
+  try { fn(); } finally { set(was); }
+};
+
 describe('chương còn ẩn', () => {
-  /** chạy `fn` như thể chương 3 đã mở */
-  const opened = (fn: () => void) => { const was = CHAPTERS[3].hidden; delete CHAPTERS[3].hidden; try { fn(); } finally { CHAPTERS[3].hidden = was; } };
   /** gửi chương 3 lên server bằng mọi đường một người chơi có: lúc tạo phòng, lúc đổi cài đặt, lúc bấm đi tiếp */
   const tries = () => {
     const { room, p } = enter({}, { chapter: 3, level: 2 }), made = room.settings.chapter;
@@ -83,9 +88,11 @@ describe('chương còn ẩn', () => {
     return [made, set, listed, room.game.chapter];
   };
   it('người chơi thường không vào được bằng đường nào; bỏ cờ ẩn là mọi đường tự mở', () => {
-    expect(openChapters()).toEqual([1, 2]);
-    expect(tries()).toEqual([1, 1, 1, 2]);
-    opened(() => {
+    withHidden(true, () => {
+      expect(openChapters()).toEqual([1, 2]);
+      expect(tries()).toEqual([1, 1, 1, 2]);
+    });
+    withHidden(false, () => {
       expect([openChapters(), nextChapter(2)]).toEqual([[1, 2, 3], 3]);
       expect(tries()).toEqual([3, 3, 3, 3]);
     });
@@ -95,7 +102,8 @@ describe('chương còn ẩn', () => {
     room.start();
     const saved = JSON.parse(JSON.stringify(room.save()));
     const back = (force?: string) => { const r = makeDungeon({ force }).room('TEST', { now: 0 }, {}); r.players.set(1, new Player(1, 'An', 0, false)); r.restore(saved); return [r.game.phase, r.game.chapter]; };
-    expect([back(), back('c3:2')]).toEqual([['lobby', 1], ['floor', 3]]);
+    withHidden(true, () => expect([back(), back('c3:2')]).toEqual([['lobby', 1], ['floor', 3]]));
+    withHidden(false, () => expect(back()).toEqual(['floor', 3]));
   });
   it.each([1, 2, 3])('?thu=c3:%i: bot đi từ đó tới màn kết thắng, đi tiếp không ra chương nào', (n) => {
     const t = enterBots(`c3:${n}`);
@@ -318,13 +326,9 @@ describe('thành tích theo chương', () => {
   it('huy hiệu chương 3 chỉ hiện ở sảnh khi chương đã mở, dù đã thắng ở chương ẩn', () => {
     store();
     recordRun({ chapter: 3, win: true, floor: 3, time: 9, stats, fate: 'saved' }, 1);
-    const own = ['Hạ Mộc Tinh', 'Con hổ có nghĩa', 'Nợ của rừng'], shown = () => progress()!.badges!.filter((b) => own.includes(b.name)).map((b) => [b.name, b.got]), was = CHAPTERS[3].hidden;
-    try {
-      CHAPTERS[3].hidden = true;
-      expect(shown()).toEqual([]);
-      delete CHAPTERS[3].hidden;
-      expect(shown()).toEqual([['Hạ Mộc Tinh', true], ['Con hổ có nghĩa', true], ['Nợ của rừng', false]]);
-    } finally { if (was) CHAPTERS[3].hidden = was; else delete CHAPTERS[3].hidden; }
+    const own = ['Hạ Mộc Tinh', 'Con hổ có nghĩa', 'Nợ của rừng'], shown = () => progress()!.badges!.filter((b) => own.includes(b.name)).map((b) => [b.name, b.got]);
+    withHidden(true, () => expect(shown()).toEqual([]));
+    withHidden(false, () => expect(shown()).toEqual([['Hạ Mộc Tinh', true], ['Con hổ có nghĩa', true], ['Nợ của rừng', false]]));
   });
   it('thắng chương 3 không ra huy hiệu chương 1, 2; bản cũ ghi lên cloud không làm mất', () => {
     store();
@@ -376,9 +380,7 @@ describe('thành tích theo chương', () => {
   it('mở chương 3 thì sảnh có thêm huy hiệu hạ Mộc Tinh, cứu và giết cọp', () => {
     store();
     recordRun({ chapter: 3, win: true, floor: 3, time: 9, stats, fate: 'saved' }, 1);
-    const was = CHAPTERS[3].hidden;
-    delete CHAPTERS[3].hidden;
-    try { expect([badge('Hạ Mộc Tinh'), badge('Con hổ có nghĩa'), badge('Nợ của rừng')]).toEqual([true, true, false]); } finally { CHAPTERS[3].hidden = was; }
+    withHidden(false, () => expect([badge('Hạ Mộc Tinh'), badge('Con hổ có nghĩa'), badge('Nợ của rừng')]).toEqual([true, true, false]));
   });
   it('save bản cũ chưa chơi chương 2 có chữ ký y như trước', () => {
     const old = { runs: 5, wins: 2, wins2: 0, deepest: 3, combos: 7, kills: 90, revives: 1, last: 'x' };

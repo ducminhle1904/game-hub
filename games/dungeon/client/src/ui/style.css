@@ -444,7 +444,7 @@ html, body { background: #1b1230; }
   /* sảnh: phối hợp và khung chat đứng hẳn trên bảng (hai bên) để bảng được trọn dải dưới; hai nút đi nằm một hàng cao 40px; chiêu chỉ còn hình và tên */
   .dg .combos { position: absolute; left: .8em; bottom: calc(100% - .4em); flex-direction: column; align-items: flex-start; gap: .25em; }
   .dg .how { left: calc(100% + .5em); bottom: 0; translate: none; }
-  /* hai chương xếp dọc, chỉ còn hình và tên: cột hẹp không che nhân vật ngoài cùng bên trái */
+  /* các chương xếp dọc, chỉ còn hình và tên: cột hẹp không che nhân vật ngoài cùng bên trái */
   .dg .lobby-chap { left: .8em; top: 4.2em; width: auto; padding: .3em; }
   .dg .lobby-chap .segs { flex-direction: column; }
   .dg .lobby-chap .chap-blurb, .dg .lobby-chap .btn.chap small { display: none; }

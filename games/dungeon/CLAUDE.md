@@ -90,47 +90,48 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Trùm Kẻ Dắt Hồn (`server/keeper.ts`, số ở `LANTERN.keeper`, phòng `Bến Hồn`): rung chuông → chia bóng → đòi đèn; đoạn chỉ tiến, client nạp lại suy đoạn từ máu trùm. Bot ở `server/botplay/keeper.ts`, test ở `tests/keeper.test.ts`.
 - Bóng giả là `Foe` `keeper` giữ máu gấp `HUSK`, đánh lại số ngẫu nhiên: không thêm gì vào snapshot làm lộ con thật; dấu duy nhất là `EF.SHADOW` khi đèn đủ gần.
 - Khó hơn cho nhóm đông nằm ở `keeper.group` (thêm tay xương, nghỉ ngắn hơn), không tăng sát thương hay máu; chơi một mình không đổi.
-- Trùm cọp Ông Ba Mươi (`server/tiger.ts`, số ở `TIGER`, phòng `Hang Cọp`): rình vòng quanh mép, vồ, vuốt kèm gầm vành khăn; đổi chỗ chỉ bằng chạy bộ hoặc cú `leap` đã báo. Hết máu thì quỵ (`EF.FELLED`) chứ không chết. Ma Trành ở `server/tranh.ts` là quái thường, không có cọp vẫn chạy. Bot ở `server/botplay/tiger.ts`, test ở `tests/tiger.test.ts`. Bàn chân được ghim xuống đất lúc đi bằng `client/src/render/plant.ts` (bật bằng `plant` ở `rigs.ts`); đo trượt chân phải đo trong trận thật, vì lúc né cây nó xoay 3 đến 5 rad/giây, trang thử đi vòng tròn đều không lộ.
-- **Số phận con cọp** (`Game.fate`, bỏ phiếu ở `server/fate.ts`): phần thưởng suy từ `fate` (`fangOf`, `heartOf`), không lưu riêng, nên qua tầng, vào lại, dựng lại phòng đều còn. Thêm hậu quả mới thì đọc `fate`, đừng thêm trường. Hồ sơ nhớ lần chọn gần nhất: `lastFate()` ở `hub/progress.ts`. Lời kết theo số phận ở `ends` của `shared/chapters.ts`, mọi màn hình lấy qua `endOf`. Phòng thử `?thu=` gửi `over.trial` và không ghi vào hồ sơ.
 
-## Vỏ rừng (chương 3)
+## Chương 3: Rừng Rậm
+Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (làng tre, trùm cuối). Bộ dựng ở `shared/floors/ch3-*.ts`.
+
+### Vỏ rừng, dùng cho cả ba tầng
 - Kit dựng với vỏ `wild` thì không có tường, gạch: `FloorData.wild` ghi ô đất, vật có hộp chắn, trụ, cổng; client tự trồng cây, bụi, cỏ từ đó (`render/stage-forest.ts`). Luật bày ở `shared/floors/forest.ts`. Đừng thêm `rand()` vào đường của vỏ hầm: mã băm sáu tầng cũ có test.
-- Đặt vật có hộp chắn trong phòng rừng thì qua `Yard.add`, nó từ chối chỗ sinh khe 0,9 đến 1,9 m (lưới tìm đường bảo lọt mà quái to không lọt) và chỗ cắt rời góc sân. Phòng `own: true` để trống cho tầng tự bày.
-- Cây chỉ trồng ngoài mép, tán lùi 1,5 m, cạnh quay về camera luôn hạ. Món treo trên đầu thì đặt gốc cao hơn 0,5 m để nó biến mất khi hạ, không thì bẹp thành tấm ván chắn lối.
-- Màu của tầng nằm hết ở `LOOKS` (`render/looks.ts`), kể cả viền, mặt cắt, luồng sáng, bóng lá, mưa. Đổi trời giữa tầng bằng `after` và `gfx.clearUp()`: chỉ đổi số, không dịch lại shader.
-- Hình lấy qua `wood('<tên>')` ở `render/forest-shapes.ts`. Model cao hơn 1 m trong `forest.glb` được cắt đôi lúc nạp (`part`), nửa trên co mất khi hạ. Chỉ cây cách mép dưới 6,5 m đổ bóng: bóng của cả rừng tốn hơn 80 nghìn tam giác. Sàn phải giữ tối và ngả lam: vòng báo cần ΔE từ 30 với cả mắt mù đỏ.
-- Màn kết của chương 3 ở ngoài trời: `render/camp-forest.ts`, bật bằng `camp.outdoors({ fate })` trước khi sang `win`, `lose`. Trời của nó ở `SKIES` (`gfx.ts`). Xem riêng: `dev-camp.html?v=win&wild&fate=saved`.
-- Mẹo màn tải ở `client/src/tips.ts`: mẹo chung, và mẹo riêng ghi theo tầng. Tiếng nền của chương 3 ở `audio/bed.ts`, tổng hợp bằng code nên không tốn lượng tải; tầng nào nghe gì là `bedOf`.
-- Tầng rừng chỉ chờ quái của hai đợt đầu, quái về sau và trùm tải ngầm khi đã vào trận (`foesOf` ở `render/cast.ts`). Model mới của chương 3 mà không cần ngay thì để nó rơi vào phần `later`.
+- Đặt vật có hộp chắn thì qua `Yard.add`: nó từ chối chỗ sinh khe 0,9 đến 1,9 m (lưới tìm đường bảo lọt mà quái to không lọt) và chỗ cắt rời góc sân. Phòng `own: true` để trống cho tầng tự bày.
+- Cây chỉ trồng ngoài mép, cạnh quay về camera luôn hạ. Món treo trên đầu đặt gốc cao hơn 0,5 m, không thì lúc hạ nó bẹp thành tấm ván chắn lối.
+- Màu của tầng nằm hết ở `LOOKS` (`render/looks.ts`). Đổi trời giữa tầng bằng `after` và `gfx.clearUp()`: chỉ đổi số, không dịch lại shader. Sàn giữ tối và ngả lam: vòng báo cần ΔE từ 30 với cả mắt mù đỏ.
+- Hình lấy qua `wood('<tên>')` ở `render/forest-shapes.ts`; model cao hơn 1 m được cắt đôi lúc nạp (`part`), nửa trên co mất khi hạ. Chỉ cây cách mép dưới 6,5 m đổ bóng.
+- Tầng chỉ chờ quái của hai đợt đầu, quái về sau và trùm tải ngầm (`foesOf` ở `render/cast.ts`). Model mới mà không cần ngay thì để rơi vào phần `later`, không thì vượt trần tải.
+- Màn kết ngoài trời: `render/camp-forest.ts`, bật bằng `camp.outdoors({ fate })` trước khi sang `win`, `lose`; trời ở `SKIES` (`gfx.ts`). Xem riêng: `dev-camp.html?v=win&wild&fate=saved`.
+- Mẹo màn tải ghi theo tầng ở `client/src/tips.ts`. Tiếng nền tổng hợp bằng code ở `audio/bed.ts`, tầng nào nghe gì là `bedOf`.
 
-## Cây đổ (tầng Rừng Cọp)
-- Số ở `FELL`, hình học ở `shared/fell.ts`: server, bot và client cùng gọi `trunkLen`, `trunkBox`, `crushZone`, nên vùng báo, chỗ thân nằm và va chạm luôn là một. Hướng là một trong 24 nấc (`v` của `ObjDef`).
-- `server/fell.ts` mỗi nhịp dò một hướng bằng `Nav.probe`, chốt xong mới báo. Dò trên lưới riêng chỉ nhận lối rộng từ 1,2 m. Thân nằm phải chừa 1,5 m trước rương, lửa trại, cầu thang. Không hướng nào được thì thân vỡ.
-- Cây chắn phòng giấu (`fell.hide`) luôn vỡ khi chạm đất; cây ở câu đố `ford` không dò lối, sai khấc thì 8 giây sau mọc lại. `tests/fell.test.ts` duyệt hết trạng thái câu đố.
+### Cây đổ và trùm cọp (tầng `grove`)
+- Cây: số ở `FELL`, hình học ở `shared/fell.ts`. Server, bot và client cùng gọi `trunkLen`, `trunkBox`, `crushZone`, nên vùng báo, chỗ thân nằm và va chạm luôn là một. Hướng là một trong 24 nấc (`v` của `ObjDef`).
+- `server/fell.ts` dò mỗi nhịp một hướng bằng `Nav.probe`, chốt xong mới báo; không hướng nào chừa đủ lối thì thân vỡ. Cây chắn phòng giấu (`fell.hide`) luôn vỡ. `tests/fell.test.ts` duyệt hết trạng thái câu đố.
 - Góc nghiêng (`lean` ở `render/stage-fell.ts`) là hàm của giờ server, đừng cộng dồn theo khung. Tán che quái thì đổi sang `MAT.thin` đã mồi sẵn.
+- Cọp (`server/tiger.ts`, số ở `TIGER`) đổi chỗ chỉ bằng chạy bộ hoặc cú `leap` đã báo. Hết máu thì quỵ (`EF.FELLED`) chứ không chết. Ma Trành (`server/tranh.ts`) là quái thường, không có cọp vẫn chạy.
+- Chân cọp ghim xuống đất bằng `client/src/render/plant.ts` (`plant` ở `rigs.ts`). Đo trượt chân phải đo trong trận thật: lúc né cây nó xoay 3 đến 5 rad/giây, trang thử đi vòng tròn đều không lộ.
+- **Số phận con cọp** (`Game.fate`, bỏ phiếu ở `server/fate.ts`): phần thưởng suy từ `fate` (`fangOf`, `heartOf`), không lưu riêng, nên qua tầng, vào lại, dựng lại phòng đều còn. Thêm hậu quả mới thì đọc `fate`, đừng thêm trường. Lời kết ở `ends` của `shared/chapters.ts`, mọi màn hình lấy qua `endOf`. Hồ sơ nhớ lần chọn gần nhất: `lastFate()` ở `hub/progress.ts`, để dành cho chương sau.
 
-## Sông Bạch Hạc (chương 3)
-- Bè đứng yên, cảnh trôi: luật chỉ là ba số `sim.raft` (đã trôi, lệch ngang, mét cập bến) ở `server/raft.ts`; va chạm, tìm đường, vùng báo không biết có sông. Lịch đá, hàng trôi, ba ngã suy từ hạt trong `shared/raft.ts` nên không gửi qua mạng.
-- Vật ở x của sông thì nằm ở `x - off` so với tâm bè. Thứ tự đợt quái theo mét sông (`Encounters.pace`), sạch quái thì bến trôi tới rồi mới mở cửa.
-- Quái chỉ lên bè bằng sự kiện `leap` từ bờ, không được đặt thẳng lên bè (có test). Kẻ Chống Sào tính như một người khi chia sức lái.
-- Việc lái phải có lợi: đổi số ở `RAFT` thì chạy `npx tsx tools/raft.ts --runs 280 --level 1` (chừng 6 phút), so từng cặp cùng hạt giữa nhóm biết lái và nhóm không lái. 80 lượt là quá ít: sai số cỡ 5 đến 10%. Chỉnh trên một bộ hạt, chốt xong đo lại một lần bằng `--seed` chưa dùng.
-- Đá quét mất máu nhân theo `SCALE.hp` (`rockDmg`), con sống sót thì choáng. Giỏ thuốc cho cả nhóm giáp theo số người: đây là phần lợi chính của việc lái, lúc nhận phải thấy vòng vàng và số giáp trên từng người (`wards` ở `main.ts`).
-- Ngã Ba Hạc phải thấy cửa rồi mới bị hút: `render/raft-cam.ts` lùi camera, xoay cho mũi bè hướng lên rồi trả lại khi rời phòng; luồng sáng trên nước là `aimOf` ở `shared/raft.ts`. Đổi `RAFT.fork` (`pull`, `slow`) hay góc nhìn thì đo lại: hai cù lao của cửa đang nhắm phải vào khung ít nhất 4 giây trước lúc hút, kể cả khi đứng sát đuôi bè và trên TV.
-- Hình ở `render/stage-raft.ts`: mỗi bến là một nhóm trôi được, đồ vật gắn vào nhóm của chỗ nó nằm (`home`). Ván lái không sáng quá 0,75, sáng nữa là ăn mất sọc cam của vùng báo. Xem riêng: `dev-stage.html?ch=3&n=2&raft=0..2&dist=<m>&off=<m>`.
+### Bè trên sông (tầng `river`)
+- Bè đứng yên, cảnh trôi: luật là ba số `sim.raft` ở `server/raft.ts`; va chạm, tìm đường, vùng báo không biết có sông. Lịch đá, hàng trôi, ba ngã suy từ hạt trong `shared/raft.ts` nên không gửi qua mạng. Vật ở x của sông thì nằm ở `x - off` so với tâm bè.
+- Quái chỉ lên bè bằng sự kiện `leap` từ bờ (có test). Đợt quái theo mét sông (`Encounters.pace`), sạch quái thì bến mới trôi tới.
+- Việc lái phải có lợi: đổi số ở `RAFT` thì chạy `npx tsx tools/raft.ts --runs 280 --level 1`, so từng cặp cùng hạt giữa nhóm biết lái và không lái; 80 lượt là quá ít. Giỏ thuốc cho cả nhóm giáp là phần lợi chính (`wards` ở `main.ts`).
+- Ngã Ba Hạc phải thấy cửa rồi mới bị hút (`render/raft-cam.ts`, `aimOf` ở `shared/raft.ts`). Đổi `RAFT.fork` hay góc nhìn thì đo lại: hai cù lao của cửa đang nhắm phải vào khung ít nhất 4 giây trước lúc hút, kể cả khi đứng sát đuôi bè và trên TV.
+- Hình ở `render/stage-raft.ts`, đồ vật gắn vào nhóm của chỗ nó nằm (`home`). Ván lái không sáng quá 0,75, sáng nữa là ăn mất sọc cam của vùng báo. Xem riêng: `dev-stage.html?ch=3&n=2&raft=0..2&dist=<m>&off=<m>`.
 
-## Làng Trong Luỹ Tre (tầng `village`, chương 3)
-- Luật tre ở `server/bamboo.ts`, số ở `BAMBOO`. Hai dãy (0 ngà, 1 lam) luôn đổi trong cùng một nhịp và luôn đúng một dãy mọc; có test đi hết 200 hạt. Khe giữa hai vách phải rộng hơn 1,9 m.
-- Client không đoán giờ khép: vách mọc, rút theo `setObj`, tin `bamboo` chỉ để vẽ báo trước và đếm hồi. Server gạt người khỏi chân vách từ trước lúc khép (`ease`) nên hình không giật.
-- Quái lao sát đất (`leap.up` = 0) phải tính cả vách sắp mọc: `Bamboo.rising(phòng, giờ)`, xét xong trước lúc rời chỗ như `recheck` của `server/boar.ts`. Lợn Lòi đứng hay lao trên luống lúc tre khép thì bị kẹp.
-- Phòng trùm khai `asleep`: tre nằm yên tới khi trùm gọi `arm(phòng)`; `disarm` cho rút hết, `knock` gõ hộ, `state` đọc dãy đang mọc. Chỗ đặt cây, trống, bìa rừng có sẵn ở `floor.bamboo.treant`.
-- Dắt Hồn Về: luật bay ở `shared/guide.ts`, server, bot, gợi ý và test gọi chung. Đổi vách hay chỗ xuất phát thì chạy `tests/bamboo.test.ts`, nó duyệt hết trạng thái để tìm ngõ cụt.
-- Hình ở `render/stage-bamboo.ts`. Vách thành mắt lưới đúng chỗ có vùng báo đòn phía sau (đọc `HOT`), nên đừng tăng chiều cao 2 m hay đổi sang vật liệu chung.
-- Đo: `npx tsx tools/bamboo.ts --runs 40 --level 1 --tactic play|none|spam|hide` (riêng Sân Đình), thêm `--floor` để đi trọn tầng. Quái chết vì bị kẹp phải từ 10%.
+### Luỹ tre (tầng `village`)
+- Luật ở `server/bamboo.ts`, số ở `BAMBOO`. Hai dãy luôn đổi trong cùng một nhịp và luôn đúng một dãy mọc (test đi hết 200 hạt). Khe giữa hai vách phải rộng hơn 1,9 m.
+- Client không đoán giờ khép: vách mọc, rút theo `setObj`, tin `bamboo` chỉ để vẽ báo trước và đếm hồi. Server gạt người khỏi chân vách trước lúc khép (`ease`).
+- Quái lao sát đất (`leap.up` = 0) phải tính cả vách sắp mọc: `Bamboo.rising(phòng, giờ)`, như `recheck` của `server/boar.ts`.
+- Phòng trùm khai `asleep`: tre nằm yên tới khi trùm gọi `arm(phòng)`. Chỗ đặt cây, trống, bìa rừng có sẵn ở `floor.bamboo.treant`.
+- Dắt Hồn Về: luật bay ở `shared/guide.ts`, server, bot, gợi ý và test gọi chung. Đổi vách hay chỗ xuất phát thì chạy `tests/bamboo.test.ts`, nó tìm ngõ cụt.
+- Hình ở `render/stage-bamboo.ts`. Vách thành mắt lưới đúng chỗ có vùng báo phía sau (đọc `HOT`), nên đừng tăng chiều cao 2 m hay đổi sang vật liệu chung.
+- Đo: `npx tsx tools/bamboo.ts --runs 40 --level 1 --tactic play|none|spam|hide`, thêm `--floor` để đi trọn tầng. Quái chết vì bị kẹp phải từ 10%.
 
 ## Thử
 - `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3 thêm được số phận con cọp: `?thu=c3:3:slain`. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.
 - Nhóm thử mỗi người một máy: `DUNGEON_THU=c3:1 pnpm dev` (hay `pnpm start`), mọi phòng của server đó vào thẳng tầng ấy. Bản Cloudflare không có đường này.
-- `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại. `--with <id>`: đội nào cũng có tướng đó; so với bốn tướng cũ đo cùng cờ này (một mình 30 đến 100%, ba người 85 đến 100%), đừng so với đội xoay vòng. Tướng thắng ít thì xem bot chơi đúng chưa trước khi tăng số.
+- `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại. Không cờ thì chỉ xoay bốn tướng đợt 1 (để so mốc cũ); `--all` xoay đủ tướng và in tỉ lệ thắng một mình của từng tướng. Chỉnh trên một bộ hạt, chốt bằng `--seed` chưa dùng. `--vote saved|slain` ép số phận con cọp. `--with <id>`: đội nào cũng có tướng đó; so với bốn tướng cũ đo cùng cờ này (một mình 30 đến 100%, ba người 85 đến 100%), đừng so với đội xoay vòng. Tướng thắng ít thì xem bot chơi đúng chưa trước khi tăng số.
 - `/dungeon/?thu=<blind|coffin|mimic|illusion|senses|veil|realms>` rồi chơi một mình: ép một trò. Quan tài và kẻ giả dạng cần từ 2 người. `thu=<relics|whisper|win|lose>`: xuống tầng 1 hai giây rồi nhảy tới màn đó.
 - `/dungeon/dev-stage.html`, `dev-actors.html`, `dev-ui.html`, `dev-camp.html`: xem riêng cảnh, nhân vật và hiệu ứng, giao diện, các khu trại. `window.__game` trong trang chơi mở mọi phần cho máy thử.
 

@@ -202,7 +202,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   blower: { name: 'Kẻ Thổi Đèn', hp: 60, speed: 3, r: 0.45, dmg: 16, windup: 1, reach: 9, cd: 7, mass: 1, few: true },
   keeper: { name: 'Kẻ Dắt Hồn', hp: 3200, speed: 3.4, r: 1.1, dmg: 38, windup: 1.3, reach: 4, cd: 1.5, mass: 30, elite: true, boss: true },
   longarm: { name: 'Bóng Dài', hp: 380, speed: 2.3, r: 0.7, dmg: 40, windup: 0.65, reach: 9, cd: 1, mass: 4, elite: true, few: true },
-  // Chương 3. Máu và giây gồng lấy từ báo cáo 5, 8; TẠM: máu Lợn Lòi, Ma Trành và rễ, sát thương của ba quái `few` ở tầng 2, 3, tốc độ, cỡ thân, hồi chiêu. PR làm con nào thì đo lại con đó.
+  // Chương 3
   boar: { name: 'Lợn Lòi', hp: 160, speed: 3.4, r: 0.7, dmg: 30, windup: 0.9, reach: 9, cd: 3, mass: 3, few: true },
   tranh: { name: 'Ma Trành', hp: 70, speed: 2.4, r: 0.5, dmg: 0, windup: 3, reach: 14, cd: 6, mass: 1, few: true },
   tiger: { name: 'Ông Ba Mươi', hp: 2500, speed: 4.2, r: 1.3, dmg: 30, windup: 1, reach: 4, cd: 1.5, mass: 30, elite: true, boss: true },
