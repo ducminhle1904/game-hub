@@ -88,6 +88,7 @@ export interface FxApi {
   event(e: GameEvent, c: FxCtx): void;
   /** nước bắn lên ở (x, z) */ splash(x: number, z: number, k?: number): void;
   /** bụi tung khi món chạm đất */ thud(x: number, z: number, hard: boolean): void;
+  /** bụi quả cầu hất lên lúc lăn, dội; k 0..1 */ dust(x: number, z: number, k: number): void;
   /** bụi, lá khi cây chạm đất hay mọc lại */ timber(what: 'land' | 'grow', o: TimberFx): void;
   /** đường tia sáng câu đố gương */ beam(pts: V2[] | null, lit: boolean): void;
   /** dây sáng của trị liệu, gọi mỗi khung cho từng dây đang nối */ tether(key: number, a: THREE.Vector3, b: THREE.Vector3): void;
@@ -205,6 +206,7 @@ export type SoundKey =
   | 'doorLock' | 'doorOpen' | 'plate' | 'mirror' | 'crystal' | 'lever' | 'brazier' | 'spike' | 'chest' | 'chop' | 'timberCrack' | 'timberFall' | 'sprout' | 'grunt' | 'carry' | 'throw' | 'break' | 'stairs' | 'solved' | 'roomClear' | 'wipe' | 'win' | 'ping' | 'camp'
   | 'surge' | 'flood' | 'charge' | 'bell' | 'taken' | 'back' | 'cueDrip' | 'cueChain' | 'cueFire' | 'cueWind' | 'cueRat' | 'cueChoir' | 'gateOk' | 'gateBad' | 'guide' | 'knock' | 'coffinBreak' | 'snuff' | 'unmask' | 'puff' | 'swap' | 'clothOn' | 'clothOff' | 'cross' | 'grate' | 'whisper' | 'heartbeat'
   | 'hush' | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'rootDig' | 'woodCreak' | 'fruitRoll' | 'fruitBonk' | 'heartOpen' | 'soulTurn' | 'soulHome'
+  /** Hội Cầu: gậy nện cầu gỗ, cầu dội, trống hội vang, cáo cười, người áo trắng hát */ | 'ballHit' | 'ballKnock' | 'goalDrum' | 'foxLaugh' | 'whiteSong'
   /** Orpheus: một nốt (cao độ theo `rate`), một hợp âm đàn; Medusa: rắn rít, hoá đá */ | 'note' | 'lyre' | 'snake' | 'petrify'
   /** Perseus: gió mũ, kính vang, rít bổ; Odysseus: dây bật, gỗ kẽo kẹt; Circe: lợn, sói; táo rơi */ | 'cloak' | 'parry' | 'plunge' | 'snap' | 'creak' | 'pig' | 'growl' | 'apple'
   /** vũ khí: tiếng ra đòn và tiếng trúng riêng từng tướng (`weapons.ts`) */ | 'spear' | 'spearSweep' | 'staff' | 'hunt' | 'club' | 'clubSmash' | 'fang' | 'harpe' | 'ithaca' | 'wand'

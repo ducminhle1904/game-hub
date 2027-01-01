@@ -53,6 +53,8 @@ export const LOOKS: Record<LookId, FloorLook> = {
   fair: {
     sky: 0x86a4e0, ground: 0x2c2636, moon: 0xb0c8ff, hemi: 0.95, key: 1.4, fog: [0x1c2744, 30, 62], shade: [0.016, 0.026, 0.06], tint: [1.03, 1, 0.99], mist: [0.05, 0.07, 0.15, 0.7, -0.5, 1.1], lamps: 1, abyss: 0x22345c,
     horizon: 0x3a4470, envSun: 0xffb46a, rim: [0.5, 0.62, 1], cap: [0.2, 0.15, 0.12], unseen: [0.26, 0.3, 0.44],
+    // giữa trời thì trăng rơi thành mảng mềm, không song cửa
+    shaft: { ray: [0.16, 0.22, 0.42], pool: [0.035, 0.05, 0.1], spark: [1, 0.8, 0.5], dust: [1, 0.82, 0.55], bars: 0 },
     wild: { earth: 0x4c5468, moss: 0x405262, far: 0x2e3c48, bark: 0x54483f, leaf: [0x4f6a6c, 0x5e7a70, 0x455c62], low: 0x4c6a62, stone: 0x6c7484 },
   },
   // Đèo đá lúc trời sắp sáng: lạnh, sương, chân trời ửng

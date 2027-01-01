@@ -64,6 +64,8 @@ export class CouchNet {
   /** snapshot gần nhất của ghế nuôi màn hình */ snap: Snap | null = null;
   private acc = 0; private now = 0; private beat = 0;
   private lagged = 0; private tug = 0; private floorKey = ''; private told = false; private sentSafe = ''; private win = false; private next = false; private end: ReturnType<typeof endOf>; private given = new Map<number, string>();
+  /** lúc gần nhất có ai lăn né: cũng là nút bỏ qua cảnh */ private rolled = -9;
+  get skipping(): boolean { return this.now - this.rolled < 0.2; }
   private openHost: () => PadHost; private opts: GameOpts;
 
   constructor(openHost: () => PadHost, opts: GameOpts = {}) { this.openHost = openHost; this.opts = opts; }
@@ -285,6 +287,7 @@ export class CouchNet {
     const out = s.drive.step(view, self);
     s.ring = out.ring;
     if (out.i.b & BTN.A) s.struck = this.now;
+    if (out.i.b & BTN.DASH) this.rolled = this.now;
     // người đang ở cõi chung và không bị giữ mới neo camera
     if (!me.ho && !me.re) {
       const others: V2[] = snap.p.filter((p) => p.id !== me.id && !p.ho && !p.re && !(p.st & PF.AWAY));

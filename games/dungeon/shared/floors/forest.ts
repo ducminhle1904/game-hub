@@ -210,8 +210,8 @@ export function furnishWild(k: Kit, r: Room, slots: Slot[], own?: Plan['furnish'
   if (r.kind === 'secret' || r.gift) coffer(k, r, slots, y);
   if (r.kind === 'exit') { k.obj('stairs', c.x, c.z, 0, r.id); y.add(k.solids[k.solids.length - 1]); }
   if (r.kind === 'camp') { k.obj('camp', c.x, c.z - 0.5, 0, r.id); k.light(c.x, 1.4, c.z - 0.5, 0xff7a28, 7, 12); y.add(k.solids[k.solids.length - 1]); }
-  // Dựng Lối: bờ và mỏm đất vốn đã hẹp, thêm bụi lồi ra là nghẽn lối
-  if (r.puzzle?.kind === 'ford') return;
+  // Dựng Lối: bờ và mỏm đất vốn đã hẹp, thêm bụi lồi ra là nghẽn lối; sân cầu: mép phẳng thì cầu dội mới đoán được
+  if (r.puzzle?.kind === 'ford' || r.bare) return;
   fringe(k, r, slots, y);
   sweep(k, r, first);
 }

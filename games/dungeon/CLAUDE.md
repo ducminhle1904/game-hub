@@ -147,12 +147,21 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - Đổi số thì chạy `npx tsx tools/treant.ts --runs 42 --level 0|1|2 --fate saved|slain --seed <số mới>`, chỉnh trên một bộ hạt rồi lấy số cuối trên bộ khác, và `--tactic trunk` để so với nhóm chỉ đánh thân. Hai số phận phải lệch nhau dưới 15% thời gian: chỉnh bằng `TIGER.fang`.
 
 ## Chương 4: Núi Cáo (còn ẩn)
-Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`, hiện là phòng đá tạm. Mã đã giữ chỗ hết ở `types.ts`, số ở `BALL`, `KIEU`, `SMOKE`, `FOX`; chỗ ghi TẠM là số hay hình mượn.
+Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; `pass`, `foxden` hiện là phòng đá tạm. Mã đã giữ chỗ hết ở `types.ts`, số ở `BALL`, `KIEU`, `SMOKE`, `FOX`; chỗ ghi TẠM là số hay hình mượn.
 - **Số phận con cọp đi vào chương này** (`debtOf` ở `server/fate.ts`), chốt lúc bắt đầu lượt: đi tiếp từ chương 3 thì theo lượt vừa xong, không thì theo số đông `Player.tiger`. Hồ sơ đi kèm tin `cls` lúc vừa vào phòng. Không ai từng gặp cọp thì `fate` để trống: đó là một nhánh riêng, đừng coi là `saved`.
 - `sim.savers` là tên những người từng cứu cọp, có cả trong tin `floor`; không có ai thì tin không mang trường này.
 - Phần thưởng tách theo chương: `fangOf`, `heartOf` nhận thêm chương, số của chương 4 ở `FOX.debt`. Chương 4 không ghi `tigerLast`.
 - Màn chung: dùng hồ sơ trên điện thoại nếu có (`padCard` ở `hub/progress.ts`), không thì hồ sơ của máy làm màn hình.
 - `EF.HEN` là bit cuối cùng của `EF`: trạng thái mới của quái phải đi bằng sự kiện.
+
+### Hội Cầu Đêm (tầng `fair`)
+- **Quả cầu:** số ở `BALL`, vật lý ở `shared/ball.ts` (`roll`, `trace`, `hotLane`, `shotsOf`): server, bot, câu đố và client gọi cùng hàm. Chỉ dội vào vật không bao giờ đổi chỗ, cửa coi như luôn đóng, nên đường lăn lúc nào và máy nào tính cũng ra một.
+- Snapshot chỉ mang quả cầu (`ball`) khi nó đang lăn; nằm yên thì chỗ nằm là x, z của món đồ. Client vẽ bằng `client/src/ball-track.ts` theo `net.time`, **không theo `ctx.now()`**: giờ đó đi sớm nửa nhịp mạng, máy trễ sẽ thấy quả cầu ở chỗ khác.
+- Cầu chỉ làm đau người khi `hot` (Đô Vật vừa đá) và chỉ trong vùng của `hotLane`, cũng là vùng báo. Trúng vật đầu tiên là hết đỏ.
+- Đổi `BALL`, đợt quái hay sân thì đo lại: `npx tsx tools/ball.ts --runs 120 --level 1 --seed <số mới>`, từng cặp cùng hạt giữa nhóm biết đánh cầu và nhóm lờ nó. Mốc: nhanh hơn hoặc mất máu ít hơn từ 15% ở ít nhất 3 cỡ nhóm, quái chết hay choáng nhờ cầu 15 đến 50%. `--floor` đi trọn tầng, `--putt` tìm sân cho câu đố.
+- Đưa Cầu (`server/puzzle-putt.ts`): mọi cú cùng một lực, hụt hay vào cầu đều về chỗ đặt nên không có ngõ cụt. Đổi sân (`PUTT` ở `ch4-fair.ts`) thì hố nào cũng phải dội một hay hai lần mới tới, không đánh thẳng vào được (có test).
+- Người áo trắng và cảnh cuối tầng không phải quái: server chỉ báo bằng sự kiện `fox` (`server/fair.ts`), chỗ đứng là hàm của giờ (`shared/fair-scene.ts`), client đưa vào `actors` như quái giả. Cảnh không khoá chân ai.
+- Hình ở `render/stage-ball.ts`, đồ đeo ở `render/foes-fair.ts`. Món trang trí khai ở `ball.decor` của tầng, gộp chung lô với vỏ rừng.
 
 ## Thử
 - `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3, 4 thêm được số phận con cọp: `?thu=c3:3:slain`, `?thu=c4:1:none` (chưa từng gặp); chương 4 không ghi gì thì là đã cứu. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.

@@ -449,10 +449,17 @@ export const TREANT = {
 // ── Chương 4 ── Số trong kế hoạch là đã chốt; dòng ghi TẠM thì PR của tầng đó chỉnh.
 /** Quả cầu gỗ lim (server/ball.ts). Bán kính `r` m; trần `max` m/giây; nhanh hơn `hit.from` mà trúng quái thì mất `hit.dmg` máu nhân `SCALE.hp`. */
 export const BALL = {
-  r: 0.8, max: 14, /** TẠM: đòn thường đẩy m/giây, đòn nặng nhân `heavy`, đi chạm */ push: 6, heavy: 2, nudge: 2, /** TẠM: mỗi giây chậm đi m/giây, phần tốc độ còn lại khi dội tường */ drag: 2.5, bounce: 0.8,
-  hit: { from: 5, dmg: 60, /** TẠM: lực văng; trúng quái to thì còn chừng này phần tốc độ */ push: 8, big: 0.4 },
-  /** hố hội: quái choáng `stun` giây, ăn đòn gấp `mul`; hố cáo: quái hồi `heal` phần máu; sau `back` giây quả mới lăn ra từ giữa sân */ goal: { stun: 3, mul: 1.3, heal: 0.25, back: 6 },
+  r: 0.8, max: 14, /** đòn thường đẩy m/giây, đòn nặng nhân `heavy`, đi chạm thì lăn `nudge`; đánh theo chiều đang lăn thì giữ thêm `keep` phần tốc độ cũ */ push: 9, heavy: 2, nudge: 2, keep: 0.5,
+  /** mỗi giây chậm đi m/giây, phần tốc độ còn lại khi dội tường */ drag: 2.5, bounce: 0.8,
+  hit: { from: 5, dmg: 60, /** lực văng; trúng quái to (nặng từ `mass`) thì còn `big` phần tốc độ; cùng một con `again` giây mới bị đè lại */ push: 8, mass: 2.5, big: 0.4, again: 0.7 },
+  /** hố bán kính `r` m. Hố hội: quái choáng `stun` giây, ăn đòn gấp `mul`; hố cáo: quái hồi `heal` phần máu; sau `back` giây quả mới lăn ra từ giữa sân */ goal: { r: 1.15, stun: 4, mul: 1.6, heal: 0.25, back: 6 },
+  /** Đô Vật đánh: gồng `windup` giây, quả cầu đỏ lăn `speed` m/giây tới vật đầu tiên nó chạm; hụt vì cầu bị cướp thì ngớ ra `dazed` giây; `cd` giây mới đánh tiếp, cả sân mỗi lúc tối đa `at` con gồng; `push` lực hất người */
+  hot: { windup: 1.1, speed: 14, dazed: 1.6, cd: [5, 4.5, 4, 3.5], at: [1, 1, 1, 2], push: 8 },
+  /** nằm yên trong góc hay sát vật quá `idle` giây thì tự lăn về giữa với `speed` m/giây */ home: { idle: 5, edge: 1.2, speed: 5 },
+  /** Đưa Cầu: mọi cú đánh cùng tốc độ; lệch đường vào hố dưới `snap` rad thì tự khớp; lăn xong `rest` giây thì về chỗ cũ */ putt: { speed: 13, snap: 0.07, rest: 0.8 },
 } as const;
+/** Kẻ Đeo Mặt Nạ (server/masker.ts). Còn mặt nạ ăn `hard` sát thương, rơi rồi thì `weak`; rơi khi trúng đòn nặng, choáng, hay máu dưới `half`, rồi ngớ ra `dazed` giây. Múa cách người `ring` m, quay `turn` rad/giây; xoay quét vòng `spin`, hai con cách nhau ít nhất `gap` giây. */
+export const MASKER = { hard: 0.7, weak: 1.3, half: 0.5, dazed: 0.8, ring: 3.8, turn: 0.7, spin: { r: 2.4, windup: 0.9 }, gap: 1.1 } as const;
 /** Kiệu hoa (server/kieu.ts). Có người trong `near` m và không có quái trong `foe` m thì đi `speed` m/giây, mỗi người thêm nhanh hơn `more` phần; không ai giữ mà có từ `crowd` quái thì lùi `back` m/giây. */
 export const KIEU = {
   near: 4, foe: 3.5, speed: 1.2, more: 0.15, crowd: 2, back: 0.6, /** nhóm không phải đứng không quá chừng này giây */ idle: 4, /** TẠM: phần máu tối đa hồi mỗi giây trong quầng kiệu đang đi */ heal: 0.01,

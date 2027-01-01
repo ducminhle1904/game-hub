@@ -193,7 +193,7 @@ export class Actor implements Creature {
     // màu tướng pha trắng: màu thuần của tướng đỏ, cam chìm vào lửa
     (v[0].material as THREE.MeshBasicMaterial).color.set(color).lerp(WHITE, 0.55).multiplyScalar(1.6);
   }
-  /** đồ đeo dựng bằng code, ẩn khi xác tan */ readonly parts: THREE.Object3D[] = [];
+  /** đồ đeo dựng bằng code, ẩn khi xác tan */ readonly parts: THREE.Object3D[] = []; /** mặt nạ của Kẻ Đeo Mặt Nạ */ mask: THREE.Object3D | null = null;
   /** dáng đang ngủ, '' = thức */ bed = '';
   /** thú: clip đi thay cho đi và chạy thường, '' = thường */ gait = '';
   /** giữ bàn chân đứng yên trên đất lúc đi, chỉ loài có `Def.plant` */ private plant: Plant | null = null;
@@ -258,6 +258,7 @@ export class Actor implements Creature {
       def.dress((n) => bone(n) ?? bone(n.replace('.', '')), (g) => { const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; return m; }, i.root);
       i.root.traverse((o) => {
         if (o.name === 'dress') this.parts.push(o);
+        if (o.name === 'mask') this.mask = o;
         if (o instanceof THREE.Mesh && o.userData.skin) o.material = this.mat;
       });
     }
@@ -266,7 +267,7 @@ export class Actor implements Creature {
     this.x = this.px = x; this.z = this.pz = z; this.yaw = yaw; this.vx = this.vz = this.kx = this.kz = 0;
     this.flash = this.flashWait = this.frost = this.stop = this.rise = this.busy = this.dying = this.roll = this.fuse = this.st = this.act = this.emo = 0;
     this.fling = 0; this.leap = null; this.hop = false; this.lift = this.blend = 0; this.pin = false;
-    this.bed = this.gait = this.exit = ''; this.mist = 0; for (const p of this.parts) p.visible = true;
+    this.bed = this.gait = this.exit = ''; this.mist = 0; for (const p of this.parts) p.visible = true; if (this.mask) this.mask.visible = true;
     this.wind = this.windDur = this.atk = this.mem = 0; this.spread = 1; this.carrying = false; this.holding?.reset();
     this.down = this.split = this.full = false; this.setLook(this.def === FOES.lurker ? 4 : 0);
     if (this.band) this.band.visible = false;
@@ -763,7 +764,7 @@ export class Actors implements ActorsApi {
       let k = Math.min(1, Math.max(0, (a.dying - (quick ? 0 : 0.55)) / (quick ? 0.15 : 0.75)));
       // chết giữa không trung thì rơi ngay
       if (a.fling) { k = this.overboard(a, dt); } else { a.lift = Math.max(0, a.lift - dt * 14); a.root.position.y = a.lift; }
-      if (k > 0.5) for (const p of a.parts) p.visible = false;
+      if (k > 0.5) { for (const p of a.parts) p.visible = false; if (a.mask) a.mask.visible = false; }
       a.u.uDissolve.value = k; a.u.uFlash.value = Math.max(0, 1 - a.dying * 8);
       a.mesh.castShadow = a.shadow && k < 0.5;
       this.blobs.push(a.x, 0.03, a.z, a.def.blob, DE.BLOB, 0x000000, 0.45 * (1 - k));
@@ -1036,6 +1037,9 @@ export class Actors implements ActorsApi {
         this.glow.push(a.x + Math.cos(an) * r, 0.25 + ph * 1.3, a.z + Math.sin(an) * r, SH.FLAME, fs, fs * 1.5, 0.1, 0.55, 1, (1 - ph) * 0.9, i + a.id);
       }
       this.glow.push(a.x, 0.7, a.z, SH.GLOW, 3.4, 3.4, 0.1, 0.4, 1, 0.4);
+    } else if (a.key === 'masker') {
+      const bare = !!(st & EF.OPEN);
+      if (a.mask && a.mask.visible === bare) a.mask.visible = !bare;
     } else if (a.key === 'moth') {
       // thân không xương: foes-lantern.ts lo
     } else if (a.key === 'keeper') {

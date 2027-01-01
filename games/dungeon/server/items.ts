@@ -1,7 +1,7 @@
 // Món đồ: nhặt, khiêng, ném, thùng nổ, tim, rương, lửa trại, và phím E.
-import { CAMP_HEAL, CLASSES, HEART, HEART_CHEST, LEVEL, MOVE, PROPS, THROW, USE_RANGE } from '../shared/config.ts';
+import { BALL, CAMP_HEAL, CLASSES, HEART, HEART_CHEST, LEVEL, MOVE, PROPS, THROW, USE_RANGE } from '../shared/config.ts';
 import { useRank } from '../shared/lantern.ts';
-import { inShape } from '../shared/shapes.ts';
+import { inShape, yawTo } from '../shared/shapes.ts';
 import type { Elem, Input, ObjDef, ObjKind, Shape, V2 } from '../shared/types.ts';
 import { heal, hurtFoe, hurtPlayer } from './combat.ts';
 import { giveRandomBoon } from './draft.ts';
@@ -16,9 +16,11 @@ export interface Flight { obj: ObjDef; by: Player; at: number; to: V2; from: V2 
 const CARRY: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'lantern']);
 const USABLE: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'chest', 'camp', 'stairs', 'lever', 'mirror', 'altar', 'brazier', 'cloth', 'glass', 'candle', 'pylon', 'valve', 'lantern', 'stalk', 'drum']);
 /** món mà đòn đánh chạm tới được */
-const STRUCK: ReadonlySet<ObjKind> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree']);
-/** cây chỉ trúng đòn khi còn đứng */
-export const solidTarget = (o: ObjDef): boolean => (o.kind === 'tree' ? o.st === 0 : o.st !== 2);
+const STRUCK: ReadonlySet<ObjKind> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree', 'ball']);
+/** cây chỉ trúng đòn khi còn đứng, quả cầu khi còn trên sân */
+export const solidTarget = (o: ObjDef): boolean => (o.kind === 'tree' || o.kind === 'ball' ? o.st === 0 : o.st !== 2);
+/** bán kính món lúc xét trúng đòn */
+export const girth = (o: ObjDef, usual: number): number => (o.kind === 'ball' ? BALL.r : usual);
 
 /** Món gần nhất bấm E được. */
 function nearest(g: Game, p: Player): ObjDef | null {
@@ -147,6 +149,9 @@ export function strikeArea(g: Game, shape: Shape, x: number, z: number, yaw: num
   for (const o of g.objs.values()) {
     // đèn đang tắt thì phép lửa châm lại được
     if (!(STRUCK.has(o.kind) || (o.kind === 'lantern' && elem === 'fire')) || !solidTarget(o)) continue;
-    if (inShape(shape, x, z, yaw, o.x, o.z, 0.5)) strike(g, o, by, elem, blow);
+    if (!inShape(shape, x, z, yaw, o.x, o.z, girth(o, 0.5))) continue;
+    // quả cầu đi theo hướng đòn; đòn nổ tròn thì văng ra từ tâm
+    const dir = shape.k === 'line' || shape.k === 'cone' ? yaw : Math.hypot(o.x - x, o.z - z) > 0.3 ? yawTo(x, z, o.x, o.z) : undefined;
+    strike(g, o, by, elem, o.kind === 'ball' ? { ...blow, yaw: dir } : blow);
   }
 }

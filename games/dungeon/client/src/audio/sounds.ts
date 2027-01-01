@@ -102,6 +102,13 @@ export const SOURCES: Record<SoundKey, Source> = {
 
   /** Ma Trành ru lúc chỉ tay: năm nốt ngũ cung kéo dài, run nhẹ */ hush: { synth: [330, 392, 440, 392, 294].map((f, i) => ({ w: 'sine' as const, f, to: f * 0.985, at: i * 0.5, dur: 0.75, a: 0.16, d: 1.6, g: 0.24, vib: [5, 0.02] as [number, number] })), max: 2 },
 
+  // Hội Cầu Đêm: gỗ lim đặc nên tiếng thấp và ngắn; trống cái ba hồi; cáo cười gằn lên cao; câu hát ngũ cung không lời
+  ballHit: { file: 'wWood', rate: 0.6, vol: 0.9, synth: [{ w: 'sine', f: 150, to: 58, dur: 0.26, d: 11, g: 0.85 }, { w: 'tri', f: 410, to: 240, dur: 0.07, d: 40, g: 0.4 }], max: 3 },
+  ballKnock: { file: 'wWood', rate: 0.85, vol: 0.6, synth: [{ w: 'sine', f: 190, to: 90, dur: 0.16, d: 18, g: 0.5 }], max: 3 },
+  goalDrum: { synth: [0, 0.2, 0.4, 0.52, 0.64].flatMap((at, i): Layer[] => [{ w: 'sine', f: i < 2 ? 118 : 104, to: 46, at, dur: 0.75, d: 5, g: 0.8 }, { w: 'noise', at, dur: 0.07, lp: 900, d: 45, g: 0.35 }]), max: 1 },
+  foxLaugh: { synth: [0, 0.13, 0.25, 0.36, 0.47].map((at, i): Layer => ({ w: 'saw', f: 620 + i * 70, to: 430 + i * 40, at, dur: 0.11, a: 0.015, d: 9, g: 0.24, lp: 2200, vib: [26, 0.07] })), max: 1 },
+  whiteSong: { synth: [[587, 0, 0.9], [659, 0.8, 0.5], [784, 1.25, 1.2], [659, 2.35, 0.5], [587, 2.8, 0.5], [494, 3.25, 1.5]].map(([f, at, dur]): Layer => ({ w: 'sine', f: f * 0.985, to: f, at, dur, a: 0.18, d: 0.9, g: 0.2, vib: [5.2, 0.014] })), max: 1 },
+
   // Giếng Ngập: nước ào dâng (báo trước), nước ập tới, trụ ngân điện
   surge: { synth: [hiss(1.5, 1400, 0.55, 0.6, 120, 1.1), { w: 'sine', f: 70, to: 150, dur: 1.5, a: 0.8, g: 0.25 }], max: 1 },
   flood: { synth: [hiss(1.1, 2600, 0.5, 3, 200, 0.05), { w: 'sine', f: 120, to: 45, dur: 0.5, d: 6, g: 0.4 }], max: 1 },
