@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { rng } from '@hub/core/math.ts';
 import { pitchOf, shotsOf } from '../shared/ball.ts';
-import { CLASS_IDS, CLASSES } from '../shared/config.ts';
+import { CLASS_IDS, CLASSES, DT } from '../shared/config.ts';
 import { PUTT } from '../shared/floors/ch4-fair.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import type { ClassId } from '../shared/types.ts';
@@ -19,22 +19,25 @@ const LIMIT = 300, tactics = (arg('tactic', 'both') === 'both' ? ['play', 'none'
 /** mười tướng đều được đo ở mọi cỡ */
 const team = (size: number, k: number): ClassId[] => Array.from({ length: size }, (_, i) => CLASS_IDS[(k + i * (1 + Math.floor(k / CLASS_IDS.length) % 4)) % CLASS_IDS.length]);
 
-interface RoomRun { size: number; k: number; tactic: string; won: boolean; sec: number; lost: number; downs: number; foes: number; byBall: number; hits: number; fair: number; fox: number; hurt: number; kicks: number; robbed: number; late: boolean; hit: [ClassId, boolean][] }
+interface RoomRun { size: number; k: number; tactic: string; won: boolean; sec: number; lost: number; downs: number; foes: number; byBall: number; hits: number; fair: number; fox: number; hurt: number; kicks: number; robbed: number; late: boolean; /** phần thời gian trận có quái choáng nhờ hố hội; đợt choáng liền dài nhất, giây */ stun: number; chain: number; hit: [ClassId, boolean][] }
 function one(size: number, k: number, tactic: typeof TACTIC.mode): RoomRun {
   TACTIC.mode = tactic;
   const t = setupRun(team(size, k), first + k, level, 'c4:1:none', false, 4), g = t.g, r = g.floor.rooms.find((q) => q.name === arg('room', 'Sân Cầu'))!;
   const rule = g.parts.list.find((x) => x.constructor.name === 'Balls') as Balls, c = { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 }, near = Math.sign(g.floor.spawn[0].z - c.z), souls = g.souls;
   for (const q of g.floor.rooms) if (q.id < r.id) g.done.add(q.id);
   g.players().forEach((p, i) => { p.m.x = c.x - 1.5 + i; p.m.z = c.z + near * 6; });
+  let stun = 0, chain = 0, run = 0;
   const seen = new Set<object>(), hit = new Map(g.players().map((p) => [p.id, false]));
   while (t.clock.now < LIMIT && !g.done.has(r.id) && g.souls === souls) {
     t.tick();
     for (const e of t.events) if (e.k === 'ball' && e.id > 0) hit.set(e.id, true);
     t.events.length = 0;
-    for (const f of g.foes.values()) if (f.room === r.id) seen.add(f);
+    let drum = false;
+    for (const f of g.foes.values()) if (f.room === r.id) { seen.add(f); drum ||= !f.dead && !!f.ai.drum; }
+    if (drum) { stun += DT; run += DT; chain = Math.max(chain, run); } else run = 0;
   }
   const b = rule.tally;
-  return { size, k, tactic, won: g.done.has(r.id), sec: t.clock.now, lost: t.bots.reduce((a, q) => a + q.p.stats.taken / q.p.mhp, 0) / size, downs: t.bots.reduce((a, q) => a + q.p.stats.downs, 0), foes: seen.size, byBall: [...rule.byBall].filter((f) => f.room === r.id).length, hits: b.hits, fair: b.fair, fox: b.fox, hurt: b.hurt, kicks: b.kicks, robbed: b.robbed, late: t.clock.now >= LIMIT, hit: g.players().map((p) => [p.cls, hit.get(p.id)!]) };
+  return { size, k, tactic, won: g.done.has(r.id), sec: t.clock.now, lost: t.bots.reduce((a, q) => a + q.p.stats.taken / q.p.mhp, 0) / size, downs: t.bots.reduce((a, q) => a + q.p.stats.downs, 0), foes: seen.size, byBall: [...rule.byBall].filter((f) => f.room === r.id).length, hits: b.hits, fair: b.fair, fox: b.fox, hurt: b.hurt, kicks: b.kicks, robbed: b.robbed, late: t.clock.now >= LIMIT, stun: stun / t.clock.now, chain, hit: g.players().map((p) => [p.cls, hit.get(p.id)!]) };
 }
 interface FloorRun { size: number; won: boolean; sec: number; wipes: number; stuck: string; rooms: Record<string, number> }
 const IDLE = 90;
@@ -96,7 +99,7 @@ if (has('worker')) {
     for (let s = lo; s <= hi; s++) { const g = all.filter((r) => r.size === s); console.log(`${s}   ${pct(g.filter((r) => r.won).length / g.length)}   ${avg(g.map((r) => r.sec)).toFixed(0)}   ${avg(g.map((r) => r.wipes)).toFixed(2)}   ${names.map((m) => avg(g.filter((r) => r.rooms[m]).map((r) => r.rooms[m])).toFixed(0)).join('   ')}   ${g.filter((r) => r.stuck).length}`); }
     for (const r of all.filter((q) => q.stuck)) console.log('kẹt:', r.size, r.stuck);
   } else {
-    console.log(`mức ${level}, ${arg('room', 'Sân Cầu')}, ${runs} lượt, hạt ${first}\ncỡ  cách    qua   giây   máu mất  gục   nhờ cầu  đánh  hội   cáo   đỏ trúng  Đô Vật đánh  bị cướp  kẹt`);
+    console.log(`mức ${level}, ${arg('room', 'Sân Cầu')}, ${runs} lượt, hạt ${first}\ncỡ  cách    qua   giây   máu mất  gục   nhờ cầu  đánh  hội   cáo   đỏ trúng  Đô Vật đánh  bị cướp  choáng  liền nhất  kẹt`);
     for (let s = lo; s <= hi; s++) {
       const of = (t: string) => all.filter((r) => r.size === s && r.tactic === t), row: Record<string, [number, number]> = {};
       for (const t of tactics) {
@@ -104,12 +107,15 @@ if (has('worker')) {
         // lượt cả nhóm gục thì không có giờ dọn phòng: so giờ trên các cặp mà cả hai bên đều qua
         const ok = g.filter((r) => tactics.every((o) => of(o).some((q) => q.k === r.k && q.won)));
         row[t] = [avg(ok.map((r) => r.sec)), sum('lost') / g.length];
-        console.log(`${s}   ${t.padEnd(5)}  ${pct(g.filter((r) => r.won).length / g.length).padStart(4)}  ${row[t][0].toFixed(1).padStart(5)}  ${pct(row[t][1]).padStart(6)}  ${(sum('downs') / g.length).toFixed(2)}  ${pct(sum('byBall') / sum('foes')).padStart(6)}   ${m('hits')}   ${m('fair')}   ${m('fox')}   ${m('hurt')}   ${m('kicks')}   ${m('robbed')}   ${g.filter((r) => r.late).length}`);
+        console.log(`${s}   ${t.padEnd(5)}  ${pct(g.filter((r) => r.won).length / g.length).padStart(4)}  ${row[t][0].toFixed(1).padStart(5)}  ${pct(row[t][1]).padStart(6)}  ${(sum('downs') / g.length).toFixed(2)}  ${pct(sum('byBall') / sum('foes')).padStart(6)}   ${m('hits')}   ${m('fair')}   ${m('fox')}   ${m('hurt')}   ${m('kicks')}   ${m('robbed')}   ${pct(sum('stun') / g.length)}   ${Math.max(...g.map((r) => r.chain)).toFixed(1)}s   ${g.filter((r) => r.late).length}`);
       }
       if (!row.play || !row.none) continue;
-      // sai số chuẩn của hiệu từng cặp cùng hạt, chia cho số của nhóm lờ cầu
-      const err = (k: 'sec' | 'lost', base: number) => { const d = of('play').map((a) => a[k] - of('none').find((b) => b.k === a.k)![k]), m = avg(d); return Math.sqrt(avg(d.map((v) => (v - m) ** 2)) / d.length) / base; };
-      console.log(`    nhanh hơn ${pct(1 - row.play[0] / row.none[0])} ±${pct(err('sec', row.none[0]))}, mất máu ít hơn ${pct(1 - row.play[1] / row.none[1])} ±${pct(err('lost', row.none[1]))}`);
+      // khoảng tin cậy 95% của hiệu từng cặp cùng hạt, chia cho số của nhóm lờ cầu; giờ chỉ tính cặp mà cả hai bên đều qua
+      const gain = (k: 'sec' | 'lost') => {
+        const no = new Map(of('none').map((b) => [b.k, b])), two = of('play').map((a) => [a, no.get(a.k)!] as const).filter(([a, b]) => k === 'lost' || (a.won && b.won)), d = two.map(([a, b]) => b[k] - a[k]), m = avg(d), base = avg(two.map(([, b]) => b[k])), e = 1.96 * Math.sqrt(avg(d.map((v) => (v - m) ** 2)) / (d.length - 1));
+        return `${pct(m / base)} [${pct((m - e) / base)} tới ${pct((m + e) / base)}]`;
+      };
+      console.log(`    nhanh hơn ${gain('sec')}, mất máu ít hơn ${gain('lost')}`);
     }
     const play = all.filter((r) => r.tactic === 'play');
     if (play.length) console.log('tướng đã đánh trúng cầu:', CLASS_IDS.map((c) => { const l = play.flatMap((r) => r.hit.filter(([q]) => q === c)); return `${CLASSES[c].name.split(' ')[0]} ${l.filter(([, h]) => h).length}/${l.length}`; }).join(', '));

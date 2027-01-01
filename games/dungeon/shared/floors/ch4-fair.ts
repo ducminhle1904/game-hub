@@ -41,7 +41,7 @@ function deco(k: Kit, r: Room, m: FairProp, x: number, z: number, turn = 0, y?: 
 function post(k: Kit, r: Room, x: number, z: number, hx = 0.5, hz = 0.5, turn = 0): void {
   const p = at(r, x, z);
   k.solids.push({ ...p, hx, hz, r: turn });
-  deco(k, r, 'post', x, z, turn); k.light(p.x, 2.6, p.z, WARM, 3.2, 8);
+  deco(k, r, 'post', x, z, turn); k.light(p.x, 1.9, p.z, WARM, 5.5, 8);
 }
 function ball(k: Kit, r: Room, x: number, z: number): number { const p = at(r, x, z); return k.obj('ball', p.x, p.z, 0, r.id); }
 function goal(k: Kit, r: Room, x: number, z: number, v: 0 | 1, turn = 0): number { const p = at(r, x, z); return k.obj('goal', p.x, p.z, turn, r.id, 0, v); }

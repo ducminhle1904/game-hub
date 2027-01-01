@@ -452,7 +452,7 @@ export const BALL = {
   r: 0.8, max: 14, /** đòn thường đẩy m/giây, đòn nặng nhân `heavy`, đi chạm thì lăn `nudge`; đánh theo chiều đang lăn thì giữ thêm `keep` phần tốc độ cũ */ push: 9, heavy: 2, nudge: 2, keep: 0.5,
   /** mỗi giây chậm đi m/giây, phần tốc độ còn lại khi dội tường */ drag: 2.5, bounce: 0.8,
   hit: { from: 5, dmg: 60, /** lực văng; trúng quái to (nặng từ `mass`) thì còn `big` phần tốc độ; cùng một con `again` giây mới bị đè lại */ push: 8, mass: 2.5, big: 0.4, again: 0.7 },
-  /** hố bán kính `r` m. Hố hội: quái choáng `stun` giây, ăn đòn gấp `mul`; hố cáo: quái hồi `heal` phần máu; sau `back` giây quả mới lăn ra từ giữa sân */ goal: { r: 1.15, stun: 3, mul: 1.3, heal: 0.25, back: 6 },
+  /** hố bán kính `r` m. Hố hội: quái choáng `stun` giây, ăn đòn gấp `mul`; hố cáo: quái hồi `heal` phần máu; sau `back` giây quả mới lăn ra từ giữa sân */ goal: { r: 1.15, stun: 4, mul: 1.6, heal: 0.25, back: 6 },
   /** Đô Vật đánh: gồng `windup` giây, quả cầu đỏ lăn `speed` m/giây tới vật đầu tiên nó chạm; hụt vì cầu bị cướp thì ngớ ra `dazed` giây; `cd` giây mới đánh tiếp, cả sân mỗi lúc tối đa `at` con gồng; `push` lực hất người */
   hot: { windup: 1.1, speed: 14, dazed: 1.6, cd: [5, 4.5, 4, 3.5], at: [1, 1, 1, 2], push: 8 },
   /** nằm yên trong góc hay sát vật quá `idle` giây thì tự lăn về giữa với `speed` m/giây */ home: { idle: 5, edge: 1.2, speed: 5 },

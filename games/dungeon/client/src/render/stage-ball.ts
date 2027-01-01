@@ -161,8 +161,9 @@ export class BallView {
 
   /** mốc từ snapshot; `s` rỗng là không có quả nào đang lăn, chỗ nằm đã báo qua `setObj` */
   push(now: number, s: readonly [number, number, number, number, number] | null): void { if (s) this.balls.find((b) => b.def.id === s[4])?.track.push(now, s[0], s[1], s[2], s[3]); }
-  setObj(id: number, st: number, v: number, x: number, z: number, now: number, snap: boolean): void {
-    const b = this.balls.find((q) => q.def.id === id), h = this.holes.get(id);
+  /** giờ server của tin đang đọc */ heard = 0;
+  setObj(id: number, st: number, v: number, x: number, z: number, snap: boolean): void {
+    const now = this.heard, b = this.balls.find((q) => q.def.id === id), h = this.holes.get(id);
     if (h) { if (st === 1 && h.st !== 1 && !snap) h.pop = 0; h.st = st; }
     if (!b) return;
     if (id === this.tee) this.hintLevel = v;
@@ -207,6 +208,7 @@ export class BallView {
   }
   private boarded = false;
 
+  /** `now`: giờ diễn cảnh; `t`: giờ server lúc này. Quả cầu theo `t`, không đi sớm nửa nhịp mạng như vùng báo, để mọi máy thấy nó cùng một chỗ */
   update(dt: number, now: number, t: number): void {
     for (const b of this.balls) {
       const k = b.track, px = k.x, pz = k.z, pvx = k.vx, pvz = k.vz;
@@ -215,9 +217,9 @@ export class BallView {
         b.sunk += dt; const u = Math.min(1, b.sunk / 0.34);
         b.body.position.x += (k.x - b.body.position.x) * Math.min(1, dt * 14); b.body.position.z += (k.z - b.body.position.z) * Math.min(1, dt * 14);
         b.body.position.y = BALL.r - u * u * 2.1; b.body.visible = u < 1; b.band.visible = false; b.wake.mesh.visible = false;
-        k.update(now, dt); continue;
+        k.update(t, dt); continue;
       }
-      k.update(now, dt);
+      k.update(t, dt);
       const dx = k.x - px, dz = k.z - pz, l = Math.hypot(dx, dz), v = speedOf(k);
       if (l > 1e-5 && l < 2) b.spin.quaternion.premultiply(this.q.setFromAxisAngle(this.axis.set(dz / l, 0, -dx / l), l / BALL.r));
       if (v < 0.05) b.hot = false;

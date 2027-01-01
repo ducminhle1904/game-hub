@@ -360,6 +360,7 @@ for (const n of [online, local]) {
 // ───────── Snapshot và sự kiện ─────────
 const pace = (s: SnapPlayer | null): PaceIn => ({ cls: s?.cls ?? 'warrior', st: s?.st ?? 0, carry: !!s?.carry, boons: self?.boons ?? [], b: 0, guard: self?.guard ?? 0 });
 function snapshot(m: Extract<ServerMsg, { t: 's' }>, silent = false): void {
+  if (stage?.ball) stage.ball.heard = m.now;
   for (const o of m.o ?? []) setObj(o, silent);
   lampTo = m.lamp ?? null;
   mates.push(m.now, m.p); foes.push(m.now, m.e.map((e) => ({ id: e[0], x: e[2], y: 0, z: e[3], yaw: e[4], e })));

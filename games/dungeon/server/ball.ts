@@ -94,6 +94,8 @@ export class Balls implements Part {
     s.ball = null;
     if (!b) return;
     if (b.back) { if (s.now >= b.back) this.serve(b); return; }
+    // câu đố: cầu đang nằm dưới hố chờ về chỗ đặt, không được tính là vào hố thêm lần nữa
+    if (b.o.st !== 0) return;
     const was = speedOf(b);
     if (was < BALL.nudge + 0.5) this.nudge(b);
     const px = b.x, pz = b.z, turned = roll(b.pitch, b), v = speedOf(b);

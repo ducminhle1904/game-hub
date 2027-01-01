@@ -184,7 +184,7 @@ export class Stage implements StageApi {
     if (this.raft) (st === 1 && (kind === 'crate' || kind === 'oil' || kind === 'barrel') ? this.floor! : this.raft.home(z)).add(v.root);
     if (!this.moves.set(v, st, x, z, snap, gone(kind, st))) v.root.position.set(x, 0, z);
     if (!snap && was !== st && gone(kind, st)) this.debris?.burst(kind, x, z);
-    this.bamboo?.setObj(id, st, val, x, z, snap); this.ball?.setObj(id, st, val, x, z, this.now(), snap);
+    this.bamboo?.setObj(id, st, val, x, z, snap); this.ball?.setObj(id, st, val, x, z, snap);
     if (this.flood && id === this.data!.bamboo!.treant!.brink) this.flood.miss = val;
     if (kind === 'brazier') this.lights.setObj(id, st === 1, snap);
     if (kind === 'camp') this.lights.setObj(id, true, snap);
