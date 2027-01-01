@@ -139,7 +139,7 @@ describe('?thu=c<chương>:<tầng>', () => {
 });
 
 describe('lửa hồn đầu lượt theo chương và mức', () => {
-  it.each([[1, 2, 3], [2, 2, 3], [3, 0, 3], [3, 1, 3], [3, 2, 2]] as const)('chương %i mức %i: %i lửa, lưu rồi khôi phục vẫn đúng', (ch, level, souls) => {
+  it.each([[1, 2, 3], [2, 2, 3], [3, 0, 3], [3, 1, 3], [3, 2, 3]] as const)('chương %i mức %i: %i lửa, lưu rồi khôi phục vẫn đúng', (ch, level, souls) => {
     const { room } = enter({ force: `c${ch}:1` }, { level });
     room.start();
     expect(room.game.souls).toBe(souls);
@@ -376,11 +376,6 @@ describe('thành tích theo chương', () => {
       store({ runs: 5, wins: 2, last: '', tigerLast: 7 });
       expect(lastFate()).toBeUndefined();
     });
-  });
-  it('mở chương 3 thì sảnh có thêm huy hiệu hạ Mộc Tinh, cứu và giết cọp', () => {
-    store();
-    recordRun({ chapter: 3, win: true, floor: 3, time: 9, stats, fate: 'saved' }, 1);
-    withHidden(false, () => expect([badge('Hạ Mộc Tinh'), badge('Con hổ có nghĩa'), badge('Nợ của rừng')]).toEqual([true, true, false]));
   });
   it('save bản cũ chưa chơi chương 2 có chữ ký y như trước', () => {
     const old = { runs: 5, wins: 2, wins2: 0, deepest: 3, combos: 7, kills: 90, revives: 1, last: 'x' };

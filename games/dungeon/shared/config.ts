@@ -231,7 +231,7 @@ const FULL = [SOULS.start, SOULS.start, SOULS.start];
 export const CHAPTER_HARD: Record<ChapterId, { hp: number[]; cd: number[]; souls: number[] }> = {
   1: { hp: [1, 1, 1, 1], cd: [1, 1, 1, 1], souls: FULL },
   2: { hp: [1, 1.18, 1.3, 1], cd: [1, 0.75, 0.7, 1], souls: FULL },
-  3: { hp: [1.1, 1, 1.1, 1.25], cd: [0.6, 0.8, 0.7, 0.4], souls: [SOULS.start, SOULS.start, 2] },
+  3: { hp: [1, 1, 1.05, 1.05], cd: [1, 0.8, 0.7, 0.4], souls: FULL },
 };
 /** Sát thương của một loài nhân riêng theo chương: đồ tể đánh 73,7% máu class yếu nhất, quá trần 70%; chương 1 và 2 giữ số cũ. */
 export const CHAPTER_DMG: Partial<Record<ChapterId, Partial<Record<EnemyKind, number>>>> = { 3: { brute: 0.94 } };
