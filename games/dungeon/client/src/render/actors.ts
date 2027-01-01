@@ -449,6 +449,7 @@ export class Actors implements ActorsApi {
       let a = this.fs.get(s[0]);
       if (!a) {
         const kind = ENEMY_KINDS[s[1]];
+        if (!ready(FOES[kind])) continue; // model còn đang tải ngầm: hiện ra ngay khi về
         a = this.take(kind, FOES[kind], kind === 'lurker'); a.id = s[0]; a.reset(s[2], s[3], s[4]); a.both(a.def.idle, 0.01, 1, false, false, idlePhase(a));
         if (this.spawned.delete(s[0]) || s[6] & EF.SPAWN) this.appear(a);
         this.fs.set(s[0], a);

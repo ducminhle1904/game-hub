@@ -1,6 +1,7 @@
-// Tướng nào phải có model: hàm thuần, thêm tướng mới không phải sửa.
+// Tướng và quái nào phải có model: hàm thuần, thêm tướng mới không phải sửa.
 import { CLASS_IDS } from '../../../shared/config.ts';
-import type { ClassId } from '../../../shared/types.ts';
+import type { ClassId, EnemyKind, FloorData } from '../../../shared/types.ts';
+import { FOES } from './rigs.ts';
 
 /** đồ chiêu đi kèm tướng (file trong /models/dungeon), chỉ tải khi phòng có người đó */
 export const PROPS: Partial<Record<ClassId, string>> = { odysseus: 'odysseus_props', circe: 'circe_beasts' };
@@ -14,3 +15,19 @@ export function menuCast(last: string | null): ClassId[] {
 }
 /** trong trận: đúng các tướng đang có trong phòng */
 export const roomCast = (players: readonly { cls: ClassId }[]): ClassId[] => [...new Set(players.map((p) => p.cls))];
+
+/** Quái của tầng: `now` phải có lúc hiện tầng, `later` tải ngầm khi đã vào trận. Chỉ tầng rừng mới chia, và chỉ khi vào từ đầu tầng: hai đợt đầu của phòng đánh đầu tiên là đủ cho nửa phút đầu. */
+export function foesOf(f: Pick<FloorData, 'rooms' | 'extra' | 'wild'>, fresh: boolean): { now: EnemyKind[]; later: EnemyKind[] } {
+  // các trò tách người thả thêm quái ngoài đợt của phòng
+  const now = new Set<string>(['pile', 'minion', 'shooter', 'mimic', ...(f.extra ?? [])]), all = new Set(now), split = !!f.wild && fresh;
+  const first = f.rooms.find((r) => r.waves?.length);
+  for (const r of f.rooms) {
+    if (r.puzzle?.kind === 'veil') all.add('lurker');
+    (r.waves ?? []).forEach((w, i) => { for (const k of Object.keys(w)) { all.add(k); if (r === first && i < 2) now.add(k); } });
+    if (r.boss) all.add(r.boss);
+  }
+  const kinds = [...all].filter((k): k is EnemyKind => k in FOES), files = new Set(kinds.filter((k) => now.has(k)).map((k) => FOES[k].file));
+  // chung file với con đã có thì hoãn cũng không bớt được gì
+  const later = split ? kinds.filter((k) => !FOES[k].make && !files.has(FOES[k].file)) : [];
+  return { now: kinds.filter((k) => !later.includes(k)), later };
+}

@@ -32,6 +32,7 @@ export class Music {
   private cur: { out: GainNode; song: Song; step: number; when: number; wind: AudioBufferSourceNode } | null = null;
   private track: Track | null = null;
   private noise: AudioBuffer;
+  /** giọt nước của hang: tắt khi tầng có tiếng nền riêng */ drip = true;
   constructor(c: AudioContext, dest: AudioNode) {
     this.c = c; this.dest = dest;
     this.noise = c.createBuffer(1, c.sampleRate * 4, c.sampleRate);
@@ -103,7 +104,7 @@ export class Music {
         const midi = root + 24 + chord[+ch];
         this.hit(this.buf(`${l.inst}${midi}`, () => renderNote(c, l.inst, midi)), t, l.vol);
       }
-      if (s.air > 0 && Math.random() < 0.035 * s.air) { const f = 900 + Math.random() * 900; this.tone(f, t, 0.09, 0.07 * s.air, 'sine', 0.004, f * 2.1); }
+      if (this.drip && s.air > 0 && Math.random() < 0.035 * s.air) { const f = 900 + Math.random() * 900; this.tone(f, t, 0.09, 0.07 * s.air, 'sine', 0.004, f * 2.1); }
     }
   }
 }

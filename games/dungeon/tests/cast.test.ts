@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HOME, menuCast, propsFor, roomCast } from '../client/src/render/cast.ts';
+import { buildFloor } from '../shared/floors/index.ts';
+import { foesOf, HOME, menuCast, propsFor, roomCast } from '../client/src/render/cast.ts';
 
 describe('tướng phải tải', () => {
   it('menu chỉ cần bốn tướng, tướng chọn lần trước được ngồi một chỗ', () => {
@@ -15,5 +16,21 @@ describe('tướng phải tải', () => {
   it('đồ chiêu chỉ kéo theo khi phòng có tướng đó, không trùng', () => {
     expect(propsFor(['warrior', 'medusa'])).toEqual([]);
     expect(propsFor(['circe', 'odysseus', 'circe'])).toEqual(['circe_beasts', 'odysseus_props']);
+  });
+});
+
+describe('quái phải tải', () => {
+  const every = (ch: 1 | 2 | 3, n: number, seed: number) => { const f = buildFloor(n, seed, 1, ch), cut = foesOf(f, true), whole = foesOf(f, false); return { f, cut, whole }; };
+  it('chương 3 chỉ chờ quái của hai đợt đầu; phần hoãn cộng lại vẫn đủ cả tầng', () => {
+    for (const n of [1, 2, 3]) for (let seed = 1; seed <= 20; seed++) {
+      const { f, cut, whole } = every(3, n, seed), first = f.rooms.find((r) => r.waves?.length)!;
+      for (const k of first.waves!.slice(0, 2).flatMap((w) => Object.keys(w))) expect(cut.now, `tầng ${n} thiếu ${k}`).toContain(k);
+      expect(cut.later.length).toBeGreaterThan(0);
+      expect([...cut.now, ...cut.later].sort()).toEqual([...whole.now].sort());
+      const boss = f.rooms.find((r) => r.boss)?.boss; if (boss) expect(whole.now).toContain(boss);
+    }
+  });
+  it('vào lại giữa tầng và hai chương cũ thì tải đủ ngay', () => {
+    for (const n of [1, 2, 3]) { expect(every(3, n, 5).whole.later).toEqual([]); for (const ch of [1, 2] as const) expect(every(ch, n, 5).cut.later).toEqual([]); }
   });
 });

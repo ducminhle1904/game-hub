@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { bedOf, BEDS } from '../client/src/audio/bed.ts';
+import { render } from '../client/src/audio/synth.ts';
+import { COMMON, OF_FLOOR, tipFor } from '../client/src/tips.ts';
+import { CHAPTER_IDS, CHAPTERS, type ChapterId } from '../shared/chapters.ts';
+
+/** mọi mẹo có thể hiện ở tầng này: quét đều cả hai lần rút số */
+const seen = (ch: ChapterId, n: number): Set<string> => {
+  const out = new Set<string>();
+  for (let a = 0; a < 40; a++) for (let b = 0; b < 40; b++) { const r = [a / 40, b / 40]; out.add(tipFor(ch, n, () => r.shift() ?? 0)); }
+  return out;
+};
+const floors = CHAPTER_IDS.flatMap((ch) => CHAPTERS[ch].floors.map((f, i) => ({ ch, n: i + 1, look: f.look })));
+
+describe('mẹo màn tải', () => {
+  it('mẹo riêng của chương này không hiện ở chương khác, mẹo chung chương nào cũng có', () => {
+    for (const { ch, n } of floors) {
+      const got = seen(ch, n);
+      for (const t of COMMON) expect(got.has(t), `${ch}:${n} thiếu "${t}"`).toBe(true);
+      for (const o of floors) if (o.ch !== ch) for (const t of OF_FLOOR[o.look] ?? []) expect(got.has(t), `${ch}:${n} lạc "${t}"`).toBe(false);
+    }
+  });
+  it('tầng chưa tới thì chưa hé mẹo; mẹo của tầng sắp vào hiện nhiều nhất', () => {
+    for (const { ch, n, look } of floors) {
+      for (const o of floors) if (o.ch === ch && o.n > n) for (const t of OF_FLOOR[o.look] ?? []) expect(seen(ch, n).has(t)).toBe(false);
+      const own = OF_FLOOR[look] ?? [];
+      if (own.length < 2) continue;
+      let hit = 0; for (let i = 0; i < 400; i++) { const r = [i / 400, (i * 0.618) % 1]; if (own.includes(tipFor(ch, n, () => r.shift()!))) hit++; }
+      expect(hit / 400).toBeGreaterThan(0.7);
+    }
+  });
+  it('tầng nào của chương 3 cũng có ít nhất hai mẹo riêng, mỗi mẹo đọc kịp', () => {
+    for (const { look } of floors.filter((f) => f.ch === 3)) expect(OF_FLOOR[look]?.length, look).toBeGreaterThanOrEqual(2);
+    for (const t of Object.values(OF_FLOOR).flat()) expect(t!.length, t).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('tiếng nền chương 3', () => {
+  it('ba tầng có tiếng riêng, chương cũ thì không; cọp chết thì im chim, tạnh mưa thì thôi mưa', () => {
+    for (const { ch, look } of floors) expect(!!bedOf(look, false, false), look).toBe(ch === 3);
+    expect(['grove', 'river', 'village'].map((l) => bedOf(l as never, false, false))).toEqual(['dawn', 'river', 'rain']);
+    expect([bedOf('grove', true, false), bedOf('village', false, true), bedOf('village', true, true)]).toEqual(['hush', 'dawn', 'hush']);
+    expect(BEDS.hush.calls).toEqual([]);
+  });
+  it('mọi tiếng kêu phát được và không vỡ', () => {
+    for (const b of Object.values(BEDS)) for (const c of b.calls) for (const v of c.voices) {
+      const peak = render(v, 44100).reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+      expect(peak).toBeGreaterThan(0.03); expect(peak).toBeLessThan(0.95);
+    }
+  });
+});
