@@ -192,8 +192,8 @@ function toCamp(v: CampView): void {
     // menu đã hiện: nạp ngầm di vật cho các bệ
     requestAnimationFrame(() => void camp.wantRelics());
     // người chơi còn đang ở menu: nạp trước đồ của tầng một để bấm là xuống ngay
-    // vào thẳng chương 3 thì tầng đầu không dùng kit.glb
-    if (!/^c3/.test(new URLSearchParams(location.search).get('thu') ?? '')) void loadModels().then(warmObjs);
+    // vào thẳng chương 3 hay Hội Cầu Đêm thì tầng đầu không dùng kit.glb
+    if (!/^c(3|4(:1|$))/.test(new URLSearchParams(location.search).get('thu') ?? '')) void loadModels().then(warmObjs);
     void actors.load(['pile', 'minion', 'shooter', 'mimic']);
   });
 }
@@ -734,7 +734,11 @@ function ballSigns(by: V2): Sign[] {
   const list: { o: V2; h: number; name: string }[] = [{ o: b, h: 1, name: 'Quả cầu' }], far = (o: V2) => Math.hypot(o.x - b.x, o.z - b.z) + Math.hypot(o.x - by.x, o.z - by.z) * 0.01;
   const hole = [...objs.values()].filter((o) => o.kind === 'goal' && o.room === room && o.v === 0 && o.st !== 1).sort((p, q) => far(p) - far(q))[0];
   if (hole) list.push({ o: hole, h: 1, name: 'Hố hội' });
-  return signsOf(list).filter((s) => s.a !== null);
+  // `signsOf` chừa mép rộng cho HUD; ở đây còn thấy món đồ trên màn hình thì thôi, khỏi dán nhãn lên chính nó
+  const out = signsOf(list.filter(({ o, h }) => { const p = screen(o.x, h, o.z); return p && !(p.x > innerWidth * 0.03 && p.x < innerWidth * 0.97 && p.y > innerHeight * 0.05 && p.y < innerHeight * 0.86); }));
+  // hai món cùng một phía thì nhãn chồng lên nhau: xếp cái sau lên trên
+  if (out.length > 1 && Math.abs(out[0].x - out[1].x) < 170 && Math.abs(out[0].y - out[1].y) < 40) out[1].y = out[0].y - 44;
+  return out;
 }
 function signsOf(list: readonly { o: V2; h: number; name: string }[]): Sign[] {
   const w = innerWidth, h = innerHeight, side = w * 0.07, top = h * 0.17, low = h * 0.24;
