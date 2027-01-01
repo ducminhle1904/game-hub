@@ -18,7 +18,10 @@
     "treant": "node tools/build-treant.mjs",
     "homebound": "node tools/build-homebound.mjs",
     "forest": "node tools/build-forest.mjs",
-    "beasts": "node tools/build-beasts.mjs"
+    "beasts": "node tools/build-beasts.mjs",
+    "fair": "node tools/build-fair.mjs",
+    "pass": "node tools/build-pass.mjs",
+    "den": "node tools/build-den.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
