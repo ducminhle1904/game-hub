@@ -21,7 +21,7 @@ export class Boar {
     if (!p) return;
     const d = Math.hypot(p.m.x - f.x, p.m.z - f.z), ready = s.now >= f.ai.next, see = s.world.los(f, p.m);
     foes.turn(f, p.m.x, p.m.z, 6, dt);
-    if (ready && see && d <= BOAR.len - 1) {
+    if (ready && see && d <= BOAR.len - 1 && !((f.snare ?? 0) > s.now)) {
       const yaw = yawTo(f.x, f.z, p.m.x, p.m.z), delay = (ENEMIES.boar.windup + BOAR.fly) * LEVEL.windup[s.level], { len, tree } = this.lane(f, yaw, s.now + delay);
       // quãng trống không tới được người thì đi vòng, đừng húc vào gốc bụi
       if (len >= Math.min(d - 0.6, 3) || tree) return this.charge(f, yaw, len, tree, ENEMIES.boar.windup + BOAR.fly);

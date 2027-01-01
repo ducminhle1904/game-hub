@@ -1,6 +1,7 @@
 // Nối dây: mạng (hoặc phòng chạy tại chỗ, hay chơi chung một màn hình) ↔ dự đoán ↔ cảnh, nhân vật, hiệu ứng ↔ giao diện, âm thanh.
 import * as THREE from 'three';
-import { roomCast } from './render/cast.ts';
+import { loadSolids } from './render/assets.ts';
+import { propsFor, roomCast } from './render/cast.ts';
 import { faces } from './ui/pics.ts';
 import { Net } from '@hub/core/net/client.ts';
 import { Predictor, Remotes } from '@hub/core/net/predict.ts';
@@ -15,7 +16,7 @@ import { stepOpts } from '../../shared/pace.ts';
 import { inWater } from '../../shared/tide.ts';
 import type { PaceIn } from '../../shared/pace.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../../shared/types.ts';
-import type { ClassId, ClientMsg, Elem, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, RoomSettings, SelfState, ServerMsg, Slot, SnapEnemy, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
+import type { ClassId, ClientMsg, Elem, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, RoomSettings, SelfState, ServerMsg, Slot, SnapEnemy, SnapPet, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
 import { World, bash, newMove, step } from '../../shared/world.ts';
 import { recordRun } from '../../hub/progress.ts';
 import { createAudio } from './audio/index.ts';
@@ -68,6 +69,9 @@ const pred = new Predictor<World, ReturnType<typeof newMove>, Input, PaceIn, { d
 });
 interface FoeView { id: number; x: number; y: number; z: number; yaw: number; e: SnapEnemy }
 const mates = new Remotes<SnapPlayer>({ interp: INTERP, snap: 3 }), foes = new Remotes<FoeView>({ interp: INTERP, snap: 4 });
+// thú của Circe và thùng đang hoá lợn
+const beasts = new Remotes<{ id: number; x: number; y: number; z: number; yaw: number; e: SnapPet }>({ interp: INTERP, snap: 4 });
+const pigCrates = new Map<number, { x: number; z: number; yaw: number }>();
 gfx.scene.add(fx.root, actors.root, camp.root, marks.root, sleepFx.root);
 
 let me = 0, room: RoomInfo | null = null, self: SelfState | null = null;
@@ -131,7 +135,7 @@ async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Prom
   for (const k of f.extra ?? []) kinds.add(k);
   next.onLand((kind, x, z, hard) => { fx.thud(x, z, hard); if (!hard || kind === 'crate') audio.play('carry', { x, z }, { vol: hard ? 1 : 0.6 }); if (hard && kind === 'crate') juice.fire('heavy', { at: { x, z } }); });
   next.now = ctx.now; next.onTimber((what, o) => fx.timber(what, o));
-  await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4), roomCast(room?.players ?? []))]);
+  await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4), roomCast(room?.players ?? [])), loadProps()]);
   await out();
   if (stageKey !== want) { next.dispose(); return false; }
   // trại ẩn trước khi mồi shader: hai cảnh cùng hiện là thừa đèn, ra sai biến thể
@@ -148,9 +152,11 @@ async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Prom
   await gfx.settle({ all: true });
   return stageKey === want;
 }
+/** đồ chiêu (ngựa, bẫy, thú) theo tướng trong phòng */
+const loadProps = () => Promise.all(propsFor(roomCast(room?.players ?? [])).map(loadSolids));
 actors.now = ctx.now;
 actors.relics((id) => (id === me ? self?.boons : info(id)?.boons) ?? []);
-function clearView(): void { LAMP.on = false; lampTo = null; gfx.shaker.clear(); gfx.flare.clear(); marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); fx.clear(); sleepFx.clear(); stage?.bamboo?.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; raged = false; }
+function clearView(): void { LAMP.on = false; lampTo = null; gfx.shaker.clear(); gfx.flare.clear(); marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); beasts.clear(); pigCrates.clear(); actors.pets([]); fx.clear(); sleepFx.clear(); stage?.bamboo?.clear(); mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; raged = false; }
 /** trại trước cổng hầm: nền của menu và sảnh, nạp một lần rồi giữ suốt trang */
 let camping = false, campAt: CampView = 'menu', campReady: Promise<void> | null = null, faced = false;
 function dropStage(): void { stage?.dispose(); stage?.root.removeFromParent(); stage = null; floor = null; world = null; }
@@ -164,6 +170,8 @@ function toCamp(v: CampView): void {
   if (!faced) { faced = true; void faces().then((f) => ui.portraits(f), () => { faced = false; }); }
   campReady ??= camp.load().then(async () => {
     if (camping) { await gfx.settle(); lift = 2; }
+    // menu đã hiện: nạp ngầm di vật cho các bệ
+    requestAnimationFrame(() => void camp.wantRelics());
     // người chơi còn đang ở menu: nạp trước đồ của tầng một để bấm là xuống ngay
     // vào thẳng chương 3 thì tầng đầu không dùng kit.glb
     if (!/^c3/.test(new URLSearchParams(location.search).get('thu') ?? '')) void loadModels().then(warmObjs);
@@ -222,6 +230,8 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
   active = f.rooms.find((r) => r.id === m.active) ?? null;
   for (const z of m.zones) fx.event(z, ctx);
   loading = null; playing = true; lift = 2;
+  // di vật tải ngầm sau khi tầng đã hiện, để kịp màn chọn phép
+  void camp.wantRelics(); void actors.wantRelics();
   ui.screen('game'); ui.announce(`Tầng ${m.n}`, f.name, 'floor'); audio.track(calm());
   // tin tới trong lúc tải: áp trạng thái món đồ, bỏ phần trình diễn đã qua
   const late = held; held = [];
@@ -273,6 +283,8 @@ function onMsg(m: ServerMsg): void {
       break;
     }
     case 'room': {
+      // đồ chiêu tải ngầm từ sảnh
+      if (m.room) void Promise.all(propsFor(roomCast(m.room.players)).map(loadSolids));
       // người vào giữa trận, bot thế chỗ: có model trước khi snapshot đưa họ ra
       if (m.room?.phase === 'floor') void actors.want(roomCast(m.room.players));
       if (couch.on) {
@@ -302,7 +314,7 @@ function onMsg(m: ServerMsg): void {
     case 'draft': {
       const fresh = !draft; draft = m; halt();
       if (picked !== null && !m.done.includes(me)) picked = null;
-      if (fresh) { clearView(); camp.offer(m.list, m.whisper?.boon ?? null); toCamp('relics'); ui.screen(couch.on ? 'dive' : 'draft'); audio.track('camp'); }
+      if (fresh) { clearView(); void camp.wantRelics(); camp.offer(m.list, m.whisper?.boon ?? null); toCamp('relics'); ui.screen(couch.on ? 'dive' : 'draft'); audio.track('camp'); }
       seats(); if (!couch.on) showDraft(); break;
     }
     case 'seer': stage?.safe(m.room, m.safe); break;
@@ -326,6 +338,7 @@ function snapshot(m: Extract<ServerMsg, { t: 's' }>, silent = false): void {
   for (const o of m.o ?? []) setObj(o, silent);
   lampTo = m.lamp ?? null;
   mates.push(m.now, m.p); foes.push(m.now, m.e.map((e) => ({ id: e[0], x: e[2], y: 0, z: e[3], yaw: e[4], e })));
+  beasts.push(m.now, (m.pets ?? []).map((e) => ({ id: e[0], x: e[2], y: 0, z: e[3], yaw: e[4], e })));
   foesLeft = m.e.length;
   const first = !self; self = m.me; acked = m.ack;
   if (couch.on) { /* không dự đoán: luật chạy ngay trong trang */ } else if (first) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world!, pace(mine()));
@@ -338,6 +351,7 @@ const at = (id: number, foe: boolean): V2 | null => (foe ? foes.at(id, net.view)
 const predicted = new Set<number>();
 /** đạn server → đạn đã vẽ trước của mình */
 const alias = new Map<number, number>();
+fx.crateAt = (id) => objs.get(id);
 function show(e: GameEvent): void { sleepFx.event(e); actors.event(e); fx.event(e, ctx); audio.event(e, clsOf, at, me); ui.event(e, { me, nameOf }); }
 function onEvent(e: GameEvent): void {
   if ((e.k === 'skill' || e.k === 'dash') && e.id === me && predicted.has(e.q)) return;
@@ -351,6 +365,12 @@ function onEvent(e: GameEvent): void {
     // cõi khác nằm xa trên bản đồ: chuyển chỗ thì camera nhảy theo ngay, không lướt qua tường
     case 'taken': case 'back': case 'cross': if (e.id === me) { jump = true; mates.clear(); } break;
     case 'obj': addObj(e.o); break;
+    case 'hexbox': {
+      const o = objs.get(e.obj);
+      if (e.on && o) pigCrates.set(e.obj, { x: o.x, z: o.z, yaw: 0 }); else pigCrates.delete(e.obj);
+      stage?.hide(e.obj, e.on);
+      break;
+    }
     case 'tide': onTide(e); break;
     case 'zap': stage?.tide?.zap(e.obj, e.ids, e.dur); break;
     case 'drift': stage?.drift(e.obj, e.path, e.dur); break;
@@ -654,7 +674,18 @@ function sync(s: SnapPlayer | null): void {
     }
   }
   for (const f of foes.latest.values()) { const q = foes.at(f.id, net.view)!, e = f.e; foeView.push([e[0], e[1], q.x, q.z, q.yaw, e[5], e[6], e[7], e[8]]); }
-  actors.players(view, me); actors.foes(foeView);
+  const pets: Parameters<typeof actors.pets>[0][number][] = [];
+  for (const b of beasts.latest.values()) { const q = beasts.at(b.id, net.view)!; pets.push({ id: b.id, kind: b.e[1] ? 'lion' : 'wolf', x: q.x, z: q.z, yaw: q.yaw, bite: !!b.e[5] }); }
+  for (const [id, was] of pigCrates) {
+    const o = objs.get(id);
+    if (!o) continue;
+    const dx = o.x - was.x, dz = o.z - was.z;
+    if (dx * dx + dz * dz > 1e-4) was.yaw = Math.atan2(dx, dz);
+    was.x = o.x; was.z = o.z;
+    // mã âm để không trùng quái
+    pets.push({ id: -id, kind: 'pig', x: o.x, z: o.z, yaw: was.yaw, bite: false, size: 1.3 });
+  }
+  actors.pets(pets); actors.players(view, me); actors.foes(foeView);
   sleepFeed = foeView;
 }
 function ties(): void {

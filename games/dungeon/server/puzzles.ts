@@ -111,6 +111,8 @@ export class Puzzles implements Part {
   private seer(r: FloorRoom, z: Of<'seer'>, t: number): void {
     const s = this.s, altar = s.obj(z.altar), up = s.alive(), size = z.size;
     for (const p of up) {
+      // đang bay thì không chạm sàn; đang lướt thì Perseus không bị chông đâm
+      if (p.skyUntil > s.now || (CLASSES[p.cls].slip && p.m.dash > 0)) continue;
       const iz = Math.floor((p.m.z - z.z0) / size);
       if (iz < 0 || iz >= z.nz || !inside(r, p.m, -0.5)) {
         // chỗ lùi về phải cách mép lưới một quãng, không thì bước ngang là dính chông
@@ -154,6 +156,8 @@ export class Puzzles implements Part {
   }
   struck(o: ObjDef, by: Player | null): void {
     const z = this.room?.puzzle;
+    // tên của Odysseus xoay gương một nấc
+    if (z?.kind === 'mirrors' && this.s.active === this.room && by && CLASSES[by.cls].turnMirror && z.mirrors.includes(o.id)) this.s.setObj(o, o.st, (o.v + 1) % 8);
     if (z?.kind === 'seer' && this.s.active === this.room && o.id === z.lever && by && CLASSES[by.cls].pull) this.pull(o);
   }
   private pull(o: ObjDef): void { this.s.setObj(o, 1); this.solve(); }

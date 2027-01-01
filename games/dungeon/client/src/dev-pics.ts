@@ -117,11 +117,9 @@ function aspis(): THREE.Group {
     slab(Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8, r = i % 2 ? 0.2 : 0.52; return [Math.cos(a) * r, Math.sin(a) * r]; }), 0.06, 0xfff0c0, [0, 0, 0.11], false, 0.02), ball(0.16, 0xf2bc45, [0, 0, 0.16]));
   return g;
 }
-function flask(at: V3, s = 1): THREE.Object3D[] {
-  const g = new THREE.Group(); g.position.set(...at); g.scale.setScalar(s);
-  g.add(ball(0.5, 0x57466a, [0, 0, 0], false, 2), cyl(0.17, 0.2, 0.34, 0x57466a, [0, 0.55, 0]), cyl(0.22, 0.22, 0.1, 0xf2bc45, [0, 0.72, 0]), cyl(0.14, 0.12, 0.2, 0xa56a3c, [0, 0.86, 0]),
-    slab([[0, 0.24], [0.15, -0.02], [0.12, -0.15], [0, -0.2], [-0.12, -0.15], [-0.15, -0.02]], 0.06, 0xffb020, [0, -0.02, 0.5], true));
-  return [g];
+/** cánh chim nhỏ: ba lông xoè về phía s */
+function wing(x: number, y: number, s: number, k = 1, hex = 0xf4f8ff): THREE.Object3D[] {
+  return [0, 1, 2].map((i) => slab(([[0, 0], [s * (0.62 - i * 0.1), 0.34 - i * 0.2], [s * (0.5 - i * 0.1), 0.06 - i * 0.17], [0, -0.13]] as [number, number][]).map(([a, b]) => [a * k, b * k] as [number, number]), 0.07, hex, [x, y - i * 0.05 * k, 0.1 - i * 0.04]));
 }
 
 /** chùy gỗ gai từ cán tới đầu */
@@ -259,14 +257,99 @@ const ICONS: Record<string, () => THREE.Object3D[]> = {
       ...arrow([0, -0.55, 0.16], [0, 0.8, 0.16]));
     return [g];
   },
-  skill_archer_b: () => [...flask([0.12, 0.05, 0.2]).map((o) => { o.rotation.z = -0.5; return o; }),
-    ...[[-0.45, -0.72, 0.42], [0.05, -0.8, 0.5], [0.5, -0.74, 0.3]].map(([x, y, r]) => add(new THREE.SphereGeometry(r, 14, 8), mat(0x3a2a4a), [x, y, 0], undefined, [1, 0.3, 1])),
-    ball(0.12, 0x57466a, [-0.55, -0.3, 0.2]), ball(0.08, 0x57466a, [-0.72, -0.02, 0.2])],
+  // quả táo vàng có ánh
+  skill_archer_b: () => [
+    ball(0.6, 0xffc62a, [0, -0.12, 0], false, 2), ball(0.16, 0xfff4b0, [-0.24, 0.12, 0.52], true), stick([0, 0.4, 0], [0.12, 0.75, 0], 0.06, 0.045, 0x7a4a2c),
+    slab([[0.1, 0.6], [0.4, 0.88], [0.75, 0.82], [0.48, 0.56]], 0.08, 0x58c048, [0, 0, 0.05]),
+    ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2 + 0.3, c = Math.cos(a), n = Math.sin(a); return stick([c * 0.78, n * 0.78 - 0.12, -0.2], [c * 1.1, n * 1.1 - 0.12, -0.2], 0.07, 0.008, 0xffe680, true); }),
+  ],
   skill_archer_q: () => [
     torus(0.68, 0.09, 0xff4050, [0, 0, 0], undefined, true), torus(0.32, 0.065, 0xff8090, [0, 0, 0], undefined, true), ball(0.12, 0xffe060, [0, 0, 0], true),
     ...[0, 1, 2, 3].map((i) => { const a = (i * Math.PI) / 2, c = Math.cos(a), s = Math.sin(a); return stick([c * 1.05, s * 1.05, 0.05], [c * 0.45, s * 0.45, 0.05], 0.13, 0.01, 0xff4050, true); }),
   ],
   skill_archer_r: () => [[-0.62, 0.3], [-0.1, 0.62], [0.55, 0.45], [-0.32, -0.3], [0.25, -0.12], [0.75, -0.3]].flatMap(([x, y]) => arrow([x + 0.25, y + 0.38, 0], [x - 0.1, y - 0.2, 0])),
+  // Perseus: liềm harpe vung, mũ có cánh tan thành khói, khiên gương bật tên, người có cánh cắm xuống
+  skill_perseus_a: () => [
+    stick([-0.95, -0.95, 0], [-0.25, -0.25, 0], 0.1, 0.1, 0x7a4a2c), stick([-0.34, -0.34, 0], [-0.16, -0.16, 0], 0.17, 0.17, 0xf2bc45),
+    stick([-0.2, -0.2, 0], [0.3, 0.3, 0], 0.09, 0.09, 0xe8f0ff),
+    crescent(0.62, 0.34, -0.25, Math.PI * 1.25, 0xe8f0ff, [0.16, 0.44, 0]), crescent(1.12, 0.17, -0.9, 0.75, 0x6cc9e6, [-0.05, -0.05, -0.2]),
+  ],
+  skill_perseus_b: () => [
+    add(new THREE.SphereGeometry(0.62, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xc8d4e8), [-0.12, 0.05, 0]), cyl(0.76, 0.76, 0.13, 0xf2bc45, [-0.12, 0.05, 0], [0.18, 0, 0], false, 24),
+    ...wing(0.4, 0.34, 1), ...wing(-0.64, 0.34, -1),
+    ...[[-0.6, -0.38, 0.3], [-0.05, -0.5, 0.38], [0.5, -0.4, 0.28], [0.2, -0.82, 0.2], [-0.35, -0.86, 0.14]].map(([x, y, r]) => ball(r, 0x8a7ab0, [x, y, 0.1])),
+  ],
+  skill_perseus_q: () => [
+    cyl(0.72, 0.72, 0.12, 0xd9982e, [-0.28, -0.12, 0], [Math.PI / 2, 0, 0], false, 28), cyl(0.56, 0.56, 0.06, 0xcdefff, [-0.28, -0.12, 0.09], [Math.PI / 2, 0, 0], true, 28), torus(0.72, 0.09, 0xf7cf6a, [-0.28, -0.12, 0.08]),
+    stick([-0.62, -0.2, 0.15], [-0.2, 0.22, 0.15], 0.04, 0.07, 0xffffff, true),
+    ...arrow([0.24, 0.05, 0.3], [1.05, 0.88, 0.3], 0xffd040),
+    ...[0.2, 1.25, -0.6].map((a) => stick([0.26 + Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0.35], [0.26 + Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0.35], 0.07, 0.008, 0xffffff, true)),
+  ],
+  skill_perseus_r: () => [
+    // đầu chúc xuống, cánh xoè hai bên, vòng chấn động dưới đất
+    ball(0.25, 0xf3b48c, [0, -0.34, 0.1], false, 2), stick([0, -0.15, 0], [0, 0.45, 0], 0.24, 0.15, 0x6cc9e6),
+    ...[-1, 1].flatMap((s) => [...wing(s * 0.14, 0.25, s, 1.35), stick([s * 0.1, 0.45, 0], [s * 0.22, 0.98, 0], 0.11, 0.07, 0xf3b48c)]),
+    torus(0.8, 0.09, 0xffd850, [0, -0.72, 0], [1.25, 0, 0], true), torus(0.48, 0.06, 0xfff4c0, [0, -0.72, 0], [1.25, 0, 0], true),
+    ...[-0.45, 0.45].map((x) => stick([x, 0.95, -0.1], [x * 0.8, -0.1, -0.1], 0.005, 0.06, 0xbfefff, true)),
+  ],
+  // Odysseus: tên xuyên ba lưỡi rìu, vò dầu đổ, bẫy dây có cọc, ngựa gỗ bụng lửa
+  skill_odysseus_a: () => [
+    ...[-0.62, 0, 0.62].flatMap((x) => [stick([x, -0.85, 0], [x, 0.02, 0], 0.07, 0.07, 0x9a6a42),
+      torus(0.25, 0.1, 0xd8e4f4, [x, 0.26, 0], [0, 0, Math.PI * 0.72], false, Math.PI * 1.56)]),
+    ...arrow([-1.12, 0.26, 0.12], [0.92, 0.26, 0.12], 0xffd040),
+  ],
+  skill_odysseus_b: () => {
+    const jar = new THREE.Group(); jar.position.set(0.16, 0.3, 0); jar.rotation.z = 2.05;
+    jar.add(add(new THREE.SphereGeometry(0.46, 18, 12), mat(0xc87040), [0, 0, 0], undefined, [1, 1.15, 1]), cyl(0.18, 0.24, 0.34, 0xc87040, [0, 0.6, 0]), torus(0.2, 0.065, 0x8a4a28, [0, 0.76, 0], [Math.PI / 2, 0, 0]), torus(0.45, 0.04, 0xffe0a0, [0, 0, 0], [Math.PI / 2, 0, 0]));
+    return [jar, stick([-0.52, 0.02, 0.2], [-0.62, -0.66, 0.2], 0.08, 0.16, 0x8a6a10),
+      ...[[-0.6, -0.72, 0.5], [0.0, -0.8, 0.46], [0.5, -0.74, 0.28]].map(([x, y, r]) => add(new THREE.SphereGeometry(r, 16, 8), mat(0x8a6a10), [x, y, 0], undefined, [1, 0.32, 1])),
+      ball(0.09, 0xffe680, [-0.7, -0.62, 0.45], true)];
+  },
+  skill_odysseus_q: () => [
+    torus(0.78, 0.09, 0xf0cc86, [0, -0.22, 0], [1.0, 0, 0]), torus(0.28, 0.065, 0xf0cc86, [0, -0.22, 0], [1.0, 0, 0]),
+    ...[-1, 1].flatMap((s) => [stick([s * 0.9, -0.55, 0], [s * 0.98, 0.35, 0], 0.14, 0.14, 0x8a5a36), ball(0.15, 0xd8a870, [s * 0.98, 0.36, 0]),
+      stick([s * 0.93, 0.0, 0.1], [s * 0.26, -0.2, 0.2], 0.045, 0.045, 0xf0cc86), torus(0.16, 0.045, 0xf0cc86, [s * 0.93, -0.03, 0], [Math.PI / 2, 0, 0])]),
+    ...[0, 1, 2].map((i) => stick([-0.3 + i * 0.3, 0.3, 0], [-0.4 + i * 0.4, 0.72, 0], 0.06, 0.008, 0x60f0e0, true)),
+  ],
+  skill_odysseus_r: () => {
+    const W = 0xc8904e, D = 0x7a4e2c;
+    return [cube(1.15, 0.62, 0.5, W, [-0.1, -0.12, 0]), cube(0.34, 0.8, 0.4, W, [0.5, 0.35, 0], [0, 0, -0.45]), cube(0.62, 0.32, 0.4, W, [0.8, 0.72, 0], [0, 0, -0.25]),
+      ...[0.62, 0.8].map((x, i) => stick([x - 0.06 * i, 0.86, 0], [x - 0.1, 1.16, 0], 0.09, 0.005, D)),
+      ...[-0.55, 0.32].map((x) => cube(0.18, 0.44, 0.4, D, [x, -0.6, 0])), cube(1.36, 0.12, 0.55, D, [-0.1, -0.82, 0]),
+      ...[-0.62, 0.42].map((x) => cyl(0.17, 0.17, 0.12, D, [x, -0.94, 0.25], [Math.PI / 2, 0, 0])),
+      cube(0.56, 0.4, 0.08, 0x3c2618, [-0.16, -0.12, 0.27]), ...[[-0.32, 0.2], [-0.15, 0.34], [0.02, 0.22]].map(([x, h]) => stick([x, -0.3, 0.34], [x, -0.3 + h, 0.34], 0.13, 0.005, 0xff8a20, true)),
+      ball(0.06, 0xfff070, [0.86, 0.76, 0.22], true), stick([-0.68, 0.1, 0], [-1.0, -0.4, 0], 0.12, 0.03, D)];
+  },
+  // Circe: đũa ngọc hồng, chén rượu tím tràn, lợn trong khói hồng, đầu sói và đầu sư tử
+  skill_circe_a: () => [
+    stick([-0.95, -0.95, 0], [0.25, 0.25, 0], 0.08, 0.1, 0x8a5636), torus(0.16, 0.07, 0xf2bc45, [0.3, 0.3, 0], [0, 0, -Math.PI / 4], false, Math.PI * 2),
+    gem(0.34, 1.4, 0xff5a9c, [0.58, 0.58, 0.05], [0, 0, -Math.PI / 4], true),
+    ...[[0.05, 0.85, 0.12], [0.95, 0.12, 0.1], [1.0, 0.95, 0.15]].map(([x, y, r]) => gem(r, 1.6, 0xffc0dc, [x, y, 0.1], [0, 0, 0], true)),
+  ],
+  skill_circe_b: () => [
+    cyl(0.62, 0.3, 0.6, 0xf2bc45, [0, 0.08, 0], undefined, false, 24), cyl(0.1, 0.1, 0.5, 0xf2bc45, [0, -0.45, 0]), cyl(0.18, 0.46, 0.14, 0xd9982e, [0, -0.76, 0], undefined, false, 24),
+    torus(0.62, 0.07, 0xffe68a, [0, 0.39, 0], [Math.PI / 2 - 0.25, 0, 0]), add(new THREE.SphereGeometry(0.56, 20, 10), mat(0xa050e0, true), [0, 0.4, 0], [-0.25, 0, 0], [1, 0.25, 1]),
+    ...[-1, 1].flatMap((s) => [stick([s * 0.56, 0.4, 0.3], [s * 0.72, -0.1 - (s > 0 ? 0.25 : 0), 0.3], 0.13, 0.04, 0xb060f0, true), ball(0.1, 0xc880ff, [s * 0.78, -0.48, 0.3], true)]),
+    ...[[-0.25, 0.75, 0.16], [0.2, 0.95, 0.11], [0.4, 0.68, 0.08]].map(([x, y, r]) => ball(r, 0xd8a0ff, [x, y, 0], true)),
+  ],
+  skill_circe_q: () => {
+    const P = 0xffaab4;
+    return [ball(0.55, P, [0, 0.05, 0], false, 2), cyl(0.26, 0.28, 0.2, 0xf08894, [0, -0.05, 0.55], [Math.PI / 2, 0, 0], false, 20),
+      ...[-1, 1].flatMap((s) => [ball(0.055, 0x6b2b36, [s * 0.09, -0.05, 0.68]), ball(0.085, 0x1c1a22, [s * 0.23, 0.22, 0.48]),
+        slab([[-0.2, 0], [0.2, 0], [s * 0.1, 0.38]], 0.1, 0xf08894, [s * 0.36, 0.45, 0.1])]),
+      ...[[-0.72, -0.4, 0.34], [-0.3, -0.72, 0.3], [0.35, -0.7, 0.36], [0.78, -0.3, 0.28], [-0.85, 0.15, 0.2], [0.82, 0.3, 0.17]].map(([x, y, r]) => ball(r, 0xff70b0, [x, y, -0.1], true))];
+  },
+  skill_circe_r: () => {
+    const wolf = new THREE.Group(), lion = new THREE.Group();
+    wolf.position.set(-0.55, 0.28, -0.1);
+    wolf.add(ball(0.42, 0xa8aec0, [0, 0, 0]), ball(0.2, 0xe4e8f0, [0, -0.2, 0.32]), ball(0.08, 0x1c1a22, [0, -0.14, 0.52]),
+      ...[-1, 1].flatMap((s) => [slab([[-0.16, 0], [0.16, 0], [s * 0.06, 0.42]], 0.1, 0x6e7488, [s * 0.24, 0.3, 0]), ball(0.065, 0xffe060, [s * 0.16, 0.06, 0.38], true)]));
+    lion.position.set(0.48, -0.3, 0.25);
+    lion.add(...Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return stick([Math.cos(a) * 0.3, Math.sin(a) * 0.3, -0.1], [Math.cos(a) * 0.72, Math.sin(a) * 0.72, -0.15], 0.17, 0.01, i % 2 ? 0xd8701c : 0xf29a2a); }),
+      ball(0.42, 0xf2b854, [0, 0, 0], false, 2), ball(0.19, 0xffdc9c, [0, -0.16, 0.34]), ball(0.075, 0x3a1f1a, [0, -0.08, 0.53]),
+      ...[-1, 1].map((s) => ball(0.065, 0x2a1a10, [s * 0.16, 0.09, 0.39])));
+    return [wolf, lion];
+  },
   elem_fire: () => orb.fire([0, 0, 0], 0.6),
   elem_ice: () => orb.ice([0, 0, 0], 0.6),
   elem_shock: () => [bolt([0, 0, 0], 1.3)],

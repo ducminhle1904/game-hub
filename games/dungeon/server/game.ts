@@ -22,6 +22,8 @@ import type { Player, Stats } from './player.ts';
 import type { Foe, Hit, Sim, TeleOpts } from './sim.ts';
 import { release, tickBeats, tickGazes, tickHeld, tickRides, tickShades, tickTethers, useSkills } from './skills.ts';
 import type { Ride } from './skills.ts';
+import { petSnap, tickPets, tickPigCrates } from './heroes3.ts';
+import type { Pet, PigCrate } from './heroes3.ts';
 import { addZone, endZone, ignite, tickZones, zoneEvent } from './zones.ts';
 import type { Zone } from './zones.ts';
 
@@ -59,6 +61,7 @@ export class Game implements Sim {
   draft: Draft | null = null;
   private timers: { at: number; fn: () => void }[] = [];
   /** xe rồng đang chạy */ rides: Ride[] = [];
+  /** thú của Circe, thùng đang hoá lợn */ pets: Pet[] = []; pigCrates: PigCrate[] = [];
   /** realm = -1: mọi người; to: chỉ một người */
   private events: { e: GameEvent; realm: number; to: number }[] = [];
   readonly fakes = new Map<number, Foe>();
@@ -156,6 +159,7 @@ export class Game implements Sim {
     if (this.done.has(r.id)) return;
     this.done.add(r.id);
     if (this.active?.id === r.id) this.active = null;
+    this.pigCrates = this.pigCrates.filter((c) => { const o = this.objs.get(c.obj); if (o?.room !== r.id) return true; this.ev({ k: 'hexbox', obj: c.obj, on: false }); return false; });
     for (const id of r.doors) { const d = this.objs.get(id); if (d) this.setObj(d, 0); }
     for (const p of this.all()) if (p.life !== 'up') this.standUp(p, DOWN.clearHp, null);
     this.ev({ k: 'room', id: r.id, what, n: 0 });
@@ -209,7 +213,7 @@ export class Game implements Sim {
   }
   stop(): void {
     this.phase = 'lobby'; this.draft = null; this.over = null; this.active = null; this.lamp = null;
-    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = [];
+    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = []; this.pets = []; this.pigCrates = [];
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear(); this.fakes.clear(); this.dreams.clear();
     for (const p of this.players()) { p.freshen(); p.ready = false; p.boons = []; }
     this.changed();
@@ -221,7 +225,7 @@ export class Game implements Sim {
     const floor = this.build(n, this.seed, this.size, this.chapter);
     this.floor = floor; this.world = new World(floor);
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear();
-    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = [];
+    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = []; this.pets = []; this.pigCrates = [];
     this.fakes.clear(); this.dreams.clear();
     this.active = null; this.wipeAt = 0; this.lamp = null;
     for (const o of floor.objs) this.objs.set(o.id, { ...o });
@@ -294,6 +298,8 @@ export class Game implements Sim {
     dropCarry(this, p);
     release(this, p);
     p.tie = 0;
+    this.pets = this.pets.filter((q) => q.by !== p);
+    for (let i = this.zones.length - 1; i >= 0; i--) if (this.zones[i].by === p && (this.zones[i].kind === 'snare' || this.zones[i].kind === 'horse')) endZone(this, i);
     for (const part of this.parts.list) part.left?.(p);
     this.fakes.delete(p.id); this.dreams.delete(p.id);
     this.draft?.offers.delete(p.id);
@@ -399,7 +405,7 @@ export class Game implements Sim {
     for (const t of this.teles) this.ev({ k: 'teleEnd', tid: t.tid, hit: false });
     while (this.zones.length) endZone(this, 0);
     for (const f of this.flights) this.setObj(f.obj, 0, 0);
-    this.teles = []; this.projs = []; this.flights = []; this.rides = []; this.timers = [];
+    this.teles = []; this.projs = []; this.flights = []; this.rides = []; this.timers = []; this.pets = []; this.pigCrates = [];
     for (const p of this.players()) { dropCarry(this, p); release(this, p); }
     const r = this.active;
     for (const part of this.parts.list) part.wiped?.();
@@ -455,6 +461,8 @@ export class Game implements Sim {
     tickShades(this);
     tickBeats(this);
     tickGazes(this);
+    tickPets(this, dt);
+    tickPigCrates(this, dt);
     tickItems(this);
     this.tickFoes(dt);
     for (const part of this.parts.list) part.tick(dt);
@@ -470,14 +478,15 @@ export class Game implements Sim {
   }
 
   private flags(p: Player): number {
-    return (p.blocking ? PF.BLOCK : 0) | (p.life === 'down' ? PF.DOWN : 0) | (p.life === 'ghost' ? PF.GHOST : 0) | (p.m.stun > 0 ? PF.STUN : 0)
-      | p.fx | (p.mind.hold ? PF.STUCK : 0) | (p.reviving ? PF.REVIVING : 0) | (p.awaySince ? PF.AWAY : 0) | (p.seer ? PF.SEER : 0) | (p.charge >= GUARD.charge ? PF.CHARGED : 0) | (p.lionUntil > this.now ? PF.LION : 0) | (p.beating ? PF.BEAT : 0) | (p.gazing ? PF.GAZE : 0) | (p.life === 'shade' ? PF.SHADE : 0) | (p.m.slow > 0 ? PF.SLOW : 0);
+    return (p.blocking ? PF.BLOCK : 0) | (p.life === 'down' ? PF.DOWN : 0) | (p.life === 'ghost' ? PF.GHOST : 0) | (p.m.stun > 0 && !(p.skyUntil > this.now) ? PF.STUN : 0)
+      | p.fx | (p.mind.hold ? PF.STUCK : 0) | (p.reviving ? PF.REVIVING : 0) | (p.awaySince ? PF.AWAY : 0) | (p.seer ? PF.SEER : 0) | (p.charge >= GUARD.charge ? PF.CHARGED : 0) | (p.lionUntil > this.now ? PF.LION : 0) | (p.beating ? PF.BEAT : 0) | (p.gazing ? PF.GAZE : 0) | (p.life === 'shade' ? PF.SHADE : 0) | (p.hiddenUntil > this.now ? PF.HIDDEN : 0) | (p.mirrorUntil > this.now ? PF.MIRROR : 0) | (p.skyUntil > this.now ? PF.SKY : 0) | (p.m.slow > 0 ? PF.SLOW : 0);
   }
   private snapFoe(f: Foe): SnapEnemy {
     const now = this.now, st = (f.wet > now ? EF.WET : 0) | (f.oiled > now ? EF.OILED : 0) | (f.burn > now ? EF.BURN : 0) | (f.frozen > now ? EF.FROZEN : 0)
       | (f.mark > now ? EF.MARKED : 0) | (f.stun > now ? EF.STUN : 0) | (f.immune ? EF.IMMUNE : 0) | (f.chill > now ? EF.CHILL : 0)
       | (f.groggy > now ? EF.GROGGY : 0) | (f.spawn > now ? EF.SPAWN : 0) | (f.block ? EF.BLOCK : 0) | ((f.frail ?? 1) > 1 ? EF.STRANDED : 0)
-      | (f.ai.efx ?? 0) | (f.held ? EF.HELD : 0) | ((f.stone ?? 0) > now && f.frozen > now ? EF.STONE : 0) | ((f.lull ?? 0) > now ? EF.LULL : 0) | ((f.venom ?? 0) > now ? EF.VENOM : 0);
+      | (f.ai.efx ?? 0) | (f.held ? EF.HELD : 0) | ((f.stone ?? 0) > now && f.frozen > now ? EF.STONE : 0) | ((f.lull ?? 0) > now ? EF.LULL : 0) | ((f.venom ?? 0) > now ? EF.VENOM : 0)
+      | ((f.pig ?? 0) > now ? EF.PIG : 0) | ((f.snare ?? 0) > now ? EF.SNARE : 0) | (f.lure && f.lure.until > now ? EF.LURED : 0);
     return [f.id, ENEMY_KINDS.indexOf(f.kind), f.x, f.z, f.yaw, Math.ceil((f.hp / f.mhp) * 1000), st, f.act, Math.round(f.stagger)];
   }
   /** Quái mà người này thấy: cùng cõi; đeo khăn chỉ thấy bóng ẩn; bóng ẩn chỉ hiện với khăn hoặc Mắt Đêm; kẻ đội lốt chỉ lộ với người bị nó đội. */
@@ -516,7 +525,8 @@ export class Game implements Sim {
       const pl = once(`p${own}`, () => (this.fakes.size ? players.map((q, i) => (q.id === own ? q : masked[i])) : players));
       const e = once(dreams ? `e:${p.id}` : `e${p.realm}|${p.fx & (PF.VEIL | PF.EYE)}|${own}`, () => [...this.seenFoes(p), ...(dreams ?? [])].map((f) => this.snapFoe(f)));
       const ev = this.events.length ? once(loose ? `v:${p.id}` : 'v', () => this.events.filter((q) => (q.to ? q.to === p.id : q.realm < 0 || q.realm === p.realm)).map((q) => q.e)) : '[]';
-      p.out(`{"t":"s","now":${json(now)},"ack":${p.ack},"me":{"m":${fine(p.m)},"cd":${json(p.cd)},"guard":${json(p.guard)},"boons":${json(p.boons)}},"p":${pl},"e":${e}${objs}${ev === '[]' ? '' : `,"ev":${ev}`}}`);
+      const pets = this.pets.length ? once(`a${p.realm}`, () => petSnap(this, p.realm)) : '[]';
+      p.out(`{"t":"s","now":${json(now)},"ack":${p.ack},"me":{"m":${fine(p.m)},"cd":${json(p.cd)},"guard":${json(p.guard)},"boons":${json(p.boons)}},"p":${pl},"e":${e}${pets === '[]' ? '' : `,"pets":${pets}`}${objs}${ev === '[]' ? '' : `,"ev":${ev}`}}`);
     }
     this.events = []; this.dirty.clear();
   }

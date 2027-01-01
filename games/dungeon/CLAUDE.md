@@ -51,9 +51,10 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 
 - Icon chiêu, chân dung, biểu cảm nằm trong một tấm `/icons/dungeon.webp`, chụp từ model thật. Danh sách ô ở `client/src/ui/pics.ts`; đổi model hay danh sách thì chụp lại bằng `node tools/pics.mjs <địa chỉ Vite>`.
 - Phần tự sáng tô trắng trong Blender, game nhân màu vào.
-- Bảy tướng (Achilles `warrior`, Medea `mage`, Asclepius `healer`, Atalanta `archer`, id giữ theo dữ liệu đã lưu; `heracles`, `orpheus`, `medusa`) là thân KayKit cộng đồ dựng ở `packages/assets/tools/dungeon/greek.mjs`. Dựng riêng: `build-dungeon.mjs --only=hero_`.
-- Năng lực của tướng (`melee`, `guard`, `tie`, `elem`...) khai trên `ClassDef`; chỉ rẽ theo id ở chỗ chạy chiêu và vẽ chiêu. Vũ khí dài dựng lên khi không đánh bằng `Def.carry` (`rigs.ts`). Hình trạng thái của ba tướng sau (nâng quái, ru ngủ, bóng đi theo, hoá đá) ở `render/heroes2.ts`.
-- Chỉ tải GLB tướng đang dùng (`render/cast.ts`): menu bốn người, sảnh theo thẻ đang chọn, trận theo phòng. Chỗ cần model thì gọi `actors.want()`, đừng nạp cả `HEROES`.
+- Mười tướng (Achilles `warrior`, Medea `mage`, Asclepius `healer`, Atalanta `archer`, id giữ theo dữ liệu đã lưu; `heracles`, `orpheus`, `medusa`, `perseus`, `odysseus`, `circe`) là thân KayKit cộng đồ dựng ở `packages/assets/tools/dungeon/greek.mjs`. Dựng riêng: `build-dungeon.mjs --only=hero_`.
+- Năng lực của tướng (`melee`, `guard`, `tie`, `elem`...) khai trên `ClassDef`; chỉ rẽ theo id ở chỗ chạy chiêu và vẽ chiêu. Vũ khí dài dựng lên khi không đánh bằng `Def.carry` (`rigs.ts`). Hình trạng thái của ba tướng sau (nâng quái, ru ngủ, bóng đi theo, hoá đá) ở `render/heroes2.ts`; của Perseus, Odysseus, Circe cùng táo vàng ở `server/heroes3.ts`, `render/heroes3.ts`, đàn thú ở `render/beasts3.ts`.
+- Mỗi vũ khí có tiếng ra đòn, tiếng trúng và hình trúng riêng, khai ở `client/src/weapons.ts`; `tests/weapons.test.ts` đỏ nếu hai tướng chung tiếng. Server không báo đòn nào trúng, client suy từ `skill` a và đạn đang bay.
+- Chỉ tải GLB tướng đang dùng (`render/cast.ts`): menu bốn người, sảnh theo thẻ đang chọn, trận theo phòng; ngựa gỗ, bẫy, thú theo `propsFor()`; di vật tải ngầm bằng `camp.wantRelics()`, chưa về thì bệ hiện viên ngọc. Chỗ cần model thì gọi `actors.want()`, đừng nạp cả `HEROES`.
 - Thêm tướng làm lệch chỉ số ô icon: chạy lại `tools/pics.mjs` (ra cả chân dung `/icons/dungeon-faces.webp`).
 
 - Không khí theo tầng ở bảng `LOOKS` của `client/src/render/looks.ts`, khoá là `FloorData.look` (`mist`: màu tuyến tính, độ đặc, đáy, bề dày). Đáy thấp hơn sàn để sương nằm ở vực; trong phòng đậm lên là che vòng báo đòn. Trại ngoài trời bật sương, các khu hầm tắt (`camp.ts`).

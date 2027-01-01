@@ -1,5 +1,6 @@
 // Vùng dưới đất: dầu, lửa, suối, mưa tên, sương giá.
-import { MEDUSA, PROPS, STATUS, ZONES } from '../shared/config.ts';
+import { MEDUSA, ODYSSEUS, PROPS, STATUS, ZONES } from '../shared/config.ts';
+import { burst, lure, trip } from './heroes3.ts';
 import type { GameEvent, ZoneKind } from '../shared/types.ts';
 import { heal, hurtFoe, hurtPlayer } from './combat.ts';
 import type { Game } from './game.ts';
@@ -13,7 +14,7 @@ export interface Zone {
 export const zoneEvent = (z: Zone): Extract<GameEvent, { k: 'zone' }> => ({ k: 'zone', zid: z.zid, kind: z.kind, x: z.x, z: z.z, r: z.r, until: z.until });
 
 export function addZone(g: Game, kind: ZoneKind, x: number, z: number, r: number, dur: number, by: Player | null): Zone {
-  const zone: Zone = { zid: g.nextId(), kind, x, z, r, until: g.now + dur, by, next: g.now, storm: g.now + 2, heal: 0 };
+  const zone: Zone = { zid: g.nextId(), kind, x, z, r, until: g.now + dur, by, next: kind === 'snare' ? g.now + ODYSSEUS.arm : g.now, storm: g.now + 2, heal: 0 };
   g.zones.push(zone);
   g.ev(zoneEvent(zone));
   return zone;
@@ -36,7 +37,9 @@ export function tickZones(g: Game): void {
   for (let i = g.zones.length - 1; i >= 0; i--) {
     const z = g.zones[i];
     if (!z) continue; // ignite vừa xoá bớt
-    if (now >= z.until) { endZone(g, i); continue; }
+    if (now >= z.until) { endZone(g, i); if (z.kind === 'horse') burst(g, z); continue; }
+    if (z.kind === 'snare') { if (now >= z.next && trip(g, z)) endZone(g, i); continue; }
+    if (z.kind === 'horse' || z.kind === 'apple') { for (const f of g.foes.values()) lure(g, z, f); continue; }
     const storm = z.kind === 'spring' && now >= z.storm && !!z.by?.has('duoStorm');
     if (storm) z.storm = now + 2;
     if (now < z.next && !storm) continue;
@@ -46,7 +49,9 @@ export function tickZones(g: Game): void {
     for (const f of g.foes.values()) {
       if (f.dead || !inside(f.x, f.z, f.r)) continue;
       const by = z.by;
-      if (z.kind === 'spring') {
+      if (z.kind === 'wine') {
+        f.wet = now + STATUS.wet; f.wetBy = by?.id ?? 0; f.chill = Math.max(f.chill, now + def.tick + 0.1);
+      } else if (z.kind === 'spring') {
         f.wet = now + STATUS.wet; f.wetBy = by?.id ?? 0;
         if (storm) hurtFoe(g, f, { by, dmg: 12, elem: 'shock' });
       } else if (z.kind === 'nest') {

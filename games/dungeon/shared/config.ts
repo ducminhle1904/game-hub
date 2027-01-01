@@ -23,7 +23,7 @@ export const PACE = { block: 0.5, carry: 0.72, tether: 0.8, ghost: 1.1, down: 0.
 export interface SkillDef {
   name: string; desc: string; cd: number; dmg: number;
   /** đánh nặng: vỡ băng, nổ dấu, tăng thanh choáng */ heavy?: boolean;
-  /** chiêu lao người theo hướng mặt tới hết `range`: client phải đoán trước */ lunge?: boolean;
+  /** chiêu lao người theo hướng mặt tới hết `range`: client phải đoán trước */ lunge?: boolean; /** bay lên rồi cắm xuống chỗ ngắm */ soar?: boolean;
   /** tầm đặt chiêu tối đa */ range?: number; /** vùng đánh */ shape?: Shape; /** tốc độ đạn */ speed?: number;
   /** giây từ lúc bấm tới lúc trúng */ delay?: number; stun?: number; dur?: number; heal?: number; elem?: Elem;
 }
@@ -32,10 +32,12 @@ export interface ClassDef {
   /** đánh gần */ melee?: boolean; /** chuột phải giơ khiên */ guard?: boolean; /** chuột phải nối dây với đồng đội */ tie?: boolean;
   /** cầm nguyên tố, đổi bằng chuột phải */ elem?: boolean; /** gót chân: đòn từ sau lưng đau gấp ngần này */ heel?: number; /** số nhịp đánh thường, thiếu = một */ combo?: number; /** nhịp cuối là đòn nặng, sát thương nhân `finish`; `sweep` = vùng riêng của nhịp đó */ finish?: number; sweep?: Shape;
   /** giữ chuột phải: đàn giữ nhịp, hay nhìn hoá đá */ beat?: boolean; gaze?: boolean;
-  /** hình viên đạn đánh thường */ shot?: 'arrow' | 'light' | 'elem' | 'note'; /** bắn cần gạt từ xa */ pull?: boolean; /** soi ô an toàn quanh mình */ glimpse?: boolean;
+  /** hình viên đạn đánh thường */ shot?: 'arrow' | 'light' | 'elem' | 'note' | 'charm'; /** bắn cần gạt từ xa */ pull?: boolean; /** soi ô an toàn quanh mình */ glimpse?: boolean;
   /** khiêng không chậm, ném đồ xa gấp ngần này */ porter?: number; /** phiến đá vừa rời vẫn lún thêm ngần này giây */ linger?: number; /** thấy mờ cầu ô tàng hình */ seePath?: boolean;
+  /** đánh thường từ sau lưng quái đau gấp ngần này */ backstab?: number; /** đang lướt thì ô chông không đâm */ slip?: boolean;
+  /** đạn đánh thường xuyên thêm tới tổng ngần này con */ through?: number; /** tên trúng gương thì gương xoay một nấc */ turnMirror?: boolean;
 }
-export const CLASS_IDS = ['warrior', 'mage', 'healer', 'archer', 'heracles', 'orpheus', 'medusa'] as const satisfies readonly ClassId[];
+export const CLASS_IDS = ['warrior', 'mage', 'healer', 'archer', 'heracles', 'orpheus', 'medusa', 'perseus', 'odysseus', 'circe'] as const satisfies readonly ClassId[];
 export const CLASSES: Record<ClassId, ClassDef> = {
   warrior: {
     name: 'Achilles', role: 'Đỡ đòn', verb: 'Giơ khiên chặn chông và tên cho người đi sau', hp: 140, color: 0x4f8fe0,
@@ -72,7 +74,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     shot: 'arrow', pull: true,
     skills: {
       a: { name: 'Tên săn', desc: 'Tên bay nhanh, tầm xa.', cd: 0.4, dmg: 20, speed: 27, range: 20 },
-      b: { name: 'Bình dầu', desc: 'Ném vũng dầu làm quái chậm, gặp lửa thì bốc cháy lan.', cd: 6, dmg: 0, range: 12, dur: 9, shape: { k: 'circle', r: 2.8 } },
+      b: { name: 'Táo vàng', desc: 'Ném quả táo vàng dụ quái nhỏ quanh chỗ rơi bỏ mục tiêu chạy tới.', cd: 8, dmg: 0, range: 12, dur: 2, shape: { k: 'circle', r: 5 } },
       q: { name: 'Máu đầu', desc: 'Đánh dấu quái quanh điểm ngắm: đòn nặng tiếp theo chí mạng và hồi máu.', cd: 8, dmg: 8, range: 18, dur: 6, shape: { k: 'circle', r: 3 } },
       r: { name: 'Mưa tên Artemis', desc: 'Trút tên xuống một vùng trong ba giây.', cd: 24, dmg: 14, range: 16, dur: 3, shape: { k: 'circle', r: 4.2 } },
     },
@@ -107,6 +109,36 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       r: { name: 'Tháo khăn', desc: 'Mọi quái nhìn thấy quanh mình ăn đòn và hoá đá.', cd: 14, dmg: 30, dur: 3, shape: { k: 'circle', r: 8 } },
     },
   },
+  perseus: {
+    name: 'Perseus', role: 'Sát thủ', verb: 'Lướt qua ô chông không bị đâm', hp: 125, color: 0x6cc9e6,
+    melee: true, backstab: 1.5, slip: true,
+    skills: {
+      a: { name: 'Lưỡi liềm harpe', desc: 'Chém nhanh, đánh từ sau lưng quái đau hơn.', cd: 0.3, dmg: 14, shape: { k: 'cone', r: 2.3, a: 1.4 } },
+      b: { name: 'Mũ Hades', desc: 'Tàng hình một lúc; đòn ra khỏi bóng tối là đòn nặng và đau gấp đôi.', cd: 5, dmg: 0, dur: 3 },
+      q: { name: 'Khiên gương', desc: 'Giơ gương bật đạn về kẻ bắn, đỡ đòn gần và làm kẻ đánh choáng.', cd: 4, dmg: 0, dur: 1.5 },
+      r: { name: 'Bổ từ trời', desc: 'Bay lên rồi cắm xuống chỗ ngắm bằng một đòn nặng.', cd: 14, dmg: 110, range: 11, dur: 0.9, soar: true, heavy: true, shape: { k: 'circle', r: 3 } },
+    },
+  },
+  odysseus: {
+    name: 'Odysseus', role: 'Gài bẫy', verb: 'Bắn trúng gương thì gương xoay một nấc', hp: 110, color: 0x2fa3a3,
+    shot: 'arrow', through: 3, turnMirror: true,
+    skills: {
+      a: { name: 'Cung Ithaca', desc: 'Tên nặng xuyên tới ba quái.', cd: 0.74, dmg: 37, speed: 24, range: 20 },
+      b: { name: 'Vò dầu', desc: 'Ném vũng dầu làm quái chậm, gặp lửa thì bốc cháy lan.', cd: 6, dmg: 0, range: 12, dur: 9, shape: { k: 'circle', r: 2.8 } },
+      q: { name: 'Bẫy dây', desc: 'Gài bẫy xuống sàn, quái giẫm vào thì cả đám bị trói.', cd: 6, dmg: 13, range: 8, dur: 30, shape: { k: 'circle', r: 1.6 } },
+      r: { name: 'Ngựa gỗ', desc: 'Dựng ngựa gỗ dụ quái lại gần rồi nổ tung.', cd: 20, dmg: 110, range: 8, dur: 4, heavy: true, shape: { k: 'circle', r: 4 } },
+    },
+  },
+  circe: {
+    name: 'Circe', role: 'Biến hình, gọi thú', verb: 'Biến thùng gỗ thành lợn tự đi tới phiến đá', hp: 115, color: 0xd0405f,
+    shot: 'charm',
+    skills: {
+      a: { name: 'Đũa phép', desc: 'Bắn một tia phép vào quái.', cd: 0.45, dmg: 16, speed: 19, range: 15 },
+      b: { name: 'Rượu thuốc', desc: 'Đổ một vũng rượu làm quái ướt và chậm.', cd: 7, dmg: 0, range: 11, dur: 5, shape: { k: 'circle', r: 2.8 } },
+      q: { name: 'Hoá lợn', desc: 'Biến quái thành lợn chạy loạn, đòn nặng vào lợn thì chí mạng.', cd: 7, dmg: 0, range: 12, dur: 4, shape: { k: 'circle', r: 2.2 } },
+      r: { name: 'Bầy thú Aeaea', desc: 'Gọi hai sói và một sư tử tự đi cắn quái.', cd: 24, dmg: 0, dur: 15 },
+    },
+  },
 };
 /** nghỉ lâu hơn chừng này giữa hai nhát thì combo giáo về nhịp đầu */
 export const COMBO_GAP = 1.2;
@@ -120,6 +152,12 @@ export const HERCULES = { grab: 2.2, arc: 1.2, miss: 0.5, punch: 20, up: 2.4, li
 export const ORPHEUS = { bounce: 5, haste: 0.2, elite: 1.5, boss: 15, grace: 0.6, look: 0.35, half: (35 * Math.PI) / 180 };
 /** Medusa: nọc `venom` mỗi giây trong `venomDur` giây (phép Nọc đặc nhân `venomMul`); nhìn đủ `need` giây thì hoá đá (tinh nhuệ `elite` giây), trùm cộng `bossGaze` choáng mỗi giây, Tháo khăn cộng `bossR` */
 export const MEDUSA = { venom: 8, venomDur: 3, venomMul: 1.5, need: 0.9, elite: 2.5, bossGaze: 20, bossR: 60 };
+/** Perseus: `front` nửa góc mặt trước của quái (ngoài đó là đánh lưng); `ambush` nhân sát thương đòn ra khỏi Mũ Hades; gương bật đạn nhân `reflect` (phép Khiên Athena: `aegis`, giơ thêm `aegisDur` giây), đỡ đòn gần trong `reach` m còn `cut` sát thương, choáng kẻ đánh `stun` giây, trùm cộng `boss` choáng */
+export const PERSEUS = { front: Math.PI / 3, ambush: 2, reflect: 2, aegis: 3, aegisDur: 0.6, reach: 3.5, cut: 0.5, stun: 0.8, boss: 15 };
+/** Odysseus: bẫy sập được sau `arm` giây, quái vào `trip` m thì trói `hold` giây (tinh nhuệ `elite`), trùm cộng `boss` choáng, tối đa `max` cái; ngựa gỗ dụ trong `pull` m; phép Mười hai rìu cộng `axe` mỗi con đã xuyên */
+export const ODYSSEUS = { arm: 0.4, trip: 1.1, hold: 2, elite: 1, boss: 20, max: 2, pull: 9, axe: 0.25 };
+/** Circe: lợn tinh nhuệ `elite` giây, trùm cộng `boss` choáng, mất `heal` phần máu tối đa thì trở lại; thú chạy `speed` m/giây; phép Bầy đông ở lâu thêm `herd` giây; `crate` tốc độ thùng lợn */
+export const CIRCE = { elite: 1.5, boss: 15, heal: 0.3, speed: 6, herd: 3, crate: 2.5, wolf: { dmg: 13, cd: 0.8 }, lion: { dmg: 26, cd: 1.2 } };
 /** Xe rồng Helios: mũi xe chạy `speed` m/giây, cứ `gap` mét để lại một vùng lửa */ export const HELIOS = { speed: 28, gap: 3.6, fireR: 1.75, fireDur: 2.5 };
 /** sét của Chọc giận Zeus */ export const ZEUS = { r: 4 };
 
@@ -137,7 +175,7 @@ export const REACTS: Record<ReactKind, ReactDef> = {
 export const DUO = 1.5, CRIT = { mul: 2, heal: 15 };
 /** đòn nặng thường cộng thanh choáng */ export const HEAVY_STAGGER = 12;
 export const ZONES: Record<ZoneKind, { tick: number; dmg: number }> = {
-  oil: { tick: 0.4, dmg: 0 }, fire: { tick: 0.4, dmg: 5 }, spring: { tick: 0.5, dmg: 0 }, rain: { tick: 0.5, dmg: 14 }, frost: { tick: 0.5, dmg: 2 }, nest: { tick: 0.5, dmg: 0 },
+  oil: { tick: 0.4, dmg: 0 }, fire: { tick: 0.4, dmg: 5 }, spring: { tick: 0.5, dmg: 0 }, rain: { tick: 0.5, dmg: 14 }, frost: { tick: 0.5, dmg: 2 }, nest: { tick: 0.5, dmg: 0 }, snare: { tick: 0.1, dmg: 0 }, horse: { tick: 0.5, dmg: 0 }, wine: { tick: 0.5, dmg: 0 }, apple: { tick: 0.5, dmg: 0 },
 };
 
 // ── Quái ──
@@ -291,9 +329,12 @@ export const BOONS: Record<string, BoonDef> = {
   maul: { name: 'Búa núi', desc: 'Bổ chùy rộng hơn 30% và làm quái chậm 3 giây.', cls: 'heracles' },
   encore: { name: 'Khúc ngân', desc: 'Nốt nhạc nảy thêm một lần.', cls: 'orpheus' },
   venom: { name: 'Nọc đặc', desc: 'Nọc rắn mạnh gấp rưỡi.', cls: 'medusa' },
+  aegis: { name: 'Khiên Athena', desc: 'Gương giơ lâu thêm 0,6 giây, đạn bật lại đau gấp ba.', cls: 'perseus' },
+  axes: { name: 'Mười hai rìu', desc: 'Tên xuyên qua mỗi con thì đau thêm một phần tư.', cls: 'odysseus' },
+  herd: { name: 'Bầy đông', desc: 'Gọi thêm một sói, thú ở lâu thêm 3 giây.', cls: 'circe' },
   duoStorm: { name: 'Mưa giông', desc: 'Suối Epidaurus còn giật sét quái mỗi 2 giây.', cls: 'healer', duo: 'mage' },
   duoHammer: { name: 'Búa băng', desc: 'Vỡ vụn lan rộng gấp đôi.', cls: 'warrior', duo: 'mage' },
-  duoOil: { name: 'Lửa hoang', desc: 'Vũng dầu cháy lâu gấp đôi.', cls: 'mage', duo: 'archer' },
+  duoOil: { name: 'Lửa hoang', desc: 'Vũng dầu cháy lâu gấp đôi.', cls: 'mage', duo: 'odysseus' },
   pact: { name: 'Khế ước', desc: 'Sát thương +35%. Đổi bằng một lửa hồn của cả nhóm.' },
   duoHunt: { name: 'Săn đôi', desc: 'Dấu Máu đầu của bạn hồi 8 máu cho cả nhóm khi nổ.', cls: 'archer', duo: 'warrior' },
 };

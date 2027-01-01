@@ -3,6 +3,7 @@ import { Mixer } from '@hub/core/audio/mixer.ts';
 import type { AudioApi, Prefs, SoundKey, Track } from '../contracts.ts';
 import type { V2 } from '../../../shared/types.ts';
 import { cues, type CueCtx } from './events.ts';
+import { WeaponHits } from '../weapons.ts';
 import { Music } from './music.ts';
 import { SOURCES } from './sounds.ts';
 import { render } from './synth.ts';
@@ -21,7 +22,7 @@ export function createAudio(): AudioApi {
   const files = new Map<string, AudioBuffer[]>(), synths = new Map<SoundKey, AudioBuffer>();
   const voices: Voice[] = [];
   const ear = { x: 0, z: 0, yaw: 0 };
-  const memo: Pick<CueCtx, 'foes' | 'teles'> = { foes: new Map(), teles: new Map() };
+  const memo: Pick<CueCtx, 'foes' | 'teles' | 'hits' | 'notes' | 'swings'> = { foes: new Map(), teles: new Map(), hits: new WeaponHits() };
 
   async function load(c: AudioContext) {
     try {
@@ -65,14 +66,14 @@ export function createAudio(): AudioApi {
       drop(q);
     }
     const out = c.createGain();
-    out.gain.value = level;
+    out.gain.value = level * (s.gain ?? 1);
     if (at) {
       const lp = c.createBiquadFilter(), p = c.createStereoPanner();
       lp.type = 'lowpass'; lp.frequency.value = cutoff; p.pan.value = pan;
       out.connect(lp).connect(p).connect(sfx);
     } else out.connect(sfx);
     const v: Voice = { k, level, src: [], out, end: now };
-    const rate = (o?.rate ?? 1) * (k.startsWith('ui') || k === 'note' || k === 'lyre' || k === 'solved' || k === 'win' ? 1 : 0.93 + Math.random() * 0.14);
+    const rate = (o?.rate ?? 1) * (k.startsWith('ui') || k === 'note' || k === 'lyre' || k === 'hitString' || k === 'solved' || k === 'win' ? 1 : 0.93 + Math.random() * 0.14);
     const start = (buf: AudioBuffer, r: number, g: number) => {
       const src = c.createBufferSource(), gain = c.createGain();
       src.buffer = buf; src.playbackRate.value = r; gain.gain.value = g;
@@ -111,7 +112,10 @@ export function createAudio(): AudioApi {
     },
     play,
     event(e, clsOf, at, me) {
-      for (const [k, pos, v, rate] of cues(e, { ...memo, clsOf, at, me })) if (!(muffled && e.k === 'tele')) play(k, pos, { vol: v, rate });
+      const c: CueCtx = { ...memo, clsOf, at, me, now: performance.now() / 1000 };
+      const list = cues(e, c);
+      memo.notes = c.notes; memo.swings = c.swings;
+      for (const [k, pos, v, rate] of list) if (!(muffled && e.k === 'tele')) play(k, pos, { vol: v, rate });
       const was = apart;
       if (e.k === 'wipe') apart = false;
       else if ((e.k === 'taken' || e.k === 'back') && e.id === me) apart = e.k === 'taken';

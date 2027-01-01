@@ -119,7 +119,7 @@ export class Sleep implements Part {
         if (q) this.noise(e.x, e.z, q.r, q.key);
         break;
       }
-      case 'zone': if (e.kind === 'oil') this.noise(e.x, e.z, OIL_NOISE, `z${e.zid}`); break;
+      case 'zone': if (e.kind === 'oil' || e.kind === 'apple') this.noise(e.x, e.z, OIL_NOISE, `z${e.zid}`); break;
       case 'boom': this.noise(e.x, e.z, SLEEP.noise.barrel, `b${++this.noises}`); break;
       case 'hurt': if (e.id === this.thief) this.stolen = 0; break;
       case 'hit': {
@@ -285,7 +285,7 @@ export class Sleep implements Part {
       ai.hold = false; ai.efx = 0; ai.next = s.now + 0.6;
       return;
     }
-    const seen = s.now >= this.since + SLEEP.grace && s.now >= (ai.calm ?? 0) ? s.alive().find((p) => coneSees(s.world, f, f.yaw, p.m)) : undefined;
+    const seen = s.now >= this.since + SLEEP.grace && s.now >= (ai.calm ?? 0) ? s.alive().find((p) => !(p.hiddenUntil > s.now) && coneSees(s.world, f, f.yaw, p.m)) : undefined;
     ai.see = seen ? ai.see + dt : Math.min(0, ai.see + dt);
     ai.efx = EF.CONE | (seen ? EF.SEEING : 0);
     if (seen) {

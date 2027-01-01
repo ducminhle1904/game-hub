@@ -1,5 +1,5 @@
 // Sát thương, hồi máu, trạng thái và phản ứng, đòn báo trước, đạn.
-import { CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, LEVEL, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hardOf } from '../shared/config.ts';
+import { CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, PERSEUS, CIRCE, LEVEL, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hardOf } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import type { Elem, ObjDef, ReactKind, Shape, V2 } from '../shared/types.ts';
@@ -12,13 +12,13 @@ import type { Foe, Hit, TeleOpts } from './sim.ts';
 export interface Proj {
   pid: number; by: Player | null; foe: Foe | null;
   x: number; z: number; dx: number; dz: number; speed: number; left: number;
-  dmg: number; elem?: Elem; /** nốt nhạc còn nảy được mấy lần */ hops?: number; /** tia sáng hồi máu: tỉ lệ hồi máu */ mend: number; pierce: number; hit: Set<number>;
+  dmg: number; elem?: Elem; /** xuyên thêm mỗi con thì đau thêm ngần này phần */ ramp?: number; /** nốt nhạc còn nảy được mấy lần */ hops?: number; /** tia sáng hồi máu: tỉ lệ hồi máu */ mend: number; pierce: number; hit: Set<number>;
   /** chỗ bắn ra, để xét khiên */ from: V2;
 }
 export interface Tele { tid: number; o: TeleOpts; t1: number }
 
 /** choáng, băng, gục: không ra đòn được */
-const helpless = (f: Foe, now: number) => f.dead || f.stun > now || f.frozen > now || f.groggy > now || (f.lull ?? 0) > now;
+const helpless = (f: Foe, now: number) => f.dead || f.stun > now || f.frozen > now || f.groggy > now || (f.lull ?? 0) > now || (f.pig ?? 0) > now;
 
 export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   // phòng chưa vào, hoặc lính canh của câu đố: không đụng được
@@ -34,7 +34,7 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   // đòn nào cũng đánh thức quái đang ngủ vì khúc ru
   const lulled = (f.lull ?? 0) > now;
   if (lulled) f.lull = 0;
-  const boss = g.foeMass(f) >= 30;
+  const boss = g.foeMass(f) >= 30, pigged = (f.pig ?? 0) > now;
   let dmg = h.dmg, stagger = h.heavy ? h.stagger ?? HEAVY_STAGGER : 0;
   if (by?.has('might')) dmg *= 1.15;
   if (by?.has(WHISPER.boon)) dmg *= WHISPER.dmg;
@@ -46,9 +46,9 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   let crit = false;
   if (!h.chained) {
     if (h.heavy && f.frozen > now) { f.frozen = 0; reacts.push(['shatter', f.frozenBy]); }
-    if (h.heavy && (f.mark > now || lulled)) {
-      const setter = f.mark > now ? f.markBy : f.lullBy ?? 0;
-      f.mark = 0; crit = true; stagger = 0;
+    if (h.heavy && (f.mark > now || lulled || pigged)) {
+      const setter = f.mark > now ? f.markBy : lulled ? f.lullBy ?? 0 : f.pigBy ?? 0;
+      f.mark = 0; f.pig = 0; crit = true; stagger = 0;
       dmg *= CRIT.mul * (by && setter && setter !== byId ? DUO : 1);
       reacts.push(['crit', setter]);
     }
@@ -68,6 +68,8 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   const lost = Math.min(f.hp, dmg);
   f.hp -= dmg;
   if (by) by.stats.dmg += lost;
+  // lợn mất nhiều máu thì đau quá trở lại nguyên hình
+  if (pigged && (f.pig ?? 0) > now && (f.pigHurt = (f.pigHurt ?? 0) + lost) >= CIRCE.heal * f.mhp) f.pig = 0;
   if (h.push && !boss) { const v = h.push.v / g.foeMass(f); f.kx += h.push.x * v; f.kz += h.push.z * v; }
   if (h.stun && !boss) { f.stun = Math.max(f.stun, now + h.stun / Math.max(1, g.foeMass(f))); g.cancel(f); }
   const kill = f.hp <= 0;
@@ -149,7 +151,8 @@ export function heal(g: Game, p: Player, n: number, by: Player | null = null): n
 export interface HurtOpts { from?: V2; foe?: Foe; stun?: number; push?: number; pure?: boolean; /** không nhân theo mức khó */ raw?: boolean }
 
 /** Khiên của p có đỡ được đòn đến từ điểm này không. */
-const shields = (p: Player, from: V2) => p.blocking && Math.abs(angDiff(yawTo(p.m.x, p.m.z, from.x, from.z), p.m.yaw)) <= GUARD.arc / 2;
+const facing = (p: Player, from: V2) => Math.abs(angDiff(yawTo(p.m.x, p.m.z, from.x, from.z), p.m.yaw)) <= GUARD.arc / 2;
+const shields = (p: Player, from: V2) => p.blocking && facing(p, from);
 
 export function hurtPlayer(g: Game, p: Player, dmg: number, o: HurtOpts = {}): number {
   if (!p.active || (!o.pure && g.now < p.invulnUntil)) return 0;
@@ -159,6 +162,14 @@ export function hurtPlayer(g: Game, p: Player, dmg: number, o: HurtOpts = {}): n
   // da sư tử: đỡ phần lớn sát thương, không choáng không đẩy
   const lion = p.lionUntil > g.now && !o.pure;
   if (lion) dmg *= HERCULES.lion;
+  // gương: đòn đánh gần từ phía trước giảm nửa, kẻ đánh choáng
+  const parry = !o.pure && !!o.foe && !!o.from && p.mirrorUntil > g.now && facing(p, o.from) && Math.hypot(o.foe.x - p.m.x, o.foe.z - p.m.z) <= PERSEUS.reach + o.foe.r;
+  if (parry) {
+    const f = o.foe!;
+    dmg *= PERSEUS.cut;
+    if (g.foeMass(f) >= 30) addStagger(g, f, PERSEUS.boss);
+    else { f.stun = Math.max(f.stun, g.now + PERSEUS.stun); g.cancel(f); }
+  }
   const blocked = !o.pure && !!o.from && shields(p, o.from);
   if (blocked) {
     p.charge = Math.min(GUARD.charge, p.charge + dmg);
@@ -172,7 +183,7 @@ export function hurtPlayer(g: Game, p: Player, dmg: number, o: HurtOpts = {}): n
         if (d <= 3 + f.r) hurtFoe(g, f, { by: p, dmg: 10, chained: true, push: { x: dx / d, z: dz / d, v: 9 } });
       }
     }
-  } else if (!o.pure && !lion) {
+  } else if (!o.pure && !lion && !parry) {
     if (o.stun) p.m.stun = Math.max(p.m.stun, o.stun);
     if (o.push && o.from) {
       const dx = p.m.x - o.from.x, dz = p.m.z - o.from.z, d = Math.hypot(dx, dz) || 1;
@@ -188,7 +199,7 @@ export function hurtPlayer(g: Game, p: Player, dmg: number, o: HurtOpts = {}): n
   if (p.hp < 0.5) {
     p.hp = 0;
     if (g.fell(p)) return lost;
-    p.life = 'down'; p.tie = 0; p.blocking = false; p.sh = 0; p.revive = 0; p.charge = 0;
+    p.life = 'down'; p.hiddenUntil = p.mirrorUntil = p.skyUntil = 0; p.tie = 0; p.blocking = false; p.sh = 0; p.revive = 0; p.charge = 0;
     p.downUntil = g.now + DOWN.bleed; p.stats.downs++;
     dropCarry(g, p);
     g.ev({ k: 'down', id: p.id });
@@ -261,7 +272,9 @@ export function tickProjs(g: Game, dt: number): void {
         const v: Player = best, cover = g.up().find((w) => w !== v && shields(w, q.from)
           && Math.hypot(v.m.x - w.m.x, v.m.z - w.m.z) <= GUARD.cover
           && (v.m.x - w.m.x) * Math.sin(w.m.yaw) + (v.m.z - w.m.z) * Math.cos(w.m.yaw) < 0);
-        hurtPlayer(g, cover ?? v, q.dmg, { from: q.from, foe: q.foe });
+        const w = cover ?? v;
+        if (w.mirrorUntil > g.now && facing(w, q.from)) reflect(g, q, w);
+        else hurtPlayer(g, w, q.dmg, { from: q.from, foe: q.foe });
         end = hit = true;
       }
     } else {
@@ -279,14 +292,14 @@ export function tickProjs(g: Game, dt: number): void {
       const slack = wall < full ? wall + 0.8 : len;
       let obj: ObjDef | null = null, at = target ? len : Infinity;
       for (const o of g.objs.values()) {
-        if (!(STRIKABLE.has(o.kind) || (o.kind === 'lantern' && q.elem === 'fire' && g.lamp?.r === 0)) || !solidTarget(o)) continue;
+        if (!(STRIKABLE.has(o.kind) || (o.kind === 'mirror' && !!q.by && !!CLASSES[q.by.cls].turnMirror) || (o.kind === 'lantern' && q.elem === 'fire' && g.lamp?.r === 0)) || !solidTarget(o)) continue;
         const t = along(q, slack, o.x, o.z, 0.65);
         if (t >= 0 && t < at) { at = t; obj = o; }
       }
       if (obj) { strike(g, obj, q.by, q.elem, { from: q.from }); len = Math.min(at, len); end = hit = true; }
       else if (target) {
         q.hit.add(target.id);
-        const done = hurtFoe(g, target, { by: q.by, dmg: q.dmg, elem: q.elem, from: q.from });
+        const done = hurtFoe(g, target, { by: q.by, dmg: q.dmg * (1 + (q.ramp ?? 0) * (q.hit.size - 1)), elem: q.elem, from: q.from });
         if (q.mend && done > 0 && q.by) mendWeakest(g, q.by, q.dmg * q.mend);
         hit = true;
         if (q.pierce-- <= 0) end = true;
@@ -298,6 +311,13 @@ export function tickProjs(g: Game, dt: number): void {
     if (!end && (wall < full || q.left <= 1e-6)) end = true;
     if (end) { g.projs.splice(i--, 1); g.ev({ k: 'projEnd', pid: q.pid, x: q.x, z: q.z, hit }); }
   }
+}
+
+/** Gương của Perseus: đạn quay ngược về kẻ bắn, thành đạn của người giơ gương. */
+function reflect(g: Game, q: Proj, p: Player): void {
+  const f = q.foe!, x = p.m.x, z = p.m.z, yaw = yawTo(x, z, f.dead ? q.from.x : f.x, f.dead ? q.from.z : f.z), pid = g.nextId(), range = 20, speed = q.speed;
+  g.projs.push({ pid, by: p, foe: null, x, z, dx: Math.sin(yaw), dz: Math.cos(yaw), speed, left: range, dmg: q.dmg * (p.has('aegis') ? PERSEUS.aegis : PERSEUS.reflect), mend: 0, pierce: 0, hit: new Set(), from: { x, z } });
+  g.ev({ k: 'proj', pid, by: p.id, q: -1, look: 'bolt', x, z, yaw, speed, range });
 }
 
 /** Nốt nhạc nảy sang con gần nhất nhìn thấy được. */

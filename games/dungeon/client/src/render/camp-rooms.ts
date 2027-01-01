@@ -6,6 +6,7 @@ import { damp } from '@hub/core/math.ts';
 import { BOONS, CLASSES } from '../../../shared/config.ts';
 import type { ClassId } from '../../../shared/types.ts';
 import type { CampSeat, CampView, RelicMark, SeatMark, ViewPlayer } from '../contracts.ts';
+import { waitGem } from './assets.ts';
 import { Actor, Actors } from './actors.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { shiny } from './materials.ts';
@@ -38,6 +39,7 @@ const SLOTS: Record<Room, number[][]> = {
 const PARTY: Record<ClassId, { clip: string; hop: number }> = {
   warrior: { clip: 'Cheer', hop: 0.55 }, mage: { clip: 'Spellcast_Raise', hop: 0 }, healer: { clip: 'Cheer', hop: 0.3 }, archer: { clip: 'Cheer', hop: 0.45 },
   heracles: { clip: 'Cheer', hop: 0.35 }, orpheus: { clip: 'Spellcast_Raise', hop: 0 }, medusa: { clip: 'Spellcast_Long', hop: 0 },
+  perseus: { clip: 'Cheer', hop: 0.6 }, odysseus: { clip: 'Cheer', hop: 0.3 }, circe: { clip: 'Spellcast_Raise', hop: 0 },
 };
 const HUES: Record<string, number> = {
   might: 0xff7a4a, vigor: 0x7dff8a, swift: 0xffe2a0, haste: 0xffb040, leech: 0xc060ff, breaker: 0xff4a3a, ember: 0xff6a20, deepfreeze: 0x80d8ff,
@@ -151,6 +153,10 @@ export class CampRooms {
   }
   leave(): void { this.actors.stowed.clear(); this.show(null); }
 
+  /** di vật về muộn: bày lại bệ */
+  relics(boons: Map<string, THREE.BufferGeometry>): void { this.boons = boons; this.dress(); }
+  private gem = waitGem(0.3);
+
   offer(list: readonly string[], whisper: string | null): void {
     this.offers = list; this.whisper = whisper;
     this.hovered = null; this.taken = -1; this.takeT = 0; this.age = 0;
@@ -165,8 +171,7 @@ export class CampRooms {
       s.g.visible = s.plinth.visible = !!id;
       if (!id) return;
       s.hue = hues(id);
-      const body = this.boons.get(`boon_${id}`), glow = this.boons.get(`boon_${id}Glow`);
-      if (!body) return;
+      const body = this.boons.get(`boon_${id}`) ?? this.gem, glow = this.boons.size ? this.boons.get(`boon_${id}Glow`) : this.gem;
       body.computeBoundingBox();
       const box = body.boundingBox!, c = box.getCenter(this.v), k = 1.3 / Math.max(...box.getSize(this.w).toArray());
       for (const [mesh, g] of [[s.body, body], [s.glow, glow]] as const) {

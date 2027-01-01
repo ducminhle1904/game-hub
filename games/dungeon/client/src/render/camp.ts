@@ -15,7 +15,7 @@ import { surface } from './materials.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
 import { FOES, HEROES, loadRigs, ready } from './rigs.ts';
 import { HOME, menuCast } from './cast.ts';
-import { loadSolids } from './assets.ts';
+import { loadSolids, waitGem } from './assets.ts';
 import { buildSitting, buildStatic } from './camp-set.ts';
 import { CampRooms, isRoom, type Pose } from './camp-rooms.ts';
 
@@ -114,13 +114,24 @@ export class Camp implements CampApi {
     this.ctx = { actors: this.actors, stage, juice, get me() { return self.myId; }, clsOf: (id) => self.seatsBy.get(id)?.p.cls ?? HOME[id - 1] ?? 'warrior', now: () => performance.now() / 1000, play: () => {} };
   }
 
+  private boons = new Map<string, THREE.BufferGeometry>();
+  /** nạp di vật (bệ ở menu và màn chọn phép); gọi lại bao nhiêu lần cũng được */
+  wantRelics(): Promise<void> {
+    void this.actors.wantRelics();
+    return loadSolids('relics').then((b) => { if (this.boons !== b) { this.boons = b; this.dressRelics(); } });
+  }
+  private dressRelics(): void {
+    for (const g of this.relics) for (const o of g.children as THREE.Mesh[]) { const geo = this.boons.get(o.name); if (geo) o.geometry = geo; }
+    this.rooms.relics(this.boons);
+  }
+
   async load(onProgress?: (p: number) => void): Promise<void> {
-    const [parts, boons] = await Promise.all([loadSolids('camp'), loadSolids('relics'), loadRigs([...menuCast(lastCls()).map((c) => HEROES[c]), FOES.king], (p) => onProgress?.(p * 0.9))]);
+    const [parts] = await Promise.all([loadSolids('camp'), loadRigs([...menuCast(lastCls()).map((c) => HEROES[c]), FOES.king], (p) => onProgress?.(p * 0.9))]);
     await this.actors.load([]);
     const add = (g: THREE.BufferGeometry, mat: THREE.Material = this.mat, x = 0, y = 0, z = 0, parent: THREE.Object3D = this.out) => {
       const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
     };
-    const part = (name: string, mat?: THREE.Material, x = 0, y = 0, z = 0, parent?: THREE.Object3D) => { const g = parts.get(name) ?? boons.get(name); return g ? add(g, mat, x, y, z, parent) : null; };
+    const part = (name: string, mat?: THREE.Material, x = 0, y = 0, z = 0, parent?: THREE.Object3D) => { const g = parts.get(name); return g ? add(g, mat, x, y, z, parent) : null; };
     const lit = (color: number, k: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k) });
     add(buildStatic(parts));
     const sitting = buildSitting(parts);
@@ -138,9 +149,11 @@ export class Camp implements CampApi {
     for (const [name, x, z, color] of RELICS) {
       part('relicPlinth', this.mat, x, 0, z);
       const g = new THREE.Group(); g.position.set(x, 1.3, z); this.out.add(g); this.relics.push(g);
-      part(name, this.mat, 0, 0, 0, g);
-      const f = part(`${name}Glow`, lit(color, 1.7), 0, 0, 0, g);
-      if (f) f.castShadow = false;
+      // di vật tải sau: viên ngọc giữ chỗ, đổi hình khi về
+      const gem = waitGem();
+      add(gem, this.mat, 0, 0, 0, g).name = name;
+      const f = add(gem, lit(color, 1.7), 0, 0, 0, g);
+      f.name = `${name}Glow`; f.castShadow = false;
     }
     // trăng lớn sau cổng
     const moon = new THREE.Mesh(new THREE.CircleGeometry(2.7, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xcfdcff).multiplyScalar(1.25), fog: false }));
@@ -154,7 +167,8 @@ export class Camp implements CampApi {
     const halo = soft(0x7f9cff, 0.7, 17); halo.position.set(7.5, 10, -34.1); this.out.add(halo);
     const warm = soft(0xff8a36, 0.22, 9); warm.rotation.x = -Math.PI / 2; warm.position.set(0, 0.06, FIRE_Z); this.out.add(warm);
     this.buildKing();
-    this.rooms.load(parts, boons, this.mat);
+    this.rooms.load(parts, this.boons, this.mat);
+    this.dressRelics();
     this.sit();
     this.apply();
     onProgress?.(1);
@@ -300,7 +314,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     if (s === this.slot) return;
     const was = this.slot;
     this.slot = s; this.later.length = 0; this.hold = 0;
-    if (was) { this.fx.clear(); const me = this.seatsBy.get(this.myId); if (me) { me.p.st = 0; me.p.yaw = this.kind === 'lobby' ? -me.x * 0.04 : MENU[me.at].yaw; } }
+    if (was) { this.fx.clear(); this.actors.pets([]); const me = this.seatsBy.get(this.myId); if (me) { me.p.st = 0; me.p.yaw = this.kind === 'lobby' ? -me.x * 0.04 : MENU[me.at].yaw; } }
     if (!s) return;
     const me = this.seatsBy.get(this.myId);
     if (!me) { this.slot = null; return; }
@@ -336,6 +350,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     me.p.el = el;
     this.emit({ k: 'skill', id, s, n: this.combo, q: 0, x: me.x, z: me.z, ax: d.x, az: d.z, el });
     if (cls === 'heracles' || cls === 'orpheus' || cls === 'medusa') return this.castNew(s, me, cls);
+    if (cls === 'perseus' || cls === 'odysseus' || cls === 'circe') return this.cast3(s, me, cls);
     if (s === 'a') {
       if (c.combo) { this.combo = (this.combo + 1) % 3; this.after(0.16, () => this.strike(this.combo === 0)); return 0.75; }
       const pid = -(this.zid++), speed = def.speed!, look = c.shot === 'elem' ? this.el : c.shot!;
@@ -379,6 +394,30 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
       else this.after(0.2, () => this.strike(true));
     }
     return s === 'r' ? 2.4 : 2;
+  }
+  private cast3(s: Slot, me: Seat, cls: 'perseus' | 'odysseus' | 'circe'): number {
+    const d = this.dummyAt, id = this.myId, c = CLASSES[cls], far = Math.hypot(d.x - me.x, d.z - me.z);
+    if (s === 'a') {
+      if (c.combo) { this.combo = (this.combo + 1) % c.combo; this.after(0.16, () => this.strike()); return 0.6; }
+      const pid = -(this.zid++), speed = c.skills.a.speed!;
+      this.emit({ k: 'proj', pid, by: id, q: 0, look: c.shot as Exclude<typeof c.shot, 'elem' | undefined>, x: me.x, z: me.z, yaw: me.p.yaw, speed, range: far });
+      this.after(far / speed, () => { this.emit({ k: 'projEnd', pid, x: d.x, z: d.z, hit: true }); this.strike(); });
+      return 0.9;
+    }
+    if (cls === 'perseus') {
+      if (s === 'r') { me.p.st = PF.SKY; this.hold = c.skills.r.dur!; return 2; }
+      me.p.st = s === 'b' ? PF.HIDDEN : PF.MIRROR; this.hold = 1.6;
+    } else if (cls === 'odysseus') {
+      if (s === 'b') this.after(0.4, () => this.zone('oil', 1.8, 1.1));
+      else if (s === 'q') { this.zone('snare', 1.15, 2); }
+      else { const zid = this.zid++, t0 = this.ctx.now(); this.emit({ k: 'zone', zid, kind: 'horse', x: d.x, z: d.z, r: 1, until: t0 + 1.8 }); this.after(1.8, () => { this.emit({ k: 'zoneEnd', zid }); this.strike(true, 'fire'); }); return 2.8; }
+    } else if (s === 'b') this.after(0.3, () => this.zone('wine', 1.8, 1.4));
+    else if (s === 'r') {
+      this.actors.pets([-1, 0, 1].map((k) => ({ id: -100 - k, kind: k ? 'wolf' as const : 'lion' as const, x: me.x + k * 1.3, z: me.z + 1.2, yaw: me.p.yaw, bite: false })));
+      this.after(2.2, () => this.actors.pets([]));
+      return 2.8;
+    }
+    return 2.2;
   }
   private updateDemo(dt: number): void {
     const me = this.seatsBy.get(this.myId);

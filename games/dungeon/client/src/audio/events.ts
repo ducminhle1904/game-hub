@@ -1,23 +1,28 @@
 // Sự kiện trận đấu ra tiếng nào, ở đâu. Thuần để test được không cần loa.
 import type { SoundKey } from '../contracts.ts';
+import { atkSound, WEAPONS, type WeaponHits } from '../weapons.ts';
 import { CUES } from '../../../shared/tricks.ts';
 import type { ClassId, Elem, EnemyKind, GameEvent, Slot, V2 } from '../../../shared/types.ts';
 
 export type Cue = [k: SoundKey, at: V2 | null, vol?: number, rate?: number];
 export interface CueCtx {
   clsOf(id: number): ClassId; at(id: number, foe: boolean): V2 | null; me: number;
-  /** đếm nốt để đi theo thang âm */ notes?: number; /** loài quái theo id và vùng báo trước đang chờ, giữ giữa các sự kiện */ foes: Map<number, EnemyKind>; teles: Map<number, { x: number; z: number; big: boolean; /** cú đáp của quái nhảy bổ */ leap?: boolean }>;
+  /** đếm nốt để đi theo thang âm */ notes?: number; /** suy đòn trúng là của vũ khí nào; `now` giây */ hits?: WeaponHits; now?: number; swings?: number; /** loài quái theo id và vùng báo trước đang chờ, giữ giữa các sự kiện */ foes: Map<number, EnemyKind>; teles: Map<number, { x: number; z: number; big: boolean; /** cú đáp của quái nhảy bổ */ leap?: boolean }>;
 }
 
 const CAST: Record<Elem, SoundKey> = { fire: 'castFire', ice: 'castIce', shock: 'castShock' };
-function skill(cls: ClassId, s: Slot, n: number, el: Elem | undefined): SoundKey {
-  if (cls === 'warrior') return { a: n === 2 ? 'swingHeavy' : 'swing', b: 'shieldUp', q: 'bash', r: 'roar' }[s] as SoundKey;
+export function skill(cls: ClassId, s: Slot, n: number, el: Elem | undefined): SoundKey {
+  if (s === 'a') return atkSound(cls, n, el);
+  if (cls === 'warrior') return ({ b: 'shieldUp', q: 'bash', r: 'warcry' } as const)[s];
   if (cls === 'mage') return s === 'b' ? 'swapElem' : s === 'r' ? 'sunCall' : CAST[el ?? 'fire'];
-  if (cls === 'heracles') return s === 'a' ? (n === 1 ? 'swingHeavy' : 'swing') : s === 'b' ? (n ? 'throw' : 'carry') : s === 'q' ? 'bossSlam' : 'roar';
-  if (cls === 'orpheus') return ({ a: 'note', b: 'lyre', q: 'lyre', r: 'dawn' } as const)[s];
-  if (cls === 'medusa') return ({ a: 'snake', b: 'snake', q: 'snake', r: 'petrify' } as const)[s];
-  if (cls === 'healer') return ({ a: 'light', b: 'tether', q: 'spring', r: 'dawn' } as const)[s];
-  return ({ a: 'bow', b: 'oil', q: 'mark', r: 'rain' } as const)[s];
+  if (cls === 'heracles') return s === 'b' ? (n ? 'throw' : 'carry') : s === 'q' ? 'bossSlam' : 'lionRoar';
+  if (cls === 'orpheus') return ({ b: 'lyre', q: 'lyre', r: 'echo' } as const)[s];
+  if (cls === 'perseus') return ({ b: 'cloak', q: 'mirror', r: 'plunge' } as const)[s];
+  if (cls === 'odysseus') return ({ b: 'oil', q: 'creak', r: 'creak' } as const)[s];
+  if (cls === 'circe') return ({ b: 'pour', q: 'hex', r: 'growl' } as const)[s];
+  if (cls === 'medusa') return s === 'r' ? 'petrify' : 'snake';
+  if (cls === 'healer') return ({ b: 'tether', q: 'spring', r: 'dawn' } as const)[s];
+  return ({ b: 'apple', q: 'mark', r: 'rain' } as const)[s];
 }
 
 const SCALE = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 3 / 2, 5 / 4, 9 / 8];
@@ -26,16 +31,20 @@ const CUE_KEY: Record<(typeof CUES)[number]['id'], SoundKey> = { drip: 'cueDrip'
 export function cues(e: GameEvent, c: CueCtx): Cue[] {
   const xz = (x: number, z: number): V2 => ({ x, z });
   switch (e.k) {
+    case 'proj': case 'projEnd': {
+      c.hits?.event(e, c.now ?? 0);
+      // đạn của người chơi đã có tiếng chiêu
+      if (e.k === 'proj') return e.by < 0 ? [['foeShoot', xz(e.x, e.z)]] : [];
+      return e.hit ? [] : [['hitBlock', xz(e.x, e.z), 0.35]];
+    }
     case 'skill': {
+      c.hits?.event(e, c.now ?? 0);
       const k = skill(c.clsOf(e.id), e.s, e.n, e.el);
       // nốt nhạc lên rồi xuống theo thang ngũ cung; khúc ru trầm hơn
       const rate = k === 'note' ? SCALE[(c.notes = (c.notes ?? -1) + 1) % SCALE.length] : k === 'lyre' && e.s === 'q' ? 0.75 : 1;
       return [[k, xz(e.x, e.z), k === 'note' ? 0.7 : 1, rate]];
     }
     case 'dash': return [['dash', c.at(e.id, false)]];
-    // đạn của người chơi đã có tiếng chiêu
-    case 'proj': return e.by < 0 ? [['foeShoot', xz(e.x, e.z)]] : [];
-    case 'projEnd': return e.hit ? [] : [['hitBlock', xz(e.x, e.z), 0.35]];
     case 'tele': {
       if (e.kind === 'ally') return [];
       c.teles.set(e.tid, { x: e.x, z: e.z, big: e.kind === 'danger' && (e.shape.k === 'ring' || (e.shape.k === 'circle' && e.shape.r >= 4)) });
@@ -50,7 +59,18 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'zone': return e.kind === 'oil' ? [['oil', xz(e.x, e.z), 0.6]] : e.kind === 'fire' ? [['blaze', xz(e.x, e.z), 0.6]] : e.kind === 'frost' ? [['freeze', xz(e.x, e.z), 0.5]] : [];
     case 'zoneEnd': return [];
     case 'hit': {
-      const p = xz(e.x, e.z), out: Cue[] = [[e.blocked ? 'hitBlock' : e.crit ? 'crit' : e.heavy ? 'hitHeavy' : 'hitBone', p, e.by === c.me ? 1 : 0.6]];
+      const p = xz(e.x, e.z), mine = e.by === c.me ? 1 : 0.6, cls = c.clsOf(e.by);
+      const n = c.hits?.hit(e.by, cls, e.x, e.z, c.now ?? 0) ?? -1, w = WEAPONS[cls];
+      const own = w.elem ? w.elem[e.el ?? 'fire'].hit : w.hit, special = e.blocked ? 'hitBlock' : e.crit ? 'crit' : e.heavy ? 'hitHeavy' : null;
+      const out: Cue[] = [];
+      // lớp chung giữ tín hiệu luật (nặng, chí mạng, khiên); lớp của vũ khí nằm dưới, nhỏ hơn
+      if (special || n < 0) out.push([special ?? 'hitBone', p, mine]);
+      // một nhát trúng cả đám: một tiếng đủ to và thêm tối đa một tiếng nhỏ
+      if (n >= 0 && n < 2) {
+        // dây đàn ngân lên một quãng tám so với nốt vừa bắn; còn lại xen ba cao độ cho khỏi như súng máy
+        const rate = own === 'hitString' ? SCALE[(c.notes ?? 0) % SCALE.length] : [1, 1.06, 0.95][(c.swings = (c.swings ?? 0) + 1) % 3];
+        out.push([own, p, mine * (n ? 0.4 : 1) * (special ? 0.6 : 1), rate]);
+      }
       if (e.kill) { out.push(['boneDie', p]); c.foes.delete(e.id); }
       return out;
     }

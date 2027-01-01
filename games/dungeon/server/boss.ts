@@ -3,7 +3,7 @@ import { BOSS, DT, ENEMIES, LEVEL, MAX_FOES, USE_RANGE } from '../shared/config.
 import { yawTo } from '../shared/shapes.ts';
 import { ACT, BTN } from '../shared/types.ts';
 import type { FloorRoom, ObjDef } from '../shared/types.ts';
-import { helpless } from './foes.ts';
+import { helpless, visible } from './foes.ts';
 import type { Foes } from './foes.ts';
 import type { Player } from './player.ts';
 import type { Foe, Part, Sim } from './sim.ts';
@@ -161,7 +161,7 @@ export class Boss implements Part {
     }
     const up = s.alive();
     let p: Player | null = null, bd = Infinity;
-    for (const q of up) {
+    for (const q of visible(up, s.now)) {
       const d = q.id === k.taunt && k.tauntUntil > s.now ? -1 : Math.hypot(q.m.x - k.x, q.m.z - k.z);
       if (d < bd) { bd = d; p = q; }
     }

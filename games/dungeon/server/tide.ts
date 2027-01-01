@@ -144,7 +144,7 @@ export class Tide implements Part {
     // quãng lao được mà còn trong nước
     let len = 0;
     while (len < def.reach && grooveAt(s.floor, f.x + sin * (len + 0.25), f.z + cos * (len + 0.25), this.sunk.has(f.room), f.room) && s.world.free(f.x + sin * (len + 0.25), f.z + cos * (len + 0.25), 0.4)) len += 0.25;
-    if (s.now >= f.ai.next && d <= def.reach + 0.4 && len >= Math.min(d, def.reach) - 0.8) {
+    if (s.now >= f.ai.next && !((f.snare ?? 0) > s.now) && d <= def.reach + 0.4 && len >= Math.min(d, def.reach) - 0.8) {
       f.yaw = yaw;
       const x = f.x + sin * len, z = f.z + cos * len;
       const { tid, delay } = this.foes.attack(f, 0, { shape: { k: 'line', l: len + 0.6, w: TIDE.eel.w }, x: f.x, z: f.z, yaw, delay: def.windup, dmg: def.dmg, then: () => { f.x = x; f.z = z; } }, 0.7);

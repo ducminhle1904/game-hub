@@ -3,6 +3,7 @@ import { BTN } from './types.ts';
 import type { Box, FloorData, Input, MoveState, ObjDef, ObjState, V2 } from './types.ts';
 import { DT, MOVE } from './config.ts';
 import { trunkBox } from './fell.ts';
+import { grooveAt } from './tide.ts';
 
 export interface Solid { x: number; z: number; hx: number; hz: number; c: number; s: number; low: boolean; obj: number; on: boolean; stamp: number }
 const CELL = 4, key = (cx: number, cz: number) => (cx + 512) * 1024 + (cz + 512);
@@ -182,4 +183,27 @@ export function step(w: World, m: MoveState, i: Input, o: StepOpts): StepOut {
 export function bash(w: World, m: MoveState, range: number): void {
   const dx = Math.sin(m.yaw), dz = Math.cos(m.yaw), v = w.ray(m.x, m.z, dx, dz, range) * MOVE.knockDamp;
   m.kx = dx * v; m.kz = dz * v;
+}
+/**
+ * Chỗ đáp của cú bay: đi từ chỗ đứng về phía điểm ngắm (tối đa `range`), dừng trước tường, vực, vách tre đang mọc, rãnh nước, lưới chông và lưới khăn.
+ * Server và máy người bay gọi cùng hàm nên đoán khớp.
+ */
+export function dropSpot(w: World, from: V2, to: V2, range: number): V2 {
+  const dx = to.x - from.x, dz = to.z - from.z, l = Math.hypot(dx, dz), far = Math.min(l, range);
+  const grids = w.floor.rooms.flatMap((r) => (r.puzzle?.kind === 'seer' || r.puzzle?.kind === 'veil' ? [r.puzzle] : []));
+  const ok = (x: number, z: number) => w.free(x, z, MOVE.radius) && !(w.floor.tide && grooveAt(w.floor, x, z))
+    && !grids.some((g) => x > g.x0 && x < g.x0 + g.nx * g.size && z > g.z0 && z < g.z0 + g.nz * g.size);
+  let at: V2 = { x: from.x, z: from.z };
+  for (let d = 0.25; d < far + 0.25; d += 0.25) {
+    const k = Math.min(d, far) / l, x = from.x + dx * k, z = from.z + dz * k;
+    if (!ok(x, z)) break;
+    at = { x, z };
+  }
+  return at;
+}
+/** Cất mình bay tới `to`: trong `dur` giây không điều khiển được, lực hất tắt dần đưa người tới đúng chỗ. */
+export function soar(m: MoveState, to: V2, dur: number): void {
+  m.vx = m.vz = m.dash = 0;
+  m.kx = (to.x - m.x) * MOVE.knockDamp; m.kz = (to.z - m.z) * MOVE.knockDamp;
+  m.stun = dur;
 }

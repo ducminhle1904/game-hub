@@ -2,6 +2,9 @@
 import { CLASS_IDS } from '../../../shared/config.ts';
 import type { ClassId } from '../../../shared/types.ts';
 
+/** đồ chiêu đi kèm tướng (file trong /models/dungeon), chỉ tải khi phòng có người đó */
+export const PROPS: Partial<Record<ClassId, string>> = { odysseus: 'odysseus_props', circe: 'circe_beasts' };
+export const propsFor = (classes: readonly ClassId[]): string[] => [...new Set(classes.flatMap((c) => PROPS[c] ?? []))];
 /** bốn chỗ quanh lửa ở menu, theo thứ tự chỗ; chỗ đầu là của "mình" */
 export const HOME: readonly ClassId[] = ['warrior', 'mage', 'healer', 'archer'];
 /** menu: bốn tướng ngồi quanh lửa; tướng chọn lần trước không có trong bốn thì thế chỗ đầu */

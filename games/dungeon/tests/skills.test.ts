@@ -80,7 +80,7 @@ describe('pháp sư', () => {
     expect(hp - f.hp).toBeGreaterThanOrEqual(dmg('mage', 'r'));
   });
   it('lửa làm vũng dầu thành vùng lửa', () => {
-    const t = setup(['mage', 'archer']), [m, a] = t.players;
+    const t = setup(['mage', 'odysseus']), [m, a] = t.players;
     t.place(a, 3, 0);
     t.press(a, BTN.B, { x: 0, z: 6 });
     expect(t.g.zones.map((z) => z.kind)).toEqual(['oil']);
@@ -145,8 +145,8 @@ describe('cung thủ', () => {
     t.press(a, BTN.A); t.run(1);
     expect(t.part.struck_).toEqual([0]);
   });
-  it('bình dầu làm quái dính dầu', () => {
-    const t = setup(['archer']), [a] = t.players, f = t.foe('brute', 0, 6);
+  it('vò dầu làm quái dính dầu', () => {
+    const t = setup(['odysseus']), [a] = t.players, f = t.foe('brute', 0, 6);
     t.press(a, BTN.B, { x: 0, z: 6 }); t.run(0.1);
     expect(f.oiled).toBeGreaterThan(t.g.now);
   });

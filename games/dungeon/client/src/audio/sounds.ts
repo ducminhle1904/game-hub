@@ -5,6 +5,7 @@ import type { Layer } from './synth.ts';
 export interface Source {
   file?: string; /** cao độ và âm lượng của mẫu */ rate?: number; vol?: number;
   synth?: Layer[];
+  /** hệ số độ to chung, chỉnh theo số đo để các vũ khí ngang nhau */ gain?: number;
   /** số tiếng cùng loại chồng nhau tối đa, mặc định 3 */ max?: number;
 }
 
@@ -18,9 +19,47 @@ const rattle = (n: number, gap: number, f: number, g = 0.35): Layer[] => Array.f
 const toll: Layer[] = ([[110, 0.3, 1], [220, 0.22, 1.3], [262, 0.14, 1.6], [330, 0.08, 2], [523, 0.05, 2.6]] as const).map(([f, g, d]) => ({ w: 'sine', f, to: f * 0.995, dur: 3, a: 0.01, d, g, vib: [3, 0.004] }));
 
 export const SOURCES: Record<SoundKey, Source> = {
-  note: { synth: [note(523, 0, 0.35, 0.22, 'tri'), note(1046, 0, 0.2, 0.07)], max: 3 },
+  note: { gain: 1.17, synth: [note(523, 0, 0.35, 0.22, 'tri'), note(1046, 0, 0.2, 0.07)], max: 3 },
   lyre: { synth: chord([523, 659, 784, 1047], 0.06, 0.7, 0.14, 'tri'), max: 2 },
   snake: { synth: [hiss(0.28, 9000, 0.3, 9, 3500, 0.04)], max: 2 },
+  cloak: { synth: [hiss(0.5, 2200, 0.35, 5, 300, 0.15)], max: 2 },
+  parry: { synth: [note(1976, 0, 0.5, 0.2, 'tri'), note(2637, 0.03, 0.4, 0.13)], max: 2 },
+  plunge: { synth: [{ w: 'sine', f: 1500, to: 220, dur: 0.4, d: 2, g: 0.22 }], max: 2 },
+  snap: { synth: [hiss(0.08, 5000, 0.6, 30, 900, 0.002), { w: 'tri', f: 420, to: 130, dur: 0.18, d: 14, g: 0.5 }], max: 2 },
+  creak: { synth: [{ w: 'saw', f: 95, to: 140, dur: 0.5, d: 2, g: 0.16, vib: [17, 0.12], lp: 900 }, { w: 'saw', f: 130, to: 80, at: 0.55, dur: 0.5, d: 3, g: 0.16, vib: [13, 0.15], lp: 900 }], max: 1 },
+  pig: { synth: [{ w: 'saw', f: 520, to: 760, dur: 0.09, d: 8, g: 0.22, vib: [30, 0.08], lp: 2400 }, { w: 'saw', f: 680, to: 430, at: 0.1, dur: 0.12, d: 10, g: 0.2, lp: 2000 }], max: 1 },
+  growl: { synth: [{ w: 'saw', f: 110, to: 70, dur: 0.45, d: 4, g: 0.3, vib: [28, 0.2], lp: 700 }, hiss(0.4, 700, 0.2, 5, 120, 0.05)], max: 2 },
+  apple: { synth: [note(1568, 0.3, 0.25, 0.2, 'tri'), note(2093, 0.42, 0.3, 0.16, 'tri'), note(2637, 0.52, 0.25, 0.1)], max: 2 },
+  // ── vũ khí: ra đòn ──
+  spear: { file: 'wDraw', rate: 1, vol: 0.4, synth: [hiss(0.14, 2800, 0.45, 18, 700, 0.03), note(988, 0.04, 0.4, 0.22, 'tri')], max: 2 },
+  spearSweep: { gain: 1.16, file: 'wDraw', rate: 0.7, vol: 0.6, synth: [hiss(0.34, 2200, 0.55, 7, 300, 0.1), { w: 'sine', f: 520, to: 180, dur: 0.3, d: 6, g: 0.2 }], max: 2 },
+  staff: { gain: 0.68, synth: [{ w: 'sine', f: 196, to: 220, dur: 0.38, a: 0.06, d: 5, g: 0.4 }, { w: 'sine', f: 392, dur: 0.3, a: 0.08, d: 6, g: 0.14 }, hiss(0.3, 1200, 0.16, 7, 300, 0.12)], max: 2 },
+  hunt: { gain: 1.24, synth: [{ w: 'tri', f: 760, to: 520, dur: 0.09, d: 30, g: 0.45 }, hiss(0.16, 9000, 0.28, 20, 3000, 0.03)], max: 3 },
+  club: { gain: 0.75, file: 'wCloth', rate: 0.6, synth: [hiss(0.32, 600, 0.75, 5, 80, 0.14)], max: 2 },
+  clubSmash: { gain: 0.49, file: 'wCloth', rate: 0.45, synth: [hiss(0.4, 420, 0.8, 4, 60, 0.18), { w: 'sine', f: 85, to: 45, at: 0.12, dur: 0.35, d: 6, g: 0.65 }], max: 2 },
+  fang: { gain: 1.75, synth: [hiss(0.24, 12000, 0.34, 5, 6000, 0.14), { w: 'saw', f: 300, to: 90, at: 0.23, dur: 0.08, d: 30, g: 0.35, lp: 1500 }], max: 2 },
+  harpe: { gain: 1.14, file: 'wSlice', rate: 1.5, vol: 0.6, synth: [hiss(0.1, 12000, 0.3, 30, 5000, 0.02), { w: 'sine', f: 3400, to: 2600, dur: 0.12, d: 22, g: 0.12 }], max: 2 },
+  ithaca: { gain: 0.76, file: 'wCreak', rate: 1.6, vol: 0.5, synth: [{ w: 'saw', f: 150, to: 62, at: 0.07, dur: 0.22, d: 12, g: 0.5, lp: 900 }, { w: 'noise', at: 0.07, dur: 0.05, d: 60, g: 0.3, lp: 2500 }], max: 3 },
+  wand: { gain: 1.15, synth: [note(1319, 0, 0.24, 0.16), note(1397, 0.05, 0.22, 0.13), note(1976, 0.1, 0.2, 0.09), ...rattle(4, 0.035, 2600, 0.08)], max: 2 },
+  // ── vũ khí: trúng ──
+  hitSpear: { gain: 0.63, file: 'wMetal', rate: 0.95, vol: 0.7, synth: [{ w: 'sine', f: 180, to: 70, dur: 0.12, d: 24, g: 0.55 }, hiss(0.05, 3000, 0.3, 50, 600)] },
+  hitFire: { gain: 1.26, synth: [hiss(0.28, 1600, 0.65, 10, 120, 0.02), { w: 'saw', f: 160, to: 60, dur: 0.16, d: 16, g: 0.25, lp: 600 }] },
+  hitIce: { gain: 1.15, file: 'wGlass', rate: 1.3, vol: 0.6, synth: [...chord([3136, 2489], 0.025, 0.14, 0.12), hiss(0.1, 12000, 0.22, 35, 6000)] },
+  hitZap: { gain: 1.47, synth: [{ w: 'square', f: 2200, to: 300, dur: 0.1, d: 18, g: 0.26, vib: [90, 0.6] }, hiss(0.08, 9000, 0.35, 30, 2500)] },
+  hitBowl: { gain: 0.72, synth: [note(880, 0, 0.5, 0.3), note(2380, 0, 0.3, 0.08), note(1320, 0.01, 0.35, 0.06)] },
+  hitThud: { gain: 1.39, file: 'wPlank', rate: 1.65, vol: 0.9, synth: [{ w: 'tri', f: 300, to: 180, dur: 0.06, d: 50, g: 0.3 }] },
+  hitClub: { gain: 0.30, file: 'wWood', rate: 0.75, synth: [{ w: 'sine', f: 95, to: 38, dur: 0.3, d: 9, g: 0.8 }] },
+  hitString: { synth: [{ w: 'tri', f: 1046, dur: 0.3, d: 9, g: 0.3 }, { w: 'sine', f: 2092, dur: 0.18, d: 14, g: 0.08 }], max: 3 },
+  hitBite: { gain: 0.72, file: 'wSoft', rate: 1.5, synth: [{ w: 'noise', dur: 0.09, d: 30, g: 0.45, lp: 1100 }, { w: 'sine', f: 700, to: 160, at: 0.03, dur: 0.18, d: 12, g: 0.34, vib: [40, 0.45] }] },
+  hitSlice: { gain: 0.81, file: 'wSlice', rate: 0.9, vol: 0.7, synth: [{ w: 'noise', dur: 0.16, d: 9, g: 0.32, lp: 7000, hp: 2200, a: 0.03 }, ...rattle(2, 0.05, 900, 0.14)] },
+  hitDeep: { gain: 0.47, file: 'wChop', rate: 0.85, synth: [{ w: 'sine', f: 140, to: 50, dur: 0.2, d: 14, g: 0.6 }, hiss(0.14, 900, 0.3, 20, 100, 0.01)] },
+  hitPop: { gain: 0.79, synth: [{ w: 'sine', f: 260, to: 1100, dur: 0.07, d: 20, g: 0.5 }, note(2637, 0.07, 0.14, 0.1), note(3520, 0.11, 0.12, 0.07)] },
+  // ── chiêu tách riêng ──
+  warcry: { file: 'wMetal', rate: 0.55, vol: 0.5, synth: [...[0, 0.24, 0.48].map((at, i): Layer => ({ w: 'saw', f: 220 - i * 8, to: 165, at, dur: 0.42, a: 0.05, d: 5, g: 0.34 - i * 0.09, lp: 1500, vib: [26, 0.05] })), note(1046, 0.05, 0.9, 0.07, 'tri')], max: 2 },
+  lionRoar: { synth: [{ w: 'saw', f: 88, to: 44, dur: 1.4, a: 0.18, d: 1.4, g: 0.55, lp: 520, vib: [31, 0.16] }, hiss(1.3, 900, 0.5, 2, 90, 0.25), { w: 'sine', f: 60, to: 36, dur: 1.2, a: 0.2, d: 1.8, g: 0.4 }], max: 2 },
+  echo: { synth: [...[1319, 1047, 880, 698, 587, 440].map((f, i) => note(f, i * 0.11, 0.7, 0.16 - i * 0.012, 'tri')), { w: 'sine', f: 220, dur: 1.5, a: 0.5, d: 1.5, g: 0.18, vib: [4, 0.012] }], max: 2 },
+  pour: { file: 'wGlass', rate: 0.7, vol: 0.5, synth: [{ w: 'sine', f: 300, to: 620, dur: 0.4, d: 4, g: 0.3, vib: [17, 0.35] }, hiss(0.4, 1500, 0.2, 5, 300, 0.05)], max: 2 },
+  hex: { synth: [{ w: 'sine', f: 440, to: 1760, dur: 0.35, d: 3, g: 0.26, vib: [12, 0.12] }, ...rattle(6, 0.045, 1700, 0.1)], max: 2 },
   petrify: { file: 'hitWorld', rate: 0.6, synth: [hiss(0.5, 600, 0.5, 6, 60, 0.02), { w: 'sine', f: 140, to: 55, dur: 0.35, d: 8, g: 0.5 }], max: 2 },
   uiHover: { file: 'uiHover', vol: 0.5, max: 2 }, uiClick: { file: 'uiClick' }, uiBack: { file: 'uiBack' }, uiOpen: { file: 'uiOpen' },
   uiError: { file: 'uiError' }, uiReady: { file: 'uiReady' }, chat: { file: 'chat' },
@@ -30,12 +69,11 @@ export const SOURCES: Record<SoundKey, Source> = {
   shieldUp: { file: 'shield', vol: 0.7 }, shieldHit: { file: 'hitWorld', rate: 1.3, synth: [note(520, 0, 0.2, 0.3, 'tri'), note(1310, 0, 0.15, 0.15)] },
   shieldBreak: { file: 'breakMetal' }, bash: { file: 'breakMetal', rate: 0.8, vol: 0.6, synth: [{ w: 'sine', f: 150, to: 50, dur: 0.3, d: 8, g: 0.8 }] },
   /** trống đám rước ở tầng đèn */ drum: { synth: [{ w: 'sine', f: 110, to: 52, dur: 0.5, d: 7, g: 0.7 }, { w: 'noise', dur: 0.08, d: 40, g: 0.25, lp: 700 }, { w: 'sine', f: 96, to: 48, at: 0.36, dur: 0.45, d: 8, g: 0.42 }], max: 1 },
-  roar: { synth: [{ w: 'saw', f: 130, to: 90, dur: 0.9, a: 0.08, d: 2, g: 0.5, lp: 900, vib: [24, 0.08] }, hiss(0.8, 700, 0.35, 3, 80, 0.1)] },
   bow: { file: 'bow', max: 3 },
   light: { synth: [{ w: 'sine', f: 880, to: 1500, dur: 0.22, d: 10, g: 0.35 }, note(2200, 0.02, 0.18, 0.12)] },
-  castFire: { synth: [hiss(0.35, 1800, 0.55, 7, 150, 0.04), { w: 'saw', f: 220, to: 90, dur: 0.3, d: 9, g: 0.25, lp: 800 }] },
+  castFire: { gain: 1.18, synth: [hiss(0.35, 1800, 0.55, 7, 150, 0.04), { w: 'saw', f: 220, to: 90, dur: 0.3, d: 9, g: 0.25, lp: 800 }] },
   castIce: { synth: [...chord([1760, 2350, 2960], 0.03, 0.25, 0.14), hiss(0.2, 9000, 0.15, 14, 4000)] },
-  castShock: { synth: [{ w: 'square', f: 900, to: 120, dur: 0.18, d: 9, g: 0.35, vib: [70, 0.5] }, hiss(0.15, 7000, 0.3, 20, 1500)] },
+  castShock: { gain: 0.85, synth: [{ w: 'square', f: 900, to: 120, dur: 0.18, d: 9, g: 0.35, vib: [70, 0.5] }, hiss(0.15, 7000, 0.3, 20, 1500)] },
   swapElem: { file: 'swap', rate: 1.25, vol: 0.7 },
   /** gọi xe: rít dâng lên trong lúc vệt nắng đầy; xe lao đi là `chariot` */ sunCall: { synth: [{ w: 'saw', f: 180, to: 720, dur: 0.62, a: 0.45, g: 0.18, lp: 2200 }, hiss(0.62, 1200, 0.3, 0.6, 200, 0.5), ...chord([587, 740, 880], 0.12, 0.35, 0.1)], max: 2 },
   rain: { file: 'bow', rate: 0.8, synth: [hiss(1.4, 5000, 0.25, 1, 1200, 0.2), ...rattle(10, 0.12, 900, 0.18)], max: 2 },
