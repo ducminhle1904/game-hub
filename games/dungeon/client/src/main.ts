@@ -19,6 +19,7 @@ import { BTN, EF, ENEMY_KINDS, PF } from '../../shared/types.ts';
 import type { ClassId, ClientMsg, Elem, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, RoomSettings, SelfState, ServerMsg, Slot, SnapEnemy, SnapPet, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
 import { World, bash, newMove, step } from '../../shared/world.ts';
 import { recordRun } from '../../hub/progress.ts';
+import { bedOf } from './audio/bed.ts';
 import { createAudio } from './audio/index.ts';
 import type { CampView, FxCtx, HudMate, HudSkill, HudState, Tag, Track, TrickView, ViewPlayer } from './contracts.ts';
 import { SENSES } from '../../shared/tricks.ts';
@@ -47,6 +48,7 @@ import { TigerFx } from './render/foes-tiger.ts';
 import { createJuice } from '@hub/core/juice.ts';
 import { CAMP_MOMENTS, MOMENTS } from './feel.ts';
 import { Stage } from './render/stage.ts';
+import { tipFor } from './tips.ts';
 import { createUI } from './ui/index.ts';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -161,6 +163,7 @@ const loadProps = () => Promise.all(propsFor(roomCast(room?.players ?? [])).map(
 actors.now = ctx.now; actors.onSplash = (x, z) => { fx.splash(x, z); audio.play('spring', { x, z }, { vol: 0.6, rate: 0.7 }); };
 actors.relics((id) => (id === me ? self?.boons : info(id)?.boons) ?? []);
 function clearView(): void { LAMP.on = false; lampTo = null; gfx.shaker.clear(); gfx.flare.clear(); marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); beasts.clear(); pigCrates.clear(); actors.pets([]); actors.deck = null; raftCam.reset(rig); fx.clear(); sleepFx.clear(); stage?.bamboo?.clear(); tigerFx.clear(); endVote(); vote = null; hushAt = 0; mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; raged = false; }
+/** tiếng nền của màn kết đang mở */ let endBed: ReturnType<typeof bedOf> = null;
 /** trại trước cổng hầm: nền của menu và sảnh, nạp một lần rồi giữ suốt trang */
 let camping = false, campAt: CampView = 'menu', campReady: Promise<void> | null = null, faced = false;
 function dropStage(): void { stage?.dispose(); stage?.root.removeFromParent(); stage = null; floor = null; world = null; }
@@ -203,13 +206,12 @@ function openCouch(): void {
 function couchLobby(): void {
   playing = false; loading = null; draft = null; self = null; clearView(); ui.screen('dive'); audio.track('menu'); camp.seats([], false); toCamp('lobby');
 }
-const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó vỡ vụn.', 'Achilles giơ khiên che được cả người đứng ngay phía sau, nhưng gót chân sau lưng thì hở.', 'Vũng dầu gặp lửa thì bốc cháy lan.', 'Gục thì đừng thoát: đồng đội giữ E để cứu, qua phòng là sống lại.', 'Tường nứt gặp thùng nổ thì sao nhỉ?', 'Thanh vàng dưới máu boss đầy thì nó choáng, dồn đòn lúc đó.', 'Nước lên thì Trụ Sấm nạp điện: đánh vào là giật mọi quái đang ướt.', 'Cá Xương mắc cạn khi nước rút, đánh lúc đó đau gấp rưỡi.', 'Quái đang ngủ: đi bộ thì êm, đánh và tung chiêu thì ồn.', 'Tránh vùng sáng trước mặt Mõ Canh, hoặc húc choáng nó trước khi mõ vang.', 'Đường Rước Đèn: quái ngoài ánh đèn không mất máu, đặt đèn xuống rồi hãy đánh.', 'Đèn treo lên cột thì sáng rộng nhất, và cả nhóm đều rảnh tay.', 'Trên bè, nửa nhóm đứng cùng một mạn là bè sang hết cỡ. Lùa quái vào vệt đá ngầm rồi hãy né.', 'Hàng trôi sông chỉ vớt được khi bè đã lệch sang bên đó.'];
 /** cảnh xuống cầu thang chạy ít nhất chừng này (ms), kẻo tải nhanh thì chỉ loé qua */
 const STAIRS = 1700;
 /** góc đã quay sẵn cho tầng này */ let spun = 0;
 async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> {
   loading = m; playing = false; held = []; self = null; draft = null; picked = null;
-  const f = buildFloor(m.n, m.seed, m.size, m.ch), tip = TIPS[Math.floor(Math.random() * TIPS.length)];
+  const f = buildFloor(m.n, m.seed, m.size, m.ch), tip = tipFor(m.ch, m.n);
   // tab ẩn thì camera không chạy: không để cảnh trại giữ chân việc tải tầng
   const leap = () => Promise.race([camp.enter(), new Promise<void>((r) => setTimeout(r, 2000))]);
   let built = false, from = 0;
@@ -328,7 +330,7 @@ function onMsg(m: ServerMsg): void {
     }
     case 'seer': stage?.safe(m.room, m.safe); break;
     case 'mind': mind = m.m; break;
-    case 'over': halt(); draft = null; clearView(); seats(); camp.outdoors(CHAPTERS[m.chapter].ends ? { fate: m.fate } : null); toCamp(m.win ? 'win' : 'lose'); if (couch.on && room) ui.room(room, room.host, false); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); if (!couch.on && !CHAPTERS[m.chapter].hidden) recordRun(m, me); break; // chương còn ẩn chỉ để thử, không ghi vào thành tích
+    case 'over': halt(); draft = null; clearView(); seats(); camp.outdoors(CHAPTERS[m.chapter].ends ? { fate: m.fate } : null); endBed = CHAPTERS[m.chapter].ends ? (m.win ? bedOf('village', m.fate === 'slain', true) : 'rain') : null; toCamp(m.win ? 'win' : 'lose'); if (couch.on && room) ui.room(room, room.host, false); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); if (!couch.on && !CHAPTERS[m.chapter].hidden) recordRun(m, me); break; // chương còn ẩn chỉ để thử, không ghi vào thành tích
     case 'chat': ui.chat(m.name, m.text, m.id === me); audio.play('chat'); break;
     case 'error': ui.toast(m.msg, 'bad'); audio.play('uiError'); if (!room) { history.replaceState(null, '', location.pathname); toMenu(); } break;
   }
@@ -855,6 +857,7 @@ function frame(t: number): void {
     ctl.take(); ctl.takeWheel();
     if (camping) { camp.update(dt, t / 1000, gfx.camera); actors.update(dt, t / 1000, gfx.camera); if (room && !couch.on) ui.seats(camp.marks()); if (draft) ui.relics(camp.relicMarks()); }
   }
+  audio.bed(!camping ? floor && bedOf(floor.look, actors.fangOn, gfx.cleared) : campAt === 'win' || campAt === 'lose' ? endBed : null);
   if (couch.on) { if (!couchHud) ui.tags([]); couchUi.frame(couchHud); }
   if (vote && !vote.fate && net.time >= hushAt) { hushAt = net.time + 1; audio.duck(0.2, 1.5); }
   // đang biên dịch shader của tầng: giữ nguyên khung đen

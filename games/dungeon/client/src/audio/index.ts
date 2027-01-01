@@ -4,6 +4,7 @@ import type { AudioApi, Prefs, SoundKey, Track } from '../contracts.ts';
 import type { V2 } from '../../../shared/types.ts';
 import { cues, type CueCtx } from './events.ts';
 import { WeaponHits } from '../weapons.ts';
+import { Bed } from './bed.ts';
 import { Music } from './music.ts';
 import { SOURCES } from './sounds.ts';
 import { render } from './synth.ts';
@@ -14,10 +15,12 @@ const WARN: ReadonlySet<SoundKey> = new Set(['foeSwing', 'foeShoot', 'foeCast', 
 interface Voice { k: SoundKey; level: number; src: AudioBufferSourceNode[]; out: GainNode; end: number }
 
 export function createAudio(): AudioApi {
-  let ctx: AudioContext | null = null, mix: Mixer | null = null, sfx: GainNode, music: Music | null = null;
+  let ctx: AudioContext | null = null, mix: Mixer | null = null, sfx: GainNode, music: Music | null = null, bed: Bed | null = null;
+  let under: Parameters<AudioApi['bed']>[0] = null;
   let track: Track | null = null;
   /** đang bị tách khỏi nhóm: nhạc 'dark' đè lên bài main.ts chọn */ let apart = false, muffled = false;
   const setMusic = () => { const t = apart ? 'dark' : track; if (t) music?.set(t); };
+  const setBed = () => { if (music) { music.drip = !under; bed!.set(under); } };
   const vol = { master: 0.8, music: 0.6, sfx: 1 };
   const files = new Map<string, AudioBuffer[]>(), synths = new Map<SoundKey, AudioBuffer>();
   const voices: Voice[] = [];
@@ -106,8 +109,9 @@ export function createAudio(): AudioApi {
       if (muffled) mix.muffle(true);
       applyVolumes();
       music = new Music(ctx, mix.music);
-      setMusic();
-      setInterval(() => { if (ctx!.state === 'running') music!.pump(); }, 80);
+      bed = new Bed(ctx, mix.music);
+      setMusic(); setBed();
+      setInterval(() => { if (ctx!.state === 'running') { music!.pump(); bed!.pump(); } }, 80);
       void load(ctx);
     },
     play,
@@ -130,6 +134,7 @@ export function createAudio(): AudioApi {
       muffled = on;
       mix?.muffle(on);
     },
+    bed(b) { if (b !== under) { under = b; setBed(); } },
     duck(to, sec) { mix?.duck(to, sec); },
     listener(p, yaw) { ear.x = p.x; ear.z = p.z; ear.yaw = yaw; },
     volume(p: Prefs) { vol.master = p.master; vol.music = p.music; vol.sfx = p.sfx; applyVolumes(); },

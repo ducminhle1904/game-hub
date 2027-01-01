@@ -145,6 +145,7 @@ export class Gfx implements GfxApi {
   }
   /** Trời đổi sang `after` của diện mạo (hạ trùm thì tạnh mưa, hửng nắng): chỉ đổi số, không dịch lại shader. */
   clearUp(on: boolean, snap = false): void { this.turnTo = on && this.after ? 1 : 0; if (snap) { this.turn = this.turnTo; this.applySky(); this.applyLight(); } }
+  get cleared(): boolean { return this.turnTo === 1; }
   /** Đẩy sương ra xa thêm `far` mét, từ từ: phòng trùm rộng thì camera lùi xa vẫn thấy rõ cả sân. 0 = sương của diện mạo. */
   private airy = 0; private airyTo = 0;
   airOut(far: number): void { this.airyTo = far; }
