@@ -68,7 +68,7 @@ export class Raft implements Part {
     const r = this.room!, up = this.s.alive();
     let n = 0;
     for (const p of up) n += boardAt(r, p.m.x);
-    for (const f of this.s.foes.values()) if (f.kind === 'poler' && !f.dead && f.room === r.id && !f.leap && !helpless(f, this.s.now)) n += boardAt(r, f.x);
+    for (const f of this.s.foes.values()) if (f.kind === 'poler' && !f.dead && f.room === r.id && f.spawn <= this.s.now && !helpless(f, this.s.now)) n += boardAt(r, f.x);
     return up.length ? Math.max(-1, Math.min(1, n / (up.length / 2))) : 0;
   }
   private steer(dt: number): void {

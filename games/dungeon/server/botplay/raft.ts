@@ -36,6 +36,8 @@ export function play(b: Bot): boolean {
 
 /** Chọn bên để lái: thử cả ba cách rồi lấy cách đá trúng nhiều quái và ít người nhất. */
 function choose(b: Bot, r: FloorRoom, c: V2): Side {
+  // một mình thì Kẻ Chống Sào kéo huỷ hết: lo hạ nó đã
+  if (b.g.alive().length === 1 && [...b.g.foes.values()].some((f) => f.kind === 'poler' && !f.dead)) return 0;
   const g = b.g, q = g.raft!, plan = course(g.floor, r.id), warn = lockDist(RAFT.rock.warn * LEVEL.windup[g.level]);
   const rock = plan.rocks.find((k) => q.dist < k.at - warn), left = rock ? (rock.at - warn - q.dist) / RAFT.speed : 99;
   if (rock && left < RAFT.rock.wake) {

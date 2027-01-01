@@ -298,9 +298,9 @@ export const RAFT = {
   goods: { first: 24, every: 26, see: 12, reach: 2.5, armor: 20, last: 12 },
   /** quái từ bờ nhảy lên: khuỵu `crouch` giây rồi bay `fly` giây */ leap: { crouch: 0.5, fly: 0.9 },
   /** cập bến: còn `len` m, chạy tối đa `v` m/giây */ dock: { len: 20, v: 6, a: 2.5 },
-  /** Ngã Ba Hạc: mỗi ngã dài `len` m, ba cửa cách nhau `gate` m (bè rộng 19 m phải lọt), lái tới `steer` m/giây vì không có địch; còn `pull` m thì nước hút vào cửa gần nhất, hết lái được.
+  /** Ngã Ba Hạc: mỗi ngã dài `len` m, ba cửa cách nhau `gate` m (bè kể cả phao rộng 20,5 m phải lọt), lái tới `steer` m/giây vì không có địch; còn `pull` m thì nước hút vào cửa gần nhất, hết lái được.
    *  Một mình thì sông chậm còn `solo`; vào sai thì nước cuốn lùi về đầu ngã trong `whirl` giây */
-  fork: { len: 24, gate: 24, steer: 5, pull: 6, solo: 0.6, whirl: 3 },
+  fork: { len: 24, gate: 26, steer: 5, pull: 6, solo: 0.6, whirl: 3 },
   /** Ếch Ương: vòng đè, giây ngồi thở */ frog: { r: 2.2, pant: 1.5 }, /** sào quét của Kẻ Chống Sào */ pole: { l: 4, w: 1.2 },
 } as const;
 /** Tre: cao `h`, gõ hồi `cd` giây, báo `warn` giây, vùng khép dày `w`; kẹp mất dmg nhân `SCALE.hp`, dính `pin` giây (tinh nhuệ `pinElite`) và ăn đòn gấp `mul`, `rest` giây sau mới dính lại */
