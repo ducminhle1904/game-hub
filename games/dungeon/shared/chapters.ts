@@ -27,7 +27,7 @@ export const CHAPTERS: Record<ChapterId, ChapterDef> = {
     boss: 'keeper', won: 'Hạ Kẻ Dắt Hồn', lost: 'Gục bên Bến Hồn', node: 'king',
   },
   3: {
-    name: 'Rừng Rậm', blurb: 'Chuông đã im, hồn lạc không biết theo ai. Qua rừng cọp, xuôi sông, tới làng trong luỹ tre.', hidden: true,
+    name: 'Rừng Rậm', blurb: 'Chuông đã im, hồn lạc không biết theo ai. Qua rừng cọp, xuôi sông, tới làng trong luỹ tre.',
     floors: [{ look: 'grove', build: 'grove' }, { look: 'river', build: 'river' }, { look: 'village', build: 'village' }],
     boss: 'treant', won: 'Hạ Mộc Tinh', lost: 'Gục dưới gốc chiên đàn', node: 'treant',
     ends: {

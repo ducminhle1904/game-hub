@@ -64,6 +64,7 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - **Chương đang làm dở:** `hidden: true` ở `CHAPTERS`. Chỗ nào cho người chơi thấy hay chọn chương thì đọc `openChapters()`, không đọc `CHAPTER_IDS`. Bỏ cờ là mọi chỗ tự mở. Chương ẩn không ghi thành tích.
 - **Thành tích** ghi theo trùm cuối chương (`BOSSES` ở `hub/progress.ts`). Trường mới thêm vào `ADDED`, không đổi nghĩa trường cũ: bản cũ của game còn đọc và ghi chúng.
 - **Trần sát thương** (70% máu class yếu nhất ở Vừa, 50% ở Dễ) có `tests/ceiling.test.ts` tự đi qua mọi loài của mọi tầng.
+- **Độ khó của cả chương** chỉnh ở `CHAPTER_HARD` (máu quái, quãng nghỉ giữa đòn, lửa hồn; `mid` là mức Vừa), nhịp đợt quái ở `early` của phòng. Hệ số này nhân cả vào trùm, nên đổi xong phải đo lại trọn chương bằng `tools/balance.ts --all`.
 - **Tầng:** viết bộ dựng trong `shared/floors/ch<n>.ts` và ghi tên vào bảng xuất của file đó; thêm `{ look, build }` vào `CHAPTERS[n].floors`. Câu đố và trùm khai ở tham số cuối của `k.room(..., { puzzle, boss })`, không theo tên phòng. Diện mạo mới: thêm vào `LookId` và `LOOKS`. Trò tách người của tầng: `DECK[n]` trong `shared/tricks.ts`. Model mới trong `kit.glb`: chạy lại `kit`.
 - **Quái:** thêm vào cuối `ENEMY_KINDS`, `ENEMIES`, `FOES` (`rigs.ts`) và số dựng sẵn ở `actors.ts`. Client tự nạp quái có trong `waves` và `boss`; con xuất hiện ngoài đợt thì ghi vào `extra` mà bộ dựng trả về.
 - **Thú bốn chân:** khai bằng `beast()` ở `rigs.ts`, tên clip là `<file>/<clip>`. Clip riêng ngoài đi, đánh, chết (rình, thở dốc, quỵ, nằm chờ, cúi đầu) gọi `actors.act(id, clip, { dur, loop, hold })`; đổi dáng đi bằng `actors.gait(id, 'stalk')`.
@@ -128,6 +129,17 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - Hình ở `render/stage-bamboo.ts`. Vách thành mắt lưới đúng chỗ có vùng báo phía sau (đọc `HOT`), nên đừng tăng chiều cao 2 m hay đổi sang vật liệu chung.
 - Đo: `npx tsx tools/bamboo.ts --runs 40 --level 1 --tactic play|none|spam|hide`, thêm `--floor` để đi trọn tầng. Quái chết vì bị kẹp phải từ 10%.
 
+### Mộc Tinh, trùm cuối
+- Luật ở `server/treant.ts`, số ở `TREANT`, hình học của sân ở `shared/treant.ts` (`yardOf`, `spot`). Tầng lật được: mọi chỗ tính theo hướng mặt thân, không viết cứng bắc nam. Bot ở `server/botplay/treant.ts`, test ở `tests/treant.test.ts`.
+- Mỗi đoạn một việc và một sân: cây đè rễ cái (`Fell.host`), tre dội quả gỗ (`Bamboo.arm`), lái mũi cọc (`pullOf` ở `shared/raft.ts`). Làm đúng thì gọi `bare(BY...)`: chỗ duy nhất mở tim, tự giữ luật khép 6 giây. Quả gỗ, rễ cái và con nước chờ tới lúc tim hở lại được, nên làm đúng luôn có thưởng.
+- Nới tay để không đoạn nào kéo quá dài, đừng giảm máu: làm đúng việc lần nữa trong cùng đoạn thì tim hở lâu hơn (`heart.more`); quá `crack.from` giây thì vỏ nứt dần, chỉ khi nhóm đã làm đúng việc; hụt một quả thì quả sau tự dội; mỗi con nước trượt thì khoảng trúng rộng thêm (`aimTol`, số con trượt ở `v` của món `brink`); nhịp ra đòn theo số người còn đứng. Mốc: ở Vừa không quá 2% số lượt có đoạn quá 50 giây, không lượt nào quá 60.
+- Camera: `client/src/boss-cam.ts`, hàm `frame` tìm khung nhỏ nhất để mặt, tim trùm, việc của đoạn và cả nhóm đều nằm ngoài HUD. Thêm thứ phải thấy thì thêm điểm vào `watch` hay `treantScout`. Trên màn chung, cụm thanh máu né sang trái (`.ctop.aside`). Camera lùi xa nên rừng quanh sân được tỉa bớt (`THIN` ở `stage-forest.ts`).
+- Quãng nghỉ của trùm: `TREANT.rest` theo số người còn đứng, riêng nhóm chỉ còn một người thì `alone` để còn kịp cứu. Số của người đi một mình (`rest[0]`) chỉnh độc lập với nó.
+- Rễ trồi, rễ quất chỉ là vùng báo cộng hình vẽ, không phải quái. Loài `root` chỉ là rễ cái, nằm trùng chỗ thân.
+- Đoạn cuối: sân và người đứng yên, `off` dời trùm trong snapshot, client suy cả bờ, cây, nước từ đó (`render/stage-flood.ts`). Đừng xê dịch hay nghiêng sân. Camera lúc này dùng chung `raft-cam.ts` qua `FloodView.scout`.
+- Con cọp trả nợ hay đòi nợ ở `server/treant-tiger.ts`, tách rời: trùm chỉ gọi `start`, `tick`, `end`, `clear`. Nó mang `ward`, `immune`, `air` (đạn bay xuyên) nên không phải trùm, không hiện thanh máu; `EF.UNDER` trên loài `tiger` là hồn cọp.
+- Đổi số thì chạy `npx tsx tools/treant.ts --runs 42 --level 0|1|2 --fate saved|slain --seed <số mới>`, chỉnh trên một bộ hạt rồi lấy số cuối trên bộ khác, và `--tactic trunk` để so với nhóm chỉ đánh thân. Hai số phận phải lệch nhau dưới 15% thời gian: chỉnh bằng `TIGER.fang`.
+
 ## Thử
 - `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3 thêm được số phận con cọp: `?thu=c3:3:slain`. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.
 - Nhóm thử mỗi người một máy: `DUNGEON_THU=c3:1 pnpm dev` (hay `pnpm start`), mọi phòng của server đó vào thẳng tầng ấy. Bản Cloudflare không có đường này.
@@ -137,13 +149,3 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 
 ## Ngân sách
 60 FPS ở 1600x900 mức `high` với 4 người và 24 quái. Dưới 160 draw call, dưới 350 nghìn tam giác tính cả bóng. Quái dưới 2.500 tam giác, anh hùng dưới 12.000, đồ tương tác dưới 1.800, di vật dưới 900. GLB tải từ menu tới tầng 1 dưới 4 MB.
-
-## Mộc Tinh (trùm cuối chương 3)
-- Luật ở `server/treant.ts`, số ở `TREANT`, hình học của sân ở `shared/treant.ts` (`yardOf`, `spot`). Tầng lật được: mọi chỗ tính theo hướng mặt thân, không viết cứng bắc nam. Bot ở `server/botplay/treant.ts`, test ở `tests/treant.test.ts`.
-- Mỗi đoạn một việc và một sân: cây đè rễ cái (`Fell.host`), tre dội quả gỗ (`Bamboo.arm`), lái mũi cọc (`pullOf` ở `shared/raft.ts`). Làm đúng thì gọi `bare(BY...)`: chỗ duy nhất mở tim, tự giữ luật khép 6 giây. Quả gỗ, rễ cái và con nước chờ tới lúc tim hở lại được, nên làm đúng luôn có thưởng.
-- Nới tay để không đoạn nào kéo quá dài, đừng giảm máu: làm đúng việc lần nữa trong cùng đoạn thì tim hở lâu hơn (`heart.more`); quá `crack.from` giây thì vỏ nứt dần, chỉ khi nhóm đã làm đúng việc; hụt một quả thì quả sau tự dội; mỗi con nước trượt thì khoảng trúng rộng thêm (`aimTol`, số con trượt ở `v` của món `brink`); nhịp ra đòn theo số người còn đứng. Mốc: ở Vừa không quá 2% số lượt có đoạn quá 50 giây, không lượt nào quá 60.
-- Camera: `client/src/boss-cam.ts`, hàm `frame` tìm khung nhỏ nhất để mặt, tim trùm, việc của đoạn và cả nhóm đều nằm ngoài HUD. Thêm thứ phải thấy thì thêm điểm vào `watch` hay `treantScout`. Trên màn chung, cụm thanh máu né sang trái (`.ctop.aside`). Camera lùi xa nên rừng quanh sân được tỉa bớt (`THIN` ở `stage-forest.ts`).
-- Rễ trồi, rễ quất chỉ là vùng báo cộng hình vẽ, không phải quái. Loài `root` chỉ là rễ cái, nằm trùng chỗ thân.
-- Đoạn cuối: sân và người đứng yên, `off` dời trùm trong snapshot, client suy cả bờ, cây, nước từ đó (`render/stage-flood.ts`). Đừng xê dịch hay nghiêng sân. Camera lúc này dùng chung `raft-cam.ts` qua `FloodView.scout`.
-- Con cọp trả nợ hay đòi nợ ở `server/treant-tiger.ts`, tách rời: trùm chỉ gọi `start`, `tick`, `end`, `clear`. Nó mang `ward`, `immune`, `air` (đạn bay xuyên) nên không phải trùm, không hiện thanh máu; `EF.UNDER` trên loài `tiger` là hồn cọp.
-- Đổi số thì chạy `npx tsx tools/treant.ts --runs 42 --level 0|1|2 --fate saved|slain --seed <số mới>`, chỉnh trên một bộ hạt rồi lấy số cuối trên bộ khác, và `--tactic trunk` để so với nhóm chỉ đánh thân. Hai số phận phải lệch nhau dưới 15% thời gian: chỉnh bằng `TIGER.fang`.

@@ -84,7 +84,7 @@ export const FOES: Record<EnemyKind, Def> = {
   // số `hit` khớp bảng HIT ở packages/assets/tools/dungeon/beasts/clips-*.mjs
   boar: beast('boar', 1.25, 0xff7a30, [{ clip: 'paw', hit: 1.2, rest: 0 }, { clip: 'gore', hit: 0.3 }], { head: 2.3, blob: 1, rim: 0xc08a60, dash: 'charge' }),
   tiger: beast('tiger', 1.12, 0xffc23a, [{ clip: 'swipe', hit: 0.5 }, { clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }, { clip: 'roar', hit: 0.55, rest: 1.1 }], { head: 2.9, blob: 1.5, rim: 0xe8e0c0, call: 'roar', large: true, plant: true }),
-  // Chương 3, dáng TẠM mượn từ quái gần nhất; PR làm con nào thì thay con đó
+  // Chương 3
   tranh: foe('foe_minion', 0.98, 0x9affc8, [], { rim: 0x60c090, dress: dressTranh, fade: 0.4 }),
   frog: foe('frog', 1.1, 0x8dff5a, [], { skinned: false, head: 1.9, blob: 0.85, rim: 0x60a040, make: frogBody, dress: frogDress }),
   poler: foe('foe_minion', 0.98, 0x6fffe8, [sweep], { rim: 0x3ac8c0, head: 3, dress: polerDress }),

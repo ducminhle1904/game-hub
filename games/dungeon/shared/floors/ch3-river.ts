@@ -19,7 +19,7 @@ export function river(k: Kit): Plan {
   calm.waves = [{ minion: 4, frog: 1 }, { guard: 1, shooter: 2 }, { caster: 1, minion: 3 }, { guard: 2, frog: 1, minion: 1 }];
   rapid.waves = [{ minion: 4, shooter: 1 }, { guard: 2, poler: 1 }, { brute: 1, caster: 1 }, { frog: 1, shooter: 2, minion: 2 }, { brute: 1, guard: 1, minion: 2 }];
   // tới mốc sông mà quân số còn dưới nửa thì đợt sau nhảy lên
-  calm.early = rapid.early = [0.5, 0.5];
+  calm.early = rapid.early = [0.6, 0.85];
   camp.gift = exit.gift = true;
   return { name: 'Sông Bạch Hạc', spawn: spawnAt(start), themes: [], shell: 'forest', raft: { rooms: [fork.id, calm.id, rapid.id], slow: calm.id } };
 }
