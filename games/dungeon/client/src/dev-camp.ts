@@ -1,4 +1,4 @@
-// Trang thử trại: ?v=menu|lobby|relics|descend|win|lose&n=1..4&p=0..1 (độ sâu cầu thang)&list=id,id,id&whisper=id&me=warrior|mage|healer|archer&demo=a|b|q|r&wild&fate=saved|slain (màn kết ngoài rừng)&solo&calm&ready&shot
+// Trang thử trại: ?v=menu|lobby|relics|descend|win|lose&n=1..4&p=0..1 (độ sâu cầu thang)&list=id,id,id&whisper=id&me=warrior|mage|healer|archer&demo=a|b|q|r&wild&fate=saved|slain&floor=1..3 (màn kết ngoài rừng)&solo&calm&ready&shot
 import type { ClassId, Fate, Slot } from '../../shared/types.ts';
 import type { CampSeat, CampView } from './contracts.ts';
 import { Camp } from './render/camp.ts';
@@ -20,7 +20,7 @@ const camp: Camp = new Camp(fx, juice);
 gfx.scene.add(fx.root, camp.root);
 addEventListener('resize', () => gfx.resize());
 camp.sky = (k) => gfx.setBiome(k);
-if (q.has('wild')) { camp.outdoors({ fate: (q.get('fate') ?? undefined) as Fate | undefined }); }
+if (q.has('wild')) { camp.outdoors({ fate: (q.get('fate') ?? undefined) as Fate | undefined, floor: +(q.get('floor') ?? 3) }); }
 gfx.setBiome('camp'); camp.show(true); camp.view(v, true);
 camp.offer((q.get('list') ?? 'ember,duoStorm,swift').split(','), q.get('whisper'));
 camp.depth(+(q.get('p') ?? 0));
@@ -29,7 +29,7 @@ const others = (['warrior', 'mage', 'healer', 'archer'] as ClassId[]).filter((c)
 const seats: CampSeat[] = Array.from({ length: n }, (_, i) => ({ id: i + 1, cls: i ? others[i - 1] : me, ready: q.has('ready') && i < 2, me: !i, away: q.has('away') && i === 2 }));
 
 const nav = document.getElementById('nav')!, stats = document.getElementById('stats')!;
-for (const s of ['v=menu', 'v=lobby&n=1&solo', 'v=lobby&n=2', 'v=lobby&n=4', 'v=relics&whisper=pact', 'v=descend', 'v=win', 'v=lose', 'v=win&wild&fate=saved', 'v=win&wild&fate=slain', 'v=lose&wild']) { const a = document.createElement('a'); a.href = `?${s}`; a.textContent = s; nav.append(a); }
+for (const s of ['v=menu', 'v=lobby&n=1&solo', 'v=lobby&n=2', 'v=lobby&n=4', 'v=relics&whisper=pact', 'v=descend', 'v=win', 'v=lose', 'v=win&wild&fate=saved', 'v=win&wild&fate=slain', 'v=lose&wild&floor=1', 'v=lose&wild&floor=2', 'v=lose&wild']) { const a = document.createElement('a'); a.href = `?${s}`; a.textContent = s; nav.append(a); }
 const button = (text: string, fn: () => void) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; nav.append(b); };
 for (const s of ['a', 'b', 'q', 'r'] as Slot[]) button(`chiêu ${s}`, () => camp.demo(s));
 button('thôi', () => camp.demo(null));
@@ -57,7 +57,7 @@ function frame(now: number): void {
 }
 requestAnimationFrame(frame);
 
-void Promise.all([camp.load(), q.has('wild') && camp.loadEnds()]).then(async () => {
+void Promise.all([camp.load(), q.has('wild') && camp.loadEnds(+(q.get('floor') ?? 3))]).then(async () => {
   camp.seats(seats, solo);
   void camp.wantRelics();
   const demo = q.get('demo') as Slot | null;

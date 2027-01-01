@@ -4,6 +4,7 @@ import { BOONS, CLASSES, CLASS_IDS, MOVE } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
 import type { ClassId, GameEvent, Phase, SelfState, SnapPlayer } from '../../../shared/types.ts';
 import { COLS, PICS, ROWS, skillPic, type Mood } from '../ui/pics.ts';
+import { FATE_TEXT } from '../ui/fate.ts';
 import { PAD } from './drive.ts';
 
 /** bốn màu ghế: phân biệt được cả với người mù màu đỏ-lục (xanh dương, hổ phách, trắng, hồng đậm) */
@@ -79,7 +80,7 @@ export function padUi(c: PadCtx): PadUi {
   const only = down ? null : boxed ? { label: 'Gõ nắp', pic: undefined } : ghost ? { label: 'Thổi', pic: pic(`face_${s.cls}_ghost`) } : s.carry ? { label: 'Ném', pic: pic(s.carry === 'lantern' ? 'soul_on' : `carry_${s.carry}`) } : undefined;
   if (only !== undefined || down) keys = keys.map((b) => (only && b.slot === 'main' ? { i: b.i, slot: b.slot, aim: b.aim, ...only } : { ...b, cd: undefined, off: true }));
   if (c.chop && !c.vote && !down && only === undefined) keys[0] = { ...keys[0], label: 'Đốn' };
-  if (c.vote && only === undefined && !down) keys = keys.map((b) => (b.i === PAD.b ? { i: b.i, slot: b.slot, label: 'Cứu' } : b.i === PAD.q ? { i: b.i, slot: b.slot, label: 'Giết' } : b.i === PAD.dash ? b : { ...b, cd: undefined, off: true }));
+  if (c.vote && only === undefined && !down) keys = keys.map((b) => (b.i === PAD.b ? { i: b.i, slot: b.slot, label: 'Cứu', note: FATE_TEXT.saved.short } : b.i === PAD.q ? { i: b.i, slot: b.slot, label: 'Giết', note: FATE_TEXT.slain.short } : b.i === PAD.dash ? b : { ...b, cd: undefined, off: true }));
   const act = down ? (s.up ? 'Đang được cứu' : 'Chờ đồng đội cứu') : ghost || boxed ? null : s.carry ? 'Đặt xuống' : c.use;
   // số đếm ghi trong nhãn: vòng hồi chiêu của nút này sẽ đè lên chữ
   const wait = act === c.use ? c.wait : undefined;

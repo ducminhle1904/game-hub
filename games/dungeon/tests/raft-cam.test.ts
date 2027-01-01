@@ -24,6 +24,17 @@ describe('camera Ngã Ba Hạc', () => {
     run(cam, rig, { x: 0, z: 0, yaw: 0 }, 1); cam.reset(rig);
     expect(rig.yawTo).toBeCloseTo(0.785, 6);
   });
+  it('trận trùm: gục hay thắng lúc nào thì góc cũng về đúng như trước trận, đánh lại bao nhiêu lần cũng không dồn', () => {
+    for (const back of ['reset', 'release'] as const) for (const sec of [0, 0.4, 1.2, 3]) {
+      const cam = new RaftCam(), rig = { yawTo: 0.785 };
+      for (let again = 0; again < 3; again++) {
+        cam.hold(rig); rig.yawTo = 0.5; // giữ góc ở phía trước mặt trùm
+        run(cam, rig, { x: 0, z: 0, yaw: 0 }, sec);
+        cam[back](rig); run(cam, rig, null, 3);
+        expect(rig.yawTo).toBeCloseTo(0.785, 6);
+      }
+    }
+  });
 });
 
 describe('cửa đang nhắm', () => {

@@ -4,6 +4,7 @@ import type { MomentName } from '../feel.ts';
 import * as THREE from 'three';
 import { damp } from '@hub/core/math.ts';
 import { BOONS, CLASSES } from '../../../shared/config.ts';
+import { lastFloor } from '../../../shared/chapters.ts';
 import type { ClassId, Fate } from '../../../shared/types.ts';
 import type { CampSeat, CampView, RelicMark, SeatMark, ViewPlayer } from '../contracts.ts';
 import { waitGem } from './assets.ts';
@@ -137,8 +138,8 @@ export class CampRooms {
     if (kind) { if (kind !== this.kind) this.age = 0; this.kind = kind; }
   }
   /** màn kết sắp tới ở ngoài rừng, kèm số phận con cọp; null = trong hầm */
-  outdoors(e: { fate?: Fate } | null): void { this.wild = !!e; this.ends.fate = e?.fate; if (e) void this.ends.load(); }
-  loadEnds(): Promise<void> { return this.ends.load(); }
+  outdoors(e: { fate?: Fate; floor: number } | null): void { this.wild = !!e; this.ends.fate = e?.fate; if (e) void this.ends.load(e.floor); }
+  loadEnds(floor: number): Promise<void> { return this.ends.load(floor); }
   outside(k: CampView): k is 'win' | 'lose' { return this.wild && (k === 'win' || k === 'lose'); }
   /** màn kết ngoài rừng: màn hình dọc thì camera lùi xa thêm chừng này (m), sương phải lùi theo */ far = 0;
   /** đang xem cảnh mà model chưa về */ get waiting(): boolean { return this.outside(this.kind) && !this.ends.ready; }
@@ -459,7 +460,7 @@ export class CampRooms {
     this.dark();
     if (!this.ends.ready) return;
     this.ends.updateLose(dt, t, AT.lose, P);
-    this.lamp(7, 0, 5, 4.5, 0xa8c0d8, 18, 15); this.lamp(1, 0, 4.4, -4.6, 0xffc050, 12 + Math.sin(t * 1.4) * 3, 7);
+    this.lamp(7, 0, 5, 4.5, 0xa8c0d8, 18, 15); if (this.ends.floor === lastFloor(3)) this.lamp(1, 0, 4.4, -4.6, 0xffc050, 12 + Math.sin(t * 1.4) * 3, 7); else this.lamp(1, 0, 4.4, -4.6, 0x90b8d0, 12, 9);
   }
 
   private project(x: number, y: number, z: number, cam: THREE.Camera): THREE.Vector3 {

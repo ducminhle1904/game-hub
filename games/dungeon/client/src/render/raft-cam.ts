@@ -1,4 +1,4 @@
-// Camera ở Ngã Ba Hạc: lùi hết cỡ, dời tâm nhìn về mũi bè và xoay cho mũi bè hướng lên. Rời ngã ba thì trả lại y như cũ.
+// Camera ở Ngã Ba Hạc và trận Mộc Tinh: lùi hết cỡ, dời tâm nhìn và xoay cho thấy thứ cần thấy, xong thì trả lại y như cũ. Chỉ lớp này giữ và trả góc nhìn.
 import type { V2 } from '../../../shared/types.ts';
 
 export interface Scout extends V2 { yaw: number; /** cần lùi xa hơn mức chung thì ghi ở đây (m) */ far?: number }
@@ -21,6 +21,16 @@ export class RaftCam {
     cam.x += (this.last.x - cam.x) * e; cam.z += (this.last.z - cam.z) * e;
     return dist + (Math.max(far, this.last.far ?? 0, dist) - dist) * e;
   }
-  /** đổi tầng, hết ván: trả góc xoay ngay */
-  reset(rig: { yawTo: number }): void { rig.yawTo -= this.turn * ease(this.k); this.k = 0; }
+  /** góc trước trận trùm; null = không giữ */ private home: number | null = null;
+  /** vào trận trùm: nhớ góc đang nhìn. Trong trận góc đổi kiểu gì thì lúc xong vẫn về đúng góc này */
+  hold(rig: { yawTo: number }): void { this.home ??= rig.yawTo; }
+  /** thắng trùm: góc về dần cùng lúc camera lại gần */
+  release(rig: { yawTo: number }): void {
+    if (this.home === null) return;
+    const e = ease(this.k);
+    if (e) this.turn = (rig.yawTo - this.home) / e; else rig.yawTo = this.home;
+    this.home = null;
+  }
+  /** cả nhóm gục, đổi tầng, hết ván: trả góc ngay */
+  reset(rig: { yawTo: number }): void { rig.yawTo = this.home ?? rig.yawTo - this.turn * ease(this.k); this.home = null; this.k = 0; }
 }

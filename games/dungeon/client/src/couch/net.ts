@@ -6,7 +6,7 @@ import { makeDungeon } from '../../../server/def.ts';
 import type { GameOpts } from '../../../server/game.ts';
 import { CLASS_IDS, DEFAULTS, DT, INTERP, MAX_PLAYERS } from '../../../shared/config.ts';
 import { BTN, EF, PF } from '../../../shared/types.ts';
-import { CHAPTERS, endOf, nextChapter } from '../../../shared/chapters.ts';
+import { endOf, fallOf, nextChapter } from '../../../shared/chapters.ts';
 import type { ClassId, ClientMsg, ObjDef, RoomInfo, RoomSettings, SelfState, ServerMsg, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import { findUse } from '../use.ts';
@@ -161,7 +161,7 @@ export class CouchNet {
       this.floorKey = '';
       // màn hình lớn không được lộ ai được mời gì
       this.onMsg({ t: 'draft', list: [], ends: m.ends, done: m.done });
-    } else if (m.t === 'over') { if (!this.told) { this.told = true; this.win = m.win; this.next = m.win && !!nextChapter(m.chapter); this.end = endOf(m); this.given = titles(m.stats, m.win, CHAPTERS[m.chapter].lost); this.onMsg(m); } }
+    } else if (m.t === 'over') { if (!this.told) { this.told = true; this.win = m.win; this.next = m.win && !!nextChapter(m.chapter); this.end = endOf(m); this.given = titles(m.stats, m.win, fallOf(m)); this.onMsg(m); } }
   }
   /** đang đứng ở bàn thờ và còn người khác để chỉ đường: ô an toàn chỉ hiện trên điện thoại người đó */
   private secret(s: Seat): boolean { return !!s.seer?.altar && this.seats.size > 1; }

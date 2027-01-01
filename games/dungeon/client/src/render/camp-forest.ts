@@ -1,9 +1,10 @@
-// Cảnh kết của chương 3, ngoài trời: thắng là sớm hửng nắng, gốc chiên đàn đã đổ bên luỹ tre, cọp được cứu thì ngoái lại từ bìa rừng; thua là mưa đêm, gốc cây còn đứng.
+// Cảnh kết của chương 3, ngoài trời: thắng là sớm hửng nắng, gốc chiên đàn đã đổ bên luỹ tre, cọp được cứu thì ngoái lại từ bìa rừng; thua là mưa đêm ở đúng tầng vừa gục: hang cọp, bờ sông, hay gốc cây còn đứng.
 // Model chỉ tải khi đang chơi chương 3 (`load`), xong thì nằm ẩn trong trại để shader được mồi sẵn lúc rảnh.
 import * as THREE from 'three';
 import { rng } from '@hub/core/math.ts';
 import { merge } from '@hub/core/render/geometry.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
+import { lastFloor } from '../../../shared/chapters.ts';
 import type { Fate } from '../../../shared/types.ts';
 import { Actor } from './actors.ts';
 import { loadSolids } from './assets.ts';
@@ -26,9 +27,10 @@ const NIGHT: Tone = { earth: 0x565a5c, moss: 0x4a5656, bark: 0x54483f, leaf: [0x
 
 /** đất phẳng chỗ nhóm đứng, dâng dần ra rừng */
 const high = (x: number, z: number) => smooth(8, 16, Math.hypot(x * 0.8, Math.min(0, z + 1))) * (Math.sin(x * 0.4 + 1) * Math.cos(z * 0.33) * 0.35 + 0.4);
-function ground(tone: Tone): THREE.BufferGeometry {
+/** dip: chỗ này đất sụt xuống bao nhiêu m (lòng sông) */
+function ground(tone: Tone, dip = (_x: number, _z: number) => 0): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(90, 86, 72, 70).rotateX(-Math.PI / 2).translate(0, 0, 3), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, high(p.getX(i), p.getZ(i)));
+  for (let i = 0; i < p.count; i++) p.setY(i, high(p.getX(i), p.getZ(i)) - dip(p.getX(i), p.getZ(i)));
   paint(g, (x, _y, z) => {
     const n = Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.4) * Math.cos(z * 0.8 + Math.sin(x * 0.5)) * 0.5 + 0.5;
     return col.setHex(tone.earth).lerp(tmp.setHex(tone.moss), Math.min(1, n * 0.55 + smooth(4, 10, Math.hypot(x * 0.7, z + 1)))).multiplyScalar(0.9 + rand(Math.round(x * 3) + Math.round(z * 5) * 17) * 0.16);
@@ -121,20 +123,34 @@ function pupils(a: Actor): void {
   }
 }
 
-const LEAVES = 70;
+const LEAVES = 70, /** tầng có Mộc Tinh */ LAST = lastFloor(3);
 export class ForestEnd {
   readonly win = new THREE.Group(); readonly lose = new THREE.Group();
-  ready = false; private loading: Promise<void> | null = null;
+  /** tầng của màn thua sắp hiện; dựng riêng từng tầng, tầng nào tới mới dựng */ floor = LAST;
+  private back = new Map<number, THREE.Group>(); private base = false; private loading: Promise<void> | null = null; private geos: Geos[] = [];
+  get ready(): boolean { return this.base && this.back.has(this.floor); }
   /** số phận con cọp; chưa chọn thì bìa rừng trống */ fate: Fate | undefined;
   private tiger: Actor | null = null; private turn: { o: THREE.Object3D; base: THREE.Quaternion; yaw: number }[] = [];
   private standing: Tree | null = null; private rain: Rain | null = null; private leaves: THREE.InstancedMesh | null = null;
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
 
-  load(): Promise<void> {
+  async load(floor: number): Promise<void> {
+    this.floor = floor;
+    await this.common();
+    if (!this.back.has(floor)) {
+      const g = new THREE.Group(); this.back.set(floor, g); this.lose.add(g);
+      if (floor === 1) await this.buildDen(g); else if (floor === 2) await this.buildBank(g); else this.buildRoot(g, this.geos[0], this.geos[1]);
+    }
+    for (const [n, g] of this.back) g.visible = n === this.floor;
+  }
+  private common(): Promise<void> {
     return (this.loading ??= Promise.all([loadSolids('village'), loadSolids('treant'), loadWood(), loadRigs([FOES.tiger])]).then(async ([village, treant]) => {
       // tải xong giữa trận: mỗi cảnh dựng ở một khung riêng cho khỏi khựng
-      for (const part of [this.buildWin, this.buildLose]) { await new Promise((r) => setTimeout(r, 30)); part.call(this, village, treant); }
-      this.ready = true;
+      this.geos = [village, treant];
+      await new Promise((r) => setTimeout(r, 30)); this.buildWin(village, treant);
+      await new Promise((r) => setTimeout(r, 30));
+      this.rain = new Rain(); this.lose.add(sky(0x2c343c, 0x161b22, 0x5c7080, [4, 6], 0.35), this.rain.mesh);
+      this.base = true;
     }));
   }
   private solid = surface({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 });
@@ -164,18 +180,43 @@ export class ForestEnd {
     this.win.add(this.leaves, sky(0xffdfae, 0x8fb4cc, 0xffd890, [-16, -6], 0.9), shafts());
   }
   /** gốc chiên đàn đứng giữa đêm mưa */
-  private buildLose(village: Geos, treant: Geos): void {
-    this.add(this.lose, ground(NIGHT), WET, false);
+  private buildRoot(into: THREE.Group, village: Geos, treant: Geos): void {
+    this.add(into, ground(NIGHT), WET, false);
     const l = setter(village, NIGHT, 23);
     woods(l, (x, z) => Math.abs(x) < 8.5 && z > -11);
     for (const [x, z, s] of [[-8.6, -11.5, 1], [-6, -14, 1.1], [-3, -15.5, 1], [3.2, -15.5, 1.05], [6.2, -14, 1.1], [8.8, -11.5, 1], [-11.5, -9, 1], [11.8, -8.6, 1]]) l.bamboo(x, z, s);
     const root = (n: string, x: number, z: number, yaw: number, s = 1) => l.put(treant.get(n), x, z, yaw, s);
     for (const [x, z, yaw, s] of [[-4.6, -3.6, 1.5, 1], [4.9, -3.2, -1.3, 1.05], [-6.6, -6.2, 1, 1.2], [6.9, -6.4, -1, 1.15]]) root('root_hook', x, z, yaw, s);
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) root(i === 3 ? 'furrow_end' : i % 2 ? 'furrow_b' : 'furrow_a', s * (1.5 + i * 0.62), -4.6 + i * 1, s * 0.56, 1);
-    this.add(this.lose, l.done());
+    this.add(into, l.done());
     const t = (this.standing = new Tree(treant, this.solid));
-    t.root.position.set(0, 0, -7); t.root.scale.setScalar(1.12); this.lose.add(t.root, sky(0x2c343c, 0x161b22, 0x5c7080, [4, 6], 0.35));
-    this.rain = new Rain(); this.lose.add(this.rain.mesh);
+    t.root.position.set(0, 0, -7); t.root.scale.setScalar(1.12); into.add(t.root);
+  }
+  /** tầng 1: cửa hang cọp giữa rừng, trong hang có mắt sáng */
+  private async buildDen(into: THREE.Group): Promise<void> {
+    const forest = await loadSolids('forest'), s = setter(forest, NIGHT, 31);
+    this.add(into, ground(NIGHT), WET, false);
+    woods(s, (x, z) => Math.abs(x) < 6 && z > -13);
+    s.put(forest.get('den'), 0, -8.2, 0, 1.35, 0x8a9490);
+    s.tree(1, -6.4, -6.2, 1); s.tree(3, 6.8, -6.8, 1.05); s.tree(2, -3.6, -14, 1.1); s.tree(1, 4.4, -14.5, 1.1);
+    for (const [x, z, k] of [[-4.6, -3.4, 1], [5, -3.6, 1.1]]) s.put(forest.get('tree_stump'), x, z, x, k, NIGHT.bark);
+    for (const [n, x, z, k] of [['fern', -3.6, -5.2, 1.3], ['fern', 3.9, -5.6, 1.2], ['bush', -7.6, -3.6, 1], ['bush', 7.9, -4, 1.1], ['pebble', 2.6, -3.2, 1]] as const) s.low(n, x, z, k);
+    this.add(into, s.done());
+    const eyes = forest.get('den_glow'); if (eyes) { const o = this.add(into, eyes, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff2a0).multiplyScalar(1.5) }), false); o.position.set(0, high(0, -8.2), -8.2); o.scale.setScalar(1.35); }
+  }
+  /** tầng 2: bờ sông đêm, bè mắc cạn sau lưng, rừng bên kia sông */
+  private async buildBank(into: THREE.Group): Promise<void> {
+    const river = await loadSolids('river'), wet = (_x: number, z: number) => smooth(-4.2, -6.2, z) * smooth(-26, -23, z) * 1.6;
+    this.add(into, ground(NIGHT, wet), WET, false);
+    const water = new THREE.PlaneGeometry(90, 24, 30, 10).rotateX(-Math.PI / 2).translate(0, -0.35, -15);
+    paint(water, (x, _y, z) => col.setHex(0x24505c).lerp(tmp.setHex(0x3f7c84), 0.5 + 0.5 * Math.sin(x * 0.5 + Math.sin(z * 0.9) * 1.6) * Math.cos(z * 0.8)));
+    this.add(into, water, WET, false);
+    const s = setter(river, NIGHT, 37), at = (n: string, x: number, z: number, yaw = 0, k = 1, y = -0.35) => s.put(river.get(n), x, z, yaw, k, 0xb8c4c8, y);
+    woods(s, (_x, z) => z > -26.5);
+    for (const n of ['raft', 'raft_rail', 'raft_prow']) at(n, 0.4, -9.4, 0.35, 0.8, -0.2);
+    for (const [n, x, z, yaw, k] of [['reef_a', -8.4, -8.2, 1, 1.2], ['reef_b', 9.4, -9.6, 2, 1.3], ['reef_c', -12.8, -13, 4, 1.5], ['drift_log', 7.2, -6.6, 0.4, 1.2], ['stake', -5.4, -6.4, 0, 1.2], ['stake', -6.1, -7.1, 1, 1.1], ['stake', 5.6, -12.6, 2, 1.2]] as const) at(n, x, z, yaw, k);
+    at('crane_stand', -8.4, -8.2, 0.9, 1.3, 0.55);
+    this.add(into, s.done());
   }
 
   /** màn hình dọc thì cọp đứng vào gần giữa để không bị cắt; half = nửa bề ngang khung ở chỗ nhóm đứng (m) */
@@ -206,6 +247,15 @@ export class ForestEnd {
     }
   }
   updateLose(dt: number, t: number, x0: number, P: Sprites): void {
+    if (this.floor === LAST) this.glare(t, x0, P);
+    this.rain!.update({ x: x0, z: 0 });
+    for (let i = 0; i < 22; i++) {
+      const x = ((rand(i + 400) * 24 + t * 0.25) % 24) - 12;
+      P.push(x0 + x, 0.35, -8 + rand(i + 500) * 7, SH.SMOKE, 4.4, 1.3, 0.16, 0.2, 0.24, 0.13 * Math.min(1, (12 - Math.abs(x)) / 3), i);
+    }
+  }
+  /** Mộc Tinh đang nhìn xuống */
+  private glare(t: number, x0: number, P: Sprites): void {
     const k = this.standing!, beat = 0.5 + Math.sin(t * 1.4) * 0.5;
     k.crown.rotation.z = Math.sin(t * 0.8) * 0.035; k.crown.rotation.x = Math.sin(t * 0.6 + 1) * 0.03;
     k.arms.forEach((o, i) => { const s = i ? -1 : 1; o.rotation.z = s * (0.35 + Math.sin(t * 0.7 + i) * 0.08); });
@@ -213,10 +263,5 @@ export class ForestEnd {
     k.jaw.rotation.x = 0.1 + beat * 0.1; k.jaw.position.y = 2.66 - beat * 0.07;
     k.eyeMat.color.setHex(0xffd45a).multiplyScalar(1.7 + beat * 0.7);
     for (const s of [-1, 1]) P.push(x0 + s * 0.42, 3.62, -5.6, SH.GLOW, 1.7, 1.1, 1, 0.72, 0.2, 0.3 + beat * 0.14);
-    this.rain!.update({ x: x0, z: 0 });
-    for (let i = 0; i < 22; i++) {
-      const x = ((rand(i + 400) * 24 + t * 0.25) % 24) - 12;
-      P.push(x0 + x, 0.35, -8 + rand(i + 500) * 7, SH.SMOKE, 4.4, 1.3, 0.16, 0.2, 0.24, 0.13 * Math.min(1, (12 - Math.abs(x)) / 3), i);
-    }
   }
 }

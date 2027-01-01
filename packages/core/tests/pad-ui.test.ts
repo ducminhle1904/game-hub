@@ -17,13 +17,14 @@ it('parseUi: kẹp số, cắt chữ, bỏ ảnh ngoài site, bỏ nút trùng s
     buttons: [
       { i: 0, slot: 'main', label: 'y'.repeat(40), pic: pic('/a.webp'), cd: { left: 9e9, total: 1000 }, gauge: { v: -1, warn: 2 } },
       { i: 0, slot: 'a', label: 'trùng số' }, { i: 1, slot: 'main', label: 'trùng chỗ' }, { i: 12, slot: 'b', label: 'ngoài' },
-      { i: 2, slot: 'c', label: 'ảnh lạ', pic: pic('https://xấu/a.png') }, { i: 3, slot: 'd', label: 'gạch ngược', pic: pic('/\\xấu') },
+      { i: 2, slot: 'c', label: 'ảnh lạ', note: 'n'.repeat(30), pic: pic('https://xấu/a.png') }, { i: 3, slot: 'd', label: 'gạch ngược', pic: pic('/\\xấu') },
     ],
   }) as Extract<PadUi, { v: 'play' }>;
   expect(u.who).toEqual({ name: 'x'.repeat(32), bar: 1 });
   expect(u.aside).toEqual({ text: 'z'.repeat(120) });
   expect(u.buttons.map((b) => b.i)).toEqual([0, 2, 3]);
   expect(u.buttons[0]).toMatchObject({ label: 'y'.repeat(24), pic: { i: 99 }, cd: { left: 1000, total: 1000 }, gauge: { v: 0, warn: 1 } });
+  expect([u.buttons[1].note, 'note' in u.buttons[2]]).toEqual(['n'.repeat(20), false]);
   expect([u.buttons[1].pic, u.buttons[2].pic, u.stick, u.menu]).toEqual([undefined, undefined, undefined, undefined]);
   const c = parseUi({ v: 'choose', theme, title: 'Chọn', picked: 'a', list: [...Array(15)].map((_, i) => ({ id: 'abcdefghijklmn'[i % 14], label: 'L' })) }) as Extract<PadUi, { v: 'choose' }>;
   expect(c.list.map((x) => x.id).join('')).toBe('abcdefghijkl');

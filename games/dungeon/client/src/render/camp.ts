@@ -307,8 +307,8 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
   }
 
   // ── chọn phép, chuyển tầng, màn kết ──
-  outdoors(e: { fate?: Fate } | null): void { this.rooms.outdoors(e); }
-  loadEnds(): Promise<void> { return this.rooms.loadEnds(); }
+  outdoors(e: { fate?: Fate; floor: number } | null): void { this.rooms.outdoors(e); }
+  loadEnds(floor: number): Promise<void> { return this.rooms.loadEnds(floor); }
   get far(): number { return this.air === 'camp' ? 0 : this.rooms.far; }
   depth(p: number): void { this.rooms.depth(p); }
   offer(list: readonly string[], whisper: string | null): void { this.rooms.offer(list, whisper); }

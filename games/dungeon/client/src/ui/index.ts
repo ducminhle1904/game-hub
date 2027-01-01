@@ -7,7 +7,7 @@ import './style.css';
 import { el, button, text, clock } from '@hub/core/ui/dom.ts';
 import { loadProfile, saveProfile } from '@hub/core/profile.ts';
 import { BOONS, CLASSES, CLASS_IDS, DRAFT_TIME, EMOTES, MAX_PLAYERS, soulsOf } from '../../../shared/config.ts';
-import { CHAPTERS, endOf, lastFloor, nextChapter, openChapters, type ChapterId } from '../../../shared/chapters.ts';
+import { CHAPTERS, endOf, fallOf, lastFloor, nextChapter, openChapters, type ChapterId } from '../../../shared/chapters.ts';
 import { PF, type ClassId, type RoomInfo, type RoomListing, type RoomSettings, type RunStats, type Slot } from '../../../shared/types.ts';
 import type { Prefs, Quality, RelicMark, Screen, SeatMark, UIApi, UIHandlers } from '../contracts.ts';
 import { chapterPick } from './chapter-pick.ts';
@@ -572,9 +572,9 @@ export function createUI(h: UIHandlers): UIApi {
       while (toasts.children.length > 3) toasts.firstChild!.remove();
       setTimeout(() => t.remove(), 3200);
     },
-    announce(title, sub, kind, face) {
+    announce(title, sub, kind, face, low) {
       text(announceTitle, title); text(announceSub, sub);
-      banner.className = `announce ${kind}`;
+      banner.className = `announce ${kind}${low ? ' low' : ''}`;
       const art = face ?? (/nhóm gục/i.test(title) ? 'soul_off' : kind === 'boss' ? CHAPTERS[chapter].node ?? '' : title === 'Giải xong' ? 'soul_on' : '');
       announcePic.hidden = !art;
       if (art) setPic(announcePic, art);
@@ -650,7 +650,7 @@ export function createUI(h: UIHandlers): UIApi {
       overEnd.hidden = !end;
       if (end) overEnd.replaceChildren(pic(end.pic), el('span', '', end.text));
       results = o.stats;
-      given = titles(o.stats, o.win, ch.lost);
+      given = titles(o.stats, o.win, fallOf(o));
       roomVer++;
       const sum = (k: keyof RunStats) => o.stats.reduce((n, s) => n + (s[k] as number), 0);
       const counting: [HTMLElement, number][] = [];

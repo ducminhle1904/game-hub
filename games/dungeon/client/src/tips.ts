@@ -21,7 +21,7 @@ export const OF_FLOOR: Partial<Record<LookId, string[]>> = {
   ],
   river: ['Trên bè, nửa nhóm đứng cùng một mạn là bè sang hết cỡ. Lùa quái vào vệt đá ngầm rồi hãy né.', 'Hàng trôi sông chỉ vớt được khi bè đã lệch sang bên đó.'],
   village: [
-    'Gõ gốc tre thì một dãy mọc, một dãy rút. Chờ quái bước lên luống rồi hãy gõ.',
+    'Gõ ống tre thì một dãy mọc, một dãy rút. Chờ quái bước lên luống rồi hãy gõ.',
     'Quái bị tre kẹp đứng im mấy giây và ăn đòn đau hơn.',
     'Vỏ Mộc Tinh chỉ ăn nửa sát thương: làm tim nó hở ra rồi hãy dồn đòn.',
   ],
