@@ -1,4 +1,4 @@
-// Đo riêng trận Mộc Tinh: npx tsx tools/treant.ts --runs 40 --level 1 --size 1..4 --tactic play|trunk [--fate saved|slain] [--cls warrior] [--procs 2]
+// Đo riêng trận Mộc Tinh: npx tsx tools/treant.ts --runs 40 --level 1 --size 1..4 --tactic play|trunk [--fate saved|slain] [--cls warrior] [--seed 1000] [--procs 2]
 // In tỉ lệ thắng ngay lần đầu, số giây hạ, giây từng đoạn, phần lượt mỗi đoạn có tim hở, phần thời gian tim hở, máu mất. Bot cầm 7 phép, gần bằng lúc tới phòng đó.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -11,14 +11,14 @@ import { BY } from '../server/treant.ts';
 import { setupRun } from './run.ts';
 
 const arg = (name: string, def: string) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? def : process.argv[i + 1]; };
-const runs = Number(arg('runs', '40')), level = Number(arg('level', '1')) as 0 | 1 | 2, [lo, hi = lo] = arg('size', '1..4').split('..').map(Number);
+const runs = Number(arg('runs', '40')), seed = Number(arg('seed', '1000')), level = Number(arg('level', '1')) as 0 | 1 | 2, [lo, hi = lo] = arg('size', '1..4').split('..').map(Number);
 /** giây thì coi là kẹt: một người còn sống đánh trùm mang máu 4 người ở mức Khó cần hơn 420 giây */ const LIMIT = 600;
 
 interface BossRun { size: number; cls: ClassId; won: boolean; stuck: boolean; sec: number; phases: number[]; opens: number[]; open: number; waves: number; staked: number; lost: number; downs: number }
 function one(size: number, k: number): BossRun {
   TACTIC.mode = arg('tactic', 'play') as typeof TACTIC.mode;
   const first = arg('cls', '') as ClassId | '', N = CLASS_IDS.length, lead = first ? CLASS_IDS.indexOf(first) : k % N;
-  const t = setupRun(Array.from({ length: size }, (_, i) => CLASS_IDS[(lead + i) % N]), 1000 + k, level, undefined, false, 3), g = t.g;
+  const t = setupRun(Array.from({ length: size }, (_, i) => CLASS_IDS[(lead + i) % N]), seed + k, level, undefined, false, 3), g = t.g;
   g.fate = arg('fate', 'saved') as 'saved' | 'slain';
   g.enterFloor(3);
   const y = yardOf(g.floor)!, r = y.room;

@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { clamp, damp, rng } from '@hub/core/math.ts';
 import { box, merge, place } from '@hub/core/render/geometry.ts';
 import { TREANT } from '../../../shared/config.ts';
-import { BRINK, frontYaw } from '../../../shared/treant.ts';
+import { aimTol, BRINK, frontYaw } from '../../../shared/treant.ts';
+import { frame, watch } from '../boss-cam.ts';
+import type { Lens } from '../boss-cam.ts';
 import type { Yard } from '../../../shared/treant.ts';
 import type { FloorData, V2 } from '../../../shared/types.ts';
 import { U } from './cutaway.ts';
@@ -82,7 +84,7 @@ interface Item { g: THREE.BufferGeometry; x: number; y: number; z: number; r: nu
 
 export class FloodView {
   readonly root = new THREE.Group();
-  /** nước đã lên bao nhiêu phần */ level = 0;
+  /** nước đã lên bao nhiêu phần */ level = 0; /** mấy con nước trượt liền nhau: luồng trước mũi cọc rộng theo đúng khoảng đang tính trúng */ miss = 0;
   /** gốc cây đang lùi khỏi chỗ của luật bao nhiêu m (chỉ là hình) */ back = 0;
   /** mọi thứ dính với cánh rừng cũ đang chìm sâu bao nhiêu m */ get drop(): number { return -11 * smooth(this.level) ** 1.5; }
   private isle = new THREE.Group(); private land = new THREE.Group(); private plate: THREE.Mesh; private rim: THREE.Mesh;
@@ -153,10 +155,11 @@ export class FloodView {
   }
 
   /** Chỗ nên đặt camera để mũi cọc hướng thẳng lên màn hình, như ở Ngã Ba Hạc: bề ngang sân nằm gọn nên chỉ dời dọc, theo người đứng xa nhất phía sau, sao cho vẫn thấy mặt và tim trùm. null = không phải lúc lái. */
-  scout(people: readonly V2[]): Scout | null {
+  scout(people: readonly V2[], l: Lens): Scout | null {
     if (!this.on || !people.length) return null;
-    const y = this.y, back = Math.max(...people.map((p) => (p.z - y.cz) * y.f));
-    return { x: y.cx, z: y.cz + y.f * (Math.max(0, back - 4) * 0.6 - 2.5), yaw: frontYaw(y), far: 38 + Math.max(0, back - 6) * 0.8 };
+    const y = this.y, yaw = frontYaw(y), back = Math.max(...people.map((p) => (p.z - y.cz) * y.f));
+    const v = frame({ x: y.cx, z: y.cz + y.f * (Math.max(0, back - 4) * 0.6 - 2.5) }, 38, yaw, l.aspect, watch({ x: this.land.position.x, z: y.z - y.f * this.back }, people, l));
+    return { x: v.x, z: v.z, yaw, far: v.dist };
   }
 
   /** con nước đang dồn tới */
@@ -171,10 +174,10 @@ export class FloodView {
     this.on = on;
     this.pose(now, slide);
     if (!this.root.visible) return;
-    const need = on && Math.abs(slide) > TREANT.flood.tol * 0.8 ? Math.sign(slide) * this.y.f : 0;
+    const need = on && Math.abs(slide) > aimTol(this.miss) * 0.8 ? Math.sign(slide) * this.y.f : 0;
     this.lanes.forEach((m, i) => { const k = (this.heat[i] += ((need === (i ? -1 : 1) ? 1 : 0) - this.heat[i]) * damp(7, dt)); ((m.material as THREE.ShaderMaterial).uniforms.uK as THREE.IUniform<number>).value = k * this.level; m.visible = k > 0.02; });
     this.gold += ((on && !need ? 1 : 0) - this.gold) * damp(10, dt);
-    const a = this.aim.material.uniforms; a.uK.value += ((on ? this.level : 0) - a.uK.value) * damp(7, dt); a.uGold.value = this.gold; this.aim.visible = a.uK.value > 0.02;
+    const a = this.aim.material.uniforms; a.uK.value += ((on ? this.level : 0) - a.uK.value) * damp(7, dt); a.uGold.value = this.gold; this.aim.visible = a.uK.value > 0.02; this.aim.scale.x += (aimTol(this.miss) / TREANT.flood.tol - this.aim.scale.x) * damp(5, dt);
     (this.tip.material as THREE.MeshBasicMaterial).color.setRGB(0.3 + 1.9 * this.gold, 0.36 + 1.3 * this.gold, 0.4 + 0.2 * this.gold);
     // gục rồi thì trời tự tạnh (`gfx.clearUp`), đừng giành
     if (on) U.rain.value = this.rain + (1 - this.rain) * smooth(this.level);
@@ -189,6 +192,7 @@ export class FloodView {
     const near = u < 1 ? smooth((u - 0.7) / 0.3) ** 2 : 1 - smooth((after - 0.5) / 2.2);
     this.back = GAP * k * (1 - clamp(near, 0, 1));
     this.land.position.set(this.y.cx + slide, -8 * (1 - k), this.y.cz - this.y.f * this.back);
+    this.land.visible = k > 0.1; // bờ mới còn nằm sâu dưới đất
     this.rim.position.y = -1.6 * (1 - k);
     // lúc đang dâng mặt nước nghiêng từ sau lưng trùm đổ tới: nước tràn dần qua đất, không hiện khắp nơi trong một khung
     const low = 1 - smooth(this.level * 1.25); this.water.position.y = WATER - 4 * low; this.water.rotation.x = 0.13 * low * this.y.f;

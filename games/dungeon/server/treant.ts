@@ -4,7 +4,7 @@ import { DT, ENEMIES, FELL, LEVEL, MAX_FOES, MOVE, TREANT, hardOf } from '../sha
 import { crushZone, fellYaw, gapOf, turnOf } from '../shared/fell.ts';
 import { pullOf } from '../shared/raft.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
-import { BRINK, frontYaw, fruitAt, laneStart, rootAt, yardOf } from '../shared/treant.ts';
+import { aimTol, BRINK, frontYaw, fruitAt, laneStart, rootAt, yardOf } from '../shared/treant.ts';
 import type { Yard } from '../shared/treant.ts';
 import { ACT, EF } from '../shared/types.ts';
 import type { FloorRoom, GameEvent, ObjDef, TreantAct, V2 } from '../shared/types.ts';
@@ -31,7 +31,7 @@ export class Treant implements BossPart, FellHost {
   phase = 1;
   private n = 0; private last = '';
   private openUntil = 0; private readyAt = 0; private gazeUntil = 0; private drumAt = 0;
-  fruit: Fruit | null = null; private nextFruit = 0;
+  fruit: Fruit | null = null; private nextFruit = 0; /** đã làm đúng việc mấy lần trong đoạn này; mấy quả gỗ, mấy con nước trượt liền nhau */ private done = 0; private since = 0; private slip = 0; private miss = 0;
   /** đoạn 3: gốc cây đang lệch khỏi giữa sân bao nhiêu m, vận tốc, bên nước đang đẩy tới, giờ con nước kế tiếp, đã báo nó chưa */ off = 0; private vx = 0; private flow = 1; private waveAt = 0; private surging = false; private sunk = 0;
   /** rễ cái che tim ở đoạn 1; `spawn` là giờ nó trồi xong, từ đó cây mới đè trúng được */ root: Foe | null = null;
   /** chỗ rễ trồi thêm còn chờ: giờ và người bị nhắm */ private later: { at: number; id: number }[] = [];
@@ -41,6 +41,11 @@ export class Treant implements BossPart, FellHost {
 
   /** tim đang hở */
   get open(): boolean { return this.openUntil > 0; }
+  /** vỏ đang ăn mấy phần sát thương */
+  private get bark(): number {
+    const C = TREANT.crack;
+    return TREANT.bark + (this.done ? Math.max(0, this.s.now - this.since - C.from) * C.rate : 0);
+  }
   /** tim hở lại được chưa */
   get ready(): boolean { return !!this.king && this.s.now >= this.readyAt; }
 
@@ -50,9 +55,7 @@ export class Treant implements BossPart, FellHost {
     const k = (this.king = this.foes.spawn('treant', y.x, y.z, r.id));
     k.hp = k.mhp = Math.round(k.mhp * TREANT.hp[s.size - 1]);
     k.yaw = frontYaw(y); k.frail = TREANT.bark;
-    k.spawn = s.now + INTRO; k.ai.next = s.now + INTRO + 0.8;
-    // quãng nghỉ sau đòn theo số người, không theo `haste` chung
-    k.ai.haste = (TREANT.rest[s.size - 1] * LEVEL.bossCd[s.level] * hardOf('cd', s.chapter, s.level, s.size)) / ENEMIES.treant.cd;
+    k.spawn = this.since = s.now + INTRO; k.ai.next = s.now + INTRO + 0.8;
     this.sprout(k.spawn);
     this.drum(1);
     s.ev({ k: 'boss', id: k.id, what: 'intro', n: 1 });
@@ -61,7 +64,7 @@ export class Treant implements BossPart, FellHost {
   private clear(): void {
     this.king = null; this.room = null; this.phase = 1; this.n = 0; this.last = '';
     this.openUntil = this.readyAt = this.gazeUntil = this.drumAt = this.nextFruit = this.off = this.vx = this.waveAt = 0;
-    this.surging = false; this.sunk = 0; this.fruit = this.root = null; this.later = []; this.live.clear(); this.debt.clear();
+    this.done = this.slip = this.miss = this.sunk = 0; this.surging = false; this.fruit = this.root = null; this.later = []; this.live.clear(); this.debt.clear();
   }
   reset(r: FloorRoom): void { if (this.room === r) { this.clear(); this.drum(0); this.brink(0); } }
 
@@ -73,7 +76,7 @@ export class Treant implements BossPart, FellHost {
     k.x = this.yard.x + this.off; k.z = this.yard.z; k.kx = k.kz = k.vx = k.vz = 0;
     if (k.dead) {
       s.ev({ k: 'boss', id: k.id, what: 'dead', n: this.phase });
-      this.bamboo.disarm(r.id); this.drum(0); this.brink(0); this.drop(); this.debt.end();
+      this.miss = 0; this.bamboo.disarm(r.id); this.drum(0); this.brink(0); this.drop(); this.debt.end();
       this.foes.clearRoom(r.id);
       this.clear();
       s.clear(r, 'clear');
@@ -81,6 +84,7 @@ export class Treant implements BossPart, FellHost {
     }
     if (this.phase < 3 && k.hp <= k.mhp * TREANT.phases[this.phase - 1]) this.next(k, r, this.phase + 1);
     if (this.openUntil && s.now >= this.openUntil) this.shut(k);
+    k.frail = Math.max(this.openUntil ? TREANT.heart.mul : 0, this.bark);
     this.debt.tick(dt);
     if (this.phase === 1) this.guard();
     if (this.drumAt && s.now >= this.drumAt) { this.drumAt = 0; this.drum(1); }
@@ -99,7 +103,7 @@ export class Treant implements BossPart, FellHost {
   // ── Đoạn và tim ──
   private next(k: Foe, r: FloorRoom, phase: number): void {
     const s = this.s;
-    this.phase = phase; this.n = 0; this.last = '';
+    this.since = s.now; this.phase = phase; this.n = this.done = this.slip = this.miss = 0; this.last = '';
     s.cancel(k); k.ai.state = 'idle'; k.act = ACT.IDLE; k.ai.next = s.now + TREANT.calm;
     this.later = []; this.drop();
     s.ev({ k: 'boss', id: k.id, what: 'phase', n: phase });
@@ -120,15 +124,16 @@ export class Treant implements BossPart, FellHost {
     const s = this.s, k = this.king;
     if (!k || k.dead || s.now < this.readyAt) return false;
     const H = TREANT.heart, y = this.yard;
-    this.openUntil = s.now + H.open; this.readyAt = this.openUntil + H.rest;
+    const open = H.open + (by === BY.tiger ? 0 : H.more * this.done++);
+    this.openUntil = s.now + open; this.readyAt = this.openUntil + H.rest;
     k.frail = H.mul; k.ai.efx = EF.HEART;
-    this.live.set('heart', this.say(k, 'open', H.open, k, by));
+    this.live.set('heart', this.say(k, 'open', open, k, by));
     // quả chín rơi trước gốc, ngoài tầm quét
     for (let i = 0, n = TREANT.ripe[s.size - 1]; i < n; i++) s.addObj({ kind: 'heart', x: k.x + (i - (n - 1) / 2) * 3, z: y.z + y.f * (TREANT.sweep.r + 1), r: 0, st: 0, v: 0, room: y.room.id });
     return true;
   }
   private shut(k: Foe): void {
-    this.openUntil = 0; k.frail = TREANT.bark; k.ai.efx = 0;
+    this.openUntil = 0; k.frail = this.bark; k.ai.efx = 0;
     this.live.delete('heart'); this.say(k, 'shut', 0);
   }
   private call(r: FloorRoom): void {
@@ -170,7 +175,7 @@ export class Treant implements BossPart, FellHost {
 
   // ── Nước lên ──
   /** giờ con nước kế tiếp xô bãi vào gốc */ get surge(): number { return this.waveAt; }
-  private brink(st: number): void { const o = this.s.obj(this.s.floor.bamboo!.treant!.brink); if (o.st !== st) this.s.setObj(o, st); }
+  private brink(st: number): void { const o = this.s.obj(this.s.floor.bamboo!.treant!.brink); if (o.st !== st || o.v !== this.miss) this.s.setObj(o, st, this.miss); }
   /** Dải đất sát gốc sụt dần: ai đứng đó bị xô lùi vào sân, lúc hết dải mới chắn. */
   private sink(): void {
     const s = this.s, y = this.yard, left = this.sunk - s.now;
@@ -195,9 +200,13 @@ export class Treant implements BossPart, FellHost {
       this.surging = true;
       this.live.set('wave', this.say(k, 'wave', this.waveAt - s.now));
     }
+    const tol = aimTol(this.miss);
+    // khoảng trúng đã nới thì con nước dồn bãi vào thẳng, để mũi cọc vẫn cắm đúng tim
+    if (this.miss && Math.abs(this.off) <= tol) this.off -= Math.sign(this.off) * Math.min(Math.abs(this.off), ((tol - F.tol) / F.surge) * dt);
     if (s.now < this.waveAt) return;
     this.surging = false; this.live.delete('wave'); this.waveAt += F.every;
-    const hit = Math.abs(this.off) <= F.tol;
+    const hit = Math.abs(this.off) <= tol;
+    this.miss = hit ? 0 : this.miss + 1; this.brink(1);
     this.flow = s.rand() < 0.5 ? -1 : 1;
     if (hit) { this.bare(BY.stake); return; }
     const y = this.yard, r = y.room, R = F.rake, delay = R.warn * LEVEL.windup[s.level], z = y.cz - y.f * (BRINK - R.w / 2);
@@ -223,8 +232,9 @@ export class Treant implements BossPart, FellHost {
     const s = this.s, st = this.bamboo.state(this.yard.room.id)!;
     // tre còn đang mọc lúc mới sang đoạn
     if (st.up < 0 || st.at) return;
-    // luôn là bên tre đang nằm: phải gõ mới dội được
-    const side = this.wall(1).row === st.up ? -1 : 1;
+    // bên tre đang nằm: phải gõ mới dội được. Vừa hụt thì tặng một quả: nó về bên tre đang mọc, và Kẻ Gõ Tre không lật được tới khi nó dội xong
+    const R = TREANT.roll, gift = this.slip >= R.miss, side = (this.wall(1).row === st.up) === gift ? 1 : -1;
+    if (gift) this.bamboo.quiet = s.now + R.shake + R.warn * LEVEL.windup[s.level] + R.len / R.speed;
     this.fruit = { side, step: 'shake', t0: s.now, t1: s.now + TREANT.roll.shake, stop: 0, hit: new Set(), body: { ...k, stun: 0, frozen: 0, groggy: 0 } };
     this.live.set('fruit', this.say(k, 'shake', TREANT.roll.shake, laneStart(this.yard, side), side));
   }
@@ -259,8 +269,7 @@ export class Treant implements BossPart, FellHost {
       s.hurtPlayer(p, R.dmg, { from: at, foe: k, push: 8 });
     }
     if (!at.done) return;
-    if (!at.back) this.say(k, 'burst', 0, at);
-    else this.bare(BY.fruit);
+    if (at.back) { this.slip = 0; this.bare(BY.fruit); } else { this.slip++; this.say(k, 'burst', 0, at); }
     this.drop();
     this.nextFruit = s.now + R.wait[0];
   }
@@ -282,11 +291,17 @@ export class Treant implements BossPart, FellHost {
     if (!look) return;
     this.foes.turn(k, look.x, look.z, 2.5, dt);
     if (s.now < ai.next || !up.length) return;
+    this.pace(k, up.length);
     const near = !gaze && this.last !== 'sweep' && up.some((q) => dist(q.m, k) < TREANT.sweep.near);
     if (near) return this.sweep(k);
     // nhắm lần lượt từng người, không chỉ người đứng gần
     const aim = gaze ?? (k.tauntUntil > s.now && p ? p.m : up[this.n % up.length].m);
     if (this.n++ % 2 === 0) this.rise(k, aim, gaze ? null : up); else this.lash(k, aim);
+  }
+  /** Quãng nghỉ sau đòn theo số người còn đứng, không theo `haste` chung: có người gục thì trùm chậm lại, người còn lại mới kịp cứu. */
+  private pace(k: Foe, up: number): void {
+    const s = this.s;
+    k.ai.haste = (TREANT.rest[up - 1] * LEVEL.bossCd[s.level] * hardOf('cd', s.chapter, s.level, s.size)) / ENEMIES.treant.cd;
   }
   private sweep(k: Foe): void {
     const W = TREANT.sweep, { delay } = this.foes.attack(k, 2, { shape: { k: 'circle', r: W.r }, x: k.x, z: k.z, delay: W.warn, dmg: W.dmg, push: W.push }, 0.5);
@@ -304,7 +319,7 @@ export class Treant implements BossPart, FellHost {
     this.last = 'rise';
     const { delay } = this.foes.attack(k, 0, { shape: { k: 'circle', r: R.r }, x: at.x, z: at.z, delay: R.warn, dmg: R.dmg, stun: 0.3 }, 0.4);
     this.say(k, 'rise', delay, at);
-    if (up) this.later = Array.from({ length: R.more[s.size - 1] }, (_, i) => ({ at: s.now + R.gap * (i + 1), id: up[(this.n + i) % up.length].id }));
+    if (up) this.later = Array.from({ length: R.more[up.length - 1] }, (_, i) => ({ at: s.now + R.gap * (i + 1), id: up[(this.n + i) % up.length].id }));
   }
   private follow(k: Foe, id: number): void {
     const s = this.s, R = TREANT.rise, p = s.alive().find((q) => q.id === id);

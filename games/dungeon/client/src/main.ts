@@ -44,9 +44,10 @@ import { Camp } from './render/camp.ts';
 import { warmObjs } from './render/stage-batch.ts';
 import { Fx } from './render/fx.ts';
 import { ROW_NAME } from '../../shared/bamboo.ts';
-import { yardOf } from '../../shared/treant.ts';
+import { aimTol, yardOf } from '../../shared/treant.ts';
 import type { Yard } from '../../shared/treant.ts';
-import { TREANT_CAM, facing, lean } from './boss-cam.ts';
+import { TREANT_CAM, facing, frame as shot, lean, treantScout, watch } from './boss-cam.ts';
+import type { Lens } from './boss-cam.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { SleepFx } from './render/foes-sleep.ts';
 import { TigerFx } from './render/foes-tiger.ts';
@@ -628,7 +629,7 @@ function treantGoal(r: FloorRoom): { text: string; at: V2[] } | null {
     const cat = [...foes.latest.values()].find(({ e }) => ENEMY_KINDS[e[1]] === 'tiger')?.e;
     if (cat) return { text: cat[6] & EF.UNDER ? 'Hồn cọp đang vồ: ra khỏi vòng báo' : 'Con cọp các ngươi tha đang lao tới giúp', at: [] };
     const y = yardOf(floor!)!, off = k[2] - y.x, side = Math.sign(off);
-    if (Math.abs(off) <= TREANT.flood.tol) return { text: 'Mũi cọc đang thẳng tim: giữ nguyên tới khi con nước xô bãi vào', at: [] };
+    if (Math.abs(off) <= aimTol(objs.get(floor!.bamboo!.treant!.brink)?.v ?? 0)) return { text: 'Mũi cọc đang thẳng tim: giữ nguyên tới khi con nước xô bãi vào', at: [] };
     return { text: 'Đứng dồn về dải mũi tên để lái mũi cọc vào thẳng tim', at: learned.has(3) ? [] : [0, 6].map((z) => ({ x: y.cx + side * 8.5, z: y.cz + y.f * z })) };
   }
   if (bossPhase !== 2) return null;
@@ -850,14 +851,21 @@ function bossView(): Yard | null {
   rig.yawTo = facing(y!, rig.yawTo);
   return y;
 }
+/** mép dưới thấp nhất của thanh máu trùm và dòng việc trong trận này (phần của màn hình), đo thưa vì câu dài thì xuống dòng */
+let hudLow = 0, hudAt = 0;
+function soloLens(): Lens {
+  const now = performance.now();
+  if (now > hudAt) { hudAt = now + 300; hudLow = Math.max(hudLow, document.querySelector('.dg .hud-top')!.getBoundingClientRect().bottom / innerHeight); }
+  return { aspect: innerWidth / innerHeight, top: 0.97 - 2 * hudLow, low: -0.86 };
+}
 function couchFrame(dt: number): CouchHud {
-  bossView();
+  const yard = bossView(), lens: Lens = { aspect: innerWidth / innerHeight, top: 0.93, low: -0.72 };
   sync(null);
   const here3 = view.filter((q) => !q.ho && !q.re), anchors = here3.filter((q) => !(q.st & PF.AWAY));
   const fresh = groupCam.dist;
   const fight = active;
   groupCam.update(anchors.length ? anchors : here3, dt, rig.yaw, innerWidth / innerHeight, { foes: fight ? [...foes.latest.values()].filter(({ e }) => !(ENEMY_KINDS[e[1]] === 'tiger' && e[6] & EF.IMMUNE)).map(({ e }) => ({ x: e[2], z: e[3] })) : [], room: fight, zoom: ZOOM[couch.zoom] * (leanFrom ? 0.85 : 1) });
-  cam.x = groupCam.x; cam.z = groupCam.z; rig.distTo = raftCam.update(stage!.raft?.scout(anchors.length ? anchors : here3, 7.4) ?? stage!.flood?.scout(anchors.length ? anchors : here3) ?? null, rig, cam, groupCam.dist, FAR, dt);
+  cam.x = groupCam.x; cam.z = groupCam.z; rig.distTo = raftCam.update(stage!.raft?.scout(anchors.length ? anchors : here3, 7.4) ?? stage!.flood?.scout(anchors.length ? anchors : here3, lens) ?? (yard && treantScout(yard, bossPhase, floor!.bamboo!.treant!.trees.map((id) => floor!.objs[id]), anchors.length ? anchors : here3, lens)), rig, cam, groupCam.dist, FAR, dt);
   if (jump || !fresh) { jump = false; rig.snap(cam); }
   gfx.sight(0, false); gfx.shade('none'); audio.muffle(false);
   rig.update(gfx.camera, cam, dt);
@@ -902,14 +910,16 @@ function frame(t: number): void {
     const p = pred.view, dx = aim.x - p.x, dz = aim.z - p.z, l = Math.hypot(dx, dz) || 1, lead = Math.min(1.8, l * 0.14);
     cam.x = p.x + (dx / l) * lead; cam.z = p.z + (dz / l) * lead;
     const yard = bossView();
-    if (yard) lean(yard, cam);
+    let wide = 0;
+    // tự lăn gần lại thì thôi, còn không thì lùi vừa đủ cho HUD khỏi che mặt trùm
+    if (yard) { lean(yard, cam); if (rig.distTo >= TREANT_CAM.dist) { const v = shot(cam, rig.distTo, rig.yawTo, innerWidth / innerHeight, watch(yard, [p], soloLens())); cam.x = v.x; cam.z = v.z; wide = v.dist; } } else hudLow = 0;
     if (jump) { jump = false; rig.snap(p); cam.x = p.x; cam.z = p.z; }
     gfx.sight(mind.sight || (s.st & PF.BLIND ? SENSES.sight : 0), mind.hold === 'led' || mind.hold === 'coffin');
     gfx.shade(s.st & PF.VEIL ? 'veil' : active?.kind === 'twin' || floor!.rooms.find((r) => r.id === here)?.kind === 'twin' ? 'twin' : s.st & PF.EYE ? 'eye' : 'none');
     audio.muffle(!!(s.st & PF.DEAF));
     sync(s);
     // mức xa gần người chơi đã lăn phải còn nguyên lúc rời ngã ba
-    const zoom = rig.distTo; rig.distTo = raftCam.update(stage.raft?.scout([p], 5, 0.5) ?? stage.flood?.scout([p]) ?? null, rig, cam, zoom, 38, dt); rig.update(gfx.camera, cam, dt); rig.distTo = zoom;
+    const zoom = rig.distTo; rig.distTo = raftCam.update(stage.raft?.scout([p], 5, 0.5) ?? stage.flood?.scout([p], soloLens()) ?? null, rig, cam, Math.max(zoom, wide), 38, dt); rig.update(gfx.camera, cam, dt); rig.distTo = zoom;
     const r = floor!.rooms.find((q) => p.x >= q.x0 && p.x <= q.x1 && p.z >= q.z0 && p.z <= q.z1);
     if (r && r.id !== here) { here = r.id; stage.reveal(r.id); }
     lampFrame(dt, s); actors.update(dt, net.time, gfx.camera); ties(); aimRing(s);

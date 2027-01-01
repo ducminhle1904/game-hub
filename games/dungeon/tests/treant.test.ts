@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../shared/chapters.ts';
 import { DT, FELL, HEART, SCALE, TIGER, TREANT } from '../shared/config.ts';
 import { buildFloor } from '../shared/floors/index.ts';
-import { BRINK, fruitAt, laneStart, rootAt, yardOf } from '../shared/treant.ts';
+import { aimTol, BRINK, fruitAt, laneStart, rootAt, yardOf } from '../shared/treant.ts';
 import { BTN, EF } from '../shared/types.ts';
 import type { ClassId, Fate, GameEvent, ServerMsg } from '../shared/types.ts';
 import { newMove } from '../shared/world.ts';
@@ -83,7 +83,36 @@ describe('vỏ và tim', () => {
     for (let i = 0; i < 4; i++) { const side = t.until('shake').n; if (t.wallOf(side).row !== t.rule.state(t.y.room.id)!.up) t.knock(p, side); t.place(p, 0, 10); opens.push(t.until('open').t); }
     for (let i = 1; i < opens.length; i++) expect(opens[i] - opens[i - 1]).toBeGreaterThanOrEqual(TREANT.heart.open + TREANT.heart.rest - 1e-6);
     // và quả kế tiếp tới ngay khi được phép, không bắt nhóm đứng chờ
-    for (let i = 1; i < opens.length; i++) expect(opens[i] - opens[i - 1]).toBeLessThan(TREANT.heart.open + TREANT.heart.rest + 2);
+    for (let i = 1; i < opens.length; i++) expect(opens[i] - opens[i - 1]).toBeLessThan(TREANT.heart.open + TREANT.heart.more * (i - 1) + TREANT.heart.rest + 2);
+  });
+});
+
+describe('nới tay khi một đoạn kéo dài', () => {
+  const fell = (t: ReturnType<typeof yard>) => { while (!t.moc.ready || t.moc.open) t.tick(); t.moc.bare(1); t.run(0.1); return t.acts('open').at(-1)!.dur; };
+  it('làm đúng việc lần nữa trong cùng đoạn thì tim hở lâu hơn; sang đoạn mới thì tính lại từ 6 giây', () => {
+    const t = yard(), durs = [0, 1, 2].map(() => fell(t)), H = TREANT.heart;
+    expect(durs).toEqual([H.open, H.open + H.more, H.open + 2 * H.more]);
+    t.drop(TREANT.phases[0]);
+    expect(fell(t)).toBe(H.open);
+  });
+  it('quá giờ thì vỏ nứt dần, nhưng chỉ khi nhóm đã làm đúng việc; sang đoạn thì vỏ lành lại', () => {
+    const late = TREANT.crack.from + 12, lazy = yard(), busy = yard();
+    for (const t of [lazy, busy]) { t.players[0].invulnUntil = 1e9; if (t === busy) fell(t); t.run(late); while (t.moc.open) t.tick(); }
+    expect(hit(lazy)).toBeCloseTo(50);
+    expect(hit(busy)).toBeGreaterThan(140);
+    busy.drop(TREANT.phases[0]);
+    expect(hit(busy)).toBeCloseTo(50);
+  });
+  it('có người gục thì trùm nghỉ dài như đánh với số người còn đứng', () => {
+    const gap = (down: boolean) => {
+      const t = yard(['warrior', 'mage'], { wild: true });
+      for (const p of t.players) { p.invulnUntil = 1e9; t.place(p, 0, 8); }
+      if (down) { t.players[1].life = 'down'; t.players[1].downUntil = 1e9; }
+      t.run(20);
+      const at = t.events.flatMap((e) => (e.k === 'treant' && ((e.what === 'rise' && !e.n) || e.what === 'lash') ? [e.t] : []));
+      return (at.at(-1)! - at[0]) / (at.length - 1);
+    };
+    expect(gap(true) - gap(false)).toBeCloseTo(TREANT.rest[0] - TREANT.rest[1], 0);
   });
 });
 
@@ -191,6 +220,17 @@ describe('quả gỗ', () => {
     expect(t.acts('bounce')).toHaveLength(0);
   });
 
+  it('hụt một quả thì quả sau về bên tre đang mọc và tự dội, Kẻ Gõ Tre có gõ cũng không lật được; rồi lại phải gõ như thường', () => {
+    const t = yard(); t.drop(TREANT.phases[0]);
+    const up = () => t.rule.state(t.y.room.id)!.up, first = t.until('shake').n;
+    expect(t.wallOf(first).row).not.toBe(up());
+    t.until('burst');
+    const gift = t.until('shake').n;
+    expect(t.wallOf(gift).row).toBe(up());
+    expect(t.rule.knock(t.y.room.id, null, t.boss())).toBe(false);
+    expect(t.until('open').n).toBe(2);
+    expect(t.wallOf(t.until('shake').n).row).not.toBe(up());
+  });
   it('trùm choáng thì quả đã rung vẫn rơi, còn vùng báo; trùm gục thì mọi vùng báo tắt và phòng mở', () => {
     const t = yard();
     t.drop(TREANT.phases[0]);
@@ -244,6 +284,17 @@ describe('nước lên', () => {
       t.place(p, -9, -3); p.hp = p.mhp; p.invulnUntil = 0; t.run(e.dur + 0.1);
       expect(p.hp).toBeLessThan(p.mhp);
     }
+  });
+  it('mỗi con nước trượt liền nhau thì khoảng trúng rộng thêm, trượt hai con thì con thứ ba chắc trúng; trúng rồi thì về như cũ; người vào lại đọc được đúng bề rộng', () => {
+    const t = yard(), far = TREANT.flood.off; flood(t);
+    const brink = t.g.obj(t.g.floor.bamboo!.treant!.brink), tol = () => aimTol(brink.v);
+    expect(tol()).toBe(TREANT.flood.tol);
+    for (const k of [1, 2]) { reach(t, far); expect([t.acts('open').length, brink.v]).toEqual([0, k]); }
+    expect(tol()).toBe(far);
+    t.g['sendFloor'](t.players[0]);
+    expect(t.msgs[0].flatMap((m) => (m.t === 'floor' ? m.objs : [])).filter((o) => o[0] === brink.id).at(-1)?.slice(0, 3)).toEqual([brink.id, 1, 2]);
+    reach(t, far);
+    expect([t.acts('open').length, brink.v, tol()]).toEqual([1, 0, TREANT.flood.tol]);
   });
   it('chỗ đứng lái gốc cây: dồn sang bên nào thì nó về bên kia, hai bên bằng nhau thì triệt tiêu; người gục hay rớt mạng không tính nên không làm kẹt', () => {
     const go = (xs: number[], gone: 'down' | 'away' | null, from = 2) => {

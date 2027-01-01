@@ -21,6 +21,9 @@ export const spot = (y: Yard, x: number, z: number): V2 => ({ x: y.cx + x, z: y.
 /** giữa rễ cái, chỗ cây phải đè trúng */
 export const rootAt = (y: Yard): V2 => ({ x: y.x, z: y.z + y.f * TREANT.root.z });
 
+/** Lệch tối đa bao nhiêu m thì mũi cọc còn đâm trúng, sau `miss` con nước trượt liền nhau. Số con trượt nằm ở `v` của món `brink`, nên vào lại giữa trận vẫn đúng. */
+export const aimTol = (miss: number): number => Math.min(TREANT.flood.off, TREANT.flood.tol + TREANT.flood.ease * miss);
+
 /** mép bãi đất ở đoạn cuối: trước nó là nước, cách tâm sân chừng này m về phía thân */
 export const BRINK = 5;
 
