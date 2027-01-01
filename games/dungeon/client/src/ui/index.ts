@@ -6,8 +6,8 @@ import '@hub/core/ui/base.css';
 import './style.css';
 import { el, button, text, clock } from '@hub/core/ui/dom.ts';
 import { loadProfile, saveProfile } from '@hub/core/profile.ts';
-import { BOONS, CLASSES, CLASS_IDS, DRAFT_TIME, EMOTES, MAX_PLAYERS, SOULS } from '../../../shared/config.ts';
-import { CHAPTERS, CHAPTER_IDS, lastFloor, nextChapter, type ChapterId } from '../../../shared/chapters.ts';
+import { BOONS, CLASSES, CLASS_IDS, DRAFT_TIME, EMOTES, MAX_PLAYERS, soulsOf } from '../../../shared/config.ts';
+import { CHAPTERS, lastFloor, nextChapter, openChapters, type ChapterId } from '../../../shared/chapters.ts';
 import { PF, type ClassId, type RoomInfo, type RoomListing, type RoomSettings, type RunStats, type Slot } from '../../../shared/types.ts';
 import type { Prefs, Quality, RelicMark, Screen, SeatMark, UIApi, UIHandlers } from '../contracts.ts';
 import { chapterPick } from './chapter-pick.ts';
@@ -23,7 +23,7 @@ const STORE = 'dungeon.prefs', CHAPTER = 'dungeon.chapter', LEVEL = 'dungeon.lev
 /** chương và độ khó đã chọn lần trước ở menu */
 function loadChosen(): RoomSettings {
   const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; /* bị chặn thì dùng mặc định */ } };
-  return { chapter: CHAPTER_IDS.find((c) => String(c) === get(CHAPTER)) ?? 1, level: ([0, 1, 2] as const).find((l) => String(l) === get(LEVEL)) ?? 1 };
+  return { chapter: openChapters().find((c) => String(c) === get(CHAPTER)) ?? 1, level: ([0, 1, 2] as const).find((l) => String(l) === get(LEVEL)) ?? 1 };
 }
 function remember(k: string, v: number): void { try { localStorage.setItem(k, String(v)); } catch { /* chế độ riêng tư */ } }
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -377,7 +377,7 @@ export function createUI(h: UIHandlers): UIApi {
     againBtn.classList.toggle('primary', nextBtn.hidden);
     if (!next) return;
     text(nextBtn, `Đi tiếp: ${CHAPTERS[next].name}`);
-    text(overNote, host ? `Đi tiếp là lượt mới: chọn lại phép, đủ ${SOULS.start} lửa hồn, tính giờ từ đầu.` : `Chủ phòng có thể đi tiếp sang ${CHAPTERS[next].name}.`);
+    text(overNote, host ? `Đi tiếp là lượt mới: chọn lại phép, đủ ${soulsOf(next, room?.settings.level ?? 1)} lửa hồn, tính giờ từ đầu.` : `Chủ phòng có thể đi tiếp sang ${CHAPTERS[next].name}.`);
   }
   const showTable = (on: boolean) => { overTable.hidden = !on; tableBtn.textContent = on ? 'Ẩn bảng số' : 'Bảng đủ số'; tableBtn.setAttribute('aria-expanded', String(on)); };
   const tableBtn = btn('', () => showTable(!!overTable.hidden), 'Bảng đủ số');

@@ -12,7 +12,7 @@ import { sampler, mulPoint, mulDir } from './bake.mjs';
 
 export const root = path.resolve(import.meta.dirname, '../..');
 export const RAW = path.join(os.homedir(), 'git/game-assets-raw/kaykit');
-const out = process.env.OUT_DIR ?? path.join(root, 'public/models/dungeon');
+export const out = process.env.OUT_DIR ?? path.join(root, 'public/models/dungeon');
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 export const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 
@@ -59,13 +59,18 @@ export function index(v) {
   return g;
 }
 
+/** Chạy một script trong tools/ bằng đúng bản bpy đã ghim. */
+export function blender(script, ...rest) {
+  const pins = [...fs.readFileSync(path.join(root, 'tools/build-polypizza.mjs'), 'utf8').matchAll(/'((?:bpy|numpy)==[0-9.]+)'/g)].map((m) => m[1]);
+  const args = [path.join(root, 'tools', script), ...rest];
+  const uv = ['run', '--no-project', '--python', '3.11', ...pins.flatMap((p) => ['--with', p]), '--extra-index-url', 'https://download.blender.org/pypi/', '--index-strategy', 'unsafe-best-match', 'python', ...args];
+  execFileSync(process.env.BPY_PYTHON ?? 'uv', process.env.BPY_PYTHON ? args : uv, { stdio: ['ignore', 'ignore', 'inherit'] });
+}
+
 /** Chạy dungeon/<thư mục>/*.py, trả [tên, khối] theo thứ tự build() trả về (gốc giữ nguyên như file dựng). */
 export function built(dir) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dungeon-'));
-  const pins = [...fs.readFileSync(path.join(root, 'tools/build-polypizza.mjs'), 'utf8').matchAll(/'((?:bpy|numpy)==[0-9.]+)'/g)].map((m) => m[1]);
-  const args = [path.join(root, 'tools/run-heroes.py'), tmp, path.join(root, 'tools/dungeon', dir)];
-  const uv = ['run', '--no-project', '--python', '3.11', ...pins.flatMap((p) => ['--with', p]), '--extra-index-url', 'https://download.blender.org/pypi/', '--index-strategy', 'unsafe-best-match', 'python', ...args];
-  execFileSync(process.env.BPY_PYTHON ?? 'uv', process.env.BPY_PYTHON ? args : uv, { stdio: ['ignore', 'ignore', 'inherit'] });
+  blender('run-heroes.py', tmp, path.join(root, 'tools/dungeon', dir));
   const list = JSON.parse(fs.readFileSync(path.join(tmp, 'heroes.json'), 'utf8')).map((name) => {
     const b = fs.readFileSync(path.join(tmp, `${name}.out`));
     return [name, index(new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4))];
@@ -86,8 +91,8 @@ export async function picked(packs, scale = {}, src = RAW) {
   return list;
 }
 
-/** Ghi [tên, khối] thành một GLB: mỗi model một node, màu ở đỉnh, một vật liệu `solid`. */
-export async function save(models, file, scene0) {
+/** Ghi [tên, khối] thành một GLB: mỗi model một node, màu ở đỉnh, một vật liệu `solid`. tight: cách nén đè lên mặc định. */
+export async function save(models, file, scene0, tight = {}) {
   const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN)), buf = doc.createBuffer(), scene = doc.createScene(scene0);
   const mat = doc.createMaterial('solid').setRoughnessFactor(0.7).setMetallicFactor(0);
   const acc = (type, arr, normalized = false) => doc.createAccessor().setType(type).setArray(arr).setNormalized(normalized).setBuffer(buf);
@@ -103,7 +108,7 @@ export async function save(models, file, scene0) {
     console.log(name.padEnd(26), g.idx.length / 3);
     total += g.idx.length / 3;
   }
-  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14 }));
+  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, ...tight }));
   fs.mkdirSync(out, { recursive: true });
   await io.write(path.join(out, file), doc);
   console.log(file, models.length, 'node', total, 'tam giác', (fs.statSync(path.join(out, file)).size / 1024).toFixed(0), 'KB');

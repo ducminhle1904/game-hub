@@ -1,7 +1,7 @@
 // Hợp đồng bên trong server: game.ts (người chơi, chiêu, vùng, món đồ) cài Sim; foes.ts, boss.ts, puzzles.ts, encounters.ts chỉ nói chuyện qua Sim.
 // Không dùng API riêng của Node: code này chạy ở Node, Cloudflare và ngay trong trình duyệt.
 import type { ChapterId } from '../shared/chapters.ts';
-import type { Elem, EnemyKind, FloorData, FloorRoom, GameEvent, TideState, Input, Mind, ObjDef, ReactKind, Shape, TeleKind, V2, ZoneKind } from '../shared/types.ts';
+import type { Elem, EnemyKind, Fate, FloorData, FloorRoom, GameEvent, TideState, Input, Mind, ObjDef, ReactKind, Shape, TeleKind, V2, ZoneKind } from '../shared/types.ts';
 import type { World } from '../shared/world.ts';
 import type { Leap } from '../shared/leap.ts';
 import type { Player } from './player.ts';
@@ -89,18 +89,21 @@ export interface Sim {
   /** nhớ qua các tầng của một lượt */ readonly memo: { seen: TrickId[]; /** người vừa bị bắt */ last: number; /** số lần mỗi người bị bắt */ taken: Map<number, number>; /** lời thì thầm chưa lộ */ pact: { id: number; boon: string } | null };
   /** ép một trò hay câu đố khi thử, '' = bốc thường */ readonly force: string;
   /** chương của lượt */ readonly chapter: ChapterId;
+  /** chương 3: số phận con cọp, theo cả lượt và cả bản lưu; undefined = chưa chọn */ fate?: Fate;
   /** chung một màn hình */ readonly couch: boolean;
   readonly n: number; readonly level: 0 | 1 | 2;
   /** đèn rước của tầng, bán kính 0 = tắt; null = tầng không có đèn */ lamp: { x: number; z: number; r: number } | null;
   /** (x,z) có nằm trong ánh đèn không; tầng không có đèn thì chỗ nào cũng sáng */ lit(x: number, z: number): boolean;
 }
+/** Đòn trúng món đồ: nặng hay không, đánh từ đâu tới (thiếu = chỗ người đánh đang đứng). */
+export interface Blow { heavy?: boolean; from?: V2 }
 /** Bộ phận chạy theo tầng: tạo khi vào tầng, bỏ khi sang tầng. */
 export interface Part {
   tick(dt: number): void;
   /** người chơi bấm E lên món đồ; true = đã xử lý */ use?(p: Player, o: ObjDef): boolean;
   /** bấm E khi đang khiêng; true = đã cất món theo cách riêng, khỏi đặt xuống */ putDown?(p: Player): boolean;
   /** món ném vừa chạm đất; true = đã lo */ landed?(o: ObjDef, by: Player): boolean;
-  /** đạn hoặc đòn của người chơi trúng món đồ (cần gạt, chậu than, thùng nổ, tường nứt) */ struck?(o: ObjDef, by: Player | null, elem?: Elem): void;
+  /** đạn hoặc đòn của người chơi trúng món đồ (cần gạt, chậu than, thùng nổ, tường nứt) */ struck?(o: ObjDef, by: Player | null, elem?: Elem, blow?: Blow): void;
   /** cả nhóm gục: đặt lại phòng đang đánh về lúc chưa vào */ reset?(r: FloorRoom): void;
   /** cả nhóm gục, gọi cả khi không ở phòng nào, trước khi mọi người đứng dậy ở cõi chung */ wiped?(): void;
   /** một phòng vừa xong */ cleared?(r: FloorRoom): void;

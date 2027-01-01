@@ -1,5 +1,5 @@
 // Giếng Ngập: chỗ nào đang có nước. Server và client dự đoán gọi cùng hàm nên đi chậm không giật.
-import type { FloorData, Groove, TideState, TideStep, V2 } from './types.ts';
+import type { Brook, FloorData, Groove, TideState, TideStep, V2 } from './types.ts';
 
 export type Tides = ReadonlyMap<number, TideState>;
 
@@ -7,7 +7,7 @@ export type Tides = ReadonlyMap<number, TideState>;
 export const stepAt = (s: TideState | undefined, now: number): TideStep =>
   !s || !s.until ? 'dry' : s.st === 'warn' && now >= s.until ? 'flood' : s.st === 'flood' && now >= s.until ? 'dry' : s.st;
 
-export const inRect = (g: Groove, x: number, z: number, pad = 0): boolean => x >= g.x0 + pad && x <= g.x1 - pad && z >= g.z0 + pad && z <= g.z1 - pad;
+export const inRect = (g: Brook | Groove, x: number, z: number, pad = 0): boolean => x >= g.x0 + pad && x <= g.x1 - pad && z >= g.z0 + pad && z <= g.z1 - pad;
 
 /** Rãnh chứa điểm này của một phòng (không xét ngập hay cạn). */
 export function grooveAt(f: Pick<FloorData, 'tide'>, x: number, z: number, sunk = false, room?: number): Groove | undefined {

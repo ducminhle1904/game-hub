@@ -13,7 +13,12 @@
     "objs": "node tools/build-objs.mjs",
     "relics": "node tools/build-relics.mjs",
     "kit": "node tools/build-kit.mjs",
-    "homebound": "node tools/build-homebound.mjs"
+    "river": "node tools/build-river.mjs",
+    "village": "node tools/build-village.mjs",
+    "treant": "node tools/build-treant.mjs",
+    "homebound": "node tools/build-homebound.mjs",
+    "forest": "node tools/build-forest.mjs",
+    "beasts": "node tools/build-beasts.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

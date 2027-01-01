@@ -8,7 +8,11 @@ import { eelBody, eelDress, hookerDress, turtleBody, turtleDress } from './foes-
 import { dressBlower, dressLongarm, dressMoth, mothBody } from './foes-lantern.ts';
 import { keeperCore, keeperDress } from './foes-keeper.ts';
 
-export interface Atk { clip: string; /** giây trong clip lúc đòn chạm */ hit: number }
+export interface Atk {
+  clip: string; /** giây trong clip lúc đòn chạm */ hit: number;
+  /** giây còn giữ dáng sau khi đòn chạm */ rest?: number;
+  /** clip nhảy bổ: giây khuỵu sâu nhất, giây rời đất, clip chạm đất */ low?: number; off?: number; land?: string;
+}
 export interface Def {
   file: string; scale: number; /** đỉnh đầu, m, để đặt tên và thanh máu */ head: number; /** bán kính bóng chân */ blob: number;
   /** gắn thêm đồ dựng bằng code lên xương hay lên gốc (thân không xương: bone('root') là chính thân); `part` tạo lưới dùng vật liệu của nhân vật */ dress?: (bone: (name: string) => THREE.Object3D | undefined, part: (g: THREE.BufferGeometry) => THREE.Mesh, root: THREE.Object3D) => void;
@@ -16,6 +20,9 @@ export interface Def {
   /** đầu vũ khí trong hệ khe cầm tay phải (m, theo dáng nghỉ) */ tip?: [number, number, number];
   /** xoay thêm khe cầm khi không đánh (đứng, đi, chạy): clip KayKit chĩa vũ khí ngang, đồ dài cần dựng lên */ carry?: { bone: string; euler: [number, number, number] }[];
   /** màu mắt, đầu gậy */ glow: number; rim: number; skinned: boolean; atk?: Atk[]; idle: string; walk: string; run: string;
+  /** thú có xương và clip riêng nằm trong chính file model (tên clip là `<file>/<clip>`). Bảng này đổi tên clip người mà actors.ts gọi sang clip của nó */ beast?: Record<string, string>;
+  /** clip khi lao nhanh hơn hẳn tốc độ chạy thường */ dash?: string;
+  /** to như trùm: có bóng thật, chớp nhẹ khi trúng đòn; mặc định khi scale từ 2 */ large?: boolean;
 }
 const hero = (file: string, o: Partial<Def> = {}): Def => ({ file, scale: 0.92, head: 2.55, blob: 0.75, glow: 0xffffff, rim: 0x6a86d8, skinned: true, idle: 'Idle', walk: 'Walking_A', run: 'Running_A', ...o });
 export const HEROES: Record<ClassId, Def> = {
@@ -34,6 +41,14 @@ const foe = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<D
 const chop: Atk = { clip: '1H_Melee_Attack_Chop', hit: 0.55 }, slash: Atk = { clip: '1H_Melee_Attack_Slice_Diagonal', hit: 0.42 }, sweep: Atk = { clip: '1H_Melee_Attack_Slice_Horizontal', hit: 0.45 };
 const big: Atk = { clip: '2H_Melee_Attack_Chop', hit: 0.8 }, wide: Atk = { clip: '2H_Melee_Attack_Slice', hit: 0.5 }, spin: Atk = { clip: '2H_Melee_Attack_Spin', hit: 1.0 };
 const jump: Atk = { clip: '1H_Melee_Attack_Jump_Chop', hit: 0.75 };
+/** thú bốn chân: mọi clip của nó lấy trong `<file>.glb`; stand: dáng choáng, die: dáng chết, call: dáng gầm */
+const beast = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<Def> & { call?: string } = {}): Def => {
+  const own = (c: string) => `${file}/${c}`, { call = 'idle', ...rest } = o;
+  return foe(file, scale, glow, atk.map((a) => ({ ...a, clip: own(a.clip), land: a.land && own(a.land) })), {
+    idle: own('idle'), walk: own('walk'), run: own('run'), ...rest, dash: rest.dash && own(rest.dash),
+    beast: { Hit_A: own('hit'), Block_Hit: own('hit'), Hit_B: own('stun'), Death_C_Skeletons: own('die'), Spawn_Ground_Skeletons: own(call), Taunt_Longer: own(call) },
+  });
+};
 export const FOES: Record<EnemyKind, Def> = {
   minion: foe('foe_minion', 0.88, 0xffb03a, [chop, slash]),
   shooter: foe('foe_shooter', 0.88, 0x8dff5a, [{ clip: '2H_Ranged_Shoot', hit: 0.3 }]),
@@ -56,10 +71,20 @@ export const FOES: Record<EnemyKind, Def> = {
   blower: foe('foe_shooter', 0.98, 0xffb060, [{ clip: 'Spellcast_Shoot', hit: 0.4 }], { dress: dressBlower, rim: 0xc06040 }),
   keeper: foe('keeper', 1.5, 0xbfffe6, [], { skinned: false, head: 4.2, blob: 1.5, rim: 0x40c090, make: keeperCore, dress: (_b, _p, root) => keeperDress(root) }),
   longarm: foe('foe_minion', 1.5, 0xd0a0ff, [slash, { clip: '2H_Melee_Attack_Spin', hit: 1.0 }], { dress: dressLongarm, rim: 0x8a50e0, blob: 1.3, head: 3.7 }),
+  // số `hit` khớp bảng HIT ở packages/assets/tools/dungeon/beasts/clips-*.mjs
+  boar: beast('boar', 1.25, 0xff7a30, [{ clip: 'paw', hit: 1.2, rest: 0 }, { clip: 'gore', hit: 0.3 }], { head: 2.3, blob: 1, rim: 0xc08a60, dash: 'charge' }),
+  tiger: beast('tiger', 1.12, 0xffc23a, [{ clip: 'swipe', hit: 0.5 }, { clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }, { clip: 'roar', hit: 0.55, rest: 1.1 }], { head: 2.9, blob: 1.5, rim: 0xe8e0c0, call: 'roar', large: true }),
+  // Chương 3, dáng TẠM mượn từ quái gần nhất; PR làm con nào thì thay con đó
+  tranh: foe('foe_caster', 0.95, 0x9affc8, [{ clip: 'Spellcast_Raise', hit: 1.1 }], { rim: 0x60c090 }),
+  frog: foe('foe_minion', 0.75, 0x8dff5a, [jump], { rim: 0x60a040 }),
+  poler: foe('foe_minion', 0.98, 0x6fffe8, [sweep], { rim: 0x3ac8c0, dress: hookerDress }),
+  drummer: foe('foe_minion', 0.9, 0xffc060, [chop], { rim: 0xc08a45, head: 3, dress: dressWatch }),
+  root: foe('foe_pile', 1.1, 0xc0e080, [], { skinned: false, head: 1.6, blob: 1.1, rim: 0x709040 }),
+  treant: foe('foe_king', 2.5, 0xc0e080, [big, wide, { clip: 'Spellcast_Summon', hit: 2.4 }], { head: 6.6, blob: 2, rim: 0x709040 }),
 };
 
 const url = (f: string) => `/models/dungeon/${f}.glb`;
-const LOWER = /^(root|hips|upperleg|lowerleg|foot|toes)/;
+const LOWER = /^(root|hips|upperleg|lowerleg|foot|toes)/, /* tay treo ở ngực nên cả sống lưng phải đi cùng lớp chân */ LOWER_BEAST = /^(hips|spine|chest|thigh|shin|hock|foot|arm|fore|hand)/;
 const clips = new Map<string, { low: THREE.AnimationClip; up: THREE.AnimationClip }>();
 const scenes = new Map<string, THREE.Object3D>();
 
@@ -70,16 +95,15 @@ export const ready = (d: Def): boolean => !!d.make || scenes.has(d.file);
 /** clip chung nạp đúng một lần: dựng lại giữa trận là mixer giữ hai bộ hành động */
 let anims: Promise<void> | null = null;
 export async function loadRigs(defs: Def[], onProgress?: (p: number) => void): Promise<void> {
+  const add = (c: THREE.AnimationClip, name: string, lower: RegExp) => clips.set(name, {
+    low: new THREE.AnimationClip(name, c.duration, c.tracks.filter((t) => lower.test(t.name))),
+    up: new THREE.AnimationClip(name, c.duration, c.tracks.filter((t) => !lower.test(t.name))),
+  });
   let done = 0;
   const tick = () => onProgress?.(++done / (defs.filter((d) => !d.make).length + 1));
   await Promise.all([
-    (anims ??= loadGltf(url('anim_fight')).then((g) => {
-      for (const c of g.animations) clips.set(c.name, {
-        low: new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => LOWER.test(t.name))),
-        up: new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => !LOWER.test(t.name))),
-      });
-    })).then(tick),
-    ...defs.filter((d) => !d.make).map((d) => loadGltf(url(d.file)).then((g) => { scenes.set(d.file, g.scene); tick(); })),
+    (anims ??= loadGltf(url('anim_fight')).then((g) => { for (const c of g.animations) add(c, c.name, LOWER); })).then(tick),
+    ...defs.filter((d) => !d.make).map((d) => loadGltf(url(d.file)).then((g) => { scenes.set(d.file, g.scene); if (d.beast) for (const c of g.animations) add(c, `${d.file}/${c.name}`, LOWER_BEAST); tick(); })),
   ]);
 }
 
@@ -106,13 +130,13 @@ export class Layer {
   private cur: Playing | null = null;
   private fade = 0.15;
   name = '';
-  private mixer: THREE.AnimationMixer; private upper: boolean;
-  constructor(mixer: THREE.AnimationMixer, upper: boolean) { this.mixer = mixer; this.upper = upper; }
+  private mixer: THREE.AnimationMixer; private upper: boolean; private alias: Record<string, string> | undefined;
+  constructor(mixer: THREE.AnimationMixer, upper: boolean, alias?: Record<string, string>) { this.mixer = mixer; this.upper = upper; this.alias = alias; }
   /** restart = phát lại từ đầu kể cả đang là clip đó; once = dừng ở khung cuối */
   play(name: string, fade: number, rate = 1, once = false, restart = false, at = 0): void {
     this.fade = fade;
     if (name === this.name && this.cur && !restart) { this.cur.a.timeScale = rate; return; }
-    const c = clips.get(name);
+    const c = clips.get(this.alias?.[name] ?? name);
     if (!c) return;
     const a = this.mixer.clipAction(this.upper ? c.up : c.low);
     let p = this.list.find((x) => x.a === a);
@@ -156,7 +180,7 @@ export function strideSpeed(file: string, clip: string): number {
   const root = cloneSkinned(src), mixer = new THREE.AnimationMixer(root);
   mixer.clipAction(c.low).play();
   const feet: THREE.Object3D[] = [];
-  root.traverse((o) => { if (/^toes\.?[lr]$/.test(o.name)) feet.push(o); });
+  root.traverse((o) => { if (/^(toes\.?[lr]|(hand|foot)[LR])$/.test(o.name)) feet.push(o); });
   const N = 120, dt = c.low.duration / N, paths = feet.map((): THREE.Vector3[] => []);
   for (let i = 0; i <= N; i++) {
     // đúng cuối clip thì mixer quay về đầu, nên dừng ngay trước đó

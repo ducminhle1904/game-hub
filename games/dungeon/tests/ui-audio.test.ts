@@ -7,6 +7,7 @@ import { render } from '../client/src/audio/synth.ts';
 import { createUI, titles } from '../client/src/ui/index.ts';
 import type { UIHandlers } from '../client/src/contracts.ts';
 import { progress, recordRun } from '../hub/progress.ts';
+import { CHAPTERS } from '../shared/chapters.ts';
 import { CLASS_IDS } from '../shared/config.ts';
 import { PF, type GameEvent, type ObjKind, type RunStats, type TrickId } from '../shared/types.ts';
 import type { SoundKey } from '../client/src/contracts.ts';
@@ -170,6 +171,20 @@ describe('giao diện', () => {
     expect([first.ui.chosen(), open().ui.chosen()]).toEqual([{ chapter: 2, level: 0 }, { chapter: 2, level: 0 }]);
     store.set('dungeon.level', '7'); store.set('dungeon.chapter', 'x');
     expect(open().ui.chosen()).toEqual({ chapter: 1, level: 1 });
+  });
+
+  it('chương còn ẩn không có ở ô chọn, nút đi tiếp, và máy nhớ nó thì về Chương 1', () => {
+    vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'dungeon.chapter' ? '3' : null), setItem() {} });
+    const text = () => {
+      const { body } = fakeDom(), ui = createUI(new Proxy({}, { get: () => () => {} }) as UIHandlers);
+      ui.over({ chapter: 2, win: true, floor: 3, time: 60, stats: [stat(1, {})] }, 1);
+      return [ui.chosen().chapter, body.textContent.split(CHAPTERS[3].name).length - 1];
+    };
+    expect(text()).toEqual([1, 0]);
+    const was = CHAPTERS[3].hidden;
+    delete CHAPTERS[3].hidden;
+    // ô chọn ở menu, ở sảnh, và lời đi tiếp
+    try { const [chapter, times] = text(); expect(chapter).toBe(3); expect(times).toBeGreaterThanOrEqual(3); } finally { CHAPTERS[3].hidden = was; }
   });
 
   it('biển tên theo bệ: chủ phòng mời ra được, chơi một mình không có biển trống', () => {

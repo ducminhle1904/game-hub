@@ -10,7 +10,7 @@ const POT = ['shard_pot_A', 'shard_pot_B'], STONE = ['shard_stone_A', 'shard_sto
 /** món vỡ → mảnh, số mảnh, màu nhân thêm */
 const KINDS: Partial<Record<ObjKind, [names: string[], n: number, tint?: [number, number, number]]>> = {
   crate: [PLANKS, 12], barrel: [PLANKS, 14, [1.5, 0.55, 0.5]], coffin: [PLANKS, 14, [0.7, 0.6, 0.6]],
-  oil: [POT, 12], crack: [STONE, 26], glass: [['shard_glass'], 16],
+  oil: [POT, 12], crack: [STONE, 26], glass: [['shard_glass'], 16], tree: [PLANKS.slice(0, 4), 9, [0.75, 0.62, 0.5]],
 };
 const CAP = 96, LIFE = 2.5, SINK = 0.6;
 interface Piece { p: THREE.Vector3; v: THREE.Vector3; q: THREE.Quaternion; axis: THREE.Vector3; spin: number; t: number; s: number }

@@ -2,10 +2,14 @@
 import type { BossPart, Foe, Part, Sim } from './sim.ts';
 import type { EnemyKind } from '../shared/types.ts';
 import { Boss } from './boss.ts';
+import { IdleBoss } from './boss-idle.ts';
 import { Encounters } from './encounters.ts';
 import { Foes } from './foes.ts';
 import { Lantern } from './lantern.ts';
 import { Nav } from './nav.ts';
+import { Boar } from './boar.ts';
+import { Fell } from './fell.ts';
+import { Ford } from './puzzle-ford.ts';
 import { Puzzles } from './puzzles.ts';
 import { Sleep } from './sleep.ts';
 import { RealmsPuzzle } from './puzzle-realms.ts';
@@ -31,7 +35,7 @@ export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt
 /** ev gốc của mỗi Sim, để sang tầng không bọc chồng lên nhau */
 const base = new WeakMap<Sim, Sim['ev']>();
 export function createParts(s: Sim): Parts {
-  const foes = new Foes(s, new Nav(s)), puzzles = new Puzzles(s), veil = new VeilPuzzle(s, foes), realms = new RealmsPuzzle(s);
+  const foes = new Foes(s, new Nav(s)), fell = new Fell(s, foes), puzzles = new Puzzles(s), veil = new VeilPuzzle(s, foes), realms = new RealmsPuzzle(s);
   const coffin = new Coffin(s, foes), mimic = new Mimic(s, foes), crypt = new Crypt(s, foes), capture = new Capture(s, foes, { coffin, mimic });
   const tricks = [capture, coffin, mimic, crypt, new Illusion(s), new Senses(s)];
   // mỗi tầng nhiều nhất một phòng trùm
@@ -39,11 +43,13 @@ export function createParts(s: Sim): Parts {
   const tide = new Tide(s, foes);
   // tạo trước trùm vì Kẻ Dắt Hồn cần nó; vẫn đứng cuối danh sách
   const lantern = s.floor.objs.some((o) => o.kind === 'lantern') ? new Lantern(s, foes) : undefined;
-  const boss = BOSSES[kind]!(s, foes, s.couch ? null : crypt, tide, lantern); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
+  const boss = BOSSES[kind]?.(s, foes, s.couch ? null : crypt, tide, lantern) ?? new IdleBoss(s, foes, kind); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
+  new Boar(s, foes, fell);
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;
     if (k === 'lure' || k === 'shadow') return; // Sleep và Lantern tự lo
+    if (k === 'ford' || k === 'fork' || k === 'guide') return; // chương 3: bộ phận của từng tầng tự lo
     if (k === 'veil') veil.start(r); else if (k === 'realms') realms.start(r); else if (k) puzzles.start(r);
   }, () => capture.owed());
   encounters.home.eel = (r) => tide.spot(r);
@@ -56,5 +62,5 @@ export function createParts(s: Sim): Parts {
   s.ev = (e) => { heard(e); sleep.hear(e); };
   sleep.open();
   // đèn đứng cuối: quái vừa thả trong tick này được xét sáng tối ngay
-  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(lantern ? [lantern] : [])] };
+  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : [])] };
 }

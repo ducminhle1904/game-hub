@@ -131,6 +131,7 @@ export function createHud() {
     text(roomText, h.room);
     for (let i = 0; i < flames.length; i++) {
       const f = flames[i], out = i >= h.souls;
+      show(f, i < h.soulsMax);
       if (!changed(f, 'out', out)) continue;
       setPic(f.firstChild as HTMLElement, out ? 'soul_off' : 'soul_on');
       f.classList.toggle('out', out);

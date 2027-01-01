@@ -1,4 +1,5 @@
 // Mọi con số cân bằng. Số ban đầu là điểm xuất phát, đo lại bằng tools/balance.ts rồi mới chỉnh.
+import type { ChapterId } from './chapters.ts';
 import type { ClassId, Elem, EnemyKind, ReactKind, RoomSettings, Shape, Slot, ZoneKind } from './types.ts';
 
 export const TICK = 60, DT = 1 / TICK;
@@ -163,6 +164,15 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   blower: { name: 'Kẻ Thổi Đèn', hp: 60, speed: 3, r: 0.45, dmg: 16, windup: 1, reach: 9, cd: 7, mass: 1, few: true },
   keeper: { name: 'Kẻ Dắt Hồn', hp: 3200, speed: 3.4, r: 1.1, dmg: 38, windup: 1.3, reach: 4, cd: 1.5, mass: 30, elite: true, boss: true },
   longarm: { name: 'Bóng Dài', hp: 380, speed: 2.3, r: 0.7, dmg: 40, windup: 0.65, reach: 9, cd: 1, mass: 4, elite: true, few: true },
+  // Chương 3. Máu và giây gồng lấy từ báo cáo 5, 8; TẠM: máu Lợn Lòi, Ma Trành và rễ, sát thương của ba quái `few` ở tầng 2, 3, tốc độ, cỡ thân, hồi chiêu. PR làm con nào thì đo lại con đó.
+  boar: { name: 'Lợn Lòi', hp: 160, speed: 3.4, r: 0.7, dmg: 30, windup: 0.9, reach: 9, cd: 3, mass: 3, few: true },
+  tranh: { name: 'Ma Trành', hp: 70, speed: 2.4, r: 0.5, dmg: 0, windup: 3, reach: 14, cd: 6, mass: 1, few: true },
+  tiger: { name: 'Ông Ba Mươi', hp: 2500, speed: 4.2, r: 1.3, dmg: 30, windup: 1, reach: 4, cd: 1.5, mass: 30, elite: true, boss: true },
+  frog: { name: 'Ếch Ương', hp: 120, speed: 2.6, r: 0.6, dmg: 24, windup: 1.1, reach: 8, cd: 2.5, mass: 1.5, few: true },
+  poler: { name: 'Kẻ Chống Sào', hp: 200, speed: 2.6, r: 0.55, dmg: 22, windup: 1, reach: 4, cd: 2, mass: 1.5, few: true },
+  drummer: { name: 'Kẻ Gõ Tre', hp: 90, speed: 3, r: 0.5, dmg: 12, windup: 1.2, reach: 1.9, cd: 4, mass: 1, few: true },
+  root: { name: 'Rễ', hp: 180, speed: 0, r: 0.8, dmg: 28, windup: 1, reach: 1.8, cd: 3, mass: 99 },
+  treant: { name: 'Mộc Tinh', hp: 5000, speed: 0, r: 2, dmg: 33, windup: 1.1, reach: 24, cd: 2.8, mass: 99, elite: true, boss: true },
 };
 /** Thanh choáng đầy 100 thì gục `groggy` giây và ăn thêm `more` sát thương. Chỉ quái elite. */
 export const STAGGER = { groggy: 5, more: 1.4, decay: 3 };
@@ -176,10 +186,21 @@ export const SCALE = { count: [1, 1.55, 2.55, 3.6], hp: [1, 1.25, 1.7, 2.2], bos
   /** nhân thời gian gồng */ windup: [1.2, 1, 1],
   /** nhân hồi chiêu của quái, `bossCd` của trùm */ cd: [1.3, 1, 1], bossCd: [1.6, 1, 1],
 };
-/** Chương 2 mức Khó nhân thêm vào `LEVEL`, theo số người 1..4: máu quái và hồi chiêu. Không tăng sát thương, không thêm quái. */
-export const HARD2 = { hp: [1, 1.18, 1.3, 1], cd: [1, 0.75, 0.7, 1] };
-/** hệ số của `HARD2` cho lượt này, 1 ở chương và mức khác */
-export const hard2 = (k: keyof typeof HARD2, chapter: number, level: number, size: number): number => (chapter === 2 && level === 2 ? HARD2[k][size - 1] : 1);
+/** lửa hồn: cả nhóm gục hết thì mất một, chơi lại từ cửa phòng đang đánh với `hp` máu. start = số lúc đầu lượt, chương và mức nào khác thì ghi ở `CHAPTER_HARD` */
+export const SOULS = { start: 3, hp: 0.6 };
+const FULL = [SOULS.start, SOULS.start, SOULS.start];
+/** Độ khó riêng của từng chương. hp, cd: máu quái và hồi chiêu nhân thêm vào `LEVEL` ở mức Khó, theo số người 1..4. souls: lửa hồn đầu lượt theo mức 0..2. Không tăng sát thương, không thêm quái. */
+export const CHAPTER_HARD: Record<ChapterId, { hp: number[]; cd: number[]; souls: number[] }> = {
+  1: { hp: [1, 1, 1, 1], cd: [1, 1, 1, 1], souls: FULL },
+  2: { hp: [1, 1.18, 1.3, 1], cd: [1, 0.75, 0.7, 1], souls: FULL },
+  3: { hp: [1.1, 1, 1.1, 1.25], cd: [0.6, 0.8, 0.7, 0.4], souls: [SOULS.start, SOULS.start, 2] },
+};
+/** Sát thương của một loài nhân riêng theo chương: đồ tể đánh 73,7% máu class yếu nhất, quá trần 70%; chương 1 và 2 giữ số cũ. */
+export const CHAPTER_DMG: Partial<Record<ChapterId, Partial<Record<EnemyKind, number>>>> = { 3: { brute: 0.94 } };
+/** hệ số mức Khó của lượt này, 1 ở mức khác */
+export const hardOf = (k: 'hp' | 'cd', chapter: ChapterId, level: number, size: number): number => (level === 2 ? CHAPTER_HARD[chapter][k][size - 1] : 1);
+/** lửa hồn đầu lượt */
+export const soulsOf = (chapter: ChapterId, level: 0 | 1 | 2): number => CHAPTER_HARD[chapter].souls[level];
 /** Đường Rước Đèn: cả tầng chung một cây đèn, quái chỉ mất máu trong ánh đèn (server/lantern.ts). */
 export const LANTERN = {
   /** bán kính sáng (m) khi khiêng, nằm đất, treo cột; mỗi thiêu thân bám lấy đi `moth` mét, không dưới `min` */
@@ -238,10 +259,8 @@ export const SLEEP = {
   lure: { press: 1.5, on: 0.8 },
 };
 
-// ── Gục, cứu, lửa hồn ──
+// ── Gục, cứu ──
 export const DOWN = { bleed: 15, revive: 2.4, range: 2.2, reviveHp: 0.45, clearHp: 0.4, ghostCd: 7, ghostR: 3.2, ghostSlow: 2, afterRevive: 1.5 };
-/** lửa hồn: cả nhóm gục hết thì mất một, chơi lại từ cửa phòng đang đánh với `hp` máu */
-export const SOULS = { start: 3, hp: 0.6 };
 export const HEART = { chance: 0.16, heal: 18 };
 export const CAMP_HEAL = 1, USE_RANGE = 2.2, /** dur: giây từ lúc bấm tới lúc chạm đất ở tầm xa nhất, windup: phần nhún lấy đà trong đó, rest: chưa đánh được sau khi ném */ THROW = { range: 9, windup: 0.2, dur: 0.8, rest: 0.6 };
 /** thùng nổ, bình dầu ném, thùng gỗ ném trúng quái */
@@ -307,3 +326,18 @@ export const TIDE = {
     /** hệ số tốc độ lúc nước cạn, rad/giây quay lúc cạn */ dryPace: 0.45, dryTurn: 1.2,
   },
 } as const;
+
+// ── Chương 3: số đã chốt trong kế hoạch. PR của từng tầng nối thêm vào bảng của mình ──
+/** Cây đổ: số cây mỗi phòng đánh, số nhát (đòn nặng tính 2), dài và bề rộng vùng đè (m), giây báo; dmg nhân `SCALE.hp` lên quái, choáng `stun` giây, hurt = máu người trúng mất.
+ * half: nửa bề dày thân; min: thân nằm ngắn hơn chừng này thì không đổ hướng đó; hết cây giữa trận thì `regrow` giây sau cây con mọc lại; thân sai khấc của câu đố mục sau `rot` giây; thân mục trước khi cây con lớn `sprout` giây */
+export const FELL = { trees: 9, hits: 3, len: 8, w: 3, warn: 1.2, dmg: 140, stun: 1, hurt: 30, half: 0.42, min: 3.5, regrow: 20, rot: 8, sprout: 1.5 } as const;
+/** Lợn Lòi: cào đất `ENEMIES.boar.windup` giây rồi lao `fly` giây, dài `len` m, vùng húc rộng `w`; húc trúng cây thì choáng `stun` giây; gần hơn `near` m thì lùi lấy đà */
+export const BOAR = { len: 9, w: 1.8, fly: 0.4, stun: 2.5, near: 2.5, push: 9 } as const;
+/** Bè: cảnh trôi `speed` m/giây, lòng bè w x d (m), số chặng, giây tối đa mỗi chặng */
+export const RAFT = { speed: 2, w: 19, d: 15, legs: 3, limit: 90 } as const;
+/** Tre: cao `h`, gõ hồi `cd` giây, báo `warn` giây, vùng khép dày `w`; kẹp mất dmg nhân `SCALE.hp`, dính `pin` giây (tinh nhuệ `pinElite`) và ăn đòn gấp `mul`, `rest` giây sau mới dính lại */
+export const BAMBOO = { h: 2, cd: 4, warn: 0.8, w: 3.5, dmg: 140, pin: 3, pinElite: 1.5, mul: 1.6, rest: 6 } as const;
+/** Cọp: mốc máu sang đoạn 2, 3; tiếng gầm vành khăn */
+export const TIGER = { phases: [0.6, 0.25], roar: { r0: 4.2, r1: 8.5, windup: 1.4, dmg: 22 } } as const;
+/** Mộc Tinh: mốc máu; vỏ còn nguyên ăn `bark` sát thương; tim hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại; nghỉ sau đòn theo số người; lùi `back` m sau tâm sân */
+export const TREANT = { phases: [0.65, 0.3], bark: 0.5, heart: { open: 6, mul: 1.6, rest: 6 }, rest: [2.8, 1.5, 0.8, 0.45], back: 7 } as const;

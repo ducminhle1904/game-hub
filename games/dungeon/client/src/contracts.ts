@@ -25,6 +25,8 @@ export interface RigApi {
   snap(p: V2): void; update(cam: THREE.PerspectiveCamera, to: V2, dt: number): void;
 }
 // ── render/stage.ts: class Stage implements StageApi ──
+/** một cú cây chạm đất hay mọc lại: gốc ở (x, z), nằm về hướng yaw dài len mét */
+export interface TimberFx { x: number; z: number; yaw: number; len: number; broken: boolean; leaf: number }
 export interface StageApi {
   readonly root: THREE.Group;
   build(f: FloorData, w: World, onProgress?: (p: number) => void): Promise<void>;
@@ -34,6 +36,8 @@ export interface StageApi {
   /** món đang được khiêng: đáy món ở at, quay theo yaw; gọi mỗi khung */ carry(obj: number, at: THREE.Vector3, yaw: number): void;
   /** ném: wait giây nữa mới rời tay, chạm đất sau dur giây */ fly(obj: number, from: V2, to: V2, dur: number, wait: number): void;
   /** gọi khi món chạm đất; hard = bị ném, không phải đặt xuống */ onLand(f: (kind: ObjKind, x: number, z: number, hard: boolean) => void): void;
+  /** cây bắt đầu nghiêng */ fell(e: Extract<GameEvent, { k: 'fell' }>): void;
+  /** gọi đúng khung cây chạm đất, cây mọc lại */ onTimber(f: (what: 'land' | 'grow', o: TimberFx) => void): void;
   /** ô an toàn của câu đố nhìn hộ, null = tắt */ safe(room: number, tiles: number[] | null): void;
   spike(i: number): void;
   /** phòng đã vào: bỏ lớp tối che phòng */ reveal(room: number, snap?: boolean): void;
@@ -73,6 +77,7 @@ export interface FxApi {
   readonly root: THREE.Group;
   event(e: GameEvent, c: FxCtx): void;
   /** bụi tung khi món chạm đất */ thud(x: number, z: number, hard: boolean): void;
+  /** bụi, lá khi cây chạm đất hay mọc lại */ timber(what: 'land' | 'grow', o: TimberFx): void;
   /** đường tia sáng câu đố gương */ beam(pts: V2[] | null, lit: boolean): void;
   /** dây sáng của trị liệu, gọi mỗi khung cho từng dây đang nối */ tether(key: number, a: THREE.Vector3, b: THREE.Vector3): void;
   /** vòng ngắm đặt chiêu ở điểm ngắm, null = tắt */ aim(o: { x: number; z: number; r: number; ok: boolean; /** chiêu chạy thẳng: dải từ (x, z) thay cho vòng */ line?: { yaw: number; l: number; w: number } } | null): void;
@@ -116,7 +121,7 @@ export type Screen = 'menu' | 'lobby' | 'dive' | 'loading' | 'game' | 'draft' | 
 export interface HudSkill { slot: Slot; key: string; name: string; /** giây còn lại */ left: number; total: number; /** đang giữ */ held: boolean }
 export interface HudMate { id: number; name: string; cls: ClassId; hp: number; mhp: number; sh: number; st: number; down: number; /** 0..1 đang được cứu */ up: number; ping: number; /** mũi tên ở mép màn hình khi ở ngoài khung: px và góc rad; null = đang thấy */ off: { x: number; y: number; a: number } | null }
 export interface HudState {
-  floor: number; floors: number; room: string; souls: number;
+  floor: number; floors: number; room: string; souls: number; /** lửa hồn lúc đầu lượt */ soulsMax: number;
   me: { cls: ClassId; hp: number; mhp: number; sh: number; st: number; guard: number; el: Elem | null; dash: number; carry: string | null; boons: string[]; down: number; up: number };
   skills: HudSkill[]; mates: HudMate[];
   boss: { kind: EnemyKind; name: string; hp: number; stagger: number; phase: number; immune: boolean } | null;
@@ -178,7 +183,7 @@ export type SoundKey =
   | 'hitBone' | 'hitHeavy' | 'hitBlock' | 'crit' | 'freeze' | 'shatter' | 'conduct' | 'blaze' | 'boom' | 'burstFire' | 'burstIce' | 'burstShock' | 'chariot' | 'thunder'
   | 'boneStep' | 'boneRise' | 'boneDie' | 'foeSwing' | 'foeShoot' | 'foeCast' | 'skullFuse' | 'stagger' | 'bossRoar' | 'bossSlam' | 'bossSplit' | 'bossJoin' | 'bossDie' | 'bossCrash' | 'bossBlast'
   | 'hurt' | 'down' | 'ghost' | 'revive' | 'heal' | 'heart' | 'step'
-  | 'doorLock' | 'doorOpen' | 'plate' | 'mirror' | 'crystal' | 'lever' | 'brazier' | 'spike' | 'chest' | 'carry' | 'throw' | 'break' | 'stairs' | 'solved' | 'roomClear' | 'wipe' | 'win' | 'ping' | 'camp'
+  | 'doorLock' | 'doorOpen' | 'plate' | 'mirror' | 'crystal' | 'lever' | 'brazier' | 'spike' | 'chest' | 'chop' | 'timberCrack' | 'timberFall' | 'sprout' | 'grunt' | 'carry' | 'throw' | 'break' | 'stairs' | 'solved' | 'roomClear' | 'wipe' | 'win' | 'ping' | 'camp'
   | 'surge' | 'flood' | 'charge' | 'bell' | 'taken' | 'back' | 'cueDrip' | 'cueChain' | 'cueFire' | 'cueWind' | 'cueRat' | 'cueChoir' | 'gateOk' | 'gateBad' | 'guide' | 'knock' | 'coffinBreak' | 'snuff' | 'unmask' | 'puff' | 'swap' | 'clothOn' | 'clothOff' | 'cross' | 'grate' | 'whisper' | 'heartbeat'
   | 'muyu' | 'wake' | 'stir' | 'drum'
   /** Orpheus: một nốt (cao độ theo `rate`), một hợp âm đàn; Medusa: rắn rít, hoá đá */ | 'note' | 'lyre' | 'snake' | 'petrify';

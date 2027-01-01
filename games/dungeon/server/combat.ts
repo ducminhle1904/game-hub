@@ -1,11 +1,11 @@
 // Sát thương, hồi máu, trạng thái và phản ứng, đòn báo trước, đạn.
-import { CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, LEVEL, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hard2 } from '../shared/config.ts';
+import { CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, LEVEL, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hardOf } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import type { Elem, ObjDef, ReactKind, Shape, V2 } from '../shared/types.ts';
 import type { Game } from './game.ts';
 import { footing } from './foes.ts';
-import { dropCarry, strike } from './items.ts';
+import { dropCarry, solidTarget, strike } from './items.ts';
 import type { Player } from './player.ts';
 import type { Foe, Hit, TeleOpts } from './sim.ts';
 
@@ -64,7 +64,7 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   if (f.frail) dmg *= f.frail;
   if (f.back && h.from && Math.abs(angDiff(yawTo(f.x, f.z, h.from.x, h.from.z), f.yaw)) > Math.PI / 2) dmg *= f.back;
   // mức khó áp vào sát thương nhận để quái không cần biết mức khó
-  dmg /= LEVEL.hp[g.level] * hard2('hp', g.chapter, g.level, g.size);
+  dmg /= LEVEL.hp[g.level] * hardOf('hp', g.chapter, g.level, g.size);
   const lost = Math.min(f.hp, dmg);
   f.hp -= dmg;
   if (by) by.stats.dmg += lost;
@@ -236,7 +236,7 @@ export function tickTeles(g: Game): void {
 
 // ── Đạn ──
 /** đạn của người chơi có thể trúng những món này */
-const STRIKABLE: ReadonlySet<ObjDef['kind']> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve']);
+const STRIKABLE: ReadonlySet<ObjDef['kind']> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree']);
 
 /** khoảng cách dọc theo đoạn bay tới chỗ chạm vòng (x,z,r), -1 = trượt */
 function along(q: Proj, len: number, x: number, z: number, r: number): number {
@@ -279,11 +279,11 @@ export function tickProjs(g: Game, dt: number): void {
       const slack = wall < full ? wall + 0.8 : len;
       let obj: ObjDef | null = null, at = target ? len : Infinity;
       for (const o of g.objs.values()) {
-        if (!(STRIKABLE.has(o.kind) || (o.kind === 'lantern' && q.elem === 'fire' && g.lamp?.r === 0)) || o.st === 2) continue;
+        if (!(STRIKABLE.has(o.kind) || (o.kind === 'lantern' && q.elem === 'fire' && g.lamp?.r === 0)) || !solidTarget(o)) continue;
         const t = along(q, slack, o.x, o.z, 0.65);
         if (t >= 0 && t < at) { at = t; obj = o; }
       }
-      if (obj) { strike(g, obj, q.by, q.elem); len = Math.min(at, len); end = hit = true; }
+      if (obj) { strike(g, obj, q.by, q.elem, { from: q.from }); len = Math.min(at, len); end = hit = true; }
       else if (target) {
         q.hit.add(target.id);
         const done = hurtFoe(g, target, { by: q.by, dmg: q.dmg, elem: q.elem, from: q.from });

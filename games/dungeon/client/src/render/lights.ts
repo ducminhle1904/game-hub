@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { damp } from '@hub/core/math.ts';
 import type { FloorData, Placed } from '../../../shared/types.ts';
 import { LOWER_PARS, U } from './cutaway.ts';
-import { FIELD_PARS } from './materials.ts';
+import { FIELD_PARS, FIELD_UNI } from './materials.ts';
 import { LOOKS } from './looks.ts';
 import { LAMP } from './stage-lantern.ts';
 
@@ -102,7 +102,7 @@ export class Lights {
     g.instanceCount = n;
     g.setAttribute('aFlame', new THREE.InstancedBufferAttribute(pos, 4));
     g.setAttribute('aInfo', (this.info = new THREE.InstancedBufferAttribute(info, 2)));
-    const uniforms = { uTime: U.time, uMe: U.me, uHeroes: U.heroes, uCamDir: U.camDir, uField: U.field, uFieldBox: U.fieldBox, uScale: { value: 1 } };
+    const uniforms = { uTime: U.time, uMe: U.me, uHeroes: U.heroes, uCamDir: U.camDir, ...FIELD_UNI, uScale: { value: 1 } };
     const m = new THREE.ShaderMaterial({ uniforms, vertexShader: FLAME_VERT, fragmentShader: FLAME_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5;
     this.root.add(mesh);
@@ -113,7 +113,7 @@ export class Lights {
     const eg = new THREE.BufferGeometry();
     eg.setAttribute('position', new THREE.BufferAttribute(ep, 3)); eg.setAttribute('aSeed', new THREE.BufferAttribute(es, 1));
     const em = new THREE.ShaderMaterial({
-      uniforms: { uTime: U.time, uField: U.field, uFieldBox: U.fieldBox }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: U.time, ...FIELD_UNI }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: `attribute float aSeed; uniform float uTime; varying float vA; varying vec3 vWp;
 void main(){ float t = fract(uTime * .55 + aSeed * 3.7); vec3 p = position;
   p.x += sin(uTime * 3. + aSeed * 40.) * .22 * t; p.z += cos(uTime * 2.3 + aSeed * 31.) * .22 * t; p.y += t * 1.6 + .2;
@@ -130,7 +130,7 @@ void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(roomShade
   private buildGlows(f: FloorData): void {
     const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
     const m = new THREE.ShaderMaterial({
-      uniforms: { uField: U.field, uFieldBox: U.fieldBox }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2,
+      uniforms: { ...FIELD_UNI }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2,
       vertexShader: `varying vec2 vUv; varying vec3 vC; varying vec3 vWp;
 void main(){ vUv = uv; vC = instanceColor; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: `varying vec2 vUv; varying vec3 vC; varying vec3 vWp; ${FIELD_PARS}

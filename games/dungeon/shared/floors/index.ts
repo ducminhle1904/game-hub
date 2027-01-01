@@ -1,4 +1,4 @@
-// Dựng một tầng của một chương: bộ dựng nằm ở ch1.ts, ch2.ts, phần chung ở rooms.ts; seed quyết định lật kiểu nào và đồ bày ra sao.
+// Dựng một tầng của một chương: bộ dựng nằm ở ch1.ts, ch2.ts, ch3.ts, phần chung ở rooms.ts; seed quyết định lật kiểu nào và đồ bày ra sao.
 // Chỉ lật theo trục nên lưới câu đố nhìn hộ vẫn nằm dọc z.
 import { CHAPTERS, lastFloor } from '../chapters.ts';
 import type { ChapterId } from '../chapters.ts';
@@ -6,7 +6,9 @@ import { inRect } from '../tide.ts';
 import type { FloorData } from '../types.ts';
 import { CH1 } from './ch1.ts';
 import { CH2 } from './ch2.ts';
+import { CH3 } from './ch3.ts';
 import { dress, gloom } from './decor.ts';
+import { furnishWild } from './forest.ts';
 import { CANDLE, FIRE, Kit } from './kit.ts';
 import type { Room, Slot } from './kit.ts';
 import { arena, chest, mid, spots, stairsRoom, trimSpots } from './rooms.ts';
@@ -147,23 +149,25 @@ function realmsPuzzle(k: Kit, r: Room): void {
   for (const s of [0, 1]) k.light(c.x + s * dx, 3.5, c.z + s * dz, 0x8a78ff, 4, 14);
 }
 
-const PLANS: Record<string, Builder> = { ...CH1, ...CH2 };
+const PLANS: Record<string, Builder> = { ...CH1, ...CH2, ...CH3 };
 
 export function buildFloor(n: number, seed: number, size: number, ch: ChapterId = 1): FloorData {
   const def = CHAPTERS[ch].floors[Math.min(lastFloor(ch), Math.max(1, n)) - 1];
   // mỗi chương một dãy hạt riêng cho cùng số tầng
   const k = new Kit((seed ^ Math.imul(n + (ch - 1) * 16, 0x9e3779b1)) >>> 0);
   const variant = Math.floor(k.rand() * 4);
+  k.sx = variant & 1 ? -1 : 1; k.sz = variant & 2 ? -1 : 1;
   // hạt quyết định câu đố thay thế, không phụ thuộc số người
   const alt = k.rand() < 0.5;
   const plan = PLANS[def.build](k, alt);
   // cầu thang phải khoét sàn trước khi lát
   for (const r of k.rooms) if (r.kind === 'exit') k.hole(r.cx + 1, r.cz + 1);
-  const slots = k.shell();
+  const slots = k.shell(plan.shell);
   /** đồ tĩnh của phòng hai cõi, để chép sang bản sao */
   let copy: [number, number, number, number, number, number] | null = null;
   k.rooms.forEach((r, i) => {
     const from = [k.props.length, k.solids.length, k.lights.length] as const;
+    if (k.wild) { furnishWild(k, r, slots[i], plan.furnish); return; }
     furnish(k, r, slots[i], size);
     const theme = plan.themes[i];
     if (!theme) return;
@@ -180,6 +184,6 @@ export function buildFloor(n: number, seed: number, size: number, ch: ChapterId 
     k.lights.push(...k.lights.slice(l0, l1).map(move));
   }
   trimSpots(k);
-  const floor = k.finish(n, seed, size, plan.name, variant & 1 ? -1 : 1, variant & 2 ? -1 : 1, plan.spawn);
+  const floor = k.finish(n, seed, size, plan.name, k.sx, k.sz, plan.spawn);
   return { ...floor, ch, look: def.look, ...(plan.extra && { extra: plan.extra }) };
 }

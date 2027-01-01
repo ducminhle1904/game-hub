@@ -6,7 +6,10 @@ import { merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts
 import type { ObjDef, ObjKind } from '../../../shared/types.ts';
 import { loadSolids, modelMesh } from './assets.ts';
 import { U } from './cutaway.ts';
+import { OVER, wood } from './forest-shapes.ts';
+import type { WildLook } from './looks.ts';
 import { glow, MAT } from './materials.ts';
+import { buildNotch, buildThorn, buildTree } from './stage-fell.ts';
 import { buildPylon, buildValve } from './stage-tide.ts';
 import { buildKey, buildLurePlate, buildStand } from './stage-sleep.ts';
 import { LAMP_BUILD } from './stage-lantern.ts';
@@ -69,6 +72,9 @@ function follow(v: ObjView, rate: number, target: () => number, apply: (k: numbe
     apply(k, t, dt);
   };
 }
+
+/** khối trơn giữ chỗ: rộng, cao, dày (m), màu */
+const stub = (w: number, h: number, d: number, color: number): Build => (v) => { mesh(drawn(`stub.${v.def.kind}`, () => [place(paint(new THREE.BoxGeometry(w, h, d), color), 0, h / 2, 0)]), MAT.solid, v.root); };
 
 const BUILD: Record<ObjKind, Build> = {
   ...LAMP_BUILD,
@@ -267,6 +273,33 @@ void main(){ float r = length(vec2(p.x, p.y - 2.75)), side = p.y > 2.75 ? r : ab
   key: buildKey,
   stand: buildStand,
   lureplate: buildLurePlate,
+  // cây đổ chỉ có ở tầng vỏ rừng: hình ở `WILD`
+  tree: () => {}, notch: () => {}, thorn: () => {},
+  // Chương 3, TẠM: PR của từng tầng thay bằng model
+  stalk: stub(0.5, 1, 0.5, 0x8a9a50), bamboo: stub(2, 2, 0.4, 0xd8cfa0),
+  soul: stub(0.5, 1.2, 0.5, 0xb8e0e8), shrine: stub(1.6, 1.8, 1.2, 0x8a4038), drum: stub(1, 1.2, 1, 0xa03828), bone: stub(0.6, 0.3, 0.3, 0xf0e8d0), blade: stub(0.3, 1.1, 0.15, 0xb0b8c0),
+};
+/** Dáng riêng của món ở vỏ rừng: cửa là hai cánh rễ co về hai gốc khi mở (khung do `Forest` vẽ), lối ra là vòm rễ bị bụi rễ bịt tới khi mở khoá. */
+const WILD: Partial<Record<ObjKind, (v: ObjView, look: WildLook, alt: boolean) => void>> = {
+  // `alt` ở tầng cây đổ: lửa trại là cái bếp của tiều phu, có mâm cúng
+  camp: (v, _look, alt) => {
+    if (!alt) return BUILD.camp(v);
+    mesh(wood('kitchen'), MAT.solid, v.root); mesh(wood('kitchen_glow'), glow(0xff7a20, 1.3), v.root); mesh(wood('offering'), MAT.solid, v.root, 0.2, 0, 2.1);
+  },
+  tree: buildTree, notch: buildNotch, thorn: buildThorn,
+  door: (v) => {
+    const wings = [mesh(wood('roots_l'), MAT.wall, v.root, -2), mesh(wood('roots_r'), MAT.wall, v.root, 2)];
+    follow(v, 7, () => (v.st === 1 ? 1 : 0), (k) => { for (const m of wings) { m.scale.x = Math.max(0.05, k); m.visible = k > 0.02; } });
+  },
+  stairs: (v) => {
+    const S = 0.8, add = (k: string, mat: THREE.Material, y = 0) => { const m = mesh(wood(k), mat, v.root, 0, y * S); m.scale.setScalar(S); return m; };
+    add('exit', MAT.wall); add('exit_over', MAT.wall, OVER);
+    const block = add('exit_block', MAT.solid), veil = add('exit_glow', glow(0xffe2a0, 1.3));
+    follow(v, 4, () => (v.st === 1 ? 1 : 0), (k, t) => {
+      block.position.y = -2.7 * k; block.visible = k < 0.97;
+      veil.visible = k > 0.2; veil.scale.y = S * k * (1 + 0.02 * Math.sin(t * 3));
+    });
+  },
 };
 const GATE_VEIL = new THREE.PlaneGeometry(2.4, 3.95).translate(0, 1.975, 0);
 /** cột sáng dưới hầm bốc lên, mờ dần theo độ cao */
@@ -277,10 +310,12 @@ const RAY = new THREE.ShaderMaterial({
 });
 
 /** Món mất hẳn ở trạng thái này. */
-const GONE: Partial<Record<ObjKind, number>> = { crate: 2, oil: 2, barrel: 2, heart: 2, crack: 1, coffin: 2, glass: 2, cloth: 2 };
+const GONE: Partial<Record<ObjKind, number>> = { crate: 2, oil: 2, barrel: 2, heart: 2, crack: 1, coffin: 2, glass: 2, cloth: 2, soul: 2, bone: 2, blade: 2 };
+/** Cây và bụi gai mất rồi vẫn còn gốc, còn vụn: tự lo phần hiện. */
 export const gone = (kind: ObjKind, st: number): boolean => GONE[kind] === st;
 
-export function createObj(def: ObjDef): ObjView {
+/** wild: màu của tầng vỏ rừng; alt: dáng khác của món ở tầng cây đổ (cây chắn lối vào phòng giấu, bếp tiều phu) */
+export function createObj(def: ObjDef, wild?: WildLook, alt = false): ObjView {
   const root = new THREE.Group();
   root.position.set(def.x, 0, def.z);
   root.rotation.y = def.kind === 'mirror' || def.kind === 'beam' ? 0 : (def.r * Math.PI) / 180;
@@ -289,7 +324,8 @@ export function createObj(def: ObjDef): ObjView {
     set(st, val) { this.st = st; this.v = val; root.visible = !gone(def.kind, st); },
   };
   OBJ_AT.set(def.id, root.position);
-  BUILD[def.kind](v);
+  const own = wild && WILD[def.kind];
+  if (own) own(v, wild, alt); else BUILD[def.kind](v);
   root.visible = !gone(def.kind, def.st);
   return v;
 }

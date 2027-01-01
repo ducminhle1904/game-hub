@@ -1,13 +1,13 @@
 // Vòng chơi một lượt: tầng, input, gục và cứu, wipe, snapshot. Cài Sim cho quái, câu đố, boss.
 import { rng } from '@hub/core/math.ts';
-import { CHAPTERS, lastFloor, testFloor } from '../shared/chapters.ts';
+import { CHAPTERS, lastFloor, testEntry } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
-import { BOONS, CLASSES, DOWN, DT, ENEMIES, GUARD, INTERP, MEDUSA, MOVE, SNAP_EVERY, SOULS, STAGGER, STATUS, TICK } from '../shared/config.ts';
+import { BOONS, CLASSES, DOWN, DT, ENEMIES, GUARD, INTERP, MEDUSA, MOVE, SNAP_EVERY, SOULS, STAGGER, STATUS, TICK, soulsOf } from '../shared/config.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import { stepOpts } from '../shared/pace.ts';
 import { inWater } from '../shared/tide.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../shared/types.ts';
-import type { ClassId, ClientMsg, FloorData, FloorRoom, GameEvent, Input, Mind, ObjDef, ObjState, Phase, TideState, ReactKind, RunStats, SnapEnemy, SnapPlayer, V2, ZoneKind, EnemyKind } from '../shared/types.ts';
+import type { ClassId, ClientMsg, Fate, FloorData, FloorRoom, GameEvent, Input, Mind, ObjDef, ObjState, Phase, TideState, ReactKind, RunStats, SnapEnemy, SnapPlayer, V2, ZoneKind, EnemyKind } from '../shared/types.ts';
 import { World, newMove, step } from '../shared/world.ts';
 import * as combat from './combat.ts';
 import type { Proj, Tele } from './combat.ts';
@@ -34,7 +34,7 @@ export interface Host {
   changed(): void;
   ended(win: boolean, stats: RunStats[]): void;
 }
-export interface GameOpts { seed?: () => number; parts?: (sim: Sim) => Parts; /** ép một trò ('blind', 'senses'…), câu đố ('veil', 'realms') hoặc một màn ('relics', 'whisper', 'win', 'lose') để thử */ force?: string; /** nhiều người chơi chung một màn hình, điện thoại làm tay cầm: bỏ mọi trò và câu đố phải giấu màn hình, snapshot mỗi tick */ couch?: boolean }
+export interface GameOpts { seed?: () => number; parts?: (sim: Sim) => Parts; /** ép một trò ('blind', 'senses'…), câu đố ('veil', 'realms'), một màn ('relics', 'whisper', 'win', 'lose'), hoặc vào thẳng một tầng (`testEntry`) để thử */ force?: string; /** nhiều người chơi chung một màn hình, điện thoại làm tay cầm: bỏ mọi trò và câu đố phải giấu màn hình, snapshot mỗi tick */ couch?: boolean }
 
 const EMPTY_AFTER = Math.round(0.25 * TICK), MAX_QUEUE = 24, MAX_CREDIT = 12, HISTORY = 20;
 const WIPE_DELAY = 1.5, BURN_TICK = 0.5, EMOTE_GAP = 1;
@@ -54,6 +54,7 @@ export class Game implements Sim {
   readonly tides = new Map<number, TideState>();
   active: FloorRoom | null = null;
   lamp: Sim['lamp'] = null;
+  fate?: Fate;
   projs: Proj[] = []; teles: Tele[] = []; zones: Zone[] = []; flights: Flight[] = [];
   draft: Draft | null = null;
   private timers: { at: number; fn: () => void }[] = [];
@@ -69,7 +70,7 @@ export class Game implements Sim {
   private started = 0; private wipeAt = 0; private ticks = 0;
   private burnAt = new WeakMap<Foe, number>();
   private venomAt = new WeakMap<Foe, number>();
-  private over: { chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[] } | null = null;
+  private over: { chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[]; fate?: Fate } | null = null;
   readonly host: Host;
   private build: FloorBuilder;
   private opts: GameOpts;
@@ -187,8 +188,11 @@ export class Game implements Sim {
   // ── Vòng chơi ──
   start(): void {
     this.seed = (this.opts.seed?.() ?? Math.floor(Math.random() * 0x7fffffff)) >>> 0;
-    this.souls = SOULS.start; this.started = this.now; this.over = null;
     this.chapter = this.host.chapter;
+    this.souls = soulsOf(this.chapter, this.level); this.started = this.now; this.over = null;
+    // đi tiếp từ phòng thử sang chương sau thì vào từ tầng 1 như thường
+    const entry = testEntry(this.force), test = entry?.chapter === this.chapter ? entry : undefined;
+    this.fate = test?.fate;
     const floors = CHAPTERS[this.chapter].floors.map((_, i) => i + 1);
     const has = (...kinds: string[]) => floors.some((n) => this.build(n, this.seed, 1, this.chapter).rooms.some((r) => kinds.includes(r.puzzle?.kind ?? '')));
     // ép câu đố: dò hạt tới khi có tầng chứa nó
@@ -197,7 +201,7 @@ export class Game implements Sim {
     if (this.couch) for (let k = 0; k < 200 && has('veil', 'realms'); k++) this.seed++;
     this.memo = { seen: [], last: 0, taken: new Map(), pact: null };
     for (const p of this.players()) { p.boons = []; p.stats = newStats(); p.ready = false; }
-    this.enterFloor(testFloor(this.force));
+    this.enterFloor(test?.floor ?? 1);
     // xem thử các màn ngoài trận: vào tầng hai giây rồi nhảy thẳng tới đó
     const f = this.force;
     if (f === 'relics' || f === 'whisper') this.later(2, () => this.nextFloor());
@@ -241,6 +245,7 @@ export class Game implements Sim {
     this.over = {
       chapter: this.chapter, win, floor: this.n, time: Math.round(this.now - this.started),
       stats: this.players().map((p) => ({ id: p.id, name: p.name, cls: p.cls, ...(Object.fromEntries(Object.entries(p.stats).map(([k, v]) => [k, Math.round(v)])) as unknown as Stats) })),
+      fate: this.fate,
     };
     for (const p of this.players()) { p.ready = false; p.out?.(JSON.stringify({ t: 'over', ...this.over })); }
     this.host.ended(win, this.over.stats);
@@ -250,8 +255,8 @@ export class Game implements Sim {
   /** rương đã mở của tầng này: lưu lại để dựng lại không phát phép lần nữa */
   openChests(): number[] { return [...this.objs.values()].filter((o) => o.kind === 'chest' && o.st !== 0).map((o) => o.id); }
   /** Tiếp tục lượt đã lưu, từ đầu tầng (hoặc từ vòng chọn phép). */
-  resumeRun(n: number, seed: number, souls: number, drafting: boolean, chapter: ChapterId = 1, elapsed = 0, chests: number[] = []): void {
-    this.chapter = chapter; this.seed = seed; this.souls = souls; this.started = this.now - elapsed;
+  resumeRun(n: number, seed: number, souls: number, drafting: boolean, chapter: ChapterId = 1, elapsed = 0, chests: number[] = [], fate?: Fate): void {
+    this.chapter = chapter; this.fate = fate; this.seed = seed; this.souls = souls; this.started = this.now - elapsed;
     this.enterFloor(n);
     for (const id of chests) { const o = this.objs.get(id); if (o?.kind === 'chest') this.setObj(o, 1); }
     if (drafting) this.nextFloor();

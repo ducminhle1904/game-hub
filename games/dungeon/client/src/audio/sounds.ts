@@ -100,6 +100,12 @@ export const SOURCES: Record<SoundKey, Source> = {
   brazier: { synth: [hiss(0.8, 1200, 0.55, 3, 100, 0.08), { w: 'sine', f: 110, to: 70, dur: 0.4, d: 6, g: 0.4 }] },
   spike: { file: 'trapSnap' }, chest: { file: 'door', rate: 1.3, synth: chord([659, 831, 988, 1319], 0.08, 0.5, 0.2) },
   carry: { file: 'knock', vol: 0.8 }, throw: { file: 'throw' }, break: { file: 'breakWood' },
+  // cây đổ: rìu vào gỗ (sau trầm dần), gỗ xé trước khi đổ, thân nện đất kèm lá, cây con bật lên
+  chop: { file: 'knock', rate: 0.62, vol: 0.9, synth: [{ w: 'sine', f: 190, to: 70, dur: 0.16, d: 16, g: 0.7 }, hiss(0.07, 2600, 0.45, 40, 500)], max: 3 },
+  timberCrack: { file: 'breakWood', rate: 0.62, synth: [...[0, 0.1, 0.17, 0.34, 0.42, 0.6, 0.66, 0.7].map((at, i): Layer => ({ w: 'noise', at, dur: 0.06, lp: 2400 - i * 140, hp: 300, d: 45, g: 0.7 })), { w: 'saw', f: 70, to: 150, dur: 1, a: 0.5, d: 0.6, g: 0.22, lp: 620, vib: [19, 0.18] }], max: 2 },
+  timberFall: { file: 'grenadeBoom', rate: 0.6, vol: 0.6, synth: [{ w: 'sine', f: 84, to: 30, dur: 0.6, d: 6, g: 0.95 }, hiss(0.9, 3800, 0.4, 4, 900, 0.03), ...rattle(5, 0.05, 260, 0.3)], max: 2 },
+  sprout: { synth: [hiss(0.4, 2400, 0.25, 7, 600, 0.12), { w: 'sine', f: 260, to: 560, dur: 0.35, a: 0.12, d: 4, g: 0.2 }], max: 2 },
+  grunt: { synth: [{ w: 'saw', f: 105, to: 68, dur: 0.34, a: 0.03, d: 6, g: 0.55, lp: 620, vib: [34, 0.22] }, { w: 'saw', f: 88, to: 60, at: 0.4, dur: 0.4, a: 0.03, d: 5, g: 0.5, lp: 560, vib: [31, 0.22] }], max: 2 },
   stairs: { file: 'gate', rate: 0.6, synth: chord([262, 330, 392], 0.15, 0.8, 0.2, 'tri'), max: 1 },
   solved: { synth: chord([523, 659, 784, 1047, 1319], 0.1, 0.8, 0.25, 'tri'), max: 1 },
   roomClear: { file: 'bell', vol: 0.6, synth: chord([392, 523, 784], 0.12, 0.7, 0.22, 'tri'), max: 1 },

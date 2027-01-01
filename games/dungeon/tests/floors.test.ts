@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import kit from '@hub/assets/kaykit.json' with { type: 'json' };
 import { CHAPTERS, CHAPTER_IDS, lastFloor } from '../shared/chapters.ts';
@@ -8,12 +9,14 @@ import { World } from '../shared/world.ts';
 import type { FloorData, FloorRoom, V2 } from '../shared/types.ts';
 
 const STEP = 0.5, R = 0.6;
-/** Loang từ chỗ xuất hiện khi mọi cửa mở, tường nứt đã vỡ và đồ khiêng được dọn đi. */
+/** Loang từ chỗ xuất hiện khi mọi cửa mở, tường nứt đã vỡ, đồ khiêng được dọn đi, cầu của Dựng Lối đã gác, cây câu đố và cây chắn phòng giấu đã đổ. */
 function flood(f: FloorData, from: V2 = f.spawn[0]): [number, number][] {
   const w = new World(f);
   for (const o of f.objs) {
     if (o.kind === 'door' || o.kind === 'grate') w.setObj([o.id, 0, 0, o.x, o.z]);
     if (o.kind === 'crack') w.setObj([o.id, 1, 0, o.x, o.z]);
+    if (o.kind === 'notch') w.setObj([o.id, 1, 0, o.x, o.z]);
+    if (o.kind === 'thorn' || f.fell?.hide.includes(o.id) || f.fell?.soft.includes(o.id)) w.setObj([o.id, 2, 0, o.x, o.z]);
     if (o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel') w.setObj([o.id, 2, 0, o.x, o.z]);
   }
   const seen = new Set<string>(), out: [number, number][] = [];
@@ -93,6 +96,12 @@ describe('cụm phòng tách riêng', () => {
 const ALL = CHAPTER_IDS.flatMap((ch) => Array.from({ length: lastFloor(ch) }, (_, i) => [ch, i + 1] as const));
 
 describe('dựng tầng', () => {
+  // sáu tầng đã mở phải y nguyên từng số: phần dựng chung gọi thêm một lần rand() là mọi tầng đổi
+  it.each([[1, 1, 'ef3db669fcd04066'], [1, 2, '04fd91a4ffb997e7'], [1, 3, 'baf2e2595773167f'], [2, 1, '6b68758dc371a504'], [2, 2, '63ed053b625172c6'], [2, 3, '31a636cbe468f370']] as const)('chương %i tầng %i: mã băm 200 hạt, 4 cỡ nhóm không đổi', (ch, n, want) => {
+    const h = createHash('sha256');
+    for (let seed = 1; seed <= 200; seed++) for (const size of [1, 2, 3, 4]) h.update(JSON.stringify(buildFloor(n, seed, size, ch)));
+    expect(h.digest('hex').slice(0, 16)).toBe(want);
+  });
   for (const [ch, n] of ALL) for (const size of [1, 2, 3, 4]) {
     it(`chương ${ch}, tầng ${n}, ${size} người, 30 seed`, () => {
       for (let seed = 1; seed <= 30; seed++) {

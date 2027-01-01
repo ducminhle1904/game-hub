@@ -42,6 +42,7 @@ export class Drive {
   private face = 0; private grabT = 0;
   /** quái đang bám khi giữ đánh */
   target = 0;
+  /** đánh lúc này là đốn cây: nút chính đổi nhãn */ chop = false;
   /** chỗ quái đứng ở tick trước và vận tốc ước từ đó: đạn bay cần đón đầu */
   private seen = new Map<number, { x: number; z: number; vx: number; vz: number }>();
 
@@ -110,6 +111,7 @@ export class Drive {
     if (cast && cast !== 'b') this.face = 0.45; else if (b & (BTN.A | BTN.B)) this.face = Math.max(this.face, 0.2);
     if (b & BTN.USE && c.grab) this.grabT = 0.3;
 
+    this.chop = free && !!this.tree(c, hint) && !c.foes.some((e) => Math.hypot(e[2] - me.x, e[3] - me.z) <= this.reach(def.a) + 0.6);
     let yaw = me.yaw;
     const toward = (p: V2) => Math.atan2(p.x - me.x, p.z - me.z);
     const goal = at ?? this.ahead(me, hint, 4);
@@ -129,19 +131,25 @@ export class Drive {
     for (const o of c.objs ?? []) {
       if (o.kind !== kind || o.st !== 0) continue;
       const d = Math.hypot(o.x - me.x, o.z - me.z);
-      if (d > reach + 0.6 || !c.world.los(me, o)) continue;
+      // cây tự chắn tầm nhìn tới gốc của nó: nhìn tới mặt ngoài của thân
+      const k = kind === 'tree' ? Math.max(0, 1 - 0.8 / Math.max(0.01, d)) : 1;
+      if (d > reach + 0.6 || !c.world.los(me, { x: me.x + (o.x - me.x) * k, z: me.z + (o.z - me.z) * k })) continue;
       const s = d + Math.abs(turnTo(hint, Math.atan2(o.x - me.x, o.z - me.z))) * 2;
       if (s < bs) { bs = s; best = { x: o.x, z: o.z }; }
     }
     return best;
   }
 
+  /** cây gần nhất đánh tới được; đánh xa cũng chỉ tự ngắm cây trong 6 m, kẻo bấm bừa là hết cây của sân */
+  private tree(c: DriveCtx, hint: number): V2 | null { return this.mark(c, 'tree', Math.min(6, this.reach(CLASSES[c.self.cls].skills.a)), hint); }
+  private reach(d: SkillDef): number { return d.range ?? (d.shape?.k === 'cone' ? d.shape.r + 1.5 : d.shape?.k === 'line' ? d.shape.l + 0.7 : 6); }
+
   /** điểm ngắm của một chiêu: kéo (ax, ay) thì ngắm tay, không thì tự ngắm */
   private aim(c: DriveCtx, slot: Slot, ax: number, ay: number, hint: number): V2 {
     const me = c.self, d: SkillDef = me.carry ? { ...CLASSES[me.cls].skills.a, range: THROW.range, shape: undefined } : CLASSES[me.cls].skills[slot];
     /** chiêu đặt vùng: kéo dài bao nhiêu thì xa bấy nhiêu */
     const placed = d.range !== undefined && d.shape?.k === 'circle';
-    const reach = d.range ?? (d.shape?.k === 'cone' ? d.shape.r + 1.5 : d.shape?.k === 'line' ? d.shape.l + 0.7 : 6);
+    const reach = this.reach(d);
     /** chiêu chạy theo đường thẳng tầm xa: chọn hướng qua nhiều quái nhất */
     const lane = d.range !== undefined && d.shape?.k === 'line' && !d.lunge ? d.shape : null;
     if (ax || ay) {
@@ -179,8 +187,8 @@ export class Drive {
       const v = this.seen.get(best[0]), t = d.speed ? Math.min(0.6, Math.hypot(best[2] - me.x, best[3] - me.z) / d.speed) : d.delay ?? 0;
       return { x: best[2] + (v?.vx ?? 0) * t, z: best[3] + (v?.vz ?? 0) * t };
     }
-    // hết quái: cung thủ ngắm cần gạt xa, pháp sư hệ lửa ngắm chậu chưa cháy
+    // hết quái: cung thủ ngắm cần gạt xa, pháp sư hệ lửa ngắm chậu chưa cháy, ai cũng ngắm cây ở gần
     const thing = slot === 'a' && !me.carry ? CLASSES[me.cls].pull ? this.mark(c, 'lever', 22, hint) : CLASSES[me.cls].elem && me.el === 'fire' ? this.mark(c, 'brazier', 14, hint) : null : null;
-    return thing ?? this.ahead(me, hint, placed ? reach * 0.6 : reach);
+    return thing ?? (slot === 'a' && !me.carry ? this.tree(c, hint) : null) ?? this.ahead(me, hint, placed ? reach * 0.6 : reach);
   }
 }

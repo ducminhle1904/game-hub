@@ -2,14 +2,15 @@
 import * as THREE from 'three';
 import { createObj, loadObjs } from './stage-objs.ts';
 import type { ObjKind } from '../../../shared/types.ts';
+import type { WildLook } from './looks.ts';
 
-const KINDS: ObjKind[] = ['door', 'plate', 'crate', 'oil', 'barrel', 'mirror', 'beam', 'crystal', 'altar', 'lever', 'brazier', 'chest', 'camp', 'stairs', 'crack', 'heart', 'gate', 'coffin', 'candle', 'glass', 'cloth', 'grate', 'pylon', 'valve', 'key', 'stand', 'lureplate', 'lantern', 'hook', 'statue', 'lock'];
+const KINDS: ObjKind[] = ['door', 'plate', 'crate', 'oil', 'barrel', 'mirror', 'beam', 'crystal', 'altar', 'lever', 'brazier', 'chest', 'camp', 'stairs', 'crack', 'heart', 'gate', 'coffin', 'candle', 'glass', 'cloth', 'grate', 'pylon', 'valve', 'key', 'stand', 'lureplate', 'lantern', 'hook', 'statue', 'lock', 'tree', 'notch', 'thorn', 'stalk', 'bamboo', 'soul', 'shrine', 'drum', 'bone', 'blade'];
 const CAPACITY = 700, OFF_LAYER = 31;
 
 /** mọi món phát sáng chung một vật liệu, màu đặt theo từng món */
 const GLOW = new THREE.MeshBasicMaterial();
 const keyOf = (m: THREE.Material): THREE.Material => (m instanceof THREE.MeshBasicMaterial ? GLOW : m);
-const sample = (kind: ObjKind) => createObj({ id: 0, kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: 0 });
+const sample = (kind: ObjKind, wild?: WildLook, alt = false) => createObj({ id: 0, kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: 0 }, wild, alt);
 /** Tạo sẵn hình từng loại món, mỗi nhịp một loại. Gọi lúc còn ở menu (model đã nạp) để bấm xuống hầm không khựng. */
 export async function warmObjs(): Promise<void> {
   await loadObjs();
@@ -21,10 +22,12 @@ export class ObjBatch {
   private batches = new Map<THREE.Material, { mesh: THREE.BatchedMesh; geos: Map<THREE.BufferGeometry, number> }>();
   private items: { src: THREE.Mesh; mesh: THREE.BatchedMesh; id: number }[] = [];
 
-  /** Dựng thử mỗi loại một món để biết trước mọi hình, món sinh thêm giữa trận vẫn đủ chỗ. */
-  constructor(parent: THREE.Object3D) {
+  /** Dựng thử mỗi loại một món để biết trước mọi hình, món sinh thêm giữa trận vẫn đủ chỗ. kit: đã nạp kit.glb; tường nứt lấy hình ở đó nên tầng không nạp thì bỏ qua. */
+  constructor(parent: THREE.Object3D, wild?: WildLook, kit = true) {
     const found = new Map<THREE.Material, { geos: Set<THREE.BufferGeometry>; cast: boolean }>();
-    for (const kind of KINDS) sample(kind).root.traverse((o) => {
+    const all = KINDS.filter((k) => kit || k !== 'crack').map((k) => sample(k, wild));
+    if (wild) all.push(sample('tree', wild, true), sample('camp', wild, true));
+    for (const v of all) v.root.traverse((o) => {
       if (!batchable(o)) return;
       const k = keyOf(o.material);
       let f = found.get(k);
@@ -36,6 +39,8 @@ export class ObjBatch {
       for (const g of f.geos) { v += g.attributes.position.count; ix += g.index?.count ?? 0; }
       const mesh = new THREE.BatchedMesh(CAPACITY, v, Math.max(1, ix), mat);
       mesh.castShadow = f.cast; mesh.receiveShadow = mat !== GLOW; mesh.sortObjects = false;
+      // khối bao của cả mẻ tính một lần, lúc món còn ẩn chưa có chỗ đứng: để nguyên thì món hiện ra sau (màn sáng lối ra) bị cắt mất. Từng món vẫn tự loại
+      mesh.frustumCulled = false;
       const geos = new Map<THREE.BufferGeometry, number>();
       for (const g of f.geos) geos.set(g, mesh.addGeometry(g));
       this.batches.set(mat, { mesh, geos });
@@ -47,6 +52,7 @@ export class ObjBatch {
       if (!batchable(o) || this.items.length >= CAPACITY) return;
       const b = this.batches.get(keyOf(o.material))!, id = b.mesh.addInstance(b.geos.get(o.geometry)!);
       if (b.mesh.material === GLOW) b.mesh.setColorAt(id, (o.material as THREE.MeshBasicMaterial).color);
+      if (o.userData.tint) b.mesh.setColorAt(id, o.userData.tint as THREE.Color);
       o.layers.set(OFF_LAYER);
       this.items.push({ src: o, mesh: b.mesh, id });
     });
