@@ -5,7 +5,7 @@ import { rng } from '@hub/core/math.ts';
 import { buildGrass, type Grass } from '@hub/core/render/grass.ts';
 import type { ClumpKind, FloorData, Wild } from '../../../shared/types.ts';
 import { DETAIL } from './cutaway.ts';
-import { TREES, wood } from './forest-shapes.ts';
+import { GATE_Y, TREES, wood } from './forest-shapes.ts';
 import { LOOKS, type WildLook } from './looks.ts';
 import { MAT, shiny, surface } from './materials.ts';
 import { Rain } from './stage-rain.ts';
@@ -98,7 +98,7 @@ export class Forest {
 
     const solid: Item[] = wild.clumps.map((c) => ({ g: c.kind, x: c.x, y: 0, z: c.z, r: (c.r * Math.PI) / 180, s: [c.hx * 1.06, CLUMP_H[c.kind], c.hz * 1.08], c: tint(c.kind === 'bush' ? look.leaf[Math.floor(rand() * 3)] : c.kind === 'log' || c.kind === 'stump' ? look.bark : look.stone) }));
     for (const p of wild.posts) solid.push({ g: 'post', x: p.x, y: 0, z: p.z, r: rand() * 6.283, s: [1, 0.9 + rand() * 0.25, 1], c: tint(look.bark) });
-    for (const g of wild.gates) solid.push({ g: 'gate', x: g.x, y: 0, z: g.z, r: (g.r * Math.PI) / 180, s: [1, 1, 1], c: new THREE.Color(0xffffff) });
+    for (const g of wild.gates) solid.push({ g: 'gate', x: g.x, y: GATE_Y, z: g.z, r: (g.r * Math.PI) / 180, s: [1, 1, 1], c: new THREE.Color(0xffffff) });
     this.batch(solid, MAT.wall, true);
 
     if (LOOKS[f.look].rain) { this.rain = new Rain(); this.root.add(this.rain.mesh); }

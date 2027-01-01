@@ -88,6 +88,13 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Bóng giả là `Foe` `keeper` giữ máu gấp `HUSK`, đánh lại số ngẫu nhiên: không thêm gì vào snapshot làm lộ con thật; dấu duy nhất là `EF.SHADOW` khi đèn đủ gần.
 - Khó hơn cho nhóm đông nằm ở `keeper.group` (thêm tay xương, nghỉ ngắn hơn), không tăng sát thương hay máu; chơi một mình không đổi.
 
+## Vỏ rừng (chương 3)
+- Kit dựng với vỏ `wild` thì không có tường, gạch: `FloorData.wild` ghi ô đất, vật có hộp chắn, trụ, cổng; client tự trồng cây, bụi, cỏ từ đó (`render/stage-forest.ts`). Luật bày ở `shared/floors/forest.ts`. Đừng thêm `rand()` vào đường của vỏ hầm: mã băm sáu tầng cũ có test.
+- Đặt vật có hộp chắn trong phòng rừng thì qua `Yard.add`, nó từ chối chỗ sinh khe 0,9 đến 1,9 m (lưới tìm đường bảo lọt mà quái to không lọt) và chỗ cắt rời góc sân. Phòng `own: true` để trống cho tầng tự bày.
+- Cây chỉ trồng ngoài mép, tán lùi 1,5 m, cạnh quay về camera luôn hạ. Món treo trên đầu thì đặt gốc cao hơn 0,5 m để nó biến mất khi hạ, không thì bẹp thành tấm ván chắn lối.
+- Màu của tầng nằm hết ở `LOOKS` (`render/looks.ts`), kể cả viền, mặt cắt, luồng sáng, bóng lá, mưa. Đổi trời giữa tầng bằng `after` và `gfx.clearUp()`: chỉ đổi số, không dịch lại shader.
+- Hình lấy qua `wood('<tên>')` ở `render/forest-shapes.ts`. Sàn phải giữ tối và ngả lam: vòng báo cần ΔE từ 30 với cả mắt mù đỏ.
+
 ## Thử
 - `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3 thêm được số phận con cọp: `?thu=c3:3:slain`. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.
 - Nhóm thử mỗi người một máy: `DUNGEON_THU=c3:1 pnpm dev` (hay `pnpm start`), mọi phòng của server đó vào thẳng tầng ấy. Bản Cloudflare không có đường này.

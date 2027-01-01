@@ -5,6 +5,7 @@ import { rng } from '@hub/core/math.ts';
 import { blob, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
 
 const W = 0xffffff, BARK = 0x6a5646, DARK = 0x3c3028, PALE = 0xc8b48a, ROPE = 0xd8c8a0;
+export const GATE_Y = 3;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** sáng dần từ mặt dưới lên mặt trên, cho khối lá ra khối dù nắng phẳng */
 function lit(g: THREE.BufferGeometry, lo: number, hi: number): THREE.BufferGeometry {
@@ -48,9 +49,9 @@ const SHAPES: Record<string, () => THREE.BufferGeometry> = {
   stump: () => lit(merge([cyl(0.72, 0.86, 1, 8, W, 0.14).translate(0, 0.5, 0), place(cyl(0.6, 0.6, 0.04, 8, 0xfff0c8), 0, 1.01, 0), ...[0.4, 1.9, 3.6, 5.1].flatMap((a) => limb([V(Math.sin(a) * 0.6, 0.4, Math.cos(a) * 0.6), V(Math.sin(a) * 1.15, -0.05, Math.cos(a) * 1.15)], 0.28, 0.1, W, 4))]), 0.7, 1.1),
   // trụ hai bên lối: gốc to gãy ngang, có rễ
   post: () => lit(merge([...limb([V(0, -0.2, 0), V(0.05, 1.6, 0.04), V(-0.06, 3, 0)], 0.62, 0.4, W, 7), ...[0, 1.3, 2.5, 3.8, 5].flatMap((a) => limb([V(Math.sin(a) * 0.35, 0.8, Math.cos(a) * 0.35), V(Math.sin(a) * 1.05, -0.06, Math.cos(a) * 1.05)], 0.26, 0.08, W, 4)), ...limb([V(-0.1, 2.9, 0.1), V(-0.22, 3.5, 0.18)], 0.16, 0.02, W, 4), ...limb([V(0.16, 2.9, -0.1), V(0.24, 3.3, -0.12)], 0.14, 0.02, W, 4)]), 0.65, 1.12),
-  // cổng rừng: xà gỗ bắc ngang hai trụ, dây thừng và dải vải
+  // cổng rừng: xà gỗ bắc ngang hai trụ, dây thừng và dải vải. Gốc ở độ cao GATE_Y: món có gốc trên 0,5 m thì co mất khi hạ, chứ không bẹp thành tấm ván chắn lối
   gate: () => merge([...limb([V(-2.7, 3.3, 0), V(0, 3.62, 0), V(2.7, 3.35, 0)], 0.2, 0.2, BARK, 6), ...limb([V(-2.3, 2.92, 0), V(0, 2.98, 0), V(2.3, 2.9, 0)], 0.1, 0.1, DARK, 5),
-    ...limb([V(-2, 2.9, 0.16), V(-1, 2.62, 0.2), V(0, 2.5, 0.2), V(1, 2.6, 0.2), V(2, 2.9, 0.16)], 0.075, 0.075, ROPE, 5), ...[-1.3, -0.45, 0.45, 1.3].map((x, i) => place(paint(new THREE.BoxGeometry(0.2, 0.62, 0.03), i % 2 ? 0xb8a888 : 0x9a4a38), x, 2.22 + Math.abs(x) * 0.08, 0.2, 0.12 * (i - 1.5)))]),
+    ...limb([V(-2, 2.9, 0.16), V(-1, 2.62, 0.2), V(0, 2.5, 0.2), V(1, 2.6, 0.2), V(2, 2.9, 0.16)], 0.075, 0.075, ROPE, 5), ...[-1.3, -0.45, 0.45, 1.3].map((x, i) => place(paint(new THREE.BoxGeometry(0.2, 0.62, 0.03), i % 2 ? 0xb8a888 : 0x9a4a38), x, 2.22 + Math.abs(x) * 0.08, 0.2, 0.12 * (i - 1.5)))]).translate(0, -GATE_Y, 0),
   // cửa rễ: bảy rễ nhọn đan chéo, chìm xuống đất là mở
   roots: () => {
     const rand = rng(51), list: THREE.BufferGeometry[] = [];
