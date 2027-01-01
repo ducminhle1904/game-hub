@@ -35,6 +35,8 @@ const EMOTE: [string, number, number, number][] = [['Spellcast_Raise', 0.5, 1, 1
 const EYE = new Map<number, THREE.Color>();
 /** clip nhảy bổ: khuỵu sâu nhất, rời đất (giây trong clip); vũ khí chạm đất ở `atk.hit` */
 const LEAP_LOW = 0.1, LEAP_OFF = 0.2;
+/** to như trùm: bóng thật, chớp nhẹ */
+const large = (d: Def): boolean => d.large ?? d.scale >= 2;
 /** thời gian khuỵu so với thời gian bay, đúng ở mọi mức khó */
 const CROUCH = LEAP.crouch / (LEAP.delay - LEAP.crouch);
 const glowColor = (h: number) => EYE.get(h) ?? (EYE.set(h, new THREE.Color(h)), EYE.get(h)!);
@@ -124,6 +126,7 @@ export class Actor implements Creature {
   private shell: [THREE.SkinnedMesh, THREE.SkinnedMesh] | null = null;
   /** đồ đeo dựng bằng code, ẩn khi xác tan */ readonly parts: THREE.Object3D[] = [];
   /** dáng đang ngủ, '' = thức */ bed = '';
+  /** thú: clip đi thay cho đi và chạy thường, '' = thường */ gait = '';
   /** viền và bóng xuyên tường theo màu ghế; null = tắt */
   seat(color: string | null): void {
     if (!color) { if (this.shell) for (const m of this.shell) m.visible = false; return; }
@@ -144,12 +147,12 @@ export class Actor implements Creature {
     if (ghostable) this.ghostMat = actorMaterial(this.u, true);
     const i = instance(def, this.mat);
     this.mesh = i.mesh;
-    this.shadow = (ghostable && def !== FOES.lurker) || def.scale >= 2;
+    this.shadow = (ghostable && def !== FOES.lurker) || large(def);
     this.mesh.castShadow = this.shadow;
     this.body.add(i.root); this.root.add(this.body); this.root.scale.setScalar(def.scale);
     i.root.traverse((o) => { if (/handslot\.?[lr]$/.test(o.name)) this.slots.push(o); if (/handslot\.?r$/.test(o.name)) this.hand = o; });
     this.mixer = def.skinned ? new THREE.AnimationMixer(i.root) : null;
-    this.low = this.mixer && new Layer(this.mixer, false); this.up = this.mixer && new Layer(this.mixer, true);
+    this.low = this.mixer && new Layer(this.mixer, false, def.beast); this.up = this.mixer && new Layer(this.mixer, true, def.beast);
     if (this.hand) {
       this.tip.set(...(def.tip ?? [0, 0.1, 0]));
     }
@@ -186,7 +189,7 @@ export class Actor implements Creature {
     this.x = this.px = x; this.z = this.pz = z; this.yaw = yaw; this.vx = this.vz = this.kx = this.kz = 0;
     this.flash = this.flashWait = this.frost = this.stop = this.rise = this.busy = this.dying = this.roll = this.fuse = this.st = this.act = this.emo = 0;
     this.leap = null; this.lift = this.blend = 0; this.pin = false;
-    this.bed = ''; for (const p of this.parts) p.visible = true;
+    this.bed = this.gait = ''; for (const p of this.parts) p.visible = true;
     this.wind = this.windDur = this.atk = this.mem = 0; this.spread = 1; this.carrying = false; this.holding?.reset();
     this.down = this.split = this.full = false; this.setLook(this.def === FOES.lurker ? 4 : 0);
     if (this.band) this.band.visible = false;
@@ -310,6 +313,7 @@ export class Actors implements ActorsApi {
     const kinds = [...new Set(foes)].filter((k): k is EnemyKind => k in FOES);
     await Promise.all([loadRigs([...Object.values(HEROES), ...kinds.map((k) => FOES[k])], onProgress), this.orbit.load()]);
     for (const c of ['Running_A', 'Walking_D_Skeletons', 'Running_C', 'Running_B', 'Walking_A']) this.stride.set(c, strideSpeed(HEROES.warrior.file, c));
+    for (const k of kinds) { const d = FOES[k]; if (d.beast) for (const c of [d.walk, d.run, d.dash ?? d.run, `${d.file}/stalk`]) if (clipLength(c)) this.stride.set(c, strideSpeed(d.file, c)); }
     // tạo sẵn bể theo số quái có thể cùng sống, lúc đánh không phải dựng thêm
     const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1, watch: 4, lull: 4, general: 1, shade: 1, moth: 8, blower: 4, longarm: 1, keeper: 8, boar: 4, tranh: 3, tiger: 1, frog: 4, poler: 4, drummer: 3, root: 4, treant: 1 };
     for (const c of Object.keys(HEROES)) this.fill(c, HEROES[c as ClassId], 1, true);
@@ -408,7 +412,7 @@ export class Actors implements ActorsApi {
       if (!a || !atk?.length) return;
       const x = atk[e.n % atk.length], rate = x.hit / Math.max(0.2, e.dur);
       a.both(x.clip, 0.12, rate, true, true);
-      a.atkHit = x.hit; a.busy = e.dur + 0.45; a.full = true;
+      a.atkHit = x.hit; a.busy = e.dur + (x.rest ?? 0.45); a.full = true;
     } else if (e.k === 'keeper') {
       const a = this.fs.get(e.id);
       if (a) { a.atk = KEEPER_POSE[e.what]; a.wind = e.dur + 0.3; }
@@ -424,7 +428,7 @@ export class Actors implements ActorsApi {
       if (!a) return;
       // vua to và bị cả nhóm đánh liên tục: chớp nhẹ thôi, không thì thành khối trắng chói mắt
       // chớp cách nhau, không thì bị đánh dồn là nháy quá 3 lần một giây (quái to nửa giây)
-      const big = a.def.scale >= 2;
+      const big = large(a.def);
       // bị khiên chặn thì thân không chớp: chỉ còn tia và vòng ở khiên
       if (!e.blocked && a.flashWait <= 0) { a.flash = (e.heavy || e.crit ? 1 : 0.65) * (big ? 0.35 : 1); a.flashWait = big ? 0.5 : 0.34; }
       const by = this.ps.get(e.by), dx = a.x - (by?.x ?? e.x), dz = a.z - (by?.z ?? e.z), d = Math.hypot(dx, dz) || 1;
@@ -475,6 +479,15 @@ export class Actors implements ActorsApi {
     const a = this.ps.get(id);
     if (a) { a.kx = Math.sin(a.yaw) * d; a.kz = Math.cos(a.yaw) * d; }
   }
+  /** Thú bốn chân diễn một clip của chính nó (`stalk`, `pant`, `collapse`...). dur: co giãn cả clip cho vừa chừng ấy giây, 0 = đúng tốc độ gốc. loop: lặp tới khi có lệnh khác, còn không thì giữ khung cuối rồi trả về dáng đứng, đi sau `hold` giây. */
+  act(id: number, clip: string, o: { dur?: number; loop?: boolean; hold?: number; fade?: number } = {}): void {
+    const a = this.fs.get(id), name = a && `${a.def.file}/${clip}`, len = name ? clipLength(name) : 0;
+    if (!a || !name || !len) return;
+    a.both(name, o.fade ?? 0.15, o.dur ? len / o.dur : 1, !o.loop, true);
+    a.busy = o.loop ? Infinity : (o.dur || len) + (o.hold ?? 0); a.full = true; a.atkHit = 0;
+  }
+  /** Đổi dáng đi của thú (`stalk` khi rình); bỏ trống là về dáng thường. Nhịp chân vẫn theo tốc độ thật. */
+  gait(id: number, clip?: string): void { const a = this.fs.get(id); if (a) a.gait = clip ? `${a.def.file}/${clip}` : ''; }
   hitstop(ids: { player?: number; foe?: number }, sec: number): void {
     const p = ids.player === undefined ? undefined : this.ps.get(ids.player), f = ids.foe === undefined ? undefined : this.fs.get(ids.foe);
     if (p) p.stop = sec;
@@ -593,7 +606,11 @@ export class Actors implements ActorsApi {
     const c = Math.cos(a.yaw), n = Math.sin(a.yaw), fwd = a.vx * n + a.vz * c, side = a.vx * c - a.vz * n;
     let clip = hero ? a.def.run : speed > 3.1 ? a.def.run : a.def.walk;
     let dir = 1;
-    if (Math.abs(side) > Math.abs(fwd) * 1.1) clip = side > 0 ? 'Running_Strafe_Left' : 'Running_Strafe_Right';
+    if (a.def.beast) { // bốn chân không bước ngang: đi thẳng theo tốc độ thật, lùi thì chạy ngược
+      if (fwd < -0.3 && Math.abs(fwd) > Math.abs(side)) dir = -1;
+      const run = this.stride.get(a.def.run)! * a.def.scale, walk = this.stride.get(a.def.walk)! * a.def.scale;
+      clip = a.gait || (a.def.dash && speed > run * 1.25 ? a.def.dash : speed > Math.sqrt(walk * run) ? a.def.run : a.def.walk);
+    } else if (Math.abs(side) > Math.abs(fwd) * 1.1) clip = side > 0 ? 'Running_Strafe_Left' : 'Running_Strafe_Right';
     else if (fwd < -0.3) dir = -1; // lùi: chạy ngược clip, chân vẫn khớp đất
     const ref = (this.stride.get(clip) ?? this.stride.get('Running_A') ?? 4) * a.def.scale;
     out.clip = clip; out.rate = dir * Math.min(2.4, Math.max(0.55, speed / ref));
@@ -733,8 +750,10 @@ export class Actors implements ActorsApi {
       if (atk) {
         // tua clip theo đúng đồng hồ của cú nhảy: khuỵu, bật, chém xuống đúng lúc chạm đất
         const c = Math.min(1, Math.max(0, 1 - (l.t0 - now) / ((l.t1 - l.t0) * CROUCH))), k = (now - l.t0) / (l.t1 - l.t0);
-        const time = now < l.t0 ? (c < 0.7 ? LEAP_LOW * Math.sin((c / 0.7) * Math.PI / 2) : LEAP_LOW + (LEAP_OFF - LEAP_LOW) * (c - 0.7) / 0.3) : LEAP_OFF + (atk.hit - LEAP_OFF) * Math.min(1, k);
+        const lo = atk.low ?? LEAP_LOW, off = atk.off ?? LEAP_OFF;
+        const time = now < l.t0 ? (c < 0.7 ? lo * Math.sin((c / 0.7) * Math.PI / 2) : lo + (off - lo) * (c - 0.7) / 0.3) : off + (atk.hit - off) * Math.min(1, k);
         if (now < l.t1) { a.low!.seek(time); a.up!.seek(time); }
+        else if (a.low!.held && atk.land) { a.both(atk.land, 0.04, 1, true, true); a.busy = clipLength(atk.land); a.full = true; }
         else if (a.low!.held) { a.low!.seek(atk.hit); a.up!.seek(atk.hit); a.low!.rate = a.up!.rate = 1.5; }
       }
       // chạm đất rồi thì đứng đó tới khi vị trí nội suy (đi sau INTERP) tới nơi
@@ -793,7 +812,7 @@ export class Actors implements ActorsApi {
       if (st & EF.GROGGY) this.stars(a);
     } else if (a.low) {
       if (a.atkHit && a.low.time >= a.atkHit) { a.low.rate = 1.5; a.up!.rate = 1.5; a.atkHit = 0; }
-      if (st & EF.GROGGY) { a.both('Hit_B', 0.2, 0.25, true); this.stars(a); }
+      if (st & EF.GROGGY) { a.both('Hit_B', 0.2, a.def.beast ? 1 : 0.25, !a.def.beast); this.stars(a); }
       else if (st & EF.SLEEP) {
         // cụm ngủ: kẻ nằm kẻ ngồi, thở chậm; Tướng Ngủ luôn nằm
         const fresh = !a.bed;

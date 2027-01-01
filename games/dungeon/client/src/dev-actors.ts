@@ -15,18 +15,23 @@ import { World } from '../../shared/world.ts';
 import { Fx } from './render/fx.ts';
 import { Gfx } from './render/gfx.ts';
 import { U } from './render/cutaway.ts';
+import { loadSolids } from './render/assets.ts';
+import { glow, MAT } from './render/materials.ts';
 
 const q = new URLSearchParams(location.search);
 const scene3 = q.get('scene') ?? 'heroes', shot = q.has('shot'), at = +(q.get('at') ?? 1);
 if (shot) document.body.classList.add('shot');
+/** thú bốn chân và mọi clip trong file của nó: `scene=beast&k=tiger&clip=roar`; `scene=hunt&k=&v=` cho đi vòng với tốc độ v (m/s), `&gait=stalk` đổi dáng đi */
+const BEASTS = { tiger: ['idle', 'walk', 'run', 'stalk', 'pounce', 'land', 'swipe', 'roar', 'stun', 'pant', 'hit', 'collapse', 'wait', 'bow', 'die'], boar: ['idle', 'walk', 'run', 'paw', 'charge', 'gore', 'hit', 'stun', 'die'] };
+const LOOPS = /^(idle|walk|run|stalk|stun|pant|wait|charge)$/;
 const nav = document.getElementById('nav')!, stats = document.getElementById('stats')!;
-for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=b', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye', 'models&set=river', 'models&set=village', 'models&set=treant', 'models&set=gear']) {
+for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=b', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye', 'models&set=river', 'models&set=village', 'models&set=treant', 'models&set=gear', ...Object.entries(BEASTS).flatMap(([k, list]) => list.map((c) => `beast&k=${k}&clip=${c}`)), 'hunt&k=tiger&v=2', 'hunt&k=tiger&v=6', 'hunt&k=boar&v=3.4', 'hunt&k=boar&v=10', 'pounce', 'solids&f=forest']) {
   const a = document.createElement('a'); a.href = `?scene=${s}`; a.textContent = s.replace('&', ' '); nav.append(a);
 }
 
 // ── Cảnh: dùng đúng renderer, đèn và hậu kỳ của game ──
 const gfx = new Gfx(document.getElementById('c') as HTMLCanvasElement);
-gfx.setBiome({ look: 'crypt' });
+gfx.setBiome({ look: (q.get('look') ?? 'crypt') as FloorData['look'] });
 addEventListener('resize', () => gfx.resize());
 const scene = gfx.scene, camera = gfx.camera;
 if (scene3 !== 'models') for (const [x, z] of [[-10, -7], [10, -7]]) { const l = new THREE.PointLight(0xff8a3a, 40, 20, 1.6); l.position.set(x, 3, z); scene.add(l); }
@@ -86,6 +91,46 @@ const scenes: Record<string, () => void> = {
     sleepFx.floor(empty, new World({ solids: [], objs: [], bounds: { x0: -30, z0: -30, x1: 30, z1: 30 } } as unknown as FloorData));
     tick = (dt) => sleepFx.update(dt, foes);
     (window as unknown as { sleepFx: SleepFx }).sleepFx = sleepFx;
+  },
+  beast() {
+    dist = +(q.get('d') ?? 18); pitch = 0.9;
+    const k = (q.get('k') ?? 'tiger') as keyof typeof BEASTS, clip = q.get('clip') ?? 'idle', yaw = +(q.get('yaw') ?? 0.7);
+    const f = foe(k, 0, 0, yaw);
+    if (!q.has('alone')) { hero('warrior', -3.4, 2.4, 2.4); hero('archer', 3.6, 1.6, -2.2); }
+    const play = () => actors.act(f[0], clip, { loop: LOOPS.test(clip), hold: 0.6, fade: 0.01 });
+    on(0.05, play);
+    if (!LOOPS.test(clip) && !shot) for (let i = 1; i < 60; i++) on(i * 4.6, play);
+  },
+  hunt() {
+    dist = 24; pitch = 0.95;
+    const k = (q.get('k') ?? 'tiger') as EnemyKind, v = +(q.get('v') ?? 3), f = foe(k, -6, 0), r = 5.5;
+    let gait = q.get('gait') ?? '', a = 0;
+    tick = (dt) => { a += (v * dt) / r; f[2] = Math.cos(a) * -r; f[3] = Math.sin(a) * r * 1; f[4] = Math.atan2(Math.sin(a), Math.cos(a)); if (gait) { actors.gait(f[0], gait); gait = ''; } };
+  },
+  pounce() {
+    dist = 26; pitch = 0.9;
+    const f = foe('tiger', -5, -2, 1.3); hero('warrior', 3.5, 0.5, -1.5);
+    on(0.3, () => { const t0 = T + 1, l = { id: f[0], tid: 90, fx: -5, fz: -2, x: 3, z: 0.3, t0, t1: t0 + 0.55, up: 2.2 }; emit({ k: 'tele', tid: 90, kind: 'danger', shape: { k: 'circle', r: 2.6 }, x: l.x, z: l.z, yaw: 0, t0: T, t1: l.t1 }); emit({ k: 'eatk', id: f[0], n: 1, dur: l.t1 - T }); emit({ k: 'leap', ...l }); });
+    tick = () => { if (T > 1.9 && f[2] < 0) { f[2] = 3; f[3] = 0.3; } };
+  },
+  solids() {
+    // mọi node của một GLB màu đỉnh, phần *_glow vẽ tự sáng: ?f=forest&only=hut,den ; lá và vỏ cây rìa trắng xám, nhân màu tầng: &leaf=7f9a8c&bark=6a625c
+    dist = +(q.get('d') ?? 40); pitch = 0.9;
+    // trang này không có bản đồ phòng: coi cả sân là phòng đã vào, và dẹp lớp khoét vật che anh hùng
+    const seen = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); seen.needsUpdate = true; U.field.value = seen;
+    for (const v of [...U.heroes.value, ...U.heroView.value]) v.set(0, 0, 999);
+    if (q.has('only')) hero('warrior', +(q.get('hx') ?? -2.6), +(q.get('hz') ?? 2.2), 0.6);
+    void loadSolids(q.get('f') ?? 'forest').then((all) => {
+      const only = q.get('only')?.split(','), names = [...all.keys()].filter((n) => !/_(glow|top)$/.test(n) && (!only || only.includes(n)));
+      const hex = (k: string, d: number) => parseInt(q.get(k) ?? d.toString(16), 16), step = +(q.get('step') ?? 9), cols = Math.min(names.length, Math.ceil(Math.sqrt(names.length * 1.6)));
+      names.forEach((n, i) => {
+        const g = new THREE.Group();
+        for (const part of [n, `${n}_top`]) { const geo = all.get(part); if (geo) { const m = new THREE.InstancedMesh(geo, MAT.solid, 1); m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color(part.endsWith('_top') ? hex('leaf', 0x7f9a8c) : /^edge/.test(n) ? hex('bark', 0x6a625c) : 0xffffff)); m.castShadow = m.receiveShadow = true; g.add(m); } }
+        const lit = all.get(`${n}_glow`); if (lit) g.add(new THREE.Mesh(lit, glow(+(q.get('glow') ?? 0xffb050), 1.8)));
+        g.position.set(((i % cols) - (cols - 1) / 2) * step, 0, (Math.floor(i / cols) - (Math.ceil(names.length / cols) - 1) / 2) * step);
+        scene.add(g);
+      });
+    });
   },
   heroes() {
     dist = 15; pitch = 0.62;

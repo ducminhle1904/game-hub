@@ -1,6 +1,6 @@
 // Clip của cọp. Đi, chạy, vồ, gục chuyển từ Wolf CC0 (Quaternius); còn lại tự làm trên cùng bộ xương.
 // Giây trong clip mà đòn chạm: xem HIT, game đọc lại ở rigs.ts.
-import { FEET, add, feet, keys, tail } from './rig.mjs';
+import { FEET, add, feet, gait, keys, tail } from './rig.mjs';
 
 const TURN = { hips: 'Back', spine1: 'Torso', spine2: 'Torso2', chest: 'Torso3', neck: 'Neck2', head: 'Head', earL: 'Ear1.L', earR: 'Ear1.R', tail1: 'Tail2', tail2: 'Tail3', tail3: 'Tail4', tail4: 'Tail5', tail5: 'Tail6', tail6: 'Tail7',
   hockL: 'BackLowerLeg.L', hockR: 'BackLowerLeg.R', handL: 'FF.L', handR: 'FF.R', footL: 'FFB.L', footR: 'FFB.R' };
@@ -14,25 +14,46 @@ const wolf = (src, clip, t, k = 1) => {
   return out;
 };
 
+/**
+ * Bước chân của Wolf đặt lại cho lùi đều `speed` m/s khi chạm đất: clip gốc có chân trước và chân sau lùi khác tốc độ nên bàn chân trượt tới 40%.
+ * Giữ nguyên lúc nào chân nào chạm đất, độ nhấc và dáng thân. Trả hàm(u) → kênh bàn chân, u từ 0 tới 1 trong một chu kỳ.
+ */
+const planted = (src, clip, speed) => {
+  const N = 120, dur = src.length(clip), path = Array.from({ length: N }, (_, i) => { const f = src.at(clip, (i / N) * dur); return Object.fromEntries(Object.entries(FOOT).map(([k, n]) => [k, f.shift(n)])); });
+  const legs = Object.keys(FOOT).map((foot) => {
+    const p = path.map((q) => q[foot]), low = Math.min(...p.map((v) => v.y)), down = p.map((v, i) => v.y < low + 0.045 && p[(i + 1) % N].z <= v.z + 1e-4);
+    // quãng chạm đất: dải liền dài nhất, tính vòng
+    let best = [0, 0];
+    for (let i = 0; i < N; i++) { let n = 0; while (n < N && down[(i + n) % N]) n++; if (n > best[1]) best = [i, n]; }
+    const [from, n] = best, mid = p[(from + (n >> 1)) % N];
+    return { foot, from: from / N, duty: n / N, z: mid.z, x: mid.x, lift: (u) => Math.max(0, p[Math.floor((u % 1) * N)].y - low) };
+  });
+  return (u) => Object.assign({}, ...legs.map(({ foot, from, duty, z, x, lift }) => {
+    const s = gait({ beats: { [foot]: from }, duty, stride: speed * duty * dur, lift: 0 })(u), k = (((u - from) % 1) + 1) % 1, air = k < duty ? 0 : Math.sin(Math.PI * (k - duty) / (1 - duty));
+    return { [`${foot}.z`]: z + s[`${foot}.z`], [`${foot}.x`]: x, [`${foot}.y`]: lift(u) * Math.min(1, air * 2.5) };
+  }));
+};
+
 /** đuôi lượn: biên độ tăng dần về chóp, trễ pha dần */
 const sway = (t, hz, amp, lift = 0) => tail(6, (i) => ({ y: amp * (0.4 + i * 0.16) * S(TAU * hz * t - i * 0.7), p: -lift * (i < 3 ? 0.5 : 1) }));
 const breathe = (t, hz, k) => { const b = S(TAU * hz * t); return { y: 0.012 * k * b, 'chest.p': -1.2 * k * b, 'neck.p': 0.8 * k * b, 'head.p': 0.6 * k * b }; };
 const crouch = (d, front = 0) => ({ y: -d, 'hips.p': front, 'neck.p': -front * 0.5, 'head.p': -front * 0.5 });
 /** nằm sấp kiểu nhân sư: thân hạ sát đất, hai tay duỗi trước, chân sau gập bên sườn */
 const LIE = { y: -0.86, 'hips.p': -2, 'handL.z': 0.44, 'handR.z': 0.52, 'handL.x': -0.04, 'handR.x': 0.04, 'footL.z': 0.56, 'footR.z': 0.50, 'footL.x': 0.16, 'footR.x': -0.16, 'footL.o': 0.35, 'footR.o': 0.35, 'footL.h': -66, 'footR.h': -66, 'handL.o': 0.5, 'handR.o': 0.5 };
-const SAD = { 'neck.p': 24, 'head.p': 10, 'earL.p': -34, 'earR.p': -34, 'earL.r': -16, 'earR.r': 16 };
+/** tai cụp, mõm hơi ngước: từ góc máy của game phải thấy được vào họng */
+const SAD = { 'neck.p': 8, 'head.p': -8, 'earL.p': -34, 'earR.p': -34, 'earL.r': -16, 'earR.r': 16 };
 const LOWTAIL = tail(6, (i) => ({ p: [14, 10, 4, -6, -14, -8][i - 1] }));
 
 export const HIT = { swipe: 0.5, pounce: 0.95, land: 0.1, roar: 0.55 };
 
 export default (src) => {
-  const W = src.length('Walk'), G = src.length('Gallop');
+  const W = src.length('Walk'), G = src.length('Gallop'), step = planted(src, 'Walk', 2.3), bound = planted(src, 'Gallop', 5.2);
   return [
     { name: 'idle', dur: 4, loop: true, pose: (t) => add(breathe(t, 0.25, 1.6), sway(t, 0.25, 11, 4), { 'neck.p': 4, 'head.y': 5 * S(TAU * t / 4), 'head.p': 2, 'chest.y': 1.5 * S(TAU * t / 4), 'earL.r': -9 * Math.max(0, S(TAU * t / 2 + 1)) ** 8 }) },
-    { name: 'walk', dur: W, loop: true, pose: (t) => add(wolf(src, 'Walk', t), { y: -0.05, 'neck.p': 12, 'head.p': -6, 'chest.r': 3.5 * S(TAU * t / W), 'hips.r': -3 * S(TAU * t / W) }, sway(t, 1 / W, 7, 3)) },
-    { name: 'run', dur: G, loop: true, pose: (t) => add(wolf(src, 'Gallop', t), { y: -0.06, 'neck.p': 6, 'head.p': -4, 'earL.p': -22, 'earR.p': -22 }) },
+    { name: 'walk', dur: W, loop: true, fps: 40, pose: (t) => add({ ...wolf(src, 'Walk', t), ...step(t / W) }, { y: -0.05, 'neck.p': 12, 'head.p': -6, 'chest.r': 3.5 * S(TAU * t / W), 'hips.r': -3 * S(TAU * t / W) }, sway(t, 1 / W, 7, 3)) },
+    { name: 'run', dur: G, loop: true, fps: 60, pose: (t) => add({ ...wolf(src, 'Gallop', t, 0.8), ...bound(t / G) }, { y: -0.06, 'neck.p': 6, 'head.p': -4, 'earL.p': -22, 'earR.p': -22 }) },
     // rình: thân là sát đất, đầu thấp hơn vai, hai bả vai nhô luân phiên, đuôi chỉ giật chóp
-    { name: 'stalk', dur: W * 1.5, loop: true, pose: (t) => { const u = t / 1.5; return add(wolf(src, 'Walk', u, 0.9), crouch(0.42, 3), { 'neck.p': 20, 'head.p': -16, 'chest.r': 7 * S(TAU * u / W), 'hips.r': -5 * S(TAU * u / W), 'earL.p': -28, 'earR.p': -28 }, feet({ o: 0.5 }), tail(6, (i) => ({ p: [10, 6, 0, -6, -8, -8][i - 1], y: i > 3 ? 12 * S(TAU * u * 2 / W - i) : 0 }))); } },
+    { name: 'stalk', dur: W * 1.5, loop: true, fps: 30, pose: (t) => { const u = t / 1.5; return add({ ...wolf(src, 'Walk', u, 0.9), ...step(u / W) }, crouch(0.42, 3), { 'neck.p': 20, 'head.p': -16, 'chest.r': 7 * S(TAU * u / W), 'hips.r': -5 * S(TAU * u / W), 'earL.p': -28, 'earR.p': -28 }, feet({ o: 0.5 }), tail(6, (i) => ({ p: [10, 6, 0, -6, -8, -8][i - 1], y: i > 3 ? 12 * S(TAU * u * 2 / W - i) : 0 }))); } },
     // vồ: thu mình lắc mông (gồng), bật, duỗi dài trên không; `land` nối tiếp lúc chạm đất
     { name: 'pounce', dur: 1.15, pose: (t) => add(keys([
       [0, {}], [0.28, { y: -0.40, z: -0.30, 'hips.p': 8, 'neck.p': 2, 'head.p': -14, 'handL.z': 0.16, 'handR.z': 0.16, 'tail1.p': -10, 'tail3.p': -16 }, 'o'],
@@ -65,7 +86,7 @@ export default (src) => {
     { name: 'collapse', dur: 1.5, pose: keys([[0, {}], [0.22, { y: -0.04, 'hips.p': -5, 'neck.p': -18, 'head.p': -14, 'jaw.p': 36 }, 'o'], [0.62, { y: -0.34, 'hips.p': 16, 'neck.p': 6, 'head.p': 4, 'jaw.p': 20, 'handL.z': 0.30, 'handR.z': 0.20, 'handL.o': 0.6, 'handR.o': 0.6 }, 'i'],
       [0.74, { y: -0.38, 'hips.p': 17, 'neck.p': 14 }], [1.12, { ...LIE, ...SAD, ...LOWTAIL, y: -0.89, 'jaw.p': 16, 'neck.p': 32 }, 'i'], [1.5, { ...LIE, ...SAD, ...LOWTAIL, 'jaw.p': 20 }]]) },
     // nằm chờ chọn: thở nặng, họng hé cho thấy khúc xương, thỉnh thoảng ngước nhìn
-    { name: 'wait', dur: 4, loop: true, pose: (t) => { const b = S(TAU * 2 * t / 4), up = Math.max(0, S(TAU * t / 4)) ** 3; return add(LIE, SAD, LOWTAIL, { y: 0.018 * b, 'chest.p': -1.5 * b, 'neck.p': -14 * up, 'head.p': -6 * up, 'jaw.p': 20 + 4 * b, 'tail5.y': 10 * b, 'tail6.y': 14 * b }); } },
+    { name: 'wait', dur: 4, loop: true, pose: (t) => { const b = S(TAU * 2 * t / 4), up = 0.5 - 0.5 * Math.cos(TAU * t / 4); return add(LIE, SAD, LOWTAIL, { y: 0.018 * b, 'chest.p': -1.5 * b, 'neck.p': -16 * up, 'head.p': -14 * up, 'jaw.p': 20 + 4 * b + 8 * up, 'tail5.y': 10 * b, 'tail6.y': 14 * b }); } },
     // được tha: đứng dậy, bước lùi một nhịp, cúi đầu thật thấp giữ 1 giây, ngẩng lên
     { name: 'bow', dur: 4, pose: keys([[0, { ...LIE, ...SAD, ...LOWTAIL, 'jaw.p': 20 }], [0.35, { 'neck.p': 4, 'head.p': -4, 'jaw.p': 4 }], [0.9, { y: -0.42, 'hips.p': -12, 'handL.z': 0.16, 'handR.z': 0.16, 'handL.o': 0.2, 'handR.o': 0.2 }], [1.35, { y: 0, 'hips.p': 0, 'handL.z': 0, 'handR.z': 0, 'handL.x': 0, 'handR.x': 0, 'handL.o': 0, 'handR.o': 0, 'footL.z': 0, 'footR.z': 0, 'footL.x': 0, 'footR.x': 0, 'footL.o': 0, 'footR.o': 0, 'footL.h': 0, 'footR.h': 0, 'neck.p': 0, 'head.p': 0, 'jaw.p': 0, 'earL.p': 0, 'earR.p': 0, 'earL.r': 0, 'earR.r': 0, ...tail(6, () => ({ p: 0 })) }],
       [1.75, {}], [2.35, { y: -0.30, z: -0.10, 'hips.p': 13, 'neck.p': 34, 'head.p': 18, 'handL.z': 0.24, 'handR.z': 0.10, 'handL.o': 0.3, 'handR.o': 0.3, 'earL.p': -20, 'earR.p': -20 }], [3.35, { y: -0.31 }], [4, { y: 0, z: 0, 'hips.p': 0, 'neck.p': 0, 'head.p': 0, 'handL.z': 0, 'handR.z': 0, 'handL.o': 0, 'handR.o': 0, 'earL.p': 0, 'earR.p': 0 }]]) },

@@ -92,9 +92,9 @@ def den():
     # răng đá trên miệng hang, vết cào, cỏ rủ
     for i, (x, l) in enumerate(((-0.85, 0.5), (-0.45, 0.32), (0.5, 0.38), (0.9, 0.55))):
         z = 1.0 + 1.05 * math.sqrt(max(0, 1 - (x / 1.28) ** 2)) + 0.16
-        out.append(taper(f'fang{i}', [(x, -0.95, z), (x * 0.97, -1.0, z - l * 0.5), (x * 0.95, -0.98, z - l)], [0.16, 0.10, 0], 5, STONE_L, cap=True))
+        out.append(taper(f'fang{i}', [(x, -0.72, z + 0.22), (x * 0.97, -1.0, z - l * 0.5), (x * 0.95, -0.98, z - l)], [0.16, 0.10, 0], 5, STONE_L, cap=True))
     for i in range(3):
-        out.append(taper(f'claw{i}', [(-2.0 + i * 0.24, -1.06 + i * 0.05, 1.55 - i * 0.05), (-2.12 + i * 0.24, -1.20 + i * 0.05, 1.05), (-2.02 + i * 0.24, -1.20 + i * 0.05, 0.60)], [0.0301, 0.075, 0], 4, DARK, cap=False))
+        out.append(taper(f'claw{i}', [(-2.0 + i * 0.24, -1.06 + i * 0.05, 1.55 - i * 0.05), (-2.12 + i * 0.24, -1.20 + i * 0.05 - 0.06 * (i == 0), 1.05), (-2.02 + i * 0.24, -1.20 + i * 0.05, 0.60)], [0.0301, 0.075, 0], 4, DARK, cap=False))
     for i, (x, y, z) in enumerate(((-1.5, -0.75, 2.75), (1.4, -0.7, 2.8), (0.1, -1.05, 2.95))):
         out.append(lump(f'moss{i}', (x, y, z), (0.7, 0.5, 0.3), (LEAF_D, MOSS, LEAF_L), 210 + i, sub=0))
     # xương rải trước cửa

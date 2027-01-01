@@ -8,11 +8,11 @@ import { Document, Logger } from '@gltf-transform/core';
 import { meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import { blender, io, out } from './dungeon/pack.mjs';
+import { credit } from './dungeon/credits.mjs';
 import { Source, sample, skeleton } from './dungeon/beasts/rig.mjs';
 import tigerClips from './dungeon/beasts/clips-tiger.mjs';
 import boarClips from './dungeon/beasts/clips-boar.mjs';
 
-const here = path.join(import.meta.dirname, 'dungeon/beasts');
 const RAW = process.env.RAW_DIR ?? path.join(os.homedir(), 'git/game-assets-raw/beasts');
 /** model mượn xương và clip: tên file → [mã poly.pizza, tên, tác giả] */
 const MODELS = { wolf: ['P1gU3Qkr9r', 'Wolf', 'Quaternius'] };
@@ -60,7 +60,7 @@ async function beast(name, clips) {
   // mọi kênh của một clip chung một dãy giờ, xương đứng yên ở dáng nghỉ thì bỏ kênh: phần khai báo JSON từng nặng hơn cả số liệu
   const still = acc('SCALAR', new Float32Array([0])), flat = (arr, n) => arr.every((v, i) => Math.abs(v - arr[i % n]) < 5e-4);
   for (const c of clips) {
-    const s = sample(bones, c, c.dur < 1.2 ? 30 : 20), anim = doc.createAnimation(s.name), times = acc('SCALAR', s.times);
+    const s = sample(bones, c, c.fps ?? (c.loop ? 20 : 30)), anim = doc.createAnimation(s.name), times = acc('SCALAR', s.times);
     const track = (node, where, arr) => {
       const n = where === 'rotation' ? 4 : 3, held = flat(arr, n), input = held ? still : times;
       if (held) { arr = arr.slice(0, n); if (n === 4 && Math.abs(arr[3]) > 1 - 1e-7) return; }
@@ -83,4 +83,6 @@ fs.rmSync(tmp, { recursive: true });
 await beast('tiger', tigerClips(new Source(await io.read(path.join(RAW, 'wolf.glb')))));
 await beast('boar', boarClips());
 
-fs.writeFileSync(path.join(here, 'CREDITS.md'), `# Thú bốn chân của Hầm Ngục\n\nCọp và Lợn Lòi: lưới và bộ xương tự dựng ở \`*.py\`, \`*.json\`. Clip đi, chạy của cọp chuyển từ model dưới đây, CC0 1.0, tải từ poly.pizza; clip khác tự làm.\n\n${Object.entries(MODELS).map(([k, [id, t, by]]) => `- \`${k}\`: [${t}, ${by}](https://poly.pizza/m/${id})`).join('\n')}\n`);
+const [[wolfId, wolfName, wolfBy]] = Object.values(MODELS);
+credit('tiger.glb', `lưới và xương tự dựng ở \`beasts/*.py\`, \`*.json\`; clip đi, chạy chuyển từ [${wolfName}, ${wolfBy}](https://poly.pizza/m/${wolfId}), clip khác tự làm, CC0 1.0`);
+credit('boar.glb', 'tự dựng bằng Blender ở `beasts/*.py`, clip ở `beasts/clips-boar.mjs`, CC0 1.0');

@@ -30,7 +30,7 @@ def notch():
 
 def thorn():
     """Đống dây gai rối: dây vắt từ bên này sang bên kia qua đỉnh, lá lấp bên trong, không có gì giống chân."""
-    G = (0x3f5a48, 0x557a58, 0x7da070)
+    G = (0x475c50, 0x607c68, 0x879e7e)
     out = [lump('bushA', (0, 0, 0.36), (0.95, 0.9, 0.55), G, 401, sub=1, flat=0.65), lump('bushB', (0.6, -0.3, 0.25), (0.5, 0.5, 0.38), G, 402, sub=0, flat=0.65), lump('bushC', (-0.62, 0.3, 0.27), (0.52, 0.5, 0.4), G, 403, sub=0, flat=0.65)]
     r = random.Random(12)
     for i in range(9):

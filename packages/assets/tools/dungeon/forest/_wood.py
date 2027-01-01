@@ -7,10 +7,10 @@ sys.path.insert(0, str(Path(__file__).parents[1] / 'models'))
 from _lib import box, lathe, lin, mesh, move, tube
 from _kit import named, prism
 
-BARK, BARK_D, BARK_L, CUT, CUT_D = 0x6b5245, 0x4a3a3a, 0x8a6d58, 0xf2c766, 0xc98f3f
-LEAF, LEAF_D, LEAF_L, MOSS = 0x6fa07c, 0x48735f, 0x9cc795, 0x7fa860
+BARK, BARK_D, BARK_L, CUT, CUT_D = 0x6c5e54, 0x4e4542, 0x8a796a, 0xf2c766, 0xc98f3f
+LEAF, LEAF_D, LEAF_L, MOSS = 0x7c9686, 0x58736a, 0x9db09c, 0x83966f
 STONE, STONE_D, STONE_L = 0x848a94, 0x626874, 0xa6adb4
-STRAW, STRAW_D, BONE, IRON, DARK, CLOTH, GOLD = 0xc9a866, 0x9a7a48, 0xf3e6c6, 0x565366, 0x1b1720, 0x9a4038, 0xf0b840
+STRAW, STRAW_D, BONE, IRON, DARK, CLOTH, GOLD = 0xb9a47e, 0x8e7b5c, 0xf3e6c6, 0x565366, 0x1b1720, 0x9a4038, 0xf0b840
 V = Vector
 
 
