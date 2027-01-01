@@ -41,7 +41,7 @@ export const LOOKS: Record<LookId, FloorLook> = {
   // Mưa đêm xám than; hạ trùm thì tạnh, trời hửng
   village: {
     sky: 0xa4b0ba, ground: 0x303236, moon: 0xdce6ee, sun: [-0.35, 1, 0.3], hemi: 0.95, key: 1.35, fog: [0x262b30, 30, 60], shade: [0.012, 0.015, 0.02], tint: [1, 1, 1.01], mist: [0.05, 0.06, 0.07, 0.7, -0.5, 1.1], lamps: 1, abyss: 0x2a3440,
-    horizon: 0x3a4048, envSun: 0xc8d4dc, rim: [0.5, 0.58, 0.66], cap: [0.2, 0.15, 0.1], unseen: [0.34, 0.36, 0.42], leaves: [0.12, 2.2], rain: 1,
+    horizon: 0x3a4048, envSun: 0xc8d4dc, rim: [0.5, 0.58, 0.66], cap: [0.2, 0.15, 0.1], unseen: [0.34, 0.36, 0.42], leaves: [0.12, 2.2], rain: 0.6,
     shaft: { ray: [0, 0, 0], pool: [0, 0, 0], spark: [0, 0, 0], dust: [0, 0, 0], bars: 0 },
     wild: { earth: 0x62605e, moss: 0x585a5a, far: 0x3e4642, bark: 0x54483f, leaf: [0x5f6e66, 0x6e7c70, 0x525c58], low: 0x55665a, stone: 0x6e7478, wet: true },
     after: {

@@ -337,7 +337,7 @@ export class Kit {
     const b = this.bamboo, bamboo: BambooDef | undefined = b && {
       // lật trục không đổi trục dọc của vách nên r giữ nguyên
       rooms: b.rooms, walls: b.walls.map(pos), ...(b.dummy && { dummy: pos(b.dummy) }), ...(b.hall && { hall: angled(b.hall) }),
-      ...(b.treant && { treant: { drum: b.treant.drum, trees: b.treant.trees.map(pos), edge: b.treant.edge.map(pos) } }),
+      ...(b.treant && { treant: { drum: b.treant.drum, trees: b.treant.trees, brink: b.treant.brink, edge: b.treant.edge.map(pos) } }),
     };
     return {
       ...(tide && { tide }), ...(fell && { fell }), ...(wild && { wild }), ...(bamboo && { bamboo }),

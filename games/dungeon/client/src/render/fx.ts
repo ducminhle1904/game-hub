@@ -213,6 +213,11 @@ export class Fx implements FxApi {
       this.chips(p.x, 0.15, p.z, 3, 2.6, i % 2 ? 0x5a5048 : row ? 0x7cc4ff : 0x7f9a4e, 0.09);
     });
   }
+  /** rễ vừa trồi giữa vòng báo */
+  sprout(x: number, z: number, small: boolean): void {
+    this.chips(x, 0.15, z, small ? 7 : 11, small ? 4.5 : 6, 0x5a5048, 0.13); this.thud(x, z, !small); this.mark(DE.CRACK, x, z, small ? 1.2 : 1.7, small ? 1.3 : 1.9, 1.2, 0x120c0a, 0.8, false, 0.7);
+    if (!small) this.ctx?.juice.fire('slam', { at: { x, z }, k: 0.6 });
+  }
   private chips(x: number, y: number, z: number, n: number, speed: number, color: number, size: number): void {
     for (let i = 0; i < n; i++) {
       const b = this.solid.shards.spawn(x, y, z, rnd(0.6, 1.2), color), a = rnd(0, 6.283), v = rnd(0.35, 1) * speed;
@@ -234,6 +239,37 @@ export class Fx implements FxApi {
     this.ctx?.juice.fire(name, { at: { x, z }, color, k });
     const m = MOMENTS[name];
     if ('flash' in m && m.flash.power * k >= 48) this.ctx?.stage.boom(x, z);
+  }
+  /** Mộc Tinh tỉnh, sang đoạn, gục: đất bắn, lá rụng từ tán. Một cú loé, không sét tím như Vua Xương. */
+  private wood(what: Extract<GameEvent, { k: 'boss' }>['what'], x: number, z: number): void {
+    const dead = what === 'dead';
+    this.shed(x, z, dead ? 90 : 36);
+    this.mark(DE.CRACK, x, z, 4, 5.5, 3, 0x1c1410, 0.9, false, 2);
+    for (let i = 0; i < 2; i++) this.after(i * 0.25, () => this.mark(DE.SHOCK, x, z, 1, 11, 0.8, 0xe8dcb0, i ? 0.35 : 0.8));
+    this.puff(SH.SMOKE, x, 0.3, z, 22, 3, 0x8a8078, 0x3a3634, 1.5, 1.3, { out: 5, up: 0.6, add: false, a: 0.45 });
+    if (!dead) { this.fire(what === 'intro' ? 'bossIn' : 'bossPhase', x, z, 0xffe8b0, 0.7); return; }
+    this.after(1.1, () => { this.mark(DE.RAYS, x, z, 2, 9, 2.5, 0xffd890, 0.8, true, 1.2, 0.4); this.puff(SH.STAR, x, 1, z, 40, 4, 0xfffbe0, 0xffd070, 0.5, 2, { up: 3, delay: 0.6 }); this.fire('bossDead', x, z, 0xffe0a0, 0.8); });
+  }
+  /** lá rụng lả tả quanh tán cây */
+  private shed(x: number, z: number, n: number): void {
+    for (let i = 0; i < n; i++) {
+      const b = this.solid.shards.spawn(x + rnd(-3, 3), rnd(4, 6.4), z + rnd(-2.5, 2.5), rnd(1.3, 2.4), i % 3 ? 0x6b7c52 : 0x93a070), a = rnd(0, 6.283), v = rnd(0.3, 2.2);
+      b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; b.vy = rnd(-0.5, 1.2); b.grav = 2.6; b.spin = rnd(-5, 5); b.sx = 0.16; b.sz = 0.1; b.sy = 0.03;
+    }
+  }
+  private treant(e: Extract<GameEvent, { k: 'treant' }>): void {
+    if (e.what === 'open') {
+      // tim lộ: dằm gỗ văng khỏi miệng hốc, một vòng sáng kem ở gốc
+      if (e.n === 1) for (const s of [-1, 1]) this.chips(e.x + s * 2, 1, e.z, 16, 7, 0x8a6a44, 0.16);
+      // cọp xé: ba vệt vuốt chéo qua ngực cây, vỏ văng thành mảng
+      if (e.n === 4) { for (const i of [-1, 0, 1]) this.bolt(e.x - 1.3 + i * 0.55, 3.2, e.z, e.x + 0.9 + i * 0.55, 0.4, e.z, 0.3, 0.13, 0xfff2d0, 0); this.chips(e.x, 1.8, e.z, 22, 9, 0x5a4632, 0.3); }
+      this.chips(e.x, 1.6, e.z, 26, 7, 0xd9c39c, 0.13); this.shed(e.x, e.z, 20);
+      this.mark(DE.SHOCK, e.x, e.z, 1.5, 7, 0.6, 0xfff0cf, 0.9); this.puff(SH.STAR, e.x, 1.6, e.z, 16, 1.4, 0xfffbe8, 0xffe0a0, 0.45, 0.8, { out: 4, up: 1.5 });
+      this.fire('castM', e.x, e.z, 0xfff0cf, 0.8);
+    } else if (e.what === 'rake') this.after(e.dur, () => { for (let i = -4; i <= 4; i++) { this.chips(e.x + i * 3, 0.4, e.z, 7, 6, 0x6a5038, 0.14); this.puff(SH.SMOKE, e.x + i * 3, 0.3, e.z, 2, 0.6, 0x8a8078, 0x3a3634, 0.9, 0.5, { out: 1.6, add: false, a: 0.4 }); } this.fire('slam', e.x, e.z, undefined, 0.7); });
+    else if (e.what === 'sweep') this.after(e.dur, () => this.thud(e.x, e.z, true));
+    else if (e.what === 'burst') { this.chips(e.x, 1, e.z, 30, 7, 0x9a7a4a, 0.16); this.chips(e.x, 1, e.z, 12, 5, 0xffe6a8, 0.1); this.thud(e.x, e.z, true); this.fire('slam', e.x, e.z, undefined, 0.7); }
+    else if (e.what === 'gaze') for (let i = 0; i < 4; i++) this.after(i * 0.7, () => this.mark(DE.SHOCK, e.x, e.z, 0.9, 4.5, 0.6, 0xffc860, 0.9));
   }
   /** vòng báo của những cú nhảy chưa chạm đất */
   private leaps = new Set<number>();
@@ -798,6 +834,8 @@ export class Fx implements FxApi {
       }
       case 'spawn': {
         if (e.kind === 'tiger') this.cat = e.id;
+        // thân cây đã đứng sẵn ở đó, không trồi từ đất lên như xương
+        if (e.kind === 'treant') break;
         // trên bờ sông: lá xao động rồi quái bật ra; bờ còn trôi nên không để dấu dưới đất
         if (c.actors.deck !== null && Math.abs(e.x - c.actors.deck) > RAFT.w / 2) { this.puff(SH.SHARD, e.x, 0.5, e.z, 10, 0.9, 0xc8d878, 0x4a6a28, 0.26, 0.7, { up: 2.6, out: 1.8, add: false }); break; }
         const k = ENEMIES[e.kind].boss ? 2.6 : e.kind === 'brute' ? 1.7 : 1;
@@ -822,6 +860,7 @@ export class Fx implements FxApi {
         const p = c.actors.head(e.id, true, this.v);
         if (!p) return;
         const x = p.x, z = p.z;
+        if (c.stage.treant) { this.wood(e.what, x, z); break; }
         if (e.id === this.cat) {
           for (let i = 0; i < 3; i++) this.after(i * 0.2, () => { this.mark(DE.SHOCK, x, z, 1, 10, 0.8, 0xd8a850, i ? 0.25 : 0.6); });
           this.puff(SH.SMOKE, x, 0.3, z, 20, 2, 0x9a8a68, 0x2c281c, 1.4, 1.2, { out: 5, add: false, a: 0.45 });
@@ -849,6 +888,7 @@ export class Fx implements FxApi {
         }
         break;
       }
+      case 'treant': this.treant(e); break;
       case 'boom': this.explode('fire', e.x, e.z, e.r, 'boom'); this.chips(e.x, 0.6, e.z, 16, 9, 0x6a4a30, 0.14); break;
       case 'use': {
         const p = c.actors.head(e.id, false, this.v);

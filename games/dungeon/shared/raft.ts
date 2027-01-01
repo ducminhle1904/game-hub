@@ -66,4 +66,11 @@ export function aimOf(k: Fork, s: Pick<RaftState, 'dist' | 'off'>, v: number, vx
   return gateOf(Math.abs(vx) <= RAFT.back + 0.05 && to * rel < 0 ? 0 : to);
 }
 /** đang đứng trên ván lái bên nào: -1, 1, 0 = khoảng giữa */
-export const boardAt = (r: FloorRoom, x: number): -1 | 0 | 1 => (x >= r.x1 - RAFT.board ? 1 : x <= r.x0 + RAFT.board ? -1 : 0);
+export const boardAt = (r: FloorRoom, x: number, w: number = RAFT.board): -1 | 0 | 1 => (x >= r.x1 - w ? 1 : x <= r.x0 + w ? -1 : 0);
+/** -1..1: sức lái của nhóm, nửa nhóm đứng cùng một bên là hết cỡ. up = người còn đứng (không tính người gục, vắng mặt); foes = quái chống lại, mỗi con như một người; w = bề rộng ván lái */
+export function pullOf(r: FloorRoom, up: readonly V2[], foes: readonly V2[] = [], w: number = RAFT.board): number {
+  let n = 0;
+  for (const p of up) n += boardAt(r, p.x, w);
+  for (const f of foes) n += boardAt(r, f.x, w);
+  return up.length ? Math.max(-1, Math.min(1, n / (up.length / 2))) : 0;
+}

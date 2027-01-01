@@ -42,7 +42,7 @@ export function play(b: Bot): boolean {
   return true;
 }
 /** Tới đứng ở phía `side` của cây rồi đánh vào gốc. */
-function swing(b: Bot, o: ObjDef, side: V2): void {
+export function swing(b: Bot, o: ObjDef, side: V2): void {
   const at = { x: o.x + side.x * ARM, z: o.z + side.z * ARM };
   if (o.st !== 0) { b.go(at.x, at.z, 0.3); return; }
   if (b.go(at.x, at.z, 0.3)) { b.face(o.x, o.z); b.out.b |= BTN.A; }
@@ -51,7 +51,8 @@ function swing(b: Bot, o: ObjDef, side: V2): void {
 /** Trong trận: cây nào đổ được vào từ hai quái trở lên (hay một con to) thì đốn. true = lượt này lo việc đốn. */
 export function chop(b: Bot, r: FloorRoom): boolean {
   const g = b.g, p = b.p, now = g.now;
-  if (!g.floor.fell?.rooms.includes(r.id)) return false;
+  // bốn cây quanh Mộc Tinh để dành đè rễ cái (botplay/treant.ts)
+  if (!g.floor.fell?.rooms.includes(r.id) || r.boss === 'treant') return false;
   let q = plans.get(b);
   if (!q) plans.set(b, (q = { look: 0, tree: null, stand: null, until: 0 }));
   if (q.tree && (q.tree.st !== 0 || now > q.until || p.hp < p.mhp * 0.3)) { q.look = now + REST[0] + b.roll() * (REST[1] - REST[0]); q.tree = null; }

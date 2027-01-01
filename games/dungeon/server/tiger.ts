@@ -9,6 +9,7 @@ import { footing, helpless, visible } from './foes.ts';
 import type { Fell } from './fell.ts';
 import type { Foes } from './foes.ts';
 import type { Player } from './player.ts';
+import { pounceAt, springTo } from './pounce.ts';
 import type { BossPart, Foe, Sim } from './sim.ts';
 import { inWay } from './tiger-wood.ts';
 import type { Crash } from './tiger-wood.ts';
@@ -192,8 +193,7 @@ export class Tiger implements BossPart {
     if (!who) return;
     this.last = who.id; this.ring = true;
     const windup = this.phase === 3 ? T.last.windup : P.windup, at = footing(s, k, who.m.x, who.m.z, k);
-    k.yaw = yawTo(k.x, k.z, at.x, at.z);
-    const { tid, delay } = this.foes.attack(k, 1, { shape: { k: 'circle', r: P.r }, x: at.x, z: at.z, delay: windup, dmg: P.dmg, push: P.push, then: () => this.land(k, at) }, P.rest * T.rest[s.size - 1]);
+    const { tid, delay } = pounceAt(this.foes, k, at, { windup, rest: P.rest * T.rest[s.size - 1], then: () => this.land(k, at) });
     this.leap(k, at, tid, delay);
     // hai vùng báo cùng lúc; đoạn cuối mỗi cú một vòng
     let from = at;
@@ -220,7 +220,7 @@ export class Tiger implements BossPart {
   private leap(k: Foe, to: V2, tid: number, delay: number): void {
     const crash = inWay(this.s, k, to);
     this.bound = { to, tid, end: this.s.now + delay, crash, up: false };
-    this.fly(k, crash?.stop ?? to, tid, delay - (crash ? T.wood.early : 0));
+    springTo(this.s, k, crash?.stop ?? to, tid, delay - (crash ? T.wood.early : 0));
   }
   /** Lúc bật thì xem lại đường bay, vì cây có thể vừa đổ hay vừa mọc; tới cây thì đâm sầm vào: vòng báo tắt, cọp choáng, thân nằm vỡ. */
   private wood(k: Foe): void {
@@ -229,7 +229,7 @@ export class Tiger implements BossPart {
     if (!b.up) {
       b.up = true;
       const now = inWay(s, k, b.to);
-      if (now?.o !== b.crash?.o || now?.stop.x !== b.crash?.stop.x || now?.stop.z !== b.crash?.stop.z) { b.crash = now; this.fly(k, now?.stop ?? b.to, b.tid, b.end - s.now - (now ? T.wood.early : 0)); }
+      if (now?.o !== b.crash?.o || now?.stop.x !== b.crash?.stop.x || now?.stop.z !== b.crash?.stop.z) { b.crash = now; springTo(s, k, now?.stop ?? b.to, b.tid, b.end - s.now - (now ? T.wood.early : 0)); }
     }
     if (s.now < k.leap!.t1) return;
     const c = b.crash;
@@ -252,12 +252,6 @@ export class Tiger implements BossPart {
       if (d > cap) { k.x = w.x + ((k.x - w.x) * cap) / d; k.z = w.z + ((k.z - w.z) * cap) / d; }
     }
     this.was = { x: k.x, z: k.z };
-  }
-  private fly(k: Foe, to: V2, tid: number, delay: number): void {
-    const s = this.s, P = T.pounce, d = dist(k, to), air = Math.min(delay * 0.75, P.fly[1], Math.max(P.fly[0], d / P.speed));
-    k.kx = k.kz = 0;
-    k.leap = { fx: k.x, fz: k.z, x: to.x, z: to.z, t0: s.now + delay - air, t1: s.now + delay, up: P.up + d * P.perM };
-    s.ev({ k: 'leap', id: k.id, tid, ...k.leap });
   }
   /** Đuổi người gần nhất cho vào tầm rồi quật. Cú đầu sau mỗi lần vồ kèm tiếng gầm: an toàn là vòng ra sau lưng, hoặc chạy hẳn ra xa. */
   private claw(k: Foe, dt: number): boolean {
