@@ -1,0 +1,4 @@
+medieval seed 1, 20 năm, 721 dân, 26.994 sự kiện từng có
+ảnh chụp 1.556 KB thô, 686 KB gzip, 587 KB brotli; sử 146 KB gzip, 130 KB brotli. Tổng tải 717 KB
+chạy sẵn 34,4 giây; nạp: dựng bản đồ và bảng đường 345 ms, đọc ảnh 120 ms, cộng 464 ms
+ĐẠT  chạy tiếp 18 ngày: ván liền b4dcfcdec978f909, ván nạp b4dcfcdec978f909

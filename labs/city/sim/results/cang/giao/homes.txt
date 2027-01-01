@@ -1,0 +1,8 @@
+modern 1000 seed 1 căn của art 527 {"tavern":3,"flats":441,"home":10,"shop":33,"eatery":8,"workshop":32} giường 2253 | lõi thấy 527 căn 2253 giường; tiệm có lẫn giường 1
+modern 1000 seed 2 căn của art 541 {"tavern":3,"flats":464,"home":17,"shop":34,"eatery":13,"workshop":10} giường 2323 | lõi thấy 541 căn 2323 giường; tiệm có lẫn giường 1
+medieval 600 seed 1 căn của art 298 {"tavern":2,"home":201,"eatery":9,"shop":73,"workshop":13} giường 1181 | lõi thấy 298 căn 1181 giường; tiệm có lẫn giường 1
+medieval 600 seed 2 căn của art 274 {"tavern":2,"workshop":15,"shop":63,"home":174,"eatery":20} giường 1107 | lõi thấy 274 căn 1107 giường; tiệm có lẫn giường 1
+medieval 1000 seed 1 căn của art 456 {"tavern":3,"home":314,"workshop":24,"eatery":17,"shop":98} giường 1796 | lõi thấy 456 căn 1796 giường; tiệm có lẫn giường 1
+medieval 1000 seed 2 căn của art 456 {"tavern":3,"home":304,"workshop":25,"shop":96,"eatery":28} giường 1788 | lõi thấy 456 căn 1788 giường; tiệm có lẫn giường 1
+future 1000 seed 1 căn của art 503 {"tavern":3,"flats":412,"home":23,"shop":34,"eatery":7,"workshop":24} giường 2176 | lõi thấy 503 căn 2176 giường; tiệm có lẫn giường 1
+future 1000 seed 2 căn của art 541 {"tavern":3,"flats":478,"home":16,"shop":26,"eatery":4,"workshop":14} giường 2337 | lõi thấy 541 căn 2337 giường; tiệm có lẫn giường 1

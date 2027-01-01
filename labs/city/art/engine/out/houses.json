@@ -1,0 +1,599 @@
+{
+ "hospital": {
+  "spec": {
+   "kind": "hospital",
+   "style": "modern",
+   "w": 27,
+   "d": 17,
+   "floors": 4,
+   "seed": 5
+  },
+  "h": 13.1,
+  "room": [
+   -13.25,
+   13.25,
+   -8.25,
+   8.25
+  ],
+  "door": [
+   0,
+   8.5
+  ],
+  "bits": 18,
+  "tris": [
+   1252,
+   518,
+   376,
+   42,
+   10
+  ]
+ },
+ "hospital-gach": {
+  "spec": {
+   "kind": "hospital",
+   "style": "brick",
+   "w": 27,
+   "d": 17,
+   "floors": 3,
+   "seed": 5
+  },
+  "h": 10,
+  "room": [
+   -13.25,
+   13.25,
+   -8.25,
+   8.25
+  ],
+  "door": [
+   0,
+   8.5
+  ],
+  "bits": 18,
+  "tris": [
+   1296,
+   444,
+   304,
+   40,
+   10
+  ]
+ },
+ "flatsA": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 13.5,
+   "d": 12,
+   "floors": 5,
+   "seed": 0
+  },
+  "h": 16.2,
+  "room": [
+   -6.5,
+   6.5,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 20,
+  "tris": [
+   1298,
+   342,
+   202,
+   46,
+   10
+  ]
+ },
+ "flatsB": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 12,
+   "d": 12,
+   "floors": 3,
+   "seed": 175
+  },
+  "h": 10,
+  "room": [
+   -5.75,
+   5.75,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 12,
+  "tris": [
+   720,
+   201,
+   120,
+   44,
+   10
+  ]
+ },
+ "flatsC": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 15,
+   "d": 12,
+   "floors": 4,
+   "seed": 350
+  },
+  "h": 13.1,
+  "room": [
+   -7.25,
+   7.25,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 16,
+  "tris": [
+   1154,
+   302,
+   180,
+   46,
+   10
+  ]
+ },
+ "flatsD": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 13,
+   "d": 12,
+   "floors": 6,
+   "seed": 525
+  },
+  "h": 19.3,
+  "room": [
+   -6.25,
+   6.25,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 24,
+  "tris": [
+   1238,
+   388,
+   238,
+   46,
+   10
+  ]
+ },
+ "flatsE": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 14,
+   "d": 12,
+   "floors": 7,
+   "seed": 106
+  },
+  "h": 22.4,
+  "room": [
+   -6.75,
+   6.75,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 28,
+  "tris": [
+   1326,
+   434,
+   274,
+   46,
+   10
+  ]
+ },
+ "flatsF": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 12,
+   "d": 12,
+   "floors": 8,
+   "seed": 269
+  },
+  "h": 25.5,
+  "room": [
+   -5.75,
+   5.75,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 32,
+  "tris": [
+   1416,
+   441,
+   280,
+   46,
+   10
+  ]
+ },
+ "gachA": {
+  "spec": {
+   "kind": "flats",
+   "style": "brick",
+   "w": 12,
+   "d": 12,
+   "floors": 3,
+   "seed": 168
+  },
+  "h": 10,
+  "room": [
+   -5.75,
+   5.75,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 12,
+  "tris": [
+   732,
+   221,
+   120,
+   44,
+   10
+  ]
+ },
+ "gachB": {
+  "spec": {
+   "kind": "flats",
+   "style": "brick",
+   "w": 14,
+   "d": 12,
+   "floors": 5,
+   "seed": 445,
+   "addons": [
+    "gaslamp",
+    "wires"
+   ]
+  },
+  "h": 16.2,
+  "room": [
+   -6.75,
+   6.75,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 20,
+  "tris": [
+   1274,
+   386,
+   202,
+   46,
+   10
+  ]
+ },
+ "xay-mong": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 13.5,
+   "d": 12,
+   "floors": 5,
+   "seed": 4,
+   "work": {
+    "op": "build",
+    "stage": 0,
+    "floors": 0
+   }
+  },
+  "h": 16.2,
+  "room": [
+   -6.5,
+   6.5,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 20,
+  "tris": [
+   85,
+   85,
+   10,
+   10,
+   10
+  ]
+ },
+ "xay-khung": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 13.5,
+   "d": 12,
+   "floors": 5,
+   "seed": 4,
+   "work": {
+    "op": "build",
+    "stage": 1,
+    "floors": 0
+   }
+  },
+  "h": 16.2,
+  "room": [
+   -6.5,
+   6.5,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 20,
+  "tris": [
+   385,
+   233,
+   62,
+   30,
+   10
+  ]
+ },
+ "xay-tuong": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 13.5,
+   "d": 12,
+   "floors": 5,
+   "seed": 4,
+   "work": {
+    "op": "build",
+    "stage": 2,
+    "floors": 0
+   }
+  },
+  "h": 16.2,
+  "room": [
+   -6.5,
+   6.5,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 20,
+  "tris": [
+   451,
+   331,
+   20,
+   20,
+   10
+  ]
+ },
+ "nang-khung": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 13.5,
+   "d": 12,
+   "floors": 6,
+   "seed": 4,
+   "work": {
+    "op": "raise",
+    "stage": 1,
+    "floors": 4
+   }
+  },
+  "h": 19.3,
+  "room": [
+   -6.5,
+   6.5,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 24,
+  "tris": [
+   1118,
+   312,
+   184,
+   42,
+   10
+  ]
+ },
+ "pha-nua": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 13.5,
+   "d": 12,
+   "floors": 5,
+   "seed": 4,
+   "wear": 0.8,
+   "work": {
+    "op": "raze",
+    "stage": 1,
+    "floors": 0
+   }
+  },
+  "h": 16.2,
+  "room": [
+   -6.5,
+   6.5,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 20,
+  "tris": [
+   1044,
+   420,
+   110,
+   34,
+   10
+  ]
+ },
+ "pha-vun": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 13.5,
+   "d": 12,
+   "floors": 5,
+   "seed": 4,
+   "wear": 0.8,
+   "work": {
+    "op": "raze",
+    "stage": 2,
+    "floors": 0
+   }
+  },
+  "h": 16.2,
+  "room": [
+   -6.5,
+   6.5,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 20,
+  "tris": [
+   174,
+   50,
+   50,
+   50,
+   10
+  ]
+ },
+ "cu": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 13.5,
+   "d": 12,
+   "floors": 5,
+   "seed": 4,
+   "wear": 0.5
+  },
+  "h": 16.2,
+  "room": [
+   -6.5,
+   6.5,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 20,
+  "tris": [
+   1258,
+   342,
+   202,
+   46,
+   10
+  ]
+ },
+ "nat": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 13.5,
+   "d": 12,
+   "floors": 5,
+   "seed": 4,
+   "wear": 1,
+   "shut": true
+  },
+  "h": 16.2,
+  "room": [
+   -6.5,
+   6.5,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 20,
+  "tris": [
+   910,
+   350,
+   202,
+   46,
+   10
+  ]
+ },
+ "phat-minh": {
+  "spec": {
+   "kind": "flats",
+   "style": "modern",
+   "w": 13.5,
+   "d": 12,
+   "floors": 5,
+   "seed": 4,
+   "addons": [
+    "solar",
+    "dish",
+    "charger",
+    "sign",
+    "antenna"
+   ]
+  },
+  "h": 16.2,
+  "room": [
+   -6.5,
+   6.5,
+   -5.75,
+   5.75
+  ],
+  "door": [
+   0,
+   6
+  ],
+  "bits": 20,
+  "tris": [
+   1344,
+   438,
+   204,
+   48,
+   10
+  ]
+ }
+}

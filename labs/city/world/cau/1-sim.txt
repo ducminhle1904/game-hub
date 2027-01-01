@@ -1,0 +1,118 @@
+# Đợt 1: loại đã có trong lõi của sim (KINDS). Dòng: mã [?điều kiện] | vai | cách nói 1 | cách nói 2 | cách nói 3 ...
+met ?deep | l l:la ! | {0} quen {1} {P} rồi thành bạn thân | {0} và {1} làm quen {P}, ít lâu sau đã thân | {0} bắt chuyện với {1} {P}, chẳng mấy chốc đã thân
+met | l l:la ! | {0} quen {1} {P} | {0} và {1} bắt chuyện {P} | {0} với {1} làm quen {P}
+friend | l l:la ! | {0} và {1} thành bạn thân | {0} với {1} chơi thân với nhau | {0} coi {1} như người nhà
+foe | l l | {0} và {1} thành kẻ thù | {0} với {1} cạch mặt nhau | {0} không nhìn mặt {1} nữa
+makeup | l l:thu | {0} làm lành với {1} {P} | {0} xin lỗi {1} sau trận cãi nhau, hai người làm lành | {0} và {1} hết giận, nói chuyện lại với nhau
+crush | n n:la ! | {0} phải lòng {1} | {0} thầm thích {1}, gặp là đỏ mặt | {0} để ý {1} mà chưa dám nói
+date | n n:la ! | {0} ngỏ lời với {1} và được nhận lời | {0} tỏ tình {P}, {1} gật đầu | {0} và {1} thành một đôi
+refuse | n n:la ! | {1} tỏ tình nhưng bị {0} từ chối | {1} ngỏ lời, {0} lắc đầu | {0} không nhận lời {1}
+split | n n:yeu | {0} chia tay {1} | {0} nói lời chia tay, {1} không giữ lại | {0} và {1} thôi không gặp nhau nữa
+propose | n n:yeu ! | {0} cầu hôn {1} | {0} quỳ xuống {P}, hỏi cưới {1} | {0} đưa nhẫn ra, {1} nhận lời
+wed | n n:yeu ! | {0} cưới {1}, {nx} người tới dự | {0} và {1} làm đám cưới, {nx} người tới chung vui | {0} với {1} thành vợ chồng trước {nx} người khách
+affair | n n:la | {0} lén qua lại với {1} | {0} giấu người nhà, hẹn gặp {1} | {0} và {1} hẹn hò sau lưng người nhà
+exposed ?prev=affair | n n:vc n:la ! | {0} bị {1} phát hiện chuyện ngoại tình | chuyện {0} ngoại tình tới tai {1} | {1} bắt gặp {0} đang hẹn hò
+exposed | n n:vc n:la ! | {1} phát hiện {0} có người khác | {1} biết {0} lén qua lại với {2} | {1} bắt gặp {0} hẹn hò với {2}
+forgive | n n:vc ! | {0} tha thứ cho {1} | {0} bỏ qua chuyện ngoại tình của {1} | {0} và {1} nói chuyện tới khuya, rồi tha lỗi cho nhau
+divorce | n n:vc | {0} ly hôn với {1} | {0} và {1} đường ai nấy đi | {0} dọn ra, cuộc hôn nhân với {1} chấm dứt
+preg | nf nm:vc ! | {0} có thai | {0} báo tin có thai, {1} đứng ngẩn ra | {0} và {1} sắp có con
+quarrel | l l | {0} cãi nhau với {1} {P} | {0} to tiếng với {1} {P} | {0} và {1} lời qua tiếng lại {P}
+born ?slave | e:con1 nf:bm nm:vc1 ! goc1:phi no | {1} sinh {0}, luật thị trấn giữ luôn đứa bé làm nô lệ theo mẹ | {0} chào đời; {1} không được tự do, nên luật bắt đứa bé cũng thế | {1} sinh {0}; từ ngày đầu, luật đã coi đứa bé là của người khác
+born | e:con1 nf:bm nm:vc1 ! | {1} sinh {0} | {1} và {2} đón {0} chào đời | nhà {1} có thêm {0}
+school | t ! | {0} đi học buổi đầu | {0} bắt đầu tới trường | {0} ôm sách vào lớp, không ngoái lại
+grown | n ! | {0} đủ tuổi thành người lớn | {0} tới tuổi tự lo lấy mình | {0} tròn tuổi trưởng thành
+grad | n ! | {0} học xong, ra trường | {0} tốt nghiệp | {0} nhận bằng tốt nghiệp, cả nhà tới xem
+shaped | n | {0} lớn lên lầm lì, ít tin ai | {0} lớn lên mà không quen dựa vào ai | {0} thành một người khép kín
+retire | g ! | {0} nghỉ hưu | {0} làm ngày cuối cùng {P} rồi về nghỉ | {0} trao lại việc, về nhà nghỉ
+die ?prev=collapse,crash,brawl,fire,maimed | l | {0} không qua khỏi | người ta không cứu được {0} | {0} mất ngay sau đó
+die | g | {0} qua đời | {0} mất, người nhà ngồi bên | {0} ra đi trong đêm
+bury | g ! | {x} người tới đưa tang {0} | đám tang {0} có {x} người tới tiễn | {x} người đi cùng {0} đoạn đường cuối
+adopt | n t:la | {0} nhận nuôi {1} | {0} đón {1} về làm con | {1} có nhà mới, làm con nuôi của {0}
+moved | l ! | {0} dọn về {Q} | {0} chuyển nhà, về {Q} | {0} chất đồ lên xe, sang ở {Q}
+heir | n ! | {0} được thừa kế | {0} nhận phần thừa kế | {0} được để lại một phần tài sản
+come | n ! | {0} tới thành phố tìm việc | {0} từ nơi khác tới, mong có việc làm | {0} tới thành phố với một túi đồ
+back | l ! | {0} trở về sau nhiều năm đi xa | {0} quay lại thành phố cũ | {0} trở về sau bao năm, phố xá đã khác
+leave | l | {0} rời thành phố | {0} đi nơi khác sống | {0} dọn đi, không nói khi nào về
+hire | n ! | {0} vào làm {n} {P} | {0} được nhận làm {n} {P} | {0} có việc mới, làm {n} {P}
+quit | n ! | {0} bỏ việc cũ sang chỗ tốt hơn | {0} xin nghỉ, vì đã có chỗ khác | {0} đổi chỗ làm
+fired ?prev=jailed&same | n ! | {0} mất luôn việc | chỗ làm cũng không giữ {0} nữa | {0} về tới nơi thì việc đã giao người khác
+fired | n | {0} bị đuổi việc | {0} mất việc {P} | chủ cho {0} nghỉ việc
+laid | n ! | {0} mất việc vì xưởng bớt người | xưởng bớt người, {0} phải nghỉ | {0} phải nghỉ trong đợt cắt người
+order | - | {n} trúng đơn hàng lớn | {n} nhận được mối lớn, việc dồn tới | một đơn hàng lớn về tới {n}
+lost | - | {n} mất mối hàng | khách lớn bỏ {n} sang chỗ khác | mối quen của {n} thôi đặt hàng
+cut | - | {n} cắt lương | {n} trả lương ít đi | thợ ở {n} nhận lương thấp hơn trước
+raise | - | {n} tăng lương | {n} trả thêm cho thợ | lương ở {n} nhích lên
+strike | n | {0} đứng đầu cuộc đình công {P} | {0} rủ mọi người ngừng tay, đình công {P} | {0} cầm tấm biển đầu tiên, cuộc đình công bắt đầu
+won | - ! | đình công thắng, lương trở lại như cũ | chủ nhượng bộ, thợ quay lại làm với mức lương cũ | sau {t} đứng ngoài cổng, thợ được trả lại lương cũ
+broken | - ! | đình công tan, ai về chỗ nấy | không cầm cự được nữa, thợ lần lượt quay lại làm | cuộc đình công thua, máy chạy lại như chưa có gì
+open | n ! | {0} mở {n} | {0} treo biển khai trương {n} | {n} mở cửa, chủ là {0}
+close | - | {n} đóng cửa hẳn | {n} hạ biển | {n} tắt đèn, không mở lại nữa
+maimed | n | {0} bị tai nạn trong ca làm {P} | {0} bị thương lúc đang làm {P} | {0} gặp tai nạn khi chưa hết ca {P}
+broke | l | nhà {0} cạn tiền | {0} đếm lại tiền nhà, không còn gì | nhà {0} không còn đồng nào
+aid ?n=roof | l l ! | {0} đón {1} về ở nhờ | {0} dọn một góc nhà cho {1} ở tạm | {0} mở cửa cho {1} vào ở nhờ
+aid | l l ! | {0} đưa {1} một khoản để qua cơn túng | {0} giúp {1} một số tiền | {0} đưa tiền cho {1}, không hỏi bao giờ trả
+evict | l | nhà {0} bị đuổi khỏi chỗ ở | {0} phải dọn ra khỏi nhà | đồ đạc nhà {0} bị xếp ra vỉa hè
+repay | l l ! | {0} trả ơn {1} đúng lúc khó | {0} nhớ ơn cũ, giúp lại {1} | {1} gặp khó, {0} tới giúp để đền ơn
+gather | l l ! | {nx} người góp tiền giúp {1} | {0} đi từng nhà, gom tiền giúp {1} | cả khu góp tiền giúp {1}
+low | l | {0} suy sụp | {0} không còn thiết gì nữa | {0} nằm lì trong nhà, không muốn gặp ai
+hooked | l | {0} nghiện rượu | {0} không bỏ được rượu nữa | {0} ngày nào cũng phải uống
+sober | l ! | {0} cai được rượu | {0} bỏ hẳn được rượu | {0} đi ngang quán rượu mà không vào nữa
+drink | l | {0} ngồi uống {P} | {0} uống hơi nhiều {P} | {0} gọi thêm một chầu rượu {P}
+keys | l l ! | {0} giữ {1} lại, không cho {xe} lúc say | {0} dìu {1} về, không để tự {xe} | {1} đòi tự {xe} về, {0} nhất định không cho
+hear | l ! | {0} nghe được chuyện ấy | chuyện tới tai {0} | có người kể lại cho {0}
+left | t:con1 n | {0} bị bỏ quên {P} tới tối | trời tối mà chưa ai tới đón {0} | {0} ngồi chờ {P} tới tối mịt
+brawl | l l | {0} đánh {1} {P} | {0} xô xát với {1} {P} | {0} và {1} lao vào nhau {P}
+theft | n | {0} lấy trộm tiền {P} | {0} lấy tiền không phải của mình {P} | {Q} mất tiền, người lấy là {0}
+murder | l l ! | {0} xô xát với {1} {P}; người ấy không qua khỏi | một trận xô xát {P}, {0} làm {1} mất mạng | cuộc xô xát giữa {0} và {1} {P} làm một người chết
+arrest | n ! | {0} bị bắt | người ta dẫn {0} đi | {0} bị dẫn đi trước mặt cả phố
+jailed ?prev=theft,brawl,crash,murder&same | n ! | {0} bị bắt và giam {t} | {0} phải ngồi tù {t} | {0} lãnh {t} tù
+jailed | n ! | {0} bị giam {t} | toà phạt {0} {t} tù | {0} vào tù, hạn là {t}
+freed | n ! | {0} được thả về nhà | {0} mãn hạn | {0} ra tù
+wrong ?prev=theft,murder,brawl,cold&other | n ! | nhưng người bị bắt lại là {0} | người ta bắt nhầm {0} | {0} bị bắt, dù không làm gì
+wrong | n ! | {0} bị bắt oan | người ta bắt nhầm {0} | {0} bị bắt, dù không làm gì
+clear | n ! | {0} được minh oan sau {t} tù | người ta mở cửa phòng giam, nhận là đã bắt nhầm {0} | kẻ thật lộ mặt, {0} được thả sau {t}
+cold | l ! | một vụ án bế tắc, không bắt được ai | không ai tìm ra thủ phạm trong vụ của {0} | vụ án của {0} bị bỏ ngỏ
+confess | n ! | {0} ra đầu thú | {0} tự tới nhận tội | {0} không giấu nổi nữa, khai hết tội mình
+atone ?n=crash | n ! | {0} nộp phạt và bị cấm {xe} | {0} chịu phạt, một thời gian không được {xe} | {0} trả tiền phạt, bị cấm {xe} một thời gian
+atone | n ! | {0} trả lại đồ đã lấy và làm công chuộc lỗi | {0} đem trả đủ những gì đã lấy, rồi làm không công để bù | {0} tới tận nơi xin lỗi, trả không thiếu đồng nào
+ill | l | {0} mắc {n} | {0} nằm nhà vì {n} | {0} đổ bệnh, thầy thuốc bảo là {n}
+admit | l ! | {0} được đưa tới {Q} sau {x} phút | {0} vào tới {Q}, đi mất {x} phút | {0} nằm trên cáng, {x} phút sau tới {Q}
+heal | l ! | {0} khoẻ lại và ra viện | {0} bình phục | {0} lành hẳn, tự đi bộ về nhà
+cripple | l | {0} mang tật suốt đời | {0} sống được, nhưng không lành hẳn | {0} bị thương nặng, mang tật tới già
+collapse | l | {0} lên cơn nguy kịch {P} | {0} gục xuống {P} | {0} đang đứng thì ngã quỵ {P}
+spared | l ! | {0} qua được cơn nguy kịch | {0} thoát chết trong gang tấc | {0} tỉnh lại sau cơn nguy kịch, cả nhà thở phào
+crash ?n=walker&who>1 | n l:la | {0} đâm phải {1} | {0} không kịp dừng, đụng trúng {1} | {1} đang qua đường thì bị {0} đâm phải
+crash ?who>1 | n n:la | {0} va xe với {1} | {0} và {1} đâm vào nhau ngoài đường | {0} lao sang phía {1}, hai bên va mạnh
+crash | n | {0} gây tai nạn khi {xe} | {0} gặp tai nạn lúc {xe} | {0} lạc tay khi {xe}, lao ra khỏi đường
+call | l l:la ! | {0} chạy đi gọi người cứu {1} | {0} gọi cứu hộ cho {1} | {0} thấy có người gặp nạn, chạy đi báo
+nounit | - | gọi {u} mà không còn đội nào | {u} đều đang bận, không ai tới | người ta gọi {u}, nhưng không có ai để đi
+reach | - ! | {u} tới sau {x} phút | {x} phút sau, {u} có mặt | phải chờ {x} phút, {u} mới tới
+clean | - ! | đường được dọn xong sau {x} phút | {x} phút sau, đường lại thông | người ta dọn {x} phút thì xong
+fire | - | {n} bốc cháy | lửa bùng lên ở {n} | {n} bén lửa
+spread | - | lửa lan sang {n} | gió đưa lửa sang {n} | {n} ở ngay bên cũng bắt lửa
+out | - ! | lửa tắt sau {x} phút | phải {x} phút mới dập xong lửa | {x} phút sau, chỉ còn khói
+ruin | - | {n} cháy rụi | {n} chỉ còn mấy bức tường | không ai giữ nổi {n} trước ngọn lửa
+hero ?n=foe | l l:thu ! | {0} lao vào lửa kéo {1} ra | {0} xông vào khói cứu {1}, dù hai người đang thù nhau | {0} cứu đúng {1} ra khỏi đám cháy
+hero | l l ! | {0} lao vào lửa kéo {1} ra | {0} xông vào khói, cõng {1} ra ngoài | {0} quay lại nhà đang cháy, đưa được {1} ra
+saved | l l:la ! | {1} đưa {0} ra khỏi đám cháy | {1} tìm thấy {0} trong khói, đưa ra an toàn | {0} được {1} đưa ra kịp
+outbreak | - | {n} bùng thành dịch | {n} lây khắp thành phố | nhà nào cũng có người mắc {n}
+plague | l ! | {0} mang {n} vào thành phố | {0} là người đầu tiên mắc {n} | ca {n} đầu tiên là {0}
+shut | - ! | thành phố phải đóng quán xá, trường học | quán đóng, trường nghỉ, đường vắng | có lệnh ai ở nhà nấy
+reopen | - ! | dịch tan, phố mở lại | quán xá mở cửa lại, trẻ lại tới trường | sau {t}, phố đông trở lại
+mayor | l ! | {0} được bầu đứng đầu thành phố | {0} thắng cử | phiếu đếm xong, {0} đứng đầu thành phố
+unit | - ! | thành phố lập thêm một đội {u} | thành phố có thêm một đội {u} trực ngày đêm | thành phố trích quỹ nuôi thêm một đội {u}
+rebuilt | - ! | {n} được dựng lại | {n} mở cửa lại trên nền cũ | thợ dựng xong {n}, sáng sủa hơn trước
+slump | - | chợ đời xuống, hàng ế | buôn bán chậm hẳn, ai cũng giữ chặt túi tiền | hàng chất đầy kho mà không ai mua
+boom | - | buôn bán phất lên, nhà nhà có tiền | hàng làm ra bao nhiêu bán hết bấy nhiêu | việc nhiều, tiền dễ kiếm hơn trước
+tax ?n=up | - | thành phố tăng thuế lên {x}% | thuế lên {x}% | dân phải nộp thuế {x}%, cao hơn trước
+tax | - | thành phố giảm thuế còn {x}% | thuế xuống còn {x}% | dân chỉ còn phải nộp thuế {x}%
+grow | - | {Q} nhận thêm {x} người | {Q} treo biển tuyển, lấy thêm {x} người | {x} người mới vào làm ở {Q}
+storm | - ! | bão đổ vào thành phố | gió đông bắc nổi lên, bão vào tới bến | bão về, nhà nào cũng đóng chặt cửa sổ
+feast | - ! | {n} mở {P} | {n} bắt đầu, cả phố đổ ra xem | cả phố nghỉ tay xem {n}
+party | l ! | {0} mời bạn bè tới nhà ăn tiệc | nhà {0} mở tiệc nhỏ mời bạn bè | {0} nấu một nồi lớn, gọi bạn bè tới ăn tiệc
+promo | n | {0} được lên chức {P} | {0} được giao việc lớn hơn {P} | chủ gọi {0} vào, báo tin lên chức
+teach | g n:dn ! | {0} nhận kèm nghề cho {1} | {0} dạy nghề cho {1} {P} | {1} theo {0} học việc {P}
+together | - ! | {x} người trong khu xúm lại dựng {n} | {x} người góp công dựng {n} | mỗi người một tay, {x} người cùng dựng {n}
+found | l l:la ! | {0} nhặt được ví của {1} và đem trả | {0} chạy theo trả {1} cái ví rơi | {1} đánh rơi ví, {0} nhặt được, trả không thiếu đồng nào
+contest | l l ! | {0} thắng cuộc thi giữa hội, {1} về nhì | {0} hơn {1} một chút, giành giải nhất | cuộc thi ngày hội có {x} người, {0} về nhất
+lam-mai | l l:la l:la ! | {0} làm mai {1} cho {2} | {0} mời {1} và {2} ăn cơm để làm mai | {0} giới thiệu {1} với {2}, mong hai người thành đôi

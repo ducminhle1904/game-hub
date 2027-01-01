@@ -1,0 +1,16 @@
+// Mũ và đồ đeo cho người Kenney Mini: khối tiện tròn và hộp, khung gốc (đầu từ y 0,343). `zone` 0 nghĩa là giữ màu của món.
+const L = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), hex = (h) => [L(((h >> 16) & 255) / 255), L(((h >> 8) & 255) / 255), L((h & 255) / 255)], Y = (y) => 0.343 + (y - 0.343) * 0.86, SX = 1.24 * 0.86;
+const quad = (a, b, c, d, col) => [[a, b, c], [a, c, d]].map((t) => t.map((p) => ({ p, n: [0, 1, 0], c: hex(col), zone: 0 })));
+/** tiện tròn quanh trục đầu: [bán kính, cao], màu từng khúc */
+const lathe = (prof, n, cols, dz = 0, cap = true, open = 0) => { /* open: chừa mặt trước, phần nào có cos(góc) lớn hơn số này và thấp hơn trán */ const gap = (i, y) => open && Math.cos(((i + 0.5) / n) * Math.PI * 2) > open && y < 0.6; const at = (i, [r, y]) => { const a = (i / n) * Math.PI * 2; return [Math.sin(a) * r * SX, Y(y), Math.cos(a) * r * SX + dz]; }, out = []; for (let j = 1; j < prof.length; j++) for (let i = 0; i < n; i++) if (!gap(i, prof[j - 1][1])) out.push(...quad(at(i, prof[j - 1]), at(i + 1, prof[j - 1]), at(i + 1, prof[j]), at(i, prof[j]), [].concat(cols)[Math.min(j - 1, [].concat(cols).length - 1)])); if (cap) { const e = prof[prof.length - 1]; for (let i = 0; i < n; i++) out.push([[0, Y(e[1]), dz], at(i, e), at(i + 1, e)].map((p) => ({ p, n: [0, 1, 0], c: hex([].concat(cols).at(-1)), zone: 0 }))); } return out; };
+const box = (x0, x1, y0, y1, z0, z1, col) => { const P = (i, j, k) => [(i ? x1 : x0) * SX, Y(j ? y1 : y0), k ? z1 : z0]; return [[[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]].flatMap((f) => quad(...f.map((q) => P(...q)), col)); };
+const H = (note, build) => ({ bone: 'head', note, build });
+export const HATS = {
+  'hat-police': H('trị an, hiện đại', () => [...lathe([[0.212, 0.6], [0.212, 0.645], [0.24, 0.7], [0.215, 0.735]], 10, [0x1c2030, 0x2f5fd0, 0x3f72e0]), ...box(-0.12, 0.12, 0.596, 0.612, 0.15, 0.27, 0x1c2030), ...box(-0.03, 0.03, 0.64, 0.69, 0.225, 0.25, 0xf6c445)]),
+  'hat-fire': H('cứu hoả, hiện đại', () => [...lathe([[0.27, 0.585], [0.21, 0.605], [0.195, 0.69], [0.09, 0.77]], 10, [0xb92f22, 0xdd3b2c, 0xe8503f], -0.02), ...box(-0.05, 0.05, 0.625, 0.72, 0.17, 0.215, 0xf6c445)]),
+  'hat-nurse': H('y tế, hiện đại', () => [...lathe([[0.205, 0.625], [0.185, 0.675], [0.12, 0.69]], 10, 0xffffff), ...box(-0.05, 0.05, 0.638, 0.658, 0.18, 0.215, 0x17a98f), ...box(-0.012, 0.012, 0.624, 0.672, 0.18, 0.216, 0x17a98f)]),
+  'hat-worker': H('thợ xây, thợ máy', () => [...lathe([[0.215, 0.6], [0.21, 0.65], [0.16, 0.725], [0.06, 0.752]], 10, [0xf2b01e, 0xf8c23a, 0xf8c23a]), ...box(-0.12, 0.12, 0.6, 0.616, 0.17, 0.265, 0xf2b01e)]),
+  'hat-straw': H('nông dân, trung cổ', () => lathe([[0.3, 0.6], [0.16, 0.62], [0.145, 0.71], [0.07, 0.74]], 10, [0xe6c56c, 0xb5553a, 0xe6c56c])),
+  'hat-hood': H('khăn trùm, trung cổ', () => [...lathe([[0.17, 0.33], [0.232, 0.42], [0.242, 0.56], [0.225, 0.69], [0.1, 0.765]], 12, 0xf3efe4, -0.05, true, 0.62)]),
+  'hat-visor': H('kính phát sáng, tương lai', () => lathe([[0.205, 0.475], [0.212, 0.5], [0.212, 0.53], [0.205, 0.555]], 12, [0x35c8c0, 0x9ff5ff, 0x35c8c0], 0, false)),
+};

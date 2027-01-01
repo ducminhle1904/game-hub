@@ -1,0 +1,121 @@
+
+=== điểm 37.3
+#10598 năm 13.3 ill [Muối Đào(19)] @nhà số 4 ague x=1 vì  bởi 10443
+#10898 năm 13.5 die [Muối Đào(19)] @nhà số 4 ill x=19 vì uncared:1792 bởi 10598,1792
+#11189 năm 13.9 maimed [Rừng Gan(44)] @xưởng thuộc da workshop x=0 vì shabby:-1,upset:10898 bởi 10898
+#11217 năm 13.9 die [Rừng Gan(44)] @nhà thương Gạch Trắng ward x=44 vì late:-1,weak:-1 bởi 11189
+#11490 năm 14.2 hire [Quạ Chột(30)] @xưởng thuộc da thợ x=0 vì  bởi 11217,11489
+#31209 năm 34.8 invent [Quạ Chột(51)] @xưởng thuộc da glass x=84 vì skill:11490,ambition:-1 bởi 30020,11490
+#32400 năm 36.3 idea [Rừng Dần(28)] @nhà số 179 canning x=0 vì need:2016,ambition:-1 bởi 2016,31209
+#33290 năm 37.3 invent [Rừng Dần(29)] @quán trọ Ngựa Trắng canning x=4 vì skill:20683,ambition:-1 bởi 32400,20683
+#39366 năm 45.3 site [Đá Vải(44)] build x=0 vì ambition:-1,boom:38948 bởi 33290,38948
+#39574 năm 45.6 built [Đá Vải(44)] @ruộng Bờ Đông field x=0 vì  bởi 39366
+#39601 năm 45.6 come [Quạ Xám(29), Sắt Gấm(28)] @cổng thành nông phu x=2 vì  bởi 39574
+#41555 năm 47.9 preg [Sắt Gấm(30), Quạ Xám(31)] @nhà số 209  x=0 vì  bởi 39601
+#42402 năm 48.6 born [Quạ Đen(0), Sắt Gấm(31), Quạ Xám(32)] @nhà thương Gạch Trắng  x=0 vì  bởi 41555
+#42403 năm 48.6 die [Sắt Gấm(31)] @nhà thương Gạch Trắng birth x=31 vì birth:42402 bởi 42402
+
+=== điểm 37.1
+#28426 năm 32.0 ill [Đồi Sâm(21)] @nhà số 146 flu x=1 vì  bởi 28331
+#28642 năm 32.2 die [Đồi Sâm(21)] @nhà số 146 ill x=22 vì weak:-1,uncared:17515 bởi 28426,17515
+#31185 năm 34.7 collapse [Đồi Vạm(56)] @tửu quán Gã Khờ  x=0 vì age:-1,stress:28642 bởi 28642
+#31200 năm 34.8 die [Đồi Vạm(56)] @nhà thương Gạch Trắng ward x=57 vì weak:-1 bởi 31185
+#33312 năm 37.3 collapse [Đồi Bồ(26)] @nhà số 146  x=0 vì age:-1,stress:31200 bởi 31200
+#33320 năm 37.3 die [Đồi Bồ(26)] @nhà số 146 late x=26 vì nohelp:-1 bởi 33312
+#33403 năm 37.4 hire [Suối Đào(15)] @nhà thương Gạch Trắng thầy thuốc x=0 vì  bởi 33320,33165
+#44691 năm 50.8 invent [Suối Đào(28)] @nhà thương Gạch Trắng spectacles x=11 vì skill:33403,ambition:-1 bởi 41789,33403
+#51838 năm 56.8 idea [Đá Hổ(52)] @nhà số 31 vaccine x=0 vì need:41776,ambition:-1 bởi 41776,44691
+#51839 năm 56.8 fiasco [Đá Hổ(52)] @nhà số 31 vaccine|wound x=1 vì  bởi 51838
+#51842 năm 56.8 call [Đá Yếm(46), Đá Hổ(52)] @nhà số 31 collapse x=66 vì  bởi 51839
+#51854 năm 56.8 die [Đá Hổ(52)] @nhà thương Gạch Trắng ward x=52 vì late:51842,nodoc:-1,weak:-1 bởi 51839,51842
+#51944 năm 56.9 come [Sói Anh Cả(41)] @cổng thành phu cáng x=1 vì  bởi 51854
+#51945 năm 56.9 hire [Sói Anh Cả(41)] @nhà thương Gạch Trắng phu cáng x=0 vì  bởi 51854,51944
+
+=== điểm 33.9
+#34630 năm 38.9 ill [Sắt Nụ(0)] @lò rèn Búa Đôi flu x=1 vì  bởi 34391
+#34821 năm 39.0 ill [Muối Hến(3)] @lò rèn Búa Đôi flu x=1 vì  bởi 34630
+#35016 năm 39.2 ill [Muối Bồ(0)] @nhà số 25 flu x=1 vì  bởi 34821
+#35175 năm 39.4 die [Muối Bồ(0)] @thánh đường ill x=1 vì age:-1,uncared:-1 bởi 35016
+#36834 năm 41.5 crash [Sắt Hến(27)] alone x=1 vì drunk:36833,tired:-1,upset:35175,rain:-1,night:-1 bởi 36833,35175
+#36848 năm 41.5 die [Sắt Hến(27)] @nhà thương Gạch Trắng ward x=27 vì nodoc:-1,full:35588 bởi 36834,35588
+#36921 năm 41.6 hire [Muối Tèo(15)] @lò rèn Búa Đôi thợ x=0 vì  bởi 36848,36874
+#54896 năm 59.5 invent [Muối Tèo(32)] @lò rèn Búa Đôi roof-tile x=5 vì skill:36921,ambition:-1 bởi 53120,36921
+#61657 năm 66.8 site [Đồi Sáng(17)] build x=0 vì ambition:-1,boom:-1 bởi 54896
+#61729 năm 66.9 built [Quạ Đen(51)] @lò gốm Đất Đỏ workshop x=0 vì  bởi 61657
+#61767 năm 66.9 come [Đá Sáng(26), Rừng Gấm(24), Đá Mận(4)] @cổng thành thợ x=3 vì  bởi 61729
+#63205 năm 68.1 preg [Rừng Gấm(25), Đá Sáng(28)] @nhà số 250  x=0 vì  bởi 61767
+#64065 năm 68.9 born [Đá Cẩm(0), Rừng Gấm(26), Đá Sáng(28)] @nhà thương Gạch Trắng  x=0 vì  bởi 63205
+
+=== điểm 32.8
+#8638 năm 11.4 ill [Sắt Ổi(0)] @nhà thương Gạch Trắng flu x=1 vì  bởi 8421
+#8849 năm 11.6 die [Sắt Ổi(0)] @nhà số 80 ill x=0 vì age:-1,uncared:-1 bởi 8638
+#9192 năm 12.1 quarrel [Cối Quế(29), Sắt Bồ(29)] @nhà số 80  x=0 vì drunk:9191,temper:-1,stress:8849 bởi 9191,8849
+#14205 năm 16.5 preg [Cối Quế(33), Sắt Bồ(33)] @nhà số 80  x=0 vì  bởi 9192
+#14967 năm 17.2 born [Sắt Râu(0), Cối Quế(34), Sắt Bồ(34)] @nhà thương Gạch Trắng  x=0 vì  bởi 14205
+#14968 năm 17.2 die [Cối Quế(34)] @nhà thương Gạch Trắng birth x=34 vì birth:14967 bởi 14967
+#15024 năm 17.3 hire [Cối Tráng(15)] @xưởng thuộc da thợ x=0 vì  bởi 14968,14672
+#23415 năm 26.5 invent [Cối Tráng(24)] @xưởng thuộc da crop-rotation x=9 vì skill:15024,ambition:-1 bởi 22984,15024
+#28772 năm 32.3 site [Đồi Tèo(38)] build x=0 vì ambition:-1,boom:-1 bởi 23415
+#29215 năm 32.7 built [] @lò rèn Búa Đôi workshop x=0 vì  bởi 28772
+#29238 năm 32.7 come [Rừng Tráng(26), Lúa Bưởi(24), Rừng Tèo(3)] @cổng thành thợ x=3 vì  bởi 29215
+#31960 năm 35.5 quarrel [Rừng Tráng(28), Lúa Bưởi(27)] @nhà số 150  x=0 vì foe:29238,temper:-1,stress:30747 bởi 29238,30747
+#32540 năm 36.4 preg [Lúa Bưởi(28), Rừng Tráng(29)] @nhà số 150  x=0 vì  bởi 31960
+#33234 năm 37.2 born [Rừng Gấm(0), Lúa Bưởi(28), Rừng Tráng(30)] @nhà thương Gạch Trắng  x=0 vì  bởi 32540
+
+=== điểm 32.3
+#10280 năm 13.0 ill [Rừng Gấm(8)] @nhà số 175 ague x=0 vì  bởi 10016
+#10443 năm 13.1 ill [Muối Bưởi(13)] @lớp học tu viện ague x=1 vì  bởi 10280
+#10598 năm 13.3 ill [Muối Đào(19)] @nhà số 4 ague x=1 vì  bởi 10443
+#10898 năm 13.5 die [Muối Đào(19)] @nhà số 4 ill x=19 vì uncared:1792 bởi 10598,1792
+#11189 năm 13.9 maimed [Rừng Gan(44)] @xưởng thuộc da workshop x=0 vì shabby:-1,upset:10898 bởi 10898
+#11217 năm 13.9 die [Rừng Gan(44)] @nhà thương Gạch Trắng ward x=44 vì late:-1,weak:-1 bởi 11189
+#11490 năm 14.2 hire [Quạ Chột(30)] @xưởng thuộc da thợ x=0 vì  bởi 11217,11489
+#31209 năm 34.8 invent [Quạ Chột(51)] @xưởng thuộc da glass x=84 vì skill:11490,ambition:-1 bởi 30020,11490
+#41789 năm 48.0 idea [Suối Đào(25)] @nhà số 62 spectacles x=0 vì need:39744,ambition:-1 bởi 39744,31209
+#44691 năm 50.8 invent [Suối Đào(28)] @nhà thương Gạch Trắng spectacles x=11 vì skill:33403,ambition:-1 bởi 41789,33403
+#51838 năm 56.8 idea [Đá Hổ(52)] @nhà số 31 vaccine x=0 vì need:41776,ambition:-1 bởi 41776,44691
+#51839 năm 56.8 fiasco [Đá Hổ(52)] @nhà số 31 vaccine|wound x=1 vì  bởi 51838
+#51854 năm 56.8 die [Đá Hổ(52)] @nhà thương Gạch Trắng ward x=52 vì late:51842,nodoc:-1,weak:-1 bởi 51839,51842
+#51944 năm 56.9 come [Sói Anh Cả(41)] @cổng thành phu cáng x=1 vì  bởi 51854
+
+=== điểm 28.9
+#43486 năm 49.6 storm []  x=0 vì  bởi 
+#43508 năm 49.6 crash [Suối Đào(27), Sói Vạm(1), Sói Hổ(0)] alone x=0 vì storm:43486,upset:43462 bởi 43486,43462
+#43540 năm 49.6 die [Sói Vạm(1)] @nhà thương Gạch Trắng ward x=2 vì  bởi 43508
+#46209 năm 52.2 collapse [Sói Gan(29)] @nhà số 6  x=0 vì stress:43540,age:-1 bởi 43540
+#46217 năm 52.2 die [Sói Gan(29)] @nhà số 6 late x=30 vì nohelp:-1 bởi 46209
+#47150 năm 53.2 crash [Sói Bưởi(46)] alone x=0 vì drunk:47149,tired:-1,rain:-1,night:-1,upset:46217 bởi 47149,46217
+#47235 năm 53.3 named [Sói Vạm(60)] @nhà số 143 crashes|c|event x=8 vì often:47150,sidefx:7172 bởi 47150,47143,47132,7172
+#47796 năm 53.8 act [Đồi Gấm(26)] slow-zone|c|crashes x=315 vì belief:-1,vow:47786 bởi 47235,47786
+#49435 năm 55.0 own [Quạ Ốc(27)] @nhà số 235 move-near|h615|slow-roads x=71 vì belief:48241,copy:48241 bởi 47796,48241
+#50727 năm 56.0 own [Quạ Tằm(46)] @nhà số 139 move-near|h114|slow-roads x=71 vì belief:49435,copy:49435 bởi 47251,49435
+#52088 năm 57.0 own [Quạ Ổi(24)] @nhà số 234 move-near|h628|slow-roads x=83 vì belief:50727,copy:50727 bởi 47796,50727
+#53353 năm 58.3 own [Rừng Vạm(30)] @nhà số 13 move-near|h647|slow-roads x=75 vì belief:52088,copy:52088 bởi 37943,52088
+#54578 năm 59.3 own [Đồi Bưởi(51)] @nhà số 167 move-near|h203|slow-roads x=79 vì belief:53353,copy:53353 bởi 47796,53353
+#54579 năm 59.3 moved [Đồi Bưởi(51)] @nhà số 246 move-near x=0 vì  bởi 54578
+
+=== điểm 26.5
+#35175 năm 39.4 die [Muối Bồ(0)] @thánh đường ill x=1 vì age:-1,uncared:-1 bởi 35016
+#36833 năm 41.5 drink [Sắt Hến(27)] @tửu quán Cái Vại  x=1 vì stress:35175,bored:-1 bởi 35175
+#36834 năm 41.5 crash [Sắt Hến(27)] alone x=1 vì drunk:36833,tired:-1,upset:35175,rain:-1,night:-1 bởi 36833,35175
+#36848 năm 41.5 die [Sắt Hến(27)] @nhà thương Gạch Trắng ward x=27 vì nodoc:-1,full:35588 bởi 36834,35588
+#36921 năm 41.6 hire [Muối Tèo(15)] @lò rèn Búa Đôi thợ x=0 vì  bởi 36848,36874
+#54896 năm 59.5 invent [Muối Tèo(32)] @lò rèn Búa Đôi roof-tile x=5 vì skill:36921,ambition:-1 bởi 53120,36921
+#65419 năm 70.3 idea [Suối Đào(48)] @nhà số 62 sewer x=0 vì need:59121,ambition:-1 bởi 59121,54896
+#65420 năm 70.3 invent [Suối Đào(48)] @nhà thương Gạch Trắng sewer x=1 vì skill:33403,ambition:-1 bởi 65419,33403
+#67375 năm 72.8 hire [Lúa Lùn(15)] @lò rèn Búa Đôi thợ x=0 vì  bởi 65420,67072
+#72887 năm 79.0 own [Lúa Đen(48)] @nhà số 240 move-near|h744|slow-roads x=70 vì belief:71969,copy:71969 bởi 67375,71969
+#72888 năm 79.0 moved [Lúa Đen(48), Lúa Lùn(21), Lúa Gan(16)] @nhà số 242 move-near x=0 vì  bởi 72887
+
+=== điểm 25.8
+#14968 năm 17.2 die [Cối Quế(34)] @nhà thương Gạch Trắng birth x=34 vì birth:14967 bởi 14967
+#15617 năm 17.9 collapse [Cối Cò(61)] @nhà số 128  x=0 vì age:-1,stress:14968 bởi 14968
+#15618 năm 17.9 die [Cối Cò(61)] @nhà số 128 late x=61 vì nohelp:-1 bởi 15617
+#16565 năm 18.9 quarrel [Quạ Kén(41), Cối Nghĩa(34)] @lò rèn Búa Đôi  x=0 vì temper:-1,stress:15618 bởi 15618
+#19181 năm 22.0 collapse [Quạ Kén(44)] @nhà số 106  x=0 vì age:-1,stress:16565 bởi 16565
+#19185 năm 22.0 die [Quạ Kén(44)] @nhà số 106 late x=44 vì nohelp:-1 bởi 19181
+#19248 năm 22.0 hire [Sói Bưởi(15)] @lò rèn Búa Đôi thợ x=0 vì  bởi 19185,18440
+#31768 năm 35.3 invent [Sói Bưởi(29)] @lò rèn Búa Đôi stone-bridge x=19 vì skill:19248,ambition:-1 bởi 31210,19248
+#31994 năm 35.5 hire [Lúa Chanh(45)] @xưởng dệt Len Xám thợ x=0 vì  bởi 31768,31907
+#39095 năm 44.8 named [Lúa Chanh(54)] @xưởng dệt Len Xám slow-roads|o16|gripe x=0 vì gripe:31994,sidefx:5129 bởi 31994,5129
+#40027 năm 46.0 solved [] slow-roads|o16 x=1 vì luck:-1 bởi 39095

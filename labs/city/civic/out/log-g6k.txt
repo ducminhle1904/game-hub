@@ -1,0 +1,21 @@
+g6v-kobao modern learn seed 1: 60 năm, 37 giây, dân 590, lỗi 0
+g6v-kobao modern learn seed 2: 60 năm, 39 giây, dân 547, lỗi 0
+g6v-kobao modern learn seed 3: 60 năm, 53 giây, dân 576, lỗi 0
+g6v-kobao modern learn seed 4: 60 năm, 65 giây, dân 628, lỗi 0
+g6v-kobao modern learn seed 5: 60 năm, 75 giây, dân 439, lỗi 0
+g6v-kobao modern learn seed 6: 60 năm, 68 giây, dân 606, lỗi 0
+g6v-kobao modern learn seed 7: 60 năm, 109 giây, dân 603, lỗi 0
+g6v-kobao modern learn seed 8: 60 năm, 71 giây, dân 641, lỗi 0
+g6v-kobao modern learn seed 9: 60 năm, 42 giây, dân 636, lỗi 0
+g6v-kobao modern learn seed 10: 60 năm, 34 giây, dân 674, lỗi 0
+g6v-kobao modern learn seed 11: 60 năm, 37 giây, dân 701, lỗi 0
+g6v-kobao modern learn seed 12: 60 năm, 52 giây, dân 611, lỗi 0
+g6v-kobao modern learn seed 13: 60 năm, 34 giây, dân 645, lỗi 0
+g6v-kobao modern learn seed 14: 60 năm, 37 giây, dân 676, lỗi 0
+g6v-kobao modern learn seed 15: 60 năm, 33 giây, dân 752, lỗi 0
+g6v-kobao modern learn seed 16: 60 năm, 24 giây, dân 535, lỗi 0
+g6v-kobao modern learn seed 17: 60 năm, 24 giây, dân 678, lỗi 0
+g6v-kobao modern learn seed 18: 60 năm, 22 giây, dân 680, lỗi 0
+g6v-kobao modern learn seed 19: 60 năm, 28 giây, dân 748, lỗi 0
+g6v-kobao modern learn seed 20: 60 năm, 40 giây, dân 681, lỗi 0
+HẾT HÀNG out/hang-g6k.txt: 0 ván sập

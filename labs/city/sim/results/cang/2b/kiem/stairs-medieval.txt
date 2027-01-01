@@ -1,0 +1,2 @@
+medieval: một lượt ra hay vào giữa 9 m, p90 15 m; mỗi người lớn đi trong nhà 38 m = 0,5% ngày, trong đó leo thang 11 m = 0,2% ngày
+home 49% quãng, trung bình 8 m, thang 26%; shop 34% quãng, trung bình 11 m, thang 36%; workshop 6% quãng, trung bình 7 m, thang 21%; eatery 5% quãng, trung bình 12 m, thang 31%; hospital 2% quãng, trung bình 8 m, thang 0%; tavern 1% quãng, trung bình 15 m, thang 25%

@@ -1,0 +1,5 @@
+# bash bon.sh <bậc> <ra.png> [tên...]: nướng riêng từng xe (song song) vào assets/xe/thu rồi chụp hai phía. NUONG=0: khỏi nướng lại
+L=$1; R=$2; shift 2; O=/tmp/cityspike/r4/anh; mkdir -p $O; cd /private/tmp/city/render/wt; N="${@:-firetruck towtruck citybus pickup}"; T=games/city/assets/xe/thu
+[ "$NUONG" = 0 ] || { for n in $N; do OUT_DIR=$PWD/$T/$n nice -n 10 node games/city/tools/bake-xe.mjs $n > $O/$n.log 2>&1 & done; wait; grep -hE "~0|rror" $O/*.log; }
+A=(); F=(); for n in $N; do c=0; f=0; case $n in firetruck) d=11.5; f=2;; towtruck) d=10; f=2;; citybus) d=13;; *) d=8; c=4;; esac; for y in .65:.2:t 3.85:.28:s; do IFS=: read yaw p k <<<"$y"; A+=("$O/$n-$L-$k.png" "hud=0&h=${H:-15}&kit=c&glb=/$T/$n/b.glb&show=$n:$L:$c:$f&far=$d&yaw=$yaw&pitch=$p&fov=28&y=1.1" "-"); F+=("$O/$n-$L-$k.png"); done; done
+nice -n 10 node games/city/tools/shot.mjs --dir /games/city/dev-xe.html --size 1000x560 --par 4 "${A[@]}" | grep -E "rror|HỎNG|warn"; node /tmp/cityspike/ghep.mjs $R 2 1000 560 "${F[@]}"

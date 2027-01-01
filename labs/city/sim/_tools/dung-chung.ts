@@ -1,0 +1,6 @@
+// Ngoài trời giờ đông: bao nhiêu người, bao nhiêu cặp trùng khít một điểm. node _tools/dung-chung.ts <lõi> <seed> <ngày> [thời] [dân]
+const [root = 'my', seed = '1', days = '26', era = 'modern', people = '1000'] = process.argv.slice(2);
+const { town } = await import(`../${root}/check/setup.ts`), { run } = await import(`../${root}/core/sim.ts`);
+const w = town(+seed, +people, era), cap = w.places.filter((p: any) => p.nooks?.length).map((p: any) => `${p.kind} ${p.nooks.length}`); let top = 0, at = 0, same = 0, most = 0, all = 0, who = 0; const acts: Record<string, number> = {};
+for (let t = w.t; t < +days * 86400; t += 1800) { run(w, t); let n = 0, c = 0; const s = new Map<string, number>(); for (const i of w.alive) { const p = w.people[i]; if (!p.pos || p.at < 0) continue; n++; const k = p.at + ':' + p.pos.join(); const h = s.get(k) ?? 0; if (h) { c++; acts[p.act] = (acts[p.act] ?? 0) + 1; } s.set(k, h + 1); } who += n; all += c; if (c > same) same = c; if (n > top) { top = n; at = t; } for (const x of s.values()) most = Math.max(most, x); }
+console.log(root, seed, era, [...new Set(cap)].join(', '), '| đông nhất', top, 'lúc giây', at, '| lượt đứng trùng', all, 'trên', who, '| nhiều nhất một lúc', same, '| nhiều người nhất một điểm', most, acts);

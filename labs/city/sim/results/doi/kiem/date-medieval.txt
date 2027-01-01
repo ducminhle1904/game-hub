@@ -1,0 +1,7 @@
+ĐẠT  seed 1 medieval: 733 lượt đôi, cạnh nhau 733, xa nhau 0, đang đi tới bàn 0, hẹn hò một mình 0; cách giữa 0.4 m, xa nhất 1.9; đợi người kia 83 lần thấy, giữa 21 phút, 90% dưới 59
+ĐẠT  seed 2 medieval: 906 lượt đôi, cạnh nhau 904, xa nhau 0, đang đi tới bàn 2, hẹn hò một mình 0; cách giữa 0.4 m, xa nhất 1.9; đợi người kia 97 lần thấy, giữa 19 phút, 90% dưới 36
+ĐẠT  seed 3 medieval: 769 lượt đôi, cạnh nhau 762, xa nhau 4, đang đi tới bàn 3, hẹn hò một mình 0; cách giữa 1.1 m, xa nhất 99.0; đợi người kia 70 lần thấy, giữa 19 phút, 90% dưới 34
+    18.61 377 và 508 ở inn cách 99.0 m, ghế 2351 -1, 7/8
+    18.63 377 và 508 ở inn cách 99.0 m, ghế 2351 -1, 5/8
+    18.64 377 và 508 ở inn cách 99.0 m, ghế 2351 -1, 7/8
+    18.65 377 và 508 ở inn cách 99.0 m, ghế 2351 -1, 8/8

@@ -1,0 +1,5 @@
+const S = '/private/tmp/city/world/r5/thu/sim/', [seed = '31', era = 'medieval'] = process.argv.slice(2), [{ generate }, { create }, { plan }, { run }, E, { YEAR }] = await Promise.all(['citygen/gen.ts', 'core/gen.ts', 'core/plan.ts', 'core/sim.ts', `era/${era}.ts`, 'core/types.ts'].map((f) => import(S + f)));
+const w = create({ seed:+seed, people:400, era:E[era.toUpperCase()], plan:plan(generate(era, +seed, 400)), S:30 }); run(w, 4 * YEAR); const g = [], all = [];
+for (const e of w.log) if (e && e.t >= 0 && ['phai-long', 'date', 'propose', 'wed', 'affair'].includes(e.k)) { const [a, b] = e.who.slice(0, 2).map((i) => (e.t - w.people[i].born) / YEAR), d = Math.abs(a - b); all.push(d); if (Math.max(a, b) >= 55 && Math.min(a, b) < 55) g.push(d); }
+const q = (l) => { const s = [...l].sort((a, b) => a - b); return [0.5, 0.9, 1].map((p) => s[Math.min(s.length - 1, Math.floor(p * s.length))]?.toFixed(0)).join('/'); };
+console.log(era, seed, 'mọi cặp', all.length, 'lệch giữa/90%/lớn nhất', q(all), '| một bên từ 55:', g.length, q(g), 'lệch tới 12:', g.filter((x) => x <= 12).length);

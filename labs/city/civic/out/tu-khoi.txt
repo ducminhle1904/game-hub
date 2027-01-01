@@ -1,0 +1,56 @@
+20 ván không chữa, 1589 việc ghép được, 9 việc không có lúc nào giống ở ván không chữa
+chung: judge nói chữa được 56%, tính lại theo số đo năm 53%, tự khỏi 43%
+
+few-births (Ít trẻ sinh ra): 359 việc, chữa được 60%, tự khỏi 47%
+  baby-coin         86 việc  chữa được  63%  tự khỏi  48%  hơn  +15 ± 5 điểm  HƠN
+  match-night       79 việc  chữa được  56%  tự khỏi  46%  hơn  +10 ± 5 điểm  -
+  invite-hands      78 việc  chữa được  60%  tự khỏi  47%  hơn  +13 ± 4 điểm  HƠN
+  nursery           60 việc  chữa được  62%  tự khỏi  48%  hơn  +13 ± 6 điểm  HƠN
+  no-divorce        56 việc  chữa được  59%  tự khỏi  49%  hơn  +10 ± 6 điểm  -
+
+smoke (Khói và khí bẩn): 266 việc, chữa được 34%, tự khỏi 14%
+  slow-zone         63 việc  chữa được  19%  tự khỏi  12%  hơn   +7 ± 5 điểm  -
+  move-works        59 việc  chữa được  93%  tự khỏi  13%  hơn  +81 ± 4 điểm  HƠN
+  inspector         58 việc  chữa được  16%  tự khỏi  14%  hơn   +1 ± 4 điểm  -
+  road-toll         48 việc  chữa được   8%  tự khỏi  13%  hơn   -5 ± 4 điểm  -
+  subway-line       25 việc  chữa được   4%  tự khỏi  16%  hơn  -12 ± 5 điểm  KÉM
+  bury-freeway      12 việc  chữa được  83%  tự khỏi  19%  hơn  +64 ± 13 điểm  HƠN
+
+wide-gap (Giàu nghèo cách xa): 265 việc, chữa được 36%, tự khỏi 20%
+  free-clinic      107 việc  chữa được  36%  tự khỏi  21%  hơn  +15 ± 4 điểm  HƠN
+  rich-tax         107 việc  chữa được  28%  tự khỏi  19%  hơn   +9 ± 4 điểm  HƠN
+  city-homes        51 việc  chữa được  55%  tự khỏi  18%  hơn  +37 ± 8 điểm  HƠN
+
+many-sick (Bệnh nhiều): 172 việc, chữa được 65%, tự khỏi 41%
+  quarantine        87 việc  chữa được  83%  tự khỏi  39%  hơn  +43 ± 4 điểm  HƠN
+  health-cover      69 việc  chữa được  42%  tự khỏi  43%  hơn   -1 ± 7 điểm  -
+  free-clinic       16 việc  chữa được  62%  tự khỏi  41%  hơn  +21 ± 11 điểm  HƠN
+
+slow-rescue (Cứu tới trễ): 148 việc, chữa được 78%, tự khỏi 58%
+  clear-lane        86 việc  chữa được  76%  tự khỏi  57%  hơn  +19 ± 5 điểm  HƠN
+  second-station    60 việc  chữa được  80%  tự khỏi  60%  hơn  +20 ± 5 điểm  HƠN
+
+no-jobs (Nhiều người không có việc): 119 việc, chữa được 62%, tự khỏi 65%
+  open-trade        32 việc  chữa được  72%  tự khỏi  65%  hơn   +7 ± 8 điểm  -
+  dole-up           30 việc  chữa được  30%  tự khỏi  61%  hơn  -31 ± 6 điểm  KÉM
+  public-works      22 việc  chữa được  73%  tự khỏi  71%  hơn   +2 ± 11 điểm  -
+  welcome-works     17 việc  chữa được  53%  tự khỏi  61%  hơn   -8 ± 11 điểm  -
+  world-fair        17 việc  chữa được  94%  tự khỏi  67%  hơn  +27 ± 6 điểm  HƠN
+
+high-rent (Tiền nhà quá cao): 94 việc, chữa được 81%, tự khỏi 79%
+  rent-cap          37 việc  chữa được  84%  tự khỏi  76%  hơn   +8 ± 10 điểm  -
+  empty-lot-tax     25 việc  chữa được  84%  tự khỏi  78%  hơn   +6 ± 4 điểm  -
+  add-floor         24 việc  chữa được  67%  tự khỏi  84%  hơn  -17 ± 14 điểm  -
+  city-homes         8 việc  chữa được 100%  tự khỏi  87%  hơn  +13 ± 3 điểm  HƠN
+
+slow-roads (Đi lại lâu): 80 việc, chữa được 76%, tự khỏi 65%
+  widen-road        22 việc  chữa được  77%  tự khỏi  64%  hơn  +13 ± 8 điểm  -
+  public-works      13 việc  chữa được  69%  tự khỏi  63%  hơn   +6 ± 12 điểm  -
+  bus-line          13 việc  chữa được 100%  tự khỏi  64%  hơn  +36 ± 2 điểm  HƠN
+  yellow-bus        10 việc  chữa được  60%  tự khỏi  64%  hơn   -4 ± 15 điểm  -
+  road-toll         10 việc  chữa được  70%  tự khỏi  59%  hơn  +11 ± 16 điểm  -
+  bridge             6 việc  chữa được  83%  tự khỏi  68%  hơn  +16 ± 15 điểm  -
+
+empty-purse (Quỹ thành phố cạn): 69 việc, chữa được 62%, tự khỏi 84%
+  raise-tax         62 việc  chữa được  63%  tự khỏi  85%  hơn  -23 ± 7 điểm  KÉM
+  sell-land          5 việc  chữa được  40%  tự khỏi  67%  hơn  -27 ± 20 điểm  -

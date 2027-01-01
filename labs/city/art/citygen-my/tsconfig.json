@@ -1,0 +1,1 @@
+{ "compilerOptions": { "target": "es2023", "module": "nodenext", "moduleResolution": "nodenext", "strict": true, "noEmit": true, "allowImportingTsExtensions": true, "types": ["node"], "typeRoots": ["__REPO__/node_modules/@types"], "skipLibCheck": true, "noUnusedLocals": true }, "include": ["*.ts"], "exclude": [] }

@@ -1,0 +1,1 @@
+import { registerHooks } from 'node:module'; registerHooks({ resolve(s, c, n) { return s.startsWith('@hub/core/') ? { url: 'file://__REPO__/packages/core/src/' + s.slice(10), shortCircuit: true } : n(s, c); } });

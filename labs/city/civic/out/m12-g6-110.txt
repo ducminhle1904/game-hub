@@ -1,0 +1,19 @@
+seed 110 modern: 23 việc cấp thành phố, 2 chuỗi bỏ cách không ăn thua rồi khá lên, 0 chuỗi có dây nối thẳng
+
+== Bệnh nhiều: nặng 0.60 trước khi đổi cách, 0.00 trong bốn năm sau
+#25705 năm 41.5 named petition (many-sick) x=11 [Frank Porter] vì petition:25294 bởi 25294
+#28094 năm 44.0 act Khám không lấy tiền (free-clinic) x=465 [Justin Shah] vì belief:26337 vow:28090 bởi 25705,26337,28090
+#30473 năm 46.3 failed Khám không lấy tiền (free-clinic) x=-38 [Justin Shah] vì - bởi 28094
+#30485 năm 46.3 repeal Khám không lấy tiền (free-clinic) x=0 [Justin Shah] vì empty:-1 bởi 28094
+#30882 năm 46.5 act Đóng cửa quán, trường khi có dịch (quarantine) x=0 [Justin Shah] vì belief:27585 retry:1284 vow:28090 bởi 25705,27585,1284,28090
+#32577 năm 48.5 worked Đóng cửa quán, trường khi có dịch (quarantine) x=100 [Justin Shah] vì - bởi 30882
+#32580 năm 48.5 solved  (many-sick) x=7 [] vì - bởi 30882
+
+== Bệnh nhiều: nặng 0.27 trước khi đổi cách, 0.00 trong bốn năm sau
+#5104 năm 9.8 named petition (many-sick) x=14 [Lucy Singh] vì petition:4878 bởi 4878
+#5968 năm 11.0 act Ai cũng có bảo hiểm y tế (health-cover) x=47 [Grace Becker] vì belief:-1 bởi 5104
+#7480 năm 13.3 failed Ai cũng có bảo hiểm y tế (health-cover) x=-34 [Grace Becker] vì - bởi 5968
+#8150 năm 14.3 act Đóng cửa quán, trường khi có dịch (quarantine) x=0 [Grace Becker] vì belief:7211 bởi 5105,7211
+#9398 năm 16.3 worked Đóng cửa quán, trường khi có dịch (quarantine) x=81 [Justin Collins] vì - bởi 8150
+#9794 năm 17.0 solved  (many-sick) x=7 [] vì luck:-1 bởi 5104
+#14488 năm 25.8 repeal Ai cũng có bảo hiểm y tế (health-cover) x=0 [Daniel Washington] vì sidefx:13394 bởi 5968,13394

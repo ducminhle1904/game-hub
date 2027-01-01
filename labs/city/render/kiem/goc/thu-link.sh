@@ -1,0 +1,2 @@
+cd /private/tmp/city/render/wt; S="nice -n 10 node games/city/tools/shot.mjs --base http://127.0.0.1:5421 --timeout 60000 --size 1280x720 --par 4"
+$S --dir /games/city/dev-live.html - "" "return [d.map.buildings.length, d.crowd.stats.drawn]" - "t=7596300" "await new Promise(f=>setTimeout(f,3500)); return d.scenes().map(s=>s.kind)" - "t=2232210" "return d.scenes().length" - "t=3067200&q=low" "return d.fx.sky.to" - "t=2289600" "return d.fx.sky.to"; echo "mã $?"; $S - "z=0.6" "" - "looks=cu&z=0.6" ""; echo "mã $?"

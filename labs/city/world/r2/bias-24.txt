@@ -1,0 +1,42 @@
+năm 24 ngày; 13488 chuyện đáng kể, 320 chỗ trên bảng. Kết vui: 28% trong kho, 50% trên bảng
+loại có trong chuỗi | % kho | % bảng | gấp
+won | 0.3 | 3.1 | 11.4
+refuse | 0.9 | 9.1 | 9.8
+strike | 0.6 | 5.0 | 8.1
+wrong | 1.6 | 12.2 | 7.6
+exposed | 2.7 | 16.6 | 6.2
+affair | 3.3 | 19.7 | 6.0
+divorce | 2.4 | 11.6 | 4.9
+murder | 0.7 | 3.4 | 4.6
+friend | 5.2 | 18.8 | 3.6
+admit | 2.4 | 6.9 | 2.9
+maimed | 2.2 | 6.3 | 2.9
+cripple | 1.4 | 3.8 | 2.7
+met | 9.3 | 23.8 | 2.6
+evict | 8.3 | 18.1 | 2.2
+shaped | 2.0 | 4.1 | 2.1
+aid | 7.1 | 14.4 | 2.0
+freed | 6.0 | 11.3 | 1.9
+fired | 8.2 | 15.3 | 1.9
+quarrel | 8.1 | 14.7 | 1.8
+low | 2.8 | 5.0 | 1.8
+theft | 22.0 | 37.5 | 1.7
+wed | 6.9 | 11.6 | 1.7
+foe | 3.2 | 5.3 | 1.7
+date | 7.1 | 11.6 | 1.6
+retire | 12.4 | 20.0 | 1.6
+crash | 18.5 | 29.1 | 1.6
+start | 3.7 | 5.6 | 1.5
+brawl | 12.8 | 19.4 | 1.5
+jailed | 28.3 | 41.9 | 1.5
+preg | 6.2 | 9.1 | 1.5
+born | 6.2 | 9.1 | 1.5
+collapse | 9.0 | 12.5 | 1.4
+broke | 38.6 | 49.7 | 1.3
+die | 21.0 | 25.3 | 1.2
+fire | 4.3 | 4.7 | 1.1
+drink | 27.2 | 28.1 | 1.0
+laid | 3.3 | 3.1 | 1.0
+slump | 3.7 | 3.4 | 0.9
+điểm trung bình theo loại kết: forgive 174/10.1bit/18, clear 170/12.2bit/6, confess 156/11.9bit/6, murder 152/10.3bit/6, won 150/11.5bit/13, wrong 133/10.3bit/70, exposed 127/9.6bit/64, broken 119/10.7bit/7, freed 103/8.2bit/806, makeup 101/10.1bit/11, strike 100/10.9bit/20, cripple 96/10.2bit/80, unit 96/10.5bit/8, aid 95/8.4bit/946, divorce 95/10.9bit/122, hero 94/11.1bit/24, adopt 94/10.3bit/10, low 89/9.8bit/295, fired 89/8.5bit/623, jailed 88/8.6bit/1543, cold 84/10.3bit/88, hooked 81/8.7bit/1, die 79/9.3bit/892, born 79/8.6bit/812, outbreak 77/9.3bit/47, wed 77/8.4bit/462, evict 76/8.2bit/494, nounit 75/11.2bit/28, shaped 75/10.0bit/103, reopen 74/9.7bit/46, affair 71/9.0bit/51, shut 71/9.9bit/44, crash 71/9.1bit/748, mayor 70/11.7bit/19, brawl 68/9.2bit/530, saved 67/10.9bit/95, theft 67/9.7bit/765, keys 62/8.7bit/266, collapse 58/9.9bit/388, left 50/10.0bit/134, fire 47/10.5bit/211, maimed 43/10.4bit/114, laid 41/11.4bit/244, out 41/9.7bit/211, close 40/12.2bit/4, broke 39/8.1bit/1667, cut 37/12.2bit/7, slump 27/11.6bit/24, plague 26/10.7bit/70, open 23/12.9bit/5, boom 22/12.1bit/19, lost 20/11.6bit/82, storm 16/9.3bit/139
+loại đủ nặng để lên bảng: vui 20, trung bình 46; buồn 37, trung bình 49

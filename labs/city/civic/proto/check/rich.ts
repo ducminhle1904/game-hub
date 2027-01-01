@@ -1,0 +1,8 @@
+// Soi: ai giàu nhất, nhờ đâu. node check/rich.ts <seed> <người> <năm> <xuất phát>
+import { run } from '../core/sim.ts'; import { YEAR } from '../core/types.ts'; import { age, venue } from '../core/world.ts'; import { num, town } from './setup.ts';
+const [seed, people, years, start] = process.argv.slice(2), w = town(+seed, +people, start);
+for (let y = 10; y <= +years; y += 10) {
+  run(w, y * YEAR); const H = w.hhs.filter((h) => h.who.length).sort((a, b) => b.money - a.money), sum = H.reduce((s, h) => s + Math.max(0, h.money), 0), homes = (id: number) => w.byTag.home.filter((i) => w.places[i].own >= 0 && w.people[w.places[i].own].hh === id && !w.places[i].closed), own = { hh: 0, city: 0, out: 0 }; for (const i of w.byTag.home) { const p = w.places[i]; if (!p.closed) own[p.own >= 0 ? 'hh' : p.own === -1 ? 'city' : 'out'] += p.hhs.length; }
+  console.log(`năm ${y}: ${H.length} hộ, tổng ${num(sum)}, quỹ ${num(w.town.cash)}, thuế ${num(100 * w.town.tax)}%, giá thuê ${num(w.civ.rentK, 2)}, căn thuộc dân ${own.hh}, thành phố ${own.city}, người ngoài ${own.out}`);
+  for (const h of H.slice(0, 6)) { const b = homes(h.id), rent = b.reduce((s, i) => s + w.places[i].rent * w.places[i].hhs.filter((x) => x !== h.id).length, 0), o = w.orgs.filter((x) => !x.dead && x.owner >= 0 && w.people[x.owner].hh === h.id); console.log(`   ${num(h.money)} (${num((100 * h.money) / sum)}%) | ${h.who.length} người, già nhất ${Math.max(...h.who.map((i) => age(w, w.people[i]))).toFixed(0)} | ${b.length} nhà, thu thuê ${num(rent)}/ngày | chủ ${o.map((x) => `${venue(w, x.kind).name} quỹ ${num(x.cash)}`).join(', ') || '-'} | thu trong kỳ ${num(h.inc)}`); }
+}

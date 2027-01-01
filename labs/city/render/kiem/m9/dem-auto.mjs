@@ -1,0 +1,5 @@
+// Để máy quay tự chạy thật từ 20:00 như điều phối đã xem, chụp mỗi 4 giây: node dem-auto.mjs <engine> <giây> <nhãn> [gốc] [w h]
+const pw = await import('/private/tmp/city/render/wt2/node_modules/playwright-core/index.mjs'), [eng, sec, tag, base = 'http://127.0.0.1:5413', W = '1280', H = '720'] = process.argv.slice(2);
+const b = await pw[eng].launch(eng === 'chromium' ? { channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] } : {}), p = await b.newPage({ viewport: { width: +W, height: +H } }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+await p.goto(`${base}/games/city/dev-live.html?t=${process.env.T ?? 2232000}${process.env.Q2 ?? ''}`); await p.waitForFunction(() => document.title === 'ready', null, { timeout: 90000 }); let i = 0; for (let s = 0; s < +sec; s += 4) { await p.waitForTimeout(4000); await p.screenshot({ path: `/tmp/cityspike/m9/auto-${tag}-${String(i++).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 75 }); }
+console.log(tag, 'lỗi', errs.length, errs.slice(0, 3)); await b.close();

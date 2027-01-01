@@ -1,0 +1,3 @@
+cd /private/tmp/city/render/wt
+eval "$(sed -n '/^TO=/,/^CR=/p' /tmp/cityspike/r6-anh.sh)"
+nice -n 10 node games/city/tools/shot.mjs --dir /games/city/dev-live.html --timeout 60000 --engine chrome --base http://127.0.0.1:5411 --size 1280x720 /tmp/cityspike/x.png "q=high&t=2232210&z=0.8" "$TO await to(2233400); $CR return { sc:{x:sc.x,y:sc.y,down:sc.down,by:sc.by,lane:sc.lane,off:sc.off}, vic: sc.down.map(w=>{const p=d.folk.of(w); return [p.id,p.state,...Array.from(d.crowd.at.slice(p.id*3,p.id*3+3))]}), wreck: d.cars.fleet.filter(c=>Math.hypot(c.x-sc.x,c.z+sc.y)<15).map(c=>({m:c.mode,x:c.x,z:c.z,yaw:c.yaw,u:c.unit,h:c.help})), eye:{yaw:d.eye.yaw,x:d.eye.x,z:d.eye.z}}"

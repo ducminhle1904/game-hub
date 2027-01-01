@@ -1,0 +1,8 @@
+bdrop modern blind seed 4: 60 năm, 62 giây, dân 701, lỗi 0
+bdrop modern blind seed 3: 60 năm, 64 giây, dân 834, lỗi 0
+bdrop modern blind seed 1: 60 năm, 65 giây, dân 761, lỗi 0
+bdrop modern blind seed 2: 60 năm, 71 giây, dân 771, lỗi 0
+bdrop modern blind seed 6: 60 năm, 67 giây, dân 666, lỗi 0
+bdrop modern blind seed 7: 60 năm, 71 giây, dân 760, lỗi 0
+bdrop modern blind seed 5: 60 năm, 78 giây, dân 865, lỗi 0
+bdrop modern blind seed 8: 60 năm, 74 giây, dân 834, lỗi 0

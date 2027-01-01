@@ -1,0 +1,1 @@
+0:home,0:shop,0:school,0:hospital,1:home,1:shop,1:school,1:office,1:hospital,2:office,2:hospital,2:school,3:office,3:hospital,3:school,3:market,3:flats,4:home,4:flats,4:office,4:hospital,4:school,4:eatery,4:market

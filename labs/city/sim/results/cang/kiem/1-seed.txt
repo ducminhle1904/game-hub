@@ -1,0 +1,22 @@
+ĐẠT  seed 1 modern   chạy liền  băm a906562532885357 2.604 sự kiện 
+ĐẠT  seed 1 modern   chạy liền  băm a906562532885357 2.604 sự kiện 
+ĐẠT  seed 1 modern   chạy vụn   băm a906562532885357 2.604 sự kiện 
+ĐẠT  seed 1 modern   chạy xem   băm a906562532885357 2.604 sự kiện 
+ĐẠT  seed 1 modern   chạy lưu   băm a906562532885357 2.604 sự kiện 9,1 MB
+ĐẠT  seed 1 modern   chạy chép  băm a906562532885357 2.604 sự kiện 
+ĐẠT  seed 2 modern   chạy liền  băm a5eff970372cf16c 2.702 sự kiện 
+ĐẠT  seed 2 modern   chạy liền  băm a5eff970372cf16c 2.702 sự kiện 
+ĐẠT  seed 2 modern   chạy vụn   băm a5eff970372cf16c 2.702 sự kiện 
+ĐẠT  seed 2 modern   chạy xem   băm a5eff970372cf16c 2.702 sự kiện 
+ĐẠT  seed 2 modern   chạy lưu   băm a5eff970372cf16c 2.702 sự kiện 9,1 MB
+ĐẠT  seed 2 modern   chạy chép  băm a5eff970372cf16c 2.702 sự kiện 
+ĐẠT  seed 1 medieval chạy liền  băm c30cd014e41a6f2e 3.319 sự kiện 
+ĐẠT  seed 1 medieval chạy liền  băm c30cd014e41a6f2e 3.319 sự kiện 
+ĐẠT  seed 1 medieval chạy vụn   băm c30cd014e41a6f2e 3.319 sự kiện 
+ĐẠT  seed 1 medieval chạy xem   băm c30cd014e41a6f2e 3.319 sự kiện 
+ĐẠT  seed 1 medieval chạy lưu   băm c30cd014e41a6f2e 3.319 sự kiện 8,4 MB
+ĐẠT  seed 1 medieval chạy chép  băm c30cd014e41a6f2e 3.319 sự kiện 
+ĐẠT  seed 3 modern   chạy liền  băm 682d8f8e450cb519 2.994 sự kiện 
+ĐẠT  seed 4 modern   chạy liền  băm 81ff50d703ff856d 2.514 sự kiện 
+ĐẠT  seed 5 modern   chạy liền  băm b08697749cb13d4e 3.006 sự kiện 
+ĐẠT  6 ván khác seed hay khác thời kỳ ra 6 mã băm khác nhau (2 năm)

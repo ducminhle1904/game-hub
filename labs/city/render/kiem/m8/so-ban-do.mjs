@@ -1,0 +1,4 @@
+import { createHash } from 'node:crypto'; const C = '/private/tmp/city/render/wt/games/city/client/src/cang/', h = (m) => createHash('sha1').update(JSON.stringify(m)).digest('hex').slice(0, 12);
+const { generate } = await import(C + 'gen.ts'), { history } = await import(C + 'history.ts');
+const say = (n, m) => console.log(n, h(m), 'phase', m.phase, 'era', m.era, 'half', m.half, 'nhà', m.buildings.filter((b) => !b.gone).length, '/', m.buildings.length, 'chỗ', m.spots.length, 'giường', m.spots.filter((s) => s.use === 'sleep').length, 'căn', m.homes?.length, 'đường mở', m.edges.filter((e) => e.open).length, 'log', m.log?.length);
+say('generate modern 1000', generate('modern', 1, 1000)); say('generate modern 2000', generate('modern', 1, 2000)); say('history 3, 1000', history(1, 3, 1000)); say('history 3, 2000', history(1, 3, 2000));

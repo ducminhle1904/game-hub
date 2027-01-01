@@ -1,0 +1,4 @@
+import { history } from '__REPO__/games/city/client/src/map/history.ts';
+import { SPECS, type RealCar } from '__REPO__/games/city/client/src/drive.ts';
+import { createSim } from '__REPO__/games/city/client/src/sim.ts';
+for (const n of [300, 600]) { const m = history(8, 0, n), s = createSim(m, n, 40, 9, 0.5, 0, [0, 0], true); console.log('pha', m.phase, 'nhà', m.buildings.length, 'xe', s.fleet.length); s.run(40); let v = 0, k = 0; for (let t = 40; t < 160; t += 0.2) { s.run(t); for (const c of s.fleet as RealCar[]) { v += c.v; k++; } } console.log('tốc độ giữa', (v / k).toFixed(2), new Set((s.fleet as RealCar[]).map((c) => SPECS[c.kind].name)), 'đứng yên > 45 s', (s.fleet as RealCar[]).filter((c) => c.idle > 45).length, (s.fleet as RealCar[]).slice(0, 3).map((c) => [c.x.toFixed(0), c.z.toFixed(0)])); }

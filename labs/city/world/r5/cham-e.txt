@@ -1,0 +1,210 @@
+1. Chị Dolores đang đi bộ tới tiệm pizza Marino để ăn. Hôm nay chị ăn trưa chung với cả chỗ làm.
+2. Anh Luis đang dự hội ở quảng trường Cảng Cũ. Vừa nãy anh xách giúp ông Frank túi đồ nặng.
+3. Cậu Arthur đang ngủ ở nhà. Hôm kia cậu nhận thư tay của cô bé Claire trong lớp.
+4. Chị Lucy đang hẹn hò với anh Jason ở quán ăn Toa Tàu. Hôm nay chị và anh Jason thành một đôi.
+5. Chị Tanya đang dự tiệc ở nhà số 306. Vừa nãy chị kể hết nỗi lòng với chị Megan.
+6. Anh Ernesto đang đi bộ về nhà ngủ. Hôm nay anh bị cúm mùa.
+7. Chị Megan đang đi bộ về nhà. Hôm nay chị được chị Tanya làm thay ca.
+8. Bé Nick đang dự hội ở quảng trường Cảng Cũ. Hôm nay bé bị bắt nạt, được cô bé Lauren bênh.
+9. Chị Tanya đang ngồi ăn tối với chồng ở nhà. Hôm nay chị làm thay ca cho chị Megan.
+10. Anh Simon đang làm việc ở quán Con Vẹt. Hôm nay anh ly hôn với chị Adaeze.
+11. Anh Wei đang ngủ ở nhà. Hôm nay anh dọn về lại thành phố cũ.
+12. Chị Chloe đang ngồi ăn tối một mình ở nhà. Vừa nãy chị to tiếng với anh Carlos.
+13. Bé Hannah đang ngủ ở nhà. Hôm nay bé bị bắt nạt, được bé Molly bênh.
+14. Anh Oscar đang đi bộ tới quán Đèn Lồng uống rượu. Chiều nay anh cãi nhau với vợ là Rachel.
+15. Anh Carlos đang đi bộ về nhà. Vợ anh đang mang thai.
+16. Anh Gus đang làm việc ở xưởng dệt Winslow. Hôm nay anh bị chị Carmela giấu mũ để trêu.
+17. Chị Leah đang ngủ ở nhà. Hôm kia chị lên tay nghề, được cả chỗ làm khen.
+18. Bé Katie đang dạo chơi với mẹ ở bãi biển Mũi Đá. Hôm qua bé ngồi nghe bà Nora kể chuyện ngày xưa.
+19. Chị Amy đang ngồi ăn trưa một mình ở nhà. Tối qua chị ngồi nghe chồng là Tyler tâm sự.
+20. Bà Bridget đang ngủ ở nhà. Hôm nay bà làm mai anh David cho chị Amy.
+21. Anh Tomas đang ngồi ăn tối một mình ở nhà. Hôm nay anh đủ tuổi thành người lớn.
+22. Chị Hana đang dạo chơi ở quảng trường Cảng Cũ. Hôm nay chị ly hôn với anh Carlos.
+23. Chị Loretta đang ngồi ăn sáng một mình ở nhà. Hôm nay chị mời bạn bè tới nhà ăn tiệc.
+24. Chị Claire đang ngủ ở nhà. Hôm nay chị mừng con trai là Alex tốt nghiệp.
+25. Ông Frank đang ngủ ở nhà. Đêm qua ông vừa đi vừa hát giữa phố khuya.
+26. Bà Joan đang ngủ ở nhà. Hôm qua bà thiếu tiền, được chị Pilar bán chịu.
+27. Bé Ida đang ngủ ở nhà. Hôm nay bé giải được bài khó nhất lớp.
+28. Cậu Sean đang ngủ ở nhà. Hôm kia cậu tan học rồi kéo bạn đi ăn.
+29. Chị Jiwoo đang ngồi ăn tối ở quán ăn Thuyền Trưởng. Hôm nay chị làm lành với anh Daniel.
+30. Anh Sean đang ngủ ở nhà. Tối qua anh cãi nhau với chị Akiko.
+31. Chị Renee đang ngủ ở nhà. Hôm qua chị khen con trai là bé Alex biết buộc dây giày.
+32. Cô bé Olinda đang dạo chơi ở bãi biển Mũi Đá. Hôm nay cô bé trốn học đi chơi.
+33. Anh Kevin đang làm việc ở công ty Ngọn Hải Đăng. Vợ anh đang mang thai con đầu lòng.
+34. Ông Henry đang đi bộ về nhà ăn cơm. Vừa nãy ông cãi nhau với anh Neil.
+35. Chị Hannah đang ngồi ăn tối với chồng con ở nhà. Hôm nay chị rơi ví, được anh Elijah đem trả.
+36. Chị Chioma đang đi bộ tới công viên Bãi Cỏ Chung dạo chơi. Hôm nay chị đổ bệnh vì cúm mùa.
+37. Chị Jessica đang ngủ ở nhà. Hôm nay chị bị cúm mùa.
+38. Chị Lauren đang đi bộ về nhà ăn cơm. Hôm nay chị với người yêu là Saul đưa hai nhà gặp mặt.
+39. Cô bé Laura đang ngủ ở nhà. Hôm kia cô bé cùng cậu Scott cười bò trong lớp.
+40. Chị Rosa đang đi bộ tới chỗ làm ở xưởng dệt Winslow. Chị đang mang thai con đầu lòng.
+41. Anh Raymond đang hẹn hò với chị Divina ở quán ăn Toa Tàu. Hôm nay anh được bà Isabel mời sang nhà ăn tiệc.
+42. Chị Grace đang ngồi ăn tối với con trai ở nhà. Hôm nay chị đón con trai là bé Vinh chào đời.
+43. Chị Esther đang ngồi ăn tối một mình ở nhà. Hôm nay chị đón con gái là bé Chloe chào đời.
+44. Cậu Vincent đang ngủ ở nhà. Hôm qua cậu tan học, rủ bạn ra quán.
+45. Chị Erin đang ngủ ở nhà. Hôm qua chị tròn tuổi trưởng thành.
+46. Ông Scott đang dạo chơi ở công viên Bãi Cỏ Chung. Hôm nay ông và bà Odete cạch mặt nhau.
+47. Anh Greg đang ngồi ăn tối một mình ở nhà. Hôm nay anh đủ tuổi thành người lớn.
+48. Anh Carlos đang dạo chơi ở bãi biển Mũi Đá. Hôm nay anh ly hôn với chị Hana.
+49. Ông George đang làm việc ở xưởng đóng tàu Mũi Đá. Hôm nay ông bị anh John giấu mũ để trêu.
+50. Chị Rachel đang ngủ ở nhà. Hôm qua chị bị chị Joan trêu ở chỗ làm.
+51. Anh Carlos đang đi bộ về nhà. Hôm nay anh đón con trai là bé Greg chào đời.
+52. Anh Carlo đang ngủ ở nhà. Vợ anh đang mang thai con đầu lòng.
+53. Cậu Thành đang dạo chơi ở bãi biển Mũi Đá. Hôm nay cậu lên sân khấu diễn kịch của trường.
+54. Anh Hassan đang dạo chơi ở quảng trường Cảng Cũ. Hôm nay anh bị chị Teresa trêu ở chỗ làm.
+55. Cô bé Jessica đang dạo chơi với bố ở công viên Bãi Cỏ Chung. Hôm nay cô bé cùng cậu Rahul cười bò trong lớp.
+56. Anh Vincent đang ngủ ở nhà. Hôm qua anh được anh Elijah làm thay ca.
+57. Ông Henry đang làm việc ở hãng thiết kế Mori. Hôm nay ông bị chị Lauren trêu ở chỗ làm.
+58. Anh Daniel đang đi bộ về nhà ăn cơm. Dạo này anh hay nghĩ tới chị Nadia.
+59. Ông Luis đang ngồi uống ở quán Đèn Lồng. Hôm nay ông với chị Amy giành gói hàng cuối trên kệ.
+60. Chị Loretta đang ngồi ăn tối một mình ở nhà. Hôm nay chị bị anh Neil trêu ở chỗ làm.
+61. Chị Claire đang đi bộ tới chỗ làm ở tiệm hoa Bậc Thềm. Hôm nay chị và ông Dominic đánh một ván cờ dài.
+62. Anh Saul đang ngồi ăn sáng một mình ở nhà. Hôm nay anh được bà Loretta làm mai với chị Lauren.
+63. Bà Clara đang làm việc ở hãng bảo hiểm Đồi Đèn. Hôm nay bà làm buổi cuối rồi về hưu.
+64. Anh Eric đang đi bộ về nhà ăn cơm. Hôm nay anh đánh cờ với ông Calvin.
+65. Bà Maria đang ngồi uống ở quán Mỏ Neo. Hôm nay bà và anh Vincent đánh một ván cờ dài.
+66. Chị Divina đang dự lễ ở chùa phố Ferry. Hôm nay chị cưới anh Raymond.
+67. Cô bé Rachel đang dạo chơi ở công viên Bãi Cỏ Chung. Hôm nay cô bé trốn học đi chơi.
+68. Anh James đang dạo chơi ở công viên Bãi Cỏ Chung. Anh chờ chị Emily trả cái thang ba năm rồi.
+69. Chị Peggy đang hẹn hò với anh Simon ở quán ăn Toa Tàu. Hôm nay chị và anh Simon thành một đôi.
+70. Anh Jun đang làm việc ở văn phòng luật Katz. Hôm nay anh mang về nuôi một con thú cưng.
+71. Cậu Alex đang ngủ ở nhà. Hôm qua cậu nhận thư tay của bé Rachel trong lớp.
+72. Chị Peggy đang ngồi ăn tối một mình ở nhà. Hôm nay chị đón con trai là bé Ryan chào đời.
+73. Chị Keiko đang đi bộ về nhà ngủ. Hôm nay chị nhận ca giúp anh Ernesto.
+74. Bà Eleni đang ngồi một mình ở bãi biển Mũi Đá. Hôm nay bà nhận lời yêu ông George.
+75. Anh Andrew đang dạo chơi với bạn là ông George ở bãi biển Mũi Đá. Hôm nay anh đón con trai là bé Rey chào đời.
+76. Chị Irena đang ngồi ăn tối một mình ở nhà. Hồi tối chị to tiếng với anh Sal.
+77. Ông Mateo đang ngủ ở nhà. Hôm qua ông được anh Derek xúc tuyết giúp.
+78. Chị Emily đang ngồi ăn tối một mình ở nhà. Hôm nay chị đón con gái là bé Chloe chào đời.
+79. Ông Samuel đang ngồi uống ở quán Con Vẹt. Ông mượn thang của chị Lauren ba năm chưa trả.
+80. Anh Imran đang ngủ ở nhà. Đêm qua anh cãi nhau với chị Molly.
+81. Anh Fritz đang ngủ ở nhà. Hôm qua anh tốt nghiệp ra trường.
+82. Chị Eleanor đang đi bộ tới quán cơm Patel để ăn. Dạo này chị hay nghĩ tới anh Eric.
+83. Chị Helen đang ngủ ở nhà. Hôm qua chị tốt nghiệp ra trường.
+84. Anh Luis đang làm việc ở quán phở Bà Liên. Dạo này anh có khách quen mới là bà Clara.
+85. Chị Nora đang dạo chơi ở quảng trường Cảng Cũ. Hôm nay chị ăn trưa chung với cả chỗ làm.
+86. Chị Chloe đang ngồi ăn tối với chồng ở nhà. Chiều nay chị cãi nhau với anh Jordan.
+87. Anh Walter đang ngồi ăn trưa với mẹ ở nhà. Hôm nay anh tròn tuổi trưởng thành.
+88. Chị Jiwoo đang dự hội ở quảng trường Cảng Cũ. Hồi tối chị xách đồ giúp bà Rania.
+89. Anh Tomas đang ngồi một mình ở quán ăn Thuyền Trưởng. Hôm nay anh tỏ tình, chị Ashley nhận lời.
+90. Anh Vincent đang hẹn hò với chị Beatriz ở quán ăn Toa Tàu. Hôm nay anh nhận lời yêu chị Beatriz.
+91. Ông Hiroshi đang ngủ ở nhà. Hôm kia ông góp cơm ăn chung với đồng nghiệp.
+92. Chị Grace đang đi bộ về nhà ngủ. Tối qua chị xách giúp ông Carlos túi đồ nặng.
+93. Cô bé Laura đang ngồi ăn sáng một mình ở nhà. Hôm nay cô bé trốn học đi chơi.
+94. Anh Sean đang ngủ ở nhà. Hôm nay anh bị cúm mùa.
+95. Anh Abe đang ngủ ở nhà. Hôm qua anh giấu mũ của vợ là Ruth để trêu.
+96. Chị Chloe đang làm việc ở xưởng may phố Garment. Hôm nay chị ngồi nghe con gái là bé Amy đọc sách.
+97. Bà Astrid đang ngủ ở nhà. Đêm qua bà to tiếng với anh Sean.
+98. Anh Saul đang đi bộ về nhà ăn cơm. Hôm nay anh với người yêu là Lauren đưa hai nhà gặp mặt.
+99. Chị Miriam đang ngủ ở nhà. Chị đang mang thai con đầu lòng.
+100. Chị Maeve đang ngủ ở nhà. Hôm qua chị đánh cờ với chị Lauren.
+101. Cô bé Katie đang ngủ ở nhà. Hôm qua cô bé tan học rồi kéo bạn đi ăn.
+102. Bà Imani đang đi bộ tới bãi biển Mũi Đá dạo chơi. Hôm nay bà ăn thử khắp cửa hàng, không mua gì.
+103. Chị Lucia đang ngồi ăn tối một mình ở nhà. Hôm nay chị nấu ăn bị cháy, khói kín bếp.
+104. Anh Jerome đang ngồi ăn tối với vợ ở nhà. Hôm nay anh bị chị Margaret giấu mũ để trêu.
+105. Anh Greg đang ngủ ở nhà. Đêm qua anh cãi nhau với chị Marites.
+106. Anh Imran đang ngồi ăn tối một mình ở nhà. Hôm nay anh tốt nghiệp ra trường.
+107. Anh Hector đang làm việc ở tiệm pizza Marino. Dạo này anh có khách quen mới là ông Sơn.
+108. Anh Colin đang ngồi ăn tối với vợ con ở nhà. Hôm nay anh với anh Saul giành gói hàng cuối trên kệ.
+109. Bà Camila đang ngủ ở nhà. Hôm qua bà đi câu cá, về tay không.
+110. Anh Vincent đang học ở trường Cảng Cũ. Hôm nay anh tròn tuổi trưởng thành.
+111. Anh Vincent đang ngồi một mình ở quán phở Bà Liên. Hôm nay anh hỏi cưới chị Beatriz.
+112. Anh Derek đang ngồi ăn tối một mình ở nhà. Hôm nay anh được khen là làm việc giỏi.
+113. Anh Justin đang ngủ ở nhà. Hôm nay anh mời bạn bè tới nhà ăn tiệc.
+114. Chị Carmen đang ngủ ở nhà. Tối qua chị xách đồ giúp bà Carmela.
+115. Anh David đang làm việc ở hãng thiết kế Mori. Hôm nay anh và chị Sarah cạch mặt nhau.
+116. Chị Julia đang đi bộ tới quán ăn Trứng Ốp để ăn. Dạo này chị có khách quen mới là anh Jason.
+117. Chị Irena đang đi bộ tới công viên Bãi Cỏ Chung dạo chơi. Hôm nay chị được chị Imani làm thay ca.
+118. Anh Jerome đang đi bộ tới quán ăn Trứng Ốp để ăn. Hôm nay anh từ chối lời tỏ tình của chị Lauren.
+119. Chị Pilar đang làm việc ở quán ăn Trứng Ốp. Vừa nãy chị xách giúp bà Joan túi đồ nặng.
+120. Chị Sarah đang ngồi ăn trưa với chồng ở quán ăn Trứng Ốp. Hôm nay chị góp cơm ăn chung với đồng nghiệp.
+121. Ông Scott đang dự tiệc ở nhà. Hôm nay ông mời chị Erin sang nhà ăn tiệc.
+122. Chị Lupe đang ngủ ở nhà. Hôm qua chị mừng con gái là Denise tốt nghiệp.
+123. Chị Helen đang ngồi ăn tối một mình ở nhà. Dạo này chị được anh Calvin để ý.
+124. Anh Miguel đang ngủ ở nhà. Hôm qua anh từ chối lời tỏ tình của chị Helen.
+125. Anh Andrew đang làm việc ở công ty Đá Xám. Hôm qua anh bàn mãi chưa chọn được tên con.
+126. Bà Sofia đang ngồi uống ở quán Mỏ Neo. Hôm nay bà lạc mất thú cưng, được chị Carmen tìm thấy.
+127. Bé Kevin đang ngồi ăn tối một mình ở nhà. Hôm nay bé bán nước chanh cho chị Fiona.
+128. Anh Jerome đang đi bộ tới quán Mỏ Neo uống rượu. Hôm nay anh mời chị Lauren sang nhà ăn tiệc.
+129. Bà Isabel đang ngủ ở nhà. Hôm qua bà mời anh Raymond sang nhà ăn tiệc.
+130. Cậu Long đang đi bộ tới bãi biển Mũi Đá dạo chơi. Hôm nay cậu nhận thư tay của cô bé Grace trong lớp.
+131. Anh Tyler đang ngồi ăn tối một mình ở nhà. Hôm nay anh đón con trai là bé Paolo chào đời.
+132. Anh Sal đang đi bộ về nhà ăn cơm. Hôm nay anh và chị Lucia đánh một ván cờ dài.
+133. Bé Kevin đang dạo chơi ở bãi biển Mũi Đá. Hôm nay bé viết thư tay cho cô bé Zofia trong lớp.
+134. Bà Joan đang đi bộ tới quán ăn Trứng Ốp để ăn. Hôm nay bà nhận nuôi một con vật nhỏ.
+135. Chị Keiko đang dạo chơi ở công viên Bãi Cỏ Chung. Dạo này chị được anh Farhan để ý.
+136. Cô bé Erin đang đi bộ tới quán ăn Trứng Ốp để ăn. Hôm nay cô bé với cậu Efren cười rúc rích trong lớp.
+137. Bà Pilar đang dự tiệc ở nhà. Hôm nay bà được cả nhà làm tiệc bất ngờ.
+138. Bà Eleni đang ngủ ở nhà. Hôm qua bà thiếu tiền, được chị Julia bán chịu.
+139. Anh Neil đang đi bộ về nhà ăn cơm. Hôm nay anh góp cơm ăn chung với đồng nghiệp.
+140. Anh Mateo đang ngồi uống ở quán Đèn Lồng. Hôm nay anh và chị Gloria ly hôn.
+141. Chị Lucia đang dự tiệc ở nhà số 447. Hôm nay chị được chị Soyeon mời sang nhà ăn tiệc.
+142. Chị Camila đang ngủ ở nhà. Hôm qua chị và anh John ly hôn.
+143. Bé Ryan đang dạo chơi ở quảng trường Cảng Cũ. Hôm nay bé trốn học đi chơi.
+144. Ông Henry đang đi bộ về nhà. Hôm nay ông nghỉ hưu.
+145. Anh Alex đang ngồi ăn tối một mình ở nhà. Hôm nay anh mời chị Erin sang nhà ăn tiệc.
+146. Bà Ximena đang làm việc ở quán phở Bà Liên. Trưa nay bà cãi nhau với ông Henry.
+147. Chị Miriam đang đi bộ về nhà ăn cơm. Hôm nay chị và anh Alex đánh một ván cờ dài.
+148. Chị Yolanda đang ngồi ăn tối ở quán ăn Toa Tàu. Hôm nay chị ăn thử khắp cửa hàng, không mua gì.
+149. Chị Helen đang làm việc ở hãng bảo hiểm Đồi Đèn. Hôm nay chị và chị Maeve cạch mặt nhau.
+150. Cô bé Claire đang đi bộ tới quảng trường Cảng Cũ dạo chơi. Chiều nay cô bé tan học rồi kéo bạn đi ăn.
+151. Mùa thu năm 3, bé Charity bỏ học một buổi để đi chơi.
+152. Mùa đông năm 4, 19 người đi cùng anh nông phu Gerrit đoạn đường cuối.
+153. Mùa đông năm 4, vì không có thầy thuốc, bà Eliza mất, người nhà ngồi bên.
+154. Mùa hạ năm 4, ông Adam thầm thích bà Charity, chưa dám nói.
+155. Mùa hạ năm 2, chị Martha mất, người nhà ngồi bên.
+156. Mùa đông năm 3, chị nông phu Dinah sinh con gái là bé Eliza.
+157. Mùa đông năm 2, chị nông phu Prudence biết chồng là Reuben lén qua lại với đồng nghiệp là Dinah.
+158. Mùa xuân năm 2, nhà anh Isaac không còn đồng nào vì mất việc.
+159. Mùa thu năm 1, cô bé Dinah tốt nghiệp.
+160. Mùa hạ năm 4, miếng đất trống thành vườn chung nhờ cả phố một lòng.
+161. Mùa xuân năm 4, thành phố lập thêm một đội đội gánh nước.
+162. Mùa xuân năm 4, quán đông khách đứng ra tới cửa, chị Rebecca bưng không kịp.
+163. Tám năm trước, anh Elias và chị Violet bắt chuyện ở bãi cỏ chung Bến Đèn. Bốn năm sau, anh với Violet thành vợ chồng trước 41 người khách. Bốn năm sau, Violet sinh con gái là bé Hannah.
+164. Mùa xuân năm 3, chị Abigail được cả chỗ làm khen là giỏi việc.
+165. Mùa hạ năm 2, bé Prudence kể cho bố là Nathaniel bài vừa học ở lớp.
+166. Mùa hạ năm 2, mẹ chị Dinah mời Dinah và đồng nghiệp là Reuben ăn cơm để làm mai. Nửa năm sau, Reuben thầm thích Dinah, chưa dám nói. Anh tỏ tình, Dinah gật đầu. Ba mùa sau, anh quỳ xuống ở quán trọ Cây Phong, hỏi cưới Dinah. Một mùa sau, Dinah với Reuben thành vợ chồng trước 53 người khách. Một năm sau, nhà Dinah có thêm con trai là bé Elias.
+167. Mùa thu năm 3, anh Gideon là người đầu tiên mắc đậu mùa. Ba mùa sau, anh Elias qua đời vì không có thầy thuốc. Cùng ngày, sau khi mất bố, con gái anh là bé Hannah ngồi chờ ở nhà thờ Tháp Trắng tới tối mịt vì người lớn mải uống rượu.
+168. 47 năm trước, anh Thomas quen chị Charity ở đồi cỏ Đồng Muối. Hai năm sau, anh và Charity làm đám cưới, 16 người tới chung vui. 45 năm sau, bà Charity chìa tay xin làm lành, ông Thomas bắt lấy.
+169. Mùa hạ năm 1, cô bé Temperance với cậu Gerrit làm quen ở ruộng ngô Bờ Đông. Một năm sau, Gerrit thầm thích Temperance, chưa dám nói.
+170. Mùa hạ năm 3, ông William qua đời. Cùng ngày, đám tang ông có tám người tới tiễn.
+171. Mùa hạ năm 1, anh nhân viên Abe dọn ra, cuộc hôn nhân với vợ là Chioma chấm dứt.
+172. Mùa đông năm 2, chị Leela gục xuống ở nhà số 212.
+173. Mùa đông năm 4, anh Wei dạy nghề cho con gái là Grace ở xưởng da Russo.
+174. Mùa đông năm 4, nhà chị Amy mở tiệc nhỏ mời bạn bè.
+175. Mùa hạ năm 3, ông Andrew ra đi trong đêm vì không ai tới kịp.
+176. Mùa hạ năm 2, chị Peggy lên cơn nguy kịch ở nhà số 216.
+177. Mùa hạ năm 3, chị nhân viên Esther ngỏ lời với đồng nghiệp là Anders và được nhận lời.
+178. Mùa xuân năm 3, hai người tới đưa tang bà Gloria.
+179. Mùa hạ năm 3, chị Irena ngỏ lời với anh David và được nhận lời.
+180. Mùa hạ năm 2, chị bán hàng Eleni đang đứng thì ngã quỵ ở nhà số 28.
+181. Mùa xuân năm 1, gió đông bắc nổi lên, bão vào tới bến. Giữa lúc bão, nhà số 88 bốc cháy. Nhà nghỉ ở ngay bên cũng bắt lửa. Vì cùng lúc có vụ khác, gọi xe cứu hoả mà không còn đội nào.
+182. Mùa thu năm 1, anh Sean gặp chị Zofia là tim đập nhanh, rồi ngỏ lời với Zofia và được nhận lời. Ba năm sau, anh cầu hôn Zofia.
+183. Mùa đông năm 4, cả phố kê bếp nướng ra đường, nhà nào cũng góp món.
+184. Mùa xuân năm 2, bé Jordan tự buộc được dây giày, khoe ngay với mẹ là Erin.
+185. Mùa xuân năm 3, ông Nick uống hơi nhiều ở quán Chuông Nứt. Ông đánh rơi ví, anh George nhặt được, trả không thiếu đồng nào.
+186. Mùa đông năm 1, chị Beth nhận bằng tốt nghiệp, cả nhà tới xem.
+187. Mùa đông năm 1, ca sốt ban đầu tiên là chị Naomi. Hai năm sau, vì không có thầy thuốc, bà Teresa mất, người nhà ngồi bên. Hôm sau, sáu người đi cùng bà đoạn đường cuối.
+188. Mùa hạ năm 1, bé Esther kể cho mẹ là Heidi bài vừa học ở lớp.
+189. Mùa hạ năm 1, bà Mei gục xuống ở nhà số 10.
+190. Mùa thu năm 3, hội đèn đầu thu bắt đầu, cả phố đổ ra xem. Cùng ngày, quán của chị Pearl bỗng đông nghẹt đúng dịp lễ.
+191. Mùa hạ năm 1, chị Laura phải lòng anh Greg.
+192. Mùa xuân năm 3, chị Farah đánh chị Meera ở trạm khí Mũi Kim vì không nén được giận.
+193. Mùa đông năm 2, chị Emily và chồng là Isaiah đón con trai là bé Marcus chào đời.
+194. Mùa đông năm 1, chị Naomi mời chị Ashley sang ăn tiệc ngày lễ của gia đình.
+195. Mùa đông năm 2, chị Fiona sinh con gái là bé Rachel.
+196. Mùa thu năm 1, chỗ làm ai cũng tới bắt tay tiễn bà Imani về nghỉ.
+197. Mùa đông năm 2, anh Derek lên tay nghề, khách nào cũng hỏi tên.
+198. Mùa hạ năm 4, họ hàng nhà anh Jerome về đông, chỉ thiếu một người.
+199. Mùa đông năm 2, cuộc thi ngày hội có 158 người, anh Malcolm về nhất.
+200. Mùa hạ năm 3, chị Nora mời em trai là Patrick sang ăn tiệc ngày lễ của gia đình.
+201. Mùa đông năm 1, ông Terrence trao lại việc, về nhà nghỉ. Cùng ngày, ông về hưu, trao lại chùm chìa khoá rồi còn quay lại dặn.
+202. Bảy năm trước, anh Sal với chị Megan làm quen ở công viên Cầu Hai Tháp. Hai năm sau, anh và Megan làm đám cưới, 46 người tới chung vui. Năm năm sau, nhà Megan có thêm con gái là bé Chloe.
+203. Mùa thu năm 2, quán đông, ông Paolo phải mượn thêm ghế nhà bên cho khách.
+204. Mùa hạ năm 2, họ hàng nhà ông Karl về đông, chỉ thiếu một người. Nửa năm sau, ông Karl nấu một nồi lớn, gọi bạn bè tới ăn tiệc.
+205. Mùa thu năm 3, cậu Sean bước lên đứng cạnh cô bé Monique, đám trêu chọc bỏ đi.
+206. Mùa đông năm 2, bé Michael tự đọc trọn một trang sách cho mẹ là Katie nghe.
+207. Mùa đông năm 4, anh Isaiah với anh trai là Elijah tính chuyện mở tiệm chung, vẽ sơ đồ xuống đất.
+208. Mùa hạ năm 2, anh thợ David với đồng nghiệp là Beth làm quen ở quảng trường Hải Đăng. Một mùa sau, Beth gặp David là tim đập nhanh.
+209. Mùa thu năm 1, anh Jason uống hơi nhiều ở quán Chuông Nứt. Cũng vì chuyện ấy, chị Marta nhặt được ví của Jason và đem trả.
+210. Mùa hạ năm 2, chị Molly gặp anh Mario là tim đập nhanh. Cùng ngày, chị ngỏ lời với Mario và được nhận lời. Hai năm sau, chị đưa nhẫn ra, Mario nhận lời.

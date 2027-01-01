@@ -1,0 +1,3 @@
+ĐẠT  modern: 60.665 chỗ trên 20 bản đồ, khu ít nhất 533 chỗ, 0 chỗ sai ; 94.368 lượt người đứng ngoài trời, đông nhất 592, 0 lượt trùng điểm
+ĐẠT  medieval: 42.000 chỗ trên 20 bản đồ, khu ít nhất 700 chỗ, 0 chỗ sai ; 72.600 lượt người đứng ngoài trời, đông nhất 359, 0 lượt trùng điểm
+ĐẠT  future: 102.216 chỗ trên 20 bản đồ, khu ít nhất 503 chỗ, 0 chỗ sai ; 76.070 lượt người đứng ngoài trời, đông nhất 594, 0 lượt trùng điểm

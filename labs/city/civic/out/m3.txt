@@ -1,0 +1,15 @@
+modern, 20 seed, 60 năm. "khác nhau": số lời giải khác nhau được chọn đầu tiên trên số seed gặp vấn đề ấy; "bộ": số bộ cách đã thử khác nhau
+
+Quỹ thành phố cạn          gặp ở 19 seed, cách đầu tiên khác nhau 1/10, bộ 2/19 | raise-tax×19
+Giàu nghèo cách xa         gặp ở 20 seed, cách đầu tiên khác nhau 3/3, bộ 2/20 | rich-tax×10, free-clinic×5, city-homes×5
+Tiền nhà quá cao           gặp ở 20 seed, cách đầu tiên khác nhau 3/4, bộ 8/20 | rent-cap×7, empty-lot-tax×7, add-floor×6
+Ít trẻ sinh ra             gặp ở 20 seed, cách đầu tiên khác nhau 5/6, bộ 3/20 | baby-coin×6, nursery×6, no-divorce×3, invite-hands×3, match-night×2
+Cứu tới trễ                gặp ở 20 seed, cách đầu tiên khác nhau 2/3, bộ 1/20 | clear-lane×12, second-station×8
+Khói và khí bẩn            gặp ở 20 seed, cách đầu tiên khác nhau 4/5, bộ 4/20 | inspector×9, road-toll×4, move-works×4, slow-zone×3
+Bệnh nhiều                 gặp ở 19 seed, cách đầu tiên khác nhau 2/2, bộ 2/19 | quarantine×15, free-clinic×4
+Đi lại lâu                 gặp ở 17 seed, cách đầu tiên khác nhau 4/6, bộ 10/17 | public-works×6, widen-road×6, bridge×4, road-toll×1
+Nhà cũ nát                 gặp ở  7 seed, cách đầu tiên khác nhau 3/4, bộ 5/7 | empty-lot-tax×4, wire-check×2, raze-row×1
+Nhiều người không có việc  gặp ở 15 seed, cách đầu tiên khác nhau 4/4, bộ 7/15 | open-trade×5, dole-up×5, public-works×3, welcome-works×2
+Hàng đắt                   gặp ở  4 seed, cách đầu tiên khác nhau 1/3, bộ 1/4 | price-cap×4
+
+Trung bình dùng 72% số lời giải có thể có làm lựa chọn đầu tiên. Thứ tự phát minh năm món đầu: 20/20 seed khác nhau

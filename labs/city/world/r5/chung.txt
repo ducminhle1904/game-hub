@@ -1,0 +1,210 @@
+322  met > phai-long  | Mùa hạ năm 2, bà Rose quen ông Julian ở quảng trường Hải Đăng. Ba năm sau, ông Julian gặp bà Rose là tim đập nhanh.
+205  phai-long > date  | Mùa xuân năm 2, anh Calvin và vợ là Ingrid lời qua tiếng lại ở nhà số 218 vì không nén được giận. Một năm sau, anh ly hôn với Ingrid vì hai vợ chồng đã xa nhau. Một năm sau, anh làm lành với Ingrid ở nhà số 70. Hai ngày sau, anh phải lòng Ingrid. Hai ngày sau, anh tỏ tình ở nhà số 218, Ingrid gật đầu.
+132  met > wed  | Hơn 20 năm trước, anh Daniel và chị Jasmine bắt chuyện ở hội đường phố Liberty. Hai năm sau, anh với Jasmine thành vợ chồng trước 15 người khách. 19 năm sau, vì hai vợ chồng đã xa nhau, anh dọn ra, cuộc hôn nhân với Jasmine chấm dứt.
+121  date > propose  | Mùa thu năm 1, anh Greg bắt đầu để ý chị Xiu. Một năm sau, Xiu sang nhà Greg dự tiệc, được nếm một món lạ. Nửa năm sau, Greg và Xiu thành một đôi. Hai năm sau, anh quỳ xuống ở quán ăn Toa Tàu, hỏi cưới Xiu.
+118  preg > born  | Mùa hạ năm 3, chị thợ Renee to tiếng với chồng là Eric ở hội đường phố Liberty trong cơn nóng giận. Một năm sau, chị và Eric đón con gái là bé Lucia chào đời.
+103  wed > preg  | Năm năm trước, anh Mateo và chị Pilar bắt chuyện ở quảng trường Hải Đăng. Hai năm sau, anh với Pilar thành vợ chồng trước 53 người khách. Ba năm sau, Pilar và Mateo đón con gái là bé Claire chào đời.
+94  grown > grad  | Mùa đông năm 4, chị Sunita nhận bằng tốt nghiệp, cả nhà tới xem.
+66  collapse > die  | Mùa xuân năm 3, ông Frank gục xuống ở đồn cảnh sát Cảng Cũ, rồi không qua khỏi vì không ai tới kịp.
+57  propose > wed  | Mùa thu năm 2, anh Greg đi học lớp tối, rồi phải lòng chị Erin. Hôm sau, anh và Erin thành một đôi. Hai năm sau, anh cầu hôn Erin. Nửa năm sau, Erin và Greg làm đám cưới, 35 người tới chung vui.
+49  die > bury  | Mùa xuân năm 3, ông Frank gục xuống ở đồn cảnh sát Cảng Cũ, rồi không qua khỏi vì không ai tới kịp. Hôm sau, hai người tới đưa tang ông.
+45  affair > exposed  | Mùa hạ năm 3, anh Đạt và chị Miriam bắt chuyện ở hãng tàu Bờ Đông. Một năm sau, khi hôn nhân đã nguội, Miriam và Đạt hẹn hò sau lưng người nhà. Hai ngày sau, chồng chị là Minho bắt gặp Miriam đang hẹn hò.
+45  lam-mai > phai-long  | Mùa thu năm 4, bà Lucia mời con trai là Karl và chị Grace ăn cơm để làm mai. Nửa năm sau, Grace phải lòng Karl.
+36  date > hai-nha-gap  | Mùa đông năm 3, chị Sarah quen anh John ở vườn Tầng Mây. Nửa năm sau, John phải lòng Sarah. Cùng ngày, anh và Sarah thành một đôi. Ba mùa sau, hai nhà gặp nhau bàn chuyện cưới của anh và Sarah.
+25  drink > crash  | Mùa đông năm 4, vì thiếu ngủ, bà Alice gây tai nạn khi lái xe bay. Hôm sau, bà ngồi uống ở quán Thuỷ Thủ. Vì mệt rã người, bà gặp tai nạn lúc lái xe bay.
+24  met > affair  | Mùa hạ năm 3, anh Đạt và chị Miriam bắt chuyện ở hãng tàu Bờ Đông. Một năm sau, khi hôn nhân đã nguội, Miriam và Đạt hẹn hò sau lưng người nhà.
+22  wed > divorce  | Hơn 54 năm trước, anh Terrence với chị Mona làm quen ở chợ cá Bến Phà. Một năm sau, anh cưới Mona, 33 người tới dự. 53 năm sau, bà Mona ly hôn với ông Terrence vì hai vợ chồng đã xa nhau.
+22  hire > quan-dong  | Mùa đông năm 2, quán đông, chị phục vụ Hiwot phải mượn thêm ghế nhà bên cho khách.
+22  phai-long > le-nha-ben  | Mùa xuân năm 1, anh Daniel và chị Julia bắt chuyện ở ngân hàng phố Merchant. Ba năm sau, Julia bắt đầu để ý Daniel. Nửa năm sau, chị mời Daniel sang ăn tiệc ngày lễ của gia đình.
+20  come > divorce  | Mùa xuân năm 1, chị pha rượu Trang từ nơi khác tới, mong có việc làm. Nửa năm sau, chồng chị là Andre dọn ra, cuộc hôn nhân với Trang chấm dứt.
+19  bua-trua-chung > phai-long  | Mùa đông năm 1, chị Lauren bắt đầu để ý anh Aaron.
+19  friend > date  | Mùa xuân năm 1, cô bé Hiwot quen cậu Jason ở quảng trường Hải Đăng. Hai năm sau, Jason phải lòng Hiwot. Ba ngày sau, Hiwot và Jason thành một đôi.
+18  lop-toi > phai-long  | Mùa thu năm 2, anh Greg đi học lớp tối. Người quen của anh là Erin gặp Greg là tim đập nhanh.
+17  bua-trua-chung > makeup  | Mùa đông năm 4, anh Henry xin lỗi anh Greg sau trận cãi nhau, hai người làm lành.
+16  le-nha-ben > date  | Mùa thu năm 1, anh Greg bắt đầu để ý chị Xiu. Một năm sau, Xiu sang nhà Greg dự tiệc, được nếm một món lạ. Nửa năm sau, Greg và Xiu thành một đôi.
+15  drink > found  | Mùa xuân năm 4, bà Elena gọi thêm một chầu rượu ở quán Thuỷ Thủ. Bà Ayesha nhặt được ví của bà Elena và đem trả.
+14  quarrel > foe  | Hơn ba năm trước, anh Michael quen chị Emily ở quán chowder Mũi Đá. Ba mùa sau, anh và Emily làm đám cưới, 33 người tới chung vui. Ba năm sau, Emily và Michael đường ai nấy đi vì hai vợ chồng đã xa nhau.
+14  grown > lop-toi  | Mùa thu năm 2, anh Greg đi học lớp tối.
+13  lam-mai > le-nha-ben  | Mùa hạ năm 4, chị nông phu Charity làm mai con trai là Thomas cho đồng nghiệp là Hope. Ba ngày sau, Thomas sang nhà Hope dự tiệc, được nếm một món lạ.
+12  com-ca-ngo > le-nha-ben  | Mùa hạ năm 4, cả phố chặn hai đầu đường, kê bàn ăn tiệc chung. Cùng ngày, chị Lupe mời chị Helen sang ăn tiệc ngày lễ của gia đình.
+12  affair > phai-long  | Mùa đông năm 3, chị Eleni giấu người nhà, hẹn gặp anh Michael. Nửa năm sau, chị phải lòng Michael.
+12  bua-trua-chung > affair  | Mùa xuân năm 4, vì hai vợ chồng đã xa nhau, anh nhân viên Max giấu người nhà, hẹn gặp đồng nghiệp là Jasmine.
+12  phai-long > friend  | Mùa xuân năm 2, chị Amy với anh Terrence làm quen ở hiệu thuốc Murphy. Một năm sau, chị bắt đầu để ý Terrence. Một mùa sau, chị tỏ tình ở nhà số 111, Terrence gật đầu.
+11  quarrel > divorce  | Hơn 22 năm trước, anh Quân với chị Astrid làm quen ở vườn Cao Tốc Cũ. Ba năm sau, anh và Astrid làm đám cưới, 42 người tới chung vui. 20 năm sau, anh ly hôn với Astrid vì hai vợ chồng đã xa nhau.
+11  come > preg  | Mùa hạ năm 1, anh bán hàng Julian tới thành phố tìm việc. Ba mùa sau, nhà chị Amina có thêm con gái là bé Erin.
+10  retire > tiec-nghi-huu  | Mùa thu năm 2, bà Simone trao lại việc, về nhà nghỉ. Cùng ngày, bà trao chìa khoá cho người sau trong tiệc về hưu.
+10  exposed > divorce  | Mùa xuân năm 1, anh Daniel với chị Fatima làm quen ở ngân hàng phố Merchant. Ba năm sau, anh lén qua lại với Fatima khi hôn nhân đã nguội. Nửa năm sau, chuyện anh ngoại tình tới tai chị Natalia. Natalia và Daniel đường ai nấy đi.
+10  come > lop-toi  | Mùa thu năm 2, chị Amina làm xong việc còn tới lớp học đêm.
+10  makeup > com-ca-ngo  | Mùa hạ năm 3, cả phố chặn hai đầu đường, kê bàn ăn tiệc chung.
+10  vuon-chung > affair  | Mùa đông năm 3, chị Eleni giấu người nhà, hẹn gặp anh Michael.
+9  phai-long > thang-ba-nam  | Mùa xuân năm 1, anh nhân viên Hugh và đồng nghiệp là Keiko bắt chuyện ở văn phòng luật Campbell. Một mùa sau, anh gặp Keiko là tim đập nhanh. Hôm sau, anh mượn thang của Keiko ba năm chưa trả. Hai ngày sau, anh ngỏ lời với Keiko và được nhận lời.
+9  quarrel > makeup  | Mùa hạ năm 2, chị Heidi và anh Jason hết giận, nói chuyện lại với nhau.
+9  friend > lam-mai  | Mùa hạ năm 3, anh Abe mời bạn thân là Esther và đồng nghiệp là Vikram ăn cơm để làm mai. Hôm sau, Vikram mời Esther sang ăn tiệc ngày lễ của gia đình.
+9  friend > tam-su  | Mùa thu năm 1, chị phục vụ Bridget thuộc lòng những thứ bà Helen hay mua. Ba mùa sau, chị cho bà Helen lấy hàng trước, cuối tháng trả tiền. Nửa năm sau, bà Helen kể cho Bridget chuyện chưa kể với ai. Hai năm sau, Bridget ghi sổ cho bà Helen mua chịu. Nửa năm sau, bà Helen hết nợ.
+8  hop-mat-ho > anh-em-gop-von  | Mùa hạ năm 1, họ hàng nhà ông Terrence về đông đủ. Nửa năm sau, con gái ông Terrence là Imani và em trai là Michael góp vốn làm ăn.
+8  back > doan-tu  | Mùa xuân năm 2, anh Arthur trở về sau bao năm, phố xá đã khác. Cùng ngày, anh và con gái là Bridget gặp lại nhau sau nhiều năm.
+8  date > party  | Mùa xuân năm 4, chị công nhân Emily gặp anh Oscar là tim đập nhanh. Cùng ngày, chị ngỏ lời với Oscar và được nhận lời. Một mùa sau, Oscar mời bạn bè tới nhà ăn tiệc.
+8  collapse > spared  | Mùa đông năm 3, anh nông phu Isaac lên cơn nguy kịch ở bãi cỏ chung Bến Đèn. Hôm sau, anh qua được cơn nguy kịch.
+8  broke > aid  | Mùa hạ năm 3, vì lương không đủ sống, bà Lydia đếm lại tiền nhà, không còn gì. Con trai bà là Reuben đưa bà Lydia một khoản để qua cơn túng.
+8  divorce > makeup  | Mùa xuân năm 2, anh Calvin và vợ là Ingrid lời qua tiếng lại ở nhà số 218 vì không nén được giận. Một năm sau, anh ly hôn với Ingrid vì hai vợ chồng đã xa nhau. Một năm sau, anh làm lành với Ingrid ở nhà số 70.
+8  friend > le-nha-ben  | Mùa hạ năm 2, nhà chị Emily mở tiệc, bạn thân là Lauren ở gần đó cũng sang.
+8  crash > die  | Mùa đông năm 4, chị Constance ngồi uống ở quán Râu Bạc. Cùng ngày, trên đường tuyết, chị gặp tai nạn lúc cưỡi ngựa, rồi không qua khỏi vì người cứu tới chậm.
+7  thang-ba-nam > date  | Mùa thu năm 1, chị Eleni gặp anh Justin là tim đập nhanh. Một mùa sau, Justin sang mượn lại chính cái thang của mình ở nhà Eleni. Hai ngày sau, Eleni tỏ tình ở nhà số 17, Justin gật đầu.
+7  back > lop-toi  | Mùa đông năm 3, anh Dirk quay lại thành phố cũ. Hai ngày sau, anh ghi tên học thêm ở lớp buổi tối.
+7  fired > lop-toi  | Mùa hạ năm 3, chị Erin bị đuổi việc. Một năm sau, chị ghi tên học thêm ở lớp buổi tối.
+7  quarrel > fired  | Mùa xuân năm 4, anh Jason và anh Ryan lời qua tiếng lại ở xưởng đàn Becker trong cơn nóng giận. Nửa năm sau, Jason mất việc.
+7  wed > makeup  | Mùa đông năm 2, chị Juba xin lỗi chồng là ông Benjamin sau trận cãi nhau, hai người làm lành.
+7  foe > makeup  | Mùa đông năm 2, ông Hải to tiếng với người vẫn có thù là ông Werner ở quán ăn Bếp Lửa vì không nén được giận. Hai năm sau, ông Werner xin lỗi ông Hải sau trận cãi nhau, hai người làm lành.
+7  affair > friend  | Mùa xuân năm 1, ông Nathaniel với bà Lydia làm quen ở quán trọ Tổ Ong. Một năm sau, khi hôn nhân đã nguội, ông giấu người nhà, hẹn gặp bà Lydia. Nửa năm sau, ông tâm sự với bà Lydia vì trong lòng đang buồn. Một mùa sau, khi hôn nhân đã nguội, ông giấu người nhà, hẹn gặp bà Lydia.
+7  tam-su > affair  | Mùa xuân năm 1, ông Nathaniel với bà Lydia làm quen ở quán trọ Tổ Ong. Một năm sau, khi hôn nhân đã nguội, ông giấu người nhà, hẹn gặp bà Lydia. Nửa năm sau, ông tâm sự với bà Lydia vì trong lòng đang buồn. Một năm sau, khi hôn nhân đã nguội, ông giấu người nhà, hẹn gặp bà Lydia.
+7  phai-long > quarrel  | Mùa hạ năm 2, chị Heidi và anh Jason hết giận, nói chuyện lại với nhau.
+6  drink > brawl  | Mùa hạ năm 4, anh nhân viên Max uống hơi nhiều ở quán Sullivan. Anh Mateo và Max lao vào nhau trong cơn nóng giận.
+6  friend > do-dau  | Mùa thu năm 3, chị Grace coi anh Gus như người nhà. Một năm sau, chị nhận đỡ đầu con gái Gus là bé Lena.
+6  tan-truong > phai-long  | Mùa thu năm 1, cô bé Rosaria rủ bạn ghé quán trước khi về nhà. Một năm sau, người quen của chị là James gặp Rosaria là tim đập nhanh.
+6  collapse > call  | Mùa hạ năm 2, bà Joan đang đứng thì ngã quỵ ở nhà số 64. Ba ngày sau, bà và ông Martin thành một đôi.
+6  call > date  | Mùa hạ năm 2, bà Joan đang đứng thì ngã quỵ ở nhà số 64. Ba ngày sau, bà và ông Martin thành một đôi.
+6  wed > quan-dong  | Mùa xuân năm 1, cô bé Hiwot quen cậu Jason ở quảng trường Hải Đăng. Hai năm sau, Jason phải lòng Hiwot. Ba ngày sau, Hiwot và Jason thành một đôi. Nửa năm sau, Jason cầu hôn Hiwot. Nửa năm sau, anh cưới Hiwot, 51 người tới dự. Một mùa sau, quán đông khách đứng ra tới cửa, Hiwot bưng không kịp.
+6  date > split  | Mùa hạ năm 2, chị Heidi và anh Jason hết giận, nói chuyện lại với nhau. Một mùa sau, Jason ngỏ lời với Heidi và được nhận lời. Một năm sau, anh nói lời chia tay, Heidi không giữ lại.
+6  grad > com-ca-ngo  | Mùa đông năm 2, cả phố chặn hai đầu đường, kê bàn ăn tiệc chung.
+6  exposed > forgive  | Mùa hạ năm 3, anh Đạt và chị Miriam bắt chuyện ở hãng tàu Bờ Đông. Một năm sau, khi hôn nhân đã nguội, Miriam và Đạt hẹn hò sau lưng người nhà. Hai ngày sau, chồng chị là Minho bắt gặp Miriam đang hẹn hò. Minho và Miriam nói chuyện tới khuya, rồi tha lỗi cho nhau.
+6  exposed > brawl  | Mùa hạ năm 3, anh Đạt và chị Miriam bắt chuyện ở hãng tàu Bờ Đông. Một năm sau, khi hôn nhân đã nguội, Miriam và Đạt hẹn hò sau lưng người nhà. Hai ngày sau, chồng chị là Minho bắt gặp Miriam đang hẹn hò, rồi xô xát với Đạt.
+6  maimed > die  | Mùa hạ năm 3, chị nông phu Prudence gặp tai nạn khi chưa hết ca ở ruộng ngô Cửa Sông. Cùng ngày, chị không qua khỏi vì người cứu tới chậm.
+6  ill > die  | Mùa hạ năm 3, cậu Gideon mang sốt rét vào thành phố. Một năm sau, cũng vì bệnh ấy, vì không có thầy thuốc, anh nông phu William mất, người nhà ngồi bên.
+5  wed > quarrel  | 43 năm trước, anh Arthur với chị Rose làm quen ở quán chowder Mũi Đá. Ba năm sau, anh cưới Rose, 40 người tới dự. 40 năm sau, bà Rose và ông Arthur đường ai nấy đi khi hôn nhân đã nguội.
+5  brawl > jailed  | Mùa thu năm 2, chị Elsa và chị Laura lao vào nhau ở công ty Vịnh Đèn vì thù cũ chưa quên, rồi phải ngồi tù một ngày.
+5  come > makeup  | Mùa thu năm 4, anh nông phu Silas làm lành với vợ là Phillis ở nhà số 28.
+5  bua-trua-chung > friend  | Mùa hạ năm 3, anh Abe mời bạn thân là Esther và đồng nghiệp là Vikram ăn cơm để làm mai. Hôm sau, Vikram mời Esther sang ăn tiệc ngày lễ của gia đình.
+5  so-no-cho > tra-no  | Mùa đông năm 2, ông Andre thuộc lòng những thứ bà Camila hay mua. Hai ngày sau, ông bán chịu cho bà Camila, không hỏi bao giờ trả. Một năm sau, bà Camila đặt đủ tiền lên bàn, ông Andre xé tờ giấy nợ.
+5  hire > teach  | Mùa đông năm 4, chị Monique dạy nghề cho con trai là Ryan ở xưởng in nhà phố Seawall.
+5  le-nha-ben > friend  | Mùa xuân năm 2, bà Abigail làm mai con gái là Dorcas cho anh Reuben. Nửa năm sau, Reuben gặp Dorcas là tim đập nhanh. Dorcas sang nhà Reuben dự tiệc, được nếm một món lạ. Reuben ngỏ lời với Dorcas và được nhận lời.
+5  fired > collapse  | Mùa xuân năm 3, anh Elias mất việc ở vườn táo nhà Whitaker. Nửa năm sau, anh đang đứng thì ngã quỵ ở nhà số 95.
+5  fire > ruin  | Mùa đông năm 4, nhà số 220 bén lửa vì lò sưởi để quên. Nhà số 220 chỉ còn mấy bức tường.
+5  makeup > date  | Mùa hạ năm 2, chị Heidi và anh Jason hết giận, nói chuyện lại với nhau. Một mùa sau, Jason ngỏ lời với Heidi và được nhận lời.
+5  hai-nha-gap > le-nha-ben  | Mùa đông năm 4, anh John mời ông Mateo sang ăn tiệc ngày lễ của gia đình.
+4  hop-mat-ho > le-nha-ben  | Mùa hạ năm 2, ông Samuel gục xuống ở bãi cỏ chung Bến Đèn. Cùng ngày, vì cứu hộ tới trễ, ông mất ngay sau đó. Một năm sau, họ hàng nhà chị Eliza về đông đủ. Nhà Eliza mở tiệc, cháu của ông là Josiah ở gần đó cũng sang.
+4  quarrel > drink  | Mùa đông năm 1, chị Elena cãi nhau với người vẫn có thù là Maeve ở ngân hàng phố Merchant vì không nén được giận. Cùng ngày, Elena uống hơi nhiều ở quán Sullivan vì trong lòng không yên. Cùng ngày, vì thiếu ngủ, Elena gây tai nạn khi lái xe.
+4  divorce > thanh-tho-gioi  | Mùa hạ năm 1, anh phục vụ Tariq tới thành phố tìm việc. Nửa năm sau, vợ anh là Imani dọn ra, cuộc hôn nhân với Tariq chấm dứt. Hai năm sau, Tariq làm việc nhanh và khéo hơn cả người dạy mình.
+4  grad > le-nha-ben  | Mùa đông năm 2, chị Laura sang nhà chị Peggy dự tiệc, được nếm một món lạ.
+4  split > phai-long  | Mùa hạ năm 2, chị Heidi và anh Jason hết giận, nói chuyện lại với nhau. Một mùa sau, Jason ngỏ lời với Heidi và được nhận lời. Một năm sau, anh nói lời chia tay, Heidi không giữ lại. Nửa năm sau, Heidi gặp Jason là tim đập nhanh.
+4  makeup > phai-long  | Mùa xuân năm 2, anh Calvin và vợ là Ingrid lời qua tiếng lại ở nhà số 218 vì không nén được giận. Một năm sau, anh ly hôn với Ingrid vì hai vợ chồng đã xa nhau. Một năm sau, anh làm lành với Ingrid ở nhà số 70. Một mùa sau, Ingrid gặp Calvin là tim đập nhanh.
+4  born > party  | Hơn sáu năm trước, anh James quen chị Yolanda ở chợ cá Bến Phà. Hai năm sau, anh và Yolanda làm đám cưới, 40 người tới chung vui. Bốn năm sau, nhà Yolanda có thêm con gái là bé Isabel. Ba ngày sau, nhà James mở tiệc nhỏ mời bạn bè.
+4  quarrel > dung-ra-che  | Mùa xuân năm 1, chị Julia cãi nhau với con gái là Sunita ở nhà số 182 trong cơn nóng giận. Hai ngày sau, bé Curtis bước lên đứng cạnh Sunita, đám trêu chọc bỏ đi.
+4  met > friend  | Mùa xuân năm 1, chị Grace và chị Gloria làm quen ở toà soạn Tin Bến Đèn, ít lâu sau đã thân. Ba năm sau, nhà Gloria mở tiệc, Grace ở gần đó cũng sang.
+4  ill > outbreak  | Mùa đông năm 3, ca cúm mùa đầu tiên là bà Ayesha. Nửa năm sau, nhà nào cũng có người mắc cúm mùa.
+4  le-nha-ben > party  | Mùa hạ năm 3, bà Helen ngồi với bạn thân là Sarah tới khuya, nói hết trong lòng. Sarah sang nhà bà Helen dự tiệc, được nếm một món lạ. Nửa năm sau, nhà chị mở tiệc nhỏ mời bạn bè.
+4  maimed > spared  | Mùa thu năm 3, chị Lauren gặp tai nạn khi chưa hết ca ở xưởng in nhà phố Seawall. Hôm sau, chị qua được cơn nguy kịch.
+4  exposed > low  | Mùa xuân năm 1, ông Nathaniel với bà Lydia làm quen ở quán trọ Tổ Ong. Một năm sau, khi hôn nhân đã nguội, ông giấu người nhà, hẹn gặp bà Lydia. Nửa năm sau, ông tâm sự với bà Lydia vì trong lòng đang buồn. Một năm sau, khi hôn nhân đã nguội, ông giấu người nhà, hẹn gặp bà Lydia. Một mùa sau, vợ ông là bà Margaretha bắt gặp ông Nathaniel đang hẹn hò. Nửa năm sau, bà Margaretha nằm lì trong nhà, không muốn gặp ai.
+4  met > date  | Mùa thu năm 2, chị Ashley với anh Jordan làm quen ở công ty Vịnh Đèn. Một mùa sau, chị và Jordan thành một đôi.
+4  foe > preg  | Mùa hạ năm 4, cả phố chặn hai đầu đường, kê bàn ăn tiệc chung.
+4  hop-mat-ho > tiec-bat-ngo  | Mùa hạ năm 1, họ hàng nhà ông Terrence về đông đủ. Nửa năm sau, ông Terrence vừa mở cửa, cả nhà ùa ra chúc mừng sinh nhật tám mươi tuổi.
+4  lam-mai > date  | Mùa đông năm 1, bà Ayesha mời con gái là Sarah và anh Aaron ăn cơm để làm mai. Ba ngày sau, Aaron ngỏ lời với Sarah và được nhận lời.
+3  hoc-gioi > hop-mat-ho  | Mùa xuân năm 1, cô bé Hannah giải được bài mà cả lớp bỏ trống. Ba ngày sau, bố cô bé là Terrence chụp ảnh với cả họ trong ngày họp mặt.
+3  grad > promo  | Mùa đông năm 4, chị Ngân được giao việc lớn hơn ở xưởng đồng hồ Weber.
+3  met > le-nha-ben  | Mùa xuân năm 1, cô bé Peggy quen cậu Curtis ở công viên Đồi Phong. Hai năm sau, chị mời Curtis sang ăn tiệc ngày lễ của gia đình.
+3  back > broke  | Mùa xuân năm 2, anh Calvin quay lại thành phố cũ. Một năm sau, nhà anh cạn tiền vì mất việc.
+3  divorce > theft  | Mùa xuân năm 1, anh nhân viên Vikram từ nơi khác tới, mong có việc làm. Một năm sau, anh ly hôn với vợ là Eunji. Hai năm sau, Eunji lấy trộm tiền ở quán mì Chen.
+3  date > le-nha-ben  | Mùa thu năm 3, anh Ezra phải lòng chị Sarah. Anh và Sarah thành một đôi. Nửa năm sau, anh mời anh Gideon sang ăn tiệc ngày lễ của gia đình.
+3  contest > nguoi-cua-nam  | Mùa thu năm 4, cuộc thi ngày hội có 154 người, ông Jonas về nhất. Một mùa sau, ông Jonas nghe đọc tên mình là người của năm, ngơ ngác nhìn quanh.
+3  preg > party  | Mùa đông năm 4, chị Bridget mời bạn bè tới nhà ăn tiệc.
+3  born > com-ca-ngo  | Mùa hạ năm 4, cả phố chặn hai đầu đường, kê bàn ăn tiệc chung.
+3  com-ca-ngo > tiec-bat-ngo  | Mùa đông năm 3, ông William vừa mở cửa, cả nhà ùa ra chúc mừng sinh nhật tám mươi tuổi.
+3  bua-banh-cuu-hoa > phai-long  | Mùa hạ năm 4, anh Ezra gặp chị Lydia là tim đập nhanh.
+3  come > quarrel  | Mùa hạ năm 4, cả phố chặn hai đầu đường, kê bàn ăn tiệc chung.
+3  bua-banh-cuu-hoa > com-ca-ngo  | Mùa hạ năm 3, cả con phố mở tiệc ngoài trời.
+3  tam-su > le-nha-ben  | Mùa xuân năm 2, chị Yvonne coi chị Imani như người nhà. Hai ngày sau, Imani kể cho Yvonne chuyện chưa kể với ai. Hai năm sau, Imani mời Yvonne sang ăn tiệc ngày lễ của gia đình.
+2  mayor > party  | Mùa xuân năm 1, ông Carlos thắng cử. Một mùa sau, ông mời bạn bè tới nhà ăn tiệc.
+2  brawl > spared  | Mùa xuân năm 3, anh nhân viên Max lén qua lại với đồng nghiệp là Jasmine vì hai vợ chồng đã xa nhau. Nửa năm sau, chuyện anh ngoại tình tới tai vợ là Peggy. Peggy đánh Jasmine. Hai ngày sau, Jasmine tỉnh lại sau cơn nguy kịch, cả nhà thở phào.
+2  foe > divorce  | Hơn ba năm trước, anh Michael quen chị Emily ở quán chowder Mũi Đá. Ba mùa sau, anh và Emily làm đám cưới, 33 người tới chung vui. Ba năm sau, Emily và Michael đường ai nấy đi vì hai vợ chồng đã xa nhau.
+2  xach-do-giup > repay  | Mùa đông năm 1, anh Brian giành xách hai túi nặng của ông Joseph. Hai năm sau, ông Joseph nhớ ơn cũ, giúp lại Brian.
+2  le-nha-ben > makeup  | Mùa xuân năm 1, cô bé Peggy quen cậu Curtis ở công viên Đồi Phong. Hai năm sau, chị mời Curtis sang ăn tiệc ngày lễ của gia đình. Một mùa sau, chị làm lành với Curtis.
+2  spared > hop-mat-ho  | Mùa hạ năm 2, bà Joan đang đứng thì ngã quỵ ở nhà số 64. Hai ngày sau, bà qua được cơn nguy kịch. Ba mùa sau, cả họ nhà anh Suresh họp mặt.
+2  date > com-ca-ngo  | Mùa hạ năm 4, cả phố kê bếp nướng ra đường, nhà nào cũng góp món.
+2  born > le-nha-ben  | Bốn năm trước, anh William với chị Mercy làm quen ở sạp bánh nhà Campbell. Một năm sau, anh và Mercy làm đám cưới, 33 người tới chung vui. Hai năm sau, nhà Mercy có thêm con gái. Ba mùa sau, anh Ezra sang nhà Mercy dự tiệc, được nếm một món lạ.
+2  divorce > fired  | Mùa hạ năm 1, anh bán hàng Julian tới thành phố tìm việc. Một năm sau, vợ anh là Amina dọn ra, cuộc hôn nhân với Julian chấm dứt. Hai năm sau, chị bị đuổi việc.
+2  phai-long > refuse  | Mùa thu năm 1, anh nhân viên Arjun và đồng nghiệp là Ximena bắt chuyện ở văn phòng luật Campbell. Một năm sau, anh gặp Ximena là tim đập nhanh. Một năm sau, anh ngỏ lời, Ximena lắc đầu. Nửa năm sau, công viên Đồi Phong mất tiền, người lấy là anh.
+2  refuse > theft  | Mùa thu năm 1, anh nhân viên Arjun và đồng nghiệp là Ximena bắt chuyện ở văn phòng luật Campbell. Một năm sau, anh gặp Ximena là tim đập nhanh. Một năm sau, anh ngỏ lời, Ximena lắc đầu. Nửa năm sau, công viên Đồi Phong mất tiền, người lấy là anh.
+2  tan-truong > quarrel  | Mùa xuân năm 4, cậu Brian bị bắt nạt, người quen là Claire chạy tới đứng chắn.
+2  propose > preg  | Mùa đông năm 1, khi hôn nhân đã nguội, anh Hector và chị Jessica hẹn hò sau lưng người nhà. Một mùa sau, anh bắt đầu để ý Jessica. Hôm sau, anh tỏ tình ở nhà số 11, Jessica gật đầu. Ba mùa sau, Jessica cầu hôn Hector. Một năm sau, chị và Hector đón con gái là bé Pilar chào đời.
+2  makeup > divorce  | Mùa đông năm 3, ông Neil và vợ là bà Divina hết giận, nói chuyện lại với nhau. Một năm sau, vì hai vợ chồng đã xa nhau, ông dọn ra, cuộc hôn nhân với bà Divina chấm dứt.
+2  la-thu-gio-hoc > phai-long  | Mùa hạ năm 1, cô bé Katie gửi thư cho cậu Manuel giữa giờ học, chuyền qua sáu bàn. Ba năm sau, Manuel bắt đầu để ý Katie.
+2  hire > met  | Mùa xuân năm 1, chị Naomi được nhận làm phục vụ ở quán tôm hùm Bến Phà. Bốn năm sau, chị quen anh Michael. Michael gặp Naomi là tim đập nhanh.
+2  khach-quen > so-no-cho  | Mùa thu năm 1, chị phục vụ Bridget thuộc lòng những thứ bà Helen hay mua. Ba mùa sau, chị cho bà Helen lấy hàng trước, cuối tháng trả tiền. Nửa năm sau, bà Helen kể cho Bridget chuyện chưa kể với ai. Hai năm sau, Bridget ghi sổ cho bà Helen mua chịu. Nửa năm sau, bà Helen hết nợ.
+2  so-no-cho > friend  | Mùa thu năm 1, chị phục vụ Bridget thuộc lòng những thứ bà Helen hay mua. Ba mùa sau, chị cho bà Helen lấy hàng trước, cuối tháng trả tiền. Nửa năm sau, bà Helen kể cho Bridget chuyện chưa kể với ai. Hai năm sau, Bridget ghi sổ cho bà Helen mua chịu. Nửa năm sau, bà Helen hết nợ.
+2  thang-ba-nam > le-nha-ben  | Mùa thu năm 2, bà Annetje phải lòng ông Amos. Nửa năm sau, bà mượn thang của ông Amos lâu tới mức quên trả. Ông Amos sang nhà bà Annetje dự tiệc, được nếm một món lạ.
+2  ruin > gather  | Mùa đông năm 4, nhà số 220 bén lửa vì lò sưởi để quên. Nhà số 220 chỉ còn mấy bức tường. 14 người góp tiền giúp anh Nathaniel.
+2  preg > com-ca-ngo  | Mùa hạ năm 4, cả phố chặn hai đầu đường, kê bàn ăn tiệc chung.
+2  tiec-bat-ngo > repay  | Mùa đông năm 3, ông William vừa mở cửa, cả nhà ùa ra chúc mừng sinh nhật tám mươi tuổi. Nửa năm sau, con gái ông là Eliza trả ơn ông William đúng lúc khó.
+2  quarrel > preg  | Mùa hạ năm 3, chị Elsje và chồng là Nathaniel lời qua tiếng lại ở nhà số 220 vì không nén được giận. Một năm sau, nhà chị có thêm con trai là bé Amos.
+2  tiec-bat-ngo > le-nha-ben  | Mùa hạ năm 3, anh Hector sang nhà bà Mona dự tiệc, được nếm một món lạ.
+2  bua-banh-cuu-hoa > party  | Mùa đông năm 4, ông Manuel nấu một nồi lớn, gọi bạn bè tới ăn tiệc.
+2  tiec-nghi-huu > hop-mat-ho  | Mùa đông năm 1, ông Terrence nghỉ hưu. Hôm sau, chỗ làm ai cũng tới bắt tay tiễn ông về nghỉ. Một năm sau, cả họ nhà ông họp mặt.
+2  collapse > cripple  | Mùa hạ năm 2, anh Oscar lên cơn nguy kịch ở văn phòng luật Campbell. Một mùa sau, anh mang tật suốt đời.
+2  com-ca-ngo > tam-su  | Mùa hạ năm 3, bà Helen ngồi với bạn thân là Sarah tới khuya, nói hết trong lòng. Sarah sang nhà bà Helen dự tiệc, được nếm một món lạ.
+2  doi-ca-giup > repay  | Mùa thu năm 2, chị Erin làm thay ca cho anh Isaiah về sớm. Một năm sau, Isaiah trả ơn Erin đúng lúc khó.
+2  crash > drink  | Mùa đông năm 4, vì thiếu ngủ, bà Alice gây tai nạn khi lái xe bay. Hôm sau, bà ngồi uống ở quán Thuỷ Thủ. Vì mệt rã người, bà gặp tai nạn lúc lái xe bay.
+1  hire > promo  | Mùa xuân năm 1, chị Hilda có việc mới, làm nhân viên ở văn phòng luật Campbell. Nửa năm sau, chủ gọi chị vào, báo tin lên chức.
+1  divorce > drink  | Mùa hạ năm 1, anh phục vụ Tariq tới thành phố tìm việc. Nửa năm sau, vợ anh là Imani dọn ra, cuộc hôn nhân với Tariq chấm dứt. Nửa năm sau, Tariq ngồi uống ở quán Sullivan vì trong lòng không yên. Anh Kurt chạy theo trả Tariq cái ví rơi.
+1  grad > hop-mat-ho  | Mùa đông năm 1, anh Michael tốt nghiệp. Nửa năm sau, bố anh là Suresh chụp ảnh với cả họ trong ngày họp mặt.
+1  grad > drink  | Mùa đông năm 1, chị Peggy nhận bằng tốt nghiệp, cả nhà tới xem. Nửa năm sau, chị ngồi uống ở quán Sullivan vì mất việc. Chị Jessica chạy theo trả Peggy cái ví rơi.
+1  do-dau > le-nha-ben  | Mùa xuân năm 2, chị Loretta và mẹ bé Greg thành bạn thân. Nửa năm sau, Loretta nhận đỡ đầu bé Greg. Nửa năm sau, Loretta mời anh Curtis sang ăn tiệc ngày lễ của gia đình.
+1  collapse > admit  | Mùa hạ năm 2, bà Joan đang đứng thì ngã quỵ ở nhà số 64. Nửa năm sau, nhà bà cạn tiền vì vừa mất một khoản lớn.
+1  admit > broke  | Mùa hạ năm 2, bà Joan đang đứng thì ngã quỵ ở nhà số 64. Nửa năm sau, nhà bà cạn tiền vì vừa mất một khoản lớn.
+1  broke > so-no-cho  | Mùa xuân năm 3, nhà anh Terrence không còn đồng nào vì lương không đủ sống. Cùng ngày, vợ anh là Marisol ghi sổ cho ông Julian mua chịu. Nửa năm sau, ông Julian hết nợ.
+1  order > thuong-mua  | Mùa xuân năm 3, xưởng đồng hồ Weber nhận được mối lớn, việc dồn tới. Ba mùa sau, việc đang nhiều, chị thợ Bridget nhận phong bì tiền thưởng, cười cả buổi.
+1  phai-long > khach-quen  | Mùa xuân năm 3, anh phục vụ Tariq với chị Helen làm quen ở quán chowder Mũi Đá. Hai ngày sau, Helen gặp Tariq là tim đập nhanh. Một mùa sau, chị giờ đã là khách quen của Tariq. Nửa năm sau, Tariq tỏ tình ở nhà số 84, Helen gật đầu.
+1  khach-quen > date  | Mùa xuân năm 3, anh phục vụ Tariq với chị Helen làm quen ở quán chowder Mũi Đá. Hai ngày sau, Helen gặp Tariq là tim đập nhanh. Một mùa sau, chị giờ đã là khách quen của Tariq. Nửa năm sau, Tariq tỏ tình ở nhà số 84, Helen gật đầu.
+1  theft > jailed  | Mùa thu năm 1, anh nhân viên Arjun và đồng nghiệp là Ximena bắt chuyện ở văn phòng luật Campbell. Một năm sau, anh gặp Ximena là tim đập nhanh. Một năm sau, anh ngỏ lời, Ximena lắc đầu. Nửa năm sau, công viên Đồi Phong mất tiền, người lấy là anh. Hai ngày sau, anh lãnh một ngày tù.
+1  bua-trua-chung > quarrel  | Mùa thu năm 2, anh Henry đổi hộp cơm với người ngồi cạnh. Hai năm sau, bạn thân của anh là Nicole bị đuổi việc.
+1  affair > date  | Mùa xuân năm 4, vì hai vợ chồng đã xa nhau, anh nhân viên Max giấu người nhà, hẹn gặp đồng nghiệp là Jasmine. Hai ngày sau, Jasmine tỏ tình, Max gật đầu.
+1  thang-ba-nam > repay  | Mùa đông năm 2, anh phục vụ Terrence sang mượn lại chính cái thang của mình ở nhà chị Dolores. Một năm sau, Dolores gặp khó, Terrence tới giúp để đền ơn.
+1  wed > hop-mat-ho  | Mùa xuân năm 1, bà Helen và ông Henry bắt chuyện ở quảng trường Hải Đăng. Hai năm sau, bà phải lòng ông Henry. Một mùa sau, bà ngỏ lời với ông Henry và được nhận lời. Nửa năm sau, bà đưa nhẫn ra, ông Henry nhận lời. Hai ngày sau, bà và ông Henry làm đám cưới, 58 người tới chung vui. Nửa năm sau, ông Henry chụp ảnh với cả họ trong ngày họp mặt.
+1  thanh-tho-gioi > quan-dong  | Mùa hạ năm 1, anh phục vụ Tariq tới thành phố tìm việc. Nửa năm sau, vợ anh là Imani dọn ra, cuộc hôn nhân với Tariq chấm dứt. Hai năm sau, Tariq làm việc nhanh và khéo hơn cả người dạy mình. Ba mùa sau, quán của anh bỗng đông nghẹt.
+1  theft > atone  | Mùa xuân năm 1, anh bán hàng Terrence tới thành phố tìm việc. Một năm sau, anh dọn ra, cuộc hôn nhân với vợ là Pilar chấm dứt. Nửa năm sau, Pilar lấy trộm tiền ở quán tôm hùm Bến Phà. Một mùa sau, chị tới tận nơi xin lỗi, trả không thiếu đồng nào. Một năm sau, nhà chị không còn đồng nào vì vừa mất một khoản lớn.
+1  atone > broke  | Mùa xuân năm 1, anh bán hàng Terrence tới thành phố tìm việc. Một năm sau, anh dọn ra, cuộc hôn nhân với vợ là Pilar chấm dứt. Nửa năm sau, Pilar lấy trộm tiền ở quán tôm hùm Bến Phà. Một mùa sau, chị tới tận nơi xin lỗi, trả không thiếu đồng nào. Một năm sau, nhà chị không còn đồng nào vì vừa mất một khoản lớn.
+1  laid > broke  | Mùa xuân năm 4, tiệm sách Ellis đóng cửa hẳn. Chỗ làm đóng cửa, chị Imani mất việc vì xưởng bớt người. Ba mùa sau, vì vừa mất một khoản lớn, chị đếm lại tiền nhà, không còn gì.
+1  le-nha-ben > repay  | Mùa thu năm 2, chị nhân viên Susan và đồng nghiệp là Scott bắt chuyện ở công ty Vịnh Đèn. Hai ngày sau, chị gặp Scott là tim đập nhanh. Hai ngày sau, nhà chị mở tiệc, Scott ở gần đó cũng sang. Hai năm sau, chị gặp khó, Scott tới giúp để đền ơn.
+1  foe > quarrel  | Mùa đông năm 1, chị Elena cãi nhau với người vẫn có thù là Maeve ở ngân hàng phố Merchant vì không nén được giận. Ba năm sau, Elena bị đuổi việc.
+1  hire > party  | Mùa đông năm 4, nhà chị Dolores mở tiệc nhỏ mời bạn bè.
+1  hai-nha-gap > party  | Mùa đông năm 4, anh Henry mời bạn bè tới nhà ăn tiệc.
+1  thanh-tho-gioi > party  | Mùa đông năm 4, anh nhân viên Hugh làm việc nhanh và khéo hơn cả người dạy mình. Cùng ngày, anh nấu một nồi lớn, gọi bạn bè tới ăn tiệc.
+1  lop-toi > party  | Mùa đông năm 4, anh Leo nấu một nồi lớn, gọi bạn bè tới ăn tiệc.
+1  tam-su > so-no-cho  | Mùa thu năm 1, chị phục vụ Bridget thuộc lòng những thứ bà Helen hay mua. Ba mùa sau, chị cho bà Helen lấy hàng trước, cuối tháng trả tiền. Nửa năm sau, bà Helen kể cho Bridget chuyện chưa kể với ai. Hai năm sau, Bridget ghi sổ cho bà Helen mua chịu. Nửa năm sau, bà Helen hết nợ.
+1  tiec-bat-ngo > party  | Mùa đông năm 1, ông Thomas biết trước cả tuần mà vẫn làm bộ bất ngờ giữa tiệc mừng tuổi tám mươi. Hôm sau, ông mời bạn bè tới nhà ăn tiệc.
+1  forgive > party  | Mùa xuân năm 1, ông Nathaniel với bà Lydia làm quen ở quán trọ Tổ Ong. Một năm sau, khi hôn nhân đã nguội, ông giấu người nhà, hẹn gặp bà Lydia. Hôm sau, vợ ông là bà Margaretha bắt gặp ông Nathaniel đang hẹn hò. Bà Margaretha và ông Nathaniel nói chuyện tới khuya, rồi tha lỗi cho nhau. Một mùa sau, ông Nathaniel nấu một nồi lớn, gọi bạn bè tới ăn tiệc.
+1  xuc-tuyet-ho > le-nha-ben  | Mùa đông năm 2, một nông phu xúc tuyết hộ hàng xóm là ông Amos. Ông Amos mời người nông phu ấy sang ăn tiệc ngày lễ của gia đình.
+1  bua-banh-cuu-hoa > quarrel  | Mùa đông năm 2, anh Ezra làm lành với người vẫn có thù là Lydia ở giếng chung phố Common.
+1  come > nha-moi-ve-ngo  | Mùa thu năm 1, bậc thềm nhà anh Amos kín những đĩa bánh hàng xóm mang tới. Một năm sau, Amos mời bà Violet sang ăn tiệc ngày lễ của gia đình.
+1  nha-moi-ve-ngo > le-nha-ben  | Mùa thu năm 1, bậc thềm nhà anh Amos kín những đĩa bánh hàng xóm mang tới. Một năm sau, Amos mời bà Violet sang ăn tiệc ngày lễ của gia đình.
+1  exposed > le-nha-ben  | Mùa xuân năm 1, ông Nathaniel với bà Lydia làm quen ở quán trọ Tổ Ong. Một năm sau, khi hôn nhân đã nguội, ông giấu người nhà, hẹn gặp bà Lydia. Hôm sau, vợ ông là bà Margaretha bắt gặp ông Nathaniel đang hẹn hò. Một mùa sau, bà Margaretha mời bà Lydia sang ăn tiệc ngày lễ của gia đình.
+1  theft > cold  | Mùa xuân năm 2, cối xay phố Mill mất tiền, người lấy là anh Aaron. Ba mùa sau, không ai tìm ra thủ phạm trong vụ của chị Susanna.
+1  drink > quarrel  | Mùa đông năm 1, chị Juba gọi thêm một chầu rượu ở quán Cướp Biển. Một năm sau, chị làm lành với người vẫn có thù là Eliza ở nghĩa trang Đồi Đèn.
+1  quarrel > le-nha-ben  | Mùa hạ năm 3, nhà chị Juba mở tiệc, em gái là Abba ở gần đó cũng sang.
+1  hoc-gioi > hoc-bong  | Mùa hạ năm 3, trường mời nhà bé Abigail tới để khen con học giỏi. Một mùa sau, Abigail cầm tờ báo học bổng bằng hai tay nhờ ngân quỹ dư.
+1  bua-banh-cuu-hoa > buoc-lon  | Mùa đông năm 3, bé Reuben tự đọc trọn một trang sách cho bố là Nathaniel nghe.
+1  hero > nguoi-cua-nam  | Mùa thu năm 3, nhà số 171 bén lửa. Ông Gideon lao vào lửa kéo anh Felix ra. Hai ngày sau, ông được chọn làm người của năm.
+1  propose > hai-nha-gap  | Mùa hạ năm 2, mẹ anh Ezra mời Ezra và đồng nghiệp là Eliza ăn cơm để làm mai. Ba ngày sau, Eliza phải lòng Ezra. Ba ngày sau, Eliza và Ezra thành một đôi. Nửa năm sau, Eliza đưa nhẫn ra, Ezra nhận lời. Ba mùa sau, Ezra đưa Eliza về ra mắt cả nhà.
+1  grown > lam-mai  | Mùa xuân năm 3, cô bé Greta tới tuổi tự lo lấy mình. Ba mùa sau, cô bé mời bố là Cornelius và chị Martha ăn cơm để làm mai. Một mùa sau, Cornelius sang nhà Martha dự tiệc, được nếm một món lạ.
+1  broke > theft  | Mùa thu năm 3, vì đông con, chị Candace đếm lại tiền nhà, không còn gì. Nửa năm sau, chị lấy trộm tiền ở đồi cỏ Đồng Muối vì túng quá.
+1  ngoi-hien > phai-long  | Mùa thu năm 2, bà Lydia đi ngang, ông Asa mời ngồi lại trên hiên. Hai năm sau, bà bắt đầu để ý ông Asa.
+1  grad > broke  | Mùa thu năm 3, cậu Jacob học xong, ra trường. Ba mùa sau, vì mất việc, mẹ cậu là Candace đếm lại tiền nhà, không còn gì.
+1  com-ca-ngo > buoc-lon  | Mùa thu năm 4, bé Charity tự buộc được dây giày, khoe ngay với bố là Reuben.
+1  makeup > quarrel  | Mùa hạ năm 1, anh nông phu Amos xin lỗi vợ là Patience sau trận cãi nhau, hai người làm lành. Ba năm sau, Patience sinh con gái là bé Martha.
+1  friend > phai-long  | Mùa đông năm 4, anh nông phu Ezra gặp bạn thân là Phillis là tim đập nhanh.
+1  repay > party  | Mùa đông năm 3, ông William vừa mở cửa, cả nhà ùa ra chúc mừng sinh nhật tám mươi tuổi. Nửa năm sau, con gái ông là Eliza trả ơn ông William đúng lúc khó. Nửa năm sau, nhà ông William mở tiệc nhỏ mời bạn bè.
+1  date > preg  | Mùa thu năm 1, cô bé Juba quen đồng nghiệp là Elias ở ruộng ngô Cửa Sông. Hai năm sau, Elias phải lòng Juba. Hai ngày sau, anh tỏ tình ở nhà số 85, Juba gật đầu. Một năm sau, Juba và Elias đón con trai là bé Samuel chào đời.
+1  crash > spared  | Mùa đông năm 4, cô bé Greta ngồi uống ở quán Cướp Biển. Cùng ngày, vì mệt rã người, cô bé lạc tay khi cưỡi ngựa, lao ra khỏi đường. Hai ngày sau, cô bé thoát chết trong gang tấc.
+1  quan-dong > hop-mat-ho  | Mùa xuân năm 1, quán của ông Nick bỗng đông nghẹt. Nửa năm sau, cả họ nhà ông Nick họp mặt.
+1  thang-ba-nam > makeup  | Mùa thu năm 1, bà Ida mượn thang của bà Camila ba năm chưa trả. Ba mùa sau, bà Camila xin lỗi bà Ida sau trận cãi nhau, hai người làm lành.
+1  grad > party  | Mùa đông năm 1, anh John học xong, ra trường. Nửa năm sau, nhà chị Emily mở tiệc nhỏ mời bạn bè.
+1  makeup > le-nha-ben  | Mùa hạ năm 2, chị Heidi và anh Jason hết giận, nói chuyện lại với nhau. Jason mời Heidi sang ăn tiệc ngày lễ của gia đình.
+1  xach-do-giup > friend  | Mùa xuân năm 2, chị Grace xách đồ giúp ông Werner. Nửa năm sau, ông Werner nhận đỡ đầu con trai chị là bé Andrew.
+1  cripple > fired  | Mùa hạ năm 2, anh Oscar lên cơn nguy kịch ở văn phòng luật Campbell. Một mùa sau, anh mang tật suốt đời. Chủ cho anh nghỉ việc.
+1  fire > fired  | Mùa thu năm 3, chủ cho anh Brian nghỉ việc.
+1  promo > nguoi-cua-nam  | Mùa hạ năm 3, chủ gọi chị Tess vào, báo tin lên chức. Nửa năm sau, Tess được chọn làm người của năm.
+1  spared > party  | Mùa thu năm 3, chị Lauren gặp tai nạn khi chưa hết ca ở xưởng in nhà phố Seawall. Hôm sau, chị qua được cơn nguy kịch. Hai ngày sau, chị nấu một nồi lớn, gọi bạn bè tới ăn tiệc.
+1  hop-mat-ho > party  | Mùa đông năm 3, ông Emil mời bạn bè tới nhà ăn tiệc.
+1  buoc-lon > party  | Mùa đông năm 3, bé Fatima tự buộc được dây giày, khoe ngay với mẹ là Chloe. Nửa năm sau, nhà Chloe mở tiệc nhỏ mời bạn bè.
+1  quan-dong > party  | Mùa xuân năm 4, quán đông khách đứng ra tới cửa, chị phục vụ Camila bưng không kịp. Ba ngày sau, Camila mời bạn bè tới nhà ăn tiệc.
+1  buoc-lon > le-nha-ben  | Mùa đông năm 3, bé Claire kể cho mẹ là Nicole bài vừa học ở lớp. Nửa năm sau, anh Max sang nhà Nicole dự tiệc, được nếm một món lạ.
+1  bua-trua-chung > le-nha-ben  | Mùa hạ năm 4, nhà anh James mở tiệc, bạn thân là Sal ở gần đó cũng sang.
+1  forgive > divorce  | Mùa hạ năm 3, anh Đạt và chị Miriam bắt chuyện ở hãng tàu Bờ Đông. Một năm sau, khi hôn nhân đã nguội, Miriam và Đạt hẹn hò sau lưng người nhà. Hai ngày sau, chồng chị là Minho bắt gặp Miriam đang hẹn hò. Minho và Miriam nói chuyện tới khuya, rồi tha lỗi cho nhau. Cùng ngày, vì hai vợ chồng đã xa nhau, Miriam dọn ra, cuộc hôn nhân với Minho chấm dứt.

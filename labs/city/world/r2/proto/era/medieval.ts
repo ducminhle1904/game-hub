@@ -1,0 +1,45 @@
+import type { Era } from './era.ts';
+const day3 = [5, 13, 21];
+export const MEDIEVAL: Era = {
+  id: 'medieval', name: 'Trung cổ', year: 1340,
+  ride: { name: 'ngựa', verb: 'cưỡi ngựa', v: 5, own: 0.16, price: 420, risk: 2.4, age: 15 },
+  walk: 1.25, call: 'run',
+  home: { name: 'nhà', cap: 7, names: ['nếp nhà'] },
+  venues: [
+    { kind: 'abbey', tag: 'heal', name: 'nhà thương tu viện', per: 1500, min: 1, zone: 0.5, cap: 16, income: 'public', offers: [], posts: [{ role: 'thầy thuốc', n: 3, per100: 0.15, wage: 5, shifts: [6, 14, 22], hours: 8, edu: 0.55 }, { role: 'phu cáng', n: 6, per100: 0.4, wage: 3.2, shifts: day3, hours: 8 }] },
+    { kind: 'watch', tag: 'law', name: 'chòi lính canh', per: 1500, min: 1, zone: 0.3, cap: 40, income: 'public', offers: [], posts: [{ role: 'lính canh', n: 6, per100: 0.5, wage: 3.8, shifts: day3, hours: 8 }] },
+    { kind: 'wellhouse', tag: 'fire', name: 'nhà giếng', per: 1500, min: 1, zone: 0.35, cap: 30, income: 'public', offers: [], posts: [{ role: 'phu gánh nước', n: 6, per100: 0.5, wage: 3.2, shifts: day3, hours: 8, risk: 0.6 }] },
+    { kind: 'stable', tag: 'tow', name: 'chuồng ngựa', per: 1500, min: 1, zone: 0.8, cap: 20, income: 'public', offers: [], posts: [{ role: 'mã phu', n: 3, wage: 3.2, shifts: [6, 13, 20], hours: 8, risk: 1 }] },
+    { kind: 'scriptorium', tag: 'teach', name: 'lớp học tu viện', per: 900, min: 1, zone: 0.45, cap: 240, rest: true, income: 'public', offers: [], posts: [{ role: 'thầy đồ', n: 2, per100: 0.5, wage: 3.8, shifts: [7.5], hours: 8.5, edu: 0.5 }] },
+    { kind: 'keep', tag: 'hall', name: 'lâu đài lãnh chúa', per: 9000, min: 1, zone: 0, cap: 120, income: 'public', offers: [{ act: 'eat', give: { food: 130 }, cost: 0, dur: [25, 45], hours: [0, 24] }, { act: 'home', give: { fun: 2, company: 3 }, cost: 0, dur: [50, 150], hours: [0, 24] }], posts: [{ role: 'gia nhân', n: 6, per100: 0.6, wage: 3.4, shifts: [7], hours: 9 }] },
+    { kind: 'field', tag: 'make', name: 'ruộng', names: ['ruộng Bờ Đông', 'ruộng Đồi Cừu', 'ruộng Suối Cạn'], per: 420, min: 1, zone: 1.2, cap: 260, rest: true, income: 'export', yield: 5.2, offers: [], posts: [{ role: 'nông phu', n: 8, per100: 22, wage: 3, shifts: [5.5], hours: 9, risk: 0.9 }] },
+    { kind: 'workshop', tag: 'make', name: 'xưởng', names: ['lò rèn Búa Đôi', 'xưởng dệt Len Xám', 'lò gốm Đất Đỏ', 'xưởng thuộc da'], per: 420, min: 1, zone: 0.7, cap: 120, rest: true, income: 'export', yield: 6.2, offers: [], posts: [{ role: 'thợ', n: 4, per100: 10, wage: 3.8, shifts: [6], hours: 9, risk: 1.6 }] },
+    { kind: 'market', tag: 'shop', name: 'sạp chợ', names: ['sạp Bánh Mì Đen', 'sạp Muối', 'sạp Vải', 'sạp Củ Quả'], per: 260, min: 1, zone: 0.15, cap: 50, income: 'retail', costK: 0.55, offers: [{ act: 'shop', give: { fun: 9, company: 6 }, cost: 14, dur: [20, 50], hours: [6, 18] }], posts: [{ role: 'chủ sạp', n: 3, wage: 3, shifts: [6, 9], hours: 9 }] },
+    { kind: 'inn', tag: 'food', name: 'quán trọ', names: ['quán trọ Ngựa Trắng', 'quán trọ Cối Xay'], per: 420, min: 1, zone: 0.4, cap: 40, income: 'retail', costK: 0.42, offers: [{ act: 'eat', give: { food: 120, fun: 12, company: 10 }, cost: 6, dur: [30, 60], hours: [6, 22] }], posts: [{ role: 'đầu bếp', n: 2, wage: 3.3, shifts: [6, 13], hours: 8, risk: 0.5 }, { role: 'hầu bàn', n: 2, wage: 2.8, shifts: [6, 14], hours: 8 }] },
+    { kind: 'tavern', tag: 'booze', name: 'tửu quán', names: ['tửu quán Heo Rừng', 'tửu quán Cái Vại', 'tửu quán Gã Khờ'], per: 300, min: 1, zone: 0.3, cap: 60, income: 'retail', costK: 0.35, offers: [{ act: 'drink', give: { fun: 26, company: 18 }, cost: 5, booze: 0.36, dur: [60, 200], hours: [14, 24] }], posts: [{ role: 'chủ quán', n: 1, wage: 3.4, shifts: [14], hours: 10 }, { role: 'hầu rượu', n: 2, wage: 2.8, shifts: [15, 16], hours: 8 }] },
+    { kind: 'square', tag: 'green', name: 'quảng trường', names: ['quảng trường Giếng Đá'], per: 1500, min: 1, zone: 0.05, cap: 500, income: 'none', offers: [{ act: 'stroll', give: { fun: 20, company: 14 }, cost: 0, dur: [30, 90], hours: [5, 21] }], posts: [] },
+    { kind: 'church', tag: 'pray', name: 'thánh đường', per: 1600, min: 1, zone: 0.2, cap: 260, income: 'public', offers: [{ act: 'pray', give: { fun: 12, company: 18 }, cost: 1, dur: [40, 90], hours: [5, 20] }], posts: [{ role: 'tu sĩ', n: 2, wage: 3, shifts: [6, 12], hours: 8 }] },
+    { kind: 'graveyard', tag: 'grave', name: 'nghĩa địa', per: 9000, min: 1, zone: 0.9, cap: 300, income: 'none', offers: [], posts: [] },
+    { kind: 'towngate', tag: 'gate', name: 'cổng thành', per: 9000, min: 1, zone: 1.3, cap: 200, income: 'none', offers: [], posts: [] },
+  ],
+  rescue: {
+    med: { tag: 'heal', role: 'phu cáng', unit: 'cáng thương', v: 2.3, per: 400, ready: 60, crew: 2, seats: 1 },
+    law: { tag: 'law', role: 'lính canh', unit: 'tốp lính canh', v: 2.4, per: 500, ready: 60, crew: 2, seats: 2 },
+    fire: { tag: 'fire', role: 'phu gánh nước', unit: 'đội gánh nước', v: 2.2, per: 400, ready: 90, crew: 3, seats: 0 },
+    tow: { tag: 'tow', role: 'mã phu', unit: 'mã phu', v: 1.8, per: 1500, ready: 180, crew: 1, seats: 0 },
+  },
+  ills: [
+    { id: 'ague', name: 'sốt rét rừng', spread: 0.03, hatch: [0.6, 1.4], days: [1.5, 3.5], kill: 0.03, season: 1, perYear: 1.5, immune: false },
+    { id: 'plague', name: 'dịch hạch', spread: 0.05, hatch: [0.6, 1.4], days: [1.5, 3], kill: 0.2, season: -1, perYear: 0.06, immune: true },
+  ],
+  law: { adult: 15, wed: 16, retire: 60, school: 7, divorce: false, jail: 20, heal: 10, dole: 5, pension: 13, tax: 0.15 },
+  medicine: 0.32, living: 7.2, blaze: 0.00009,
+  mortality: [[0, 0.03], [1, 0.01], [5, 0.004], [15, 0.004], [30, 0.007], [45, 0.014], [55, 0.03], [65, 0.07], [75, 0.16], [85, 0.35], [100, 0.7]], fertility: 0.95,
+  feast: { name: 'hội mùa gặt', day: 14 },
+  names: {
+    last: ['Rừng', 'Đá', 'Suối', 'Cối', 'Rèn', 'Sồi', 'Quạ', 'Đồi', 'Muối', 'Sắt', 'Lúa', 'Sói'],
+    mid: [[''], ['']],
+    first: [['Anh Cả', 'Bá', 'Chột', 'Dần', 'Gan', 'Hổ', 'Khoẻ', 'Lùn', 'Mun', 'Nghĩa', 'Ốc', 'Râu', 'Sáng', 'Tèo', 'Út', 'Vạm', 'Xám', 'Ất', 'Đen', 'Cò', 'Bồ', 'Tráng'], ['Bưởi', 'Chanh', 'Duyên', 'Gấm', 'Hến', 'Kén', 'Lụa', 'Mận', 'Nụ', 'Ổi', 'Quế', 'Sim', 'Tằm', 'Thắm', 'Vải', 'Yếm', 'Đào', 'Cẩm', 'Bông', 'Lài', 'Mơ', 'Sâm']],
+  },
+  words: { drinkdrive: 'say rượu mà vẫn cưỡi ngựa', crash: 'ngựa húc người', call: 'chạy đi gọi thầy thuốc', jail: 'ngục', money: 'xu', carry: 'cáng thương' },
+};

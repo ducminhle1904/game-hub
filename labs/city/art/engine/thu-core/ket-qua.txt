@@ -1,0 +1,10 @@
+bản đang giao: 40 nhà | nạp 12 ms | mỗi nhà giữa 0.52 ms, lâu nhất 1.6, cả bản đồ 25 ms | tam giác trung bình 1191 / 327 / 202 / 46 / 10 | nhà vượt ngân sách 0 / 0 / 0 / 0 / 0 | đỉnh trung bình cả năm bậc 3615, 85 KB
+hàm của core: 40 nhà | nạp 42 ms | mỗi nhà giữa 5.07 ms, lâu nhất 17.3, cả bản đồ 250 ms | tam giác trung bình 1397 / 463 / 212 / 48 / 12 | nhà vượt ngân sách 0 / 0 / 0 / 0 / 0 | đỉnh trung bình cả năm bậc 6397, 150 KB
+chrome Worker, bản đang giao: mỗi nhà giữa 0.50 ms, lâu nhất 1.7, cả 40 nhà 23 ms | gói 19 KB, gzip 8 KB
+chrome Worker, hàm của core: mỗi nhà giữa 5.00 ms, lâu nhất 10.0, cả 40 nhà 210 ms | gói 439 KB, gzip 123 KB
+chrome Worker, bản đang giao: mỗi nhà giữa 0.40 ms, lâu nhất 0.9, cả 40 nhà 20 ms | gói 19 KB, gzip 8 KB
+chrome Worker, hàm của core: mỗi nhà giữa 4.80 ms, lâu nhất 11.2, cả 40 nhà 214 ms | gói 439 KB, gzip 123 KB
+webkit Worker, bản đang giao: mỗi nhà giữa 1.00 ms, lâu nhất 2.0, cả 40 nhà 23 ms | gói 19 KB, gzip 8 KB
+webkit Worker, hàm của core: mỗi nhà giữa 2.00 ms, lâu nhất 6.0, cả 40 nhà 114 ms | gói 439 KB, gzip 123 KB
+webkit Worker, bản đang giao: mỗi nhà giữa 1.00 ms, lâu nhất 1.0, cả 40 nhà 24 ms | gói 19 KB, gzip 8 KB
+webkit Worker, hàm của core: mỗi nhà giữa 3.00 ms, lâu nhất 6.0, cả 40 nhà 118 ms | gói 439 KB, gzip 123 KB

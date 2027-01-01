@@ -1,0 +1,464 @@
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-het modern learn seed 101: 60 năm, 83 giây, dân 782, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-kothu modern learn seed 101: 60 năm, 90 giây, dân 756, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-kochinh modern learn seed 101: 60 năm, 81 giây, dân 532, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-moc modern blind seed 103: 60 năm, 74 giây, dân 539, lỗi 0
+g1-het modern learn seed 103: 60 năm, 73 giây, dân 711, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-kothu modern learn seed 103: 60 năm, 73 giây, dân 604, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-kochinh modern learn seed 104: 60 năm, 54 giây, dân 681, lỗi 0
+g1-kothu modern learn seed 104: 60 năm, 72 giây, dân 719, lỗi 0
+g1-moc modern blind seed 105: 60 năm, 60 giây, dân 657, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-kochinh modern learn seed 107: 60 năm, 76 giây, dân 688, lỗi 0
+g1-kothu modern learn seed 107: 60 năm, 94 giây, dân 708, lỗi 0
+g1-moc modern blind seed 108: 60 năm, 40 giây, dân 571, lỗi 0
+g1-het modern learn seed 108: 60 năm, 45 giây, dân 676, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-kochinh modern learn seed 108: 60 năm, 31 giây, dân 613, lỗi 0
+g1-kothu modern learn seed 108: 60 năm, 33 giây, dân 699, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-moc modern blind seed 109: 60 năm, 29 giây, dân 633, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-moc modern blind seed 110: 60 năm, 41 giây, dân 398, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-kothu modern learn seed 110: 60 năm, 43 giây, dân 417, lỗi 0
+g1-kochinh modern learn seed 110: 60 năm, 49 giây, dân 626, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1
+g1-moc modern blind seed 112: 60 năm, 39 giây, dân 477, lỗi 0
+g1-het modern learn seed 112: 60 năm, 38 giây, dân 478, lỗi 0
+g1-kothu modern learn seed 112: 60 năm, 39 giây, dân 519, lỗi 0
+file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37
+export const living = (p        )          => p.died < 0 && p.left < 0;
+                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'died')
+    at living (file:///private/tmp/city/civic/_ban/g1/proto/core/world.ts:37:49)
+    at adopt (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:74:274)
+    at inventTick (file:///private/tmp/city/civic/_ban/g1/proto/civ/invent.ts:59:12)
+    at civDay (file:///private/tmp/city/civic/_ban/g1/proto/civ/day.ts:122:60)
+    at cityDay (file:///private/tmp/city/civic/_ban/g1/proto/core/money.ts:188:3)
+    at step (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:30:18)
+    at run (file:///private/tmp/city/civic/_ban/g1/proto/core/sim.ts:19:75)
+    at file:///private/tmp/city/civic/_ban/g1/proto/check/civ-run.ts:16:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+
+Node.js v24.14.1

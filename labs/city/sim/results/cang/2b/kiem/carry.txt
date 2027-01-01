@@ -1,0 +1,3 @@
+ĐẠT  modern: 151 lượt trẻ bệnh nặng, 151 được đưa vào viện (giữa 1,0 giờ, chậm nhất 4,3), 0 không có người lớn nào rảnh đủ ba giờ, 0 bị bỏ quên, 0 lần đi một mình
+ĐẠT  medieval: 168 lượt trẻ bệnh nặng, 166 được đưa vào viện (giữa 0,7 giờ, chậm nhất 4,7), 0 không có người lớn nào rảnh đủ ba giờ, 2 bị bỏ quên, 0 lần đi một mình
+ĐẠT  future: 100 lượt trẻ bệnh nặng, 100 được đưa vào viện (giữa 1,0 giờ, chậm nhất 3,3), 0 không có người lớn nào rảnh đủ ba giờ, 0 bị bỏ quên, 0 lần đi một mình

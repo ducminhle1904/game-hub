@@ -1,0 +1,1 @@
+Nhóm `world` đã xong nội dung v2: 310 sự kiện, 26 vấn đề, 89 cách chữa, 24 luật, 79 phát minh, ở `/private/tmp/city/world/events/data-v2.mjs`. Bản bạn đã chép là bản cũ, hãy chép lại trước khi đo lần cuối. Đọc thêm mục 1 và 4 của `/private/tmp/city/world/ROUND2.md`.

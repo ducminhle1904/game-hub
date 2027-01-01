@@ -1,0 +1,13 @@
+2026-12-31T14:20 lõi 07ea2ee42294 bộ 1001 | modern 300 người 50 năm, seed 1001 tới 1020 | 0/20 ván hỏng; dân 235..407
+2026-12-31T14:27 lõi 07ea2ee42294 bộ 1001 | modern 1000 người 50 năm, seed 1001 tới 1010 | 0/10 ván hỏng; dân 816..1.196
+2026-12-31T14:27 lõi 07ea2ee42294 bộ 1001 | medieval 600 người 50 năm, seed 1001 tới 1010 | 0/10 ván hỏng; dân 463..640
+2026-12-31T17:47 lõi c2f12d3c8eab bộ 2001 | modern 300 người 50 năm, seed 2001 tới 2020 | 0/20 ván hỏng; dân 246..431
+2026-12-31T17:48 lõi c2f12d3c8eab bộ 2001 | medieval 600 người 50 năm, seed 2001 tới 2010 | 0/10 ván hỏng; dân 476..714
+2026-12-31T18:01 lõi c2f12d3c8eab bộ 2001 | modern 1000 người 50 năm, seed 2001 tới 2010 | 0/10 ván hỏng; dân 939..1.328
+2027-01-01T02:27 lõi 03561e01ca25 bộ 3001 | modern 1000 người 50 năm, seed 3001 tới 3010 | 0/10 ván hỏng; dân 860..1.323
+2027-01-01T02:32 lõi 03561e01ca25 bộ 3001 | modern 300 người 50 năm, seed 3001 tới 3020 | 0/20 ván hỏng; dân 347..466
+2027-01-01T03:35 lõi 48cb3e22de9b bộ 4001 | modern 1000 người 50 năm, seed 4001 tới 4010 | 0/10 ván hỏng; dân 958..1.264
+2027-01-01T03:39 lõi 48cb3e22de9b bộ 4001 | modern 300 người 50 năm, seed 4001 tới 4020 | 0/20 ván hỏng; dân 313..437
+2027-01-01T03:48 lõi 48cb3e22de9b bộ 4001 | medieval 600 người 50 năm, seed 4001 tới 4010 | 0/10 ván hỏng; dân 477..854
+2027-01-01T03:58 lõi 48cb3e22de9b bộ 4001 | future 600 người 50 năm, seed 4001 tới 4010 | 0/10 ván hỏng; dân 593..803
+2027-01-01T03:59 lõi a1bdcfb9a694: ghi chú, không phải lượt chấm. Chỉ đổi số năm hiện cho người xem (1995 thành 2025) và một dòng chú thích; mã băm lịch sử ba thời trùng với lõi 48cb3e22de9b đã chấm, nên kết quả bộ 4001 vẫn là của bản này

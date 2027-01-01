@@ -1,0 +1,106 @@
+
+=== điểm 39.3
+#1333 năm 2.9 ill [Mai Bảo Hương(8)] @nhà số 117 flu x=1 vì  bởi 1181
+#1365 năm 3.0 ill [Ngô Bảo Lan(30)] @nhà số 117 flu x=0 vì  bởi 1333
+#1435 năm 3.1 ill [Đặng Thu Hương(36)] @toà soạn Tin Sáng flu x=1 vì  bởi 1365
+#1591 năm 3.2 ill [Đỗ Văn Khoa(2)] @nhà số 73 flu x=0 vì  bởi 1435
+#1671 năm 3.3 ill [Lý Huệ(35)] @quán Bếp Lửa flu x=1 vì  bởi 1591
+#1905 năm 3.6 die [Lý Huệ(35)] @nhà số 18 ill x=35 vì weak:-1,uncared:-1 bởi 1671
+#1921 năm 3.6 hire [Hoàng Trinh(18)] @quán Bếp Lửa phục vụ x=0 vì  bởi 1905,1783
+#23894 năm 32.0 invent [Hoàng Trinh(46)] @quán Bếp Lửa computer x=62 vì skill:1921,ambition:-1 bởi 7569,1921
+#25647 năm 34.0 open [Lý Ngọc Ngân(23)] @nhà máy Sao Mai office x=0 vì ambition:-1,boom:25645 bởi 23894,25645
+#25664 năm 34.0 come [Đặng Vinh(28), Mai Thu Sen(26), Đặng Bình(5)] @nhà ga nhân viên x=3 vì  bởi 25647
+#27739 năm 36.2 preg [Mai Thu Sen(28), Đặng Vinh(30)] @nhà số 238  x=0 vì  bởi 25664
+#28512 năm 36.9 born [Đặng Hữu Nam(0), Mai Thu Sen(29), Đặng Vinh(31)] @viện in mô Sao Hôm  x=0 vì  bởi 27739
+#28513 năm 36.9 die [Mai Thu Sen(29)] @viện in mô Sao Hôm birth x=29 vì birth:28512 bởi 28512
+#28544 năm 36.9 hire [Ngô Gia Tám(45)] @viện in mô Sao Hôm cứu thương x=0 vì  bởi 28513,28376
+
+=== điểm 28.8
+#4364 năm 6.8 open [Lý Gia Long(23)] @công ty Biển Xanh office x=0 vì ambition:-1,boom:-1 bởi 
+#4853 năm 7.2 come [Dương Kim Trang(32), Trần Văn Hải(32), Trần Minh Việt(11)] @nhà ga nhân viên x=3 vì  bởi 4364
+#4998 năm 7.4 come [Lý Sơn(35), Tạ Tuyết(34), Lý Cúc(12)] @nhà ga giáo viên x=4 vì  bởi 4853
+#10149 năm 15.0 site [Lý Kim Phương(18)] build x=0 vì ambition:-1 bởi 4998
+#10221 năm 15.1 built [Lý Quang Vinh(46)] @công ty xây dựng Nền Móng builders x=0 vì  bởi 10149
+#10579 năm 15.5 laid [Đinh Bình(18)] @công ty xây dựng Nền Móng  x=0 vì nowork:-1 bởi 10221
+#10973 năm 16.0 hire [Đinh Bình(18)] @siêu thị Bốn Mùa bán hàng x=0 vì  bởi 10891,10579
+#34836 năm 42.5 invent [Đinh Bình(45)] @siêu thị Bốn Mùa tissue-print x=10 vì skill:10973,ambition:-1 bởi 31756,10973
+#47242 năm 53.8 site [] @viện in mô Sao Hôm convert x=0 vì  bởi 34836
+#47318 năm 53.8 converted [] @viện in mô Sao Hôm hospital>graft-clinic x=0 vì  bởi 47242
+#47320 năm 53.8 laid [Đỗ Gia Hải(42)] @viện in mô Sao Hôm  x=0 vì machine:47318 bởi 47318
+#49075 năm 55.0 hire [Đỗ Gia Hải(43)] @ruộng Suối Cạn nông phu x=0 vì  bởi 49007,47320
+
+=== điểm 28.6
+#1435 năm 3.1 ill [Đặng Thu Hương(36)] @toà soạn Tin Sáng flu x=1 vì  bởi 1365
+#1591 năm 3.2 ill [Đỗ Văn Khoa(2)] @nhà số 73 flu x=0 vì  bởi 1435
+#1671 năm 3.3 ill [Lý Huệ(35)] @quán Bếp Lửa flu x=1 vì  bởi 1591
+#1905 năm 3.6 die [Lý Huệ(35)] @nhà số 18 ill x=35 vì weak:-1,uncared:-1 bởi 1671
+#1921 năm 3.6 hire [Hoàng Trinh(18)] @quán Bếp Lửa phục vụ x=0 vì  bởi 1905,1783
+#23894 năm 32.0 invent [Hoàng Trinh(46)] @quán Bếp Lửa computer x=62 vì skill:1921,ambition:-1 bởi 7569,1921
+#28911 năm 37.3 idea [Tạ Thị Linh(46)] @nhà số 201 mobile x=0 vì grief:23629,ambition:-1 bởi 23894,23629
+#30767 năm 39.0 invent [Tạ Thị Linh(47)] @toà thị chính mobile x=8 vì skill:6999,ambition:-1 bởi 28911,6999
+#31322 năm 39.5 open [Mai Bảo Hương(56)] @nhà máy Sao Mai factory x=0 vì ambition:-1,boom:-1 bởi 30767
+#31427 năm 39.5 come [Lý Quang Nam(27), Lý Thu Quỳnh(27), Lý Trinh(5)] @nhà ga công nhân x=4 vì  bởi 31322
+#32287 năm 40.3 quarrel [Lý Quang Nam(27), Lý Thu Quỳnh(27)] @nhà số 215  x=0 vì foe:31427,temper:-1 bởi 31427
+#32288 năm 40.3 foe [Lý Quang Nam(27), Lý Thu Quỳnh(27)] @nhà số 215  x=0 vì  bởi 32287
+#35019 năm 42.7 preg [Lý Thu Quỳnh(30), Lý Quang Nam(30)] @nhà số 215  x=0 vì  bởi 32288
+#36016 năm 43.5 born [Lý Ngọc Trinh(0), Lý Thu Quỳnh(31), Lý Quang Nam(30)] @viện in mô Sao Hôm  x=0 vì  bởi 35019
+
+=== điểm 28.3
+#29322 năm 37.6 lost [Lý Ngọc Ngân(26)] @nhà máy Sao Mai office x=1 vì market:-1 bởi 
+#31140 năm 39.4 close [Lý Ngọc Ngân(28)] @nhà máy Sao Mai office x=0 vì lost:29322 bởi 29322
+#31166 năm 39.4 laid [Đinh Ngọc Hoa(33)] @nhà máy Sao Mai  x=0 vì  bởi 31140
+#32106 năm 40.1 hire [Đinh Ngọc Hoa(34)] @ngân hàng Phố Cũ nông phu x=0 vì  bởi 32058,31166
+#38885 năm 46.5 invent [Đinh Ngọc Hoa(40)] @ngân hàng Phố Cũ plastic x=9 vì skill:32106,ambition:-1 bởi 36724,32106
+#40560 năm 48.3 open [Lý Văn Tín(28)] @nhà máy Đông Hải factory x=0 vì ambition:-1,boom:-1 bởi 38885
+#40587 năm 48.3 hire [Lý Hải(24)] @nhà máy Đông Hải công nhân x=0 vì  bởi 40560,33824
+#41151 năm 48.7 maimed [Lý Hải(25)] @nhà máy Đông Hải factory x=0 vì green:40587 bởi 40587
+#41152 năm 48.7 call [Tạ Thu Thuý(24), Lý Hải(25)] @nhà máy Đông Hải collapse x=2 vì  bởi 41151
+#41153 năm 48.7 reach [Đặng Ngân(61), Lý Hải(25)] @nhà máy Đông Hải med x=3 vì  bởi 41152
+
+=== điểm 27.3
+#164 năm 0.6 crash [Đỗ Mỹ Mai(29), Bùi Mỹ Yến(39)] walker x=0 vì tired:-1,night:-1,brave:-1 bởi 
+#174 năm 0.6 die [Bùi Mỹ Yến(39)] @viện in mô Sao Hôm ward x=40 vì  bởi 164
+#479 năm 1.3 crash [Bùi Thị Hạnh(76)] alone x=0 vì drunk:478,upset:174,tired:-1,age:-1,night:-1 bởi 478,174
+#486 năm 1.3 die [Bùi Thị Hạnh(76)] @viện in mô Sao Hôm ward x=76 vì age:-1,weak:-1 bởi 479
+#565 năm 1.5 named [Đỗ Quang Hải(77)] @nhà số 78 slow-rescue|c|event x=14 vì often:486 bởi 486,246,174
+#2161 năm 4.0 act [Đỗ Thị Linh(44)] second-station|c|slow-rescue x=1909 vì belief:-1 bởi 565
+#2226 năm 4.1 quit [Bùi Hữu Bình(43)] @ngân hàng Phố Cũ  x=0 vì ambition:-1 bởi 2161
+#2227 năm 4.1 hire [Bùi Hữu Bình(43)] @viện in mô Sao Hôm cứu thương x=0 vì  bởi 2161,2226
+
+=== điểm 19.4
+#0 năm 0.0 start []  x=0 vì  bởi 
+#87 năm 0.3 named [Ngô Kim Thuý(24)] @nhà số 16 slow-roads|c|gripe x=29 vì gripe:0 bởi 0
+#5668 năm 8.3 act [Ngô Kim Thuý(32)] bridge|c|slow-roads x=5516 vì belief:-1 bởi 87
+#6987 năm 10.3 act [Ngô Kim Thuý(34)] public-works|c|slow-roads x=1596 vì belief:-1,retry:5668 bởi 87,5668
+#6999 năm 10.3 hire [Tạ Thị Linh(19)] @toà thị chính viên chức x=0 vì  bởi 6987,6636
+#30767 năm 39.0 invent [Tạ Thị Linh(47)] @toà thị chính mobile x=8 vì skill:6999,ambition:-1 bởi 28911,6999
+#31322 năm 39.5 open [Mai Bảo Hương(56)] @nhà máy Sao Mai factory x=0 vì ambition:-1,boom:-1 bởi 30767
+#31427 năm 39.5 come [Lý Quang Nam(27), Lý Thu Quỳnh(27), Lý Trinh(5)] @nhà ga công nhân x=4 vì  bởi 31322
+#31428 năm 39.5 hire [Lý Quang Nam(27)] @nhà máy Sao Mai công nhân x=0 vì  bởi 31322,31427
+
+=== điểm 19.4
+#0 năm 0.0 start []  x=0 vì  bởi 
+#87 năm 0.3 named [Ngô Kim Thuý(24)] @nhà số 16 slow-roads|c|gripe x=29 vì gripe:0 bởi 0
+#5668 năm 8.3 act [Ngô Kim Thuý(32)] bridge|c|slow-roads x=5516 vì belief:-1 bởi 87
+#6987 năm 10.3 act [Ngô Kim Thuý(34)] public-works|c|slow-roads x=1596 vì belief:-1,retry:5668 bởi 87,5668
+#6999 năm 10.3 hire [Tạ Thị Linh(19)] @toà thị chính viên chức x=0 vì  bởi 6987,6636
+#30767 năm 39.0 invent [Tạ Thị Linh(47)] @toà thị chính mobile x=8 vì skill:6999,ambition:-1 bởi 28911,6999
+#31322 năm 39.5 open [Mai Bảo Hương(56)] @nhà máy Sao Mai factory x=0 vì ambition:-1,boom:-1 bởi 30767
+#31427 năm 39.5 come [Lý Quang Nam(27), Lý Thu Quỳnh(27), Lý Trinh(5)] @nhà ga công nhân x=4 vì  bởi 31322
+#31428 năm 39.5 hire [Lý Quang Nam(27)] @nhà máy Sao Mai công nhân x=0 vì  bởi 31322,31427
+
+=== điểm 10.2
+#786 năm 2.0 ill [Mai Ngọc Trang(21)] @viện in mô Sao Hôm flu x=0 vì  bởi 718
+#844 năm 2.2 ill [Tạ Minh Tài(2)] @nhà số 149 flu x=1 vì  bởi 786
+#951 năm 2.4 ill [Đặng Hữu Việt(27)] @công viên Hồ Sen flu x=0 vì  bởi 844
+#972 năm 2.4 ill [Đặng Gia Đạt(73)] @nhà số 165 flu x=1 vì  bởi 951
+#1075 năm 2.6 ill [Vũ Quang Sơn(30)] @viện in mô Sao Hôm flu x=0 vì  bởi 972
+#1084 năm 2.6 outbreak [Vũ Quang Sơn(30)] flu x=24 vì  bởi 1075
+#1645 năm 3.3 named [Vũ Quang Sơn(31)] @nhà số 63 many-sick|c|event x=9 vì often:1084 bởi 1084
+#2348 năm 4.3 act [Đỗ Thị Linh(44)] quarantine|c|many-sick x=0 vì belief:-1 bởi 1645
+#6011 năm 8.8 named [Hồ Bảo Nhung(31)] @viện in mô Sao Hôm crime|w1|gripe x=36 vì gripe:5985,sidefx:2348 bởi 5985,2348
+#7568 năm 11.3 act [Bùi Ngọc Loan(53)] youth-hall|w1|crime x=629 vì belief:-1 bởi 6011
+#7673 năm 11.4 built [] @nhà chung Tường Vẽ youth-hall x=0 vì  bởi 7568
+#7677 năm 11.4 hire [Hoàng Đức Vinh(28)] @nhà chung Tường Vẽ người trông nhà x=0 vì  bởi 7673,7331
+#21832 năm 29.3 named [Hoàng Đức Vinh(46)] @nhà chung Tường Vẽ slow-roads|o20|gripe x=0 vì gripe:7677,sidefx:5668 bởi 7677,5668
+#22651 năm 30.5 solved [] slow-roads|o20 x=1 vì luck:-1 bởi 21832

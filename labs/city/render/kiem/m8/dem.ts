@@ -1,0 +1,5 @@
+import { history } from '/private/tmp/city/render/wt/games/city/client/src/cang/history.ts';
+import { backdropCang } from '/private/tmp/city/render/wt/games/city/client/src/build/cang.ts';
+import { things } from '/private/tmp/city/render/wt/games/city/client/src/build/do-cang.ts';
+import { owners } from '/private/tmp/city/render/wt/games/city/client/src/build/ground.ts';
+for (const p of (process.argv[2] ?? '0,3').split(',').map(Number)) { const m = history(8, p as 4, [600, 1000, 1500, 2000, 2500][p]) as never as { blocks: { id: number }[] }, n: Record<string, number> = {}; const t = performance.now(), b = backdropCang(m as never, (k) => { n[k] = (n[k] ?? 0) + 1; }), dt = performance.now() - t, own = owners(m as never); let city = 0; for (const k of m.blocks) city += things(m as never, k.id, own[k.id]).list.length; const T = (g: { idx: { length: number } }) => Math.round(g.idx.length / 3); console.log(p, { trong: city, xa: n, dat: T(b.quanh.land), vo: T(b.quanh.shell), daxa: T(b.quanh.far), duong: T(b.land), ms: Math.round(dt) }); }

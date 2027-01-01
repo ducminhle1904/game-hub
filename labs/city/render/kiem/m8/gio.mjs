@@ -1,0 +1,3 @@
+const S = '/private/tmp/city/render/wt/games/city/sim/', [{ generate }, { create }, { plan }, { run }, { MODERN }, { KINDS }] = await Promise.all(['citygen/gen.ts', 'core/gen.ts', 'core/plan.ts', 'core/sim.ts', 'era/modern.ts', 'core/kinds.ts'].map((f) => import(S + f)));
+const w = create({ seed: 1, people: 1000, era: MODERN, plan: plan(generate('modern', 1, 1000)), S: 30 }); run(w, 40 * 86400); const c = {}; for (const e of w.log) if (e && e.t > 0 && KINDS[e.k].w >= 12 && e.k !== 'met') (c[e.k] ??= []).push(+((e.t % 86400) / 3600).toFixed(1));
+for (const [k, l] of Object.entries(c).filter(([k]) => k.includes('-')).sort()) console.log(k.padEnd(20), l.length, l.slice(0, 14).join(' '));

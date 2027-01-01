@@ -1,0 +1,3 @@
+const [era = 'medieval', seed = '1', root = 'my'] = process.argv.slice(2), { town } = await import(`../${root}/check/setup.ts`), w = town(+seed, era === 'medieval' ? 600 : 1000, era);
+const by = new Map<string, Set<string>>(); for (const p of w.places) if (p.kind !== 'home') { if (!by.has(p.kind)) by.set(p.kind, new Set()); by.get(p.kind)!.add(p.name); } for (const [k, v] of by) console.log(k.padEnd(12), [...v].slice(0, 5).join(', '));
+console.log([...new Set(w.orgs.flatMap((o: any) => o.posts.map((p: any) => p.role)))].join(', ')); console.log(w.alive.slice(0, 400).filter((_: any, i: number) => i % 20 === 0).map((i: number) => w.people[i].name).join(', '));

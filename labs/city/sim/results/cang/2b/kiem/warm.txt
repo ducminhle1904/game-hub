@@ -1,0 +1,15 @@
+người lớn từng ngồi tù: 122/4256 (2,9%)
+đánh nhau có người dưới 16: 0/89
+mỗi 10.000 dân mỗi năm: jailed 16,0, atone 32,4, theft 18,6, brawl 10,1, murder 0,2, affair 10,1, exposed 10,9, forgive 2,6, divorce 18,7, foe 126,6, makeup 84,8, propose 99,2, wed 185,8, party 150,0, repay 36,0, gather 7,3, grad 129,6, promo 27,5, teach 15,9, spared 20,6, together 10,1, found 22,0, contest 9,3, aid 29,0, strike 1,0, fire 19,3, crash 46,4
+bảng chuyện, 200 chỗ: vui 50%, cang 30%, buon 20%; có tù 9%, có ngoại tình 8%
+
+- vui: Mùa thu năm 2, chị Megan gặp anh Tomas là tim đập nhanh. Hai năm sau, chị ngỏ lời với Tomas và được nhận lời. 15 năm sau, chị đưa Tomas về ra mắt cả nhà.
+- vui: Mùa xuân năm 9, một người lạ bắt đầu để ý ông Tuấn. Hôm sau, bà tỏ tình ở quảng trường Cảng Cũ, ông Tuấn gật đầu. Một mùa sau, ông Tuấn vừa mở cửa, cả nhà ùa ra chúc mừng sinh nhật tám mươi tuổi. Chín năm sau, con trai ông giới thiệu con gái là Beth với anh Jason, mong hai người thành đôi. Nửa năm sau, Jason gặp Beth là tim đập nhanh. Beth sang nhà Jason dự tiệc, được nếm một món lạ.
+- vui: Mùa thu năm 12, một thợ mang sốt ban vào thành phố. Một năm sau, cũng vì bệnh ấy, vì không được chữa, cô bé Grace mất, người nhà ngồi bên. Hôm sau khi mất bạn thân, vì hồi nhỏ không ai để ý tới, bạn thân của cô bé là Naomi lớn lên lầm lì, ít tin ai. Năm năm sau, Naomi ngỏ lời với đồng nghiệp là David và được nhận lời. Một mùa sau, nhà David mở tiệc nhỏ mời bạn bè.
+- vui: Mùa xuân năm 1, chị nhân viên Monique tới thành phố với một túi đồ. Hai năm sau, chồng chị là Frank dọn ra, cuộc hôn nhân với Monique chấm dứt. 16 năm sau, Monique xin lỗi Frank sau trận cãi nhau, hai người làm lành. Hai ngày sau, chị phục vụ Emily sang nhà Frank dự tiệc, được nếm một món lạ.
+- vui: Mùa thu năm 7, nhà số 377 bốc cháy. Chị bán hàng Jessica xông vào khói, cõng bạn thân là Renee ra ngoài. Hai năm sau, Renee trả ơn Jessica đúng lúc khó. 11 năm sau, Jessica sang nhà Renee dự tiệc, được nếm một món lạ.
+- cang: Mùa hạ năm 13, chị Dalia với anh Hao làm quen ở lò gốm Men Xanh. Một năm sau, khi hôn nhân đã nguội, Hao giấu người nhà, hẹn gặp Dalia. Nửa năm sau, chuyện anh ngoại tình tới tai vợ là Nicole. Nicole tha thứ cho Hao. Hai năm sau, Nicole ly hôn với Hao vì hai vợ chồng đã xa nhau. Ba năm sau, Nicole làm lành với Hao ở nhà số 516.
+- cang: Mùa xuân năm 10, chồng bà Lucia ra đi trong đêm vì không được chữa. Cùng ngày, sau khi mất chồng, bà Lucia uống hơi nhiều ở quán Đèn Lồng. Đồng nghiệp của bà là bà Leah và bà Lucia lao vào nhau vì thù cũ chưa quên. Hôm sau, bà Leah lãnh một ngày tù. Một mùa sau, người yêu của bà là ông Rohan và bà Leah thôi không gặp nhau nữa. Bảy năm sau, ông Rohan làm lành với bà Leah ở quảng trường Cảng Cũ.
+- cang: Mùa xuân năm 17, tiệm kim khí Reed mất tiền, người lấy là ông Elijah. Nhưng người bị bắt lại là chị Trang. Nửa năm sau, Trang mãn hạn.
+- buon: Mùa hạ năm 18, chị công nhân Hannah và em gái là bé Yvonne đâm vào nhau ngoài đường. Người ta không cứu được chị.
+- buon: Mùa hạ năm 17, chị thợ Katie gặp tai nạn khi chưa hết ca ở lò gốm Đất Đỏ. Cùng ngày, người ta không cứu được chị vì viện hết giường.

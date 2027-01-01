@@ -1,0 +1,1 @@
+Mục 8 của ROUND2.md vừa sửa: ngoại tình chỉ xảy ra 9,4 lần mỗi 10.000 dân mỗi năm (sim/results/2-balance.txt) nhưng đứng gần hết các chuyện đầu bảng, nên gốc của việc lệch buồn là bộ chọn chuyện chứ không phải nhịp sự kiện. Hãy đề xuất sửa cách chấm điểm và chia ngăn trước, rồi mới tới nhịp.

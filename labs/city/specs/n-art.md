@@ -1,0 +1,1 @@
+Nhóm `world` đã xong vòng 2: đọc `/private/tmp/city/world/ROUND2.md`, mục 1 phần `art`. Danh sách phát minh kèm dấu hiệu trên phố nằm ở `/private/tmp/city/world/events/data-v2.mjs` (trường `look`). Vì 45% chuyện đáng kể xảy ra trong công trình không phải nhà dân, hãy ghi rõ những công trình nào của bạn đã có mặt bằng bên trong và chỗ đứng, công trình nào chưa.

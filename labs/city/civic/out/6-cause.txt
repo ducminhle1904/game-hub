@@ -1,0 +1,32 @@
+ĐẠT  seed 1 modern 300 người 12 năm
+ĐẠT  seed 2 modern 300 người 12 năm
+ĐẠT  seed 3 modern 1000 người 4 năm
+ĐẠT  seed 1 medieval 300 người 12 năm
+ĐẠT  seed 2 medieval 300 người 12 năm
+ĐẠT  phản chứng seed 1
+ĐẠT  phản chứng seed 2
+ĐẠT  phản chứng seed 3
+
+lần tới nơi: 1.688.554
+ca làm: 121.622
+đoạn đường đã soát: 1.687.626
+lần soi trạng thái: 2.136
+chuyến cứu hộ: 4.214
+mét law: 403.179
+mét tow: 163.246
+người mất: 421
+mét med: 359.452
+mét fire: 58.740
+sự kiện: 27.419
+gốc là chuyện trời, chuyện chợ: 145
+gốc là tính nết, nhu cầu, hoàn cảnh: 3.524
+có sự kiện gây ra: 21.087
+gốc là tình cờ cùng chỗ: 2.620
+gốc là rủi ro nền, không hợp tính: 43
+
+24.732 mối nối nguyên nhân, truyền qua: cùng người 55,2%, người quen của nhau 18,2%, việc chung của thành phố 11,0%, qua trung gian 10,2%, cùng nơi 3,8%, chỗ làm trống 1,6%
+qua trung gian gồm: ill>ill 1072, own>own 685, named>broke 166, act>own 145, come>site 98, act>named 73, named>act 70, die>named 25, act>worked 19, call>admit 19
+
+phản chứng: 62 vụ tai nạn có nguyên nhân là buổi nhậu; cấm buổi nhậu đó thì 62 vụ biến mất (100%). Đối chứng cấm một người khác: 57/62 vụ vẫn xảy ra (92%)
+
+ĐẠT cả phép kiểm 6

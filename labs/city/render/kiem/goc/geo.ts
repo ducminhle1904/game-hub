@@ -1,0 +1,8 @@
+import { generate } from '__REPO__/games/city/client/src/map/gen.ts';
+import { history } from '__REPO__/games/city/client/src/map/history.ts';
+for (const m of [generate('modern', 1, 1000), history(8, 4, 1000)]) {
+const f = (p: any) => p.map((q: any) => q.map((v: number) => +v.toFixed(1)).join(',')).join(' ');
+console.log('water', m.water.length, m.water.map((w: any) => w.length), f(m.water[0]).slice(0, 700)); const wb = m.blocks.find((b) => b.zone === 'water')!; console.log('water block', wb && f(wb.poly).slice(0, 300), wb?.edges.map((e) => [m.edges[e].open, m.edges[e].cls, m.edges[e].bridge]));
+const b = m.blocks.find((b) => b.zone === 'plaza')!; console.log('plaza', f(b.poly), b.edges.map((e) => [e, m.edges[e].cls, m.edges[e].road, m.edges[e].walk]), b.sides.map((s) => [s.edge.length, s.pts.length]));
+console.log('edges cls', Object.entries(m.edges.reduce((o: any, e) => { const k = [e.cls, e.road, e.walk, e.bridge, e.open].join('/'); o[k] = (o[k] ?? 0) + 1; return o; }, {})));
+const c = m.walks.find((w) => w.kind === 'cross')!; console.log('cross', c, 'exits', m.exits.map((x) => f(x.path))); console.log('path len', Math.max(...m.edges.map((e) => e.path.length)), 'khu mở có đường đóng', m.blocks.filter((b) => b.open && b.edges.some((e) => !m.edges[e].open)).map((b) => b.zone), 'gốc quay', m.blocks.filter((b) => b.poly.reduce((s, p, i) => { const q = b.poly[(i + 1) % b.poly.length]; return s + p[0] * q[1] - p[1] * q[0]; }, 0) < 0).length); console.log('wall', m.wall.length, 'signal', m.nodes.filter((n) => n.signal).length, m.lanes.length, m.turns.length, 'zone', m.blocks.reduce((o: any, b) => { o[b.zone] = (o[b.zone] ?? 0) + 1; return o; }, {})); }

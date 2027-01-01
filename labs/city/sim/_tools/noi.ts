@@ -1,0 +1,8 @@
+// Bản đồ có những nhà gì, cổng nằm đâu, cách bến và cách nước bao xa; lõi gán nơi nào vào đâu. node _tools/noi.ts <lõi>
+const [root = 'my'] = process.argv.slice(2), { generate } = await import(`../${root}/citygen/gen.ts`), { town } = await import(`../${root}/check/setup.ts`);
+for (const [era, n] of [['medieval', 600], ['modern', 1000], ['modern', 300], ['future', 1000]] as const) for (const s of [1, 2]) {
+  const A = generate(era, s, n), kinds: Record<string, string> = {}, c: Record<string, number[]> = {}; for (const b of A.buildings) { const k = b.kind; (c[k] ??= [0, 0, 0]); c[k][0]++; c[k][1] += b.spots.length; c[k][2] += b.homes.length; } for (const k in c) kinds[k] = c[k].join('/');
+  const gap = (p: any, q: any) => Math.hypot(p[0] - q[0], p[1] - q[1]), gates = A.nodes.filter((x: any) => x.gate), piers = (A.piers ?? []).map((p: any) => p.at ?? p.poly?.[0] ?? p), shore = (A.shore ?? []).map((p: any) => p.at ?? p);
+  console.log(`\n${era} ${n} seed ${s}: nhà/chỗ/căn`, JSON.stringify(kinds)); console.log('cổng', gates.map((g: any) => `${g.at.map((x: number) => x.toFixed(0))} mở ${g.edges.some((e: number) => A.edges[e].open)} bến ${Math.min(999, ...piers.map((p: any) => gap(g.at, p))).toFixed(0)} m`).join(' | ')); if (s === 1) console.log('pier', JSON.stringify(A.piers?.[0]).slice(0, 300), 'stops', JSON.stringify(A.stops?.[0]), 'buses', JSON.stringify(A.buses?.[0])?.slice(0, 200), A.stops?.length, A.buses?.length, 'marks', JSON.stringify(A.marks?.map((m: any) => m.id ?? m.kind ?? m.what)));
+  const w = town(s, n, era); for (const k of ['towngate', 'station', 'field']) { const q = w.places.filter((p: any) => p.kind === k); if (q.length) console.log(' lõi', k, q.map((p: any) => `${p.name} @${p.x.toFixed(0)},${p.y.toFixed(0)}`).join('; ')); }
+}

@@ -1,0 +1,35 @@
+ĐẠT  seed 1 modern 1000 người 4 năm
+ĐẠT  seed 2 modern 1000 người 4 năm
+ĐẠT  seed 1 medieval 600 người 4 năm
+ĐẠT  seed 2 medieval 600 người 4 năm
+ĐẠT  phản chứng seed 1
+ĐẠT  phản chứng seed 2
+ĐẠT  phản chứng seed 3
+
+chuyến walk: 628.195
+mét walk: 88.384.959
+lần tới nơi: 740.165
+ca làm: 81.358
+chuyến ride: 42.734
+mét ride: 15.534.218
+đoạn đường đã soát: 739.396
+chuyến bus: 2.062
+mét bus: 319.055
+lần soi trạng thái: 656
+chuyến unit: 1.247
+mét unit: 288.254
+người mất: 247
+chỗ nối dài nhất giữa hai đoạn đường, cm: 19
+sự kiện: 21.697
+gốc là chuyện trời, chuyện chợ: 71
+gốc là tình cờ cùng chỗ: 1.422
+có sự kiện gây ra: 14.558
+gốc là tính nết, nhu cầu, hoàn cảnh: 3.730
+gốc là rủi ro nền, không hợp tính: 1.916
+
+16.466 mối nối nguyên nhân, truyền qua: cùng người 52,4%, người quen của nhau 19,2%, việc chung của thành phố 11,9%, qua trung gian 9,6%, cùng nơi 6,2%, chỗ làm trống 0,7%
+qua trung gian gồm: ill>ill 1331, outbreak>die 77, com-ca-ngo>trong-cay 42, fired>grow 34, tuan-dem>trong-cay 17, fire>spread 14, grad>grow 7, laid>grow 4, theft>tuan-dem 4, tuan-dem>bua-banh-cuu-hoa 4
+
+phản chứng: 30 vụ tai nạn có nguyên nhân là buổi nhậu; cấm buổi nhậu đó thì 27 vụ biến mất (90%). Đối chứng cấm một người khác: 30/30 vụ vẫn xảy ra (100%)
+
+ĐẠT cả phép kiểm 6

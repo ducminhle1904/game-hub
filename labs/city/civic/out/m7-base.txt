@@ -1,0 +1,4 @@
+sim   1000 dân 1051 ms CPU mỗi giờ, 4 đoạn 3 ngày: 5.79 6.36 2.70 3.84
+civic 1000 dân 1109 ms CPU mỗi giờ, 4 đoạn 3 ngày: 4.98 3.56 3.79 3.58
+sim   3000 dân 3022 ms CPU mỗi giờ, 4 đoạn 3 ngày: 18.22 16.80 18.23 20.81
+civic 3000 dân 2989 ms CPU mỗi giờ, 4 đoạn 3 ngày: 13.29 10.85 8.79 10.08

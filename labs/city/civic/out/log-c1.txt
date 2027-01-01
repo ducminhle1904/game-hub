@@ -1,0 +1,19 @@
+c1-moc modern blind seed 101: 60 năm, 59 giây, dân 871, lỗi 0
+c1-chinh modern learn seed 101: 60 năm, 60 giây, dân 815, lỗi 0
+c1-het modern learn seed 101: 60 năm, 61 giây, dân 799, lỗi 0
+c1-chon modern learn seed 101: 60 năm, 64 giây, dân 868, lỗi 0
+c1-moc modern blind seed 102: 60 năm, 59 giây, dân 609, lỗi 0
+c1-chinh modern learn seed 102: 60 năm, 66 giây, dân 726, lỗi 0
+c1-chon modern learn seed 102: 60 năm, 48 giây, dân 600, lỗi 0
+c1-het modern learn seed 102: 60 năm, 61 giây, dân 730, lỗi 0
+_tools/hang.sh: line 6: 90869 Done                    tr '\n' '\0' < "$1"
+     90870 Terminated: 15          | xargs -0 -P "$P" -n 1 sh -c 'IFS="|"; set -- $0; TAG=$1 KNOB=$2 TRUTH=$5 node check/civ-run.ts $4 $N $Y $ST $3'
+c1-moc modern blind seed 103: 60 năm, 82 giây, dân 743, lỗi 0
+c1-chinh modern learn seed 103: 60 năm, 93 giây, dân 777, lỗi 0
+c1-moc modern blind seed 103: 60 năm, 93 giây, dân 743, lỗi 0
+c1-het modern learn seed 103: 60 năm, 96 giây, dân 802, lỗi 0
+c1-chinh modern learn seed 103: 60 năm, 100 giây, dân 777, lỗi 0
+c1-moc modern blind seed 104: 60 năm, 92 giây, dân 757, lỗi 0
+c1-chinh modern learn seed 104: 60 năm, 90 giây, dân 704, lỗi 0
+c1-chon modern learn seed 104: 60 năm, 87 giây, dân 780, lỗi 0
+c1-het modern learn seed 104: 60 năm, 93 giây, dân 830, lỗi 0

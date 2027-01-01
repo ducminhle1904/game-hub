@@ -1,0 +1,19 @@
+1 seed (7 tới 7), 1000 người lúc đầu, 40 năm, thời modern. Trong ngoặc là thấp nhất và cao nhất của các năm từ năm thứ 5
+
+seed | dân cuối (min..max) | tuổi tb | trẻ <15 | già >64 | có việc | tiền giữa mỗi hộ | hộ túng | 10% giàu nhất giữ | người lớn độc thân | sinh/chết/tới/đi | nhiều người yêu nhất
+   7 | 1.054 (957..1.054) | 34,3 (34,3..36,8) | 26 (20..28) | 13 (8..15) | 100 (88..100) | 351 (351..546) | 1 (0..3) | 45 (32..45) | 42 (26..44) | 649/618/26/125 | 4
+
+ĐẠT  dân số: 957,00..1.054,00, giới hạn 600..1700
+ĐẠT  tuổi trung bình: 34,25..36,79, giới hạn 18..50
+ĐẠT  tỉ lệ có việc: 0,88..1,00, giới hạn 0.6..1
+ĐẠT  hộ túng: 0,00..0,03, giới hạn 0..0.45
+ĐẠT  10% giàu nhất giữ: 0,32..0,45, giới hạn 0.1..0.75
+ĐẠT  độc thân: 0,26..0,44, giới hạn 0.1..0.8
+ĐẠT  trẻ dưới 15 tuổi qua đời: 1,41 trên 1.000 trẻ-năm (13 em), giới hạn 2,3; ván cao nhất 1,41, 0 ván vượt quá may rủi
+0/1 ván hỏng
+
+trung bình theo ba đoạn thời gian (có trôi không): dân 987,75 → 1.023,50 → 1.036,00; tuổi 35,73 → 36,25 → 35,31; có việc 0,95 → 0,98 → 0,99; tiền giữa 459,40 → 431,44 → 393,80; túng 0,01 → 0,01 → 0,01
+
+mỗi 10.000 dân mỗi năm: ill 5.848, friend 1.375, tam-su 1.302, met 621, tan-truong 511, quarrel 435, drink 346, hire 283, phai-long 282, bua-trua-chung 281, xach-do-giup 265, buoc-lon 264, cuoi-trong-lop 225, party 183, quan-dong 176, le-nha-ben 176, thu-cung-lac 175, preg 166, born 160, khach-quen 158, school 155, die 152, bury 152, call 149, grown 148, mon-cuoi 143, propose 140, grad 137, thu-cho-nguoi-xa 137, nau-chay 129, tro-dua-xuong 115, date 111, hoc-gioi 110, trong-cay 107, la-thu-gio-hoc 107, cau-ca 107, an-thu 106, retire 106, foe 99, hat-ve-khuya 97, reach 95, doi-ca-giup 95, makeup 92, thanh-tho-gioi 92, ban-banh-gay-quy 91, lam-mai 91, moved 90, wed 86, choi-co 84, collapse 82, left 74, admit 73, nuoi-thu 71, tra-no 63, thang-ba-nam 62, fired 62, dung-ra-che 61, do-dau 58, gui-tien-ve 56, broke 54, ong-ba-ke 54, so-no-cho 53, tre-khoi-nghiep 52, tron-hoc 51, com-ca-ngo 50, kich-truong 49, nha-moi-ve-ngo 47, hai-nha-gap 44, crash 44, clean 44, dat-ten 34, tiec-nghi-huu 34, repay 34, heal 32, hoc-bong 32, nha-hoang 32, leave 31, back 29, aid 28, cong-thuc-ba 27, found 26, thuong-mua 26, laid 26, atone 25, doan-tu 25, promo 24, tro-cu-ve 24, nounit 22, hop-mat-ho 21, jailed 21, spread 21, ruin 20, spared 20, tiec-bat-ngo 19, bua-banh-cuu-hoa 19, order 18, em-be-duoi-ban 18, anh-em-gop-von 18, divorce 18, lop-toi 18, xuc-tuyet-ho 18, gop-hui 17, theft 17, gather 17, out 16, lost 16, quit 16, fire 16, teach 16, together 15, vuon-chung 13, freed 12, close 12, open 12, grow 12, exposed 12, refuse 11, brawl 11, feast 9,8, contest 9,8, affair 8,6, nguoi-cua-nam 7,4, heir 7,4, come 6,4, maimed 5,7, storm 4,9, tuan-dem 4,4, shaped 4,4, split 3,9, forgive 3,7, hero 3,4, cripple 3,4, wrong 3,0, plague 2,7, cold 2,7, nghi-vi-tuyet 2,5, dung-bia 2,0, mayor 1,7, evict 1,7, outbreak 1,5, slump 1,2, shut 1,2, keys 1,2, reopen 1,2, unit 1,0, adopt 1,0, strike 0,7, won 0,7, boom 0,7, den-doi-mau 0,5, tax 0,5, cut 0,5, confess 0,5, clear 0,5, saved 0,5, low 0,5, start 0,2, murder 0,2
+
+ĐẠT cả bảy giới hạn (81 giây)

@@ -1,0 +1,5 @@
+// Các vụ có người bị thương trong lõi: node tim-vu.mjs <ngày đầu> <ngày cuối>
+const S = '/private/tmp/city/render/wt/games/city/sim/', [{ generate }, { create }, { plan }, { run }, { MODERN }] = await Promise.all(['citygen/gen.ts', 'core/gen.ts', 'core/plan.ts', 'core/sim.ts', 'era/modern.ts'].map((f) => import(S + f)));
+const [d0, d1] = process.argv.slice(2).map(Number), land = generate('modern', 1, 1000), w = create({ seed: 1, people: 1000, era: MODERN, plan: plan(land), S: 30 }); run(w, d0 * 86400); const seen = new Map();
+for (let t = d0 * 86400; t < d1 * 86400; t += 300) { run(w, t); for (const x of w.incs.values()) { const k = seen.get(x.id) ?? { kind: x.kind, t: x.t, hurt: 0, cars: new Set() }; k.hurt = Math.max(k.hurt, x.hurt.length); for (const h of Object.keys(x.sent)) k.cars.add(h); k.end = w.t; seen.set(x.id, k); } }
+for (const k of seen.values()) console.log(k.kind, k.t, `ngày ${Math.floor(k.t / 86400)} ${Math.floor(k.t % 86400 / 3600)}:${String(Math.floor(k.t % 3600 / 60)).padStart(2, '0')}`, 'thương', k.hurt, [...k.cars].join('+'), `${Math.round((k.end - k.t) / 60)} phút`);

@@ -1,0 +1,5 @@
+modern seed 1, 60 năm, dân cuối 806: 296 nhà khớp, nhiều nhất 38 gói một ngày, 290 byte mỗi ngày. wear 2105, convert 7, stage 379, tech 861, build 56, raise 16, raze 48, số hiệu nhà 346
+modern seed 2, 60 năm, dân cuối 870: 323 nhà khớp, nhiều nhất 30 gói một ngày, 292 byte mỗi ngày. wear 2441, convert 5, stage 432, tech 583, build 83, raise 9, raze 48, bridge 1, số hiệu nhà 374
+modern seed 3, 60 năm, dân cuối 756: 297 nhà khớp, nhiều nhất 36 gói một ngày, 284 byte mỗi ngày. wear 2259, convert 5, stage 404, tech 664, build 66, raise 7, raze 57, số hiệu nhà 356
+modern seed 4, 60 năm, dân cuối 943: 327 nhà khớp, nhiều nhất 38 gói một ngày, 261 byte mỗi ngày. wear 2370, convert 2, stage 471, tech 353, build 87, raise 21, raze 48, bridge 1, widen 1, open 1, số hiệu nhà 377
+ĐẠT: dựng lại từ gói tin ra đúng thành phố trong lõi

@@ -1,0 +1,186 @@
+# Đợt 2: vui, ấm, đời thường
+nuoi-thu | l | nhà {0} rước một con vật về nuôi | {0} bế về một con vật nhỏ lấm lem | {0} định nuôi tạm một đêm, rồi giữ con vật luôn
+thu-cung-lac | l l:la ! | {1} dắt con vật đi lạc về cho {0} | con thú cưng nhà {0} đi lạc, {1} tìm thấy | {0} dán giấy tìm thú cưng khắp phố, {1} dắt về tận nhà
+trong-cay | l ! | {0} trồng một cái cây trước nhà | {0} đào hố trước nhà, trồng một cây non | trước nhà {0} có thêm một cây non
+nau-chay | n | {0} nấu cháy món đầu tiên | {0} nấu ăn lần đầu, khói kín bếp | {0} bưng ra một món đen thui, vẫn có người ăn hết
+mua-mon-mo | l ! | {0} mua được món để dành đã lâu | {0} đếm đủ tiền, mua món vẫn đứng ngắm mỗi ngày | {0} ôm gói hàng về, đi nhanh hơn thường ngày
+tap-buoi-sang | l l | {0} và {1} sáng nào cũng cùng tập | {0} rủ {1} dậy sớm tập cùng | {0} vươn vai theo {1}, lệch mất một nhịp | {0} với {1} tập xong thì ngồi nói chuyện lâu hơn cả tập
+thu-cho-nguoi-xa | l l:xa ! | {0} viết thư cho {1} | {0} viết rồi xoá, mãi mới xong lá thư gửi {1} | {0} gửi thư đi xa, người nhận là {1}
+xach-do-giup | n g:la ! | {0} xách đồ giúp {1} | {0} đỡ lấy túi đồ của {1}, đi chậm lại cho bằng bước | {0} giành xách hai túi nặng của {1} | {0} chạy lại đỡ túi cho {1}
+tra-on | l l ! | {0} trả ơn {1} đúng lúc khó | {0} đặt cái gói lên bàn nhà {1} rồi đi ngay | {1} đang khó, {0} tới giúp mà không đợi nhờ
+hat-ve-khuya | l ! | {0} hát trên đường về, có người hát theo | {0} vừa đi vừa hát, bên kia đường có người hát nối | {0} hát to giữa phố khuya, một cửa sổ mở ra hát cùng
+do-cu | l ! | {0} dọn nhà, gặp lại đồ cũ rồi ngồi luôn giữa đống đồ | nhà {0} bày đồ cũ kín sân, không ai dọn tiếp nữa | {0} tìm thấy một món đồ tưởng đã mất
+ngu-quen | l | {0} ngủ quên {P} | {0} gục trên ghế ngủ, có người đắp áo cho | {0} định chợp mắt một lúc, thành ra ngủ cả buổi | {0} ngủ ngồi {P}
+choi-co | l l ! | {0} và {1} chơi một ván cờ dài cả buổi | {0} đánh cờ với {1}, mãi chưa phân thắng bại | {0} bày bàn cờ ra, rủ {1} đánh một ván
+cau-ca | l ! | {0} đi câu về tay không | {0} ngồi câu cả buổi, cá không cắn | {0} dang tay kể về con cá đã sổng
+lap-hoi | l l | {0} rủ {1} lập một hội chơi chung | {0} và {1} lập hội, tuần nào cũng gặp | {0} lập một hội nhỏ, người đầu tiên vào hội là {1}
+bo-nghe-theo-y-thich | n | {0} bỏ nghề, làm điều mình thích | {0} trả lại áo nghề, dựng một cái bàn nhỏ ở góc chợ | {0} bỏ việc đang yên để theo ý mình
+quan-ba-gio-sang | l l:la | {0} ngồi quán ven đường lúc ba giờ sáng | {0} uống cà phê lúc ba giờ sáng, {1} rót thêm mà không hỏi | {0} ghé quán duy nhất còn sáng đèn trên đường
+ngoi-hien | l l:la ! | {0} ngồi hiên nhà chào người đi qua | {0} gật đầu chào {1} từ ngoài hiên, rồi thành câu chuyện | {1} đi ngang, {0} mời ngồi lại trên hiên | {0} đưa ghế ra hiên, ngồi tới tối
+xuc-tuyet-ho | l l:hx ! | {0} xúc tuyết hộ {1} | {0} dọn sạch lối đi cho {1} rồi lặng lẽ về | lối vào nhà {1} đã sạch tuyết, người xúc là {0}
+ban-nhac-nha-xe | h | {0} lập ban nhạc, tập trong nhà để xe | ban nhạc của {0} chơi mãi một bài, hàng xóm cũng thuộc | {0} gõ trống trong nhà để xe, cả phố nghe
+hop-mat-ho | l | cả họ nhà {0} họp mặt | {0} chụp ảnh với cả họ trong ngày họp mặt | họ hàng nhà {0} về đông đủ
+dat-ten | n | cả nhà {0} cãi nhau vì tên đứa bé | {0} bốc thăm để chọn tên cho con | nhà {0} mỗi người một ý, đứa bé vẫn chưa có tên
+ong-ba-ke | g t:chau ! | {0} kể chuyện ngày xưa cho {1} | {0} kể, {1} ngồi bệt dưới đất nghe | {1} đòi nghe lại chuyện cũ, {0} kể thêm lần nữa | {0} kể tới đoạn hay thì {1} đã ngủ
+hai-nha-gap | n n:yeu ! | nhà {0} và nhà {1} gặp mặt | {0} đưa {1} về ra mắt cả nhà | hai nhà gặp nhau bàn chuyện cưới của {0} và {1}
+tiec-bat-ngo | b | cả nhà làm tiệc bất ngờ mừng {0} tám mươi tuổi | {0} biết trước cả tuần mà vẫn làm bộ bất ngờ giữa tiệc mừng tuổi tám mươi | {0} vừa mở cửa, cả nhà ùa ra chúc mừng sinh nhật tám mươi tuổi
+gui-tien-ve | n l:ae ! | {0} gửi tiền đỡ {1} | {0} gửi về cho {1} một phong bì | {1} nhận được tiền {0} gửi về giúp
+cong-thuc-ba | g h:chau ! | {0} dạy {1} nấu món của nhà | {0} nấu không cần đong, {1} ghi vội từng bước | {1} học được món ăn {0} nấu cả đời
+so-con | n n ! | {0} và {1} so con với nhau | {0} khoe con, {1} cũng khoe lại | {0} khoe con học giỏi, {1} cười mà không nói gì
+nho-trong-con | n l:hx ! | {0} nhờ {1} trông con | {0} dắt con sang gửi {1}, tới tối mới đón | {1} trông hộ con cho {0} | {0} gửi con ở nhà {1} một buổi
+con-ruc-re-ve | n n:la ! | {0} đi xa về, mang theo {1} | {0} đưa {1} về nhà, cả nhà nhìn từ đầu tới chân | {0} về thăm nhà cùng {1}, bếp kê thêm một cái ghế
+do-dau | l t:la ! | {0} nhận đỡ đầu {1} | {0} hứa trông nom {1} như con cháu trong nhà | {1} có người đỡ đầu là {0}
+cho-con-len-truong | l d:con ! | {0} chở {1} tới trường đại học | {0} xếp giường cho {1} xong vẫn kiếm cớ ở lại mười phút | {0} lái xe về một mình sau khi đưa {1} tới trường
+doc-giay-giup-ba | t g:ob ! | {0} đọc giấy tờ giúp {1} | {0} đọc từng dòng, {1} gật rồi hỏi lại dòng đầu | {1} đưa tờ giấy, {0} đọc to cho nghe
+le-nha-ben | l l:hx ! | {0} mời {1} sang ăn tiệc ngày lễ của gia đình | nhà {0} mở tiệc, {1} ở gần đó cũng sang | {1} sang nhà {0} dự tiệc, được nếm một món lạ
+mua-nha-dau-tien | n | {0} ký giấy vay mua căn nhà đầu tiên | {0} ký tới chữ thứ hai mươi thì tên đã méo | {0} cầm chìa khoá căn nhà đầu tiên
+hoc-gioi | h | {0} được điểm cao nhất lớp | trường mời nhà {0} tới để khen con học giỏi | {0} giải được bài mà cả lớp bỏ trống
+tan-truong | h ! | {0} tan học, cả đám kéo ra quán | {0} cùng lũ bạn ùa ra khỏi cổng trường | trường tan, {0} chạy ra đầu tiên | {0} rủ bạn ghé quán trước khi về nhà
+cuoi-trong-lop | h h:ban ! | {0} và {1} cười không nín được trong lớp | {0} nhìn sang {1} giữa giờ học, cả hai bật cười | {0} núp sau cuốn sách mà cười, {1} cười theo | {0} làm mặt xấu giữa lớp, {1} phì cười nên bị nhắc
+dung-ra-che | h h:ban ! | {0} đứng ra bênh {1} trước đám bắt nạt | {0} bước lên đứng cạnh {1}, đám trêu chọc bỏ đi | {1} bị bắt nạt, {0} chạy tới đứng chắn
+kich-truong | h ! | {0} diễn kịch ở trường | {0} đóng vai cái cây trong vở kịch của lớp | trường diễn kịch, {0} quên lời rồi bịa tiếp
+tro-cu-ve | n g:la ! | {0} về thăm người dạy mình ngày trước là {1} | {1} gọi đúng tên {0} sau bao nhiêu năm | {0} ghé trường cũ, {1} vẫn còn đứng lớp
+hoc-bong | h | {0} được học bổng trả hết tiền học | {0} cầm tờ báo học bổng bằng hai tay | {0} giành được suất học bổng
+tro-nghich-ra-chuyen | h ! | {0} nghịch mà ra một phát hiện | {0} làm bốc khói tím cả phòng, rồi ai cũng reo lên | trò nghịch của {0} hoá ra có ích
+la-thu-gio-hoc | h h:ban ! | {0} chuyền cho {1} một lá thư trong lớp | {0} gửi thư cho {1} giữa giờ học, chuyền qua sáu bàn | {1} mở mẩu giấy {0} viết, đỏ mặt
+lop-toi | l | {0} đi học lớp tối | {0} ghi tên học thêm ở lớp buổi tối | {0} làm xong việc còn tới lớp học đêm
+hai-truong-dau | h ! | {0} ra sân đấu với trường bên | {0} hò tới khản giọng cho trường mình | trường của {0} thi đấu với trường bên
+xe-buyt-vang | t ! | {0} đi học bằng xe buýt vàng | {0} chạy theo xe buýt, cả xe gõ kính gọi bác tài dừng | {0} giành được ghế cạnh cửa sổ trên xe buýt trường | {0} ngồi xe buýt vàng, vẫy hết nhà này tới nhà kia
+toi-thu-sau | u ! | {0} ra sân trong trận bóng bầu dục tối thứ Sáu | {0} vào sân phút cuối, cả khán đài hỏi tên | {0} ghi điểm quyết định tối thứ Sáu
+vu-hoi-cuoi-cap | c ! | {0} đi vũ hội cuối cấp | {0} mặc bộ đồ đẹp nhất tới vũ hội cuối cấp | cả nhà đứng ngoài hiên chụp ảnh {0} đi vũ hội
+thi-danh-van | t | {0} thi đánh vần | {0} đánh vần đúng từ cuối, cả phòng vỗ tay | cả khán phòng nín thở chờ {0} đọc xong một chữ
+nghi-vi-tuyet | h ! | trường đóng cửa vì tuyết, {0} chạy ra dốc trượt | {0} được nghỉ học vì tuyết | trường báo nghỉ, {0} kéo xe trượt ra dốc
+ban-banh-gay-quy | h | {0} bán bánh gây quỹ cho lớp | {0} nướng bánh đem bán, tiền góp cho lớp | cả trường xếp hàng mua bánh gây quỹ của {0}
+giai-thieu-nhi | t ! | {0} đánh bóng chày với đội nhí | {0} đánh trúng bóng rồi chạy nhầm hướng | {0} ghi điểm, phụ huynh hò hét hơn cả lũ trẻ
+the-thu-vien | t ! | {0} có thẻ thư viện đầu tiên | {0} viết tên lên thẻ thư viện, to gấp đôi ô | {0} mượn một lúc ba cuốn sách bằng thẻ mới
+mac-ca | l l:la | {0} mặc cả với {1} tới cùng | {0} chê đắt bỏ đi, {1} gọi lại bớt giá | {0} và {1} cò kè một hồi, ai cũng tưởng mình lời | {0} trả giá một nửa, {1} cười ngất
+mon-la | l ! | {0} bày một món lạ ra bán | {0} đem món lạ về, cả chợ xúm lại thử | {0} mời khách thử món mới, đứa trẻ nào cũng nhăn mặt
+mon-cuoi | l l:la | {0} và {1} cùng vớ lấy món hàng cuối trên kệ | {0} giành nhau với {1} món hàng cuối của tiệm | tiệm còn đúng một món hàng, {0} và {1} cùng muốn mua
+an-thu | l ! | {0} ăn thử hết cả dãy hàng | {0} ăn thử tới no rồi về tay không | {0} nếm mỗi hàng một miếng, không mua gì | {0} nếm thử, khen ngon rồi đi mà không mua
+khach-quen | l l:la ! | {0} giờ đã là khách quen của {1} | {0} vừa bước vào cửa, {1} đã biết {0} định mua gì | {1} thuộc lòng những thứ {0} hay mua | {0} ngày nào cũng ghé mua hàng của {1}
+em-be-duoi-ban | t | {0} trốn dưới sạp | {0} chui gầm sạp ăn vụng bánh | người ta thấy đôi chân của {0} thò ra dưới sạp
+tiem-cu-nghi | g ! | {0} đóng cửa tiệm sau mấy chục năm | tiệm của {0} nghỉ bán, khách quen tới ngồi thêm một lần | {0} khoá cửa tiệm lần cuối
+xe-ban-do-an | l l:la ! | {0} đậu xe bán đồ ăn ở góc phố | {1} xếp hàng chờ mua ở xe của {0} | xe của {0} hết món ngon nhất đúng lúc tới lượt {1} | {0} mở nắp nồi, mùi thơm kéo {1} tới
+cho-nong-dan | l | {0} đi chợ nông dân sáng thứ Bảy | {0} mua quả cà chua xấu nhất chợ, hoá ra ngon nhất | {0} về từ chợ nông dân, hai túi đầy rau
+ban-do-truoc-san | l l:la | {0} bày đồ cũ ra bán trước sân | {0} bán đồ cũ, {1} mua về một cái đèn | {1} ghé sân nhà {0}, mua lại đúng món mình bán năm trước
+bua-trua-chung | l | {0} ăn chung một bữa với cả chỗ làm | {0} đổi hộp cơm với người ngồi cạnh | đồng nghiệp dồn bàn ăn chung, {0} ngồi giữa | {0} chia nửa hộp cơm cho đồng nghiệp quên mang
+tro-dua-xuong | l l:dn ! | {0} dán một tờ giấy sau lưng {1} | {0} bày trò trêu {1} giữa giờ làm | {1} bị {0} trêu mà cả buổi không hay | {0} giấu mũ của {1}
+nguoi-hoc-viec | g n:la | {0} nhận {1} vào học việc | {1} đứng nhìn {0} làm, chưa được cầm búa | {0} giao cho {1} việc đầu tiên: quét xưởng
+tiec-nghi-huu | g ! | cả chỗ làm mở tiệc tiễn {0} về hưu | {0} trao chìa khoá cho người sau trong tiệc về hưu | chỗ làm ai cũng tới bắt tay tiễn {0} về nghỉ
+sua-may-nhanh | l | {0} sửa máy chạy nhanh hơn | {0} tháo tung cái máy ra, lắp lại thì nó chạy nhanh hơn | {0} mày mò mấy hôm, máy nhanh lên hẳn
+thu-hong | l | {0} thử món mới, hỏng | món mới của {0} nổ bụp một tiếng | {0} thử thêm lần nữa, vẫn chưa được
+thu-duoc | l | {0} thử món mới, lần này chạy được | {0} bật máy, cả phố im một giây rồi ồ lên | {0} làm được thứ chưa ai làm
+chu-lam-cung-tho | l | {0} là chủ mà xuống làm cùng thợ | {0} xắn tay áo, đứng máy với thợ | áo đẹp của {0} dính đầy dầu, thợ nhìn trộm
+doi-ca-giup | l l:dn | {0} đổi ca giúp {1} | {0} làm thay ca cho {1} về sớm | {1} được về với nhà nhờ {0} nhận ca thay
+an-trua-tren-dam | n ! | {0} ăn trưa trên dầm thép cùng cả đội | {0} ngồi vắt chân trên dầm thép, mở hộp cơm | cả đội thợ ăn trưa trên cao, {0} giấu chuyện mình sợ độ cao
+don-ngo | - | cả phố ra dọn vỉa hè | nhà nào cũng cử người ra quét phố | vỉa hè sạch lại sau một buổi cả phố cùng dọn
+com-ca-ngo | - ! | cả con phố mở tiệc ngoài trời | cả phố chặn hai đầu đường, kê bàn ăn tiệc chung | cả phố kê bếp nướng ra đường, nhà nào cũng góp món
+thang-ba-nam | l l:hx ! | {0} mượn thang của {1} ba năm chưa trả | {1} sang mượn lại chính cái thang của mình ở nhà {0} | {0} mượn thang của {1} lâu tới mức quên trả
+chiem-duong | t ! | {0} cùng lũ trẻ chiếm cả con đường để chơi | có xe tới, {0} hô một tiếng, cả bọn dạt vào lề | {0} và lũ bạn chơi bóng giữa phố tới tối | {0} vạch phấn kín mặt đường
+nha-moi-ve-ngo | l l:la ! | {0} dọn tới, {1} mang bánh sang chào | bậc thềm nhà {0} kín những đĩa bánh hàng xóm mang tới | {1} là người đầu tiên sang chào {0}, nhà mới dọn tới
+nha-hoang | t ! | {0} và lũ bạn lấy căn nhà bỏ hoang làm chỗ chơi | {0} lập hội kín trong căn nhà bỏ hoang, ai vào phải nói mật khẩu | {0} và lũ bạn kê ghế, chia phòng trong căn nhà bỏ hoang
+tuan-dem | l l:hx | {0} và {1} đi tuần đêm quanh khu | {0} rủ {1} thay phiên đi tuần | {0} với {1} đi tuần tới sáng, một đèn, một bình trà
+giu-cay | l ! | {0} cùng cả phố đứng giữ cái cây | {0} nắm tay hàng xóm thành vòng quanh gốc cây | người ta tới chặt cây, {0} đứng chắn trước gốc
+meo-tren-mai | l ! | đội cứu hoả tới gỡ con mèo của {0} trên cây | thang vừa dựng xong thì con mèo của {0} tự xuống | {0} gọi cứu hoả, con mèo không chịu xuống
+vuon-chung | - | miếng đất trống thành vườn chung | cả khu trồng rau trên miếng đất bỏ không | luống rau đầu tiên mọc lên ở bãi đất trống
+hop-xom | l ! | {0} đi họp khu phố, ai cũng nói cùng lúc | {0} gõ bàn xin nói, không ai nghe | khu phố họp, {0} nói được đúng một câu
+thu-co-cao | l ! | {0} bị nhắc vì cỏ cao quá một gang | {0} nhận thư nhắc, cắt đúng nửa sân cỏ | hội chủ nhà gửi thư cho {0} về chuyện bãi cỏ
+bua-banh-cuu-hoa | - ! | trạm cứu hoả mời cả khu ăn bánh kếp | trạm cứu hoả đãi cả khu bánh kếp, đang ăn thì còi hú | trẻ trong khu tới trạm cứu hoả ăn bánh kếp, được đội thử mũ lính
+hai-bien-bau-cu | l l:hx ! | {0} và {1} cắm hai biển bầu cử khác nhau, vẫn cho nhau mượn máy cắt cỏ | {0} sang mượn máy cắt cỏ của {1}, đi ngang qua hai tấm biển bầu cử | {0} với {1} bầu cho hai người khác nhau mà vẫn qua lại
+chuyen-ben-gieng | l l ! | {0} và {1} nói chuyện bên giếng | {0} mải nghe {1} kể, quên kéo gầu | {0} ra gánh nước, gặp {1} là đứng lại | {0} kể chuyện cho {1}, hai thùng nước vẫn chưa đầy
+rao-nham | l | {0} rao nhầm tin, cả chợ chạy sai chỗ | {0} đọc nhầm một chữ, đám đông đổ ra bến | {0} rao tin sai, phải rao lại từ đầu
+hat-rong | l ! | {0} hát dạo ở quán trọ, cả quán quên rót rượu | {0} tới hát {P}, khách ngồi tới khuya | {0} hát tới bài thứ mười vẫn chưa được nghỉ
+boc-ngo | n ! | {0} đi bóc ngô với cả thị trấn | {0} bóc trúng bắp đỏ, được chọn bạn nhảy | cả thị trấn bóc ngô trong nhà kho, {0} ngồi tới nửa đêm
+lon-song | l | con lợn của {0} sổng giữa chợ | {0} đuổi theo con lợn khắp chợ | cả chợ bắt lợn hộ {0}, ai cũng chụp hụt
+dau-vat | n n ! | {0} đấu vật với {1} giữa bãi cỏ chung | {0} quật ngã {1}, người xem hò vang | {0} và {1} vật nhau, cỏ bay khắp bãi
+dung-nha-kho | l | cả thị trấn dựng nhà kho cho {0} trong một ngày | sáng là đống gỗ, chiều nhà kho của {0} đã có mái | {0} có nhà kho mới sau một ngày cả thị trấn góp tay
+khau-chan | l l ! | {0} và {1} cùng nhóm khâu chung một tấm chăn | {0} khâu một ô chăn, kể chuyện của ô ấy cho {1} | {0} thêm một ô vào tấm chăn chung
+dem-ke-ma | l t:la ! | {0} kể chuyện ma biển cho lũ trẻ | {0} làm bóng tay trên vách, {1} hét lên | {1} nghe {0} kể chuyện ma, không dám đi ngủ
+chu-dau-tien | t ! | {0} đọc được chữ đầu tiên | {0} dò tay trên bảng gỗ, đọc to một chữ | bà giáo vỗ tay, {0} vừa đọc được một chữ
+ve-bay-le-so | l | {0} vẽ bậy ở lề sổ nhà thờ | {0} chép sổ chán quá, vẽ luôn một con cá voi vào lề | trong sổ nhà thờ có con cá voi đội mũ, người vẽ là {0}
+thu-qua-bien | l ! | {0} nhận thư bên kia biển sau bốn tháng | {0} đọc thư hai lần, rồi đọc to cho cả bếp nghe | lá thư đi bốn tháng mới tới tay {0}
+hoc-viec-ngay-dau | u l:la ! | {0} bắt đầu học việc với {1} | {0} đeo cái tạp dề quá rộng, {1} chỉnh giúp | {1} nhận {0} vào nhà học việc
+duc-chuong | - ! | cả thị trấn góp đồng đúc chuông | chuông nứt ngay tiếng đầu, vẫn được treo lên | nhà nào cũng bỏ một món đồng vào lò đúc chuông
+tap-ngua | n ! | {0} tập cưỡi ngựa, ngã lên ngã xuống | {0} ngã khỏi lưng ngựa, con ngựa đứng nhìn | {0} leo lên lưng ngựa lần thứ năm
+me-ruou-tao | l ! | {0} ủ xong mẻ rượu táo đầu mùa | {0} nếm thử rượu táo hơi kỹ | mẻ rượu táo của {0} vừa mở nắp đã hết một nửa
+xem-boi-gieng | n ! | {0} soi giếng tìm mặt người thương | {0} cúi xuống giếng, thấy mặt đứa bạn ló phía sau | {0} tin lời đồn, ra soi giếng lúc nửa đêm
+tau-ve | l ! | tàu của {0} về bến sau nửa năm | {0} bước xuống tàu sau nửa năm đi biển | con vẹt xuống bến trước, {0} theo sau
+den-bien-sang | - ! | hải đăng sáng đêm đầu tiên | vệt sáng đầu tiên quét qua các mái nhà | trẻ con đứng đếm nhịp đèn biển
+chia-kho-ngo | - | các nhà chia nhau kho ngô cuối đông | kho ngô mở ra, nhà đông trẻ được đong trước | ngô đong bằng mũ, nhà nào cũng có phần
+ngu-gat-nha-tho | l | {0} ngủ gật trong nhà thờ | {0} bị cây sào chọc dậy giữa nhà thờ | {0} giật mình tỉnh giữa nhà thờ, hát to sai bài
+sao-choi | - ! | sao chổi hiện trên tháp nhà thờ | vệt sáng dài treo trên trời ba đêm liền | cả thị trấn ngửa cổ nhìn sao chổi
+hop-thi-tran | l ! | {0} đi họp thị trấn trong nhà thờ | {0} cãi hai giờ về cái hàng rào thả bò | thị trấn họp, {0} xin nói trước
+ca-trich-ve | t ! | {0} đếm cá trích về suối | {0} đếm tới chín mươi thì quên, đếm lại từ đầu | cá trích về, {0} đứng dưới suối cả buổi
+phuoc-tau | l ! | {0} đưa tàu ra dự lễ ban phước | tàu của {0} giăng cờ, đi vòng quanh cảng | {0} chở cả nhà trên tàu trong lễ ban phước
+giu-cho-tuyet | l l:hx ! | {0} kê ghế giữ chỗ đậu xe vừa xúc tuyết | {0} đặt cái ghế bếp cũ vào chỗ đậu xe, không ai dám nhấc | {1} nhấc cái ghế giữ chỗ của {0} đi, rồi lại đặt về
+thi-chowder | l l:la ! | {0} thi nấu chowder | {0} cho cà chua vào chowder, {1} bỏ đi không chấm | {0} và {1} cãi nhau về cà chua trong nồi chowder
+coi-tan-ca | l ! | {0} ra khỏi xưởng đúng tiếng còi tan ca | {0} tung mũ lên khi còi tan ca | còi tan ca, {0} cùng thợ đổ ra phố | {0} rửa tay vội, chạy ra cổng lúc còi hú
+nguoi-danh-thuc | l l:la ! | {0} gõ cửa sổ đánh thức {1} | {0} giơ cây sào dài gõ lên phòng của {1} | {1} tỉnh dậy theo tiếng gõ của {0} | {0} gõ ba lần, {1} mới bật đèn
+chuyen-tau-dau | - ! | chuyến tàu đầu tiên vào ga | khói trắng kéo dài vào thành phố, tàu đầu tiên đã tới | cả thành phố ra xem chuyến tàu đầu tiên
+doc-bao-chung | l ! | {0} đọc báo cho cả nhóm nghe | năm người chụm đầu quanh tờ báo của {0} | {0} mua một tờ báo, cả góc phố đọc ké | {0} đọc to tin trang nhất, ai cũng góp một câu
+den-dau-pho | - ! | đèn đầu tiên sáng ở đầu phố | trẻ chạy theo người thắp đèn | con phố tối nhất đã có đèn
+xe-dap-dau | n ! | {0} mua chiếc xe đạp đầu tiên, cả phố mượn | xe đạp của {0} phải ghi sổ lượt mượn | {0} tập xe đạp, cả phố chạy theo
+goi-nham-so | l l:la ! | {0} gọi nhầm số, nói chuyện với {1} nửa giờ | {0} gọi nhầm, {1} không chịu cúp máy | {0} và {1} quen nhau sau một cuộc gọi nhầm
+quan-ngam | l ! | {0} vào quán rượu giấu sau tiệm bánh | {0} mua một ổ bánh, nói nhỏ một câu, tủ bánh mở ra | {0} uống rượu lậu sau tủ bánh tới khuya
+nghe-dai-chung | l ! | cả nhà {0} quây quanh cái đài | đài nhà {0} rè đúng đoạn gay cấn | nhà bên sang nghe đài ké nhà {0} | {0} vặn đài to lên cho cả nhà cùng nghe
+le-ta-on ?goc=ban-dia | l ! | nhà {0} không bày tiệc Lễ Tạ ơn, họ đi dự lễ tưởng niệm | {0} dành ngày Lễ Tạ ơn để nhớ tổ tiên | {0} tới buổi tưởng niệm bên bờ biển đúng ngày Lễ Tạ ơn | {0} sáng đi dự lễ tưởng niệm, chiều về ăn bữa Lễ Tạ ơn với cả nhà
+le-ta-on | l ! | nhà {0} ăn bữa Lễ Tạ ơn | {0} kê đủ kiểu ghế quanh bàn Lễ Tạ ơn | {0} mời thêm một người không có chỗ về tới ăn Lễ Tạ ơn | {0} về tới nhà muộn, đĩa Lễ Tạ ơn vẫn còn phần
+ga-tay-chay | l ! | {0} nướng cháy con gà tây, cả nhà ăn bánh mì kẹp | con gà tây của {0} cháy đen | {0} mở lò, khói ra trước gà tây
+xin-keo | t l:la ! | {0} đi gõ cửa xin kẹo | {0} hoá trang, tới nhà {1} xin kẹo | {1} phát kẹo cho {0}, giả vờ sợ | {0} về nhà với một túi kẹo đầy
+phao-hoa-4-7 | - ! | pháo hoa mồng 4 tháng 7 nở trên cảng | cả thành phố trải chăn xem pháo hoa mồng 4 tháng 7 | pháo hoa bắn lên, mặt nước sáng theo
+dua-giang-den | l l:hx ! | {0} đua giăng đèn với {1} | nhà {0} thêm một con tuần lộc, bên {1} có ngay hai | {0} giăng đèn kín mái, {1} không chịu thua
+dem-nguoc | - ! | cả thành phố đếm ngược đón năm mới | quảng trường kín người chờ giao thừa | đồng hồ điểm, người lạ ôm nhau giữa quảng trường
+xem-bong | l ! | {0} xem trận chung kết với cả phố | {0} hét to tới mức nhà bên cũng biết vừa ghi điểm | {0} kê màn hình ra sân cho cả phố xem chung
+lac-trong-sieu-thi | l ! | {0} lạc người nhà trong siêu thị | loa siêu thị gọi tên {0} | {0} đứng ở quầy sữa chờ người nhà tới tìm
+doi-diem-lay-noi | l ! | {0} đem xấp phiếu giảm giá tới, tờ to nhất đã hết hạn | {0} cắt phiếu cả tháng, tới quầy thì hết hạn | phiếu giảm giá của {0} hết hạn đúng hôm trước
+xe-dau-tien | l | nhà {0} mua chiếc xe đầu tiên | {0} rửa xe mới dù chưa đi đâu | {0} chở cả nhà đi một vòng bằng xe mới
+tap-lai | u l:bm ! | {0} tập lái xe với {1} | {0} làm chết máy giữa ngã tư, {1} nhắm mắt | {1} ngồi cạnh {0} tập lái, chân đạp phanh vào sàn xe
+hop-phu-huynh | n ! | {0} tới gặp thầy cô của con | {0} ngồi ghế trẻ con nghe thầy cô nói chuyện | {0} nghe thầy cô khen con, hỏi lại có đúng tên không
+nham-nhom-lop | n | {0} nhắn nhầm vào nhóm phụ huynh | {0} gửi tin riêng cho cả nhóm phụ huynh đọc | tin {0} định gửi riêng thì ba mươi nhà cùng đọc
+nhay-cong-vien | l ! | {0} nhảy theo ban nhạc ở công viên | {0} xin nhảy một bài, cả vòng dạt ra | ban nhạc chơi thêm một bài cho {0} nhảy | {0} đi ngang công viên, nghe nhạc rồi nhảy luôn
+lay-nham-com | n n:dn ! | {0} ăn nhầm hộp cơm của {1} | hộp cơm của {1} biến mất, {0} nhìn đi chỗ khác | {1} dán giấy lên tủ lạnh, {0} đọc mà đỏ mặt
+tiec-cuoi-nam | n ! | {0} hát ở tiệc cuối năm của công ty | {0} uống hai ly rồi nhảy giữa tiệc công ty | công ty mở tiệc cuối năm, {0} về sau cùng
+di-bien | l ! | nhà {0} lái xe đi chơi xa | {0} chất đồ tới nóc xe, quên đúng một cái gối | cả nhà {0} hát sai lời suốt đường đi chơi
+cho-den-do | l l:la ! | {0} và {1} cùng chờ đèn đỏ giữa phố không người | {0} đứng chờ đèn dù phố vắng, nhìn sang thì {1} cũng thế | {0} với {1} nhìn nhau qua ngã tư vắng rồi cùng cười | {0} chờ đèn đỏ một mình, tự thấy buồn cười
+tu-do-me-gui | d l:bm ! | {0} nhận thùng đồ {1} gửi lên ký túc xá | {1} gửi cho {0} một thùng đồ ăn, hộp nào cũng dán giấy dặn | {0} mở thùng đồ của {1}, chia cho cả phòng
+tru-mua-chung | l l:la ! | {0} và {1} trú mưa chung một mái | {0} nhích vào cho {1} trú mưa cùng | mưa tạnh rồi mà {0} và {1} vẫn đứng dưới hiên
+giao-nham-hang | l l:hx ! | hàng của {0} bị giao nhầm sang nhà {1} | {0} và {1} mở nhầm hộp của nhau | {1} đem gói hàng giao nhầm sang trả {0}
+chay-quanh-pho | n ! | {0} chạy giải tháng Tư quanh thành phố | {0} về đích gần cuối, được vỗ tay to nhất | {0} chạy tới đích rồi nằm luôn ra đường
+noi-canh-ky-luc | - ! | cả thành phố nướng cái bánh táo to nhất vùng | cái bánh táo to tới mức phải cắt bằng xẻng | ai cũng được một miếng từ cái bánh táo khổng lồ
+chup-anh-cuoi | n n:yeu ! | {0} và {1} chụp ảnh cưới giữa phố | {0} hôn {1} trước ống kính, tài xế thò đầu ra khen | xe dừng cả dãy chờ {0} và {1} chụp ảnh cưới
+phim-ngoai-troi | l ! | {0} lái xe tới bãi chiếu phim | {0} xem phim qua kính xe, chó chạy ngang màn hình | xe nhà {0} đỗ hàng đầu ở bãi chiếu phim
+mua-sao-qua-vom | - ! | cả thành phố tắt đèn ngắm mưa sao qua vòm | mưa sao rơi trên vòm, người ta nằm ngửa giữa đường xem | sao băng vạch đầy mặt vòm
+phong-nhe | l ! | {0} nhảy trong phòng nhẹ giữa trưa | {0} lộn một vòng, mũ bay chậm theo sau | {0} bật lên chạm trần phòng nhẹ | {0} thả mình trôi trong phòng nhẹ hết giờ nghỉ
+la-rau-dau | - ! | luống rêu đầu tiên nảy lá | cả khu cúi nhìn một chiếc lá rêu | vòm có thêm một mảng xanh
+may-hoc-noi-bay | l ! | máy giúp việc nhà {0} học nói bậy | máy giúp việc lễ phép nói một câu rất tệ với {0} | {0} phải xin lỗi khách sau câu nói của máy giúp việc
+dat-ten-cho-may | l ! | nhà {0} đặt tên cho máy giúp việc | {0} dán tên lên ngực máy, nó đứng thẳng hơn | máy giúp việc nhà {0} từ nay có tên riêng
+chia-gio-tho | l l:ban ! | {0} chia cho {1} một giờ thở | {0} áp đồng hồ khí của mình vào tay {1} | {1} sắp hết khí, {0} nhường một giờ
+sinh-nhat-hai-lich | l ! | {0} có hai sinh nhật trong một năm | nhà {0} cãi nhau xem lịch nào mới đúng sinh nhật | {0} thổi nến lần thứ hai trong năm
+may-dau-nham | l ! | máy giao hàng đậu nhầm ban công nhà {0} | con mèo nhà {0} nhận luôn gói hàng giao nhầm | {0} mở cửa ban công, thấy một cái máy đang xin lỗi
+mua-theo-lich | - ! | tới giờ mưa, cả thành phố ra tắm | mưa rơi đúng lịch, trẻ chạy ra trước | người ta xếp ghế chờ cơn mưa đã hẹn
+xem-ky-uc-cu | g ! | {0} cho cả lớp xem ký ức của mình | học trò đưa tay sờ con ngựa trong ký ức của {0} | cả lớp im lặng trong ký ức thời trẻ của {0}
+thi-may-tu-che | h ! | {0} đem máy tự chế đi thi | máy của {0} thắng giải ngã đẹp nhất | máy {0} chế đi được ba bước rồi cúi chào
+cho-linh-kien | l l:la ! | {0} đổi linh kiện với {1} ở phiên chợ | {0} đưa {1} một cánh tay máy, lấy về hai con mắt máy | {0} tìm được đúng con ốc cần ở phiên chợ đồ máy
+dem-tat-den | - ! | cả khu tắt đèn một đêm | đèn tắt hết, người ta kể chuyện cho nhau nghe | một khu tối hẳn mà không ai sợ
+bua-rau-that | l ! | nhà {0} ăn bữa rau trồng bằng đất | cả nhà {0} chụm đầu ngửi một củ hành thật | {0} dọn ra đĩa rau còn dính đất
+co-voi-may | l ! | {0} đánh cờ với máy trong ca trực | máy giả vờ nghĩ lâu cho {0} đỡ ngượng | {0} thua máy ván thứ ba
+nha-moc-sai | l ! | nhà {0} tự mọc thêm một cái phòng lạ | {0} ngủ dậy, thấy nhà có thêm phòng tròn | cái phòng mới trong nhà {0} có cửa cao bằng đầu gối
+xe-tu-lai-vong | l l:la ! | xe tự lái chở nhầm {0} và {1} đi một vòng | {0} và {1} bị xe chở lạc, thành một buổi đi chơi | xe xin lỗi suốt đường, {0} và {1} chỉ ngồi cười
+doi-mat-mot-ngay | l l ! | {0} và {1} nhìn qua mắt nhau một ngày | {0} bỏ gương ra, một lúc lâu không nói gì với {1} | {0} thấy chính mình trong mắt {1}
+tam-su | l l:ban | {0} tâm sự với {1} | {0} kể cho {1} chuyện chưa kể với ai | {0} ngồi với {1} tới khuya, nói hết trong lòng | {0} mở lời, {1} chỉ ngồi nghe
+nhat-duoc-vi | l l:la ! | {0} nhặt được đồ rơi của {1} và đem trả | {0} chạy theo {1} trả lại món đồ rơi | {1} đánh rơi đồ, {0} nhặt được
+quan-dong | l | quán của {0} bỗng đông nghẹt | quán đông khách đứng ra tới cửa, {0} bưng không kịp | quán đông, {0} phải mượn thêm ghế nhà bên cho khách
+phai-long | n n:la ! | {0} phải lòng {1} | {0} bắt đầu để ý {1} | {0} gặp {1} là tim đập nhanh
+buoc-lon | t l:bm ! | {0} tự đọc trọn một trang sách cho {1} nghe | {0} kể cho {1} bài vừa học ở lớp | {0} tự buộc được dây giày, khoe ngay với {1}
+cham-nguoi-gia | n g:ob ! | {0} chăm {1} mỗi ngày | {0} dắt {1} đi dạo, bước thật chậm | {0} ngồi đọc báo cho {1} nghe | {0} nấu cháo cho {1}
+doan-tu | l l:ae ! | {0} và {1} gặp lại nhau sau nhiều năm | {0} ôm chầm lấy {1} sau bao năm xa cách | {0} đón {1} từ xa về, suýt không nhận ra
+tra-no | l l:la ! | {0} trả hết nợ cho {1} | {0} đặt đủ tiền lên bàn, {1} xé tờ giấy nợ | {0} trả {1} đồng nợ cuối cùng rồi thở phào | {0} hết nợ
+phat-len | l | {0} phất lên | {0} làm ăn phát đạt, khao cả quán | {0} giàu lên nhanh tới mức họ hàng xa cũng tới thăm
+thanh-tho-gioi | n | {0} được cả chỗ làm khen là giỏi việc | {0} lên tay nghề, khách nào cũng hỏi tên | {0} làm việc nhanh và khéo hơn cả người dạy mình
+nghi-ra-thu-moi | l | {0} nghĩ ra một thứ mới | {0} vẽ ra giấy một thứ chưa ai thấy | {0} khoe món mình vừa nghĩ ra, cả đám xúm lại xem
+xay-lon | - | thành phố khởi công một công trình lớn | giàn giáo mọc lên giữa thành phố | thợ đóng cây cọc đầu tiên cho công trình mới
+hoi-cho | l ! | {0} đi hội chợ từ sáng tới tối | {0} ném trúng ba quả bóng ở hội chợ, ôm về con gấu bông | {0} đem bánh tới dự thi ở hội chợ
+dung-bia | g ! | người ta dựng bia tưởng nhớ {0} | bia của {0} có hoa ngay ngày đầu | tên {0} được khắc lên bia đá
+den-doi-mau | - ! | đèn cả phố đổi màu theo lòng người | đèn đường ngả lam rồi lại vàng ấm | cả phố đổi màu đèn cùng lúc
+doan-phim-lan | n ! | đoạn phim quay {0} lan khắp phố | cả phố xem đi xem lại đoạn phim có {0} | {0} ra đường, ai cũng nhận ra từ đoạn phim
+ngay-tuong-niem | l ! | {0} đặt hoa lên mộ người nhà trong Ngày Tưởng niệm | {0} cắm một lá cờ nhỏ trước bia mộ | {0} đứng im nghe người ta thổi kèn trong Ngày Tưởng niệm

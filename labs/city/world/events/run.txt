@@ -1,0 +1,32 @@
+[1] Phố Đèn: 105 loại; ghi không ai đọc: ; đọc không ai ghi: ; cần mà không ai ghi: 
+[1] Thành Luỹ: 101 loại; ghi không ai đọc: ; đọc không ai ghi: ; cần mà không ai ghi: 
+[1] Kẻ Chợ: 102 loại; ghi không ai đọc: ; đọc không ai ghi: ; cần mà không ai ghi: 
+[1] Khói: 104 loại; ghi không ai đọc: ; đọc không ai ghi: ; cần mà không ai ghi: 
+[1] Vòm: 102 loại; ghi không ai đọc: ; đọc không ai ghi: nong,muabao; cần mà không ai ghi: 
+[2] 105 loại, 463 cạnh mạnh, 1792 cạnh yếu, trung bình mỗi loại dẫn tới 21.5 loại, 86% cạnh nối hai nhóm khác nhau
+[2] vòng lớn (đi từ loại nào cũng tới được loại khác và quay lại): 101/105; ngoài vòng: Mưa lớn, Đợt nắng gắt, Bão lớn, Đất rung
+[3] đầu mối: Mở tiệm 5+39 | Đám cưới 6+35 | Trộm đột nhập 11+23 | Đưa đi cấp cứu 3+38 | Án mạng 13+16 | Chữa cháy 4+34 | Tiệc gia đình 4+34 | Ly hôn 6+28 | Một bước lớn của con 5+29 | Vay nợ 3+33 | Thi tài 6+27 | Đóng cửa tiệm 4+30
+[3] không mở được loại nào (chỉ làm dễ hơn): Bầu người đứng đầu 0+10 | Cho bạn mượn tiền 0+12 | Quyên góp 0+20 | Biểu tình 0+24
+[3] hứng nhiều nguyên nhân nhất: Cả phố đổi màu đèn 48+6 | Một đoạn phim lan khắp phố 26+18 | Làm lành 13+35 | Trả hết nợ 12+31 | Tin đồn lan 19+16 | Phải lòng 10+33 | Cho bạn mượn tiền 11+24 | Thành bạn thân 10+24
+[4] cỡ 0: 1888.0 lần/năm/1.000 dân; x1 mỗi 0.05 phút thật; x8 mỗi 0.4 giây thật
+[4] cỡ 1: 517.5 lần/năm/1.000 dân; x1 mỗi 0.19 phút thật; x8 mỗi 1.4 giây thật
+[4] cỡ 2: 73.8 lần/năm/1.000 dân; x1 mỗi 1.30 phút thật; x8 mỗi 9.8 giây thật
+[4] cỡ 3: 7.7 lần/năm/1.000 dân; x1 mỗi 12.39 phút thật; x8 mỗi 92.9 giây thật
+[4] sinh 14.6, chết 12.7 mỗi 1.000 dân mỗi năm (sống 75 năm thì cần 13.3)
+[4b] ghi / gỡ mỗi năm: bị thương 11.8/14.6 | đang ốm 126.5/126.0 | có hiện trường 8.3/8.3 | đang cháy 2.1/2.2 | mất nhà 4.0/10.7 | thất nghiệp 10.5/25.0 | mắc nợ 59.6/58.0 | mang thai 15.0/14.6 | đã đính ước 8.0/8.3 | nghiện 2.5/1.5 | ngân quỹ cạn 0.3/0.3 | mồ côi 3.7/0.7
+[3] mở được nhiều loại nhất: Án mạng 13 | Trộm vặt 11 | Trộm đột nhập 11 | Cháy lan cả dãy 9 | Đất rung 9 | Đòi nợ 8 | Đánh nhau 8 | Tống tiền 8 | Bắt nhầm 8 | Cứu không kịp 8 | Tâm sự 7 | Nhặt được đồ rơi 7
+[3] đầu ra yếu nhất: Hai người lạ bắt chuyện 2+0 | Phải lòng 3+1 | Bị từ chối 1+7 | Ra luật mới 2+5 | Bầu người đứng đầu 0+10 | Cho bạn mượn tiền 0+12 | Khỏi bệnh 1+10 | Mưa lớn 1+11 | Tai nạn lao động 6+2 | Dọn hiện trường 5+4
+[5] thử đổi tay: Buôn lậu → Đánh nhau: 0 | Buôn lậu → Trộm vặt: -0.6 | Quyên góp → Tin đồn lan: hỏng ràng buộc, -2.4 | Ra làm chứng → Trộm vặt: -2.8 | Tiệc gia đình → Lễ lớn của mùa: -5.3 | Tiệc gia đình → Hội chợ, đêm nhạc: -5.1 | Mở tiệm → Trả hết nợ: hỏng ràng buộc, 2.4 | Mở tiệm → Vay nợ: hỏng ràng buộc, -3.2
+[5] nếu chỉ đuổi theo số nối: điểm 153: Cứu được trong gang tấc, Nhận việc mới, Cháy nhà, Chữa cháy, Quyên góp, Trả hết nợ, Cả phố đổi màu đèn, Tiệc gia đình, Ra làm chứng, Chung tay dựng lại, Mở tiệm
+[5] thấy từ mức thành phố: 19/25; chuyện lớn trong bộ: 36.2 lần/năm
+[5] bộ 25 sau khi chốt tay: điểm nối 144; 200 bộ ngẫu nhiên hợp lệ: giữa 133, cao nhất 144
+    Uống quá chén, Đâm xe, Đưa đi cấp cứu, Dọn hiện trường, Hai người lạ bắt chuyện, Phải lòng, Tỏ tình, được nhận lời, Cầu hôn, Đám cưới, Có thai, Sinh con, Một bước lớn của con, Qua đời ở tuổi già, Đám tang, Bị đuổi việc, Nhận việc mới, Cháy nhà, Chữa cháy, Quyên góp, Đánh nhau, Cả phố đổi màu đèn, Tiệc gia đình, Ra làm chứng, Chung tay dựng lại, Mở tiệm
+[6] số kiểu chuỗi dài 2/3/4/5: 183 / 1.184 / 7.035 / 39.075; bộ ngẫu nhiên giữa, dài 5: 25.898; cạnh mạnh trong bộ: 39
+[6] ngõ cụt trong bộ 25: không có
+[6] trong bộ 25, chỉ làm dễ hơn chứ không mở loại nào: Đưa đi cấp cứu, Quyên góp, Ra làm chứng
+[7] phần cạnh nhân quả khác nhau giữa hai thời (0 = chỉ thay áo):
+    Phố Đèn    Phố Đèn 0%  Thành Luỹ 22%  Kẻ Chợ 22%  Khói 14%  Vòm 22%
+    Thành Luỹ  Phố Đèn 22%  Thành Luỹ 0%  Kẻ Chợ 27%  Khói 23%  Vòm 31%
+    Kẻ Chợ     Phố Đèn 22%  Thành Luỹ 27%  Kẻ Chợ 0%  Khói 24%  Vòm 31%
+    Khói       Phố Đèn 14%  Thành Luỹ 23%  Kẻ Chợ 24%  Khói 0%  Vòm 24%
+    Vòm        Phố Đèn 22%  Thành Luỹ 31%  Kẻ Chợ 31%  Khói 24%  Vòm 0%

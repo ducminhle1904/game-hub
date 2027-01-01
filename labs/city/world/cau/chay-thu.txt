@@ -1,0 +1,2000 @@
+  1 giu-cho-tuyet | Ông John nhấc cái ghế giữ chỗ của Farhan đi, rồi lại đặt về.
+  2 strike | Susanna rủ mọi người ngừng tay, đình công ở ruộng ngô Bờ Đông.
+  3 thu-duoc | Ông Frank bật máy, cả phố im một giây rồi ồ lên.
+  4 tiec-nghi-huu | Cả chỗ làm mở tiệc tiễn bà Sunita về hưu.
+  5 doc-bao-chung | Chị kế toán Ximena đọc báo cho cả nhóm nghe.
+  6 bury | Mùa thu năm 292, đám tang ông Michael có 30 người tới tiễn.
+  7 moved | Mùa thu năm 266, bà phục vụ Naomi dọn về khu Trung Tâm.
+  8 split | Mùa đông năm 333, anh Diego chia tay người yêu là Esther.
+  9 anh-em-gop-von | Mùa thu năm 44, anh Ezra và em gái là Phoebe góp vốn làm ăn.
+ 10 dem-tat-den | Mùa xuân năm 439, một khu tối hẳn mà không ai sợ.
+ 11 chua-chay | Mùa hạ năm 320, bảy phút sau, chỉ còn khói.
+ 12 tu-do-me-gui | Bốn năm sau, Laura nhận thùng đồ mẹ là Leah gửi lên ký túc xá.
+ 13 van-dong-ho | Bốn năm sau, nhà máy của Jerome vặn chậm đồng hồ để thợ làm thêm.
+ 14 tang-luong | Mùa hạ năm 80, chủ trả thêm cho chị Patience.
+ 15 brawl | Chị thợ bện thừng Temperance xô xát với đồng nghiệp là Charity ở quán Con Vẹt.
+ 16 gather | Hai mùa sau, Temperance đi từng nhà, gom tiền giúp anh Gideon.
+ 17 doc-giay-giup-ba | Hai mùa sau, bé Nikhil đọc giấy tờ giúp ông mình là Chidi.
+ 18 xe-dau-tien | Bốn năm sau, nhà Hannah mua chiếc xe đầu tiên nhờ có của để dành.
+ 19 bo-duoc-ruou | Ông Abdi bỏ hẳn được rượu.
+ 20 thay-gioi-bo-di | Chị Elsje rời trường tới nơi khác dạy, bé Elias đứng tiễn.
+ 21 bua-trua-chung | Đồng nghiệp dồn bàn ăn chung, bà Temperance ngồi giữa.
+ 22 ban-nhac-nha-xe | Bốn năm sau, Divya lập ban nhạc, tập trong nhà để xe.
+ 23 cho-tan-som | Anh thợ lặn Derek thuê anh Mateo trông tiệm.
+ 24 atone | Mùa hạ năm 9, chị Rebecca nộp phạt và bị cấm cưỡi ngựa.
+ 25 xe-ban-do-an | Mùa xuân năm 334, anh Oscar mở nắp nồi, mùi thơm kéo anh Frank tới.
+ 26 di-bo-doi-phieu | Bà Erin đi đầu đoàn người về toà thị chính, tay giơ biển.
+ 27 coi-tan-ca | Còi tan ca, Carlos cùng thợ đổ ra phố.
+ 28 bo-luat-cu | Thành phố bỏ một luật cũ sau nhiều lá đơn của dân.
+ 29 nho-trong-con | Mùa thu năm 417, anh thợ lặn Anders gửi con ở nhà ông Andrew một buổi.
+ 30 storm | Bão đổ vào thành phố.
+ 31 hai-truong-dau | Ba ngày sau, trường của bé Ezra thi đấu với trường bên.
+ 32 giam-thue | Người thu thuế được mời uống nước nhờ quỹ thành phố còn dư.
+ 33 chia-kho-ngo | Mùa đông năm 37, kho ngô mở ra, nhà đông trẻ được đong trước.
+ 34 den-bien-sang | Hải đăng sáng đêm đầu tiên.
+ 35 choi-co | Hai mùa sau, Prudence và chị Eliza chơi một ván cờ dài cả buổi.
+ 36 xin-doi-phan-khu | Bốn năm sau, bà Amy xin xây cao hơn mức cho phép.
+ 37 hoi-cho | Mùa thu năm 310, ông Gus đem bánh tới dự thi ở hội chợ.
+ 38 khoi-benh | Bốn năm sau, bà Rebecca bình phục.
+ 39 lap-hoi-tho | Mùa xuân năm 330, bà Bridget đứng ra ghi tên từng người vào hội thợ.
+ 40 chay-nha | Mùa xuân năm 36, sạp vải Cảng Cũ bén lửa vì hư hỏng đã lâu.
+ 41 nham-nhom-lop | Tin chị thợ điện Sarah định gửi riêng thì ba mươi nhà cùng đọc.
+ 42 tong-tien | Chị thợ lặn Irena đưa phong bì cho ông Daniel ở góc khuất.
+ 43 ruin | Mùa đông năm 431, trạm khí Vòm Bắc cháy rụi.
+ 44 vo-no | Giữa lúc khan hàng, bà bán linh kiện Maeve đếm lại tiền nhà, không còn gì.
+ 45 thu-cung-lac | Hai mùa sau, bà Soyeon dán giấy tìm thú cưng khắp phố, anh Alex dắt về tận nhà.
+ 46 forgive | Mùa đông năm 28, anh Jonas tha thứ cho vợ là Dorcas.
+ 47 ban-do-truoc-san | Mùa đông năm 374, bà Denise ghé sân nhà anh Kevin, mua lại đúng món mình bán năm trước.
+ 48 outbreak | Mùa thu năm 276, nhà nào cũng có người mắc sốt ban.
+ 49 mo-tiem | Chị trồng rong Dolores treo biển khai trương siêu thị Lúa Vàng.
+ 50 nau-chay | Mùa xuân năm 410, chị Beth bưng ra một món đen thui, vẫn có người ăn hết.
+ 51 heal | Lucia bình phục.
+ 52 dat-ten-cho-may | Hôm sau, máy giúp việc nhà ông Rui từ nay có tên riêng.
+ 53 together | Mùa đông năm 445, 36 người trong khu xúm lại dựng xưởng in nhà phố Seawall.
+ 54 doan-tu | Mùa đông năm 403, ông thợ lặn Henry đón em trai là Anders từ xa về, suýt không nhận ra.
+ 55 boc-ngo | Hai mùa sau, Susanna đi bóc ngô với cả thị trấn.
+ 56 preg | Mùa thu năm 50, chị thợ đóng tàu Charity có thai.
+ 57 open | Mùa thu năm 325, nhà máy Đèn Bão mở cửa, chủ là chị Amelia.
+ 58 lap-hoi-tho | Hai mùa sau, bà Lauren gọi thợ tới họp sau giờ làm, có người canh cửa.
+ 59 tranh-luan | Mùa xuân năm 16, ông Caleb và anh Felix cãi nhau trên bục, đám đông vỗ tay cho cả hai.
+ 60 cut | Thợ ở tiệm bánh Medeiros nhận lương thấp hơn trước.
+ 61 quy-du | Mùa hạ năm 15, thành phố thu nhiều hơn chi.
+ 62 giai-thieu-nhi | Mùa xuân năm 446, bé Jason đánh trúng bóng rồi chạy nhầm hướng.
+ 63 storm | Bão đổ vào thành phố.
+ 64 tiec-bat-ngo | Hôm sau, ông Sal vừa mở cửa, cả nhà ùa ra chúc mừng sinh nhật tám mươi tuổi.
+ 65 ban-re | Mùa xuân năm 56, anh thợ rèn Silas bán rẻ cả tiệm trong một ngày.
+ 66 om | Mùa hạ năm 34, bà Charity mắc đậu mùa vì trời quá nóng.
+ 67 exposed | Mùa xuân năm 30, anh Jonas biết vợ là Eliza lén qua lại với anh Josiah.
+ 68 ra-luat | Mùa đông năm 431, thành phố ra luật mới giữa mùa dịch.
+ 69 theft | Ba ngày sau, Joan lấy trộm tiền.
+ 70 gia-tang | Bảng giá đổi hai lần trong một ngày.
+ 71 gui-tien-ve | Hôm sau, Amy gửi về cho chị gái là bà Lucy một phong bì.
+ 72 dat-ten | Nhà chị Mercy mỗi người một ý, đứa bé vẫn chưa có tên.
+ 73 hai-to-bo-nhiem | Mùa xuân năm 51, hội đồng cãi nhau xem tờ bổ nhiệm nào mới thật.
+ 74 murder | Cuộc xô xát giữa anh Rommel và bạn thân là ông Andrew ở xưởng đóng tàu Bờ Đông làm một người chết.
+ 75 sinh-nhat-thanh-pho | Mùa thu năm 286, đèn khắp nơi bật cùng lúc mừng thành phố thêm một tuổi.
+ 76 man-han | Mùa đông năm 277, anh Simon ra tù.
+ 77 mua-mon-mo | Bốn năm sau, Rose ôm gói hàng về, đi nhanh hơn thường ngày.
+ 78 teach | Mùa hạ năm 439, anh Daniel theo đồng nghiệp là ông Feng học việc ở xưởng in nhà phố Seawall.
+ 79 saved | Mùa thu năm 402, chị Alice đưa ông Otis ra khỏi đám cháy.
+ 80 ra-toa-doi-tu-do | Hai mùa sau, Violet kiện ra toà và giành lại tự do.
+ 81 affair | Mùa đông năm 11, chị Martha và anh Obadiah hẹn hò sau lưng người nhà.
+ 82 ngoi-hien | Hôm sau, ông William ngồi hiên nhà chào người đi qua.
+ 83 dung-bia | Ba ngày sau, bia của bà Alice có hoa ngay ngày đầu.
+ 84 den-bien-sang | Mùa hạ năm 15, vệt sáng đầu tiên quét qua các mái nhà.
+ 85 ngap | Khu ven cảng chìm trong nước vì hư hỏng đã lâu.
+ 86 hang-e | Hôm sau, hàng của ông John ế chất đống vì giá cái gì cũng cao.
+ 87 nhat-duoc-vi | Mùa đông năm 41, anh thợ đóng tàu Matthias nhặt được đồ rơi của bà Charity và đem trả.
+ 88 xach-do-giup | Mùa hạ năm 257, chị thợ điện Monique xách đồ giúp bà Jessica.
+ 89 le-mua | Mùa hạ năm 324, hội chợ nông sản bắt đầu, cả phố đổ ra xem.
+ 90 sober | Hôm sau, Karin cai được rượu.
+ 91 dau-vat | Ba ngày sau, Martha và anh Nathaniel vật nhau, cỏ bay khắp bãi.
+ 92 phai-long | Hai mùa sau, Andre bắt đầu để ý chị Beth.
+ 93 ra-rieng | Mùa xuân năm 260, chị phục vụ Rose ra ở riêng.
+ 94 maimed | Mùa thu năm 64, anh Thomas bị thương lúc đang làm ở đồng cỏ Muối.
+ 95 chay-quanh-pho | Ba ngày sau, Jerome chạy giải tháng Tư quanh thành phố.
+ 96 thay-gioi-bo-di | Chị thợ rèn Catharina dạy buổi cuối rồi chuyển trường.
+ 97 quarrel | Ba ngày sau, bà Mercy và bạn thân là Nathaniel lời qua tiếng lại ở quán Chuông Nứt.
+ 98 bai-nhiem | Bà Joan kê bàn trước cửa tiệm, xin chữ ký bãi nhiệm.
+ 99 huy-hon | Mùa thu năm 285, chị Tess trả lại nhẫn cho người yêu là Rui.
+100 nau-chay | Mùa hạ năm 34, vì đem lòng yêu, chị Ruth bưng ra một món đen thui, vẫn có người ăn hết.
+101 dam-xe | Mùa đông năm 371, chị Renee đâm phải bà Elena.
+102 phai-long | Mùa đông năm 1, anh Gideon bắt đầu để ý chị Prudence.
+103 den-dau-pho | Mùa thu năm 329, con phố tối nhất đã có đèn.
+104 dem-so-dan | Mùa thu năm 84, trang ghi trẻ sơ sinh mỏng hơn mọi năm.
+105 con-ruc-re-ve | Mùa hạ năm 339, chị Renee về thăm nhà cùng chị Margaret, bếp kê thêm một cái ghế.
+106 dung-nha-kho | Hai mùa sau, Sophia có nhà kho mới sau một ngày cả thị trấn góp tay.
+107 bi-chan-hang | Cảng bên kia không nhận hàng của thành phố nữa.
+108 hooked | Hai mùa sau, Constance ngày nào cũng phải uống.
+109 gather | Hai mùa sau, ông Jason đi từng nhà, gom tiền giúp bạn thân là ông Hugh.
+110 mat-bao-hiem | Mùa xuân năm 280, anh Erik đếm số thuốc còn lại trong lọ.
+111 together | Mùa hạ năm 362, tám người góp công dựng trạm khí Vòm Bắc.
+112 quan-ba-gio-sang | Mùa hạ năm 438, anh Derek uống cà phê lúc ba giờ sáng, chị Isabel rót thêm mà không hỏi.
+113 sober | Mùa đông năm 450, bà Lauren bỏ hẳn được rượu.
+114 co-voi-may | Lupe thua máy ván thứ ba.
+115 sinh-doc-duong | Bốn năm sau, người qua đường quây lại che cho Susanna sinh con.
+116 adopt | Hai mùa sau, bé Miguel có nhà mới, làm con nuôi của Frank.
+117 bo-nha-di | Cậu John bỏ nhà đi.
+118 bi-chan-hang | Xe hàng phải quay đầu giữa đường.
+119 mua-nha-dau-tien | Hôm sau, Beth cầm chìa khoá căn nhà đầu tiên.
+120 chu-lam-cung-tho | Mùa xuân năm 270, áo đẹp của chị Julia dính đầy dầu, thợ nhìn trộm.
+121 ruin | Không ai giữ nổi quán trọ Mỏ Neo trước ngọn lửa.
+122 met | Bốn năm sau, Asa với anh Silas làm quen ở quán trọ Mỏ Neo.
+123 co-thai | Carmen báo tin có thai, chồng là Werner đứng ngẩn ra.
+124 come | Isaac từ nơi khác tới, mong có việc làm.
+125 tra-on | Hai mùa sau, Imani đặt cái gói lên bàn nhà ông Max rồi đi ngay.
+126 thang-chuc | Mùa xuân năm 421, chị Nicole được giao việc lớn hơn ở xưởng thuyền gỗ Cửa Sông.
+127 ban-hang-hong | Hai mùa sau, vì đang mắc nợ, nhà bà Liên bán phải đồ hỏng, khách đổ bệnh.
+128 bo-tron | Người ta treo thưởng tìm ông bán cá Samuel, bạn thân là bà Phillis biết mà không khai.
+129 chiem-duong | Có xe tới, bé Lucy hô một tiếng, cả bọn dạt vào lề.
+130 xay-lon | Thành phố khởi công một công trình lớn.
+131 nha-hoang | Bé Megan lập hội kín trong căn nhà bỏ hoang, ai vào phải nói mật khẩu.
+132 khau-chan | Mùa xuân năm 15, bà Eliza thêm một ô vào tấm chăn chung.
+133 mat-vi-benh | Mùa xuân năm 420, bà Alice mất, người nhà ngồi bên.
+134 tai-nan-lao-dong | Chị thợ rèn Violet bị thương lúc đang làm ở vườn táo Đồi Đèn.
+135 rung-dat | Mùa thu năm 446, đất rung.
+136 xem-bong | Anh Walter hét to tới mức nhà bên cũng biết vừa ghi điểm.
+137 ruin | Mùa hạ năm 87, sạp vải Cảng Cũ chỉ còn mấy bức tường.
+138 uong-qua-chen | Hôm sau, Prudence ngồi uống ở quán Chuông Nứt.
+139 reach | Phu cáng tới sau 20 phút.
+140 gui-tien-ve | Mùa đông năm 387, anh Andres nhận được tiền chị gái là Jiwoo gửi về giúp.
+141 chia-tien-quy | Mùa hạ năm 294, hội đồng cãi tới khuya về từng khoản chi.
+142 moved | Hôm sau, Reuben chất đồ lên xe, sang ở khu Đồi Đèn.
+143 tre-khoi-nghiep | Bà Maria mua nước chanh của bé Neil, trả dư tiền.
+144 maimed | Anh Amos bị thương lúc đang làm ở lò rèn phố Mill.
+145 hero | Mùa hạ năm 23, bà Lydia xông vào khói cứu chị Dorcas, dù hai người đang thù nhau.
+146 hai-phut-moi-nguoi | Hôm sau, Renee xếp hàng chờ nói, chỉ để khen cái cây trước nhà.
+147 thu-hong | Mùa thu năm 316, anh Kenji thử món mới, hỏng.
+148 cho-linh-kien | Hôm sau, bà Laura đưa chị Lucia một cánh tay máy, lấy về hai con mắt máy.
+149 foe | Neil và bà Rina thành kẻ thù.
+150 sap-nha | Mùa xuân năm 331, mái quán Bếp Lửa sụp, người ta bới gạch tìm người.
+151 mat-bao-hiem | Mùa thu năm 275, chị Amy hoãn đi khám, bảo hiểm đã hết.
+152 le-ta-on | Nhà chị Esther không bày tiệc Lễ Tạ ơn, họ đi dự lễ tưởng niệm.
+153 tang-luong | Bốn năm sau, bà Astrid đếm lại phong bì hai lần, dày hơn thật.
+154 di-bien | Mùa đông năm 319, nhà chị Margaret lái xe đi chơi xa.
+155 nha-moc-sai | Mùa xuân năm 438, anh Jerome ngủ dậy, thấy nhà có thêm phòng tròn.
+156 chung-tay | Mùa thu năm 410, mỗi người một tay, 19 người cùng dựng xưởng may phố Garment.
+157 contest | Mùa đông năm 21, bà thợ đóng tàu Charity hơn đồng nghiệp là Elias một chút, giành giải nhất.
+158 so-no-cho | Mùa thu năm 45, anh Jonas chưa có tiền, chị Mercy vẫn gói hàng cho.
+159 di-cho-bi-hoi | Mùa hạ năm 23, chị Hope đang chọn cá thì anh Gideon hỏi chuyện thuế.
+160 mua-thi | Mùa đông năm 262, cô bé Peggy học thi tới khuya.
+161 come | Armando từ nơi khác tới, mong có việc làm.
+162 bo-tron | Hai mùa sau, Isaac trốn khỏi nơi giữ mình làm nô lệ.
+163 thanh-tho-gioi | Luis lên tay nghề, khách nào cũng hỏi tên.
+164 hai-to-bo-nhiem | Hội đồng cãi nhau xem tờ bổ nhiệm nào mới thật.
+165 don-kien-nghi | Mùa xuân năm 282, bà Hạnh cầm đơn đi từng nhà xin chữ ký.
+166 chay-quanh-pho | Hai mùa sau, Vinh về đích gần cuối, được vỗ tay to nhất.
+167 brawl | Mùa hạ năm 50, anh Christian đánh bà Mercy ở quán Con Vẹt.
+168 nghe-dai-chung | Mùa thu năm 305, ông Andre vặn đài to lên cho cả nhà cùng nghe.
+169 come | Mùa xuân năm 369, chị Julia tới thành phố với một túi đồ.
+170 tra-on | Simone đặt cái gói lên bàn nhà chị Beth rồi đi ngay.
+171 dem-tat-den | Mùa xuân năm 435, cả khu tắt đèn một đêm.
+172 plague | Anh Greg mang sốt ban vào thành phố.
+173 ga-tay-chay | Hai mùa sau, bà Carmen mở lò, khói ra trước gà tây.
+174 em-be-duoi-ban | Hai mùa sau, người ta thấy đôi chân của bé Jordan thò ra dưới sạp.
+175 no-hui | Bốn năm sau, ông Paolo mở sổ quỹ ông Derek giữ, tiền không còn.
+176 vo-no | Hôm sau, nhà Lydia không còn đồng nào.
+177 confess | Hôm sau, Reza tự tới nhận tội.
+178 foe | Mùa đông năm 44, chị bán cá Violet với hàng xóm là bà Mary cạch mặt nhau.
+179 cuu-kip | Ông Thomas thoát chết trong gang tấc.
+180 feast | Cả phố nghỉ tay xem hội chợ nông sản.
+181 duc-chuong | Mùa xuân năm 41, nhà nào cũng bỏ một món đồng vào lò đúc chuông.
+182 dem-tat-den | Mùa thu năm 439, một khu tối hẳn mà không ai sợ.
+183 chu-lam-cung-tho | Hai mùa sau, Simon là chủ mà xuống làm cùng thợ.
+184 truong-vang | Trường đóng bớt lớp.
+185 bieu-tinh | Bà Mercy giơ biển đi cùng đoàn người giữa phố.
+186 ngoi-hien | Nathaniel gật đầu chào ông Silas từ ngoài hiên, rồi thành câu chuyện.
+187 brawl | Hôm sau, Imani đánh anh Hassan ở quán Mỏ Neo.
+188 nga-song | Hôm sau, David trượt chân khỏi bến, ông Hugh ném dây ra.
+189 hat-rong | Ba ngày sau, ông Elias hát dạo ở quán trọ, cả quán quên rót rượu.
+190 hoc-gioi | Mùa đông năm 381, cô bé Grace được điểm cao nhất lớp.
+191 murder | Mùa hạ năm 20, anh thợ bện thừng Thomas xô xát với đồng nghiệp là Constance ở quán Ba Thùng; người ấy không qua khỏi.
+192 thi-chowder | Mùa đông năm 427, ông Luis thi nấu chowder.
+193 school | Hôm sau, bé Daniel bắt đầu tới trường.
+194 hear | Hôm sau, chuyện tới tai Peggy.
+195 doc-bao-chung | Ba ngày sau, Andres đọc báo cho cả nhóm nghe.
+196 sinh-doc-duong | Mùa hạ năm 439, chị Keiko sinh con giữa đường, chị Emily đỡ giúp.
+197 bo-che-do-no-le | Mùa hạ năm 20, chế độ nô lệ bị bãi bỏ, những người đã đòi điều ấy bao năm được tự do.
+198 doi-dat-ra-toa | Hai mùa sau, ông Leon đứng trước toà, ba đời trong nhà cùng ra làm chứng.
+199 kiem-so | Kiểm sổ thành phố, tiền hụt ở chỗ bà Temperance giữ.
+200 ban-banh-gay-quy | Hai mùa sau, bé Hassan bán bánh gây quỹ cho lớp.
+201 tax | Mùa thu năm 38, dân phải nộp thuế 13%, cao hơn trước.
+202 ngu-quen | Bốn năm sau, bà Molly ngủ ngồi ở quán Đèn Lồng.
+203 nham-nhom-lop | Tin Calvin định gửi riêng thì ba mươi nhà cùng đọc.
+204 rebuilt | Mùa thu năm 320, quán chowder Mũi Đá được dựng lại.
+205 giai-thieu-nhi | Bé Andres đánh trúng bóng rồi chạy nhầm hướng.
+206 cho-nong-dan | Chị Chloe đi chợ nông dân sáng thứ Bảy.
+207 khau-chan | Hôm sau, ông Cornelius thêm một ô vào tấm chăn chung.
+208 dung-ra-che | Mùa thu năm 273, bé Margaret đứng ra bênh bạn thân là Tyler trước đám bắt nạt.
+209 wed | Hôm sau, Ashley và người yêu là Luis làm đám cưới, 39 người tới chung vui.
+210 giu-cho-tuyet | Ba ngày sau, anh Patrick nhấc cái ghế giữ chỗ của bà Marisol đi, rồi lại đặt về.
+211 doc-giay-giup-ba | Ba ngày sau, bé Hana đọc từng dòng, bà mình là Leah gật rồi hỏi lại dòng đầu.
+212 bat-giu | Ba ngày sau, toà phạt Isaac hai mùa tù.
+213 tro-dua-xuong | Ba ngày sau, Hannah dán một tờ giấy sau lưng đồng nghiệp là David.
+214 gather | Hai mùa sau, Silas đi từng nhà, gom tiền giúp hàng xóm là Anna.
+215 broke | Mùa đông năm 437, anh thợ lặn Michael đếm lại tiền nhà, không còn gì.
+216 teach | Bốn năm sau, anh pha rượu Bảo theo ông Carlo học việc ở lò gốm Men Xanh.
+217 affair | Mùa thu năm 378, chị Alice giấu người nhà, hẹn gặp anh David.
+218 open | Mùa xuân năm 274, anh Tuấn treo biển khai trương xưởng may phố Garment.
+219 tu-do-me-gui | Chị Ximena nhận thùng đồ bố là Jerome gửi lên ký túc xá.
+220 admit | Temperance được đưa tới nhà bà lang Đồi Đèn sau 26 phút.
+221 saved | Bốn năm sau, Katie được chị Lupe đưa ra kịp.
+222 maimed | Hôm sau, Carlos bị thương lúc đang làm ở lò gốm Men Xanh.
+223 phuoc-tau | Mùa hạ năm 307, ông Sean đưa tàu ra dự lễ ban phước.
+224 den-doi-mau | Mùa thu năm 275, cả phố đổi màu đèn cùng lúc.
+225 bat-nat | Bé Matthias đi đường vòng về nhà để tránh bé Mercy.
+226 mon-cuoi | Mùa xuân năm 403, ông James giành nhau với anh Terrence món hàng cuối của tiệm.
+227 goi-nham-so | Bốn năm sau, Jessica gọi nhầm, chị Nora không chịu cúp máy.
+228 hai-to-bo-nhiem | Mùa đông năm 18, hai tờ giấy, hai con dấu, chỉ có một cái ghế.
+229 hop-xom | Bốn năm sau, bà Liza gõ bàn xin nói, không ai nghe.
+230 doan-khach-xa | Đoàn khách phương xa ghé thành phố.
+231 phieu-tien-truong | Mùa hạ năm 367, biển thuận, biển chống cắm xen kẽ trên các bãi cỏ.
+232 bua-rau-that | Nhà chị Julia ăn bữa rau trồng bằng đất.
+233 gather | Ba ngày sau, bà Molly đi từng nhà, gom tiền giúp hàng xóm là Brian.
+234 ban-ky-uc | Ông Long bán đi một mùa hè đã sống cùng bạn thân là bà Idalina.
+235 nguoi-hoc-viec | Ba ngày sau, bà Naomi giao cho chị Dolores việc đầu tiên: quét xưởng.
+236 grow | Xưởng in nhà phố Seawall treo biển tuyển, lấy thêm ba người.
+237 thi-truot | Vì lớp quá đông, bé Obadiah dò bảng tên hai lần, không thấy tên mình.
+238 ban-re | Josiah bán rẻ một ngày, khách nào cũng ôm về quá tay.
+239 phuoc-tau | Mùa hạ năm 311, chị Rose đưa tàu ra dự lễ ban phước.
+240 nguoi-thu-ba | Bốn năm sau, Rachel lén qua lại với chị Lourdes.
+241 phai-long | Patrick bắt đầu để ý chị Lupe.
+242 om | Mùa xuân năm 442, ông Jun mắc cúm mùa.
+243 exposed | Ba ngày sau, chị Rosa biết Ryan lén qua lại với anh Saul.
+244 dung-nha-kho | Anh thợ may buồm Isaac có nhà kho mới sau một ngày cả thị trấn góp tay.
+245 broke | Hôm sau, nhà Long không còn đồng nào.
+246 vuon-chung | Miếng đất trống thành vườn chung.
+247 tu-do-me-gui | Ernesto nhận thùng đồ mẹ là Esther gửi lên ký túc xá.
+248 mua-long | Mùa hạ năm 72, anh thợ may buồm Johann phát quà lấy lòng dân.
+249 lay-nham-com | Hai mùa sau, hộp cơm của chị Irena biến mất, Yvonne nhìn đi chỗ khác.
+250 ill | Chị Molly mắc cúm mùa.
+251 chiem-duong | Mùa đông năm 445, bé Curtis cùng lũ trẻ chiếm cả con đường để chơi.
+252 nha-moi-ve-ngo | Hôm sau, Conrad dọn tới, bà Temperance mang bánh sang chào.
+253 hang-e | Mùa xuân năm 320, hàng của anh Jerome ế chất đống.
+254 dat-ten-cho-may | Ba ngày sau, nhà Grace đặt tên cho máy giúp việc.
+255 giao-nham-hang | Mùa đông năm 450, chị điều máy Ximena và hàng xóm là ông Manuel mở nhầm hộp của nhau.
+256 la-rau-dau | Mùa hạ năm 429, vòm có thêm một mảng xanh.
+257 bau-cu | Mùa thu năm 259, ông Daniel thắng cử.
+258 bai-nhiem | Hôm sau, bà Maeve gom chữ ký bãi nhiệm thị trưởng.
+259 sinh-con | Mùa đông năm 11, chị thợ rèn Dinah sinh con trai là bé Peter; từ ngày đầu, luật đã coi đứa bé là của người khác.
+260 trom-nha | Ba ngày sau, Reuben cạy cửa sổ nhà chị Hannah giữa lúc tối đèn.
+261 cau-hon | Ba ngày sau, Thomas quỳ xuống ở bãi cỏ chung, hỏi cưới người yêu là Susanna.
+262 storm | Gió đông bắc nổi lên, bão vào tới bến.
+263 broke | Mùa đông năm 364, nhà bà Pilar không còn đồng nào.
+264 doi-ca-giup | Hôm sau, anh Obadiah được về với nhà nhờ ông John nhận ca thay.
+265 ly-hon | Bốn năm sau, vì cơn nghiện, Karin dọn ra, cuộc hôn nhân với chồng là Elijah chấm dứt.
+266 dem-ke-ma | Bé Reuben nghe chị Martha kể chuyện ma, không dám đi ngủ.
+267 chiem-duong | Bé Amos và lũ bạn chơi bóng giữa phố tới tối.
+268 adopt | Ba ngày sau, bé Maeve có nhà mới, làm con nuôi của Jordan.
+269 ba-doi-mot-nha | Fritz kê thêm giường, cả nhà ba đời dồn về ở cùng.
+270 teach | Hai mùa sau, bà Eliza dạy nghề cho đồng nghiệp là Rebecca ở ruộng ngô Bờ Đông.
+271 tich-tru | Mùa thu năm 22, chị Rebecca tích hàng trong kho chờ giá lên.
+272 tiec-bat-ngo | Ba ngày sau, bà Kavita biết trước cả tuần mà vẫn làm bộ bất ngờ giữa tiệc mừng tuổi tám mươi.
+273 feast | Hội chợ nông sản bắt đầu, cả phố đổ ra xem.
+274 em-be-duoi-ban | Bốn năm sau, bé Rachel trốn dưới sạp.
+275 tiec-nha | Hôm sau, bà Hannah nấu một nồi lớn, gọi bạn bè tới ăn tiệc.
+276 feast | Cả phố nghỉ tay xem diễu hành ngày lễ.
+277 khong-mua-tra | Mùa đông năm 29, khi dân đã hết chịu nổi, người ta uống nước lá vườn, khen ngon mà nhăn mặt.
+278 guc-vi-met | Hôm sau, vì nợ nần, Eric làm tới lúc chân không đứng vững.
+279 buoc-lon | Bé Walter tự buộc được dây giày, khoe ngay với mẹ là Shirin.
+280 dat-ten-cho-may | Nhà bà Grace đặt tên cho máy giúp việc.
+281 chia-kho-ngo | Các nhà chia nhau kho ngô cuối đông.
+282 cho-muon | Anh Aaron giúp đồng nghiệp là Ngân một số tiền.
+283 la-rau-dau | Mùa thu năm 431, vòm có thêm một mảng xanh.
+284 may-xin-ten | Cỗ máy xếp hàng ở toà cùng chị Rosa, chờ nhận tên.
+285 forgive | Hôm sau, Teresa tha thứ cho chồng là Lars.
+286 bat-nat | Ba ngày sau, bé Sơn đi đường vòng về nhà để tránh cậu Vinh.
+287 tong-tien | Mùa xuân năm 364, ông Jordan đưa phong bì cho chị Eleni ở góc khuất.
+288 left | Mùa đông năm 438, trời tối mà chưa ai tới đón bé Lucy.
+289 giam-thue | Thành phố giảm thuế nhờ ngân quỹ dư.
+290 mua-theo-lich | Mưa rơi đúng lịch, trẻ chạy ra trước.
+291 vo-no | Hai mùa sau, nhà Megan không còn đồng nào giữa lúc khan hàng.
+292 ve-bay-le-so | Bốn năm sau, Susanna chép sổ chán quá, vẽ luôn một con cá voi vào lề.
+293 ngoi-hien | Mùa thu năm 43, anh Obadiah đưa ghế ra hiên, ngồi tới tối.
+294 bo-duoc-ruou | Mùa xuân năm 267, anh Otis bỏ hẳn được rượu.
+295 thay-gioi-bo-di | Hôm sau, ông Scott dạy buổi cuối rồi chuyển trường.
+296 grow | Mùa đông năm 442, quầy rong Kelp nhận thêm 34 người.
+297 xe-ban-do-an | Mùa thu năm 402, bà Katie đậu xe bán đồ ăn ở góc phố.
+298 thay-moi | Bà Eleni đứng lớp buổi đầu, cậu Diego hỏi câu khó ngay.
+299 won | Sau ba ngày đứng ngoài cổng, thợ được trả lại lương cũ.
+300 crash | Bốn năm sau, Scott lạc tay khi lái xe, lao ra khỏi đường.
+301 chu-lam-cung-tho | Mùa hạ năm 31, áo đẹp của anh Dirk dính đầy dầu, thợ nhìn trộm.
+302 lon-song | Hai mùa sau, con lợn của ông Josiah sổng giữa chợ nhân ngày lễ.
+303 heal | Hai mùa sau, Matthias bình phục.
+304 hoc-gioi | Mùa xuân năm 311, bé Luis được điểm cao nhất lớp.
+305 met | Hai mùa sau, ông Martin với chị Amy làm quen ở công viên Bãi Cỏ Chung.
+306 sinh-doc-duong | Mùa xuân năm 47, chị bán cá Lydia chưa kịp tới nơi thì đứa bé ra đời.
+307 bo-nha-di | Mùa thu năm 261, cô bé Sarah ra khỏi nhà với một túi đồ, không để lại lời nào.
+308 dat-ten-cho-may | Ba ngày sau, nhà Clara đặt tên cho máy giúp việc.
+309 xay-lon | Thành phố khởi công một công trình lớn.
+310 don-lon | Mùa hạ năm 332, xưởng của chị Rose trúng đơn hàng lớn.
+311 fire | Mùa hạ năm 422, tiệm bánh Medeiros bốc cháy.
+312 ra-ung-cu | Ba ngày sau, Jessica ra ứng cử nhờ có tiếng tốt.
+313 le-ta-on | Anh Samuel tới buổi tưởng niệm bên bờ biển đúng ngày Lễ Tạ ơn.
+314 coi-tan-ca | Ba ngày sau, bà Fiona ra khỏi xưởng đúng tiếng còi tan ca.
+315 hire | Obadiah được nhận làm bán cá ở xưởng thuộc da phố Tanner.
+316 tiem-cu-nghi | Mùa đông năm 436, ông Sean khoá cửa tiệm lần cuối.
+317 hop-hoc-khu | Hôm sau, bà Fiona đi họp hội đồng trường.
+318 co-voi-may | Abe thua máy ván thứ ba.
+319 grow | Mùa thu năm 288, 25 người mới vào làm ở nhà máy gạch Bờ Xưởng.
+320 dung-nha-kho | Cả thị trấn dựng nhà kho cho chị thợ rèn Hannah trong một ngày nhờ cả phố một lòng.
+321 phim-ngoai-troi | Chị thợ mộc Joan lái xe tới bãi chiếu phim.
+322 dem-nguoc | Mùa đông năm 449, cả thành phố đếm ngược đón năm mới.
+323 arrest | Chị thợ đóng tàu Patience bị dẫn đi trước mặt cả phố.
+324 trong-cay | Mùa thu năm 266, ông bán hàng Minh đào hố trước nhà, trồng một cây non.
+325 contest | Hai mùa sau, Marvin thắng cuộc thi giữa hội, hàng xóm là bà Leila về nhì.
+326 bo-nha-di | Hôm sau, cả nhà dán giấy tìm Terrence.
+327 mua-nha-dau-tien | Mùa hạ năm 252, nhờ nhà đang dư dả, anh Eric ký tới chữ thứ hai mươi thì tên đã méo.
+328 collapse | Susanna lên cơn nguy kịch ở xưởng đóng thùng phố Cooper.
+329 bua-trua-chung | Bốn năm sau, ông Aaron đổi hộp cơm với người ngồi cạnh.
+330 tre-di-lac | Mùa hạ năm 71, bé Isaac đứng một mình ở góc phố, chờ mẹ là Eliza.
+331 friend | Hai mùa sau, bà Nicole và ông Dominic thành bạn thân.
+332 xuc-tuyet-ho | Mùa đông năm 23, lối vào nhà anh Nathaniel đã sạch tuyết, người xúc là bà Susanna.
+333 cap-cuu | Darlene được đưa tới bệnh viện Bến Đèn sau 14 phút.
+334 lon-song | Ông Cudjoe đuổi theo con lợn khắp chợ.
+335 dam-tang | Mùa hạ năm 298, đám tang bà Sarah có tám người tới tiễn.
+336 xuc-tuyet-ho | Bốn năm sau, bà Ida dọn sạch lối đi cho hàng xóm là Zofia rồi lặng lẽ về.
+337 uong-qua-chen | Bốn năm sau, bà Ida uống hơi nhiều ở quán Con Vẹt.
+338 tre-khoi-nghiep | Mùa hạ năm 68, bé Abigail bán cho anh David cốc nước chanh đầu tiên.
+339 atone | Ba ngày sau, Justin tới tận nơi xin lỗi, trả không thiếu đồng nào.
+340 met | Chị thợ vá vòm Farah và chị Simone làm quen, ít lâu sau đã thân.
+341 party | Bốn năm sau, Erin nấu một nồi lớn, gọi bạn bè tới ăn tiệc.
+342 moved | Mùa hạ năm 55, anh thợ đóng tàu Aaron chất đồ lên xe, sang ở khu Xóm Thừng.
+343 di-bien | Mùa hạ năm 332, bà Alice chất đồ tới nóc xe, quên đúng một cái gối.
+344 cuu-tro | Mùa hạ năm 254, anh Nils nhận tiền cứu trợ thất nghiệp.
+345 quit | Constance xin nghỉ, vì đã có chỗ khác.
+346 phao-hoa-4-7 | Mùa hạ năm 385, pháo hoa bắn lên, mặt nước sáng theo.
+347 ban-luu-thuc | Bản lưu của ông Ramon tỉnh dậy.
+348 mua-mon-mo | Chị Nora ôm gói hàng về, đi nhanh hơn thường ngày.
+349 thu-qua-bien | Ba ngày sau, lá thư đi bốn tháng mới tới tay Josiah.
+350 trom-nha | Vì không bỏ được rượu, chị Pearl đột nhập nhà anh Henry, lấy đồ.
+351 cong-thuc-ba | Mùa thu năm 275, ông Walter nấu không cần đong, cháu là bé Nora ghi vội từng bước.
+352 quarrel | Hôm sau, Lydia cãi nhau với hàng xóm là ông Obadiah ở sạp muối phố Salt.
+353 tiec-nghi-huu | Mùa thu năm 21, cả chỗ làm mở tiệc tiễn ông Obadiah về hưu.
+354 tang-luong | Mùa hạ năm 320, bà Peggy được tăng lương.
+355 noi-ghen | Hai mùa sau, Leela nổi ghen với người yêu là Miguel.
+356 don-hien-truong | Người ta dọn năm phút thì xong.
+357 hop-thi-tran | Thị trấn họp, chị thợ đóng tàu Juba xin nói trước.
+358 quit | Mùa xuân năm 267, chị Simone đổi chỗ làm.
+359 mua-tu-do | Chị thợ bện thừng Sarah trả đủ tiền, chuộc được em gái là Charity.
+360 dam-tang | Hôm sau, sáu người tới đưa tang bà Katie.
+361 tong-tien | Bà Pearl đưa phong bì cho Soyeon ở góc khuất.
+362 school | Bé Grace bắt đầu tới trường.
+363 tu-do-me-gui | Chị Esther gửi cho con trai là Leif một thùng đồ ăn, hộp nào cũng dán giấy dặn.
+364 thu-cho-nguoi-xa | Bốn năm sau, George viết thư cho bạn cũ ở xa là ông Rey.
+365 call | Ba ngày sau, ông Felix gọi cứu hộ cho bà Anna.
+366 het-hang | Mùa xuân năm 335, hàng khan, người ta xếp hàng dài.
+367 hop-phu-huynh | Hai mùa sau, Nicole ngồi ghế trẻ con nghe thầy cô nói chuyện.
+368 dinh-cong | Mùa đông năm 308, anh Carlo rủ mọi người ngừng tay, đình công ở xưởng mộc phố Cordage.
+369 contest | Hai mùa sau, cuộc thi ngày hội có 39 người, Amy về nhất.
+370 ban-banh-gay-quy | Hôm sau, cả trường xếp hàng mua bánh gây quỹ của Maria.
+371 huy-hon | Bốn năm sau, Elias trả lại nhẫn cho người yêu là Rebecca.
+372 cat-cuu-ho | Mùa thu năm 388, thành phố cắt tiền cứu hộ.
+373 tro-cu-ve | Hôm sau, Wilhelmina ghé trường cũ, ông Isaac vẫn còn đứng lớp.
+374 so-no-cho | Ba ngày sau, ông William ghi sổ cho chị Patience mua chịu.
+375 hop-hoc-khu | Ba ngày sau, Ida nói hai phút ở hội đồng trường, chuông reo vẫn nói tiếp.
+376 cat-bang | Mùa thu năm 413, thành phố cắt băng khánh thành công trình mới.
+377 vo-no | Mùa hạ năm 273, nhà ông Patrick không còn đồng nào vì đang mất việc.
+378 cho-ven-song | Bốn năm sau, Peter chê cái ấm của chị Violet hàn dối, rồi mua với nửa giá.
+379 tang-luong | Anh Neil cầm lương mới về khoe cả nhà.
+380 goi-nham-so | Mùa hạ năm 293, ông Andres và anh Marcus quen nhau sau một cuộc gọi nhầm.
+381 spared | Hôm sau, Hannah qua được cơn nguy kịch.
+382 sap-nha | Mùa đông năm 59, sạp muối phố Salt đổ xuống, bụi mù cả phố.
+383 ngap | Mùa xuân năm 312, nước ngập vào phố.
+384 thi-truot | Hai mùa sau, bé Marta dò bảng tên hai lần, không thấy tên mình.
+385 bi-chan-hang | Hàng của thành phố bị nơi khác chặn.
+386 cau-ca | Bốn năm sau, Oscar đi câu về tay không.
+387 crush | Anh Justin thầm thích anh Sean, gặp là đỏ mặt.
+388 tra-on | Hôm sau, Rebecca đặt cái gói lên bàn nhà chị Hope rồi đi ngay.
+389 tro-cu-ve | Ba ngày sau, Camila ghé trường cũ, ông Sean vẫn còn đứng lớp.
+390 tra-no | Mùa xuân năm 361, chị Megan hết nợ.
+391 chu-lam-cung-tho | Ba ngày sau, Ashley xắn tay áo, đứng máy với thợ.
+392 thu-cho-nguoi-xa | Hai mùa sau, Rachel viết thư cho bạn cũ ở xa là bà Peggy.
+393 mon-cuoi | Hai mùa sau, tiệm còn đúng một món hàng, James và bà Emily cùng muốn mua.
+394 boom | Hàng làm ra bao nhiêu bán hết bấy nhiêu.
+395 chuyen-tau-dau | Mùa thu năm 290, chuyến tàu đầu tiên vào ga.
+396 doi-dat-ra-toa | Bà Bernice kiện đòi đất, toà hỏi người Wampanoag có còn là một dân tộc không.
+397 boom | Mùa thu năm 6, hàng làm ra bao nhiêu bán hết bấy nhiêu.
+398 laid | Hôm sau, xưởng bớt người, Ernesto phải nghỉ.
+399 xin-doi-phan-khu | Ba ngày sau, Nicole đặt mô hình toà nhà lên bàn họp, hàng xóm là Javier chỉ vào cái bóng của nó.
+400 o-dich | Mùa xuân năm 311, nhà nào cũng có người mắc cúm mùa.
+401 gap-nguoi-la | Mùa hạ năm 302, chị bán hàng Maeve quen bà Liza ở phở Bà Liên.
+402 tax | Mùa xuân năm 429, dân phải nộp thuế 11%, cao hơn trước.
+403 gia-nha-sut | Hai mùa sau, ông Nathan hạ giá bán nhà lần thứ tư.
+404 doi-dat-ra-toa | Hôm sau, Ruth đứng trước toà, ba đời trong nhà cùng ra làm chứng.
+405 contest | Anh Tony thắng cuộc thi giữa hội, hàng xóm là Emily về nhì.
+406 suong-nuot-pho | Mùa đông năm 417, anh Otis gọi trong sương, không ai trả lời.
+407 thay-moi | Bốn năm sau, lớp của Anders có thầy cô mới là bà Linh.
+408 die | Ông Hugh ra đi trong đêm.
+409 tan-truong | Hai mùa sau, bé Abigail tan học, cả đám kéo ra quán.
+410 cau-ca | Ông Hugh đi câu về tay không.
+411 quan-ngam | Anh lái phà Patrick mua một ổ bánh, nói nhỏ một câu, tủ bánh mở ra.
+412 ra-toa-doi-tu-do | Mùa xuân năm 17, chị thợ rèn Judith tự tìm nhân chứng, thắng kiện, thành người tự do.
+413 found | Mùa đông năm 28, chị Abigail nhặt được ví của anh Ezra và đem trả.
+414 to-tinh | Anh Leo ngỏ lời với anh Elijah và được nhận lời.
+415 guc-vi-met | Hôm sau, bà Lauren gục vì kiệt sức.
+416 con-ruc-re-ve | Ba ngày sau, Sarah về thăm nhà cùng anh Thomas, bếp kê thêm một cái ghế.
+417 dem-nguoc | Mùa đông năm 424, quảng trường kín người chờ giao thừa.
+418 nguoi-di | Chị Chloe bỏ thành phố đi nơi khác kiếm sống từ ngày mất việc.
+419 nguoi-di | Anh thợ điện Otto bỏ thành phố đi nơi khác kiếm sống vì đang mất việc.
+420 born | Mùa xuân năm 277, nhà chị Julia có thêm con trai là bé Simon.
+421 tre-di-lac | Hôm sau, đúng dịp lễ, bé Minho đứng một mình ở góc phố, chờ bố là Sơn.
+422 thi-truot | Vì trường không đủ chỗ, Asa cầm bài thi về, không nói với ai.
+423 quarrel | Bốn năm sau, Ruth cãi nhau với chị Eliza ở quán trọ Mỏ Neo.
+424 lan-vach | Bốn năm sau, Nathaniel cho cắm cọc trên đất đã hứa với người Wampanoag, nhà chị Hannah bị đuổi đi.
+425 mat-viec | Anh Pieter bị đuổi việc.
+426 ban-re | Mùa xuân năm 275, chị Efua hạ giá, khách xếp hàng từ sáng.
+427 gia-tang | Mùa xuân năm 310, giá cả tăng vọt.
+428 giai-thieu-nhi | Bốn năm sau, bé Reggie đánh bóng chày với đội nhí.
+429 die | Mùa xuân năm 402, ông Jerome qua đời.
+430 chua-chay | Lửa tắt sau 20 phút.
+431 duc-chuong | Chuông nứt ngay tiếng đầu, vẫn được treo lên.
+432 xe-tu-lai-vong | Xe tự lái chở nhầm anh bán linh kiện Michael và anh Javier đi một vòng.
+433 tu-do-me-gui | Chị Imani nhận thùng đồ bố là Kojo gửi lên ký túc xá.
+434 spared | Mùa xuân năm 429, chị Ling tỉnh lại sau cơn nguy kịch, cả nhà thở phào.
+435 anh-em-gop-von | Mùa hạ năm 268, chị Fiona với em trai là Colin tính chuyện mở tiệm chung, vẽ sơ đồ xuống đất.
+436 ho-tren-duong | Hôm sau, Tanya cá với cả khu xem bao giờ ổ gà được vá.
+437 laid | Xưởng bớt người, chị Ashley phải nghỉ.
+438 raise | Mùa xuân năm 252, lương ở quán Bếp Lửa nhích lên.
+439 broke | Mùa hạ năm 290, anh Feng đếm lại tiền nhà, không còn gì.
+440 clean | Người ta dọn 29 phút thì xong.
+441 xe-ban-do-an | Hai mùa sau, chị Maeve xếp hàng chờ mua ở xe của Rachel.
+442 hai-nha-gap | Hôm sau, nhà Carlos và nhà chị Clara gặp mặt.
+443 ong-ba-ke | Ông Obadiah kể, cháu là bé Temperance ngồi bệt dưới đất nghe.
+444 grad | Mùa hạ năm 316, chị Helen tốt nghiệp.
+445 cripple | Mùa hạ năm 364, anh Manuel mang tật suốt đời.
+446 cold | Hôm sau, một vụ án bế tắc, không bắt được ai.
+447 rac-u | Chị bán cá Christina bịt mũi bước qua đống rác.
+448 trong-cay | Bà Nicole trồng một cái cây trước nhà.
+449 meo-tren-mai | Đội cứu hoả tới gỡ con mèo của bà Carmen trên cây.
+450 mat-nguon | Cả khu mất đèn.
+451 tan-truong | Hai mùa sau, Arjun tan học, cả đám kéo ra quán.
+452 tax | Mùa đông năm 313, thuế xuống còn 23%.
+453 xin-keo | Anh Đạt phát kẹo cho bé Carlos, giả vờ sợ.
+454 chia-kho-ngo | Mùa đông năm 76, ngô đong bằng mũ, nhà nào cũng có phần.
+455 tap-lai | Cô bé Megan tập lái xe với bố là Otis.
+456 clear | Mùa hạ năm 366, người ta mở cửa phòng giam, nhận là đã bắt nhầm chị thợ vá vòm Leila.
+457 nounit | Xe cảnh sát đều đang bận, không ai tới.
+458 cho-muon | Mùa hạ năm 406, chị Jessica dọn một góc nhà cho hàng xóm là ông Manuel ở tạm.
+459 lost | Khách lớn bỏ phở Bà Liên sang chỗ khác.
+460 di-bien | Ba ngày sau, Oscar chất đồ tới nóc xe, quên đúng một cái gối.
+461 storm | Mùa đông năm 300, bão về, nhà nào cũng đóng chặt cửa sổ.
+462 ho-tren-duong | Chị điều máy Maria trồng hoa vào ổ gà trước nhà.
+463 cho-muon | Hai mùa sau, Patrick đón bạn thân là Rey về ở nhờ.
+464 tra-dat-ven-thac | Mùa hạ năm 374, người Wampanoag lấy lại đất bên suối cá trích, anh Daniel ký tờ giấy.
+465 cho-ven-song | Chị Alice chê cái ấm của ông Cuffee hàn dối, rồi mua với nửa giá.
+466 xem-ky-uc-cu | Mùa thu năm 380, bà Tanya cho cả lớp xem ký ức của mình.
+467 chay-lan | Lửa lan sang quán ăn Toa Tàu vì kẹt đường.
+468 tap-lai | Anh Neil ngồi cạnh con trai là Rui tập lái, chân đạp phanh vào sàn xe.
+469 ly-hon | Hai mùa sau, vì cơn nghiện, Naomi dọn ra, cuộc hôn nhân với chồng là Jerome chấm dứt.
+470 party | Mùa xuân năm 447, ông Hector mời bạn bè tới nhà ăn tiệc.
+471 strike | Mùa đông năm 13, chị thợ bện thừng Rebecca cầm tấm biển đầu tiên, cuộc đình công bắt đầu.
+472 open | Hôm sau, Odete treo biển khai trương chợ cá Bến Phà.
+473 dem-tat-den | Mùa hạ năm 374, đèn tắt hết, người ta kể chuyện cho nhau nghe.
+474 xe-tu-lai-vong | Bà Rachel và bà Helen bị xe chở lạc, thành một buổi đi chơi.
+475 don-xin-tu-do | Bốn năm sau, bà Rose đọc to lá đơn đòi tự do trước hội đồng, rồi viết lá thứ hai.
+476 moved | Ximena dọn về khu Đồi Phong.
+477 cho-nong-dan | Naomi mua quả cà chua xấu nhất chợ, hoá ra ngon nhất.
+478 bat-giu | Bốn năm sau, Carmela vào tù, hạn là bốn năm.
+479 rung-dat | Đất rung.
+480 anh-em-gop-von | Naomi rủ em trai là Sal bỏ tiền mở tiệm chung.
+481 may-hoc-noi-bay | Mùa thu năm 408, chị Karin phải xin lỗi khách sau câu nói của máy giúp việc.
+482 born | Mùa hạ năm 363, chị Nicole và chồng là Jordan đón con gái là bé Priya chào đời.
+483 outbreak | Phổi bụi bùng thành dịch.
+484 di-bo-doi-phieu | Mùa thu năm 308, anh Mateo đi bộ cùng đoàn người đòi quyền bầu.
+485 don-bi-lo | Tờ đơn chị Jasmine gửi nằm dưới chân một cái bàn.
+486 thieu-nguoi-lam | Hôm sau, chỗ của Margaret thiếu người làm.
+487 broken | Mùa hạ năm 262, cuộc đình công thua, máy chạy lại như chưa có gì.
+488 broken | Mùa thu năm 300, cuộc đình công thua, máy chạy lại như chưa có gì.
+489 mon-cuoi | Mùa thu năm 440, bà Claire và chị Marta cùng vớ lấy món hàng cuối trên kệ.
+490 le-nha-ben | Mùa đông năm 251, anh Patrick sang nhà anh Jun dự tiệc, được nếm một món lạ.
+491 brawl | Ba ngày sau, Xuân và đồng nghiệp là bà Katie lao vào nhau ở quán Con Vẹt.
+492 chu-dau-tien | Hôm sau, bé Amos dò tay trên bảng gỗ, đọc to một chữ.
+493 date | Bốn năm sau, Xiu ngỏ lời với anh Nathan và được nhận lời.
+494 chung-tay | Mùa hạ năm 303, 15 người góp công dựng lò gốm Men Xanh.
+495 lop-toi | Mùa xuân năm 331, anh Alex đi học lớp tối.
+496 tuyen-bo-tu-lap | Bà Sophia đọc tuyên bố tự lập giữa quảng trường.
+497 leave | Mùa xuân năm 428, anh Brian dọn đi, không nói khi nào về.
+498 tro-dua-xuong | Ba ngày sau, ông Moses dán một tờ giấy sau lưng đồng nghiệp là Jacob.
+499 la-thu-gio-hoc | Cô bé Jessica mở mẩu giấy bạn thân là bé Hannah viết, đỏ mặt.
+500 hai-nha-gap | Nhà Caleb và nhà chị Lydia gặp mặt.
+501 mua-sao-qua-vom | Sao băng vạch đầy mặt vòm.
+502 tre-khoi-nghiep | Chị bán cá Patience mua nước chanh của bé Gideon, trả dư tiền.
+503 tre-khoi-nghiep | Hôm sau, bé Gus bán cho chị Imani cốc nước chanh đầu tiên.
+504 hai-truong-dau | Hai mùa sau, trường của bé Thomas thi đấu với trường bên.
+505 raise | Mùa thu năm 373, lương ở xưởng thuyền gỗ Cửa Sông nhích lên.
+506 mo-tiem | Mùa đông năm 437, anh Fritz treo biển khai trương tiệm bánh Medeiros.
+507 found | Mùa xuân năm 286, chị kế toán Miriam chạy theo trả ông George cái ví rơi.
+508 crash | Moses không kịp dừng, đụng trúng anh Josiah.
+509 tap-lai | Bốn năm sau, chị Jessica ngồi cạnh Henry tập lái, chân đạp phanh vào sàn xe.
+510 hop-xom | Mùa đông năm 417, anh Tunde đi họp khu phố, ai cũng nói cùng lúc.
+511 low | Mùa xuân năm 256, ông Kevin suy sụp.
+512 doc-giay-giup-ba | Bốn năm sau, ông Aaron đưa tờ giấy, bé Patience đọc to cho nghe.
+513 storm | Mùa xuân năm 308, bão đổ vào thành phố.
+514 fired | Anh Daniel bị đuổi việc.
+515 don-kien-nghi | Bốn năm sau, Eliza cầm đơn đi từng nhà xin chữ ký.
+516 phao-hoa-4-7 | Mùa hạ năm 262, pháo hoa bắn lên, mặt nước sáng theo.
+517 tra-no | Chị Divina hết nợ.
+518 nguoi-hoc-viec | Hôm sau, bà Abigail giao cho chị Prudence việc đầu tiên: quét xưởng.
+519 dung-ra-che | Mùa xuân năm 33, cậu Conrad bị bắt nạt, bạn thân là Rebecca chạy tới đứng chắn.
+520 cat-gio | Hôm sau, Eliza bị cắt bớt giờ làm.
+521 gia-nha-sut | Giá nhà của anh Christian sụt.
+522 giai-thieu-nhi | Bé Luis đánh bóng chày với đội nhí.
+523 grad | Frank tốt nghiệp.
+524 co-bac | Chị Bridget ra khỏi sòng bạc với hai bàn tay trắng.
+525 me-ruou-tao | Hai mùa sau, ông Ezra nếm thử rượu táo hơi kỹ.
+526 le-ta-on | Mùa thu năm 285, bà pha rượu Lupe kê đủ kiểu ghế quanh bàn Lễ Tạ ơn.
+527 theft | Hai mùa sau, Yvonne lấy tiền không phải của mình ở xưởng đóng tàu Bờ Đông.
+528 tron-hoc | James trốn học, trèo tường sau trường.
+529 boom | Buôn bán phất lên, nhà nhà có tiền.
+530 may-xin-ten | Cỗ máy xếp hàng ở toà cùng anh Andre, chờ nhận tên.
+531 slump | Mùa hạ năm 286, chợ đời xuống, hàng ế.
+532 slump | Mùa đông năm 429, chợ đời xuống, hàng ế.
+533 gop-hui | Mùa hạ năm 257, ai ghé quán cũng bỏ vài đồng cho nhà chị Bridget.
+534 bat-nat | Mùa hạ năm 46, bé Asa bị bé Caleb bắt nạt.
+535 quyen-gop | Mùa đông năm 325, cả khu góp tiền giúp anh Javier.
+536 cau-ca | Mùa xuân năm 268, chị Naomi đi câu về tay không.
+537 khach-quen | Anh Andres vừa bước vào cửa, bà Katie đã biết anh định mua gì.
+538 gather | Mùa hạ năm 330, 28 người góp tiền giúp anh Ryan.
+539 co-voi-may | Bà bán linh kiện Megan đánh cờ với máy trong ca trực.
+540 hoc-viec-ngay-dau | Anh bán cá Josiah nhận cô bé Sophia vào nhà học việc.
+541 nguoi-thu-ba | Mùa xuân năm 272, anh Michael lén qua lại với chị Dolores.
+542 keys | Bốn năm sau, ông Feng giữ bạn thân là Reggie lại, không cho lái xe lúc say.
+543 bi-doc-ten | Ba ngày sau, Josiah ngồi im khi tên mình bị đọc lên.
+544 het-hang | Mùa xuân năm 69, kệ trống trơn, hàng người kéo ra tới góc phố.
+545 thi-chowder | Hôm sau, Naomi cho cà chua vào chowder, anh Tyler bỏ đi không chấm.
+546 thanh-tho-gioi | Bốn năm sau, Johann làm việc nhanh và khéo hơn cả người dạy mình.
+547 nha-hoang | Ba ngày sau, bé Rebecca và lũ bạn kê ghế, chia phòng trong căn nhà bỏ hoang.
+548 lop-chat | Bốn năm sau, bé Nathaniel học trong lớp tạm sau trường.
+549 di-bo-doi-phieu | Anh pha rượu Marcus đi đầu đoàn người về toà thị chính, tay giơ biển.
+550 phong-nhe | Anh thợ vá vòm George lộn một vòng, mũ bay chậm theo sau.
+551 lay-nham-com | Anh Carlo ăn nhầm hộp cơm của chị Britta.
+552 la-rau-dau | Mùa hạ năm 427, cả khu cúi nhìn một chiếc lá rêu.
+553 le-mua | Cả phố nghỉ tay xem hội chợ nông sản.
+554 nhan-nuoi | Anh David đón bé Emily về làm con.
+555 lap-hoi-tho | Ông Thomas lập hội thợ.
+556 giay-thue-nha-dat | Rahul nhận giấy báo thuế nhà đất.
+557 hooked | Hai mùa sau, Ngozi nghiện rượu.
+558 me-ruou-tao | Ba ngày sau, mẻ rượu táo của Eliza vừa mở nắp đã hết một nửa.
+559 ra-toa-doi-tu-do | Isaac kể lại từng năm trước bồi thẩm đoàn, bạn thân là ông Hendrick ra làm chứng, và vụ kiện thắng.
+560 forgive | Mùa thu năm 14, chị Hope tha thứ cho chồng là Caleb.
+561 cho-doi-xuong | Người mua ít đi, người bán thở dài.
+562 chung-tay | Mười người góp công dựng tạp hoá góc phố Elm.
+563 trom-nha | Hôm sau, chị Hannah về nhà, thấy cửa mở toang, kẻ lấy đồ là Matthias.
+564 meo-tren-mai | Mùa thu năm 278, thang vừa dựng xong thì con mèo của ông Elijah tự xuống.
+565 the-thu-vien | Bốn năm sau, bé Rose có thẻ thư viện đầu tiên.
+566 promo | Mùa thu năm 273, anh kế toán Curtis được giao việc lớn hơn ở xưởng dệt phố Loom.
+567 lac-trong-sieu-thi | Bốn năm sau, Grace lạc người nhà trong siêu thị.
+568 spared | Ba ngày sau, bà Dinah qua được cơn nguy kịch.
+569 hai-bien-bau-cu | Rachel và hàng xóm là Jun cắm hai biển bầu cử khác nhau, vẫn cho nhau mượn máy cắt cỏ.
+570 ban-luu-thuc | Anh trồng rong Danilo đứng sững khi bản lưu của chị Isabel mở mắt.
+571 chuyen-ben-gieng | Mùa xuân năm 82, chị thợ may buồm Ruth và bạn thân là ông Moses nói chuyện bên giếng.
+572 teach | Bốn năm sau, ông Andre dạy nghề cho đồng nghiệp là Tyler ở xưởng mộc phố Cordage.
+573 thu-cho-nguoi-xa | Phillis viết thư cho bạn cũ ở xa là ông Amos.
+574 don-ngo | Mùa thu năm 439, vì rác và nước bẩn, vỉa hè sạch lại sau một buổi cả phố cùng dọn.
+575 mat-moi | Asa mất mối hàng lớn.
+576 xet-xu | Hai mùa sau, phiên xử bà Rachel bắt đầu, người nhà ngồi hai bên.
+577 admit | Chị Julia vào tới bệnh viện Bến Đèn, đi mất sáu phút.
+578 uong-qua-chen | Bốn năm sau, Daniel gọi thêm một chầu rượu ở quán Góc Phố từ ngày mất việc.
+579 aid | Mùa thu năm 264, anh thợ điện Tyler giúp đồng nghiệp là bà Elena một số tiền.
+580 may-hoc-noi-bay | Ba ngày sau, bà Sofia phải xin lỗi khách sau câu nói của máy giúp việc.
+581 co-voi-may | Mùa xuân năm 428, chị Rachel đánh cờ với máy trong ca trực.
+582 kiem-so | Mùa thu năm 73, người kiểm sổ hỏi bà Barbara về một khoản không ai nhớ.
+583 bat-nat | Mùa xuân năm 83, cô bé Patience bị cô bé Abigail bắt nạt.
+584 theft | Anh Patrick lấy tiền không phải của mình ở xưởng dệt phố Loom.
+585 preg | Mùa xuân năm 415, chị thợ vá vòm Sunita báo tin có thai, chồng là Colin đứng ngẩn ra.
+586 chuyen-hang-ve | Xe hàng vào phố, trẻ chạy theo từ đầu đường.
+587 bat-nham | Chị thợ lặn Camila bị bắt oan.
+588 hop-mat-ho | Bà Katie chụp ảnh với cả họ trong ngày họp mặt.
+589 hai-phut-moi-nguoi | Bà điều máy Divya được nói hai phút trước hội đồng.
+590 reach | Mùa hạ năm 48, hai phút sau, tuần đêm có mặt.
+591 mua-mon-mo | Hôm sau, Joan ôm gói hàng về, đi nhanh hơn thường ngày.
+592 duc-chuong | Chuông nứt ngay tiếng đầu, vẫn được treo lên.
+593 die | Hai mùa sau, bà Julia qua đời.
+594 sa-vao-nghien | Mùa xuân năm 320, anh pha rượu Daniel không bỏ được rượu nữa.
+595 tron-hoc | Giữa những ngày buồn, cậu Nicholas trốn học, trèo tường sau trường.
+596 sap-nha | Mùa thu năm 390, trại rong Vịnh Đèn đổ xuống, bụi mù cả phố.
+597 lac-trong-sieu-thi | Hôm sau, ông Werner đứng ở quầy sữa chờ người nhà tới tìm.
+598 atone | Ba ngày sau, Jessica đem trả đủ những gì đã lấy, rồi làm không công để bù.
+599 dong-cua-tiem | Lò gốm Men Xanh đóng cửa hẳn.
+600 gop-hui | Cả khu góp quỹ giúp nhà chị Claire.
+601 doi-ca-giup | Anh William đổi ca giúp đồng nghiệp là Ezra.
+602 mua-mon-mo | Anh lái phà Russell mua được món để dành đã lâu.
+603 ra-luat | Thành phố ra luật mới.
+604 cold | Bốn năm sau, một vụ án bế tắc, không bắt được ai.
+605 hop-hoc-khu | Mùa thu năm 428, chị trồng rong Jessica đi họp hội đồng trường.
+606 khau-chan | Mùa đông năm 55, chị Prudence và đồng nghiệp là ông Thomas cùng nhóm khâu chung một tấm chăn.
+607 refuse | Anh thợ rèn Elias tỏ tình nhưng bị anh Josiah từ chối.
+608 thay-moi | Anh Daniel bước vào lớp, cả lớp im bất thường.
+609 ba-doi-mot-nha | Mùa xuân năm 15, ba đời nhà chị Catharina ở chung một mái.
+610 la-rau-dau | Mùa thu năm 430, luống rêu đầu tiên nảy lá.
+611 murder | Một trận xô xát ở bãi cỏ chung, Constance làm chị Anna mất mạng.
+612 nounit | Phu cáng đều đang bận, không ai tới.
+613 grow | Bảy người mới vào làm ở xưởng đóng thùng phố Cooper.
+614 propose | Mùa thu năm 324, anh Sanjay cầu hôn người yêu là Eunji.
+615 foe | Mùa xuân năm 399, ông Carlos không nhìn mặt bạn thân là Stan nữa.
+616 uong-qua-chen | Bốn năm sau, ông Sal gọi thêm một chầu rượu ở quán Chuông Nứt.
+617 bo-nghe-theo-y-thich | Isaac bỏ việc đang yên để theo ý mình.
+618 kiem-so | Hai mùa sau, người kiểm sổ hỏi Alex về một khoản không ai nhớ.
+619 tu-do-me-gui | Chị Linh mở thùng đồ của anh Calvin, chia cho cả phòng.
+620 bi-tu-choi | Bốn năm sau, anh bán hàng Scott ngỏ lời, Camila lắc đầu.
+621 nha-moc-sai | Ba ngày sau, ông Otto ngủ dậy, thấy nhà có thêm phòng tròn.
+622 gap-nguoi-la | Anh Felix quen anh Cudjoe rồi thành bạn thân.
+623 divorce | Hôm sau, Hiroshi ly hôn với vợ là Layla.
+624 hoa-don-vien | Mùa thu năm 285, hoá đơn bệnh viện của anh Hector về tới nhà.
+625 vu-hoi-cuoi-cap | Ba ngày sau, Leela đi vũ hội cuối cấp.
+626 dong-cua-tiem | Mùa xuân năm 32, vì hàng khan, quán trọ Cá Tuyết tắt đèn, không mở lại nữa.
+627 brawl | Bốn năm sau, bà Analyn đánh đồng nghiệp là Joan ở quán Con Vẹt.
+628 lon-song | Mùa hạ năm 1, con lợn của chị Dorcas sổng giữa chợ đúng dịp lễ.
+629 tiec-bat-ngo | Ba ngày sau, ông Amos vừa mở cửa, cả nhà ùa ra chúc mừng sinh nhật tám mươi tuổi.
+630 maimed | Hôm sau, Eleanor gặp tai nạn khi chưa hết ca ở xưởng mộc phố Cordage.
+631 cho-linh-kien | Hôm sau, bà Maria tìm được đúng con ốc cần ở phiên chợ đồ máy.
+632 mua-tu-do | Anh Quash cất tờ giấy tự do của chị Patience vào chỗ khô nhất nhà.
+633 xem-boi-gieng | Mùa xuân năm 26, chị Hannah cúi xuống giếng, thấy mặt đứa bạn ló phía sau.
+634 cho-ven-song | Ông thợ rèn Peter chê cái ấm của ông Samuel hàn dối, rồi mua với nửa giá.
+635 tax | Mùa xuân năm 41, thuế xuống còn 13%.
+636 bi-doc-ten | Mùa hạ năm 79, chị bán cá Lydia bị đọc tên giữa nhà thờ.
+637 quyen-gop | Cả khu góp tiền giúp chị Lucia.
+638 thi-may-tu-che | Bốn năm sau, máy của Hiwot thắng giải ngã đẹp nhất.
+639 shaped | Bốn năm sau, Nora lớn lên mà không quen dựa vào ai.
+640 mo-rong-tiem | Hôm sau, Amy đục tường, nối hai gian làm một.
+641 nguoi-di | Ba ngày sau, Elijah bỏ thành phố đi nơi khác kiếm sống.
+642 lay-nham-com | Mùa đông năm 267, hộp cơm của chị Simone biến mất, đồng nghiệp là Sean nhìn đi chỗ khác.
+643 kich-truong | Mùa thu năm 58, cô bé Eliza diễn kịch ở trường.
+644 hoc-gioi | Trường mời nhà cậu Diego tới để khen con học giỏi.
+645 giao-thuong | Thành phố ký thoả thuận buôn bán với một cảng xa.
+646 tai-nan-lao-dong | Lydia gặp tai nạn khi chưa hết ca ở xưởng bện thừng phố Cordage.
+647 gia-nha-sut | Ba ngày sau, ông Isaiah rao bán nhà mãi không ai hỏi.
+648 evict | Hôm sau, nhà Rachel bị đuổi khỏi chỗ ở.
+649 phim-ngoai-troi | Ông Justin xem phim qua kính xe, chó chạy ngang màn hình.
+650 the-thu-vien | Bé Carmen viết tên lên thẻ thư viện, to gấp đôi ô.
+651 tau-ve | Mùa xuân năm 32, anh Obadiah bước xuống tàu sau nửa năm đi biển.
+652 chia-tien-quy | Nhóm nào cũng đòi phần lớn hơn của ngân sách nhờ quỹ thành phố còn dư.
+653 phieu-tien-truong | Biển thuận, biển chống cắm xen kẽ trên các bãi cỏ.
+654 tim-nguoi-nha | Ông Jordan nhận được thư của bà Ling, người tưởng đã mất dấu mãi.
+655 la-rau-dau | Mùa hạ năm 367, cả khu cúi nhìn một chiếc lá rêu.
+656 hat-rong | Mùa thu năm 33, chị Hannah tới hát ở quán trọ Cá Tuyết, khách ngồi tới khuya.
+657 fired | Ba ngày sau, Pearl mất luôn việc.
+658 so-no-cho | Mùa đông năm 300, anh kế toán Erik bán chịu cho anh Derek, không hỏi bao giờ trả.
+659 tan-truong | Mùa đông năm 338, cô bé Beth cùng lũ bạn ùa ra khỏi cổng trường.
+660 bat-giu | Sal bị giam hai mùa.
+661 divorce | Chị Grace ly hôn với chồng là Oscar.
+662 vuon-chung | Miếng đất trống thành vườn chung.
+663 tin-don | Bốn năm sau, tin đồn về bà Yolanda lan từ Lan ra cả phố.
+664 co-bac | Bà Natalia ra khỏi sòng bạc với hai bàn tay trắng.
+665 strike | Hôm sau, Nathan cầm tấm biển đầu tiên, cuộc đình công bắt đầu.
+666 sa-vao-nghien | Bốn năm sau, Jordan nghiện rượu vì đang mất việc.
+667 come | Elias từ nơi khác tới, mong có việc làm.
+668 hai-truong-dau | Mùa đông năm 28, cậu Amos ra sân đấu với trường bên.
+669 duoc-tra-loi | Ba ngày sau, Frank đọc to thư trả lời giữa phố.
+670 hoi-cho | Hai mùa sau, bà Rose ném trúng ba quả bóng ở hội chợ, ôm về con gấu bông.
+671 pho-chinh-vang | Phố chính vắng dần, tiệm của Colin ế theo.
+672 cho-nong-dan | Mùa thu năm 387, chị Emily đi chợ nông dân sáng thứ Bảy.
+673 be-boi | Ba ngày sau, chuyện Leif giấu bấy lâu lên trang nhất.
+674 nau-chay | Chị bán cá Abigail bưng ra một món đen thui, vẫn có người ăn hết.
+675 nguoi-cua-nam | Hai mùa sau, Ximena được chọn làm người của năm.
+676 hoa-don-vien | Mùa hạ năm 281, hoá đơn bệnh viện của anh Sean về tới nhà.
+677 mat-viec | Chị Abigail mất việc ở xưởng bện thừng phố Cordage.
+678 sinh-con | Mùa xuân năm 30, chị Rose sinh con gái là bé Juba, luật thị trấn giữ luôn đứa bé làm nô lệ theo mẹ.
+679 nha-moi-ve-ngo | Anh Johann là người đầu tiên sang chào anh Joseph, nhà mới dọn tới.
+680 xe-dau-tien | Hôm sau, Gus chở cả nhà đi một vòng bằng xe mới.
+681 bo-nha-di | Mùa thu năm 368, cả nhà dán giấy tìm cậu Casimir.
+682 divorce | Mùa đông năm 339, anh phục vụ Emil dọn ra, cuộc hôn nhân với vợ là bà Eleanor chấm dứt.
+683 be-boi | Bê bối của anh Daniel vỡ lở.
+684 hop-phu-huynh | Mùa đông năm 335, chị thợ mộc Hannah tới gặp thầy cô của con.
+685 mua-nha-dau-tien | Bốn năm sau, Yvonne cầm chìa khoá căn nhà đầu tiên nhờ nhà đang dư dả.
+686 be-boi | Hai mùa sau, người ta kéo tới trước nhà Otto đòi trả lời.
+687 ban-ky-uc | Vì nợ nần, anh Max bán ký ức, từ đó đi ngang bạn thân là Patrick mà không nhận ra.
+688 gather | Bà Abba đi từng nhà, gom tiền giúp đồng nghiệp là Pieter.
+689 lap-hoi | Chị Rose rủ bạn thân là Pearl lập một hội chơi chung.
+690 quy-du | Mùa đông năm 405, cuối năm quỹ thành phố còn dư.
+691 bau-cu | Ông Oscar thắng cử.
+692 brawl | Mùa đông năm 289, ông Luis đánh hàng xóm là Yvonne ở quán Mỏ Neo.
+693 xem-bong | Hôm sau, Nour hét to tới mức nhà bên cũng biết vừa ghi điểm.
+694 cuu-khong-kip | Mùa thu năm 306, ông Kevin qua đời.
+695 den-ky-chon | Mùa thu năm 416, giấy tranh cử dán khắp phố, có người dán, có người xé.
+696 nguoi-cua-nam | Ba ngày sau, Lydia được chọn làm người của năm nhờ được nhiều người quý.
+697 co-voi-may | Hôm sau, Eric thua máy ván thứ ba.
+698 together | Mỗi người một tay, 32 người cùng dựng quầy rong Kelp.
+699 khau-chan | Mùa đông năm 59, chị Mercy thêm một ô vào tấm chăn chung.
+700 call | Bốn năm sau, ông Amos gọi cứu hộ cho anh Hendrick.
+701 hop-hoc-khu | Bốn năm sau, ông Hiroshi nói hai phút ở hội đồng trường, chuông reo vẫn nói tiếp.
+702 dat-ten-cho-may | Mùa xuân năm 444, máy giúp việc nhà anh Hector từ nay có tên riêng.
+703 don-hien-truong | Mùa đông năm 78, người ta dọn hai phút thì xong.
+704 doi-ca-giup | Anh bán linh kiện Nathan làm thay ca cho đồng nghiệp là bà Molly về sớm.
+705 murder | Hôm sau, ông Jonas xô xát với ông Silas ở xưởng thuộc da phố Tanner; người ấy không qua khỏi.
+706 om | Bốn năm sau, Reuben mắc sốt phát ban.
+707 xach-do-giup | Mùa hạ năm 263, chị Dolores chạy lại đỡ túi cho bà Celeste.
+708 tuyet-day | Thành phố trắng xoá, đường hiện dần theo người xúc.
+709 kiem-so | Hai mùa sau, người kiểm sổ hỏi Michael về một khoản không ai nhớ.
+710 mat-vi-benh | Hôm sau, vì đội cứu đang bận nơi khác, ông Javier mất, người nhà ngồi bên.
+711 tra-no | Hai mùa sau, bà Elsje đặt đủ tiền lên bàn, bà Patience xé tờ giấy nợ.
+712 murder | Mùa thu năm 398, ông Julian xô xát với bà Hannah; người ấy không qua khỏi.
+713 mon-la | Mùa hạ năm 338, ông Miguel đem món lạ về, cả chợ xúm lại thử.
+714 hop-mat-ho | Bốn năm sau, họ hàng nhà Carlo về đông đủ.
+715 mua-nha-dau-tien | Hôm sau, nhờ đâu cũng tuyển người, Maria ký tới chữ thứ hai mươi thì tên đã méo.
+716 laid | Chị Ruth mất việc vì xưởng bớt người.
+717 bi-chan-hang | Mùa thu năm 435, cảng bên kia không nhận hàng của thành phố nữa.
+718 dau-vat | Mùa hạ năm 88, anh bán cá Caleb và bạn thân là Gerrit vật nhau, cỏ bay khắp bãi.
+719 hai-to-bo-nhiem | Mùa thu năm 82, hai tờ giấy, hai con dấu, chỉ có một cái ghế.
+720 bo-nghe-theo-y-thich | Mùa đông năm 437, anh điều máy Neil trả lại áo nghề, dựng một cái bàn nhỏ ở góc chợ.
+721 bua-rau-that | Nhà James ăn bữa rau trồng bằng đất.
+722 chay-lan | Mùa xuân năm 377, lửa lan sang quán ăn Toa Tàu.
+723 nho-trong-con | Bốn năm sau, Abigail gửi con ở nhà anh Christian một buổi.
+724 khong-mua-tra | Mùa đông năm 52, người ta uống nước lá vườn, khen ngon mà nhăn mặt.
+725 hat-rong | Anh thợ đóng tàu John tới hát ở quán trọ Cá Tuyết, khách ngồi tới khuya.
+726 mat-moi | Hôm sau, khách lớn nhất bỏ Gertrude.
+727 doi-diem-lay-noi | Mùa xuân năm 309, phiếu giảm giá của ông Diego hết hạn đúng hôm trước.
+728 storm | Gió đông bắc nổi lên, bão vào tới bến.
+729 exposed | Mùa thu năm 328, anh Owen bắt gặp vợ là Lena đang hẹn hò.
+730 co-thai | Mùa hạ năm 32, chị Patience báo tin có thai, chồng là Elijah đứng ngẩn ra.
+731 unit | Thành phố trích quỹ nuôi thêm một đội cảnh sát.
+732 anh-em-gop-von | Chị Isabel với chị gái là Rose tính chuyện mở tiệm chung, vẽ sơ đồ xuống đất.
+733 cho-nong-dan | Mùa thu năm 384, chị Hiwot mua quả cà chua xấu nhất chợ, hoá ra ngon nhất.
+734 tiec-bat-ngo | Ba ngày sau, ông Quash vừa mở cửa, cả nhà ùa ra chúc mừng sinh nhật tám mươi tuổi.
+735 nguoi-danh-thuc | Mùa hạ năm 262, anh Oscar tỉnh dậy theo tiếng gõ của anh Tyler.
+736 dem-ke-ma | Ông Aaron làm bóng tay trên vách, bé Martha hét lên.
+737 cold | Ba ngày sau, một vụ án bế tắc, không bắt được ai.
+738 nham-nhom-lop | Mùa hạ năm 303, tin anh Rui định gửi riêng thì ba mươi nhà cùng đọc.
+739 shaped | Mùa đông năm 271, chị thợ mộc Rachel thành một người khép kín.
+740 meo-tren-mai | Hai mùa sau, Rachel gọi cứu hoả, con mèo không chịu xuống.
+741 hop-xom | Mùa thu năm 442, khu phố họp, ông Daniel nói được đúng một câu.
+742 chu-lam-cung-tho | Chị Lydia xắn tay áo, đứng máy với thợ.
+743 mat-viec | Hôm sau, chủ cho Rachel nghỉ việc.
+744 bai-nhiem | Giữa lúc lòng dân không yên, chị Tanya kê bàn trước cửa tiệm, xin chữ ký bãi nhiệm.
+745 contest | Mùa xuân năm 39, chị Abigail hơn bà Christina một chút, giành giải nhất.
+746 may-thay-nguoi | Ba ngày sau, máy làm thay chỗ của bà Lucia.
+747 hoa-don-vien | Hai mùa sau, Dolores gọi điện cả buổi chiều về tờ viện phí.
+748 vay-no | Trong lúc ốm, anh Miguel hỏi vay chị Emily, hẹn cuối mùa trả.
+749 ban-banh-gay-quy | Mùa thu năm 20, cậu Elias nướng bánh đem bán, tiền góp cho lớp.
+750 strike | Hai mùa sau, Eunji rủ mọi người ngừng tay, đình công ở lò gốm Men Xanh.
+751 tuyen-the-cong-dan | Ba ngày sau, ông Daniel cầm lá cờ nhỏ bước ra bậc thềm toà.
+752 sinh-doc-duong | Bốn năm sau, Irena sinh con giữa đường, chị Margaret đỡ giúp.
+753 mua-lon | Mùa hạ năm 75, mưa trút, người chạy vào hiên.
+754 admit | Hai mùa sau, Emily vào tới bệnh viện Bến Đèn, đi mất 16 phút.
+755 suong-day | Prudence và bà Abigail đi ngang nhau trong sương mới nhận ra nhau.
+756 tiec-cuoi-nam | Mùa hạ năm 298, công ty mở tiệc cuối năm, anh thợ điện Elijah về sau cùng.
+757 die | Mùa thu năm 402, bà Isabel ra đi trong đêm.
+758 no-hoc-phi | Mùa xuân năm 335, tiền học còn nợ của anh Simon lại tới hạn.
+759 nau-chay | Simon bưng ra một món đen thui, vẫn có người ăn hết.
+760 an-trua-tren-dam | Hôm sau, Carmela ngồi vắt chân trên dầm thép, mở hộp cơm.
+761 tiec-bat-ngo | Cả nhà làm tiệc bất ngờ mừng bà Yvonne tám mươi tuổi.
+762 mua-thi | Tới mùa thi, đèn bàn của bé Martha sáng suốt đêm.
+763 friend | Bốn năm sau, Samira với ông Ramon chơi thân với nhau.
+764 vo-no-day-chuyen | Mùa xuân năm 304, biển hiệu trên phố hạ xuống từng cái một.
+765 ngay-tuong-niem | Bà pha rượu Esther cắm một lá cờ nhỏ trước bia mộ.
+766 storm | Mùa xuân năm 68, bão đổ vào thành phố.
+767 hoi-ven-thac | Ba ngày sau, bà Denise mở lớp rong biển, khói bốc lên, anh Hugh xin thêm phần thứ hai.
+768 ly-hon | Mùa đông năm 422, chị Grace và chồng là Walter đường ai nấy đi.
+769 crush | Mùa thu năm 71, anh Nicholas thầm thích chị Abigail, gặp là đỏ mặt.
+770 vay-no | Hai mùa sau, vì không còn nhà để về, Dirk hỏi vay anh Jonas, hẹn cuối mùa trả.
+771 promo | Mùa xuân năm 49, chị Ruth được giao việc lớn hơn ở vườn táo Đồi Đèn.
+772 so-con | Chị phục vụ Ashley khoe con học giỏi, đồng nghiệp là Luis cười mà không nói gì.
+773 admit | Bốn năm sau, Miguel vào tới bệnh viện Bến Đèn, đi mất 16 phút.
+774 grown | Anh Leo tròn tuổi trưởng thành.
+775 quan-dong | Hai mùa sau, quán của bà Dorcas bỗng đông nghẹt.
+776 tho-mua-xuong | Bốn năm sau, nhờ có hội có bạn, Chloe ký tên cạnh hai mươi người, xưởng thành của thợ.
+777 chua-chay | 39 phút sau, chỉ còn khói.
+778 doi-ca-giup | Ba ngày sau, ông Curtis làm thay ca cho đồng nghiệp là Hiroshi về sớm.
+779 preg | Hai mùa sau, Lydia có thai.
+780 chu-dau-tien | Hai mùa sau, bé Caleb dò tay trên bảng gỗ, đọc to một chữ.
+781 hero | Mùa đông năm 47, anh Elias cứu đúng anh Gerrit ra khỏi đám cháy.
+782 ong-ba-ke | Bé Constance đòi nghe lại chuyện cũ, bà Barbara kể thêm lần nữa.
+783 lay-nham-com | Mùa xuân năm 427, hộp cơm của anh Frank biến mất, đồng nghiệp là Mateo nhìn đi chỗ khác.
+784 hai-truong-dau | Bốn năm sau, trường của bé Samuel thi đấu với trường bên.
+785 thong-doc-moi | Mùa thu năm 71, thống đốc mới tới, tóc giả ướt mưa, chào nhầm người đánh xe.
+786 saved | Anh Cuffee được bà Margaretha đưa ra kịp.
+787 tan-truong | Bốn năm sau, trường tan, Sophia chạy ra đầu tiên.
+788 ban-banh-gay-quy | Hai mùa sau, Rachel nướng bánh đem bán, tiền góp cho lớp.
+789 ba-doi-mot-nha | Ba đời nhà chị Candace ở chung một mái.
+790 cau-ca | Jerome ngồi câu cả buổi, cá không cắn.
+791 mon-cuoi | Mùa thu năm 274, anh Henry giành nhau với chị Lupe món hàng cuối của tiệm.
+792 ban-nhac-nha-xe | Mùa đông năm 330, bé Hannah lập ban nhạc, tập trong nhà để xe.
+793 hang-xom-on | Hai mùa sau, bà Lucy sang bấm chuông nhà anh Oscar lúc nửa đêm.
+794 ong-ba-ke | Ba ngày sau, ông Ryan kể chuyện ngày xưa cho cháu là bé Justin.
+795 lost | Mùa hạ năm 435, trạm khí Vòm Bắc mất mối hàng.
+796 mua-sao-qua-vom | Mùa thu năm 401, sao băng vạch đầy mặt vòm.
+797 bat-tay | Chị bán hàng Lucy ngập ngừng rồi bắt tay làm lành với bà Miriam.
+798 tau-ve | Tàu của anh Conrad về bến sau nửa năm.
+799 bao-lon | Bão đông bắc thổi tới, biển hiệu bay ngoài phố.
+800 hua-truoc-dam-dong | Ba ngày sau, Mercy hứa trước đám đông.
+801 hai-tiem-dua | Mùa xuân năm 1, ông Obadiah giảm một đồng, chị Patience giảm hai.
+802 doi-mat-mot-ngay | Chị Filomena và anh Aaron nhìn qua mắt nhau một ngày.
+803 bua-trua-chung | Ba ngày sau, đồng nghiệp dồn bàn ăn chung, ông Gus ngồi giữa.
+804 rut-tien | Mùa đông năm 372, người ta đổ đi rút tiền giữa lúc ai cũng lo.
+805 confess | Hai mùa sau, Prudence ra đầu thú.
+806 thu-hong | Mùa đông năm 276, anh Leon thử món mới, hỏng.
+807 atone | Hai mùa sau, Patience trả lại đồ đã lấy và làm công chuộc lỗi.
+808 bao-lon | Mùa đông năm 251, gió giật mạnh, nhà nào cũng đóng ván cửa sổ.
+809 duoc-tra-loi | Ba ngày sau, Saul đọc to thư trả lời giữa phố.
+810 ruin | Mùa đông năm 337, không ai giữ nổi quán chowder Mũi Đá trước ngọn lửa.
+811 nha-moc-sai | Nhà ông Suresh tự mọc thêm một cái phòng lạ.
+812 crash | Hôm sau, Samuel va xe với chị Constance.
+813 lam-lanh | Ông Nikhil xin lỗi ông Martin sau trận cãi nhau, hai người làm lành.
+814 dat-ten | Ba ngày sau, nhà William mỗi người một ý, đứa bé vẫn chưa có tên.
+815 evict | Hai mùa sau, bà Eleanor phải dọn ra khỏi nhà.
+816 com-ca-ngo | Mùa xuân năm 298, cả phố kê bếp nướng ra đường, nhà nào cũng góp món.
+817 ho-tren-duong | Hai mùa sau, ổ gà trước nhà ông Silas tròn một tuổi, có người mang bánh tới.
+818 khach-quen | Hôm sau, Constance giờ đã là khách quen của ông Thomas.
+819 crush | Bốn năm sau, Adam phải lòng anh Jonas.
+820 bai-nhiem | Hai mùa sau, Kevin gom chữ ký bãi nhiệm thị trưởng khi dân đã hết chịu nổi.
+821 ngay-tuong-niem | Ba ngày sau, Rose đứng im nghe người ta thổi kèn trong Ngày Tưởng niệm.
+822 thu-qua-bien | Bà Mercy nhận thư bên kia biển sau bốn tháng.
+823 low | Mùa xuân năm 253, anh thợ điện Patrick suy sụp.
+824 vo-no | Bốn năm sau, nhà Katie cạn tiền vì nợ nần.
+825 com-ca-ngo | Mùa xuân năm 406, cả con phố mở tiệc ngoài trời.
+826 loc-xoay | Chuông báo lốc xoáy vang lên.
+827 lam-khuya | Mùa xuân năm 295, chị bán hàng Nicole nhận thêm việc, tối nào cũng về trễ.
+828 tra-on | Mùa xuân năm 71, bà thợ rèn Charity đang khó, chị Christina tới giúp mà không đợi nhờ.
+829 bua-banh-cuu-hoa | Trạm cứu hoả mời cả khu ăn bánh kếp.
+830 grown | Chị Ruth đủ tuổi thành người lớn.
+831 ill | Chị bán cá Patience mắc đậu mùa.
+832 collapse | Hôm sau, bà Lauren lên cơn nguy kịch ở quán ăn Toa Tàu.
+833 den-bien-sang | Mùa xuân năm 32, trẻ con đứng đếm nhịp đèn biển.
+834 doi-diem-lay-noi | Bốn năm sau, Erik đem xấp phiếu giảm giá tới, tờ to nhất đã hết hạn.
+835 rac-u | Đống rác sau nhà ông David cao thêm mỗi ngày.
+836 ra-toa-doi-tu-do | Ba ngày sau, bà Phillis kiện ra toà và giành lại tự do.
+837 kiem-so | Ba ngày sau, kiểm sổ thành phố, tiền hụt ở chỗ Nancy giữ.
+838 hat-ve-khuya | Mùa đông năm 437, anh Saul hát to giữa phố khuya, một cửa sổ mở ra hát cùng.
+839 loc-xoay | Mùa thu năm 334, lốc xoáy đi qua, từng khu tối rồi sáng lại.
+840 tin-don | Bốn năm sau, bà Clara kể một tin đồn về bà Claire lúc đang say.
+841 bua-trua-chung | Chị Patience chia nửa hộp cơm cho đồng nghiệp quên mang.
+842 xin-keo | Mùa thu năm 283, chị Maeve phát kẹo cho bé Emily, giả vờ sợ.
+843 forgive | Mùa đông năm 375, anh Wei bỏ qua chuyện ngoại tình của chị Thảo.
+844 sao-choi | Mùa xuân năm 61, vệt sáng dài treo trên trời ba đêm liền.
+845 om | Hôm sau, Wei nằm nhà vì cúm mùa.
+846 dung-nha-kho | Bốn năm sau, sáng là đống gỗ, chiều nhà kho của bà Charity đã có mái.
+847 boom | Mùa xuân năm 365, việc nhiều, tiền dễ kiếm hơn trước.
+848 ra-ung-cu | Chị Katie ra ứng cử vì dân gửi đơn mãi.
+849 grad | Anh điều máy Henry nhận bằng tốt nghiệp, cả nhà tới xem.
+850 thang-chuc | Mùa đông năm 328, anh Anders được giao việc lớn hơn ở nhà máy gạch Bờ Xưởng nhờ khéo tay.
+851 tan-truong | Cậu Silas rủ bạn ghé quán trước khi về nhà.
+852 tranh-luan | Hai mùa sau, Grace hỏi một câu, ông Patrick uống nước rất lâu.
+853 so-no-cho | Ba ngày sau, Lydia bán chịu cho chị Constance, không hỏi bao giờ trả.
+854 tro-cu-ve | Chị Margaretha ghé trường cũ, bà Gertrude vẫn còn đứng lớp.
+855 ngu-quen | Anh thợ may buồm Asa ngủ quên ở quán Con Vẹt.
+856 quit | Mùa thu năm 418, anh Jason xin nghỉ, vì đã có chỗ khác.
+857 cau-hon | Mùa đông năm 383, chị bán linh kiện Nicole cầu hôn người yêu là Stan.
+858 party | Ba ngày sau, Kofi mời bạn bè tới nhà ăn tiệc.
+859 nhay-cong-vien | Hôm sau, bà Bridget nhảy theo ban nhạc ở công viên.
+860 tau-ve | Con vẹt xuống bến trước, chị Wilhelmina theo sau.
+861 clear | Mùa thu năm 402, anh trồng rong Rafael được minh oan sau bốn năm tù.
+862 hoi-cho | Mùa thu năm 371, anh thợ lặn Justin đi hội chợ từ sáng tới tối.
+863 van-dong-ho | Nhà máy của anh Jordan vặn chậm đồng hồ để thợ làm thêm.
+864 tuyet-day | Tuyết ngập tới bậc thềm, cái gì cũng im.
+865 crash | Beth lạc tay khi lái xe, lao ra khỏi đường.
+866 tim-nguoi-nha | Mùa đông năm 257, mẩu tin tìm người nhà của chị Grace nằm trên báo nhiều năm.
+867 le-ta-on | Ba ngày sau, Marisol kê đủ kiểu ghế quanh bàn Lễ Tạ ơn.
+868 spread | Chợ cá Bến Phà ở ngay bên cũng bắt lửa.
+869 bo-tron | Ông Aaron đi theo con nước đêm, sáng ra không ai ở bến nhận là có thấy.
+870 kiem-so | Hôm sau, ông Tuấn mở sổ ra, một trang đã bị xé.
+871 tra-no | Mùa xuân năm 8, anh Silas trả hết nợ cho anh William.
+872 nghi-vi-tuyet | Hai mùa sau, bé Asa được nghỉ học vì tuyết.
+873 shut | Mùa thu năm 384, có lệnh ai ở nhà nấy.
+874 tam-su | Ba ngày sau, bà Lupe mở lời, bạn thân là bà Naomi chỉ ngồi nghe.
+875 nau-chay | Hôm sau, vì đem lòng yêu, Rebecca nấu ăn lần đầu, khói kín bếp.
+876 cuu-tro | Mùa đông năm 409, nhờ ngân quỹ dư, thành phố giúp chị điều máy Priya một khoản trong lúc tìm việc.
+877 ra-ung-cu | Mùa đông năm 272, nhờ có tiếng tốt, anh Arthur chưa từng làm quan, nay ghi tên tranh cử.
+878 nhan-nuoi | Hôm sau, Nathaniel nhận nuôi bé Temperance.
+879 ra-luat | Thành phố ra luật mới.
+880 hop-phu-huynh | Ba ngày sau, Lucy nghe thầy cô khen con, hỏi lại có đúng tên không.
+881 le-mua | Mùa thu năm 86, diễu hành ngày lễ mở ở bãi cỏ chung.
+882 thi-danh-van | Cả khán phòng nín thở chờ bé Ruth đọc xong một chữ.
+883 mua-thi | Tới mùa thi, đèn bàn của Adam sáng suốt đêm.
+884 thu-cho-nguoi-xa | Mùa đông năm 279, chị Lucy viết thư cho bạn cũ ở xa là Andres.
+885 ruin | Phở Bà Liên, đời thứ năm cháy rụi.
+886 den-doi-mau | Mùa xuân năm 332, đèn đường ngả lam rồi lại vàng ấm.
+887 wed | Mùa hạ năm 269, chị Sarah với người yêu là Mateo thành vợ chồng trước 11 người khách.
+888 tranh-thua-ke | Hai mùa sau, Anjali đưa ra một tờ di chúc khác, anh trai là Alex không tin.
+889 quan-ngam | Mùa xuân năm 323, bà Maeve mua một ổ bánh, nói nhỏ một câu, tủ bánh mở ra.
+890 vo-no-day-chuyen | Mùa thu năm 52, giữa lúc giá cả leo thang, một nhà vỡ nợ, kéo theo cả dãy.
+891 mat-moi | Khách lớn nhất bỏ Susanna.
+892 hat-rong | Mùa hạ năm 47, ông Thomas hát tới bài thứ mười vẫn chưa được nghỉ.
+893 tap-buoi-sang | Hai mùa sau, Justin với bạn thân là Marisol tập xong thì ngồi nói chuyện lâu hơn cả tập.
+894 con-ruc-re-ve | Hai mùa sau, Miriam về thăm nhà cùng anh Alex, bếp kê thêm một cái ghế.
+895 buon-lau | Ba ngày sau, xe không đèn của John ghé cửa sau.
+896 chuyen-ben-gieng | Ông Aaron ra gánh nước, gặp đồng nghiệp là Constance là đứng lại.
+897 xin-keo | Bốn năm sau, bé Esther đi gõ cửa xin kẹo.
+898 won | Mùa xuân năm 29, đình công thắng, lương trở lại như cũ.
+899 come | Hai mùa sau, Martha từ nơi khác tới, mong có việc làm.
+900 tang-thue | Mùa hạ năm 292, vì quỹ thành phố cạn, hội đồng bỏ phiếu tăng thuế, cả phòng im.
+901 khau-chan | Hôm sau, bà Sophia thêm một ô vào tấm chăn chung.
+902 split | Mùa hạ năm 275, chị bán hàng Elena chia tay người yêu là Patrick.
+903 doi-mat-mot-ngay | Mùa thu năm 367, ông thợ vá vòm Walter bỏ gương ra, một lúc lâu không nói gì với hàng xóm là Colin.
+904 lop-chat | Mùa hạ năm 297, bé Nabil học trong lớp tạm sau trường.
+905 heal | Anh thợ bện thừng Elias lành hẳn, tự đi bộ về nhà.
+906 thay-gioi-bo-di | Hôm sau, Silas dạy buổi cuối rồi chuyển trường.
+907 xin-keo | Ba ngày sau, bé Kevin hoá trang, tới nhà anh Henry xin kẹo.
+908 xach-do-giup | Hai mùa sau, Justin đỡ lấy túi đồ của ông Saul, đi chậm lại cho bằng bước.
+909 hop-ho-chia-viec | Bốn năm sau, Rebecca nhận chăm người già ba ngày một tuần, anh trai là Elias nhận hai.
+910 don-ngo | Nhà nào cũng cử người ra quét phố.
+911 cripple | Hôm sau, bà Ingrid bị thương nặng, mang tật tới già.
+912 truong-vang | Mùa hạ năm 286, trường ít học trò dần, hai lớp gộp làm một.
+913 het-hang | Mùa đông năm 257, kệ trống trơn, hàng người kéo ra tới góc phố.
+914 gia-nha-sut | Mùa thu năm 71, anh William rao bán nhà mãi không ai hỏi.
+915 thay-moi | Ông Michael bước vào lớp, cả lớp im bất thường.
+916 thi-may-tu-che | Mùa đông năm 428, máy cô bé Priya chế đi được ba bước rồi cúi chào.
+917 uong-qua-chen | Akiko ngồi uống ở quán Chuông Nứt vì trong lòng đang buồn.
+918 unit | Mùa đông năm 422, thành phố có thêm một đội cứu thương trực ngày đêm.
+919 ban-luu-thuc | Bản lưu của anh Karl tỉnh dậy.
+920 feast | Mùa xuân năm 389, diễu hành ngày lễ mở ở công viên Bãi Cỏ Chung.
+921 kich-truong | Hai mùa sau, Wilhelmina diễn kịch ở trường.
+922 thi-chowder | Mùa đông năm 442, chị Grace thi nấu chowder.
+923 foe | Mùa hạ năm 382, anh Isaiah với chị Bridget cạch mặt nhau.
+924 tap-ngua | Obadiah leo lên lưng ngựa lần thứ năm.
+925 nguoi-di | Giữa lúc nhà cửa khan hiếm, nhà chị Patience tắt đèn, người đã đi nơi khác.
+926 nghi-vi-tuyet | Bé George được nghỉ học vì tuyết.
+927 tang-thue | Mùa thu năm 416, hội đồng bỏ phiếu tăng thuế, cả phòng im.
+928 mua-mon-mo | Mùa thu năm 23, anh Ezra đếm đủ tiền, mua món vẫn đứng ngắm mỗi ngày.
+929 xuc-tuyet-ho | Mùa đông năm 42, lối vào nhà bà Prudence đã sạch tuyết, người xúc là chị Dorcas.
+930 vo-no-day-chuyen | Ba tiệm vỡ nợ liền nhau.
+931 toi-thu-sau | Ba ngày sau, Luis ghi điểm quyết định tối thứ Sáu.
+932 die | Chị Beth không qua khỏi.
+933 mon-la | Mùa thu năm 395, chị bán linh kiện Maria bày một món lạ ra bán.
+934 tro-cu-ve | Anh điều máy Sean ghé trường cũ, ông Calvin vẫn còn đứng lớp.
+935 hop-mat-ho | Nathaniel chụp ảnh với cả họ trong ngày họp mặt.
+936 doan-phim-lan | Cả phố xem đi xem lại đoạn phim có chị phục vụ Peggy.
+937 contest | Cuộc thi ngày hội có hai người, anh Asa về nhất.
+938 xin-doi-phan-khu | Hai mùa sau, Sean đặt mô hình toà nhà lên bàn họp, hàng xóm là Ziad chỉ vào cái bóng của nó.
+939 lam-chung | Mùa hạ năm 443, anh Owen ra làm chứng về chị Katie.
+940 ban-hang-hong | Hai mùa sau, Manuel biết hàng đã hỏng mà vẫn bán.
+941 mac-ca | Hôm sau, Amos trả giá một nửa, chị Hannah cười ngất.
+942 mac-ca | Mùa thu năm 62, vì giá cái gì cũng cao, ông Silas và chị Charity cò kè một hồi, ai cũng tưởng mình lời.
+943 duc-chuong | Nhà nào cũng bỏ một món đồng vào lò đúc chuông.
+944 hoc-bong | Hôm sau, bé Daniel được học bổng trả hết tiền học.
+945 xin-doi-phan-khu | Bà Fiona xin đổi phân khu, hàng xóm là Ida lên phản đối.
+946 low | Ba ngày sau, William không còn thiết gì nữa.
+947 lan-vach | Mùa xuân năm 62, ông Josiah cho cắm cọc trên đất đã hứa với người Wampanoag, nhà anh Benjamin bị đuổi đi.
+948 xe-dap-dau | Ba ngày sau, Amy mua chiếc xe đạp đầu tiên, cả phố mượn.
+949 raise | Nhà máy đóng hộp Mũi Đá tăng lương.
+950 goi-lam-boi-tham | Chị thợ lặn Soyeon ngồi ghế bồi thẩm cùng mười một người lạ.
+951 tuyen-bo-tu-lap | Mùa thu năm 40, ông Silas đọc tới câu thứ ba thì chuông đã kéo.
+952 atone | Ba ngày sau, Carmela chịu phạt, một thời gian không được lái xe.
+953 rac-u | Ba ngày sau, Constance bịt mũi bước qua đống rác.
+954 di-bo-doi-phieu | Hôm sau, Peggy đi đầu đoàn người về toà thị chính, tay giơ biển.
+955 la-rau-dau | Mùa đông năm 371, cả khu cúi nhìn một chiếc lá rêu.
+956 grown | Hôm sau, Carlos đủ tuổi thành người lớn.
+957 doc-giay-giup-ba | Bà thợ mộc Imani đưa tờ giấy, bé Renee đọc to cho nghe.
+958 grown | Ba ngày sau, William đủ tuổi thành người lớn.
+959 ra-rieng | Hôm sau, Isaac dọn khỏi nhà, bàn ăn của anh Caleb bớt một chỗ.
+960 shut | Mùa đông năm 28, thành phố phải đóng quán xá, trường học.
+961 doc-giay-giup-ba | Mùa đông năm 259, bé Ryan đọc giấy tờ giúp bà mình là Lauren.
+962 le-ta-on | Ba ngày sau, bà Margaret về tới nhà muộn, đĩa Lễ Tạ ơn vẫn còn phần.
+963 ban-hang-hong | Mùa thu năm 271, vì đang mắc nợ, nhà anh James bán phải đồ hỏng, khách đổ bệnh.
+964 cuu-khong-kip | Bà Dorcas mất, người nhà ngồi bên.
+965 cuu-khong-kip | Ông Javier qua đời khi vết thương chưa lành.
+966 spared | Anh Ryan thoát chết trong gang tấc.
+967 cuu-tro | Julian xếp hàng nhận trợ cấp, có người nhường chỗ.
+968 dung-nha-kho | Mùa thu năm 55, sáng là đống gỗ, chiều nhà kho của bà Charity đã có mái.
+969 broke | Mùa thu năm 415, ông Arthur đếm lại tiền nhà, không còn gì.
+970 dem-so-dan | Mùa thu năm 66, thành phố đếm dân, số trẻ ít hơn lần trước.
+971 ten-trong-so-cu | Bốn năm sau, ông Jerome đọc to tên những người từng bị bắt làm nô lệ ở thành phố này.
+972 thu-cung-lac | Bốn năm sau, con thú cưng nhà Elias đi lạc, chị Maria tìm thấy.
+973 tap-lai | Bốn năm sau, chị lái phà Julia ngồi cạnh Alice tập lái, chân đạp phanh vào sàn xe.
+974 gui-tien-ve | Chị Jiwoo nhận được tiền chị gái là Emily gửi về giúp.
+975 mua-lon | Mùa thu năm 23, mưa trút, người chạy vào hiên.
+976 xe-dau-tien | Hai mùa sau, nhà bà Fatima mua chiếc xe đầu tiên nhờ nhà đang dư dả.
+977 hoc-viec-ngay-dau | Bốn năm sau, ông Silas nhận Caleb vào nhà học việc.
+978 dat-ten-cho-may | Bà Beatriz dán tên lên ngực máy, nó đứng thẳng hơn.
+979 rut-tien | Mùa xuân năm 398, vì cả phố đang sợ, nghe tin nhà băng cạn tiền, ai cũng tới rút.
+980 don-xin-tu-do | Bốn năm sau, Elijah cùng ba người nữa ký đơn đòi tự do, hội đồng gác lại.
+981 goi-nham-so | Ông Kurt gọi nhầm, chị Simone không chịu cúp máy.
+982 mo-rong-tiem | Chị Martha đục tường, nối hai gian làm một.
+983 xach-do-giup | Hai mùa sau, Rebecca đỡ lấy túi đồ của ông Asa, đi chậm lại cho bằng bước.
+984 vo-no-day-chuyen | Mùa xuân năm 7, ba tiệm vỡ nợ liền nhau.
+985 chia-tay | Hai mùa sau, Andres nói lời chia tay, người yêu là Dalia không giữ lại.
+986 di-bo-doi-phieu | Anh Walter đi bộ cùng đoàn người đòi quyền bầu.
+987 mua-theo-lich | Mùa hạ năm 403, tới giờ mưa, cả thành phố ra tắm.
+988 ban-re | Ba ngày sau, Molly bán rẻ một ngày, khách nào cũng ôm về quá tay.
+989 friend | Hai mùa sau, Nuno với anh Jason chơi thân với nhau.
+990 moc-tui | Quán trọ Cá Tuyết mất tiền, người lấy là anh Aaron.
+991 bua-rau-that | Bốn năm sau, nhà Colin ăn bữa rau trồng bằng đất.
+992 nounit | Mùa thu năm 35, gọi tuần đêm mà không còn đội nào.
+993 ga-tay-chay | Hôm sau, con gà tây của ông Simon cháy đen.
+994 rung-dat | Đất rung, ống khói đổ, người chạy ra đường.
+995 chia-tien-quy | Mùa đông năm 397, hội đồng cãi tới khuya về từng khoản chi nhờ quỹ thành phố còn dư.
+996 nounit | Mùa đông năm 279, xe cứu thương đều đang bận, không ai tới.
+997 chia-gio-tho | Chị Margaret áp đồng hồ khí của mình vào tay bạn thân là Anders.
+998 tan-truong | Ba ngày sau, bé Susanna cùng lũ bạn ùa ra khỏi cổng trường.
+999 anh-em-gop-von | Amy và em trai là Andre góp vốn làm ăn.
+1000 affair | Hải và chị Trang hẹn hò sau lưng người nhà.
+1001 nha-moi-ve-ngo | Ông Michael dọn tới, anh Manuel mang bánh sang chào.
+1002 bo-tron | Anh Cudjoe trốn khỏi nơi giữ mình làm nô lệ.
+1003 toi-thu-sau | Hai mùa sau, Jasmine ra sân trong trận bóng bầu dục tối thứ Sáu.
+1004 thang-ba-nam | Anh Elijah mượn thang của anh Ryan ba năm chưa trả.
+1005 tiec-bat-ngo | Cả nhà làm tiệc bất ngờ mừng ông Quaco tám mươi tuổi.
+1006 nounit | Mùa hạ năm 61, phu gánh nước đều đang bận, không ai tới.
+1007 murder | Cuộc xô xát giữa anh Isaac và bạn thân là Constance ở sạp cá phố Fish làm một người chết.
+1008 bo-tron | Mùa đông năm 43, bà Candace trốn khỏi nơi giữ mình làm nô lệ.
+1009 anh-em-gop-von | Mùa đông năm 18, anh Thomas và em gái là Phillis góp vốn làm ăn.
+1010 thu-duoc | Bà Simone làm được thứ chưa ai làm.
+1011 tiec-bat-ngo | Ba ngày sau, bà Claire vừa mở cửa, cả nhà ùa ra chúc mừng sinh nhật tám mươi tuổi.
+1012 that-hua | Mùa đông năm 21, chị Abigail không giữ lời hứa lúc tranh cử.
+1013 xe-dau-tien | Hôm sau, Katie rửa xe mới dù chưa đi đâu nhờ nhà đang dư dả.
+1014 thang-chuc | Mùa đông năm 370, chị Dolores được lên chức ở xưởng may phố Garment nhờ tay nghề cao.
+1015 strike | Mùa thu năm 398, anh Otto đứng đầu cuộc đình công ở lò gốm Men Xanh.
+1016 bieu-tinh | Hôm sau, Emily kêu gọi mọi người xuống đường.
+1017 pho-chinh-vang | Hôm sau, Greg dán lên cửa kính tờ giấy cảm ơn khách.
+1018 chia-kho-ngo | Mùa đông năm 47, giữa lúc khan hàng, kho ngô mở ra, nhà đông trẻ được đong trước.
+1019 won | Chủ nhượng bộ, thợ quay lại làm với mức lương cũ.
+1020 tre-di-lac | Mùa thu năm 252, đúng dịp lễ, bé Chioma lạc giữa đám đông, mẹ là Lucia chạy đi tìm.
+1021 danh-nhau | Mùa thu năm 390, bà Chloe đánh anh Hao ở quán Con Vẹt vì còn giận.
+1022 lop-toi | Bốn năm sau, ông Walter đi học lớp tối.
+1023 cau-ca | Mùa hạ năm 392, anh bán linh kiện Greg dang tay kể về con cá đã sổng.
+1024 chung-tay | Mùa hạ năm 61, 14 người trong khu xúm lại dựng sạp táo Cửa Sông.
+1025 open | Hai mùa sau, lò gốm Men Xanh mở cửa, chủ là Sarah.
+1026 come | Hôm sau, Andres tới thành phố tìm việc.
+1027 cai-vat | Bốn năm sau, ông Jerome và bạn thân là Margaret lời qua tiếng lại vì mệt rã người.
+1028 di-bien | Mùa hạ năm 291, cả nhà chị Bridget hát sai lời suốt đường đi chơi.
+1029 doc-bao-chung | Hôm sau, Rachel đọc to tin trang nhất, ai cũng góp một câu.
+1030 open | Mùa thu năm 397, chị Grace treo biển khai trương siêu thị Lúa Vàng.
+1031 ban-do-truoc-san | Ba ngày sau, Priya bán đồ cũ, ông Vincent mua về một cái đèn.
+1032 foe | Bốn năm sau, Dev và bà Sarah thành kẻ thù.
+1033 nang-han | Mùa hạ năm 30, trẻ con tắm vòi nước giữa phố cho đỡ nóng.
+1034 uong-qua-chen | Hai mùa sau, ông Eric gọi thêm một chầu rượu ở quán Chuông Nứt từ ngày mất việc.
+1035 evict | Mùa hạ năm 87, đồ đạc nhà bà Candace bị xếp ra vỉa hè.
+1036 tranh-thua-ke | Hai mùa sau, Juba và anh trai là Gideon tranh nhau phần thừa kế khi nhà vừa có người mất.
+1037 thi-chowder | Bốn năm sau, bà Rose thi nấu chowder.
+1038 doc-giay-giup-ba | Mùa đông năm 21, bé Susanna đọc giấy tờ giúp ông mình là Caleb.
+1039 boc-ngo | Bốn năm sau, Juba bóc trúng bắp đỏ, được chọn bạn nhảy.
+1040 bieu-tinh | Mùa hạ năm 264, chị Jolene giơ biển đi cùng đoàn người giữa phố.
+1041 chung-tay | Mùa đông năm 59, chín người góp công dựng xưởng bện thừng phố Cordage.
+1042 com-ca-ngo | Mùa thu năm 318, cả con phố mở tiệc ngoài trời.
+1043 ngoi-hien | Martha đưa ghế ra hiên, ngồi tới tối.
+1044 bo-che-do-no-le | Mùa thu năm 10, chế độ nô lệ chấm dứt, ngay chiều ấy có người đi tìm người nhà.
+1045 doan-phim-lan | Bốn năm sau, cả phố xem đi xem lại đoạn phim có Xuân.
+1046 tong-tien | Hai mùa sau, ông Asa tống tiền chị Anna vì nợ nần.
+1047 ill | Bốn năm sau, Imani mắc phổi bụi.
+1048 makeup | Bà Dolores làm lành với bà Jessica ở công viên Bãi Cỏ Chung.
+1049 ve-bay-le-so | Anh thợ bện thừng Ezra vẽ bậy ở lề sổ nhà thờ.
+1050 to-tinh | Hai mùa sau, Jordan và chị Naomi thành một đôi.
+1051 doi-diem-lay-noi | Pilar cắt phiếu cả tháng, tới quầy thì hết hạn.
+1052 nguoi-toi | Chị bán linh kiện Pearl tới thành phố với tờ giấy ghi địa chỉ nhàu nát.
+1053 chiem-duong | Mùa thu năm 16, bé Gideon vạch phấn kín mặt đường.
+1054 dem-tat-den | Mùa thu năm 376, một khu tối hẳn mà không ai sợ.
+1055 be-boi | Bê bối của ông Oscar vỡ lở.
+1056 hop-hoc-khu | Mùa xuân năm 444, anh Ryan đi họp hội đồng trường.
+1057 bat-tay | Mùa đông năm 13, khi nhà vừa có người mất, ông thợ may buồm Nathaniel bắt tay ông Conrad, hai phe thôi cãi nhau.
+1058 phieu-tien-truong | Phiếu đếm xong, thành phố được vay tiền xây trường.
+1059 xach-do-giup | Mùa đông năm 276, anh pha rượu John chạy lại đỡ túi cho ông Jason.
+1060 uong-qua-chen | Monique uống hơi nhiều ở quán Mỏ Neo vì đang vui.
+1061 giai-thieu-nhi | Ba ngày sau, bé Marcus đánh trúng bóng rồi chạy nhầm hướng.
+1062 mat-nguon | Vì lâu không ai sửa, tối om cả khu, thợ đi tìm chỗ hỏng.
+1063 chia-tien-quy | Mùa hạ năm 389, hội đồng cãi tới khuya về từng khoản chi.
+1064 ban-ky-uc | Ba ngày sau, James bán ký ức, từ đó đi ngang bạn thân là Marisol mà không nhận ra.
+1065 an-thu | Chị Natalia ăn thử tới no rồi về tay không.
+1066 hop-thi-tran | Hôm sau, thị trấn họp, Pieter xin nói trước.
+1067 thi-truot | Mùa xuân năm 56, bé Martha thi trượt.
+1068 ban-banh-gay-quy | Cô bé Julia bán bánh gây quỹ cho lớp.
+1069 thuong-mua | Mùa hạ năm 435, bà Camila nhận phong bì tiền thưởng, cười cả buổi.
+1070 sober | Hai mùa sau, Charity bỏ hẳn được rượu.
+1071 ngoi-hien | Anh thợ đóng tàu Nicholas đưa ghế ra hiên, ngồi tới tối.
+1072 lop-chat | Bé Gideon học trong lớp tạm sau trường.
+1073 goi-nham-so | Mùa xuân năm 328, bà Megan gọi nhầm, bà Eleni không chịu cúp máy.
+1074 don-bi-lo | Mùa hạ năm 265, tờ đơn bà Ida gửi nằm dưới chân một cái bàn.
+1075 tro-cu-ve | Anh điều máy Eric ghé trường cũ, bà Carmela vẫn còn đứng lớp.
+1076 tiem-cu-nghi | Ba ngày sau, tiệm của ông Justin nghỉ bán, khách quen tới ngồi thêm một lần.
+1077 broken | Đình công tan, ai về chỗ nấy.
+1078 tre-di-lac | Mùa xuân năm 288, bé Curtis đi lạc.
+1079 hai-phut-moi-nguoi | Nicole xếp hàng chờ nói, chỉ để khen cái cây trước nhà.
+1080 tre-khoi-nghiep | Ba ngày sau, bé Eric bán nước chanh trước nhà.
+1081 grow | Mùa hạ năm 370, xưởng mộc phố Cordage treo biển tuyển, lấy thêm 36 người.
+1082 tra-no | Ông điều máy Hector trả ông Efren đồng nợ cuối cùng rồi thở phào.
+1083 tau-mac-can | Bốn năm sau, tàu của Eliza mắc cạn ngoài mũi đá.
+1084 xem-boi-gieng | Mùa hạ năm 72, anh Obadiah cúi xuống giếng, thấy mặt đứa bạn ló phía sau.
+1085 hua-truoc-dam-dong | Ba ngày sau, Vikram giơ tay hứa, quảng trường vỗ tay.
+1086 me-ruou-tao | Charity nếm thử rượu táo hơi kỹ.
+1087 sua-may-nhanh | Bà Martha tháo tung cái máy ra, lắp lại thì nó chạy nhanh hơn.
+1088 phong-hoa | Hôm sau, nhà bà Lucia cháy, người châm lửa là ông Dominic.
+1089 dung-bia | Hôm sau, tên ông Isaiah được khắc lên bia đá.
+1090 theft | Mùa xuân năm 76, chị Lucy lấy tiền không phải của mình.
+1091 den-doi-mau | Mùa hạ năm 333, cả phố đổi màu đèn cùng lúc.
+1092 come | Cuffee tới thành phố với một túi đồ.
+1093 co-thai | Chị Rachel có thai.
+1094 propose | Mùa đông năm 366, anh Patrick cầu hôn người yêu là Simone.
+1095 sober | Ba ngày sau, bà Prudence cai được rượu.
+1096 nham-nhom-lop | Bốn năm sau, Julia gửi tin riêng cho cả nhóm phụ huynh đọc.
+1097 bury | 38 người tới đưa tang ông Colin.
+1098 trong-cay | Hai mùa sau, Rosa trồng một cái cây trước nhà.
+1099 mua-theo-lich | Mùa hạ năm 363, tới giờ mưa, cả thành phố ra tắm.
+1100 tim-nguoi-nha | Mùa thu năm 298, mẩu tin tìm người nhà của anh Reggie nằm trên báo nhiều năm.
+1101 hero | Ba ngày sau, bà Margaret quay lại nhà đang cháy, đưa được hàng xóm là bà Carmen ra.
+1102 thay-moi | Chị bán cá Patience đứng lớp buổi đầu, cô bé Ruth hỏi câu khó ngay.
+1103 hoi-cho | Bà Lucia ném trúng ba quả bóng ở hội chợ, ôm về con gấu bông.
+1104 co-voi-may | Hôm sau, Molly thua máy ván thứ ba.
+1105 mua-long | Mùa thu năm 392, bà Chloe phát quà lấy lòng dân.
+1106 bi-chan-hang | Mùa hạ năm 444, cảng bên kia không nhận hàng của thành phố nữa.
+1107 gia-tang | Mùa đông năm 398, giá cả tăng vọt.
+1108 danh-nhau | Hôm sau, Quash xô xát với bạn thân là Reuben ở quán Chuông Nứt lúc đang say.
+1109 ngu-quen | Ông Jason ngủ quên.
+1110 guc-vi-met | Mùa xuân năm 258, anh Eric làm tới lúc chân không đứng vững.
+1111 bo-tron | Mùa thu năm 39, bà Juba đi theo con nước đêm, sáng ra không ai ở bến nhận là có thấy.
+1112 lam-chung | Chị bán linh kiện Liên ra làm chứng về ông Michael.
+1113 do-cu | Hai mùa sau, bà Patience dọn nhà, gặp lại đồ cũ rồi ngồi luôn giữa đống đồ.
+1114 tro-nghich-ra-chuyen | Cô bé Mercy làm bốc khói tím cả phòng, rồi ai cũng reo lên.
+1115 hai-tiem-dua | Hôm sau, Fiona sửa bảng giá, bà Amy nhìn sang rồi sửa theo.
+1116 tang-thue | Mùa thu năm 291, giấy thuế gửi về dày thêm một con số.
+1117 hoc-gioi | Hai mùa sau, trường mời nhà Anna tới để khen con học giỏi.
+1118 hai-bien-bau-cu | Jason với hàng xóm là ông Hector bầu cho hai người khác nhau mà vẫn qua lại.
+1119 dat-ten | Mùa đông năm 34, cả nhà anh Thomas cãi nhau vì tên đứa bé.
+1120 the-thu-vien | Bốn năm sau, bé Reuben mượn một lúc ba cuốn sách bằng thẻ mới.
+1121 sua-may-nhanh | Mùa thu năm 52, bà Hannah mày mò mấy hôm, máy nhanh lên hẳn.
+1122 nguoi-tre-len-ghe | Mùa xuân năm 306, anh Andre thành người trẻ nhất hội đồng nhờ chăm học.
+1123 unit | Mùa xuân năm 67, thành phố có thêm một đội tuần đêm trực ngày đêm.
+1124 die | Mùa đông năm 44, bà Patience qua đời.
+1125 giay-thue-nha-dat | Mùa hạ năm 85, anh Matthias so giấy thuế của mình với nhà bên, rồi đi hỏi cho ra lẽ.
+1126 khoi-benh | Hilda lành hẳn, tự đi bộ về nhà.
+1127 nga-song | Bà bán cá Martha trượt chân khỏi bến, anh Gerrit ném dây ra.
+1128 cho-den-do | Chị Amy với chị Ashley nhìn nhau qua ngã tư vắng rồi cùng cười.
+1129 truong-vang | Vì trong vùng ít trẻ con, một dãy lớp khoá cửa, ghế úp lên bàn.
+1130 gui-tien-ve | Patience gửi về cho anh trai là ông Josiah một phong bì.
+1131 lost | Mùa hạ năm 362, mối quen của lò gốm Men Xanh thôi đặt hàng.
+1132 ra-ung-cu | Mùa đông năm 296, anh pha rượu John chưa từng làm quan, nay ghi tên tranh cử.
+1133 giu-cho-tuyet | Ba ngày sau, chị Imani nhấc cái ghế giữ chỗ của Xiu đi, rồi lại đặt về.
+1134 nguoi-thu-ba | Bốn năm sau, vì xa nhau đã lâu, Lauren giấu người nhà, hẹn gặp anh Max.
+1135 grow | Tiệm sách phố School nhận thêm 30 người.
+1136 phong-nhe | Henry thả mình trôi trong phòng nhẹ hết giờ nghỉ.
+1137 chuyen-hang-ve | Mùa xuân năm 256, hàng về, chợ đông trở lại.
+1138 nha-moi-ve-ngo | Mùa xuân năm 397, chị thợ vá vòm Renee dọn tới, bà Yolanda mang bánh sang chào.
+1139 dam-xe | Chị Abigail không kịp dừng, đụng trúng chị Prudence.
+1140 tap-buoi-sang | Hai mùa sau, ông Kurt và bạn thân là Eric sáng nào cũng cùng tập.
+1141 drink | Hope gọi thêm một chầu rượu ở quán Chuông Nứt.
+1142 buon-lau | Mùa xuân năm 435, chị bán linh kiện Rosa chở hàng không khai thuế vào phố.
+1143 dung-bia | Bia của bà Amy có hoa ngay ngày đầu.
+1144 coi-tan-ca | Chị bán hàng Carmela ra khỏi xưởng đúng tiếng còi tan ca.
+1145 tai-nan-lao-dong | Anh Wei gặp tai nạn khi chưa hết ca ở trại rong Vịnh Đèn.
+1146 hoc-gioi | Hai mùa sau, Cuffee giải được bài mà cả lớp bỏ trống.
+1147 trom-nha | Ba ngày sau, vì đang mắc nợ, Jason đột nhập nhà anh Mateo, lấy đồ.
+1148 bo-luat-cu | Mùa hạ năm 5, hội đồng gạch một điều luật không ai còn giữ.
+1149 foe | Mùa đông năm 382, chị Katie không nhìn mặt đồng nghiệp là bà Jessica nữa.
+1150 ten-trong-so-cu | Cô bé Katie tìm thấy một cái tên trong sổ cũ, ông Andre đọc lên cho cả phố nghe.
+1151 mo-tiem | Grace treo biển khai trương xưởng thuyền gỗ Cửa Sông.
+1152 mat-bao-hiem | Ba ngày sau, Andres đếm số thuốc còn lại trong lọ.
+1153 lac-trong-sieu-thi | Bốn năm sau, loa siêu thị gọi tên ông Alex.
+1154 close | Trại rong Vịnh Đèn hạ biển.
+1155 le-nha-ben | Ba ngày sau, chị thợ may buồm Dorcas sang nhà ông Josiah dự tiệc, được nếm một món lạ.
+1156 chu-lam-cung-tho | Mùa hạ năm 289, bà Jiwoo xắn tay áo, đứng máy với thợ.
+1157 born | Mùa đông năm 312, nhà chị Helen có thêm con trai là bé Vincent.
+1158 cuu-tro | Thành phố giúp ông Isaac một khoản trong lúc tìm việc.
+1159 do-cu | Nhà anh Marcus bày đồ cũ kín sân, không ai dọn tiếp nữa.
+1160 chia-gio-tho | Mùa hạ năm 409, bà Katie áp đồng hồ khí của mình vào tay bạn thân là Scott.
+1161 crash | Mùa hạ năm 262, anh Stan lao sang phía anh Nathan, hai bên va mạnh.
+1162 nguoi-cua-nam | Hôm sau, báo in ảnh Rebecca ngay trang đầu.
+1163 atone | Mùa xuân năm 37, anh thợ đóng tàu William trả tiền phạt, bị cấm cưỡi ngựa một thời gian.
+1164 noi-ghen | Anh thợ điện Simon thấy người yêu là Imani cười với người khác, bỏ về trước.
+1165 hoc-gioi | Ba ngày sau, trường mời nhà bé Efua tới để khen con học giỏi.
+1166 sinh-nhat-thanh-pho | Mùa đông năm 40, già trẻ hát chung một bài mừng thành phố.
+1167 mua-thi | Ba ngày sau, tới mùa thi, đèn bàn của bé Pilar sáng suốt đêm.
+1168 danh-nhau | Ông Nathan xô xát với hàng xóm là ông Greg ở quán Đèn Lồng.
+1169 phieu-tien-truong | Mùa đông năm 339, phiếu đếm xong, thành phố được vay tiền xây trường.
+1170 vuon-chung | Cả khu trồng rau trên miếng đất bỏ không.
+1171 tuyet-day | Tuyết rơi dày một đêm.
+1172 suong-day | Hai mùa sau, Derek lần theo tiếng còi sương mà về.
+1173 ba-doi-mot-nha | Mùa thu năm 43, anh thợ rèn Gideon kê thêm giường, cả nhà ba đời dồn về ở cùng.
+1174 ban-ky-uc | Hôm sau, Hector bán ký ức, từ đó đi ngang bạn thân là Fiona mà không nhận ra.
+1175 doi-ca-giup | Hai mùa sau, Hugh đổi ca giúp đồng nghiệp là bà Liên.
+1176 gop-hui | Ai ghé quán cũng bỏ vài đồng cho nhà anh Clayton.
+1177 may-thay-nguoi | Bốn năm sau, bà Leah đứng nhìn cái máy làm đúng việc của mình.
+1178 hai-to-bo-nhiem | Mùa thu năm 3, hai tờ giấy, hai con dấu, chỉ có một cái ghế.
+1179 hai-to-bo-nhiem | Mùa xuân năm 72, hội đồng cãi nhau xem tờ bổ nhiệm nào mới thật.
+1180 tau-ve | Hôm sau, Rebecca bước xuống tàu sau nửa năm đi biển.
+1181 chua-chay | 31 phút sau, chỉ còn khói.
+1182 met | Bốn năm sau, bà Carmen bắt chuyện với chị Yvonne ở nhà máy Đèn Bão, chẳng mấy chốc đã thân.
+1183 trom-nha | Vì đang mắc nợ, anh Elias đột nhập nhà chị Lydia, lấy đồ.
+1184 hoc-viec-ngay-dau | Mùa đông năm 29, chị Barbara nhận cậu Samuel vào nhà học việc.
+1185 clean | Đường được dọn xong sau 38 phút.
+1186 broke | Mùa hạ năm 277, nhà anh Arthur không còn đồng nào.
+1187 choi-co | Mùa xuân năm 38, anh Caleb đánh cờ với đồng nghiệp là ông Isaac, mãi chưa phân thắng bại.
+1188 cho-muon | Hai mùa sau, Joan đón bạn thân là Rachel về ở nhờ.
+1189 thi-chowder | Mùa đông năm 400, chị Carmen và chị Abena cãi nhau về cà chua trong nồi chowder.
+1190 don-lon | Ernesto báo tin trúng đơn lớn, cả xưởng reo rồi nhìn nhau.
+1191 den-dau-pho | Con phố tối nhất đã có đèn.
+1192 chia-gio-tho | Ba ngày sau, bà Ashley chia cho bạn thân là ông Justin một giờ thở.
+1193 rebuilt | Mùa đông năm 281, thợ dựng xong xưởng dệt phố Loom, sáng sủa hơn trước.
+1194 giam-thue | Mùa đông năm 23, thành phố giảm thuế nhờ ngân quỹ dư.
+1195 hat-rong | Thomas hát dạo ở quán trọ, cả quán quên rót rượu.
+1196 cho-muon | Bà thợ may buồm Hope dọn một góc nhà cho hàng xóm là Isaac ở tạm.
+1197 cat-bang | Bóng bay thả lên trước công trình mới.
+1198 thu-cho-nguoi-xa | Charity viết thư cho bạn cũ ở xa là Anna.
+1199 sober | Anh thợ bện thừng Thomas đi ngang quán rượu mà không vào nữa.
+1200 em-be-duoi-ban | Người ta thấy đôi chân của bé John thò ra dưới sạp.
+1201 ket-than | Ông Nathan coi anh Marcus như người nhà.
+1202 lop-toi | Mùa xuân năm 441, bà Miriam làm xong việc còn tới lớp học đêm.
+1203 duoc-tra-loi | Hôm sau, ông Miguel đọc to thư trả lời giữa phố.
+1204 gui-tien-ve | Mùa hạ năm 321, anh phục vụ Hector gửi tiền đỡ em gái là Ayesha.
+1205 phao-hoa-4-7 | Cả thành phố trải chăn xem pháo hoa mồng 4 tháng 7.
+1206 quy-can | Mùa đông năm 57, toà thị chính tắt bớt đèn cho đỡ tốn.
+1207 gather | Cả khu góp tiền giúp chị bán linh kiện Bridget.
+1208 hat-rong | Mùa xuân năm 68, ông bán cá Isaac hát dạo ở quán trọ, cả quán quên rót rượu.
+1209 freed | Christina mãn hạn.
+1210 reach | Mùa hạ năm 285, phải chờ ba phút, xe cứu thương mới tới.
+1211 dat-ten-cho-may | Mùa hạ năm 396, ông Tunde dán tên lên ngực máy, nó đứng thẳng hơn.
+1212 don-ngo | Mùa xuân năm 404, cả phố ra dọn vỉa hè.
+1213 dem-so-dan | Mùa hạ năm 75, trang ghi trẻ sơ sinh mỏng hơn mọi năm.
+1214 xin-keo | Mùa thu năm 294, bé Greg về nhà với một túi kẹo đầy.
+1215 grow | Mùa xuân năm 277, xưởng may phố Garment nhận thêm bảy người.
+1216 repay | Hai mùa sau, Moses nhớ ơn cũ, giúp lại đồng nghiệp là Caleb.
+1217 keys | Chị Lupe dìu chị Karin về, không để tự lái xe.
+1218 fired | Ba ngày sau, chỗ làm cũng không giữ Jacob nữa.
+1219 huy-hon | Ba ngày sau, Anjali trả lại nhẫn cho người yêu là Long.
+1220 mo-rong-tiem | Bốn năm sau, Michael đục tường, nối hai gian làm một.
+1221 bieu-tinh | Bốn năm sau, Simone kêu gọi mọi người xuống đường.
+1222 broke | Nhà ông Quaco không còn đồng nào.
+1223 tan-truong | Bốn năm sau, Camila tan học, cả đám kéo ra quán.
+1224 ban-do-truoc-san | Hôm sau, vì nợ nần, Nicole bán đồ cũ, bà Julia mua về một cái đèn.
+1225 reopen | Mùa thu năm 292, sau một năm, phố đông trở lại.
+1226 thi-chowder | Mùa đông năm 380, chị Pilar cho cà chua vào chowder, chị Tanya bỏ đi không chấm.
+1227 nguoi-thu-ba | Anh lái phà Malcolm và anh Andrew hẹn hò sau lưng người nhà.
+1228 moc-tui | Mùa đông năm 14, chị Lydia lấy tiền không phải của mình ở quán Chuông Nứt từ ngày mất việc.
+1229 grown | Chị Abena tròn tuổi trưởng thành.
+1230 tap-ngua | Hai mùa sau, Martha leo lên lưng ngựa lần thứ năm.
+1231 hop-phu-huynh | Chị Loretta nghe thầy cô khen con, hỏi lại có đúng tên không.
+1232 bat-tay | Mùa thu năm 78, chị thợ rèn Wilhelmina ngập ngừng rồi bắt tay làm lành với bà Candace.
+1233 giu-cay | Mùa hạ năm 12, anh Caleb cùng cả phố đứng giữ cái cây.
+1234 retire | Mùa hạ năm 312, ông Anders nghỉ hưu.
+1235 mua-lon | Mùa xuân năm 266, mưa lớn đổ xuống.
+1236 an-trua-tren-dam | Hôm sau, Leo ngồi vắt chân trên dầm thép, mở hộp cơm.
+1237 mua-long | Mùa thu năm 53, người ta nhận quà của anh Silas mà chưa chắc bỏ phiếu.
+1238 tap-lai | Ba ngày sau, chị thợ điện Naomi ngồi cạnh Miriam tập lái, chân đạp phanh vào sàn xe.
+1239 thieu-nguoi-lam | Chỗ của Ezra thiếu người làm.
+1240 tra-dat-ven-thac | Người Wampanoag lấy lại đất bên suối cá trích, chị Loretta ký tờ giấy.
+1241 xe-dap-dau | Mùa thu năm 252, xe đạp của chị Akiko phải ghi sổ lượt mượn.
+1242 ngu-gat-nha-tho | Mùa hạ năm 13, bà Abba bị cây sào chọc dậy giữa nhà thờ.
+1243 lop-toi | Bà Prudence làm xong việc còn tới lớp học đêm vì không còn cha mẹ.
+1244 feast | Mùa đông năm 268, cả phố nghỉ tay xem diễu hành ngày lễ.
+1245 mat-tuoi-gia | Ba ngày sau, ông Colin mất ngay sau đó.
+1246 di-bien | Hai mùa sau, nhà bà Eleni lái xe đi chơi xa.
+1247 mua-mon-mo | Ba ngày sau, Reuben mua được món để dành đã lâu.
+1248 broken | Mùa xuân năm 5, cuộc đình công thua, máy chạy lại như chưa có gì.
+1249 tho-mua-xuong | Mùa thu năm 428, chị trồng rong Nicole cùng thợ góp vốn mua lại xưởng.
+1250 thi-danh-van | Hai mùa sau, bé Frank đánh vần đúng từ cuối, cả phòng vỗ tay.
+1251 tro-dua-xuong | Mùa hạ năm 309, chị Laura giấu mũ của chị Carmela.
+1252 dat-ten-cho-may | Hai mùa sau, nhà Frank đặt tên cho máy giúp việc.
+1253 hop-thi-tran | Anh thợ đóng tàu Amos cãi hai giờ về cái hàng rào thả bò.
+1254 bo-nghe-theo-y-thich | Mùa thu năm 309, anh Andre trả lại áo nghề, dựng một cái bàn nhỏ ở góc chợ.
+1255 lam-khuya | Mùa thu năm 317, anh thợ mộc Hải làm thêm tới khuya.
+1256 doi-diem-lay-noi | Ba ngày sau, ông Andrew cắt phiếu cả tháng, tới quầy thì hết hạn.
+1257 shaped | Hôm sau, Filomena lớn lên lầm lì, ít tin ai.
+1258 bua-rau-that | Chị Teresa dọn ra đĩa rau còn dính đất.
+1259 suong-day | Chị Maeve và bà Grace đi ngang nhau trong sương mới nhận ra nhau.
+1260 an-thu | Bà Laura ăn thử hết cả dãy hàng.
+1261 clean | Mùa xuân năm 284, 35 phút sau, đường lại thông.
+1262 thu-cho-nguoi-xa | Ông Moses viết thư cho bạn cũ ở xa là bà Susanna.
+1263 nha-hoang | Hai mùa sau, bé Mary lập hội kín trong căn nhà bỏ hoang, ai vào phải nói mật khẩu.
+1264 dinh-cong | Mùa xuân năm 332, chị lái phà Thảo cầm tấm biển đầu tiên, cuộc đình công bắt đầu.
+1265 hire | Mùa đông năm 329, anh Wei vào làm thợ điện ở xưởng may phố Garment.
+1266 left | Mùa đông năm 18, bé Elias bị bỏ quên ở xưởng bện thừng phố Cordage tới tối.
+1267 sinh-nhat-hai-lich | Ba ngày sau, ông James có hai sinh nhật trong một năm.
+1268 quyen-gop | 39 người góp tiền giúp chị Loretta.
+1269 won | Mùa thu năm 61, đình công thắng, lương trở lại như cũ.
+1270 exposed | Chị Eliza bắt gặp chồng là Samuel hẹn hò với anh Jonas.
+1271 nga-song | Hôm sau, chị lái phà Irena kéo bà Lucia từ dưới nước lên.
+1272 giay-thue-nha-dat | Anh Silas so giấy thuế của mình với nhà bên, rồi đi hỏi cho ra lẽ.
+1273 broken | Mùa đông năm 278, đình công tan, ai về chỗ nấy.
+1274 grown | Mùa thu năm 298, chị Teresa tròn tuổi trưởng thành.
+1275 won | Đình công thắng, lương trở lại như cũ.
+1276 wed | Ba ngày sau, Brian cưới người yêu là Joan, 49 người tới dự.
+1277 hoc-viec-ngay-dau | Bốn năm sau, Conrad đeo cái tạp dề quá rộng, ông Reuben chỉnh giúp.
+1278 met | Hai mùa sau, Thảo quen anh Danilo rồi thành bạn thân.
+1279 lap-hoi | Hôm sau, Hao rủ hàng xóm là ông Derek lập một hội chơi chung.
+1280 hai-phut-moi-nguoi | Ba ngày sau, Nora nói quá hai phút, chuông reo vẫn chưa ngồi.
+1281 nho-trong-con | Mùa xuân năm 19, chị Gertrude trông hộ con cho hàng xóm là Prudence.
+1282 pho-chinh-vang | Hôm sau, Jasmine dán lên cửa kính tờ giấy cảm ơn khách.
+1283 hat-rong | Mùa xuân năm 77, chị Prudence hát tới bài thứ mười vẫn chưa được nghỉ.
+1284 nga-song | Bà Mercy kéo Phoebe từ dưới nước lên.
+1285 dem-ke-ma | Mùa đông năm 31, ông Nathaniel làm bóng tay trên vách, bé Dorcas hét lên.
+1286 om | Bốn năm sau, ông Miguel đổ bệnh, thầy thuốc bảo là cúm mùa.
+1287 xach-do-giup | Anh Curtis giành xách hai túi nặng của bà Megan.
+1288 tuan-dem | Ba ngày sau, Ernesto và hàng xóm là Lauren đi tuần đêm quanh khu giữa lúc ai cũng lo.
+1289 ra-toa-doi-tu-do | Hôm sau, Judith tự tìm nhân chứng, thắng kiện, thành người tự do.
+1290 tre-di-lac | Bốn năm sau, bé Beth lạc giữa đám đông, mẹ là Nicole chạy đi tìm.
+1291 chuyen-hang-ve | Hàng về, chợ đông trở lại.
+1292 ban-do-truoc-san | Hôm sau, anh Elias ghé sân nhà George, mua lại đúng món mình bán năm trước.
+1293 di-bo-doi-phieu | Bốn năm sau, ông Kenji đang đứng xem thì nhập luôn vào đoàn đòi quyền bầu.
+1294 quy-du | Cuối năm quỹ thành phố còn dư.
+1295 giai-thieu-nhi | Bé Abe ghi điểm, phụ huynh hò hét hơn cả lũ trẻ.
+1296 bai-nhiem | Hai mùa sau, Leah gom chữ ký bãi nhiệm thị trưởng.
+1297 lan-vach | Hôm sau, chị bán cá Mary đọc to tờ giao ước trước hàng cọc, Gertrude vẫn cho đóng tiếp.
+1298 thu-cung-lac | Mùa đông năm 27, chị Constance dán giấy tìm thú cưng khắp phố, ông Felix dắt về tận nhà.
+1299 ban-ky-uc | Mùa xuân năm 364, giữa những ngày buồn, anh Scott bán ký ức, từ đó đi ngang bạn thân là bà Elena mà không nhận ra.
+1300 la-thu-gio-hoc | Mùa thu năm 305, bé Casimir mở mẩu giấy bạn thân là bé Tess viết, đỏ mặt.
+1301 teach | Mùa đông năm 77, ông David nhận kèm nghề cho đồng nghiệp là Hope.
+1302 ngay-tuong-niem | Mùa xuân năm 307, anh pha rượu Owen đặt hoa lên mộ người nhà trong Ngày Tưởng niệm.
+1303 may-hoc-noi-bay | Ba ngày sau, ông Ryan phải xin lỗi khách sau câu nói của máy giúp việc.
+1304 nho-trong-con | Hôm sau, ông thợ điện Ernesto trông hộ con cho Margaret.
+1305 chu-lam-cung-tho | Bốn năm sau, Judith xắn tay áo, đứng máy với thợ.
+1306 reopen | Mùa hạ năm 62, sau một năm, phố đông trở lại.
+1307 may-thay-nguoi | Hai mùa sau, xưởng mua máy mới, Kevin không còn việc.
+1308 nguoi-di | Từ ngày mất việc, Manuel ra đi, ngoái lại một lần.
+1309 giai-thieu-nhi | Hai mùa sau, bé Loretta đánh trúng bóng rồi chạy nhầm hướng.
+1310 truyen-nghe | Bốn năm sau, bà Sofia nhận kèm nghề cho đồng nghiệp là Rachel.
+1311 ban-ky-uc | Hai mùa sau, vì trong lòng đang buồn, Renee bán ký ức, từ đó đi ngang bạn thân là Erin mà không nhận ra.
+1312 the-thu-vien | Mùa đông năm 282, bé Paolo viết tên lên thẻ thư viện, to gấp đôi ô.
+1313 rung-dat | Mùa hạ năm 340, đất rung.
+1314 mac-ca | Bà Rebecca và ông Quaco cò kè một hồi, ai cũng tưởng mình lời.
+1315 lac-trong-sieu-thi | Hôm sau, Mateo lạc người nhà trong siêu thị.
+1316 thi-chowder | Hai mùa sau, ông Nicholas và anh Jonas cãi nhau về cà chua trong nồi chowder.
+1317 to-tinh | Mùa đông năm 286, chị Ngân ngỏ lời với anh Wei và được nhận lời.
+1318 hai-tiem-dua | Ba ngày sau, ông Brian và bà Carmen đua nhau hạ giá, hai tiệm đối diện.
+1319 cuu-kip | Chị Farah qua được cơn nguy kịch.
+1320 hoi-cho | Ba ngày sau, Eleanor đem bánh tới dự thi ở hội chợ.
+1321 fired | Ba ngày sau, Hope mất việc ở xưởng đóng tàu Mũi Đá.
+1322 buoc-lon | Hôm sau, bé Simon tự đọc trọn một trang sách cho mẹ là Yuki nghe.
+1323 ban-re | Katie bán rẻ cả tiệm trong một ngày.
+1324 split | Chị trồng rong Elsa nói lời chia tay, người yêu là Saul không giữ lại.
+1325 phao-hoa-4-7 | Cả thành phố trải chăn xem pháo hoa mồng 4 tháng 7.
+1326 sober | Mùa xuân năm 407, chị điều máy Isabel cai được rượu.
+1327 call | Chị Denise thấy có người gặp nạn, chạy đi báo.
+1328 xach-do-giup | Mùa đông năm 374, chị Fiona giành xách hai túi nặng của ông David.
+1329 hoi-cho | Megan đem bánh tới dự thi ở hội chợ.
+1330 left | Hôm sau, bé Rina ngồi chờ ở siêu thị Lúa Vàng tới tối mịt.
+1331 giai-thieu-nhi | Bốn năm sau, bé Luis đánh bóng chày với đội nhí.
+1332 xet-xu | Mùa hạ năm 433, bà Hana ra toà.
+1333 tro-nghich-ra-chuyen | Mùa hạ năm 34, trò nghịch của cậu Jonas hoá ra có ích.
+1334 thu-qua-bien | Anh Caleb đọc thư hai lần, rồi đọc to cho cả bếp nghe.
+1335 hoc-viec-ngay-dau | Chị Hannah nhận cô bé Margaretha vào nhà học việc.
+1336 repay | Mùa đông năm 13, anh Gideon trả ơn bạn thân là bà Susanna đúng lúc khó.
+1337 bao-lon | Mùa đông năm 297, bão lớn vào thành phố.
+1338 tim-nguoi-nha | Mẩu tin tìm người nhà của Nathan nằm trên báo nhiều năm.
+1339 bua-banh-cuu-hoa | Mùa hạ năm 50, trạm cứu hoả đãi cả khu bánh kếp, đang ăn thì còi hú.
+1340 toi-thu-sau | Hôm sau, Maeve ghi điểm quyết định tối thứ Sáu.
+1341 nghi-vi-tuyet | Hôm sau, trường báo nghỉ, Jasmine kéo xe trượt ra dốc.
+1342 bo-nghe-theo-y-thich | Chị Lydia trả lại áo nghề, dựng một cái bàn nhỏ ở góc chợ.
+1343 fired | Hôm sau, chủ cho Mateo nghỉ việc.
+1344 kiem-so | Hôm sau, kiểm sổ thành phố, tiền hụt ở chỗ bà Monique giữ.
+1345 lap-hoi | Mùa hạ năm 27, anh Quash lập một hội nhỏ, người đầu tiên vào hội là chị Lydia.
+1346 tich-tru | Hai mùa sau, Mei khoá kho đầy hàng giữa lúc chợ trống.
+1347 moved | Mùa thu năm 375, anh George dọn về khu Cửa Sông.
+1348 thu-cung-lac | Mùa hạ năm 21, con thú cưng nhà anh Pieter đi lạc, chị Susanna tìm thấy.
+1349 born | Nhà chị Patience có thêm con gái là bé Nancy.
+1350 phong-hoa | Mùa xuân năm 8, chị thợ bện thừng Lydia châm lửa nhà chị Rose rồi bỏ chạy.
+1351 wrong | Anh Daniel bị bắt, dù không làm gì.
+1352 dam-cuoi | Bốn năm sau, Farhan và người yêu là bà Marta làm đám cưới, 45 người tới chung vui.
+1353 giam-thue | Người thu thuế được mời uống nước.
+1354 la-thu-gio-hoc | Hôm sau, cô bé Rosa mở mẩu giấy bé Sarah viết, đỏ mặt.
+1355 mua-lon | Mùa hạ năm 5, mưa lớn đổ xuống.
+1356 mat-viec | Hôm sau, chủ cho Lucy nghỉ việc.
+1357 tiec-cuoi-nam | Mùa hạ năm 294, anh kế toán Sean hát ở tiệc cuối năm của công ty.
+1358 nga-song | Anh Silas kéo ông Elias từ dưới nước lên.
+1359 mua-sao-qua-vom | Cả thành phố tắt đèn ngắm mưa sao qua vòm.
+1360 giu-cho-tuyet | Ba ngày sau, bà Rina đặt cái ghế bếp cũ vào chỗ đậu xe, không ai dám nhấc.
+1361 nguoi-danh-thuc | Hôm sau, Ashley giơ cây sào dài gõ lên phòng của anh Luis.
+1362 khong-mua-tra | Mùa thu năm 37, người ta uống nước lá vườn, khen ngon mà nhăn mặt.
+1363 dam-tang | 23 người tới đưa tang bà Amy.
+1364 no-hoc-phi | Hôm sau, Andres đọc con số nợ học phí hai lần rồi úp tờ giấy xuống.
+1365 raise | Mùa thu năm 394, lương ở phở Bà Liên, đời thứ năm nhích lên.
+1366 nha-hoang | Bé Simone lập hội kín trong căn nhà bỏ hoang, ai vào phải nói mật khẩu.
+1367 van-dong-ho | Hai mùa sau, đồng hồ xưởng chạy chậm, người ra lệnh là bà Amy.
+1368 den-dau-pho | Trẻ chạy theo người thắp đèn.
+1369 an-thu | Hôm sau, Suresh nếm mỗi hàng một miếng, không mua gì.
+1370 low | Hôm sau, Eric suy sụp.
+1371 hop-giao-uoc | Mùa xuân năm 40, chị thợ đóng tàu Eunice đại diện người Wampanoag họp giữ giao ước với anh Samuel.
+1372 man-han | Chị Judith ra tù.
+1373 tu-do-me-gui | Mùa đông năm 325, anh bán hàng Simon nhận thùng đồ mẹ là Celeste gửi lên ký túc xá.
+1374 kiem-so | Ba ngày sau, Tanya mở sổ ra, một trang đã bị xé.
+1375 doc-giay-giup-ba | Mùa hạ năm 399, bé Monique đọc từng dòng, ông mình là Long gật rồi hỏi lại dòng đầu.
+1376 hang-e | Chị trồng rong Hannah đếm lại kho, thùng xếp cao hơn đầu người.
+1377 ve-bay-le-so | Mùa xuân năm 83, bà Martha vẽ bậy ở lề sổ nhà thờ.
+1378 dung-ra-che | Cô bé Vy đứng ra bênh bạn thân là bé Nadia trước đám bắt nạt.
+1379 tai-nan-lao-dong | Hai mùa sau, Juba bị tai nạn trong ca làm ở xưởng đóng tàu Mũi Đá vì đã quá chén.
+1380 mua-mon-mo | Anh lái phà Terrence ôm gói hàng về, đi nhanh hơn thường ngày.
+1381 giao-thuong | Mùa xuân năm 362, đoàn buôn đầu tiên mang gia vị lạ vào chợ.
+1382 bat-nat | Bé Teresa đi đường vòng về nhà để tránh cậu Reggie.
+1383 ho-tren-duong | Hai mùa sau, ổ gà trước nhà bà Astrid tròn một tuổi, có người mang bánh tới.
+1384 ngay-tuong-niem | Bà Emily đứng im nghe người ta thổi kèn trong Ngày Tưởng niệm.
+1385 hop-giao-uoc | Ba ngày sau, Eli đại diện người Wampanoag họp giữ giao ước với anh Thomas.
+1386 cold | Một vụ án bế tắc, không bắt được ai.
+1387 boc-ngo | Cả thị trấn bóc ngô trong nhà kho, anh thợ đóng tàu Caleb ngồi tới nửa đêm.
+1388 duoc-tra-loi | Mùa hạ năm 422, toà thị chính nhận lời làm điều ông Leo xin.
+1389 to-tinh | Hôm sau, Sal tỏ tình ở bãi biển Mũi Đá, chị Chloe gật đầu.
+1390 mat-viec | Mùa thu năm 288, chị Pilar mất việc ở xưởng in Chữ Nổi lúc đang say.
+1391 heir | Hai mùa sau, Grace nhận phần thừa kế.
+1392 xin-keo | Bà Jessica phát kẹo cho bé Brian, giả vờ sợ.
+1393 an-thu | Mùa thu năm 275, ông Colin nếm mỗi hàng một miếng, không mua gì.
+1394 gia-tang | Mùa đông năm 371, bảng giá đổi hai lần trong một ngày.
+1395 order | Một đơn hàng lớn về tới quầy rong Kelp.
+1396 phuoc-tau | Mùa hạ năm 281, tàu của ông Nathan giăng cờ, đi vòng quanh cảng.
+1397 chia-tay | Mùa hạ năm 8, anh Obadiah và người yêu là Hope thôi không gặp nhau nữa vì ghen.
+1398 broke | Mùa thu năm 309, anh John đếm lại tiền nhà, không còn gì.
+1399 noi-canh-ky-luc | Mùa thu năm 289, cái bánh táo to tới mức phải cắt bằng xẻng.
+1400 tau-ve | Bà Greta bước xuống tàu sau nửa năm đi biển.
+1401 tiem-cu-nghi | Bà Marisol đóng cửa tiệm sau mấy chục năm.
+1402 arrest | Hai mùa sau, người ta dẫn Elijah đi.
+1403 together | Mùa hạ năm 447, 15 người góp công dựng siêu thị Lúa Vàng.
+1404 giai-thieu-nhi | Bốn năm sau, bé Tariq đánh trúng bóng rồi chạy nhầm hướng.
+1405 mo-tiem | Bốn năm sau, Javier mở phở Bà Liên.
+1406 dam-cuoi | Chị thợ vá vòm Irene và người yêu là George làm đám cưới, 13 người tới chung vui.
+1407 tau-ve | Mùa hạ năm 30, chị Charity bước xuống tàu sau nửa năm đi biển.
+1408 hai-bien-bau-cu | Mùa xuân năm 289, anh Arthur và hàng xóm là Martin cắm hai biển bầu cử khác nhau, vẫn cho nhau mượn máy cắt cỏ.
+1409 danh-nhau | Hai mùa sau, Annetje và bạn thân là Ezra lao vào nhau ở quán Con Vẹt.
+1410 close | Mùa xuân năm 392, xưởng in Chữ Nổi hạ biển.
+1411 guc-vi-met | Mùa đông năm 313, vì trời quá nóng, ông Jordan làm tới lúc chân không đứng vững.
+1412 tai-nan-lao-dong | Hai mùa sau, Nikhil bị thương lúc đang làm ở xưởng may phố Garment.
+1413 thay-moi | Mùa đông năm 268, chị Priya đứng lớp buổi đầu, bé Elsa hỏi câu khó ngay.
+1414 evict | Ba ngày sau, nhà bà Dinah bị đuổi khỏi chỗ ở.
+1415 ga-tay-chay | Mùa thu năm 430, ông Andre nướng cháy con gà tây, cả nhà ăn bánh mì kẹp.
+1416 chu-dau-tien | Bà giáo vỗ tay, bé Caleb vừa đọc được một chữ.
+1417 thi-may-tu-che | Máy bé Jun chế đi được ba bước rồi cúi chào.
+1418 dua-giang-den | Mùa đông năm 426, nhà chị Eleni thêm một con tuần lộc, bên hàng xóm là Jessica có ngay hai.
+1419 cai-vat | Silas to tiếng với bạn thân là ông Gideon ở quán trọ Mỏ Neo vì trời quá nóng.
+1420 hero | Mùa đông năm 295, anh Neil lao vào lửa kéo anh Andre ra.
+1421 pho-chinh-vang | Bốn năm sau, Ida dán lên cửa kính tờ giấy cảm ơn khách.
+1422 tap-lai | Cậu Neil làm chết máy giữa ngã tư, bố là Scott nhắm mắt.
+1423 no-hui | Quỹ của khu phố bị rút ruột, người giữ là Mona.
+1424 nghi-vi-tuyet | Bốn năm sau, Joan được nghỉ học vì tuyết.
+1425 het-hang | Mùa hạ năm 46, kệ trống trơn, hàng người kéo ra tới góc phố.
+1426 thu-duoc | Mùa hạ năm 426, chị thợ vá vòm Bridget thử món mới, lần này chạy được.
+1427 choi-co | Mùa thu năm 313, chị Lucy đánh cờ với bạn thân là Carlos, mãi chưa phân thắng bại.
+1428 moved | Asa chất đồ lên xe, sang ở khu Đồi Đèn.
+1429 cat-cuu-ho | Mùa đông năm 55, trạm cứu hộ bớt một xe.
+1430 dam-tang | Mùa đông năm 257, 29 người đi cùng ông Hiroshi đoạn đường cuối.
+1431 giao-nham-hang | Hôm sau, hàng của bà Tanya bị giao nhầm sang nhà chị Mona.
+1432 bieu-tinh | Ba ngày sau, bà Grace giơ biển đi cùng đoàn người giữa phố vì luật siết chặt.
+1433 spared | Bốn năm sau, Monique tỉnh lại sau cơn nguy kịch, cả nhà thở phào.
+1434 kiem-so | Bốn năm sau, ông Julian mở sổ ra, một trang đã bị xé.
+1435 chua-chay | Lửa tắt sau chín phút.
+1436 mua-mon-mo | Mùa đông năm 53, chị Constance mua được món để dành đã lâu.
+1437 cho-ven-song | Mùa hạ năm 57, ông Isaac và anh Samuel mặc cả ở chợ cửa sông tới khi cả hai cùng cười.
+1438 cripple | Chị Julia sống được, nhưng không lành hẳn.
+1439 tang-luong | Prudence cầm lương mới về khoe cả nhà.
+1440 noi-canh-ky-luc | Cái bánh táo to tới mức phải cắt bằng xẻng.
+1441 nham-nhom-lop | Mùa xuân năm 252, chị Amy nhắn nhầm vào nhóm phụ huynh.
+1442 cuu-tro | Ông William nhận tiền cứu trợ thất nghiệp.
+1443 ve-bay-le-so | Ba ngày sau, trong sổ nhà thờ có con cá voi đội mũ, người vẽ là Gideon.
+1444 hear | Bốn năm sau, bà Ximena nghe được chuyện ấy.
+1445 quan-dong | Mùa đông năm 377, quán đông, anh thợ vá vòm George phải mượn thêm ghế nhà bên cho khách.
+1446 forgive | Ba ngày sau, Amos bỏ qua chuyện ngoại tình của chị Anna.
+1447 ra-luat | Luật mới dán ở góc phố, người ta xúm lại đọc.
+1448 cap-cuu | Bốn năm sau, Sarah vào tới nhà bà lang Đồi Đèn, đi mất 36 phút.
+1449 hear | Ba ngày sau, có người kể lại cho Lydia.
+1450 unit | Mùa đông năm 267, thành phố trích quỹ nuôi thêm một đội cứu hoả.
+1451 lap-hoi-tho | Mùa xuân năm 59, anh bán cá Gideon gọi thợ tới họp sau giờ làm, có người canh cửa.
+1452 noi-ghen | Bốn năm sau, Caleb nổi ghen với người yêu là Charity.
+1453 sa-vao-nghien | Mùa thu năm 335, bà lái phà Maria ngày nào cũng phải uống giữa những ngày buồn.
+1454 xin-doi-phan-khu | Mùa đông năm 310, anh Julian xin xây cao hơn mức cho phép.
+1455 hoc-gioi | Hôm sau, bé Jasmine được điểm cao nhất lớp.
+1456 doi-dat-ra-toa | Ba ngày sau, Russell đứng trước toà, ba đời trong nhà cùng ra làm chứng.
+1457 xet-xu | Bà thợ vá vòm Marisol đứng trước mười hai bồi thẩm.
+1458 hop-ho-chia-viec | Bốn năm sau, Temperance và anh trai là Nathaniel chia nhau từng ngày, ai cũng né chủ nhật.
+1459 tong-tien | Ba ngày sau, chị Abigail đưa phong bì cho Eliza ở góc khuất.
+1460 chuyen-ben-gieng | Obadiah kể chuyện cho bạn thân là Quash, hai thùng nước vẫn chưa đầy.
+1461 maimed | Anh Aaron gặp tai nạn khi chưa hết ca ở xưởng in Chữ Nổi.
+1462 nghi-vi-tuyet | Ba ngày sau, trường đóng cửa vì tuyết, Martha chạy ra dốc trượt.
+1463 dau-vat | Chị Hope đấu vật với chị Martha giữa bãi cỏ chung.
+1464 laid | Xưởng bớt người, Jordan phải nghỉ.
+1465 mua-nha-dau-tien | Chị Leah cầm chìa khoá căn nhà đầu tiên.
+1466 thi-chowder | Anh Calvin và chị Chloe cãi nhau về cà chua trong nồi chowder.
+1467 tam-su | Mùa hạ năm 433, bà Claire mở lời, bạn thân là ông Lars chỉ ngồi nghe.
+1468 quan-ngam | Loretta mua một ổ bánh, nói nhỏ một câu, tủ bánh mở ra.
+1469 cho-linh-kien | Ba ngày sau, Eric đổi linh kiện với chị Lucia ở phiên chợ.
+1470 exposed | Hai mùa sau, chị Elena biết Dominic lén qua lại với chị Elsa.
+1471 nhan-viec | Hai mùa sau, Colin được nhận làm điều máy ở xưởng thuyền gỗ Cửa Sông.
+1472 quit | Mùa thu năm 427, chị Yvonne đổi chỗ làm.
+1473 hang-xom-on | Mùa đông năm 79, nhà anh Amos ồn, hàng xóm là Nathaniel gõ tường.
+1474 boom | Việc nhiều, tiền dễ kiếm hơn trước.
+1475 sa-vao-nghien | Chị Maeve không bỏ được rượu nữa từ ngày mất việc.
+1476 ill | Hôm sau, Greg mắc cúm mùa.
+1477 atone | Mùa đông năm 390, anh Casimir trả lại đồ đã lấy và làm công chuộc lỗi.
+1478 chia-tay | Mùa xuân năm 401, chị Renee chia tay người yêu là Takeshi.
+1479 no-hoc-phi | Bốn năm sau, tiền học còn nợ của Brian lại tới hạn.
+1480 dat-ten-cho-may | Mùa hạ năm 380, máy giúp việc nhà chị Gloria từ nay có tên riêng.
+1481 ruin | Không ai giữ nổi xưởng đóng thùng phố Cooper trước ngọn lửa.
+1482 ngap | Nước ngập vào phố.
+1483 cho-doi-len | Mùa đông năm 52, tiệm nào cũng đông, cần cẩu mọc khắp nơi.
+1484 hop-thi-tran | Mùa đông năm 30, anh thợ đóng tàu David đi họp thị trấn trong nhà thờ.
+1485 den-doi-mau | Cả phố đổi màu đèn cùng lúc.
+1486 la-thu-gio-hoc | Mùa xuân năm 407, cô bé Claire mở mẩu giấy bạn thân là bé Lourdes viết, đỏ mặt.
+1487 chay-quanh-pho | Mùa xuân năm 365, anh Raymond về đích gần cuối, được vỗ tay to nhất.
+1488 moc-tui | Mùa hạ năm 72, chị Temperance lấy tiền không phải của mình ở quán trọ Cá Tuyết vì cả khu mất đèn.
+1489 noi-ghen | Mùa thu năm 389, anh trồng rong Martin thấy người yêu là Dolores cười với người khác, bỏ về trước.
+1490 ngoi-hien | Mùa xuân năm 39, chị Greta ngồi hiên nhà chào người đi qua.
+1491 cut | Mùa hạ năm 433, quán ăn Toa Tàu trả lương ít đi.
+1492 spared | Mùa đông năm 449, chị thợ lặn Keiko tỉnh lại sau cơn nguy kịch, cả nhà thở phào.
+1493 phieu-tien-truong | Mùa xuân năm 283, biển thuận, biển chống cắm xen kẽ trên các bãi cỏ.
+1494 theft | Lucy lấy trộm tiền.
+1495 collapse | Chị Carmen gục xuống ở vườn trên đường cao tốc cũ.
+1496 tam-su | Mùa hạ năm 90, bà Christina tâm sự với bạn thân là Hannah.
+1497 co-voi-may | Hôm sau, máy giả vờ nghĩ lâu cho Sunita đỡ ngượng.
+1498 ve-bay-le-so | Bốn năm sau, Benjamin vẽ bậy ở lề sổ nhà thờ.
+1499 ngay-tuong-niem | Ba ngày sau, Derek đặt hoa lên mộ người nhà trong Ngày Tưởng niệm.
+1500 thong-doc-moi | Tàu lớn cập bến, thống đốc mới bước xuống.
+1501 nghi-ra-thu-moi | Hôm sau, giữa lúc khan hàng, bà Barbara khoe món mình vừa nghĩ ra, cả đám xúm lại xem.
+1502 sinh-con | Mùa hạ năm 405, chị trồng rong Maeve sinh con gái là bé Britta.
+1503 suong-nuot-pho | Bà thợ lặn Bridget gọi trong sương, không ai trả lời.
+1504 chay-nha | Lửa bùng lên ở nhà máy gạch Bờ Xưởng vì lâu không ai sửa.
+1505 gia-nha-sut | Charity rao bán nhà mãi không ai hỏi.
+1506 xin-doi-phan-khu | Akiko đặt mô hình toà nhà lên bàn họp, hàng xóm là Andrew chỉ vào cái bóng của nó.
+1507 loc-xoay | Mây xoáy ngoài cảng, nhà nào cũng xuống hầm.
+1508 noi-ghen | Hai mùa sau, Helen nổi ghen với người yêu là Hiroshi.
+1509 ho-tren-duong | Bốn năm sau, Jonas cá với cả khu xem bao giờ ổ gà được vá.
+1510 chuyen-tau-dau | Mùa thu năm 252, cả thành phố ra xem chuyến tàu đầu tiên.
+1511 collapse | Ông Reggie lên cơn nguy kịch ở xưởng may phố Garment.
+1512 lam-chung | Hai mùa sau, bà Layla ra làm chứng về ông George.
+1513 unit | Mùa hạ năm 262, thành phố lập thêm một đội cảnh sát.
+1514 tien-nha-len | Vì cả thành phố thiếu chỗ ở, chủ nhà báo giá mới, anh thợ rèn Josiah ngồi tính lại từng khoản.
+1515 nghe-dai-chung | Ba ngày sau, đài nhà ông Femi rè đúng đoạn gay cấn.
+1516 xem-ky-uc-cu | Mùa hạ năm 376, cả lớp im lặng trong ký ức thời trẻ của bà Beth.
+1517 hai-nha-gap | Hai nhà gặp nhau bàn chuyện cưới của anh Nathaniel và người yêu là Hope.
+1518 ngap | Mùa xuân năm 59, nước ngập vào phố.
+1519 broken | Mùa thu năm 266, không cầm cự được nữa, thợ lần lượt quay lại làm.
+1520 leave | Bà Abigail dọn đi, không nói khi nào về.
+1521 school | Mùa đông năm 416, bé Gloria đi học buổi đầu.
+1522 dau-vat | Chị Charity và bạn thân là Caleb vật nhau, cỏ bay khắp bãi.
+1523 hua-truoc-dam-dong | Hai mùa sau, Eric giơ tay hứa, quảng trường vỗ tay.
+1524 tang-luong | Bốn năm sau, Naomi được tăng lương.
+1525 hop-phu-huynh | Chị Odete ngồi ghế trẻ con nghe thầy cô nói chuyện.
+1526 order | Mùa xuân năm 392, trạm khí Vòm Bắc nhận được mối lớn, việc dồn tới.
+1527 do-cu | Nhà chị Hana bày đồ cũ kín sân, không ai dọn tiếp nữa.
+1528 mayor | Hôm sau, Jessica được bầu đứng đầu thành phố.
+1529 may-dau-nham | Hai mùa sau, bà Naomi mở cửa ban công, thấy một cái máy đang xin lỗi.
+1530 cho-muon | Anh Arnel đón bà Rose về ở nhờ.
+1531 plague | Hai mùa sau, David mang sốt phát ban vào thành phố.
+1532 cai-vat | Ông Derek cãi nhau với hàng xóm là Abe ở bãi biển Mũi Đá vì đã quá chén.
+1533 cripple | Hôm sau, Nils bị thương nặng, mang tật tới già.
+1534 ban-re | Anh lái phà Elijah bán rẻ cả tiệm trong một ngày.
+1535 clean | Đường được dọn xong sau sáu phút.
+1536 thang-ba-nam | Hôm sau, chị pha rượu Imani sang mượn lại chính cái thang của mình ở nhà Scott.
+1537 xe-tu-lai-vong | Xe xin lỗi suốt đường, chị Laura và anh Eric chỉ ngồi cười.
+1538 tra-on | Hôm sau, ông Reuben trả ơn hàng xóm là Gideon đúng lúc khó.
+1539 quyen-gop | Mùa đông năm 406, 20 người góp tiền giúp anh bán linh kiện Justin.
+1540 aid | Bốn năm sau, Takeshi đón bạn thân là Irene về ở nhờ.
+1541 to-tinh | Hôm sau, Dorcas tỏ tình, anh Dirk gật đầu.
+1542 thu-cho-nguoi-xa | Ba ngày sau, Cudjoe viết thư cho bạn cũ ở xa là Nathaniel.
+1543 bi-tu-choi | Ba ngày sau, anh Julian ngỏ lời, Sean lắc đầu.
+1544 bao-lon | Mùa đông năm 285, bão lớn vào thành phố.
+1545 dem-nguoc | Mùa đông năm 361, cả thành phố đếm ngược đón năm mới.
+1546 hang-e | Mùa xuân năm 313, hàng của anh Dominic ế chất đống giữa lúc giá cả leo thang.
+1547 quit | Anh Curtis đổi chỗ làm.
+1548 phong-hoa | Bà Thảo đốt nhà bà Jessica.
+1549 shaped | Mùa hạ năm 300, chị Carmen thành một người khép kín.
+1550 gap-nguoi-la | Ba ngày sau, Renee với anh Michael làm quen ở nhà máy Đèn Bão.
+1551 xem-boi-gieng | Bốn năm sau, David cúi xuống giếng, thấy mặt đứa bạn ló phía sau.
+1552 ruin | Mùa thu năm 7, xưởng đóng tàu Mũi Đá cháy rụi.
+1553 noi-canh-ky-luc | Mùa thu năm 332, ai cũng được một miếng từ cái bánh táo khổng lồ.
+1554 chay-quanh-pho | Mùa xuân năm 382, chị Erin về đích gần cuối, được vỗ tay to nhất.
+1555 nguoi-di | Vì đang mất việc, nhà anh Amos tắt đèn, người đã đi nơi khác.
+1556 clear | Mùa xuân năm 330, anh Daniel được minh oan sau nửa năm tù.
+1557 thi-danh-van | Hai mùa sau, bé Lauren thi đánh vần.
+1558 xay-lon | Mùa xuân năm 323, thợ đóng cây cọc đầu tiên cho công trình mới.
+1559 saved | Mùa đông năm 280, chị Grace tìm thấy anh Manuel trong khói, đưa ra an toàn.
+1560 suong-nuot-pho | Mùa hạ năm 298, anh Bảo gọi trong sương, không ai trả lời.
+1561 tam-su | Mùa xuân năm 383, vì đã quá chén, anh James mở lời, bạn thân là bà Carmela chỉ ngồi nghe.
+1562 thi-danh-van | Cả khán phòng nín thở chờ bé Irena đọc xong một chữ.
+1563 mua-theo-lich | Người ta xếp ghế chờ cơn mưa đã hẹn.
+1564 thang-ba-nam | Bốn năm sau, ông Vikram sang mượn lại chính cái thang của mình ở nhà bà Tanya.
+1565 boc-ngo | Cả thị trấn bóc ngô trong nhà kho, Rebecca ngồi tới nửa đêm.
+1566 bai-nhiem | Mùa thu năm 434, anh Owen kê bàn trước cửa tiệm, xin chữ ký bãi nhiệm.
+1567 giao-nham-hang | Hai mùa sau, hàng của bà Lucia bị giao nhầm sang nhà chị Irena.
+1568 moved | Mùa thu năm 444, anh trồng rong Andres chất đồ lên xe, sang ở khu Đồi Đèn.
+1569 quy-can | Toà thị chính tắt bớt đèn cho đỡ tốn.
+1570 moved | Mùa đông năm 338, anh kế toán Eric chất đồ lên xe, sang ở khu Cửa Sông.
+1571 affair | Hôm sau, Brian giấu người nhà, hẹn gặp anh Julian.
+1572 kich-truong | Bốn năm sau, bé Gideon diễn kịch ở trường.
+1573 xuc-tuyet-ho | Hai mùa sau, ông Thomas xúc tuyết hộ hàng xóm là Asa.
+1574 cho-den-do | Jessica và anh Saul cùng chờ đèn đỏ giữa phố không người.
+1575 dong-cua-tiem | Vì vắng khách, nhà máy gạch Bờ Xưởng tắt đèn, không mở lại nữa.
+1576 bury | Bốn năm sau, mười người đi cùng bà Abigail đoạn đường cuối.
+1577 hooked | Anh thợ điện Andres nghiện rượu.
+1578 thi-chowder | Mùa đông năm 385, chị điều máy Naomi cho cà chua vào chowder, chị Julia bỏ đi không chấm.
+1579 mac-ca | Vì giá cái gì cũng cao, anh Reuben và anh Silas cò kè một hồi, ai cũng tưởng mình lời.
+1580 adopt | Bốn năm sau, Nicole nhận nuôi bé Manuel.
+1581 mua-sao-qua-vom | Mưa sao rơi trên vòm, người ta nằm ngửa giữa đường xem.
+1582 mua-sao-qua-vom | Mùa thu năm 417, mưa sao rơi trên vòm, người ta nằm ngửa giữa đường xem.
+1583 gia-nha-sut | Mùa thu năm 420, chị Lauren rao bán nhà mãi không ai hỏi vì cả phố đang sợ.
+1584 tich-tru | Amina mua vét rồi chờ giá.
+1585 exposed | Mùa đông năm 439, chị Tanya bắt gặp chồng là Michael hẹn hò với chị Chloe.
+1586 thi-danh-van | Hôm sau, bé Liza thi đánh vần nhờ học giỏi.
+1587 thong-doc-moi | Mùa thu năm 71, tàu lớn cập bến, thống đốc mới bước xuống.
+1588 nha-moi-ve-ngo | Ba ngày sau, bà thợ vá vòm Lupe là người đầu tiên sang chào Xiu, nhà mới dọn tới.
+1589 ban-luu-thuc | Mùa hạ năm 380, bản lưu của anh Calvin tỉnh dậy.
+1590 dat-ten-cho-may | Mùa đông năm 439, nhà chị Hiwot đặt tên cho máy giúp việc.
+1591 mo-tiem | Hai mùa sau, Nick treo biển khai trương tiệm bánh Medeiros.
+1592 di-bo-doi-phieu | Bà Lucy đang đứng xem thì nhập luôn vào đoàn đòi quyền bầu.
+1593 may-xin-ten | Mùa đông năm 397, một cỗ máy xin được có tên, ông Carlos đứng ra bảo lãnh.
+1594 retire | Hôm sau, bà Temperance nghỉ hưu.
+1595 dam-tang | 23 người đi cùng ông Jordan đoạn đường cuối.
+1596 le-mua | Mùa đông năm 44, diễu hành ngày lễ mở ở bãi cỏ chung.
+1597 lap-hoi-tho | Hai mùa sau, Dolores gọi thợ tới họp sau giờ làm, có người canh cửa.
+1598 heir | Ba ngày sau, Julia được thừa kế.
+1599 anh-em-gop-von | Mùa hạ năm 361, chị trồng rong Irene và anh trai là Arthur góp vốn làm ăn.
+1600 hut-khi | Mùa đông năm 361, vòm hụt khí thở vì lâu không ai sửa.
+1601 hero | Hôm sau, ông Leif quay lại nhà đang cháy, đưa được bạn thân là Isaiah ra.
+1602 tich-tru | Hôm sau, Jessica tích hàng trong kho chờ giá lên.
+1603 lop-chat | Mùa hạ năm 270, lớp của bé Patrick chật tới mức ba đứa ngồi một bàn.
+1604 tiec-cuoi-nam | Anh Armando uống hai ly rồi nhảy giữa tiệc công ty.
+1605 freed | Bốn năm sau, Diego được thả về nhà.
+1606 theft | Anh Jerome lấy trộm tiền ở nhà máy đóng hộp Mũi Đá.
+1607 doi-mat-mot-ngay | Anh Jerome bỏ gương ra, một lúc lâu không nói gì với đồng nghiệp là Layla.
+1608 back | Ba ngày sau, Karl trở về sau nhiều năm đi xa.
+1609 dat-ten | Cả nhà anh Nuno cãi nhau vì tên đứa bé.
+1610 giao-thuong | Đoàn buôn đầu tiên mang gia vị lạ vào chợ.
+1611 sinh-nhat-thanh-pho | Mùa thu năm 416, đèn khắp nơi bật cùng lúc mừng thành phố thêm một tuổi.
+1612 suong-day | Mùa thu năm 283, anh Jerome và chị Imani đi ngang nhau trong sương mới nhận ra nhau.
+1613 nounit | Mùa thu năm 80, phu cáng đều đang bận, không ai tới.
+1614 xuc-tuyet-ho | Mùa đông năm 3, lối vào nhà anh Matthias đã sạch tuyết, người xúc là anh Elias.
+1615 crush | Mùa xuân năm 362, anh Greg để ý anh Hiroshi mà chưa dám nói.
+1616 cold | Mùa thu năm 437, không ai tìm ra thủ phạm trong vụ của anh Minho.
+1617 doan-khach-xa | Mùa đông năm 448, đoàn khách phương xa ghé thành phố.
+1618 bi-doc-ten | Hôm sau, mục sư đọc tên bà Patience, không ai quay đầu mà ai cũng nghe.
+1619 thu-cung-lac | Adam dán giấy tìm thú cưng khắp phố, anh William dắt về tận nhà.
+1620 thu-co-cao | Hội chủ nhà gửi thư cho ông John về chuyện bãi cỏ.
+1621 unit | Mùa xuân năm 285, thành phố có thêm một đội cứu hoả trực ngày đêm.
+1622 ve-bay-le-so | Mùa xuân năm 44, trong sổ nhà thờ có con cá voi đội mũ, người vẽ là anh Isaac.
+1623 bo-luat-cu | Mùa hạ năm 289, thành phố bỏ một luật cũ vì dân gửi đơn mãi.
+1624 tro-nghich-ra-chuyen | Bé Dolores nghịch mà ra một phát hiện.
+1625 no-hoc-phi | Hôm sau, Pilar đọc con số nợ học phí hai lần rồi úp tờ giấy xuống.
+1626 found | Ba ngày sau, Renee nhặt được ví của ông Jason và đem trả.
+1627 reach | Phải chờ 29 phút, phu gánh nước mới tới.
+1628 phao-hoa-4-7 | Mùa hạ năm 440, pháo hoa mồng 4 tháng 7 nở trên cảng.
+1629 mua-sao-qua-vom | Sao băng vạch đầy mặt vòm.
+1630 tap-lai | Cô bé Monique tập lái xe với bố là Jordan.
+1631 phieu-tien-truong | Biển thuận, biển chống cắm xen kẽ trên các bãi cỏ.
+1632 khach-quen | Hôm sau, bà Hannah giờ đã là khách quen của anh Christian.
+1633 fire | Lửa bùng lên ở quán Bếp Lửa.
+1634 cat-cuu-ho | Trạm cứu hộ bớt một xe.
+1635 kich-truong | Hai mùa sau, Otto diễn kịch ở trường.
+1636 hero | Hai mùa sau, Divina cứu đúng bà Renee ra khỏi đám cháy.
+1637 bi-chan-hang | Mùa đông năm 82, cảng bên kia không nhận hàng của thành phố nữa.
+1638 trong-cay | Bà Farah trồng một cái cây trước nhà.
+1639 xe-dau-tien | Ba ngày sau, nhà ông Sean mua chiếc xe đầu tiên.
+1640 storm | Mùa thu năm 303, bão về, nhà nào cũng đóng chặt cửa sổ.
+1641 lap-hoi-tho | Anh Ezra lập hội thợ.
+1642 quy-du | Mùa hạ năm 335, cuối năm quỹ thành phố còn dư.
+1643 chu-dau-tien | Bé Obadiah dò tay trên bảng gỗ, đọc to một chữ.
+1644 hop-mat-ho | Mùa hạ năm 430, chị thợ lặn Erin chụp ảnh với cả họ trong ngày họp mặt.
+1645 no-hoc-phi | Chị thợ lặn Lan nhận thư báo nợ tiền học.
+1646 theft | Hôm sau, Temperance lấy trộm tiền ở xưởng bện thừng phố Cordage.
+1647 dam-cuoi | Mùa hạ năm 379, chị Peggy với người yêu là Henry thành vợ chồng trước 39 người khách.
+1648 ca-trich-ve | Cá trích về, bé Rebecca đứng dưới suối cả buổi.
+1649 trong-cay | Mùa hạ năm 256, bà Yuki đào hố trước nhà, trồng một cây non.
+1650 thi-tai | Mùa đông năm 441, cuộc thi ngày hội có năm người, bà Maria về nhất.
+1651 xem-boi-gieng | Mùa xuân năm 56, anh thợ đóng tàu Elias soi giếng tìm mặt người thương.
+1652 mua-sao-qua-vom | Cả thành phố tắt đèn ngắm mưa sao qua vòm.
+1653 boc-ngo | Cả thị trấn bóc ngô trong nhà kho, chị thợ đóng tàu Eliza ngồi tới nửa đêm.
+1654 rut-tien | Nghe tin nhà băng cạn tiền, ai cũng tới rút.
+1655 nuoi-thu | Chị trồng rong Lauren bế về một con vật nhỏ lấm lem.
+1656 thu-co-cao | Ba ngày sau, ông Andres nhận thư nhắc, cắt đúng nửa sân cỏ.
+1657 quarrel | Hai mùa sau, Calvin cãi nhau với hàng xóm là Ingrid ở trạm khí Vòm Bắc.
+1658 fire | Mùa đông năm 325, xưởng dệt phố Loom bén lửa.
+1659 lap-hoi-tho | Mùa thu năm 428, anh điều máy Neil đứng ra ghi tên từng người vào hội thợ.
+1660 khong-mua-tra | Cả phố thôi mua trà đóng thuế khi dân đã hết chịu nổi.
+1661 mua-tu-do | Hôm sau, Phillis trả đủ tiền, chuộc được chị gái là bà Ruth.
+1662 gather | Hôm sau, chín người góp tiền giúp chị Maria.
+1663 tam-su | Mùa xuân năm 385, giữa những ngày buồn, bà Laura ngồi với bạn thân là ông Sean tới khuya, nói hết trong lòng.
+1664 ong-ba-ke | Bà Marites kể, cháu là bé Laura ngồi bệt dưới đất nghe.
+1665 sinh-nhat-thanh-pho | Đèn khắp nơi bật cùng lúc mừng thành phố thêm một tuổi.
+1666 thi-truot | Ba ngày sau, bé Rebecca dò bảng tên hai lần, không thấy tên mình.
+1667 lap-hoi-tho | Anh Eric đứng ra ghi tên từng người vào hội thợ giữa lúc lòng dân không yên.
+1668 gui-tien-ve | Mùa hạ năm 401, bà thợ lặn Amy nhận được tiền em gái là Teresa gửi về giúp.
+1669 nuoi-thu | Chị Laura định nuôi tạm một đêm, rồi giữ con vật luôn.
+1670 mua-mon-mo | Bà Jessica đếm đủ tiền, mua món vẫn đứng ngắm mỗi ngày.
+1671 ban-banh-gay-quy | Hai mùa sau, Wei bán bánh gây quỹ cho lớp.
+1672 grow | 20 người mới vào làm ở xưởng in Chữ Nổi.
+1673 noi-ghen | Mùa đông năm 373, chị trồng rong Ashley hỏi người yêu là Casimir đi đâu cả buổi, giọng đã lạnh.
+1674 lon-song | Constance đuổi theo con lợn khắp chợ.
+1675 bua-banh-cuu-hoa | Mùa xuân năm 29, trạm cứu hoả đãi cả khu bánh kếp, đang ăn thì còi hú.
+1676 tiec-nghi-huu | Ba ngày sau, cả chỗ làm mở tiệc tiễn bà Emily về hưu.
+1677 cho-doi-len | Mùa hạ năm 329, nhờ đâu cũng tuyển người, ai cũng có việc, phố sáng đèn hơn.
+1678 dung-ra-che | Mùa thu năm 319, cô bé Eleanor bước lên đứng cạnh bạn thân là Divya, đám trêu chọc bỏ đi.
+1679 heir | Anh Eli được để lại một phần tài sản.
+1680 xe-buyt-vang | Hai mùa sau, bé Erin giành được ghế cạnh cửa sổ trên xe buýt trường.
+1681 lap-hoi | Mùa hạ năm 83, ông Peter rủ đồng nghiệp là Josiah lập một hội chơi chung.
+1682 tiec-nha | Mùa xuân năm 313, chị thợ mộc Elena mời bạn bè tới nhà ăn tiệc.
+1683 duoc-tra-loi | Toà thị chính nhận lời làm điều bà Xuân xin.
+1684 hire | Isaac được nhận làm thợ đóng tàu ở xưởng đóng thùng phố Cooper.
+1685 khu-len-gia | Mùa thu năm 8, khu của anh William thành chỗ sang, giá cái gì cũng lên.
+1686 party | Bốn năm sau, Mercy nấu một nồi lớn, gọi bạn bè tới ăn tiệc.
+1687 nguoi-di | Mùa thu năm 271, nhà chị Teresa tắt đèn, người đã đi nơi khác.
+1688 co-thai | Sigrid và chồng là Hugh sắp có con.
+1689 chay-lan | Mùa xuân năm 269, gió đưa lửa sang phở Bà Liên.
+1690 hai-bien-bau-cu | Mùa đông năm 390, ông Nick với hàng xóm là Yonas bầu cho hai người khác nhau mà vẫn qua lại.
+1691 di-cho-bi-hoi | Mùa đông năm 46, chị Mercy chặn bà Judith giữa chợ, hỏi bao giờ làm đường.
+1692 nguoi-toi | Chị Margaret từ nơi khác tới tìm việc.
+1693 hai-tiem-dua | Hai mùa sau, Daniel và anh Scott đua nhau hạ giá, hai tiệm đối diện.
+1694 dong-cua-tiem | Mùa thu năm 72, xưởng bện thừng phố Cordage hạ biển.
+1695 den-dau-pho | Mùa thu năm 296, đèn đầu tiên sáng ở đầu phố.
+1696 ra-luat | Mùa thu năm 86, luật mới dán ở góc phố, người ta xúm lại đọc.
+1697 cat-bang | Mùa đông năm 290, thành phố cắt băng khánh thành công trình mới.
+1698 phieu-tien-truong | Mùa thu năm 442, biển thuận, biển chống cắm xen kẽ trên các bãi cỏ.
+1699 may-hoc-noi-bay | Chị trồng rong Jessica phải xin lỗi khách sau câu nói của máy giúp việc.
+1700 moved | Anh Neil dọn về khu Cảng Cũ.
+1701 hai-phut-moi-nguoi | Ba ngày sau, Ngân nói quá hai phút, chuông reo vẫn chưa ngồi.
+1702 tang-thue | Giấy thuế gửi về dày thêm một con số.
+1703 lan-vach | Anh Nathaniel cho cắm cọc trên đất đã hứa với người Wampanoag, nhà ông Isaac bị đuổi đi.
+1704 affair | Ba ngày sau, Amy lén qua lại với chị Rina.
+1705 xe-ban-do-an | Megan đậu xe bán đồ ăn ở góc phố.
+1706 atone | Chị Vy trả lại đồ đã lấy và làm công chuộc lỗi.
+1707 may-thay-nguoi | Mùa hạ năm 384, xưởng mua máy mới, chị thợ lặn Rachel không còn việc.
+1708 mua-nha-dau-tien | Hôm sau, nhờ có của để dành, Monique ký tới chữ thứ hai mươi thì tên đã méo.
+1709 clear | Hôm sau, Lauren được minh oan sau ba ngày tù.
+1710 spread | Quán Bếp Lửa ở ngay bên cũng bắt lửa.
+1711 bau-cu | Mùa thu năm 380, ông Raymond thắng cử.
+1712 jailed | Mùa đông năm 405, anh thợ vá vòm Jason bị bắt và giam hai mùa.
+1713 co-voi-may | Anh thợ vá vòm Andres đánh cờ với máy trong ca trực.
+1714 den-ky-chon | Mùa thu năm 376, tới kỳ chọn người đứng đầu thành phố.
+1715 xem-boi-gieng | Bốn năm sau, Abba cúi xuống giếng, thấy mặt đứa bạn ló phía sau.
+1716 forgive | Mùa thu năm 273, chị pha rượu Joan và chồng là Ernesto nói chuyện tới khuya, rồi tha lỗi cho nhau.
+1717 nhan-viec | Hôm sau, Jisung được nhận làm lái phà ở xưởng đóng tàu Bờ Đông.
+1718 chay-lan | Xưởng đóng thùng phố Cooper ở ngay bên cũng bắt lửa.
+1719 con-ruc-re-ve | Mùa thu năm 316, anh thợ điện Henry đưa anh Arjun về nhà, cả nhà nhìn từ đầu tới chân.
+1720 nhat-duoc-vi | Hôm sau, ông Walter đánh rơi đồ, Neil nhặt được.
+1721 hoi-cho | Hai mùa sau, Daniel đem bánh tới dự thi ở hội chợ.
+1722 thi-truot | Hai mùa sau, bé Alex cầm bài thi về, không nói với ai.
+1723 quarrel | Bốn năm sau, Hannah cãi nhau với anh Owen ở bãi biển Mũi Đá.
+1724 co-bac | Mùa hạ năm 4, anh Caleb thua sạch tiền ở sòng bạc.
+1725 don-hien-truong | Đường được dọn xong sau năm phút.
+1726 hop-phu-huynh | Chị Samira ngồi ghế trẻ con nghe thầy cô nói chuyện.
+1727 nham-nhom-lop | Hôm sau, tin Sean định gửi riêng thì ba mươi nhà cùng đọc.
+1728 ba-doi-mot-nha | Ba ngày sau, nhà Jasmine thêm người, ba đời chung một bếp.
+1729 evict | Mùa thu năm 318, nhà chị Zofia bị đuổi khỏi chỗ ở.
+1730 chia-tay | Hai mùa sau, Greg và người yêu là Rosa thôi không gặp nhau nữa.
+1731 phong-nhe | Ba ngày sau, Reggie bật lên chạm trần phòng nhẹ.
+1732 grow | Mùa hạ năm 317, 19 người mới vào làm ở nhà máy Đèn Bão.
+1733 xin-keo | Bé Dariush hoá trang, tới nhà chị Irena xin kẹo.
+1734 chu-dau-tien | Mùa đông năm 5, bé Mercy đọc được chữ đầu tiên.
+1735 bat-tay | Hai mùa sau, Patience bắt tay bà Susanna, hai phe thôi cãi nhau.
+1736 nau-chay | Hai mùa sau, Elsa nấu cháy món đầu tiên.
+1737 leave | Mùa thu năm 399, anh Abe rời thành phố.
+1738 doc-giay-giup-ba | Ba ngày sau, bé Megan đọc giấy tờ giúp ông mình là Marcus.
+1739 grad | Anh thợ vá vòm Vikram nhận bằng tốt nghiệp, cả nhà tới xem.
+1740 cau-hon | Mùa đông năm 371, chị Claire cầu hôn người yêu là Patrick.
+1741 xe-buyt-vang | Hai mùa sau, bé Imani giành được ghế cạnh cửa sổ trên xe buýt trường.
+1742 doan-tu | Mùa xuân năm 405, anh Curtis và chị gái là Pearl gặp lại nhau sau nhiều năm.
+1743 bi-doc-ten | Ba ngày sau, mục sư đọc tên ông David, không ai quay đầu mà ai cũng nghe.
+1744 xuc-tuyet-ho | Mùa đông năm 340, anh Werner dọn sạch lối đi cho hàng xóm là bà Naomi rồi lặng lẽ về.
+1745 thi-truot | Mùa xuân năm 375, vì mệt rã người, cậu Nick cầm bài thi về, không nói với ai.
+1746 split | Mùa thu năm 423, anh thợ lặn Neil nói lời chia tay, người yêu là Sunita không giữ lại.
+1747 goi-nham-so | Bốn năm sau, Leo gọi nhầm, anh Jordan không chịu cúp máy.
+1748 lap-hoi-tho | Ông Hendrick gọi thợ tới họp sau giờ làm, có người canh cửa.
+1749 clear | Kẻ thật lộ mặt, Elijah được thả sau hai mùa.
+1750 boom | Buôn bán phất lên, nhà nhà có tiền.
+1751 heir | Chị Lucia được thừa kế.
+1752 ban-nhac-nha-xe | Ban nhạc của Tanya chơi mãi một bài, hàng xóm cũng thuộc.
+1753 feast | Mùa thu năm 375, cả phố nghỉ tay xem hội chợ nông sản.
+1754 xach-do-giup | Pearl chạy lại đỡ túi cho bà Lupe.
+1755 boom | Hàng làm ra bao nhiêu bán hết bấy nhiêu.
+1756 giay-thue-nha-dat | Bốn năm sau, giấy thuế nhà đất tới, Joaquim tính lại hai lần.
+1757 thieu-nguoi-lam | Hôm sau, Scott một mình chạy hai việc vì dịch bệnh.
+1758 ten-trong-so-cu | Mùa xuân năm 251, bà Denise đứng đọc tên tổ tiên mình, cậu Sean lật từng trang sổ.
+1759 cold | Hôm sau, một vụ án bế tắc, không bắt được ai.
+1760 tap-ngua | Eliza ngã khỏi lưng ngựa, con ngựa đứng nhìn.
+1761 so-con | Mùa xuân năm 86, anh Caleb khoe con, bạn thân là Ruth cũng khoe lại.
+1762 van-dong-ho | Mùa thu năm 296, nhà máy của chị Miriam vặn chậm đồng hồ để thợ làm thêm.
+1763 quarrel | Mùa hạ năm 319, anh Rafael và đồng nghiệp là ông Adelino lời qua tiếng lại ở công viên Cầu Hai Tháp.
+1764 exposed | Chị Hope bắt gặp chồng là Isaac hẹn hò với chị Martha.
+1765 giao-nham-hang | Hôm sau, anh Otto đem gói hàng giao nhầm sang trả bà Sarah.
+1766 tuyet-day | Mùa đông năm 9, tuyết rơi dày một đêm.
+1767 co-bac | Bà Ashley thua sạch tiền ở sòng bạc.
+1768 doi-diem-lay-noi | Bốn năm sau, phiếu giảm giá của bà Gloria hết hạn đúng hôm trước.
+1769 confess | Ba ngày sau, Hannah ra đầu thú.
+1770 gia-tang | Giá cả tăng vọt vì hàng khan.
+1771 crash | Mùa xuân năm 66, anh Caleb không kịp dừng, đụng trúng ông Johann.
+1772 mon-cuoi | Tiệm còn đúng một món hàng, ông Josiah và ông Jonas cùng muốn mua.
+1773 nuoi-thu | Bốn năm sau, nhà Christina rước một con vật về nuôi.
+1774 heal | Anh Reggie bình phục.
+1775 quy-can | Mùa xuân năm 58, quỹ thành phố cạn.
+1776 that-hua | Bốn năm sau, có người đọc lại đúng từng chữ Silas đã hứa.
+1777 phuoc-tau | Mùa hạ năm 286, tàu của ông Russell giăng cờ, đi vòng quanh cảng.
+1778 di-bien | Nhà chị Gloria lái xe đi chơi xa.
+1779 com-ca-ngo | Cả phố chặn hai đầu đường, kê bàn ăn tiệc chung.
+1780 don-ngo | Mùa xuân năm 319, nhà nào cũng cử người ra quét phố.
+1781 goi-lam-boi-tham | Ryan định xin về sớm, cuối cùng lại nghe kỹ nhất.
+1782 tuyet-day | Mùa đông năm 263, tuyết ngập tới bậc thềm, cái gì cũng im.
+1783 bai-nhiem | Ba ngày sau, bàn chữ ký bãi nhiệm của Erin đông người đứng khi dân đã hết chịu nổi.
+1784 phong-hoa | Hôm sau, Rose đốt nhà bà Dorcas.
+1785 refuse | Mùa thu năm 340, chị Helen tỏ tình nhưng bị anh Khoa từ chối.
+1786 quyen-gop | Mùa thu năm 422, 34 người góp tiền giúp anh Sean.
+1787 di-bo-doi-phieu | Hai mùa sau, Margaret đi bộ cùng đoàn người đòi quyền bầu.
+1788 tiem-cu-nghi | Hôm sau, tiệm của bà Erin nghỉ bán, khách quen tới ngồi thêm một lần.
+1789 chay-lan | Gió đưa lửa sang sạp cá phố Fish.
+1790 com-ca-ngo | Mùa đông năm 254, cả phố chặn hai đầu đường, kê bàn ăn tiệc chung.
+1791 no-hoc-phi | Hai mùa sau, James nhận thư báo nợ tiền học.
+1792 chay-nha | Mùa đông năm 314, lửa bùng lên ở tạp hoá góc phố Elm.
+1793 noi-ghen | Jun nổi ghen với người yêu là Ximena.
+1794 cuoi-trong-lop | Mùa đông năm 290, cô bé Imani núp sau cuốn sách mà cười, bạn thân là bé Ling cười theo.
+1795 wed | Yolanda cưới người yêu là Paolo, 39 người tới dự.
+1796 giao-thuong | Thành phố mở đường buôn với nơi xa.
+1797 rebuilt | Mùa đông năm 263, quán chowder Mũi Đá được dựng lại.
+1798 hai-tiem-dua | Anh Walter giảm một đồng, ông Andrew giảm hai.
+1799 duc-chuong | Mùa thu năm 10, chuông nứt ngay tiếng đầu, vẫn được treo lên.
+1800 gia-tang | Mùa hạ năm 271, bảng giá đổi hai lần trong một ngày.
+1801 le-mua | Mùa thu năm 3, diễu hành ngày lễ bắt đầu, cả phố đổ ra xem.
+1802 saved | Bốn năm sau, anh Nathan đưa Loretta ra khỏi đám cháy.
+1803 left | Mùa xuân năm 284, bé Lauren ngồi chờ ở công viên Cầu Hai Tháp tới tối mịt.
+1804 gop-hui | Mùa xuân năm 266, ông Calvin nhận cái lọ tiền cả khu gom lại.
+1805 bao-lon | Mùa đông năm 10, gió giật mạnh, nhà nào cũng đóng ván cửa sổ.
+1806 nga-song | Mùa xuân năm 3, chị bán cá Ruth ngã xuống nước, chị Patience nhảy theo kéo lên.
+1807 man-han | Mùa đông năm 20, chị Catharina ra tù.
+1808 an-thu | Mùa hạ năm 340, chị Joan nếm mỗi hàng một miếng, không mua gì.
+1809 cham-nguoi-gia | Mùa xuân năm 305, anh thợ mộc Jason dắt bà mình là Margaret đi dạo, bước thật chậm.
+1810 tau-ve | Tàu của anh Matthias về bến sau nửa năm.
+1811 dung-ra-che | Hôm sau, bé Ezra đứng ra bênh bạn thân là bé Margaretha trước đám bắt nạt.
+1812 bat-nham | Anh Jordan bị bắt oan.
+1813 thi-chowder | Mercy cho cà chua vào chowder, chị Charity bỏ đi không chấm.
+1814 ong-ba-ke | Bà Grace kể tới đoạn hay thì cháu là bé Renee đã ngủ.
+1815 nguoi-danh-thuc | Bà Lauren giơ cây sào dài gõ lên phòng của anh Takeshi.
+1816 sua-may-nhanh | Bốn năm sau, bà Carmen mày mò mấy hôm, máy nhanh lên hẳn.
+1817 come | Mùa hạ năm 339, anh Wade tới thành phố tìm việc.
+1818 com-ca-ngo | Cả phố chặn hai đầu đường, kê bàn ăn tiệc chung.
+1819 brawl | Hai mùa sau, bà Priya xô xát với bạn thân là Samir ở quán Con Vẹt.
+1820 tap-lai | Ba ngày sau, Arthur làm chết máy giữa ngã tư, bố là Simon nhắm mắt.
+1821 confess | William tự tới nhận tội.
+1822 hire | Chị Camila vào làm thợ vá vòm ở xưởng in nhà phố Seawall.
+1823 admit | Mùa hạ năm 33, anh Nathaniel nằm trên cáng, 34 phút sau tới nhà bà lang Đồi Đèn.
+1824 dem-ke-ma | Ba ngày sau, Christina kể chuyện ma biển cho lũ trẻ.
+1825 truong-vang | Mùa đông năm 405, trường ít học trò dần, hai lớp gộp làm một.
+1826 meo-tren-mai | Hôm sau, Kenji gọi cứu hoả, con mèo không chịu xuống.
+1827 preg | Ruth có thai.
+1828 unit | Mùa đông năm 414, thành phố lập thêm một đội cứu thương.
+1829 nha-hoang | Bốn năm sau, bé Brian và lũ bạn kê ghế, chia phòng trong căn nhà bỏ hoang.
+1830 nguoi-danh-thuc | Mùa đông năm 322, anh Jason gõ cửa sổ đánh thức ông Henry.
+1831 lac-trong-sieu-thi | Hôm sau, Tariq lạc người nhà trong siêu thị.
+1832 chua-chay | Mùa đông năm 68, lửa tắt sau 31 phút.
+1833 split | Hôm sau, Abba nói lời chia tay, người yêu là Nathaniel không giữ lại.
+1834 xin-keo | Bé Isabel về nhà với một túi kẹo đầy.
+1835 chiem-duong | Bé Amos và lũ bạn chơi bóng giữa phố tới tối.
+1836 admit | Mùa hạ năm 14, anh Conrad vào tới nhà bà lang Đồi Đèn, đi mất 36 phút.
+1837 call | Mùa đông năm 84, bà Patience thấy có người gặp nạn, chạy đi báo.
+1838 duoc-tra-loi | Mùa xuân năm 5, đơn của chị Wilhelmina được trả lời.
+1839 con-ruc-re-ve | Hôm sau, Arthur đưa anh Owen về nhà, cả nhà nhìn từ đầu tới chân.
+1840 gather | Mùa hạ năm 334, ông Owen đi từng nhà, gom tiền giúp hàng xóm là bà Molly.
+1841 hop-xom | Mùa thu năm 46, anh thợ may buồm Obadiah gõ bàn xin nói, không ai nghe.
+1842 an-thu | Hai mùa sau, Simon ăn thử hết cả dãy hàng.
+1843 grown | Bốn năm sau, Calvin tròn tuổi trưởng thành.
+1844 repay | Bốn năm sau, anh Sean gặp khó, ông Otis tới giúp để đền ơn.
+1845 mat-vi-benh | Elena mất ngay sau đó.
+1846 back | Bốn năm sau, Josiah quay lại thành phố cũ.
+1847 hop-hoc-khu | Bốn năm sau, bà Carmen đi họp hội đồng trường.
+1848 xe-dau-tien | Mùa hạ năm 324, anh thợ mộc Ryan chở cả nhà đi một vòng bằng xe mới.
+1849 mat-moi | Mùa thu năm 34, khách lớn nhất bỏ anh Moses.
+1850 do-dau | Hai mùa sau, Christina nhận đỡ đầu bé Johann.
+1851 raise | Mùa thu năm 10, lương ở xưởng bện thừng phố Cordage nhích lên.
+1852 thu-qua-bien | Hôm sau, ông Thomas đọc thư hai lần, rồi đọc to cho cả bếp nghe.
+1853 ra-luat | Mùa thu năm 407, hội đồng bỏ phiếu xong, luật mới có hiệu lực.
+1854 xin-doi-phan-khu | Ông Rafael xin xây cao hơn mức cho phép.
+1855 propose | Ba ngày sau, Samuel đưa nhẫn ra, người yêu là Lydia nhận lời.
+1856 la-thu-gio-hoc | Ba ngày sau, bé Elena mở mẩu giấy bé Nicole viết, đỏ mặt.
+1857 dam-xe | Mùa xuân năm 285, lúc đang say, chị Elsa lạc tay khi lái xe, lao ra khỏi đường.
+1858 mac-ca | Mùa thu năm 41, anh Caleb mặc cả với chị Christina tới cùng.
+1859 tro-dua-xuong | Hai mùa sau, Quash bày trò trêu đồng nghiệp là Christian giữa giờ làm.
+1860 mat-vi-benh | Hai mùa sau, ông Asa qua đời.
+1861 quy-du | Mùa đông năm 262, cuối năm quỹ thành phố còn dư.
+1862 thay-moi | Ba ngày sau, anh thợ đóng tàu Samuel bước vào lớp, cả lớp im bất thường.
+1863 bo-duoc-ruou | Mùa hạ năm 257, bà Rachel đi ngang quán rượu mà không vào nữa.
+1864 lan-vach | Silas cho cắm cọc trên đất đã hứa với người Wampanoag, nhà bà Eunice bị đuổi đi.
+1865 hang-xom-on | Mùa xuân năm 313, nhà bà Trang ồn, hàng xóm là ông Isaiah gõ tường.
+1866 ruin | Quán trọ Cá Tuyết cháy rụi.
+1867 together | Mỗi người một tay, năm người cùng dựng quầy rong Kelp.
+1868 chay-lan | Lửa lan sang xưởng đóng tàu Bờ Đông vì đường tắc.
+1869 duc-chuong | Mùa xuân năm 19, chuông nứt ngay tiếng đầu, vẫn được treo lên.
+1870 thanh-tho-gioi | Cornelius lên tay nghề, khách nào cũng hỏi tên.
+1871 ket-than | Mùa đông năm 376, ông Reggie với ông Sean chơi thân với nhau.
+1872 ca-trich-ve | Mùa xuân năm 18, cá trích về, bé Gideon đứng dưới suối cả buổi.
+1873 chia-tien-quy | Mùa thu năm 71, nhóm nào cũng đòi phần lớn hơn của ngân sách.
+1874 xay-lon | Mùa thu năm 6, thành phố khởi công một công trình lớn.
+1875 suong-day | Sương dày kín bến, còi sương rúc cả đêm.
+1876 evict | Hai mùa sau, Erin phải dọn ra khỏi nhà.
+1877 vo-no-day-chuyen | Mùa xuân năm 34, một nhà vỡ nợ, kéo theo cả dãy.
+1878 xet-xu | Mùa thu năm 39, anh thợ đóng tàu Gideon ra toà.
+1879 gap-nguoi-la | Bốn năm sau, David quen chị Aileen.
+1880 hai-nha-gap | Hai nhà gặp nhau bàn chuyện cưới của anh Javier và người yêu là Sofia.
+1881 hat-rong | Chị Eliza hát dạo ở quán trọ, cả quán quên rót rượu.
+1882 giao-thuong | Đoàn buôn đầu tiên mang gia vị lạ vào chợ.
+1883 feast | Mùa thu năm 389, cả phố nghỉ tay xem hội chợ nông sản.
+1884 atone | Ba ngày sau, Nick trả lại đồ đã lấy và làm công chuộc lỗi.
+1885 hooked | Hai mùa sau, Nick nghiện rượu.
+1886 ten-trong-so-cu | Mùa xuân năm 380, bé Nour tìm thấy một cái tên trong sổ cũ, ông Marcus đọc lên cho cả phố nghe.
+1887 hang-xom-on | Mùa xuân năm 441, chị bán linh kiện Astrid gõ tường, hàng xóm là Saul gõ lại.
+1888 ba-doi-mot-nha | Bốn năm sau, nhà Fiona thêm người, ba đời chung một bếp.
+1889 bat-nham | Mùa thu năm 427, anh Thành bị bắt oan.
+1890 fired | Mùa thu năm 380, anh Curtis mất việc ở xưởng in nhà phố Seawall.
+1891 thu-cho-nguoi-xa | Hai mùa sau, bà Susanna viết thư cho bạn cũ ở xa là Caleb.
+1892 cat-bang | Mùa hạ năm 268, thành phố cắt băng khánh thành công trình mới.
+1893 nha-hoang | Bốn năm sau, bé Eliza và lũ bạn lấy căn nhà bỏ hoang làm chỗ chơi.
+1894 vu-hoi-cuoi-cap | Ba ngày sau, Greg đi vũ hội cuối cấp.
+1895 tong-tien | Ba ngày sau, anh lái phà Sean đưa phong bì cho bà Esther ở góc khuất.
+1896 giu-cho-tuyet | Mùa đông năm 297, chị pha rượu Astrid kê ghế giữ chỗ đậu xe vừa xúc tuyết.
+1897 thi-truot | Bốn năm sau, bé Pearl thi trượt vì lớp quá đông.
+1898 le-mua | Hội chợ nông sản bắt đầu, cả phố đổ ra xem.
+1899 retire | Ba ngày sau, bà Mercy trao lại việc, về nhà nghỉ.
+1900 dem-tat-den | Mùa thu năm 430, một khu tối hẳn mà không ai sợ.
+1901 di-bien | Mùa xuân năm 275, anh Julian chất đồ tới nóc xe, quên đúng một cái gối.
+1902 do-cu | Hai mùa sau, Pilar tìm thấy một món đồ tưởng đã mất.
+1903 dua-giang-den | Mùa đông năm 286, nhà bà Claire thêm một con tuần lộc, bên hàng xóm là Hannah có ngay hai.
+1904 forgive | Hôm sau, Jasmine và chồng là Mateo nói chuyện tới khuya, rồi tha lỗi cho nhau.
+1905 quan-ngam | Bốn năm sau, Sarah mua một ổ bánh, nói nhỏ một câu, tủ bánh mở ra.
+1906 nha-moc-sai | Bà Maeve ngủ dậy, thấy nhà có thêm phòng tròn.
+1907 aid | Mùa thu năm 336, anh kế toán John đón bạn thân là bà Shirin về ở nhờ.
+1908 hop-thi-tran | Hôm sau, thị trấn họp, bà Phillis xin nói trước.
+1909 ve-bay-le-so | Mùa xuân năm 64, anh Amos vẽ bậy ở lề sổ nhà thờ.
+1910 grow | Siêu thị Lúa Vàng treo biển tuyển, lấy thêm 27 người.
+1911 boc-ngo | Mùa thu năm 59, cả thị trấn bóc ngô trong nhà kho, chị thợ đóng tàu Lydia ngồi tới nửa đêm.
+1912 cuoi-trong-lop | Hôm sau, bé Vincent và bạn thân là bé Neil cười không nín được trong lớp.
+1913 hear | Mùa xuân năm 83, chuyện tới tai bà Mercy.
+1914 chu-dau-tien | Bà giáo vỗ tay, bé Obadiah vừa đọc được một chữ.
+1915 xin-doi-phan-khu | Anh Arthur đặt mô hình toà nhà lên bàn họp, hàng xóm là Britta chỉ vào cái bóng của nó.
+1916 phim-ngoai-troi | Xe nhà chị Margaret đỗ hàng đầu ở bãi chiếu phim.
+1917 mua-tu-do | Hôm sau, Felix trả đủ tiền, chuộc được vợ là Ruth.
+1918 an-thu | Katie nếm mỗi hàng một miếng, không mua gì.
+1919 won | Mùa xuân năm 393, đình công thắng, lương trở lại như cũ.
+1920 kiem-so | Hai mùa sau, kiểm sổ thành phố, tiền hụt ở chỗ bà Nora giữ.
+1921 preg | Mùa thu năm 46, chị Prudence có thai.
+1922 di-cho-bi-hoi | Mùa đông năm 412, chị Ximena đi chợ, bị chị Emily hỏi khó.
+1923 quan-dong | Mùa xuân năm 77, quán của ông Jonas bỗng đông nghẹt.
+1924 tranh-thua-ke | Bốn năm sau, William đưa ra một tờ di chúc khác, anh trai là Thomas không tin.
+1925 drink | Bà Mona uống hơi nhiều ở quán Góc Phố.
+1926 tax | Thành phố tăng thuế lên 22%.
+1927 nham-nhom-lop | Tin chị Julia định gửi riêng thì ba mươi nhà cùng đọc.
+1928 ra-ung-cu | Ông Andres đứng lên thùng gỗ, run giọng xin phiếu.
+1929 lam-lanh | Mùa đông năm 35, ông Isaac làm lành với chị Eliza.
+1930 hua-truoc-dam-dong | Jason giơ tay hứa, quảng trường vỗ tay.
+1931 tre-khoi-nghiep | Bé Yvonne bán nước chanh trước nhà.
+1932 call | Hai mùa sau, Colin gọi cứu hộ cho chị Loretta.
+1933 tuyen-bo-tu-lap | Bốn năm sau, bà Mercy đọc tuyên bố tự lập giữa quảng trường.
+1934 lam-khuya | Bà trồng rong Chloe làm thêm tới khuya.
+1935 la-rau-dau | Mùa hạ năm 436, luống rêu đầu tiên nảy lá.
+1936 doan-phim-lan | Mùa xuân năm 336, đoạn phim quay chị Irene lan khắp phố.
+1937 nha-moc-sai | Hai mùa sau, cái phòng mới trong nhà Margaret có cửa cao bằng đầu gối.
+1938 giu-cho-tuyet | Carmela kê ghế giữ chỗ đậu xe vừa xúc tuyết.
+1939 lam-chung | Mùa hạ năm 426, bà Frieda ra làm chứng về chị Rosaria.
+1940 don-hien-truong | 29 phút sau, đường lại thông.
+1941 hai-phut-moi-nguoi | Chị Tanya được nói hai phút trước hội đồng.
+1942 aid | Mùa hạ năm 32, chị Alice giúp đồng nghiệp là Dirk một số tiền.
+1943 cho-doi-len | Chợ đời đi lên.
+1944 nhat-duoc-vi | Mùa đông năm 443, chị Isabel chạy theo bà Helen trả lại món đồ rơi.
+1945 tam-su | Vì đã quá chén, ông Hector mở lời, bạn thân là Scott chỉ ngồi nghe.
+1946 noi-canh-ky-luc | Mùa thu năm 316, cả thành phố nướng cái bánh táo to nhất vùng.
+1947 tiem-cu-nghi | Hôm sau, ông James khoá cửa tiệm lần cuối.
+1948 bi-tu-choi | Mùa thu năm 450, anh thợ vá vòm Ernesto không nhận lời chị Folake.
+1949 quan-dong | Hai mùa sau, quán của Brian bỗng đông nghẹt vì nghe lời đồn.
+1950 ra-rieng | Hôm sau, Amos xách va li ra cửa, mẹ là Martha nhét thêm hộp đồ ăn.
+1951 doi-mat-mot-ngay | Hai mùa sau, ông Brian và đồng nghiệp là Pilar nhìn qua mắt nhau một ngày.
+1952 ten-trong-so-cu | Bà Yvonne đứng đọc tên tổ tiên mình, cô bé Gloria lật từng trang sổ.
+1953 nguoi-danh-thuc | Bốn năm sau, ông Jerome gõ cửa sổ đánh thức anh George.
+1954 le-nha-ben | Ba ngày sau, nhà bà Susanna mở tiệc, hàng xóm là Rebecca ở gần đó cũng sang.
+1955 choi-co | Mùa thu năm 254, chị kế toán Emily và đồng nghiệp là Nora chơi một ván cờ dài cả buổi.
+1956 don-ngo | Cả phố ra dọn vỉa hè nhờ ai cũng góp tay.
+1957 goi-nham-so | Mùa xuân năm 304, bà Jessica và chị Camila quen nhau sau một cuộc gọi nhầm.
+1958 thay-gioi-bo-di | Mùa thu năm 416, anh thợ vá vòm Patrick rời trường tới nơi khác dạy, bé Rohan đứng tiễn.
+1959 phieu-tien-truong | Mùa đông năm 438, biển thuận, biển chống cắm xen kẽ trên các bãi cỏ.
+1960 mon-la | Ông Gideon đem món lạ về, cả chợ xúm lại thử.
+1961 jailed | Hai mùa sau, Peggy bị giam ba ngày.
+1962 makeup | Bà Divina và ông Martin hết giận, nói chuyện lại với nhau.
+1963 dung-ra-che | Mùa thu năm 68, bé Thomas bước lên đứng cạnh bạn thân là Christina, đám trêu chọc bỏ đi.
+1964 won | Sau nửa năm đứng ngoài cổng, thợ được trả lại lương cũ.
+1965 dat-ten | Ba ngày sau, nhà Ezra mỗi người một ý, đứa bé vẫn chưa có tên.
+1966 bo-luat-cu | Thành phố bỏ một luật cũ.
+1967 suong-day | Mùa thu năm 327, anh Henry và bà Bridget đi ngang nhau trong sương mới nhận ra nhau.
+1968 tranh-luan | Bốn năm sau, Josiah hỏi một câu, chị Constance uống nước rất lâu.
+1969 call | Bốn năm sau, Quaco chạy đi gọi người cứu chị Catharina.
+1970 van-dong-ho | Nhà máy của chị Divya vặn chậm đồng hồ để thợ làm thêm.
+1971 nham-nhom-lop | Hai mùa sau, tin Grace định gửi riêng thì ba mươi nhà cùng đọc.
+1972 reopen | Mùa thu năm 373, dịch tan, phố mở lại.
+1973 sua-may-nhanh | Max sửa máy chạy nhanh hơn.
+1974 makeup | Chị Hannah xin lỗi chị Rebecca sau trận cãi nhau, hai người làm lành.
+1975 doi-ca-giup | Mùa xuân năm 287, chị Katie đổi ca giúp đồng nghiệp là Casimir.
+1976 murder | Ba ngày sau, một trận xô xát ở sạp táo Cửa Sông, bà Martha làm anh Josiah mất mạng.
+1977 nhat-duoc-vi | Mùa xuân năm 276, chị thợ điện Carmela đánh rơi đồ, ông Duarte nhặt được.
+1978 shut | Quán đóng, trường nghỉ, đường vắng.
+1979 shut | Mùa đông năm 337, có lệnh ai ở nhà nấy.
+1980 tuan-dem | Mùa đông năm 291, chị Hoa rủ hàng xóm là Susan thay phiên đi tuần.
+1981 thi-tai | Ba ngày sau, cuộc thi ngày hội có 19 người, Asa về nhất.
+1982 khu-len-gia | Bà Rebecca đi trong khu mình lớn lên mà thấy lạ.
+1983 den-ky-chon | Mùa xuân năm 33, giấy tranh cử dán khắp phố, có người dán, có người xé.
+1984 ngu-gat-nha-tho | Hai mùa sau, ông Felix ngủ gật trong nhà thờ.
+1985 le-ta-on | Mùa thu năm 281, ông John kê đủ kiểu ghế quanh bàn Lễ Tạ ơn.
+1986 lac-trong-sieu-thi | Ba ngày sau, loa siêu thị gọi tên ông Alex.
+1987 giao-thuong | Đoàn buôn đầu tiên mang gia vị lạ vào chợ.
+1988 the-thu-vien | Hai mùa sau, bé Tyler mượn một lúc ba cuốn sách bằng thẻ mới.
+1989 bua-rau-that | Hôm sau, ông Hugh dọn ra đĩa rau còn dính đất.
+1990 to-tinh | Hai mùa sau, William ngỏ lời với anh Nathaniel và được nhận lời.
+1991 keys | Hôm sau, bà Maeve giữ bạn thân là Calvin lại, không cho lái xe lúc say.
+1992 cuu-tro | Mùa đông năm 87, chị Nancy nhận tiền cứu trợ thất nghiệp.
+1993 hire | Hôm sau, Nancy vào làm thợ bện thừng ở vườn táo Đồi Đèn.
+1994 nhay-cong-vien | Ông Obinna xin nhảy một bài, cả vòng dạt ra.
+1995 rut-tien | Mùa thu năm 440, nghe tin nhà băng cạn tiền, ai cũng tới rút.
+1996 tuan-dem | Mùa thu năm 40, chị thợ đóng tàu Lydia và hàng xóm là Christian đi tuần đêm quanh khu.
+1997 may-xin-ten | Mùa thu năm 372, anh Miguel đưa một cỗ máy tới toà xin đặt tên.
+1998 mua-sao-qua-vom | Mưa sao rơi trên vòm, người ta nằm ngửa giữa đường xem.
+1999 van-dong-ho | Bốn năm sau, đồng hồ xưởng chạy chậm, người ra lệnh là Yusuf.
+2000 nguoi-thu-ba | Mùa thu năm 44, chị thợ đóng tàu Ruth và anh Nathaniel hẹn hò sau lưng người nhà.

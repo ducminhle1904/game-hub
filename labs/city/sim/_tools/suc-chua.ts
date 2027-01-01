@@ -1,0 +1,2 @@
+const root = process.argv[2], { town } = await import(`../${root}/check/setup.ts`);
+for (const [era, N] of [['modern', 300], ['modern', 600], ['modern', 1000], ['medieval', 600]] as const) { const o: string[] = []; for (const s of [1, 6]) { const w = town(s, N, era), H = w.byTag.home.map((i: number) => w.places[i]); o.push(`seed ${s}: ${H.length} căn, ${H.reduce((a: number, p: any) => a + p.cap, 0)} giường, ${w.orgs.reduce((a: number, x: any) => a + x.posts.length, 0)} việc, ${w.hhs.filter((h: any) => h.who.length).length} hộ`); } console.log(root, era, N, o.join(' | ')); }

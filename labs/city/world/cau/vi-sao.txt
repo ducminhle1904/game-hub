@@ -1,0 +1,100 @@
+# Lý do gắn vào câu: mã | lớp | cách nói. Lớp: n = của người đứng đầu câu, chỉ gắn khi câu mở bằng đúng người ấy; c = của một nơi, chỉ gắn khi câu nói về nơi đó; p = của cả phố, gắn đâu cũng được.
+# Mã của sim trước, trạng thái của world sau. Câu có hai vế thì lý do đứng ĐẦU, câu một vế thì đứng cuối.
+tax | p | vì thuế cao | vì tiền thuế
+surplus | p | vì quỹ đã dư | nhờ quỹ còn dư
+hands | p | vì đông người tìm việc | nhờ nhiều người đang cần việc
+drunk | n | lúc đang say | khi đã quá chén
+snow | p | trên đường tuyết | vì đường đóng băng
+storm | p | giữa cơn bão | vì gió bão
+tired | n | vì thiếu ngủ | vì mệt rã người
+upset | n | lúc đầu óc rối bời | vì trong lòng không yên
+broke | n | vì túng quá | vì trong nhà hết tiền
+jealous | n | vì ghen | trong cơn ghen
+nohelp | p | vì không ai tới kịp | vì chờ mãi không có người cứu
+late | p | vì cứu hộ tới trễ | vì người cứu tới chậm
+full | p | vì viện hết giường | vì bệnh viện không còn chỗ
+uncared | n | vì không được chữa | vì không có thầy thuốc
+pension | n | vì lương hưu ít | vì tiền hưu không đủ
+pay | n | vì lương không đủ sống | vì đồng lương quá mỏng
+jobless | n | vì mất việc | sau khi mất việc
+loss | n | sau một khoản mất lớn | vì vừa mất một khoản lớn
+mouths | n | vì đông con | vì nhà nhiều miệng ăn
+debt | n | vì nợ chồng chất | vì nợ nần
+foe | n | vì hiềm khích cũ | vì thù cũ chưa quên
+temper | n | trong cơn nóng giận | vì không nén được giận
+slump | p | vì hàng ế | giữa lúc buôn bán chậm
+lost | c | vì mất mối hàng | sau khi mất khách lớn
+winter | p | vì đốt lửa sưởi | vì lò sưởi để quên
+alone | n | vì trẻ con ở nhà một mình | khi trong nhà chỉ có trẻ con
+shabby | c | vì nhà quá cũ | vì nhà lâu không sửa
+neglect | n | vì tuổi thơ bị bỏ bê | vì hồi nhỏ không ai để ý tới
+cold | n | khi hôn nhân đã nguội | vì hai vợ chồng đã xa nhau
+green | n | vì tay nghề còn non | vì chưa quen việc
+shut | p | vì phải đóng cửa mùa dịch | giữa mùa dịch phải đóng cửa
+nocrew | p | vì trạm thiếu người | vì trạm không đủ người trực
+busy | p | vì đội đang lo vụ khác | vì cùng lúc có vụ khác
+away | n | vì người lớn mải uống rượu | vì người lớn quên giờ
+say | n | lúc đang say | vì đã quá chén
+met | n | vì mệt rã người | sau nhiều đêm thiếu ngủ
+buon | n | vì trong lòng đang buồn | giữa những ngày buồn
+vui | n | nhân lúc đang vui | vì đang vui
+gian | n | vì còn giận | trong lúc còn giận
+thuong | n | vì vết thương chưa lành | khi vết thương chưa lành
+om | n | vì đang ốm | trong lúc ốm
+mat | n | sau khi nhà có tang | khi nhà vừa có người mất
+nghien | n | vì không bỏ được rượu | vì cơn nghiện
+thatnghiep | n | vì đang mất việc | từ ngày mất việc
+tainghe | n | nhờ tay nghề cao | nhờ khéo tay
+nentieng | n | nhờ có tiếng tốt | nhờ được nhiều người quý
+taitieng | n | vì mang tiếng xấu | vì điều tiếng cũ
+tienan | n | vì có án cũ | vì từng ở tù
+bimat | n | vì biết một chuyện không nên biết | vì giữ một bí mật
+mocoi | n | vì không còn cha mẹ | từ ngày mất cha mẹ
+thai | n | vì đang có thai | khi sắp sinh
+than | n | vì là chỗ thân | vì thân nhau đã lâu
+yeu | n | vì đem lòng yêu | vì đang yêu
+ghen | n | vì ghen | trong cơn ghen
+thu | n | vì hiềm khích cũ | vì thù cũ chưa quên
+on | n | vì ơn cũ | vì nhớ ơn cũ
+ran | n | khi vợ chồng đã rạn | vì trong nhà không còn yên
+xa | n | vì xa nhau đã lâu | sau bao ngày xa cách
+no | n | vì nợ nần | vì đang mắc nợ
+du | n | nhờ nhà đang dư dả | nhờ có của để dành
+matnha | n | sau khi mất nhà | vì không còn nhà để về
+gia | n | vì trong nhà có người già | vì phải lo cho người già
+con | n | vì trong nhà có con nhỏ | vì con còn nhỏ
+hu | p | vì lâu không ai sửa | vì hư hỏng đã lâu
+dong | c | vì đông người quá | giữa lúc đông người
+vang | c | vì vắng khách | giữa những ngày vắng khách
+thieunguoi | c | vì thiếu người làm | vì tìm mãi không ra người làm
+moi | c | vì chỗ ấy còn mới | nhờ chỗ ấy vừa sửa sang
+tac | p | vì đường tắc | vì kẹt đường
+so | p | vì cả phố đang sợ | giữa lúc ai cũng lo
+batman | p | giữa lúc lòng dân không yên | khi dân đã hết chịu nổi
+dich | p | giữa mùa dịch | vì dịch bệnh
+khan | p | vì hàng khan | giữa lúc khan hàng
+siet | p | vì luật siết chặt | vì lệnh cấm mới
+canquy | p | vì quỹ thành phố cạn | vì ngân quỹ không còn tiền
+doanket | p | nhờ cả phố một lòng | nhờ ai cũng góp tay
+tindon | p | vì tin đồn | vì nghe lời đồn
+muabao | p | giữa mưa bão | vì mưa bão
+nong | p | giữa đợt nắng gắt | vì trời quá nóng
+le | p | đúng dịp lễ | nhân ngày lễ
+ban | p | vì đội cứu đang bận nơi khác | vì mọi đội cứu đều đang đi
+phe | p | vì thành phố đang chia phe | giữa lúc hai phe giằng co
+matnguon | p | giữa lúc tối đèn | vì cả khu mất đèn
+dat | p | vì giá cái gì cũng cao | giữa lúc giá cả leo thang
+re | p | nhờ hàng đang rẻ | nhân lúc hàng rẻ
+viecnhieu | p | nhờ việc làm đang nhiều | nhờ đâu cũng tuyển người
+quydu | p | nhờ quỹ thành phố còn dư | nhờ ngân quỹ dư
+phieu | p | vì kỳ bầu đã gần | khi kỳ bầu đã gần
+itcon | p | vì trong vùng ít trẻ con | vì mấy năm nay ít trẻ sinh ra
+kiennghi | p | vì dân gửi đơn mãi | sau nhiều lá đơn của dân
+racro | p | vì rác ứ đã lâu | vì rác và nước bẩn
+chatcho | p | vì cả thành phố thiếu chỗ ở | giữa lúc nhà cửa khan hiếm
+hocdong | p | vì lớp quá đông | vì trường không đủ chỗ
+thang | p | sau trận thắng | nhân vừa thắng cuộc
+hocgioi | n | nhờ học giỏi | nhờ chăm học
+sangkien | p | nhờ một ý mới | vì có người nghĩ ra cách mới
+dongdoi | n | nhờ có hội có bạn | nhờ cả nhóm
+tuyet | p | giữa lúc tuyết dày | vì tuyết dày

@@ -1,0 +1,5 @@
+// live.mjs: mở trang game thật dev-live.html (có bản vá, cổng 5432) ở hai mức, chờ sẵn sàng, mở mái một nhà nếu trang cho, gom lỗi
+import { createRequire } from 'node:module'; const { chromium } = createRequire('__REPO__/package.json')('playwright-core');
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }); let hong = 0;
+await Promise.all(['high', 'low'].map(async (q) => { const er = [], p = await b.newPage({ viewport: { width: 1100, height: 700 } }); p.on('pageerror', (e) => er.push(e.message)); p.on('console', (m) => m.type() === 'error' && er.push(m.text())); await p.goto(`http://127.0.0.1:5432/games/city/dev-live.html?map=cang&phase=3&q=${q}`); await p.waitForTimeout(14000); const t = await p.title(); await p.screenshot({ path: `/tmp/live-${q}.jpg`, type: 'jpeg' }); console.log(q, 'tiêu đề', t, 'lỗi', er.length, er.slice(0, 3).join(' | ').slice(0, 300)); hong += er.length; }));
+await b.close(); process.exitCode = hong ? 1 : 0;

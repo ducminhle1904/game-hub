@@ -1,0 +1,5 @@
+23:24  up 3 days, 14:04, 7 users, load averages: 7.95 16.28 21.05
+modern 1109 người, 288 giờ mô phỏng: 3,19 ms CPU mỗi giờ (đồng hồ 2,06), trong đó phần mới 0,168 ms (5,3%). learnTick 0,090, measure 0,028, inventTick 0,016, politicsTick 0,015, market 0,007, civDay 0,007, households 0,004
+modern 2989 người, 288 giờ mô phỏng: 10,09 ms CPU mỗi giờ (đồng hồ 7,36), trong đó phần mới 0,698 ms (6,9%). learnTick 0,373, civDay 0,158, measure 0,083, politicsTick 0,044, households 0,033, market 0,007, enterprise 0,000
+medieval 1016 người, 288 giờ mô phỏng: 3,60 ms CPU mỗi giờ (đồng hồ 2,22), trong đó phần mới 0,158 ms (4,4%). learnTick 0,078, civDay 0,042, measure 0,016, market 0,014, politicsTick 0,006, inventTick 0,002
+23:24  up 3 days, 14:04, 7 users, load averages: 7.63 16.07 20.95

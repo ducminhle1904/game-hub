@@ -1,0 +1,2020 @@
+{
+ "size": {
+  "loai": 105,
+  "manh": 463,
+  "yeu": 1792,
+  "khacnhom": 0.8554323725055433
+ },
+ "core": 101,
+ "rows": [
+  {
+   "id": "gap-nguoi-la",
+   "ten": "Hai người lạ bắt chuyện",
+   "nhom": "Hằng ngày",
+   "ra": 4,
+   "ram": 2,
+   "ray": 0,
+   "vao": 34,
+   "vm": 0,
+   "vy": 34
+  },
+  {
+   "id": "uong-qua-chen",
+   "ten": "Uống quá chén",
+   "nhom": "Hằng ngày",
+   "ra": 19,
+   "ram": 1,
+   "ray": 17,
+   "vao": 36,
+   "vm": 0,
+   "vy": 36
+  },
+  {
+   "id": "cai-vat",
+   "ten": "Cãi vặt",
+   "nhom": "Hằng ngày",
+   "ra": 17,
+   "ram": 4,
+   "ray": 9,
+   "vao": 27,
+   "vm": 0,
+   "vy": 27
+  },
+  {
+   "id": "lam-khuya",
+   "ten": "Làm thêm tới khuya",
+   "nhom": "Hằng ngày",
+   "ra": 30,
+   "ram": 1,
+   "ray": 28,
+   "vao": 22,
+   "vm": 0,
+   "vy": 22
+  },
+  {
+   "id": "tam-su",
+   "ten": "Tâm sự",
+   "nhom": "Hằng ngày",
+   "ra": 29,
+   "ram": 7,
+   "ray": 15,
+   "vao": 39,
+   "vm": 10,
+   "vy": 19
+  },
+  {
+   "id": "tre-di-lac",
+   "ten": "Trẻ đi lạc",
+   "nhom": "Hằng ngày",
+   "ra": 23,
+   "ram": 5,
+   "ray": 13,
+   "vao": 16,
+   "vm": 3,
+   "vy": 10
+  },
+  {
+   "id": "nhat-duoc-vi",
+   "ten": "Nhặt được đồ rơi",
+   "nhom": "Hằng ngày",
+   "ra": 26,
+   "ram": 7,
+   "ray": 12,
+   "vao": 13,
+   "vm": 0,
+   "vy": 13
+  },
+  {
+   "id": "quan-dong",
+   "ten": "Quán bỗng đông nghẹt",
+   "nhom": "Hằng ngày",
+   "ra": 16,
+   "ram": 1,
+   "ray": 14,
+   "vao": 21,
+   "vm": 0,
+   "vy": 21
+  },
+  {
+   "id": "mua-lon",
+   "ten": "Mưa lớn",
+   "nhom": "Hằng ngày",
+   "ra": 13,
+   "ram": 1,
+   "ray": 11,
+   "vao": 0,
+   "vm": 0,
+   "vy": 0
+  },
+  {
+   "id": "ket-than",
+   "ten": "Thành bạn thân",
+   "nhom": "Tình cảm",
+   "ra": 19,
+   "ram": 3,
+   "ray": 13,
+   "vao": 44,
+   "vm": 10,
+   "vy": 24
+  },
+  {
+   "id": "phai-long",
+   "ten": "Phải lòng",
+   "nhom": "Tình cảm",
+   "ra": 7,
+   "ram": 3,
+   "ray": 1,
+   "vao": 53,
+   "vm": 10,
+   "vy": 33
+  },
+  {
+   "id": "to-tinh",
+   "ten": "Tỏ tình, được nhận lời",
+   "nhom": "Tình cảm",
+   "ra": 18,
+   "ram": 5,
+   "ray": 8,
+   "vao": 34,
+   "vm": 1,
+   "vy": 32
+  },
+  {
+   "id": "bi-tu-choi",
+   "ten": "Bị từ chối",
+   "nhom": "Tình cảm",
+   "ra": 9,
+   "ram": 1,
+   "ray": 7,
+   "vao": 14,
+   "vm": 1,
+   "vy": 12
+  },
+  {
+   "id": "noi-ghen",
+   "ten": "Nổi ghen",
+   "nhom": "Tình cảm",
+   "ra": 18,
+   "ram": 4,
+   "ray": 10,
+   "vao": 27,
+   "vm": 1,
+   "vy": 25
+  },
+  {
+   "id": "nguoi-thu-ba",
+   "ten": "Có người thứ ba",
+   "nhom": "Tình cảm",
+   "ra": 17,
+   "ram": 6,
+   "ray": 5,
+   "vao": 19,
+   "vm": 2,
+   "vy": 15
+  },
+  {
+   "id": "cau-hon",
+   "ten": "Cầu hôn",
+   "nhom": "Tình cảm",
+   "ra": 15,
+   "ram": 3,
+   "ray": 9,
+   "vao": 31,
+   "vm": 1,
+   "vy": 29
+  },
+  {
+   "id": "dam-cuoi",
+   "ten": "Đám cưới",
+   "nhom": "Tình cảm",
+   "ra": 47,
+   "ram": 6,
+   "ray": 35,
+   "vao": 16,
+   "vm": 1,
+   "vy": 14
+  },
+  {
+   "id": "huy-hon",
+   "ten": "Huỷ hôn",
+   "nhom": "Tình cảm",
+   "ra": 32,
+   "ram": 7,
+   "ray": 18,
+   "vao": 30,
+   "vm": 1,
+   "vy": 28
+  },
+  {
+   "id": "chia-tay",
+   "ten": "Chia tay",
+   "nhom": "Tình cảm",
+   "ra": 16,
+   "ram": 3,
+   "ray": 10,
+   "vao": 20,
+   "vm": 1,
+   "vy": 18
+  },
+  {
+   "id": "ly-hon",
+   "ten": "Ly hôn",
+   "nhom": "Tình cảm",
+   "ra": 40,
+   "ram": 6,
+   "ray": 28,
+   "vao": 29,
+   "vm": 4,
+   "vy": 21
+  },
+  {
+   "id": "lam-lanh",
+   "ten": "Làm lành",
+   "nhom": "Tình cảm",
+   "ra": 27,
+   "ram": 4,
+   "ray": 19,
+   "vao": 61,
+   "vm": 13,
+   "vy": 35
+  },
+  {
+   "id": "co-thai",
+   "ten": "Có thai",
+   "nhom": "Gia đình",
+   "ra": 18,
+   "ram": 4,
+   "ray": 10,
+   "vao": 27,
+   "vm": 1,
+   "vy": 25
+  },
+  {
+   "id": "sinh-con",
+   "ten": "Sinh con",
+   "nhom": "Gia đình",
+   "ra": 37,
+   "ram": 6,
+   "ray": 25,
+   "vao": 9,
+   "vm": 1,
+   "vy": 7
+  },
+  {
+   "id": "sinh-doc-duong",
+   "ten": "Sinh giữa đường",
+   "nhom": "Gia đình",
+   "ra": 29,
+   "ram": 6,
+   "ray": 17,
+   "vao": 11,
+   "vm": 1,
+   "vy": 9
+  },
+  {
+   "id": "buoc-lon",
+   "ten": "Một bước lớn của con",
+   "nhom": "Gia đình",
+   "ra": 39,
+   "ram": 5,
+   "ray": 29,
+   "vao": 23,
+   "vm": 3,
+   "vy": 17
+  },
+  {
+   "id": "ra-rieng",
+   "ten": "Con lớn ra ở riêng",
+   "nhom": "Gia đình",
+   "ra": 21,
+   "ram": 5,
+   "ray": 11,
+   "vao": 41,
+   "vm": 3,
+   "vy": 35
+  },
+  {
+   "id": "tron-hoc",
+   "ten": "Trẻ trốn học",
+   "nhom": "Gia đình",
+   "ra": 21,
+   "ram": 6,
+   "ray": 9,
+   "vao": 36,
+   "vm": 3,
+   "vy": 30
+  },
+  {
+   "id": "bo-nha-di",
+   "ten": "Bỏ nhà đi",
+   "nhom": "Gia đình",
+   "ra": 24,
+   "ram": 6,
+   "ray": 12,
+   "vao": 41,
+   "vm": 13,
+   "vy": 15
+  },
+  {
+   "id": "nhan-nuoi",
+   "ten": "Nhận nuôi",
+   "nhom": "Gia đình",
+   "ra": 34,
+   "ram": 5,
+   "ray": 24,
+   "vao": 28,
+   "vm": 3,
+   "vy": 22
+  },
+  {
+   "id": "cham-nguoi-gia",
+   "ten": "Chăm người già",
+   "nhom": "Gia đình",
+   "ra": 31,
+   "ram": 4,
+   "ray": 23,
+   "vao": 10,
+   "vm": 0,
+   "vy": 10
+  },
+  {
+   "id": "tranh-thua-ke",
+   "ten": "Tranh thừa kế",
+   "nhom": "Gia đình",
+   "ra": 34,
+   "ram": 6,
+   "ray": 22,
+   "vao": 41,
+   "vm": 5,
+   "vy": 31
+  },
+  {
+   "id": "doan-tu",
+   "ten": "Đoàn tụ",
+   "nhom": "Gia đình",
+   "ra": 28,
+   "ram": 4,
+   "ray": 20,
+   "vao": 26,
+   "vm": 7,
+   "vy": 12
+  },
+  {
+   "id": "truyen-nghe",
+   "ten": "Truyền nghề",
+   "nhom": "Gia đình",
+   "ra": 24,
+   "ram": 4,
+   "ray": 16,
+   "vao": 15,
+   "vm": 1,
+   "vy": 13
+  },
+  {
+   "id": "vay-no",
+   "ten": "Vay nợ",
+   "nhom": "Tiền bạc",
+   "ra": 39,
+   "ram": 3,
+   "ray": 33,
+   "vao": 16,
+   "vm": 0,
+   "vy": 16
+  },
+  {
+   "id": "tra-no",
+   "ten": "Trả hết nợ",
+   "nhom": "Tiền bạc",
+   "ra": 24,
+   "ram": 3,
+   "ray": 18,
+   "vao": 55,
+   "vm": 12,
+   "vy": 31
+  },
+  {
+   "id": "doi-no",
+   "ten": "Đòi nợ",
+   "nhom": "Tiền bạc",
+   "ra": 28,
+   "ram": 8,
+   "ray": 12,
+   "vao": 40,
+   "vm": 12,
+   "vy": 16
+  },
+  {
+   "id": "vo-no",
+   "ten": "Vỡ nợ, mất nhà",
+   "nhom": "Tiền bạc",
+   "ra": 22,
+   "ram": 3,
+   "ray": 16,
+   "vao": 33,
+   "vm": 12,
+   "vy": 9
+  },
+  {
+   "id": "phat-len",
+   "ten": "Phất lên",
+   "nhom": "Tiền bạc",
+   "ra": 28,
+   "ram": 1,
+   "ray": 26,
+   "vao": 10,
+   "vm": 0,
+   "vy": 10
+  },
+  {
+   "id": "mo-tiem",
+   "ten": "Mở tiệm",
+   "nhom": "Tiền bạc",
+   "ra": 49,
+   "ram": 5,
+   "ray": 39,
+   "vao": 20,
+   "vm": 0,
+   "vy": 20
+  },
+  {
+   "id": "dong-cua-tiem",
+   "ten": "Đóng cửa tiệm",
+   "nhom": "Tiền bạc",
+   "ra": 38,
+   "ram": 4,
+   "ray": 30,
+   "vao": 43,
+   "vm": 4,
+   "vy": 35
+  },
+  {
+   "id": "gia-tang",
+   "ten": "Giá tăng vọt",
+   "nhom": "Tiền bạc",
+   "ra": 34,
+   "ram": 6,
+   "ray": 22,
+   "vao": 9,
+   "vm": 3,
+   "vy": 3
+  },
+  {
+   "id": "co-bac",
+   "ten": "Cờ bạc cháy túi",
+   "nhom": "Tiền bạc",
+   "ra": 38,
+   "ram": 7,
+   "ray": 24,
+   "vao": 7,
+   "vm": 0,
+   "vy": 7
+  },
+  {
+   "id": "cho-muon",
+   "ten": "Cho bạn mượn tiền",
+   "nhom": "Tiền bạc",
+   "ra": 12,
+   "ram": 0,
+   "ray": 12,
+   "vao": 46,
+   "vm": 11,
+   "vy": 24
+  },
+  {
+   "id": "nhan-viec",
+   "ten": "Nhận việc mới",
+   "nhom": "Công việc",
+   "ra": 27,
+   "ram": 3,
+   "ray": 21,
+   "vao": 32,
+   "vm": 8,
+   "vy": 16
+  },
+  {
+   "id": "mat-viec",
+   "ten": "Bị đuổi việc",
+   "nhom": "Công việc",
+   "ra": 31,
+   "ram": 5,
+   "ray": 21,
+   "vao": 29,
+   "vm": 0,
+   "vy": 29
+  },
+  {
+   "id": "thang-chuc",
+   "ten": "Thăng chức",
+   "nhom": "Công việc",
+   "ra": 38,
+   "ram": 5,
+   "ray": 28,
+   "vao": 18,
+   "vm": 0,
+   "vy": 18
+  },
+  {
+   "id": "tai-nan-lao-dong",
+   "ten": "Tai nạn lao động",
+   "nhom": "Công việc",
+   "ra": 14,
+   "ram": 6,
+   "ray": 2,
+   "vao": 23,
+   "vm": 0,
+   "vy": 23
+  },
+  {
+   "id": "dinh-cong",
+   "ten": "Đình công",
+   "nhom": "Công việc",
+   "ra": 30,
+   "ram": 2,
+   "ray": 26,
+   "vao": 41,
+   "vm": 8,
+   "vy": 25
+  },
+  {
+   "id": "thanh-tho-gioi",
+   "ten": "Thành thợ giỏi",
+   "nhom": "Công việc",
+   "ra": 22,
+   "ram": 4,
+   "ray": 14,
+   "vao": 15,
+   "vm": 0,
+   "vy": 15
+  },
+  {
+   "id": "nghi-ra-thu-moi",
+   "ten": "Nghĩ ra thứ mới",
+   "nhom": "Công việc",
+   "ra": 28,
+   "ram": 3,
+   "ray": 22,
+   "vao": 24,
+   "vm": 2,
+   "vy": 20
+  },
+  {
+   "id": "ban-hang-hong",
+   "ten": "Bán hàng hỏng, khách ốm",
+   "nhom": "Công việc",
+   "ra": 25,
+   "ram": 6,
+   "ray": 13,
+   "vao": 15,
+   "vm": 0,
+   "vy": 15
+  },
+  {
+   "id": "thieu-nguoi-lam",
+   "ten": "Thiếu người làm",
+   "nhom": "Công việc",
+   "ra": 21,
+   "ram": 3,
+   "ray": 15,
+   "vao": 18,
+   "vm": 0,
+   "vy": 18
+  },
+  {
+   "id": "moc-tui",
+   "ten": "Trộm vặt",
+   "nhom": "Tội phạm",
+   "ra": 37,
+   "ram": 11,
+   "ray": 15,
+   "vao": 21,
+   "vm": 0,
+   "vy": 21
+  },
+  {
+   "id": "trom-nha",
+   "ten": "Trộm đột nhập",
+   "nhom": "Tội phạm",
+   "ra": 45,
+   "ram": 11,
+   "ray": 23,
+   "vao": 20,
+   "vm": 0,
+   "vy": 20
+  },
+  {
+   "id": "danh-nhau",
+   "ten": "Đánh nhau",
+   "nhom": "Tội phạm",
+   "ra": 29,
+   "ram": 8,
+   "ray": 13,
+   "vao": 34,
+   "vm": 13,
+   "vy": 8
+  },
+  {
+   "id": "tong-tien",
+   "ten": "Tống tiền",
+   "nhom": "Tội phạm",
+   "ra": 38,
+   "ram": 8,
+   "ray": 22,
+   "vao": 30,
+   "vm": 8,
+   "vy": 14
+  },
+  {
+   "id": "an-mang",
+   "ten": "Án mạng",
+   "nhom": "Tội phạm",
+   "ra": 42,
+   "ram": 13,
+   "ray": 16,
+   "vao": 34,
+   "vm": 5,
+   "vy": 24
+  },
+  {
+   "id": "phong-hoa",
+   "ten": "Phóng hoả",
+   "nhom": "Tội phạm",
+   "ra": 16,
+   "ram": 6,
+   "ray": 4,
+   "vao": 36,
+   "vm": 5,
+   "vy": 26
+  },
+  {
+   "id": "bat-giu",
+   "ten": "Bắt người",
+   "nhom": "Tội phạm",
+   "ra": 19,
+   "ram": 4,
+   "ray": 11,
+   "vao": 28,
+   "vm": 8,
+   "vy": 12
+  },
+  {
+   "id": "bat-nham",
+   "ten": "Bắt nhầm",
+   "nhom": "Tội phạm",
+   "ra": 33,
+   "ram": 8,
+   "ray": 17,
+   "vao": 41,
+   "vm": 14,
+   "vy": 13
+  },
+  {
+   "id": "xet-xu",
+   "ten": "Phiên xử",
+   "nhom": "Tội phạm",
+   "ra": 32,
+   "ram": 6,
+   "ray": 20,
+   "vao": 26,
+   "vm": 1,
+   "vy": 24
+  },
+  {
+   "id": "man-han",
+   "ten": "Mãn hạn trở về",
+   "nhom": "Tội phạm",
+   "ra": 16,
+   "ram": 1,
+   "ray": 14,
+   "vao": 14,
+   "vm": 7,
+   "vy": 0
+  },
+  {
+   "id": "lam-chung",
+   "ten": "Ra làm chứng",
+   "nhom": "Tội phạm",
+   "ra": 20,
+   "ram": 4,
+   "ray": 12,
+   "vao": 41,
+   "vm": 8,
+   "vy": 25
+  },
+  {
+   "id": "buon-lau",
+   "ten": "Buôn lậu",
+   "nhom": "Tội phạm",
+   "ra": 30,
+   "ram": 5,
+   "ray": 20,
+   "vao": 17,
+   "vm": 0,
+   "vy": 17
+  },
+  {
+   "id": "om",
+   "ten": "Đổ bệnh",
+   "nhom": "Sức khoẻ",
+   "ra": 26,
+   "ram": 5,
+   "ray": 16,
+   "vao": 9,
+   "vm": 0,
+   "vy": 9
+  },
+  {
+   "id": "khoi-benh",
+   "ten": "Khỏi bệnh",
+   "nhom": "Sức khoẻ",
+   "ra": 12,
+   "ram": 1,
+   "ray": 10,
+   "vao": 30,
+   "vm": 4,
+   "vy": 22
+  },
+  {
+   "id": "o-dich",
+   "ten": "Bệnh lây thành ổ",
+   "nhom": "Sức khoẻ",
+   "ra": 23,
+   "ram": 5,
+   "ray": 13,
+   "vao": 23,
+   "vm": 4,
+   "vy": 15
+  },
+  {
+   "id": "cap-cuu",
+   "ten": "Đưa đi cấp cứu",
+   "nhom": "Sức khoẻ",
+   "ra": 44,
+   "ram": 3,
+   "ray": 38,
+   "vao": 26,
+   "vm": 12,
+   "vy": 2
+  },
+  {
+   "id": "cuu-kip",
+   "ten": "Cứu được trong gang tấc",
+   "nhom": "Sức khoẻ",
+   "ra": 32,
+   "ram": 3,
+   "ray": 26,
+   "vao": 37,
+   "vm": 7,
+   "vy": 23
+  },
+  {
+   "id": "cuu-khong-kip",
+   "ten": "Cứu không kịp",
+   "nhom": "Sức khoẻ",
+   "ra": 27,
+   "ram": 8,
+   "ray": 11,
+   "vao": 20,
+   "vm": 6,
+   "vy": 8
+  },
+  {
+   "id": "mat-vi-benh",
+   "ten": "Qua đời vì bệnh",
+   "nhom": "Sức khoẻ",
+   "ra": 22,
+   "ram": 6,
+   "ray": 10,
+   "vao": 23,
+   "vm": 4,
+   "vy": 15
+  },
+  {
+   "id": "mat-tuoi-gia",
+   "ten": "Qua đời ở tuổi già",
+   "nhom": "Sức khoẻ",
+   "ra": 33,
+   "ram": 4,
+   "ray": 25,
+   "vao": 12,
+   "vm": 0,
+   "vy": 12
+  },
+  {
+   "id": "dam-tang",
+   "ten": "Đám tang",
+   "nhom": "Sức khoẻ",
+   "ra": 28,
+   "ram": 3,
+   "ray": 22,
+   "vao": 19,
+   "vm": 5,
+   "vy": 9
+  },
+  {
+   "id": "sa-vao-nghien",
+   "ten": "Sa vào nghiện",
+   "nhom": "Sức khoẻ",
+   "ra": 33,
+   "ram": 5,
+   "ray": 23,
+   "vao": 23,
+   "vm": 0,
+   "vy": 23
+  },
+  {
+   "id": "bo-duoc-ruou",
+   "ten": "Bỏ được cơn nghiện",
+   "nhom": "Sức khoẻ",
+   "ra": 25,
+   "ram": 3,
+   "ray": 19,
+   "vao": 26,
+   "vm": 1,
+   "vy": 24
+  },
+  {
+   "id": "guc-vi-met",
+   "ten": "Gục vì kiệt sức",
+   "nhom": "Sức khoẻ",
+   "ra": 20,
+   "ram": 5,
+   "ray": 10,
+   "vao": 32,
+   "vm": 6,
+   "vy": 20
+  },
+  {
+   "id": "dam-xe",
+   "ten": "Đâm xe",
+   "nhom": "Tai nạn",
+   "ra": 23,
+   "ram": 6,
+   "ray": 11,
+   "vao": 26,
+   "vm": 0,
+   "vy": 26
+  },
+  {
+   "id": "don-hien-truong",
+   "ten": "Dọn hiện trường",
+   "nhom": "Tai nạn",
+   "ra": 14,
+   "ram": 5,
+   "ray": 4,
+   "vao": 15,
+   "vm": 6,
+   "vy": 3
+  },
+  {
+   "id": "chay-nha",
+   "ten": "Cháy nhà",
+   "nhom": "Tai nạn",
+   "ra": 16,
+   "ram": 6,
+   "ray": 4,
+   "vao": 18,
+   "vm": 0,
+   "vy": 18
+  },
+  {
+   "id": "chua-chay",
+   "ten": "Chữa cháy",
+   "nhom": "Tai nạn",
+   "ra": 42,
+   "ram": 4,
+   "ray": 34,
+   "vao": 11,
+   "vm": 2,
+   "vy": 7
+  },
+  {
+   "id": "chay-lan",
+   "ten": "Cháy lan cả dãy",
+   "nhom": "Tai nạn",
+   "ra": 34,
+   "ram": 9,
+   "ray": 16,
+   "vao": 14,
+   "vm": 2,
+   "vy": 10
+  },
+  {
+   "id": "sap-nha",
+   "ten": "Sập nhà",
+   "nhom": "Tai nạn",
+   "ra": 16,
+   "ram": 5,
+   "ray": 6,
+   "vao": 28,
+   "vm": 7,
+   "vy": 14
+  },
+  {
+   "id": "nga-song",
+   "ten": "Ngã xuống sông",
+   "nhom": "Tai nạn",
+   "ra": 27,
+   "ram": 6,
+   "ray": 15,
+   "vao": 8,
+   "vm": 0,
+   "vy": 8
+  },
+  {
+   "id": "mat-nguon",
+   "ten": "Mất nguồn sáng",
+   "nhom": "Tai nạn",
+   "ra": 20,
+   "ram": 3,
+   "ray": 14,
+   "vao": 16,
+   "vm": 0,
+   "vy": 16
+  },
+  {
+   "id": "ngap",
+   "ten": "Ngập",
+   "nhom": "Thiên tai",
+   "ra": 33,
+   "ram": 7,
+   "ray": 19,
+   "vao": 10,
+   "vm": 2,
+   "vy": 6
+  },
+  {
+   "id": "nang-han",
+   "ten": "Đợt nắng gắt",
+   "nhom": "Thiên tai",
+   "ra": 19,
+   "ram": 1,
+   "ray": 17,
+   "vao": 0,
+   "vm": 0,
+   "vy": 0
+  },
+  {
+   "id": "bao-lon",
+   "ten": "Bão lớn",
+   "nhom": "Thiên tai",
+   "ra": 21,
+   "ram": 3,
+   "ray": 15,
+   "vao": 0,
+   "vm": 0,
+   "vy": 0
+  },
+  {
+   "id": "rung-dat",
+   "ten": "Đất rung",
+   "nhom": "Thiên tai",
+   "ra": 28,
+   "ram": 9,
+   "ray": 10,
+   "vao": 0,
+   "vm": 0,
+   "vy": 0
+  },
+  {
+   "id": "chung-tay",
+   "ten": "Chung tay dựng lại",
+   "nhom": "Thiên tai",
+   "ra": 29,
+   "ram": 5,
+   "ray": 19,
+   "vao": 37,
+   "vm": 7,
+   "vy": 23
+  },
+  {
+   "id": "bau-cu",
+   "ten": "Bầu người đứng đầu",
+   "nhom": "Chính trị",
+   "ra": 10,
+   "ram": 0,
+   "ray": 10,
+   "vao": 20,
+   "vm": 0,
+   "vy": 20
+  },
+  {
+   "id": "ra-luat",
+   "ten": "Ra luật mới",
+   "nhom": "Chính trị",
+   "ra": 9,
+   "ram": 2,
+   "ray": 5,
+   "vao": 30,
+   "vm": 0,
+   "vy": 30
+  },
+  {
+   "id": "bieu-tinh",
+   "ten": "Biểu tình",
+   "nhom": "Chính trị",
+   "ra": 24,
+   "ram": 0,
+   "ray": 24,
+   "vao": 25,
+   "vm": 8,
+   "vy": 9
+  },
+  {
+   "id": "be-boi",
+   "ten": "Bê bối vỡ lở",
+   "nhom": "Chính trị",
+   "ra": 15,
+   "ram": 3,
+   "ray": 9,
+   "vao": 34,
+   "vm": 8,
+   "vy": 18
+  },
+  {
+   "id": "cat-cuu-ho",
+   "ten": "Cắt tiền cứu hộ",
+   "nhom": "Chính trị",
+   "ra": 20,
+   "ram": 3,
+   "ray": 14,
+   "vao": 6,
+   "vm": 1,
+   "vy": 4
+  },
+  {
+   "id": "tang-thue",
+   "ten": "Tăng thuế",
+   "nhom": "Chính trị",
+   "ra": 32,
+   "ram": 5,
+   "ray": 22,
+   "vao": 10,
+   "vm": 1,
+   "vy": 8
+  },
+  {
+   "id": "xay-lon",
+   "ten": "Xây công trình lớn",
+   "nhom": "Chính trị",
+   "ra": 30,
+   "ram": 4,
+   "ray": 22,
+   "vao": 23,
+   "vm": 0,
+   "vy": 23
+  },
+  {
+   "id": "quyen-gop",
+   "ten": "Quyên góp",
+   "nhom": "Chính trị",
+   "ra": 20,
+   "ram": 0,
+   "ray": 20,
+   "vao": 44,
+   "vm": 11,
+   "vy": 22
+  },
+  {
+   "id": "tin-don",
+   "ten": "Tin đồn lan",
+   "nhom": "Chính trị",
+   "ra": 14,
+   "ram": 1,
+   "ray": 12,
+   "vao": 54,
+   "vm": 19,
+   "vy": 16
+  },
+  {
+   "id": "le-mua",
+   "ten": "Lễ lớn của mùa",
+   "nhom": "Lễ hội",
+   "ra": 35,
+   "ram": 3,
+   "ray": 29,
+   "vao": 7,
+   "vm": 0,
+   "vy": 7
+  },
+  {
+   "id": "hoi-cho",
+   "ten": "Hội chợ, đêm nhạc",
+   "nhom": "Lễ hội",
+   "ra": 22,
+   "ram": 3,
+   "ray": 16,
+   "vao": 18,
+   "vm": 0,
+   "vy": 18
+  },
+  {
+   "id": "tiec-nha",
+   "ten": "Tiệc gia đình",
+   "nhom": "Lễ hội",
+   "ra": 42,
+   "ram": 4,
+   "ray": 34,
+   "vao": 44,
+   "vm": 10,
+   "vy": 24
+  },
+  {
+   "id": "thi-tai",
+   "ten": "Thi tài",
+   "nhom": "Lễ hội",
+   "ra": 39,
+   "ram": 6,
+   "ray": 27,
+   "vao": 4,
+   "vm": 1,
+   "vy": 2
+  },
+  {
+   "id": "dung-bia",
+   "ten": "Dựng bia tưởng nhớ",
+   "nhom": "Lễ hội",
+   "ra": 27,
+   "ram": 3,
+   "ray": 21,
+   "vao": 34,
+   "vm": 14,
+   "vy": 6
+  },
+  {
+   "id": "den-doi-mau",
+   "ten": "Cả phố đổi màu đèn",
+   "nhom": "Kỳ ảo",
+   "ra": 18,
+   "ram": 2,
+   "ray": 14,
+   "vao": 102,
+   "vm": 48,
+   "vy": 6
+  },
+  {
+   "id": "doan-phim-lan",
+   "ten": "Một đoạn phim lan khắp phố",
+   "nhom": "Kỳ ảo",
+   "ra": 27,
+   "ram": 1,
+   "ray": 25,
+   "vao": 70,
+   "vm": 26,
+   "vy": 18
+  }
+ ],
+ "hub": [
+  {
+   "id": "mo-tiem",
+   "ten": "Mở tiệm",
+   "nhom": "Tiền bạc",
+   "ra": 49,
+   "ram": 5,
+   "ray": 39,
+   "vao": 20,
+   "vm": 0,
+   "vy": 20
+  },
+  {
+   "id": "dam-cuoi",
+   "ten": "Đám cưới",
+   "nhom": "Tình cảm",
+   "ra": 47,
+   "ram": 6,
+   "ray": 35,
+   "vao": 16,
+   "vm": 1,
+   "vy": 14
+  },
+  {
+   "id": "trom-nha",
+   "ten": "Trộm đột nhập",
+   "nhom": "Tội phạm",
+   "ra": 45,
+   "ram": 11,
+   "ray": 23,
+   "vao": 20,
+   "vm": 0,
+   "vy": 20
+  },
+  {
+   "id": "cap-cuu",
+   "ten": "Đưa đi cấp cứu",
+   "nhom": "Sức khoẻ",
+   "ra": 44,
+   "ram": 3,
+   "ray": 38,
+   "vao": 26,
+   "vm": 12,
+   "vy": 2
+  },
+  {
+   "id": "an-mang",
+   "ten": "Án mạng",
+   "nhom": "Tội phạm",
+   "ra": 42,
+   "ram": 13,
+   "ray": 16,
+   "vao": 34,
+   "vm": 5,
+   "vy": 24
+  },
+  {
+   "id": "chua-chay",
+   "ten": "Chữa cháy",
+   "nhom": "Tai nạn",
+   "ra": 42,
+   "ram": 4,
+   "ray": 34,
+   "vao": 11,
+   "vm": 2,
+   "vy": 7
+  },
+  {
+   "id": "tiec-nha",
+   "ten": "Tiệc gia đình",
+   "nhom": "Lễ hội",
+   "ra": 42,
+   "ram": 4,
+   "ray": 34,
+   "vao": 44,
+   "vm": 10,
+   "vy": 24
+  },
+  {
+   "id": "ly-hon",
+   "ten": "Ly hôn",
+   "nhom": "Tình cảm",
+   "ra": 40,
+   "ram": 6,
+   "ray": 28,
+   "vao": 29,
+   "vm": 4,
+   "vy": 21
+  },
+  {
+   "id": "buoc-lon",
+   "ten": "Một bước lớn của con",
+   "nhom": "Gia đình",
+   "ra": 39,
+   "ram": 5,
+   "ray": 29,
+   "vao": 23,
+   "vm": 3,
+   "vy": 17
+  },
+  {
+   "id": "vay-no",
+   "ten": "Vay nợ",
+   "nhom": "Tiền bạc",
+   "ra": 39,
+   "ram": 3,
+   "ray": 33,
+   "vao": 16,
+   "vm": 0,
+   "vy": 16
+  },
+  {
+   "id": "thi-tai",
+   "ten": "Thi tài",
+   "nhom": "Lễ hội",
+   "ra": 39,
+   "ram": 6,
+   "ray": 27,
+   "vao": 4,
+   "vm": 1,
+   "vy": 2
+  },
+  {
+   "id": "dong-cua-tiem",
+   "ten": "Đóng cửa tiệm",
+   "nhom": "Tiền bạc",
+   "ra": 38,
+   "ram": 4,
+   "ray": 30,
+   "vao": 43,
+   "vm": 4,
+   "vy": 35
+  }
+ ],
+ "dead": [
+  {
+   "id": "bau-cu",
+   "ten": "Bầu người đứng đầu",
+   "nhom": "Chính trị",
+   "ra": 10,
+   "ram": 0,
+   "ray": 10,
+   "vao": 20,
+   "vm": 0,
+   "vy": 20
+  },
+  {
+   "id": "cho-muon",
+   "ten": "Cho bạn mượn tiền",
+   "nhom": "Tiền bạc",
+   "ra": 12,
+   "ram": 0,
+   "ray": 12,
+   "vao": 46,
+   "vm": 11,
+   "vy": 24
+  },
+  {
+   "id": "quyen-gop",
+   "ten": "Quyên góp",
+   "nhom": "Chính trị",
+   "ra": 20,
+   "ram": 0,
+   "ray": 20,
+   "vao": 44,
+   "vm": 11,
+   "vy": 22
+  },
+  {
+   "id": "bieu-tinh",
+   "ten": "Biểu tình",
+   "nhom": "Chính trị",
+   "ra": 24,
+   "ram": 0,
+   "ray": 24,
+   "vao": 25,
+   "vm": 8,
+   "vy": 9
+  }
+ ],
+ "sink": [
+  {
+   "id": "den-doi-mau",
+   "ten": "Cả phố đổi màu đèn",
+   "nhom": "Kỳ ảo",
+   "ra": 18,
+   "ram": 2,
+   "ray": 14,
+   "vao": 102,
+   "vm": 48,
+   "vy": 6
+  },
+  {
+   "id": "doan-phim-lan",
+   "ten": "Một đoạn phim lan khắp phố",
+   "nhom": "Kỳ ảo",
+   "ra": 27,
+   "ram": 1,
+   "ray": 25,
+   "vao": 70,
+   "vm": 26,
+   "vy": 18
+  },
+  {
+   "id": "lam-lanh",
+   "ten": "Làm lành",
+   "nhom": "Tình cảm",
+   "ra": 27,
+   "ram": 4,
+   "ray": 19,
+   "vao": 61,
+   "vm": 13,
+   "vy": 35
+  },
+  {
+   "id": "tra-no",
+   "ten": "Trả hết nợ",
+   "nhom": "Tiền bạc",
+   "ra": 24,
+   "ram": 3,
+   "ray": 18,
+   "vao": 55,
+   "vm": 12,
+   "vy": 31
+  },
+  {
+   "id": "tin-don",
+   "ten": "Tin đồn lan",
+   "nhom": "Chính trị",
+   "ra": 14,
+   "ram": 1,
+   "ray": 12,
+   "vao": 54,
+   "vm": 19,
+   "vy": 16
+  },
+  {
+   "id": "phai-long",
+   "ten": "Phải lòng",
+   "nhom": "Tình cảm",
+   "ra": 7,
+   "ram": 3,
+   "ray": 1,
+   "vao": 53,
+   "vm": 10,
+   "vy": 33
+  },
+  {
+   "id": "cho-muon",
+   "ten": "Cho bạn mượn tiền",
+   "nhom": "Tiền bạc",
+   "ra": 12,
+   "ram": 0,
+   "ray": 12,
+   "vao": 46,
+   "vm": 11,
+   "vy": 24
+  },
+  {
+   "id": "ket-than",
+   "ten": "Thành bạn thân",
+   "nhom": "Tình cảm",
+   "ra": 19,
+   "ram": 3,
+   "ray": 13,
+   "vao": 44,
+   "vm": 10,
+   "vy": 24
+  }
+ ],
+ "nhip": [
+  {
+   "co": 0,
+   "nam": 1888,
+   "phut1": 0.05084745762711865,
+   "giay8": 0.3813559322033898
+  },
+  {
+   "co": 1,
+   "nam": 517.5,
+   "phut1": 0.1855072463768116,
+   "giay8": 1.391304347826087
+  },
+  {
+   "co": 2,
+   "nam": 73.8,
+   "phut1": 1.3008130081300813,
+   "giay8": 9.75609756097561
+  },
+  {
+   "co": 3,
+   "nam": 7.749999999999999,
+   "phut1": 12.38709677419355,
+   "giay8": 92.90322580645163
+  }
+ ],
+ "sinh": 14.6,
+ "chet": 12.719999999999999,
+ "flow": [
+  {
+   "t": "thuong",
+   "ten": "bị thương",
+   "ghi": 11.78,
+   "xoa": 14.6
+  },
+  {
+   "t": "om",
+   "ten": "đang ốm",
+   "ghi": 126.45,
+   "xoa": 126
+  },
+  {
+   "t": "hientruong",
+   "ten": "có hiện trường",
+   "ghi": 8.3,
+   "xoa": 8.3
+  },
+  {
+   "t": "chay",
+   "ten": "đang cháy",
+   "ghi": 2.15,
+   "xoa": 2.2
+  },
+  {
+   "t": "matnha",
+   "ten": "mất nhà",
+   "ghi": 4.05,
+   "xoa": 10.7
+  },
+  {
+   "t": "thatnghiep",
+   "ten": "thất nghiệp",
+   "ghi": 10.5,
+   "xoa": 25
+  },
+  {
+   "t": "no",
+   "ten": "mắc nợ",
+   "ghi": 59.599999999999994,
+   "xoa": 58
+  },
+  {
+   "t": "thai",
+   "ten": "mang thai",
+   "ghi": 15,
+   "xoa": 14.6
+  },
+  {
+   "t": "hon",
+   "ten": "đã đính ước",
+   "ghi": 8,
+   "xoa": 8.3
+  },
+  {
+   "t": "nghien",
+   "ten": "nghiện",
+   "ghi": 2.5,
+   "xoa": 1.5
+  },
+  {
+   "t": "canquy",
+   "ten": "ngân quỹ cạn",
+   "ghi": 0.3,
+   "xoa": 0.3
+  },
+  {
+   "t": "mocoi",
+   "ten": "mồ côi",
+   "ghi": 3.7199999999999998,
+   "xoa": 0.7
+  }
+ ],
+ "hubStrong": [
+  {
+   "id": "an-mang",
+   "ten": "Án mạng",
+   "nhom": "Tội phạm",
+   "ra": 42,
+   "ram": 13,
+   "ray": 16,
+   "vao": 34,
+   "vm": 5,
+   "vy": 24
+  },
+  {
+   "id": "moc-tui",
+   "ten": "Trộm vặt",
+   "nhom": "Tội phạm",
+   "ra": 37,
+   "ram": 11,
+   "ray": 15,
+   "vao": 21,
+   "vm": 0,
+   "vy": 21
+  },
+  {
+   "id": "trom-nha",
+   "ten": "Trộm đột nhập",
+   "nhom": "Tội phạm",
+   "ra": 45,
+   "ram": 11,
+   "ray": 23,
+   "vao": 20,
+   "vm": 0,
+   "vy": 20
+  },
+  {
+   "id": "chay-lan",
+   "ten": "Cháy lan cả dãy",
+   "nhom": "Tai nạn",
+   "ra": 34,
+   "ram": 9,
+   "ray": 16,
+   "vao": 14,
+   "vm": 2,
+   "vy": 10
+  },
+  {
+   "id": "rung-dat",
+   "ten": "Đất rung",
+   "nhom": "Thiên tai",
+   "ra": 28,
+   "ram": 9,
+   "ray": 10,
+   "vao": 0,
+   "vm": 0,
+   "vy": 0
+  },
+  {
+   "id": "doi-no",
+   "ten": "Đòi nợ",
+   "nhom": "Tiền bạc",
+   "ra": 28,
+   "ram": 8,
+   "ray": 12,
+   "vao": 40,
+   "vm": 12,
+   "vy": 16
+  },
+  {
+   "id": "danh-nhau",
+   "ten": "Đánh nhau",
+   "nhom": "Tội phạm",
+   "ra": 29,
+   "ram": 8,
+   "ray": 13,
+   "vao": 34,
+   "vm": 13,
+   "vy": 8
+  },
+  {
+   "id": "tong-tien",
+   "ten": "Tống tiền",
+   "nhom": "Tội phạm",
+   "ra": 38,
+   "ram": 8,
+   "ray": 22,
+   "vao": 30,
+   "vm": 8,
+   "vy": 14
+  },
+  {
+   "id": "bat-nham",
+   "ten": "Bắt nhầm",
+   "nhom": "Tội phạm",
+   "ra": 33,
+   "ram": 8,
+   "ray": 17,
+   "vao": 41,
+   "vm": 14,
+   "vy": 13
+  },
+  {
+   "id": "cuu-khong-kip",
+   "ten": "Cứu không kịp",
+   "nhom": "Sức khoẻ",
+   "ra": 27,
+   "ram": 8,
+   "ray": 11,
+   "vao": 20,
+   "vm": 6,
+   "vy": 8
+  },
+  {
+   "id": "tam-su",
+   "ten": "Tâm sự",
+   "nhom": "Hằng ngày",
+   "ra": 29,
+   "ram": 7,
+   "ray": 15,
+   "vao": 39,
+   "vm": 10,
+   "vy": 19
+  },
+  {
+   "id": "nhat-duoc-vi",
+   "ten": "Nhặt được đồ rơi",
+   "nhom": "Hằng ngày",
+   "ra": 26,
+   "ram": 7,
+   "ray": 12,
+   "vao": 13,
+   "vm": 0,
+   "vy": 13
+  }
+ ],
+ "weakOut": [
+  {
+   "id": "gap-nguoi-la",
+   "ten": "Hai người lạ bắt chuyện",
+   "nhom": "Hằng ngày",
+   "ra": 4,
+   "ram": 2,
+   "ray": 0,
+   "vao": 34,
+   "vm": 0,
+   "vy": 34
+  },
+  {
+   "id": "phai-long",
+   "ten": "Phải lòng",
+   "nhom": "Tình cảm",
+   "ra": 7,
+   "ram": 3,
+   "ray": 1,
+   "vao": 53,
+   "vm": 10,
+   "vy": 33
+  },
+  {
+   "id": "bi-tu-choi",
+   "ten": "Bị từ chối",
+   "nhom": "Tình cảm",
+   "ra": 9,
+   "ram": 1,
+   "ray": 7,
+   "vao": 14,
+   "vm": 1,
+   "vy": 12
+  },
+  {
+   "id": "ra-luat",
+   "ten": "Ra luật mới",
+   "nhom": "Chính trị",
+   "ra": 9,
+   "ram": 2,
+   "ray": 5,
+   "vao": 30,
+   "vm": 0,
+   "vy": 30
+  },
+  {
+   "id": "bau-cu",
+   "ten": "Bầu người đứng đầu",
+   "nhom": "Chính trị",
+   "ra": 10,
+   "ram": 0,
+   "ray": 10,
+   "vao": 20,
+   "vm": 0,
+   "vy": 20
+  },
+  {
+   "id": "cho-muon",
+   "ten": "Cho bạn mượn tiền",
+   "nhom": "Tiền bạc",
+   "ra": 12,
+   "ram": 0,
+   "ray": 12,
+   "vao": 46,
+   "vm": 11,
+   "vy": 24
+  },
+  {
+   "id": "khoi-benh",
+   "ten": "Khỏi bệnh",
+   "nhom": "Sức khoẻ",
+   "ra": 12,
+   "ram": 1,
+   "ray": 10,
+   "vao": 30,
+   "vm": 4,
+   "vy": 22
+  },
+  {
+   "id": "mua-lon",
+   "ten": "Mưa lớn",
+   "nhom": "Hằng ngày",
+   "ra": 13,
+   "ram": 1,
+   "ray": 11,
+   "vao": 0,
+   "vm": 0,
+   "vy": 0
+  },
+  {
+   "id": "tai-nan-lao-dong",
+   "ten": "Tai nạn lao động",
+   "nhom": "Công việc",
+   "ra": 14,
+   "ram": 6,
+   "ray": 2,
+   "vao": 23,
+   "vm": 0,
+   "vy": 23
+  },
+  {
+   "id": "don-hien-truong",
+   "ten": "Dọn hiện trường",
+   "nhom": "Tai nạn",
+   "ra": 14,
+   "ram": 5,
+   "ray": 4,
+   "vao": 15,
+   "vm": 6,
+   "vy": 3
+  }
+ ],
+ "swaps": [
+  [
+   "buon-lau",
+   "danh-nhau",
+   true,
+   0
+  ],
+  [
+   "buon-lau",
+   "moc-tui",
+   true,
+   -0.6
+  ],
+  [
+   "quyen-gop",
+   "tin-don",
+   false,
+   -2.4
+  ],
+  [
+   "lam-chung",
+   "moc-tui",
+   true,
+   -2.8
+  ],
+  [
+   "tiec-nha",
+   "le-mua",
+   true,
+   -5.3
+  ],
+  [
+   "tiec-nha",
+   "hoi-cho",
+   true,
+   -5.1
+  ],
+  [
+   "mo-tiem",
+   "tra-no",
+   false,
+   2.4
+  ],
+  [
+   "mo-tiem",
+   "vay-no",
+   false,
+   -3.2
+  ]
+ ],
+ "may": [
+  "uong-qua-chen",
+  "dam-xe",
+  "cap-cuu",
+  "don-hien-truong",
+  "gap-nguoi-la",
+  "phai-long",
+  "to-tinh",
+  "cau-hon",
+  "dam-cuoi",
+  "co-thai",
+  "sinh-con",
+  "buoc-lon",
+  "mat-tuoi-gia",
+  "dam-tang",
+  "mat-viec",
+  "nhan-viec",
+  "chay-nha",
+  "chua-chay",
+  "quyen-gop",
+  "buon-lau",
+  "den-doi-mau",
+  "tiec-nha",
+  "lam-chung",
+  "chung-tay",
+  "mo-tiem"
+ ],
+ "free": {
+  "diem": 153.3221496258047,
+  "bo": [
+   "Uống quá chén",
+   "Đâm xe",
+   "Đưa đi cấp cứu",
+   "Dọn hiện trường",
+   "Hai người lạ bắt chuyện",
+   "Phải lòng",
+   "Tỏ tình, được nhận lời",
+   "Cầu hôn",
+   "Đám cưới",
+   "Có thai",
+   "Sinh con",
+   "Một bước lớn của con",
+   "Qua đời ở tuổi già",
+   "Đám tang",
+   "Cứu được trong gang tấc",
+   "Nhận việc mới",
+   "Cháy nhà",
+   "Chữa cháy",
+   "Quyên góp",
+   "Trả hết nợ",
+   "Cả phố đổi màu đèn",
+   "Tiệc gia đình",
+   "Ra làm chứng",
+   "Chung tay dựng lại",
+   "Mở tiệm"
+  ]
+ },
+ "first": [
+  "uong-qua-chen",
+  "dam-xe",
+  "cap-cuu",
+  "don-hien-truong",
+  "gap-nguoi-la",
+  "phai-long",
+  "to-tinh",
+  "cau-hon",
+  "dam-cuoi",
+  "co-thai",
+  "sinh-con",
+  "buoc-lon",
+  "mat-tuoi-gia",
+  "dam-tang",
+  "mat-viec",
+  "nhan-viec",
+  "chay-nha",
+  "chua-chay",
+  "quyen-gop",
+  "danh-nhau",
+  "den-doi-mau",
+  "tiec-nha",
+  "lam-chung",
+  "chung-tay",
+  "mo-tiem"
+ ],
+ "pick": {
+  "diem": 143.64146659838084,
+  "ngaunhien": 133.25836735853295,
+  "max": 143.6786095209454,
+  "mau": 200
+ },
+ "must": [
+  "uong-qua-chen",
+  "dam-xe",
+  "cap-cuu",
+  "don-hien-truong",
+  "gap-nguoi-la",
+  "phai-long",
+  "to-tinh",
+  "cau-hon",
+  "dam-cuoi",
+  "co-thai",
+  "sinh-con",
+  "buoc-lon",
+  "mat-tuoi-gia",
+  "dam-tang",
+  "mat-viec",
+  "nhan-viec",
+  "chay-nha",
+  "chua-chay"
+ ],
+ "seen": 19,
+ "nhip25": 36.2,
+ "chain": [
+  0,
+  25,
+  183,
+  1184,
+  7035,
+  39075
+ ],
+ "chainRand": 25898,
+ "strong": 39,
+ "weak25": [
+  "cap-cuu",
+  "quyen-gop",
+  "lam-chung"
+ ],
+ "era": {
+  "den": {
+   "den": 0,
+   "luy": 0.21554915672562736,
+   "cho": 0.22335823830121904,
+   "khoi": 0.13964151729887453,
+   "vom": 0.22365339578454335
+  },
+  "luy": {
+   "den": 0.21554915672562736,
+   "luy": 0,
+   "cho": 0.26921545201115094,
+   "khoi": 0.23197362999587967,
+   "vom": 0.3112225221750867
+  },
+  "cho": {
+   "den": 0.22335823830121904,
+   "luy": 0.26921545201115094,
+   "cho": 0,
+   "khoi": 0.239763779527559,
+   "vom": 0.31460258780036965
+  },
+  "khoi": {
+   "den": 0.13964151729887453,
+   "luy": 0.23197362999587967,
+   "cho": 0.239763779527559,
+   "khoi": 0,
+   "vom": 0.24473889321901787
+  },
+  "vom": {
+   "den": 0.22365339578454335,
+   "luy": 0.3112225221750867,
+   "cho": 0.31460258780036965,
+   "khoi": 0.24473889321901787,
+   "vom": 0
+  }
+ },
+ "eraN": {
+  "den": {
+   "loai": 105,
+   "doi": 0
+  },
+  "luy": {
+   "loai": 101,
+   "doi": 21
+  },
+  "cho": {
+   "loai": 102,
+   "doi": 21
+  },
+  "khoi": {
+   "loai": 104,
+   "doi": 20
+  },
+  "vom": {
+   "loai": 102,
+   "doi": 23
+  }
+ }
+}

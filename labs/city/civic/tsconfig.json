@@ -1,0 +1,1 @@
+{ "extends": "__REPO__/tsconfig.base.json", "compilerOptions": { "types": ["node"], "typeRoots": ["__REPO__/games/dungeon/node_modules/@types"] }, "include": ["schema.ts", "proto/**/*.ts"] }

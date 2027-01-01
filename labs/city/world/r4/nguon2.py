@@ -1,0 +1,5 @@
+import subprocess,re,concurrent.futures as c
+U={'justia':('https://law.justia.com/cases/federal/district-courts/FSupp/447/940/1620875/','1685'),'ny1706':('https://shec.ashp.cuny.edu/items/show/863','condition of'),'witness':('https://ctpublic.org/2024-05-01/the-witness-stones-project-unearths-and-shares-stories-of-northern-slavery','plaque|enslaved'),'ghe':('https://en.wikipedia.org/wiki/Parking_chair','Boston'),'walker':('https://en.wikipedia.org/wiki/Quock_Walker','Cushing'),'freeman':('https://en.wikipedia.org/wiki/Elizabeth_Freeman','jury'),'patriots':('https://en.wikipedia.org/wiki/Patriots%27_Day','third Monday'),'attucks':('https://en.wikipedia.org/wiki/Crispus_Attucks','Wampanoag'),'chowder':('https://en.wikipedia.org/wiki/Clam_chowder','tomato')}
+def f(k):
+    u,p=U[k]; t=subprocess.run(['curl','-sL','-m','15','-A','Mozilla/5.0',u],capture_output=True).stdout.decode(errors='ignore'); t=re.sub(r'\s+',' ',re.sub(r'<(script|style).*?</\1>|<[^>]+>',' ',t,flags=re.S)); m=re.search(p,t); return f'## {k} {len(t)}: '+(t[max(0,m.start()-250):m.end()+300] if m else 'KHÔNG THẤY '+t[:80])
+with c.ThreadPoolExecutor(9) as e: print('\n'.join(e.map(f,U)))

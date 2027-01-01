@@ -1,0 +1,20 @@
+2 seed (1 tới 2), 600 người lúc đầu, 40 năm, thời medieval. Trong ngoặc là thấp nhất và cao nhất của các năm từ năm thứ 5
+
+seed | dân cuối (min..max) | tuổi tb | trẻ <15 | già >64 | có việc | tiền giữa mỗi hộ | hộ túng | 10% giàu nhất giữ | người lớn độc thân | sinh/chết/tới/đi | nhiều người yêu nhất
+   1 | 777 (641..791) | 24,0 (23,9..29,5) | 39 (29..41) | 2 (1..5) | 94 (92..100) | 324 (294..487) | 4 (0..6) | 38 (33..43) | 51 (34..61) | 852/823/96/79 | 4
+   2 | 776 (662..816) | 24,9 (24,5..28,5) | 40 (28..44) | 2 (1..6) | 100 (91..100) | 388 (262..474) | 1 (0..5) | 41 (35..54) | 46 (34..65) | 905/911/121/60 | 4
+
+ĐẠT  dân số: 641,00..816,00, giới hạn 360..1020
+ĐẠT  tuổi trung bình: 23,95..29,50, giới hạn 18..50
+ĐẠT  tỉ lệ có việc: 0,91..1,00, giới hạn 0.6..1
+ĐẠT  hộ túng: 0,00..0,06, giới hạn 0..0.45
+ĐẠT  10% giàu nhất giữ: 0,33..0,54, giới hạn 0.1..0.75
+ĐẠT  độc thân: 0,34..0,65, giới hạn 0.1..0.8
+ĐẠT  trẻ dưới 15 tuổi qua đời: 20,01 trên 1.000 trẻ-năm (407 em), giới hạn 25,0; ván cao nhất 23,57, 0 ván vượt quá may rủi
+0/2 ván hỏng
+
+trung bình theo ba đoạn thời gian (có trôi không): dân 740,00 → 740,50 → 738,04; tuổi 26,48 → 26,12 → 25,31; có việc 0,99 → 0,94 → 0,96; tiền giữa 386,42 → 374,47 → 374,20; túng 0,02 → 0,03 → 0,02
+
+mỗi 10.000 dân mỗi năm: ill 6.519, friend 954, tam-su 952, tan-truong 476, mac-ca 406, met 388, lam-mai 380, quarrel 374, hire 365, phai-long 340, buoc-lon 318, preg 305, cuoi-trong-lop 301, born 297, die 293, bury 292, ngoi-hien 269, call 253, drink 230, school 227, le-nha-ben 206, bua-trua-chung 202, propose 179, grown 176, left 174, grad 169, nau-chay 168, reach 161, collapse 151, party 137, date 131, ban-banh-gay-quy 130, thanh-tho-gioi 128, thu-cho-nguoi-xa 127, quan-dong 121, tro-dua-xuong 116, hoc-gioi 111, dung-ra-che 109, an-thu 103, admit 99, wed 96, mon-cuoi 94, xach-do-giup 88, foe 87, khach-quen 85, broke 85, crash 77, clean 77, cau-ca 76, moved 75, trong-cay 69, thu-cung-lac 67, fired 62, makeup 62, choi-co 58, com-ca-ngo 56, nuoi-thu 56, retire 55, aid 54, ruin 53, doi-ca-giup 52, tre-khoi-nghiep 51, dat-ten 50, together 49, la-thu-gio-hoc 48, thuong-mua 48, tron-hoc 48, nha-moi-ve-ngo 46, hai-nha-gap 44, kich-truong 43, hat-ve-khuya 42, come 37, gui-tien-ve 35, fire 35, hoc-bong 35, gop-hui 33, do-dau 33, shaped 33, em-be-duoi-ban 32, atone 31, thang-ba-nam 31, nounit 30, ong-ba-ke 29, spread 26, gather 25, repay 24, tiec-nghi-huu 24, back 23, leave 23, nha-hoang 23, so-no-cho 22, bua-banh-cuu-hoa 22, tra-no 21, tro-cu-ve 20, quit 19, jailed 18, vuon-chung 18, anh-em-gop-von 18, found 17, hop-mat-ho 17, theft 17, doan-tu 17, low 16, lop-toi 16, promo 15, exposed 15, hero 15, heal 14, cong-thuc-ba 14, refuse 14, feast 14, contest 14, teach 12, order 12, evict 11, lost 11, tuan-dem 10, affair 10, xuc-tuyet-ho 9,8, freed 9,8, maimed 9,5, brawl 9,0, adopt 9,0, nguoi-cua-nam 8,8, out 8,3, open 8,1, storm 6,4, close 6,4, laid 5,9, plague 5,7, split 5,6, spared 5,4, keys 4,7, heir 4,6, mayor 4,2, nghi-vi-tuyet 4,2, forgive 4,1, tiec-bat-ngo 3,4, strike 3,2, dung-bia 2,7, cold 2,2, won 2,2, slump 1,7, unit 1,7, wrong 1,4, boom 1,2, grow 0,8, broken 0,8, outbreak 0,7, shut 0,7, raise 0,7, start 0,3, cut 0,3, reopen 0,3, confess 0,3, clear 0,3, bat-tay 0,3, cripple 0,3, saved 0,3
+
+ĐẠT cả bảy giới hạn (58 giây)

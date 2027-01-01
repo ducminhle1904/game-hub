@@ -1,0 +1,97 @@
+{
+  "_": "Vùng bờ Đông Bắc nước Mỹ, kiểu Boston và New York. Thành phố hư cấu. Trường nào nói điều có thật thì có `src`, trỏ vào bảng `sources`. Tên phố giữ tiếng Anh vì hiện trên biển; tên khu, quán, trường nói tiếng Việt vì phải hiểu ngay trong câu.",
+  "city": { "name": "Port Lantern", "vi": "Bến Đèn", "bay": "Vịnh Đèn", "river": "sông Alder", "stream": "suối Cá Trích", "cape": "Mũi Đá", "fit": "Hợp: vùng này có Newburyport, Rockport, Port Jefferson, Port Washington. Không thấy nơi nào có thật tên Port Lantern (một lần tìm). Chưa tra nhãn hiệu." },
+  "nation": {
+    "name": "Wampanoag", "say": "người Wampanoag", "never": ["thổ dân", "da đỏ", "bộ lạc", "bộ tộc", "tù trưởng"],
+    "facts": [
+      { "t": "Đất tổ gồm đông nam Massachusetts và phía đông Rhode Island, hơn 67 cộng đồng. Hai cộng đồng được liên bang công nhận: Mashpee và Aquinnah. Họ vẫn sống ở đó.", "src": ["aquinnah", "mashpee-wiki"] },
+      { "t": "Chiến tranh 1675: hơn bốn phần mười dân Wampanoag chết, nhiều người bị bán làm nô lệ. Game bắt đầu 25 năm sau đó.", "src": ["mashpee-moc", "nlm"] },
+      { "t": "Năm 1685 thuộc địa Plymouth xác nhận giấy đất của Mashpee: không được bán cho người Anh nếu tất cả họ chưa đồng ý và nghị viện thuộc địa chưa cho phép; đất giữ chung, để lại đời sau mãi mãi. Luật `treaty` lấy vế đầu.", "src": ["mashpee-moc", "ho-so-toa"] },
+      { "t": "Năm 1869, 1870 bang gỡ điều cấm bán rồi lập thị trấn trên đất ấy. Năm 1976 họ kiện đòi đất. Đầu năm 1978 bồi thẩm đoàn nói họ không phải một bộ tộc ở mấy mốc luật hỏi tới: thua. Năm 2007 liên bang công nhận.", "src": ["mashpee-moc", "seabury"] },
+      { "t": "30/10/2026: chừng 126 mẫu Anh ven biển ở Eastham về tay một tổ chức đất đai do người bản địa đứng đầu, trụ sở ở Mashpee.", "src": ["eastham"] },
+      { "t": "Nghêu vùi cát là món của họ từ trước khi có thuộc địa.", "src": ["nghieu"] },
+      { "t": "Mỗi xuân người Mashpee xem chim để biết cá trích về, có ngày hội cá trích.", "src": ["ca-trich"] },
+      { "t": "Từ 1970, ngày Lễ Tạ ơn là ngày tưởng niệm của nhiều người bản địa, họp ở Plymouth.", "src": ["tuong-niem"] }
+    ],
+    "show": "Tên dân tộc là thật, còn người, tờ giấy, suối và vụ kiện trong game là hư cấu. Màn giới thiệu phải nói đúng câu này."
+  },
+  "slavery": {
+    "facts": [
+      { "t": "Luật Massachusetts năm 1641, sửa năm 1670; luật không chép thẳng câu con theo mẹ, nhưng theo lệ thì thân phận này suốt đời và truyền sang con.", "src": ["nps"] },
+      { "t": "New York, luật năm 1706: con của người mẹ bị bắt làm nô lệ mang thân phận của mẹ, rửa tội không làm ai được tự do.", "src": ["ny1706"] },
+      { "t": "Năm 1773, 1774 người bị bắt làm nô lệ ở Boston nhiều lần gửi đơn đòi tự do. Không lá đơn nào được chấp thuận.", "src": ["nps", "mhs"] },
+      { "t": "Elizabeth Freeman thắng kiện năm 1781. Các vụ Quock Walker kéo từ 1781 tới 1783.", "src": ["freeman", "walker"] },
+      { "t": "Venture Smith tự chuộc mình, rồi làm bốn năm để chuộc hai con trai, thêm bốn năm chuộc vợ, rồi hai vợ chồng cùng chuộc con gái.", "src": ["loc"] },
+      { "t": "Nhiều người đăng báo tìm người nhà sau khi tự do, có người không bao giờ tìm được.", "src": ["tim-nha"] },
+      { "t": "Ở Connecticut, học trò tra sổ cũ rồi cùng cộng đồng đặt đá tưởng niệm cho từng người; đã có ít nhất 200 viên ở vùng này.", "src": ["witness"] }
+    ]
+  },
+  "climate": {
+    "facts": [{ "t": "Boston: chừng 125 cm tuyết một năm, 23 ngày có tuyết mới, phần lớn từ tháng 12 tới tháng 3; 1.107 mm mưa và tuyết, 128 ngày có mưa hay tuyết.", "src": ["khi-hau"] }],
+    "seasons": [
+      { "id": "xuan", "look": "bùn, mưa dầm, cây ra nụ muộn, sương từ biển vào buổi sáng", "say": ["Mùa xuân", "Lúc cá trích về", "Khi bùn vừa khô"], "snow": 0.15, "rain": 0.36, "fog": 0.3 },
+      { "id": "ha", "look": "nóng ẩm, dông chiều, gió biển, tối ngồi bậc thềm", "say": ["Mùa hạ", "Giữa hè"], "snow": 0, "rain": 0.32, "fog": 0.2 },
+      { "id": "thu", "look": "lá đỏ và vàng, trời trong, nắng xiên, bão từ biển thổi vào cuối mùa", "say": ["Mùa thu", "Khi lá đổi màu", "Mùa táo"], "snow": 0.03, "rain": 0.32, "fog": 0.12 },
+      { "id": "dong", "look": "tuyết dày, tối từ bốn rưỡi chiều, bão tuyết từ hướng đông bắc, cảng đóng băng mỏng", "say": ["Mùa đông", "Giữa mùa tuyết", "Hôm trời tối từ bốn rưỡi"], "snow": 0.55, "rain": 0.2, "fog": 0.08 }
+    ],
+    "note": "snow, rain, fog là khả năng mỗi ngày để `sim` thử, tôi đặt theo dáng số liệu trên, không phải số đo."
+  },
+  "calendar": [
+    { "s": "xuan", "events": ["ca-trich-ve", "chay-quanh-pho", "giai-thieu-nhi", "vu-hoi-cuoi-cap", "ngay-tuong-niem"], "src": ["ca-trich", "patriots"] },
+    { "s": "ha", "events": ["phao-hoa-4-7", "nang-han", "phuoc-tau", "hoi-ven-thac", "hop-mat-ho", "phim-ngoai-troi", "tre-khoi-nghiep"], "src": ["phuoc-tau", "nghieu"] },
+    { "s": "thu", "events": ["hoi-cho", "noi-canh-ky-luc", "me-ruou-tao", "toi-thu-sau", "cho-nong-dan", "xin-keo", "bau-cu", "le-ta-on", "ga-tay-chay", "boc-ngo"], "src": [] },
+    { "s": "dong", "events": ["dua-giang-den", "dem-nguoc", "tuyet-day", "nghi-vi-tuyet", "xuc-tuyet-ho", "giu-cho-tuyet", "thi-chowder", "chia-kho-ngo"], "src": ["ghe-tuyet"] }
+  ],
+  "food": {
+    "colonial": ["cháo ngô", "bánh mì ngô", "cá tuyết muối", "đậu hầm mật mía", "chowder cá", "rượu táo", "bánh bí đỏ"],
+    "steam": ["hàu bán ở xe đẩy", "chowder nghêu", "bánh mì đen", "thịt bò muối và bắp cải", "bánh táo"],
+    "electric": ["bánh vòng", "xúc xích kẹp bánh mì", "pizza lò than", "mì Ý thịt viên", "bánh nướng nhân thịt kiểu Bồ Đào Nha", "nước việt quất"],
+    "modern": ["bánh mì kẹp tôm hùm", "pizza cắt miếng", "bánh vòng phết phô mai", "phở", "cơm gà Dominica", "bánh rán cà phê sáng", "chowder nghêu"],
+    "future": ["tôm hùm nuôi trên mái", "chowder rong biển", "bánh vòng máy nặn", "táo trồng tầng", "phở nấu theo lời bà để lại"]
+  },
+  "sea": {
+    "colonial": ["dân chài cá tuyết", "thợ đóng tàu", "thợ bện thừng", "thợ may buồm", "thợ đóng thùng", "người lái tàu vào cảng", "người gác hải đăng"],
+    "steam": ["thuỷ thủ tàu săn cá voi", "phu bốc hàng", "thợ nồi hơi", "người cạy hàu"],
+    "electric": ["phu bốc hàng", "thợ hàn vỏ tàu", "công nhân đóng hộp cá", "người lái phà"],
+    "modern": ["người đặt bẫy tôm hùm", "người lái phà", "thợ cần cẩu cảng", "người bán cá đấu giá sáng sớm", "người canh bờ biển"],
+    "future": ["người nuôi rong biển", "thợ lặn sửa đê", "người điều tàu không người lái"],
+    "src": ["thung", "attucks"]
+  },
+  "districts": [
+    { "name": "Cảng Cũ", "from": 0, "look": "bến gỗ, nhà ván, kho gạch" }, { "name": "Đồi Đèn", "from": 0, "look": "nhà thờ tháp trắng, nhà gạch đỏ, đèn khí" }, { "name": "Cửa Sông", "from": 0, "look": "chợ hai bên, suối cá trích, đất người Wampanoag phía trên" },
+    { "name": "Xóm Thừng", "from": 0, "look": "xưởng bện thừng dài, nhà thợ" }, { "name": "Bãi Lấp", "from": 1, "look": "đất lấn biển, nhà gạch nâu có bậc thềm" }, { "name": "Bờ Xưởng", "from": 1, "look": "xưởng dệt, đường ray, nhà ba tầng cho thợ" },
+    { "name": "Trung Tâm", "from": 2, "look": "tháp thép, ga lớn" }, { "name": "Bến Phà", "from": 2, "look": "người mới tới, chợ đủ thứ tiếng" }, { "name": "Đồi Phong", "from": 3, "look": "nhà có sân, xe buýt vàng" }, { "name": "Vòm Bắc", "from": 4, "look": "vườn tầng, đê biển, đốm máy bay" }
+  ],
+  "streets": {
+    "colonial": ["Water", "Cordage", "Tanner", "Meeting House", "Cooper", "Salt", "Fish", "Orchard", "Mill", "Common"],
+    "steam": ["Foundry", "Canal", "Merchant", "Granite", "Loom", "Depot", "Union", "Chandler"],
+    "electric": ["Grand", "Exchange", "Tremont Hill", "Harbor", "Garment", "Liberty", "Union Pier"],
+    "modern": ["Maple", "Elm", "Birch Hill", "School", "Ferry", "Lakeview", "Station", "Overlook"],
+    "future": ["Seawall", "Terrace", "Kelp", "Skyline", "Old Highway"]
+  },
+  "places": {
+    "_": "Khoá là `kind` của `sim`. `is` là thứ đó ở thời này, `names` là tên riêng. Dùng trong câu: `ở {tên}`.",
+    "medieval": {
+      "abbey": { "is": "nhà bà lang", "names": ["nhà bà lang Đồi Đèn"] }, "watch": { "is": "trạm tuần đêm", "names": ["trạm tuần Cảng Cũ"] }, "wellhouse": { "is": "giếng chung", "names": ["giếng chung phố Water"] }, "stable": { "is": "chuồng ngựa thuê", "names": ["chuồng ngựa phố Mill"] },
+      "scriptorium": { "is": "lớp học của bà giáo", "names": ["lớp bà giáo phố Common"] }, "keep": { "is": "nhà họp thị trấn", "names": ["nhà họp phố Meeting House"] }, "field": { "is": "ruộng", "names": ["ruộng ngô Bờ Đông", "đồng cỏ Muối", "vườn táo Đồi Đèn"] },
+      "workshop": { "is": "xưởng", "names": ["xưởng bện thừng phố Cordage", "xưởng đóng tàu Mũi Đá", "lò rèn phố Mill", "xưởng thuộc da phố Tanner", "xưởng đóng thùng phố Cooper"] }, "market": { "is": "sạp chợ", "names": ["sạp cá phố Fish", "sạp muối phố Salt", "sạp vải Cảng Cũ", "sạp táo Cửa Sông"] },
+      "inn": { "is": "quán trọ", "names": ["quán trọ Mỏ Neo", "quán trọ Cá Tuyết"] }, "tavern": { "is": "quán rượu", "names": ["quán Chuông Nứt", "quán Con Vẹt", "quán Ba Thùng"] }, "square": { "is": "bãi cỏ chung", "names": ["bãi cỏ chung"] }, "church": { "is": "nhà thờ", "names": ["nhà thờ Tháp Trắng"] }, "graveyard": { "is": "nghĩa trang", "names": ["nghĩa trang Đồi Đèn"] }, "towngate": { "is": "bến tàu", "names": ["bến Cảng Cũ"] }
+    },
+    "modern": {
+      "hospital": { "is": "bệnh viện", "names": ["bệnh viện Bến Đèn"] }, "police": { "is": "đồn cảnh sát", "names": ["đồn cảnh sát phố Exchange"] }, "firehouse": { "is": "trạm cứu hoả", "names": ["trạm cứu hoả số 4"] }, "garage": { "is": "xưởng sửa xe", "names": ["xưởng xe phố Depot"] },
+      "school": { "is": "trường học", "names": ["trường Đồi Phong", "trường Cảng Cũ", "trường Bãi Lấp"] }, "townhall": { "is": "toà thị chính", "names": ["toà thị chính"] }, "factory": { "is": "nhà máy", "names": ["nhà máy đóng hộp Mũi Đá", "xưởng dệt phố Loom", "nhà máy gạch Bờ Xưởng", "nhà máy Đèn Bão", "xưởng đóng tàu Bờ Đông"] },
+      "workshop": { "is": "xưởng nhỏ", "names": ["xưởng mộc phố Cordage", "xưởng in Chữ Nổi", "xưởng may phố Garment", "xưởng thuyền gỗ Cửa Sông", "lò gốm Men Xanh"] }, "office": { "is": "công ty", "names": ["hãng bảo hiểm Kim Tuyến", "hãng tàu Bờ Đông", "toà soạn Tin Bến Đèn", "công ty Vịnh Đèn", "ngân hàng phố Merchant"] },
+      "shop": { "is": "cửa hàng", "names": ["tạp hoá góc phố Elm", "siêu thị Lúa Vàng", "tiệm bánh Medeiros", "chợ cá Bến Phà", "tiệm sách phố School"] }, "diner": { "is": "quán ăn", "names": ["quán ăn Toa Tàu", "phở Bà Liên", "tiệm pizza Marino", "quán chowder Mũi Đá", "quán Bếp Lửa"] },
+      "bar": { "is": "quán rượu", "names": ["quán Chuông Nứt", "quán Mỏ Neo", "quán Đèn Lồng", "quán Con Vẹt", "quán Góc Phố"] }, "park": { "is": "công viên", "names": ["công viên Bãi Cỏ Chung", "công viên Cầu Hai Tháp", "bãi biển Mũi Đá"] }, "temple": { "is": "nhà thờ", "names": ["nhà thờ Tháp Trắng", "chùa phố Ferry"] }, "cemetery": { "is": "nghĩa trang", "names": ["nghĩa trang Đồi Đèn"] }, "station": { "is": "ga", "names": ["Ga Trung Tâm"] }
+    },
+    "future": {
+      "hospital": { "is": "bệnh viện", "names": ["bệnh viện Bến Đèn"] }, "garage": { "is": "bãi sửa máy", "names": ["bãi sửa máy phố Old Highway"] }, "factory": { "is": "xưởng máy", "names": ["trại rong Vịnh Đèn", "xưởng in nhà phố Seawall", "trạm khí Vòm Bắc"] }, "park": { "is": "vườn", "names": ["vườn trên đường cao tốc cũ", "công viên Bãi Cỏ Chung", "đê ngắm biển"] },
+      "diner": { "is": "quán ăn", "names": ["phở Bà Liên, đời thứ năm", "quán ăn Toa Tàu", "quầy rong Kelp"] }, "bar": { "is": "quán rượu", "names": ["quán Chuông Nứt", "quán Phòng Nhẹ", "quán Con Vẹt"] }, "station": { "is": "ga", "names": ["Ga Trung Tâm", "bến xe bay Mũi Kim"] }
+    }
+  },
+  "sources": {
+    "aquinnah": "https://wampanoagtribe-nsn.gov/wampanoag-history", "mashpee-moc": "https://mashpeewampanoagtribe-nsn.gov/timeline", "mashpee-wiki": "https://en.wikipedia.org/wiki/Mashpee_Wampanoag_Tribe", "nlm": "https://www.nlm.nih.gov/nativevoices/timeline/217.html", "ho-so-toa": "https://case-law.vlex.com/vid/mashpee-tribe-v-town-892962833", "seabury": "https://en.wikipedia.org/wiki/Mashpee_Tribe_v._New_Seabury_Corp.", "eastham": "https://mymodernmet.com/cape-cod-indigenous-land-return/", "nghieu": "https://mashpeewampanoagtribe-nsn.gov/2025-september-mittark-our-circle", "ca-trich": "https://mysticriver.org/herring-monitoring", "tuong-niem": "https://mashpeewampanoagtribe-nsn.gov/2022-november-mittark-blog/2022/10/26/53rd-national-day-of-mourning",
+    "nps": "https://www.nps.gov/articles/000/slavery-and-law-in-early-ma.htm", "ny1706": "https://www.womenhistoryblog.com/?p=919", "mhs": "https://www.masshist.org/features/endofslavery/struggle", "freeman": "https://en.wikipedia.org/wiki/Elizabeth_Freeman", "walker": "https://en.wikipedia.org/wiki/Quock_Walker", "loc": "https://blogs.loc.gov/loc/2021/09/venture-smith-the-first-slave-narrative/", "tim-nha": "https://en.wikipedia.org/wiki/Family_reunification_ads_after_emancipation", "witness": "https://www.pbs.org/video/students-carry-stories-of-slavery-forward-avnmed",
+    "khi-hau": "https://currentresults.com/Weather/Massachusetts/Places/boston-weather-averages.php", "patriots": "https://en.wikipedia.org/wiki/Patriots%27_Day", "phuoc-tau": "https://en.wikipedia.org/wiki/Blessing_of_the_Fleet", "thung": "https://boston1775.blogspot.com/2012/05/ropewalks-in-west-end.html", "ghe-tuyet": "https://en.wikipedia.org/wiki/Parking_chair", "attucks": "https://en.wikipedia.org/wiki/Crispus_Attucks"
+  }
+}

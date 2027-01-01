@@ -1,0 +1,6 @@
+// ai đang làm việc gì ở loại chỗ nào: node viec.mjs [ngày]
+const W='/private/tmp/city/render/wt/games/city/sim/'; const [{generate},{create},{plan},{run},{MODERN},{DAY,HOUR}]=await Promise.all(['citygen/gen.ts','core/gen.ts','core/plan.ts','core/sim.ts','era/modern.ts','core/types.ts'].map((f)=>import(W+f)));
+const m=generate('modern',1,1000), w=create({seed:1,people:1000,era:MODERN,plan:plan(m),S:30}), n={}, crew={}, work=[]; const D=+(process.argv[2]??3); let last=new Map();
+for(let h=0;h<24*D;h++){ const t=w.t+HOUR; while(w.t<t-1){ run(w,Math.min(t,w.t+30)); for(const u of w.units){ const k=u.state, o=last.get(u.id); if(!o||o.k!==k){ if(o&&o.k==='work') work.push([u.help,Math.round(w.t-o.t),k,o.c,w.incs.get(o.inc)?.kind]); last.set(u.id,{k,t:w.t,c:u.crew.length+'+'+u.load.length,inc:u.inc}); } } if(w.t>=t-1) break; if(h%24>=22||h%24<5){ run(w,t); break; } }
+ for(const i of w.alive){ const p=w.people[i]; if(p.trip>=0||p.unit>=0) continue; const at=p.at>=0?w.places[p.at]:null, s=p.spot>=0?m.spots[p.spot]:null, k=[p.act, at?at.kind:'phố', at&&at.b<0?'ngoài trời':s?`${s.pose} ${s.use}`:'không chỗ'].join(' | '); n[k]=(n[k]??0)+1; } }
+console.log(Object.entries(n).sort((a,b)=>b[1]-a[1]).filter((x)=>x[1]>3).map(([k,v])=>`${v} ${k}`).join('\n')); console.log('làm ở hiện trường (đội, giây, rồi, kíp+chở, vụ)',JSON.stringify(work.slice(0,24)));

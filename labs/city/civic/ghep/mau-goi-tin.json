@@ -1,0 +1,1678 @@
+{
+ "t": 6238800,
+ "age": {
+  "label": "Hiện đại",
+  "idx": 2.729,
+  "fields": {
+   "power": 3,
+   "move": 3,
+   "craft": 2,
+   "food": 2.85,
+   "health": 3,
+   "home": 2.85,
+   "word": 2.567,
+   "rule": 2.567
+  }
+ },
+ "rule": {
+  "id": "mayor",
+  "name": "Thị trưởng và hội đồng thành phố",
+  "title": "thị trưởng",
+  "pick": "vote",
+  "next": 2070000
+ },
+ "head": {
+  "who": 125,
+  "since": 4161600,
+  "terms": 2,
+  "ev": 3399,
+  "bloc": "labour",
+  "vow": "slow-rescue",
+  "vowName": "Cứu tới trễ"
+ },
+ "mood": {
+  "trust": 97,
+  "heat": 0,
+  "heatEv": 2364
+ },
+ "blocs": [
+  {
+   "id": "faithful",
+   "name": "Hội nhà thờ",
+   "share": 0.13,
+   "coins": 0.12,
+   "cares": [
+    "few-births",
+    "lonely-old",
+    "crime"
+   ]
+  },
+  {
+   "id": "labour",
+   "name": "Phe Thợ",
+   "share": 0.696,
+   "coins": 0.514,
+   "cares": [
+    "high-rent",
+    "no-jobs",
+    "maimed-work"
+   ]
+  },
+  {
+   "id": "trade",
+   "name": "Phe Buôn",
+   "share": 0.074,
+   "coins": 0.24,
+   "cares": [
+    "empty-purse",
+    "no-hands",
+    "slow-roads"
+   ]
+  },
+  {
+   "id": "learned",
+   "name": "Người có học",
+   "share": 0.1,
+   "coins": 0.126,
+   "cares": [
+    "full-class",
+    "smoke",
+    "crashes"
+   ]
+  }
+ ],
+ "laws": [
+  {
+   "id": "zoning",
+   "name": "Phân khu",
+   "ev": -1,
+   "t": 0,
+   "press": 0.004,
+   "plea": -1
+  },
+  {
+   "id": "fair-housing",
+   "name": "Không ai bị từ chối nhà vì gốc gác",
+   "ev": -1,
+   "t": 0,
+   "press": 0,
+   "plea": -1
+  },
+  {
+   "id": "vote-for-all",
+   "name": "Ai cũng được bầu",
+   "ev": -1,
+   "t": 0,
+   "press": 0,
+   "plea": -1
+  },
+  {
+   "id": "school-tax",
+   "name": "Trường sống bằng thuế nhà đất",
+   "ev": -1,
+   "t": 0,
+   "press": 0.003,
+   "plea": -1
+  },
+  {
+   "id": "min-wage",
+   "name": "Lương tối thiểu",
+   "ev": -1,
+   "t": 0,
+   "press": 0,
+   "plea": -1
+  },
+  {
+   "id": "two-terms",
+   "name": "Thị trưởng không quá hai nhiệm kỳ",
+   "ev": -1,
+   "t": 0,
+   "press": 0,
+   "plea": -1
+  },
+  {
+   "id": "holidays",
+   "name": "Ngày lễ cả thành phố nghỉ",
+   "ev": -1,
+   "t": 0,
+   "press": 0,
+   "plea": -1
+  },
+  {
+   "id": "no-child-work",
+   "name": "Trẻ con không được đi làm",
+   "ev": -1,
+   "t": 0,
+   "press": 0,
+   "plea": -1
+  },
+  {
+   "id": "proof-court",
+   "name": "Xử có bồi thẩm đoàn",
+   "ev": -1,
+   "t": 0,
+   "press": 0,
+   "plea": -1
+  },
+  {
+   "id": "divorce",
+   "name": "Được ly hôn",
+   "ev": -1,
+   "t": 0,
+   "press": 0,
+   "plea": -1
+  },
+  {
+   "id": "bankruptcy",
+   "name": "Được vỡ nợ mà làm lại",
+   "ev": -1,
+   "t": 0,
+   "press": 0.001,
+   "plea": -1
+  },
+  {
+   "id": "rest-day",
+   "name": "Hai ngày nghỉ mỗi tuần",
+   "ev": -1,
+   "t": 0,
+   "press": 0,
+   "plea": -1
+  },
+  {
+   "id": "drink-drive",
+   "name": "Say thì không cầm lái",
+   "ev": -1,
+   "t": 0,
+   "press": 0.004,
+   "plea": -1
+  },
+  {
+   "id": "public-record",
+   "name": "Mọi thứ đều được ghi lại",
+   "ev": -1,
+   "t": 0,
+   "press": 0,
+   "plea": -1
+  },
+  {
+   "id": "pension-law",
+   "name": "Già thì có lương hưu",
+   "ev": -1,
+   "t": 0,
+   "press": 0,
+   "plea": -1
+  }
+ ],
+ "gone": [],
+ "money": {
+  "cash": 46811,
+  "tax": 0.229,
+  "in": {
+   "wagetax": 10.531735142578123,
+   "landtax": 0,
+   "fees": 0,
+   "toll": 0,
+   "grant": 0
+  },
+  "out": {
+   "wages": 46.07341666666666,
+   "dole": 0,
+   "pension": 0,
+   "works": 0,
+   "schemes": 0,
+   "graft": 0,
+   "outside": 0
+  },
+  "years": [
+   {
+    "y": 1,
+    "in": 29095.181919574108,
+    "out": 40524.97747268938,
+    "cash": -1389.7953011002642
+   },
+   {
+    "y": 2,
+    "in": 46724.21714272306,
+    "out": 41508.95818075418,
+    "cash": 3893.356150705586
+   },
+   {
+    "y": 3,
+    "in": 53814.067862445896,
+    "out": 46262.609878560645,
+    "cash": 11642.63387542346
+   },
+   {
+    "y": 4,
+    "in": 60012.49015275051,
+    "out": 48156.2210037343,
+    "cash": 23378.90340826378
+   },
+   {
+    "y": 5,
+    "in": 62400.46541524705,
+    "out": 47598.69511762024,
+    "cash": 37820.673543397235
+   },
+   {
+    "y": 6,
+    "in": 58917.166654896944,
+    "out": 50309.255699367146,
+    "cash": 46846.575389851336
+   }
+  ],
+  "price": 0.481,
+  "rent": 0.931
+ },
+ "tech": [
+  {
+   "id": "forge",
+   "name": "Lò rèn",
+   "field": "craft",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "wheel",
+   "name": "Bánh xe",
+   "field": "move",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "sail",
+   "name": "Cánh buồm",
+   "field": "power",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "plough",
+   "name": "Cái cày",
+   "field": "food",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "loom",
+   "name": "Khung cửi",
+   "field": "craft",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "candle",
+   "name": "Nến",
+   "field": "home",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "herbs",
+   "name": "Thuốc lá cây",
+   "field": "health",
+   "phase": 0,
+   "share": 0.1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "script",
+   "name": "Chữ viết",
+   "field": "word",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "well",
+   "name": "Giếng chung",
+   "field": "home",
+   "phase": 0,
+   "share": 0.1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "horse",
+   "name": "Ngựa",
+   "field": "move",
+   "phase": 0,
+   "share": 0.1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "crier",
+   "name": "Người rao",
+   "field": "word",
+   "phase": 0,
+   "share": 0.1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "shingle",
+   "name": "Ván lợp gỗ",
+   "field": "home",
+   "phase": 0,
+   "share": 0.1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "apprentice",
+   "name": "Thầy thợ và học việc",
+   "field": "rule",
+   "phase": 0,
+   "share": 0.1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "cider",
+   "name": "Rượu táo",
+   "field": "food",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "gear",
+   "name": "Cối nước, bánh răng gỗ",
+   "field": "power",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "still",
+   "name": "Nồi chưng",
+   "field": "food",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "soap",
+   "name": "Xà phòng",
+   "field": "health",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "ledger",
+   "name": "Sổ kép",
+   "field": "rule",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "windmill",
+   "name": "Cối xay gió",
+   "field": "power",
+   "phase": 0,
+   "share": 0.1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "sawmill",
+   "name": "Xưởng cưa chạy nước",
+   "field": "power",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "three-sisters",
+   "name": "Ngô, đậu, bí trồng chung",
+   "field": "food",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "clock-tower",
+   "name": "Đồng hồ tháp nhà thờ",
+   "field": "craft",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "brick",
+   "name": "Gạch nung",
+   "field": "home",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "stove",
+   "name": "Lò sưởi sắt",
+   "field": "home",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "pump",
+   "name": "Bơm tay chữa cháy",
+   "field": "power",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "lightning-rod",
+   "name": "Cột thu lôi",
+   "field": "power",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "glass",
+   "name": "Lò thuỷ tinh",
+   "field": "craft",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "oil-lamp",
+   "name": "Đèn dầu đầu phố",
+   "field": "home",
+   "phase": 0,
+   "share": 0.1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "paper",
+   "name": "Giấy",
+   "field": "word",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "bifocals",
+   "name": "Kính hai tròng",
+   "field": "health",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "print",
+   "name": "Máy in",
+   "field": "word",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "almanac",
+   "name": "Cuốn lịch treo bếp",
+   "field": "word",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "book-club",
+   "name": "Thư viện góp sách",
+   "field": "word",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "wagon",
+   "name": "Xe hàng mui vải",
+   "field": "move",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "post-road",
+   "name": "Đường trạm thư",
+   "field": "rule",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "schooner",
+   "name": "Thuyền buồm hai cột",
+   "field": "move",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "lighthouse",
+   "name": "Hải đăng",
+   "field": "rule",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "covered-bridge",
+   "name": "Cầu gỗ có mái",
+   "field": "move",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "inoculation",
+   "name": "Chủng đậu",
+   "field": "health",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "infirmary",
+   "name": "Nhà thương của thị trấn",
+   "field": "health",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "charter",
+   "name": "Bản khế ước của dân",
+   "field": "rule",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "pamphlet",
+   "name": "Tờ rơi không ký tên",
+   "field": "word",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "nail-machine",
+   "name": "Máy cắt đinh",
+   "field": "craft",
+   "phase": 0,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "coal",
+   "name": "Than đá",
+   "field": "power",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "steam",
+   "name": "Máy hơi nước",
+   "field": "power",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "iron-frame",
+   "name": "Khung sắt",
+   "field": "home",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "balloon-frame",
+   "name": "Nhà khung gỗ mỏng",
+   "field": "home",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "canal",
+   "name": "Kênh đào",
+   "field": "move",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "steamboat",
+   "name": "Tàu hơi nước",
+   "field": "move",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "power-loom",
+   "name": "Máy dệt",
+   "field": "craft",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "factory-line",
+   "name": "Xưởng máy",
+   "field": "rule",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "gas-lamp",
+   "name": "Đèn khí",
+   "field": "home",
+   "phase": 1,
+   "share": 0.1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "rail",
+   "name": "Đường ray",
+   "field": "move",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "horse-tram",
+   "name": "Xe ngựa trên ray",
+   "field": "move",
+   "phase": 2,
+   "share": 0.1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "sewer",
+   "name": "Cống ngầm",
+   "field": "home",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "vaccine",
+   "name": "Chủng ngừa",
+   "field": "health",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "newspaper",
+   "name": "Báo in",
+   "field": "word",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "battery",
+   "name": "Bình điện",
+   "field": "power",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "telegraph",
+   "name": "Điện báo",
+   "field": "word",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "dynamo",
+   "name": "Máy phát điện",
+   "field": "power",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "light-bulb",
+   "name": "Đèn điện",
+   "field": "home",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "telephone",
+   "name": "Điện thoại",
+   "field": "word",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "bicycle",
+   "name": "Xe đạp",
+   "field": "move",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "savings-bank",
+   "name": "Nhà băng tiết kiệm",
+   "field": "rule",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "timetable",
+   "name": "Giờ chạy xe",
+   "field": "rule",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "engine",
+   "name": "Động cơ xăng",
+   "field": "power",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "car",
+   "name": "Xe hơi",
+   "field": "move",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "bus",
+   "name": "Xe buýt",
+   "field": "move",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "ambulance",
+   "name": "Xe cứu thương",
+   "field": "health",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "fridge",
+   "name": "Tủ lạnh",
+   "field": "home",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "supermarket",
+   "name": "Siêu thị",
+   "field": "food",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "antibiotic",
+   "name": "Kháng sinh",
+   "field": "health",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "lift",
+   "name": "Thang máy",
+   "field": "home",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "steel-frame",
+   "name": "Khung thép",
+   "field": "home",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "subway",
+   "name": "Tàu điện ngầm",
+   "field": "move",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "radio",
+   "name": "Đài phát thanh",
+   "field": "word",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "plane",
+   "name": "Máy bay",
+   "field": "move",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "air-con",
+   "name": "Máy lạnh",
+   "field": "home",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "screen",
+   "name": "Màn hình",
+   "field": "word",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "traffic-light",
+   "name": "Đèn giao thông",
+   "field": "move",
+   "phase": 3,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "anaesthetic",
+   "name": "Thuốc ngủ khi mổ",
+   "field": "health",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "canning",
+   "name": "Đồ hộp",
+   "field": "food",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "ballot",
+   "name": "Lá phiếu kín",
+   "field": "rule",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "union",
+   "name": "Hội thợ",
+   "field": "rule",
+   "phase": 1,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "machine-tool",
+   "name": "Máy làm ra máy",
+   "field": "craft",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "fertilizer",
+   "name": "Bột bón ruộng",
+   "field": "food",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "x-ray",
+   "name": "Máy soi xương",
+   "field": "health",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "welfare",
+   "name": "Quỹ hưu và trợ cấp",
+   "field": "rule",
+   "phase": 2,
+   "share": 1,
+   "by": -1,
+   "at": -1,
+   "t": 0,
+   "ev": -1,
+   "rot": false
+  },
+  {
+   "id": "solar",
+   "name": "Tấm hứng nắng",
+   "field": "power",
+   "phase": 3,
+   "share": 0.29,
+   "by": 190,
+   "at": 19,
+   "t": 2606400,
+   "ev": 2169,
+   "rot": false
+  }
+ ],
+ "tries": [
+  {
+   "id": "bifocals",
+   "name": "Kính hai tròng",
+   "who": 231,
+   "n": 13,
+   "of": 5,
+   "ev": 589
+  },
+  {
+   "id": "canning",
+   "name": "Đồ hộp",
+   "who": 286,
+   "n": 2,
+   "of": 6,
+   "ev": 5204
+  }
+ ],
+ "issues": [
+  {
+   "id": 33,
+   "prob": "smoke",
+   "name": "Khói và khí bẩn",
+   "level": "ward",
+   "ward": 0,
+   "sev": 1,
+   "was": 1,
+   "state": "watch",
+   "t": 273600,
+   "ev": 450,
+   "now": "",
+   "nowName": "",
+   "tried": [
+    {
+     "id": "green-belt",
+     "name": "Trồng dải cây quanh phố",
+     "got": -0.07
+    }
+   ]
+  },
+  {
+   "id": 35,
+   "prob": "smoke",
+   "name": "Khói và khí bẩn",
+   "level": "ward",
+   "ward": 1,
+   "sev": 0.21,
+   "was": 0.341,
+   "state": "watch",
+   "t": 273600,
+   "ev": 452,
+   "now": "",
+   "nowName": "",
+   "tried": [
+    {
+     "id": "green-belt",
+     "name": "Trồng dải cây quanh phố",
+     "got": 0.28
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "prob": "smoke",
+   "name": "Khói và khí bẩn",
+   "level": "ward",
+   "ward": 2,
+   "sev": 1,
+   "was": 1,
+   "state": "watch",
+   "t": 273600,
+   "ev": 454,
+   "now": "",
+   "nowName": "",
+   "tried": [
+    {
+     "id": "green-belt",
+     "name": "Trồng dải cây quanh phố",
+     "got": -0.14
+    }
+   ]
+  },
+  {
+   "id": 40,
+   "prob": "high-rent",
+   "name": "Tiền nhà quá cao",
+   "level": "city",
+   "ward": -1,
+   "sev": 0,
+   "was": 0.517,
+   "state": "doing",
+   "t": 273600,
+   "ev": 457,
+   "now": "rent-note",
+   "nowName": "Phiếu đỡ tiền nhà cho nhà nghèo",
+   "tried": []
+  },
+  {
+   "id": 41,
+   "prob": "smoke",
+   "name": "Khói và khí bẩn",
+   "level": "city",
+   "ward": -1,
+   "sev": 0.462,
+   "was": 0.569,
+   "state": "doing",
+   "t": 273600,
+   "ev": 458,
+   "now": "inspector",
+   "nowName": "Người đi soi từng xưởng",
+   "tried": []
+  },
+  {
+   "id": 143,
+   "prob": "slow-rescue",
+   "name": "Cứu tới trễ",
+   "level": "city",
+   "ward": -1,
+   "sev": 0.69,
+   "was": 1,
+   "state": "doing",
+   "t": 1828800,
+   "ev": 1508,
+   "now": "second-station",
+   "nowName": "Lập thêm trạm cứu người",
+   "tried": [
+    {
+     "id": "clear-lane",
+     "name": "Nhường lối cho người cứu",
+     "got": 1
+    }
+   ]
+  },
+  {
+   "id": 212,
+   "prob": "no-jobs",
+   "name": "Nhiều người không có việc",
+   "level": "ward",
+   "ward": 2,
+   "sev": 0.151,
+   "was": 0.135,
+   "state": "named",
+   "t": 4939200,
+   "ev": 4189,
+   "now": "",
+   "nowName": "",
+   "tried": []
+  },
+  {
+   "id": 229,
+   "prob": "no-roof",
+   "name": "Thiếu chỗ ở",
+   "level": "ward",
+   "ward": 3,
+   "sev": 0.246,
+   "was": 0.157,
+   "state": "named",
+   "t": 5976000,
+   "ev": 5203,
+   "now": "",
+   "nowName": "",
+   "tried": []
+  }
+ ],
+ "doing": [
+  {
+   "id": 15,
+   "rem": "green-belt",
+   "name": "Trồng dải cây quanh phố",
+   "prob": "smoke",
+   "ward": 0,
+   "pilot": false,
+   "t": 532800,
+   "ev": 585,
+   "live": true
+  },
+  {
+   "id": 16,
+   "rem": "share-roof",
+   "name": "Người trẻ ở cùng người già",
+   "prob": "high-rent",
+   "ward": 1,
+   "pilot": false,
+   "t": 532800,
+   "ev": 586,
+   "live": true
+  },
+  {
+   "id": 17,
+   "rem": "green-belt",
+   "name": "Trồng dải cây quanh phố",
+   "prob": "smoke",
+   "ward": 2,
+   "pilot": false,
+   "t": 532800,
+   "ev": 587,
+   "live": true
+  },
+  {
+   "id": 18,
+   "rem": "share-roof",
+   "name": "Người trẻ ở cùng người già",
+   "prob": "high-rent",
+   "ward": 3,
+   "pilot": false,
+   "t": 532800,
+   "ev": 588,
+   "live": true
+  },
+  {
+   "id": 72,
+   "rem": "snow-crew",
+   "name": "Đội xúc tuyết cho nhà người già",
+   "prob": "lonely-old",
+   "ward": 0,
+   "pilot": false,
+   "t": 1310400,
+   "ev": 1142,
+   "live": true
+  },
+  {
+   "id": 73,
+   "rem": "share-roof",
+   "name": "Người trẻ ở cùng người già",
+   "prob": "high-rent",
+   "ward": 2,
+   "pilot": false,
+   "t": 1310400,
+   "ev": 1143,
+   "live": true
+  },
+  {
+   "id": 74,
+   "rem": "snow-crew",
+   "name": "Đội xúc tuyết cho nhà người già",
+   "prob": "lonely-old",
+   "ward": 3,
+   "pilot": false,
+   "t": 1310400,
+   "ev": 1144,
+   "live": true
+  },
+  {
+   "id": 75,
+   "rem": "raise-tax",
+   "name": "Tăng thuế",
+   "prob": "empty-purse",
+   "ward": -1,
+   "pilot": false,
+   "t": 1310400,
+   "ev": 1145,
+   "live": true
+  },
+  {
+   "id": 110,
+   "rem": "green-belt",
+   "name": "Trồng dải cây quanh phố",
+   "prob": "smoke",
+   "ward": 1,
+   "pilot": false,
+   "t": 1828800,
+   "ev": 1507,
+   "live": true
+  },
+  {
+   "id": 289,
+   "rem": "clear-lane",
+   "name": "Nhường lối cho người cứu",
+   "prob": "slow-rescue",
+   "ward": -1,
+   "pilot": false,
+   "t": 4161600,
+   "ev": 3428,
+   "live": true
+  },
+  {
+   "id": 305,
+   "rem": "rent-note",
+   "name": "Phiếu đỡ tiền nhà cho nhà nghèo",
+   "prob": "high-rent",
+   "ward": -1,
+   "pilot": false,
+   "t": 4420800,
+   "ev": 3695,
+   "live": true
+  },
+  {
+   "id": 320,
+   "rem": "inspector",
+   "name": "Người đi soi từng xưởng",
+   "prob": "smoke",
+   "ward": -1,
+   "pilot": false,
+   "t": 4680000,
+   "ev": 3969,
+   "live": true
+  },
+  {
+   "id": 385,
+   "rem": "second-station",
+   "name": "Lập thêm trạm cứu người",
+   "prob": "slow-rescue",
+   "ward": -1,
+   "pilot": false,
+   "t": 6235200,
+   "ev": 5457,
+   "live": true
+  }
+ ],
+ "sites": [
+  {
+   "id": 10,
+   "op": "open",
+   "kind": "square",
+   "building": -1,
+   "place": -1,
+   "edge": -1,
+   "floors": 0,
+   "stage": 0,
+   "done": 0.854,
+   "client": -1,
+   "stuck": false,
+   "t": 5716800,
+   "ev": 4912
+  },
+  {
+   "id": 11,
+   "op": "open",
+   "kind": "square",
+   "building": -1,
+   "place": -1,
+   "edge": -1,
+   "floors": 0,
+   "stage": 0,
+   "done": 0,
+   "client": -1,
+   "stuck": false,
+   "t": 6235200,
+   "ev": 5438
+  }
+ ]
+}

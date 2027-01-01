@@ -1,0 +1,5 @@
+ĐẠT  crown-tax  tự bỏ    cờ thật, phải ở yên: thử 2/2 ván; không quay lại
+ĐẠT  crown-tax  tự bỏ    tháo cờ, phải quay lại: thử 2/2 ván; seed 1: quay lại năm 1.3; seed 2: quay lại năm 1.3
+ĐẠT  crown-tax  gỡ việc  cờ thật, phải ở yên: thử 2/2 ván; không quay lại
+ĐẠT  crown-tax  gỡ việc  tháo cờ, phải quay lại: thử 2/2 ván; seed 1: quay lại năm 1.3; seed 2: quay lại năm 1.3
+ĐẠT 4/4 phép

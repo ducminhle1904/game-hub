@@ -1,0 +1,47 @@
+// Một thành phố ở năm chặng, nhìn nghiêng từ ngoài biển vào: node tilt.ts <thư mục> <số hạt...>. Khối đơn giản để soi bề cao và dáng chân trời, không phải hình trong game.
+import fs from 'node:fs';
+import { MARK } from './data.ts';
+import { STAGES, stage } from './draw5.ts';
+import { add, dist, left, norm, rect, sub } from './geo.ts';
+import { svg } from './svg.ts';
+import type { Building, CityMap, Vec } from './types.ts';
+
+const AZ = 0.42, EL = 0.5, R: Vec = [Math.sin(AZ), Math.cos(AZ)], F: Vec = [-Math.cos(AZ), Math.sin(AZ)], SE = Math.sin(EL), CE = Math.cos(EL), n = (x: number) => x.toFixed(1);
+const P = (p: Vec, z = 0) => `${n(p[0] * R[0] + p[1] * R[1])},${n(-(p[0] * F[0] + p[1] * F[1]) * SE - z * CE)}`, shade = (hex: string, k: number) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
+/** khối đáy `q` (ngược chiều kim đồng hồ) từ cao `z0` tới `z1`, đầu trên thu còn `k`; `rise`: kẻ vạch từng tầng */
+function block(q: Vec[], z0: number, z1: number, col: string, k = 1, rise = 0, gable = 0): string {
+  const c = q.reduce((s: Vec, p) => add(s, p, 1 / q.length), [0, 0] as Vec), t = q.map((p) => add(c, sub(p, c), k)), out: string[] = [];
+  q.forEach((p, i) => { const j = (i + 1) % q.length, d = norm(sub(q[j], p)), nor: Vec = [d[1], -d[0]]; if (nor[0] * F[0] + nor[1] * F[1] > -0.001) return; const lit = 0.72 + 0.3 * Math.max(0, nor[0] * R[0] + nor[1] * R[1]); out.push(`<polygon points="${P(p, z0)} ${P(q[j], z0)} ${P(t[j], z1)} ${P(t[i], z1)}" fill="${shade(col, lit)}"/>`); if (rise) for (let z = z0 + rise; z < z1 - 0.5; z += rise) { const f = (z - z0) / (z1 - z0), a = add(p, sub(t[i], p), f), b = add(q[j], sub(t[j], q[j]), f); out.push(`<path d="M${P(a, z)}L${P(b, z)}" stroke="${shade(col, 0.45)}" stroke-width=".9"/>`); } });
+  if (gable && q.length === 4) { const a = add(q[0], sub(q[3], q[0]), 0.5), b = add(q[1], sub(q[2], q[1]), 0.5), roof = shade(col, 0.62), S = [[q[2], q[3], a, b], [q[0], q[1], b, a]].sort((x, y) => (y[0][0] - x[0][0]) * F[0] + (y[0][1] - x[0][1]) * F[1]); for (const [i, s] of S.entries()) out.push(`<polygon points="${P(s[0], z1)} ${P(s[1], z1)} ${P(s[2], z1 + gable)} ${P(s[3], z1 + gable)}" fill="${shade(roof, i ? 1.15 : 0.9)}"/>`); out.push(`<polygon points="${P(q[1], z1)} ${P(q[2], z1)} ${P(b, z1 + gable)}" fill="${shade(col, 0.85)}"/><polygon points="${P(q[0], z1)} ${P(q[3], z1)} ${P(a, z1 + gable)}" fill="${shade(col, 0.85)}"/>`); }
+  else out.push(`<polygon points="${t.map((p) => P(p, z1)).join(' ')}" fill="${shade(col, 1.08)}" stroke="${shade(col, 0.6)}" stroke-width=".4"/>`); return out.join('');
+}
+const ring = (c: Vec, r: number, k = 12): Vec[] => Array.from({ length: k }, (_, i) => [c[0] + r * Math.cos((i / k) * 6.2832), c[1] + r * Math.sin((i / k) * 6.2832)]);
+const OLD = ['#c98f62', '#d8b98a', '#b5664a', '#e6d2ae'], BRICK = ['#9c5442', '#a8644c', '#8a4a3c'], WOOD = ['#e9e4d6', '#b9c7c9', '#d9cfa8', '#c4b3a2'], GLASS = ['#c8a888', '#d6c3a2', '#8fa9c4', '#9fc7d6', '#c3e2ea'];
+function house(b: Building): string {
+  const u: Vec = [Math.cos(b.yaw), Math.sin(b.yaw)], v = left(u), q = rect(b.at, u, b.w, b.d), c = add(add(b.at, v, b.d / 2), u, 0), H = b.h, gold = '#e2bd58', s = b.sub, pick = (a: string[]) => a[b.seed % a.length], inner = (w: number, d = w) => rect(add(c, v, -d / 2), u, w, d);
+  if (s in MARK) switch (s) {
+    case 'light': return block(ring(c, 3.4), 0, H, '#f1efe8', 0.62) + block(ring(c, 2.6), H, H + 3, '#b8433a', 0.4);
+    case 'lady': return block(q, 0, 18, '#b9ad97', 0.72) + block(ring(c, 5), 18, H - 6, '#7fb5a0', 0.5) + block(ring(add(c, u, 3), 1.2), H - 14, H, '#7fb5a0', 0.8);
+    case 'steeple': return block(q, 0, 10, '#f3efe4', 1, 0, 4) + block(rect(b.at, u, 5, 5), 0, 18, '#f3efe4') + block(rect(b.at, u, 5, 5), 18, H, '#6d7a80', 0.05);
+    case 'mill': return block(ring(c, 4), 0, H - 4, '#c9a06d', 0.62) + block(ring(c, 2.6), H - 4, H, '#6b4b34', 0.2);
+    case 'tank': return block(inner(5), 0, H - 14, '#7d8a90', 0.9) + block(ring(c, 4), H - 14, H - 3, '#9a6a45') + block(ring(c, 4), H - 3, H, '#6e4c33', 0.1);
+    case 'capitol': return block(q, 0, 16, '#ece7da', 1, 5) + block(ring(c, 9), 16, 24, '#ece7da') + block(ring(c, 9), 24, 36, gold, 0.35) + block(ring(c, 1.4), 36, H, gold, 0.3);
+    case 'gilded': return block(q, 0, 74, '#d3bd96', 1, 3.8) + block(inner(18), 74, 116, '#d3bd96', 1, 3.8) + block(inner(12), 116, 146, '#d3bd96', 1, 3.8) + block(inner(9), 146, H, gold, 0.05);
+    case 'arches': { const o: string[] = []; for (const k of [-1, 1]) { const pt = (t: number): [Vec, number] => [add(add(c, u, Math.cos(t) * 27), v, k * Math.sin(t) * 9), Math.sin(t) * H]; for (let i = 0; i < 18; i++) { const [a, za] = pt((i / 18) * Math.PI), [e, ze] = pt(((i + 1) / 18) * Math.PI); o.push(`<path d="M${P(a, za)}L${P(e, ze)}" stroke="#d5dde2" stroke-width="5.5" stroke-linecap="round"/>`); } } return o.join(''); }
+    case 'needle': return block(q, 0, 8, '#dfe3e4') + block(ring(c, 4.6), 8, 104, '#e8e6df', 0.55) + block(ring(c, 7), 102, 106, '#e0b15a', 1.7) + block(ring(c, 12), 106, 110, '#f1efe8', 0.7) + block(ring(c, 1.2), 110, H, '#c9cdd0', 0.2);
+    case 'stadium': return block(q, 0, H, '#c9cfd4', 0.93, 5.5) + `<polygon points="${rect(add(b.at, v, 14), u, b.w - 30, b.d - 28).map((p) => P(p, H)).join(' ')}" fill="#6fae58"/>`;
+    case 'wheel': { const o = [block(q, 0, 3, '#a78a63')]; const g = Array.from({ length: 33 }, (_, i) => { const w = (i / 32) * 6.2832; return P(add(c, u, Math.cos(w) * 20), 26 + Math.sin(w) * 20); }); o.push(`<polyline points="${g.join(' ')}" fill="none" stroke="#e5574a" stroke-width="2.6"/>`); for (let i = 0; i < 16; i++) o.push(`<path d="M${P(c, 26)}L${g[i * 2]}" stroke="#f3efe4" stroke-width=".9"/>`); for (const k of [-9, 9]) o.push(`<path d="M${P(add(c, u, k), 3)}L${P(c, 26)}" stroke="#7d8a90" stroke-width="2.4"/>`); return o.join(''); }
+    case 'garden': { const o: string[] = []; for (let i = 0; i < 6; i++) o.push(block(inner(24 - i * 1.6), i * 16, i * 16 + 13, '#e6eee9', 1, 4), block(inner(25.5 - i * 1.6), i * 16 + 13, i * 16 + 16, '#5fa65c')); return o.join(''); }
+    case 'ladder': return block(q, 0, 14, '#dfe8ee', 0.8) + block(ring(c, 7), 14, H, '#cfe4ee', 0.35, 12) + `<circle cx="${P(c, H).split(',')[0]}" cy="${P(c, H).split(',')[1]}" r="3" fill="#ffe9a0"/>`;
+    default: return block(q, 0, H, '#d9c79c', 1, 8);
+  }
+  if (s === 'tower') { const g = b.kind === 'flats' ? pick(BRICK) : GLASS[b.phase]; if (b.phase === 2 && b.floors > 14) { const a = H * 0.55, e = H * 0.82; return block(q, 0, a, g, 1, b.rise) + block(inner(b.w * 0.74, b.d * 0.74), a, e, g, 1, b.rise) + block(inner(b.w * 0.48, b.d * 0.48), e, H, g, 1, b.rise); } return block(q, 0, H, g, b.phase === 4 ? 0.8 : 1, b.rise); }
+  const col = s === 'row' ? pick(BRICK) : s === 'frame' ? pick(WOOD) : b.phase === 0 ? pick(OLD) : b.phase === 4 ? '#dfe9ec' : b.kind === 'factory' ? '#a7685a' : b.kind === 'flats' ? pick(BRICK) : '#cdbfa8'; return block(q, 0, H, col, 1, b.floors > 2 ? b.rise : 0, b.floors < 4 && s !== 'row' && b.w < 14 ? Math.min(b.d * 0.35, 3.4) : 0);
+}
+export function tilt(m: CityMap, title: string): string {
+  const flat = svg(m, { label: false, houses: false }), ground = flat.slice(flat.indexOf('>') + 1, flat.lastIndexOf('</svg>'));
+  const depth = (p: Vec) => p[0] * F[0] + p[1] * F[1], L: [number, string][] = m.buildings.filter((b) => !b.gone).map((b) => [depth(add(b.at, left([Math.cos(b.yaw), Math.sin(b.yaw)]), b.d / 2)), house(b)]);
+  const k = m.marks.find((x) => x.sub === 'bridge')!; if (k.built) { const e = m.edges[k.edge], a = e.path[0], z = e.path[e.path.length - 1], u = norm(sub(z, a)), D = dist(a, z), T = [0.16, 0.84].map((t) => add(a, u, D * t)); for (const t of T) L.push([depth(t), block(rect(add(t, left(u), -8), u, 4, 16), 0, k.h, '#b7a68c')]); const o: string[] = []; for (const w of [-7.5, 7.5]) { const q = (s: number) => add(add(a, u, s), left(u), w), hang = (s: number) => { const x = s / D; return x < 0.16 ? 4 + (k.h - 4) * ((s + 34) / (D * 0.16 + 34)) : x > 0.84 ? 4 + (k.h - 4) * ((D + 34 - s) / (D * 0.16 + 34)) : 8 + (k.h - 8) * ((x - 0.5) / 0.34) ** 2; }; const pts: string[] = []; for (let s = -34; s <= D + 34; s += 3) { pts.push(P(q(s), hang(s))); if (s > 0 && s < D) o.push(`<path d="M${P(q(s), 1)}L${P(q(s), hang(s))}" stroke="#4a4f57" stroke-width=".5"/>`); } o.push(`<polyline points="${pts.join(' ')}" fill="none" stroke="#3b4048" stroke-width="1.5"/>`); } L.push([depth(add(a, u, D / 2)) - 12, o.join('')]); }
+  const H = m.half, X = H * 1.24, top = H * 0.9, bot = H * 0.66; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(-X)} ${n(-top)} ${n(X * 2)} ${n(top + bot)}" width="1600" height="${Math.round((1600 * (top + bot)) / (X * 2))}"><rect x="${-X}" y="${-top}" width="${X * 2}" height="${top + bot}" fill="#cfe3ea"/><g transform="matrix(${R[0]} ${-F[0] * SE} ${-R[1]} ${F[1] * SE} 0 0)">${ground}</g>${L.sort((a, b) => b[0] - a[0]).map((x) => x[1]).join('')}<text x="${n(-X + 8)}" y="${n(-top + 22)}" font-size="18" font-family="Arial" font-weight="700" fill="#1c2030">${title}</text></svg>`;
+}
+if (process.argv[1]?.endsWith('tilt.ts')) { const [dir, ...seeds] = process.argv.slice(2); fs.mkdirSync(dir, { recursive: true }); for (const s of (seeds.length ? seeds : ['8']).map(Number)) for (const [name, people, phase] of STAGES) fs.writeFileSync(`${dir}/nghieng-hat${s}-${name}.svg`, tilt(stage(s, people, phase), name)); }

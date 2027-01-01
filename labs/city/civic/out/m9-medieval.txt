@@ -1,0 +1,5 @@
+medieval seed 1, 80 năm, dân cuối 862: 337 nhà khớp, nhiều nhất 35 gói một ngày, 304 byte mỗi ngày. wear 3285, convert 3, stage 595, build 103, raze 53, tech 969, widen 2, raise 40, số hiệu nhà 393
+medieval seed 2, 80 năm, dân cuối 1027: 393 nhà khớp, nhiều nhất 36 gói một ngày, 524 byte mỗi ngày. wear 3077, convert 11, stage 916, build 166, raze 60, tech 3471, widen 2, raise 70, open 4, số hiệu nhà 455
+medieval seed 3, 80 năm, dân cuối 781: 321 nhà khớp, nhiều nhất 38 gói một ngày, 449 byte mỗi ngày. wear 3089, convert 7, stage 596, build 100, raise 27, raze 66, widen 2, tech 2892, số hiệu nhà 392
+medieval seed 4, 80 năm, dân cuối 738: 290 nhà khớp, nhiều nhất 40 gói một ngày, 320 byte mỗi ngày. wear 1900, convert 7, stage 687, build 97, raise 32, raze 94, tech 1990, open 1, widen 1, số hiệu nhà 386
+ĐẠT: dựng lại từ gói tin ra đúng thành phố trong lõi

@@ -1,0 +1,40 @@
+modern, 400 người lúc đầu, 60 năm, 20 seed (20 có bốc đại). Mức độ 0..1, trung bình từ năm 6. t là hiệu ghép cặp chia sai số chuẩn: dưới -2 là chắc chắn đỡ hơn
+
+vấn đề @ cấp                 không chữa   bốc đại    có học    đỡ      t  đỡ ở
+Ít trẻ sinh ra @ city             0,49      0,33      0,38    22%   -3,5  15/20
+Đi lại lâu @ city                 0,07      0,06      0,06     9%   -0,9  12/20
+Cứu tới trễ @ city                0,30      0,24      0,23    25%   -5,4  18/20
+Nhiều người không có việc @ city      0,03      0,11      0,10  -178%    3,6   4/20
+Bệnh nhiều @ city                 0,22      0,06      0,08    63%  -10,1  20/20
+Quỹ thành phố cạn @ city          0,00      0,14      0,11 -1.078%    7,0   0/20
+Khói và khí bẩn @ city            0,60      0,22      0,21    66%   -6,9  18/20
+Nhà cũ nát @ city                 0,01      0,06      0,04  -286%    2,5   7/20
+Giàu nghèo cách xa @ city         0,57      0,65      0,66   -15%    2,9   5/20
+Nhiều người không có việc @ ward      0,04      0,12      0,10  -182%    4,0   3/20
+Khói và khí bẩn @ ward            0,46      0,17      0,17    64%   -7,1  20/20
+Bệnh nhiều @ work                 0,40      0,21      0,23    42%   -6,1  18/20
+Bệnh nhiều @ school               0,53      0,36      0,37    30%   -3,6  15/20
+Tiền nhà quá cao @ kin            0,04      0,03      0,03    27%   -3,1  14/20
+Nhà túng @ kin                    0,14      0,13      0,14     5%   -1,2  11/20
+Cả nhà hay cãi nhau @ kin         0,04      0,05      0,05   -14%    3,4   5/20
+
+Tổng gánh nặng cấp thành phố (trung bình mọi vấn đề): không chữa 0,123, bốc đại 0,100, có học 0,099. Có học đỡ 19%, t -5,4, đỡ ở 18/20 seed. Đỡ rõ 8, nặng rõ 6, không rõ 2
+Có học so với bốc đại: 0% nhẹ hơn, t -0,0, hơn ở 9/20 seed
+
+thành phố: có học  52% chữa được, 30% chữa hỏng, 18% không ra gì, 44% đẻ vấn đề mới, 66% bị bỏ (574 việc)
+           bốc đại 58% chữa được, 28% chữa hỏng, 15% không ra gì, 51% đẻ vấn đề mới, 0% bị bỏ (400 việc)
+
+khu: có học  56% chữa được, 29% chữa hỏng, 15% không ra gì, 11% đẻ vấn đề mới, 19% bị bỏ (139 việc)
+     bốc đại 54% chữa được, 28% chữa hỏng, 18% không ra gì, 10% đẻ vấn đề mới, 0% bị bỏ (145 việc)
+
+nơi làm, chợ, trường: có học  77% chữa được, 9% chữa hỏng, 14% không ra gì, 0% đẻ vấn đề mới, 13% bị bỏ (368 việc)
+                      bốc đại 80% chữa được, 8% chữa hỏng, 12% không ra gì, 0% đẻ vấn đề mới, 0% bị bỏ (386 việc)
+
+mức đỡ trung bình mỗi việc, theo ba đoạn: có học 29% (707) → 37% (226) → 37% (148); bốc đại 33% (704) → 41% (137) → 53% (90)
+
+chọn khéo hơn bốc đều bao nhiêu điểm đỡ (thang 100), theo mỗi 20 năm:
+  thành phố: có học +2,8 điểm (287) → +0,9 điểm (69) → +5,0 điểm (78); bốc đại -0,3 điểm (269) → +0,5 điểm (22) → +6,1 điểm (8)
+  khu, nơi làm, chợ, trường: có học -0,8 điểm (197) → -2,8 điểm (93) → +4,1 điểm (31); bốc đại +0,2 điểm (206) → +1,2 điểm (62) → +4,1 điểm (41)
+  hộ: có học +3,4 điểm (4.169) → +6,1 điểm (2.484) → +6,1 điểm (2.357); bốc đại -0,0 điểm (4.455) → +0,2 điểm (2.121) → -0,2 điểm (3.070)
+hộ gia đình: có học 56% được, 21% hỏng (15336); bốc đại 52% được, 22% hỏng (18458)
+dân cuối kỳ: không chữa 590, bốc đại 734, có học 695

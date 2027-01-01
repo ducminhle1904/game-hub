@@ -1,0 +1,11 @@
+// Người ở ngoài phố theo giờ, và chuỗi nguyên nhân của các vụ say rượu lái xe. node _tools/ngoai-pho.ts <thư mục lõi> [seed] [số ngày] [thời kỳ]
+import { pathToFileURL } from 'node:url'; import { resolve } from 'node:path';
+const [dir = 'r2', seed = '1', days = '12', era = 'modern'] = process.argv.slice(2), at = (f: string) => import(pathToFileURL(resolve(dir, f)).href);
+const { run } = await at('core/sim.ts'), { town } = await at('check/setup.ts'), { brief, chain } = await at('core/story.ts'), DAY = 86400, YEAR = 12 * DAY;
+const w = town(+seed, era === 'medieval' ? 600 : 1000, era); run(w, YEAR); const n = Array(24).fill(0), rest = Array(24).fill(0), open = Array(24).fill(0); let nw = 0, nr = 0, pop = 0, road = 0, all = 0;
+for (let d = 0; d < +days; d++) { const t0 = w.t, off = Math.floor(t0 / DAY) % 6 === 5; off ? nr++ : nw++; pop += w.alive.length;
+  for (let q = 0; q < 96; q++) { run(w, t0 + (q + 0.5) * 900); const h = Math.floor(q / 4); let out = 0; for (const i of w.alive) { const p = w.people[i], pl = p.at >= 0 ? w.places[p.at] : null; all++; if (p.trip >= 0) road++; if (p.trip >= 0 || (p.unit >= 0 && w.units[p.unit].trip >= 0) || p.scene >= 0) out++; else if (pl && pl.b < 0 && pl.site !== 'gate') { out++; open[h] += 1 / 4; } } (off ? rest : n)[h] += out / 4; } run(w, t0 + DAY); }
+const f = (a: number[], k: number) => a.map((x) => String(Math.round(x / Math.max(1, k))).padStart(4)).join('');
+console.log(`${dir} seed ${seed} ${era}: dân ${Math.round(pop / +days)}, đang trên đường ${((100 * road) / all).toFixed(1)}% thời gian\n  giờ        ${f([...Array(24).keys()], 1)}\n  ngày thường${f(n, nw)}\n  ngày nghỉ  ${nr ? f(rest, nr) : '  không gặp ngày nghỉ nào trong số ngày đã đo'}\n  ở công viên${f(open, +days)}`);
+const L = w.log.filter((e: any) => e && e.k === 'crash' && e.why.some((x: any) => x[0] === 'drunk')), len = L.map((e: any) => brief(chain(w, e.id)).length);
+if (process.argv.includes('dai')) { run(w, 9 * YEAR); const M = w.log.filter((e: any) => e && e.k === 'crash' && e.why.some((x: any) => x[0] === 'drunk')), l = M.map((e: any) => brief(chain(w, e.id)).length), h: Record<number, number> = {}; for (const x of l) h[Math.min(x, 6)] = (h[Math.min(x, 6)] ?? 0) + 1; console.log(`  vụ say rượu lái xe trong 9 năm: ${M.length}, số mắt của chuỗi`, JSON.stringify(h)); }

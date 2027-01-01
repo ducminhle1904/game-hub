@@ -1,0 +1,27 @@
+9 seed (3 tới 11), 600 người lúc đầu, 50 năm, thời medieval. Trong ngoặc là thấp nhất và cao nhất của các năm từ năm thứ 5
+
+seed | dân cuối (min..max) | tuổi tb | trẻ <15 | già >64 | có việc | tiền giữa mỗi hộ | hộ túng | 10% giàu nhất giữ | người lớn độc thân | sinh/chết/tới/đi | nhiều người yêu nhất
+   3 | 691 (671..765) | 24,5 (23,9..29,7) | 34 (28..40) | 1 (1..6) | 96 (94..100) | 334 (245..540) | 5 (0..7) | 44 (28..48) | 55 (31..59) | 1036/1164/141/47 | 5
+   4 | 837 (680..838) | 23,3 (22,5..29,2) | 38 (30..43) | 1 (1..6) | 91 (89..100) | 267 (222..458) | 4 (0..8) | 43 (32..52) | 47 (35..62) | 1137/1031/87/106 | 5
+   5 | 752 (637..765) | 24,9 (24,5..30,2) | 37 (25..41) | 3 (1..5) | 96 (89..100) | 431 (289..523) | 2 (0..6) | 34 (31..48) | 47 (34..57) | 1009/993/96/109 | 4
+   6 | 817 (628..824) | 24,2 (23,7..27,7) | 39 (28..43) | 1 (0..4) | 93 (89..100) | 382 (323..499) | 4 (0..4) | 37 (28..44) | 47 (33..64) | 1078/1125/162/75 | 4
+   7 | 765 (634..783) | 23,2 (22,9..28,2) | 41 (31..41) | 1 (1..3) | 98 (89..100) | 412 (255..485) | 2 (0..8) | 37 (30..56) | 49 (30..64) | 1079/1133/140/81 | 4
+   8 | 758 (606..766) | 24,3 (23,5..27,7) | 36 (28..40) | 1 (1..3) | 91 (91..100) | 398 (258..540) | 1 (0..7) | 32 (32..46) | 57 (35..61) | 1021/1172/186/20 | 5
+   9 | 772 (674..794) | 25,3 (24,8..28,1) | 35 (26..41) | 2 (2..4) | 92 (90..100) | 407 (289..504) | 2 (0..4) | 43 (29..51) | 51 (35..57) | 1018/963/91/110 | 5
+  10 | 706 (631..782) | 24,0 (23,8..26,8) | 37 (29..41) | 1 (1..3) | 99 (91..100) | 359 (255..503) | 2 (0..7) | 32 (28..54) | 51 (38..59) | 1090/1286/176/74 | 5
+  11 | 787 (568..787) | 22,9 (22,9..29,0) | 42 (24..42) | 1 (1..3) | 97 (94..100) | 338 (269..473) | 1 (0..6) | 40 (30..47) | 52 (46..59) | 1032/1126/168/45 | 5
+
+ĐẠT  dân số: 568,00..838,00, giới hạn 360..1020
+ĐẠT  tuổi trung bình: 22,51..30,18, giới hạn 18..50
+ĐẠT  tỉ lệ có việc: 0,89..1,00, giới hạn 0.6..1
+ĐẠT  hộ túng: 0,00..0,08, giới hạn 0..0.45
+ĐẠT  10% giàu nhất giữ: 0,28..0,56, giới hạn 0.1..0.75
+ĐẠT  độc thân: 0,30..0,64, giới hạn 0.1..0.8
+ĐẠT  trẻ dưới 15 tuổi qua đời: 19,67 trên 1.000 trẻ-năm (2243 em), giới hạn 25,0; ván cao nhất 28,35, 0 ván vượt quá may rủi
+0/9 ván hỏng
+
+trung bình theo ba đoạn thời gian (có trôi không): dân 727,72 → 709,46 → 754,07; tuổi 26,57 → 26,34 → 24,20; có việc 0,98 → 0,95 → 0,98; tiền giữa 370,01 → 354,35 → 365,49; túng 0,02 → 0,03 → 0,02
+
+mỗi 10.000 dân mỗi năm: ill 6.769, tam-su 1.100, friend 1.054, tan-truong 500, lam-mai 434, met 432, mac-ca 411, quarrel 366, hire 365, phai-long 345, buoc-lon 328, cuoi-trong-lop 311, die 304, bury 303, preg 298, born 289, call 263, ngoi-hien 260, drink 237, school 231, le-nha-ben 216, bua-trua-chung 204, grown 184, left 181, propose 178, grad 177, reach 162, nau-chay 162, party 152, collapse 151, date 137, thanh-tho-gioi 131, ban-banh-gay-quy 130, dung-ra-che 126, quan-dong 124, tro-dua-xuong 120, hoc-gioi 117, admit 102, broke 99, wed 98, an-thu 90, thu-cho-nguoi-xa 85, khach-quen 83, moved 83, thu-cung-lac 82, cau-ca 81, foe 80, xach-do-giup 80, mon-cuoi 78, crash 72, clean 72, ruin 64, fired 63, makeup 61, aid 61, together 61, trong-cay 60, com-ca-ngo 58, choi-co 57, retire 57, nuoi-thu 54, tre-khoi-nghiep 54, dat-ten 51, doi-ca-giup 50, tron-hoc 50, nha-moi-ve-ngo 50, la-thu-gio-hoc 50, do-dau 47, hat-ve-khuya 47, kich-truong 47, thang-ba-nam 45, gop-hui 41, hai-nha-gap 39, nounit 38, come 38, hoc-bong 36, spread 36, fire 35, gui-tien-ve 34, atone 34, repay 33, gather 29, shaped 29, em-be-duoi-ban 28, thuong-mua 28, ong-ba-ke 26, tra-no 24, bua-banh-cuu-hoa 23, tiec-nghi-huu 22, so-no-cho 22, back 22, nha-hoang 21, hop-mat-ho 21, leave 20, low 20, exposed 20, tro-cu-ve 19, quit 19, jailed 18, promo 18, anh-em-gop-von 16, doan-tu 16, theft 16, vuon-chung 15, found 15, lop-toi 14, affair 14, refuse 14, cong-thuc-ba 14, heal 14, feast 14, contest 14, hero 13, lost 13, teach 13, order 12, tuan-dem 12, xuc-tuyet-ho 11, adopt 11, evict 11, brawl 11, nguoi-cua-nam 10, maimed 9,7, open 7,5, freed 7,4, out 7,0, storm 6,5, heir 5,9, close 5,9, laid 5,8, forgive 5,7, spared 5,3, plague 5,2, split 4,8, nghi-vi-tuyet 4,4, mayor 4,1, keys 3,8, strike 3,4, cold 2,6, dung-bia 2,4, won 2,3, tiec-bat-ngo 1,6, wrong 1,6, unit 1,2, broken 1,0, slump 0,9, outbreak 0,8, grow 0,8, shut 0,7, boom 0,7, reopen 0,5, cripple 0,5, bat-tay 0,4, start 0,3, saved 0,2, rebuilt 0,2, raise 0,1, cut 0,1, tax 0,1, confess 0,1, clear 0,1, murder 0,1
+
+ĐẠT cả bảy giới hạn (295 giây)

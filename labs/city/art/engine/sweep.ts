@@ -1,0 +1,9 @@
+// Quét mọi cỡ nhà mà bản đồ có thể sinh ra, kèm đồ gắn thêm, độ cũ và mọi giai đoạn thi công: không bậc nào vượt ngân sách. node sweep.ts
+import { house, LIMIT, type Addon, type Spec } from './house.ts';
+const all: Addon[] = ['ac', 'dish', 'solar', 'antenna', 'gaslamp', 'wires', 'laundry', 'charger', 'sign'], over = new Map<string, number>(), worst = [0, 0, 0, 0, 0]; let n = 0, ms = 0;
+const run = (s: Spec, tag: string) => { const t = performance.now(), h = house(s); ms += performance.now() - t; n++; h.lods.forEach((g, i) => { worst[i] = Math.max(worst[i], g.tris); if (g.tris > LIMIT[i]) { const k = `${s.kind} ${s.floors} tầng, ${tag}, bậc ${i}`; over.set(k, Math.max(over.get(k) ?? 0, g.tris)); } if (g.p.some((v) => !Number.isFinite(v))) over.set(`${tag}: toạ độ hỏng`, 1); }); };
+for (const style of ['modern', 'brick'] as const) for (const kind of ['flats', 'hospital'] as const) for (let w = kind === 'flats' ? 11 : 17; w <= (kind === 'flats' ? 17 : 27); w += 1) for (let f = kind === 'flats' ? 2 : 1; f <= (kind === 'flats' ? 12 : 5); f++) for (const seed of [1, 77, 301]) {
+  const s: Spec = { kind, style, w, d: kind === 'flats' ? 12 : 17, floors: f, seed }; run(s, 'mới'); run({ ...s, addons: all }, 'đủ đồ gắn'); run({ ...s, wear: 1, shut: true }, 'nát');
+  for (const op of ['build', 'raise', 'raze'] as const) for (const stage of [0, 1, 2] as const) if (op !== 'raise' || f > 2) run({ ...s, wear: op === 'raze' ? 0.8 : 0, work: { op, stage, floors: op === 'raise' ? f - 1 : 0 } }, `${op} ${stage}`);
+}
+console.log(`${n} nhà, ${(ms / n).toFixed(2)} ms mỗi nhà, nặng nhất ${worst.join(' / ')}, ngân sách ${LIMIT.join(' / ')}`); for (const [k, v] of [...over].sort((a, b) => b[1] - a[1]).slice(0, 14)) console.log('  vượt', k, v); console.log(over.size ? `HỎNG ${over.size} kiểu` : 'ĐẠT'); process.exit(over.size ? 1 : 0);

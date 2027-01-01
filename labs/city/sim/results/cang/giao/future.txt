@@ -1,0 +1,11 @@
+thời tương lai, 3 seed, một tuần giữa năm thứ hai: phần ngày người lớn đi đường
+
+| Cách | Ngày đi đường | seed tệ nhất | ngoài phố | trong nhà | đi xe |
+|---|---|---|---|---|---|
+| như hiện nay | 12,5% | 14,5% | 9,2% | 2,6% | 0,7% |
+| thang máy 3 m/giây, đợi 2 giây | 12,2% | 14,3% | 9,1% | 2,3% | 0,7% |
+| thang máy tức thì (mức lợi tối đa) | 11,9% | 13,8% | 9,3% | 1,9% | 0,7% |
+| vỉa hè trượt: đi 3 m/giây | 10,9% | 12,6% | 8,0% | 2,2% | 0,7% |
+| xe bay cho 60% số hộ | 11,4% | 13,3% | 7,4% | 2,6% | 1,4% |
+| S = 25 riêng thời này | 10,9% | 12,9% | 8,0% | 2,2% | 0,6% |
+| vỉa hè trượt và thang máy | 10,9% | 12,9% | 8,1% | 2,2% | 0,7% |

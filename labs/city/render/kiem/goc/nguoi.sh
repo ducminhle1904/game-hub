@@ -1,0 +1,12 @@
+#!/bin/bash
+# xếp hàng người trong phố để soi: nguoi.sh <thư mục ra> ; E=webkit, Q="high low"
+cd /private/tmp/city/render/wt; O=$1; mkdir -p $O; E=${E:-chrome}; A=()
+ROW='const U=(await import("/games/city/client/src/sim.ts")), F=d.folk.folk, C=d.crowd, IDLE=U.ACTS.indexOf("idle"); d.hold(); d.speed=0; const used=new Set(); d.folk.onDuty=(i)=>used.has(i)&&window.CA; const line=(ids,x0,z0,gap,act)=>{ ids.forEach((i,k)=>{ const p=F[i]; used.add(i); p.state=U.PLACED; p.inside=-1; p.x=x0+(k-(ids.length-1)/2)*gap; p.z=z0; p.yaw=0; p.act=act??IDLE; p.way=null; }); }; const cam=(x,y,z,tx,ty,tz)=>{ d.eye.update=()=>{ const c=d.gfx.camera; c.position.set(x,y,z); c.lookAt(tx,ty,tz); c.updateMatrixWorld(); }; }; for(const p of F) if(p.state!==0) { p.state=0; p.inside=-9; } for(const k of ["#ui"]) document.querySelector(k).style.display="none"; const go=async()=>{ for(let i=0;i<40;i++) d.frame(1/30); }; const civ=(n)=>F.findIndex((p,i)=>p.who>=0&&!used.has(i)&&C.lookOfName(i)===n);'
+JOBS='const jobs=[]; for(const s of ["canhsat","cuuhoa","cuuthuong","yta","tho"]) for(const g of ["n","g"]) { const i=F.findIndex((p,i)=>p.who>=0&&C.suitOfName(i)===s&&C.lookOfName(i).startsWith(g==="n"?"nam":"nu")); if(i>=0) jobs.push(i); }'
+CIV='const civs=["nam1","nam2","nam3","nam4","nam5","nam6","nu1","nu2","nu3","nu4","nu5","trai1","trai2","gai1","ong1","ong2","ba1","ba2"].map((n)=>{ const i=civ(n); used.add(i); return i; });'
+for q in ${Q:-high}; do for h in ${H:-12 21}; do T=$((2202000 + (h-12)*3600))
+A+=("$O/$q-$h-nghe.png" "q=$q&t=$T&z=0.9&x=-24&z0=14" "$ROW $JOBS window.CA=true; line(jobs,-24,14,0.85); cam(-24,1.5,19.4,-24,0.95,14); await go(); return jobs.map(i=>C.lookOfName(i)+'@'+C.suitOfName(i))")
+A+=("$O/$q-$h-nghe-nghi.png" "q=$q&t=$T&z=0.9&x=-24&z0=14" "$ROW $JOBS window.CA=false; line(jobs,-24,14,0.85); cam(-24,1.5,19.4,-24,0.95,14); await go();")
+A+=("$O/$q-$h-6m.png" "q=$q&t=$T&z=0.9&x=-24&z0=14" "$ROW $CIV line(civs.slice(0,11),-24,14,0.72); line(civs.slice(11),-24,12.6,1.0); cam(-24,1.6,20,-24,1.0,14); await go(); return d.gfx.pipe.renderer?.info?.render")
+for k in 0 1 2 3; do A+=("$O/$q-$h-2m-$k.png" "q=$q&t=$T&z=0.9&x=-24&z0=14" "$ROW $CIV $JOBS window.CA=true; line([civs.slice(0,4),civs.slice(4,8),civs.slice(8,12),jobs.slice(0,4)][$k],-24,14,0.62); cam(-24,1.62,16,-24,1.42,14); await go();"); done; done; done
+nice -n 10 node games/city/tools/shot.mjs --dir /games/city/dev-live.html --timeout 90000 --engine $E --base http://127.0.0.1:5411 --size 1280x720 --par 4 "${A[@]}"

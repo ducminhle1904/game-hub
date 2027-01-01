@@ -1,0 +1,125 @@
+# Loại nào nhận lý do nào. Trạng thái chỉ làm chuyện DỄ xảy ra thì chưa chắc nói "vì" được ("trốn học vì trong nhà có con nhỏ"), nên phải ghi rõ ở đây.
+# Loại vắng mặt thì chỉ nhận mã lý do của sim, vì ở đó lõi đã biết chắc nguyên nhân.
+uong-qua-chen: buon vui le nghien thatnghiep
+cai-vat: met say no tac nong
+lam-khuya: no con
+tam-su: buon say
+tre-di-lac: le
+quan-dong: le tindon
+nguoi-thu-ba: yeu xa ran
+huy-hon: ghen no
+chia-tay: ghen xa gian
+ly-hon: ran ghen nghien
+lam-lanh: om on
+ra-rieng: du
+tron-hoc: buon
+bo-nha-di: gian
+tranh-thua-ke: mat no
+vay-no: thatnghiep om matnha
+doi-no: no say
+vo-no: no thatnghiep nghien khan om
+phat-len: tainghe
+dong-cua-tiem: vang khan
+gia-tang: khan muabao siet
+co-bac: nghien say
+mat-viec: say taitieng
+thang-chuc: tainghe nentieng
+tai-nan-lao-dong: met say
+dinh-cong: nong batman
+nghi-ra-thu-moi: tainghe khan
+ban-hang-hong: no nong khan
+thieu-nguoi-lam: dich
+moc-tui: no thatnghiep matnguon
+trom-nha: no nghien matnguon
+danh-nhau: gian say thu ghen
+tong-tien: bimat no thu
+buon-lau: siet no khan
+om: muabao nong dich
+o-dich: dong le
+cuu-khong-kip: ban tac thuong
+mat-vi-benh: dich ban
+sa-vao-nghien: buon thatnghiep
+guc-vi-met: met nong no
+dam-xe: say met muabao
+chay-nha: nong hu
+chay-lan: ban tac nong
+sap-nha: hu muabao
+nga-song: say
+mat-nguon: muabao hu canquy
+ngap: muabao hu
+ra-luat: so dich batman
+bieu-tinh: siet khan batman
+cat-cuu-ho: canquy
+tang-thue: canquy
+tin-don: say
+van-dong-ho: khan
+hut-khi: hu
+ban-ky-uc: no buon
+nau-chay: yeu
+ngu-quen: met nong
+bo-nghe-theo-y-thich: du
+quan-ba-gio-sang: buon met
+hop-mat-ho: xa
+mua-nha-dau-tien: du viecnhieu
+thi-truot: met hocdong
+lop-chat: hocdong
+hoc-bong: quydu
+lop-toi: thatnghiep mocoi
+truong-vang: itcon
+thi-danh-van: hocgioi
+mac-ca: dat
+mon-cuoi: khan
+cho-nong-dan: re
+ban-do-truoc-san: no
+hang-e: dat
+so-no-cho: dat
+tich-tru: khan muabao
+mo-rong-tiem: du
+tang-luong: viecnhieu
+don-lon: nentieng tainghe
+mat-moi: taitieng siet
+thuong-mua: viecnhieu
+tho-mua-xuong: doanket dongdoi
+vo-no-day-chuyen: vang dat
+cho-doi-len: viecnhieu
+cho-doi-xuong: khan dat vang
+nguoi-toi: viecnhieu
+nguoi-di: thatnghiep chatcho
+tien-nha-len: chatcho
+gia-nha-sut: so
+rut-tien: so tindon
+mat-bao-hiem: thatnghiep
+sua-may-nhanh: tainghe
+thu-duoc: tainghe
+lap-hoi-tho: doanket batman
+don-ngo: racro doanket
+rac-u: canquy
+tuan-dem: so
+vuon-chung: doanket
+don-kien-nghi: racro tac chatcho
+don-bi-lo: canquy
+ra-ung-cu: nentieng kiennghi
+that-hua: canquy
+bat-tay: mat on
+chia-tien-quy: quydu canquy
+quy-du: viecnhieu
+giam-thue: quydu
+quy-can: dich
+di-cho-bi-hoi: dat
+cuu-tro: quydu
+bo-luat-cu: kiennghi
+nguoi-cua-nam: nentieng
+nguoi-tre-len-ghe: hocgioi
+phieu-tien-truong: hocdong
+xin-doi-phan-khu: chatcho
+bai-nhiem: batman
+rao-nham: say
+lon-song: le
+dung-nha-kho: doanket
+chia-kho-ngo: khan
+bi-doc-ten: no say
+ngu-gat-nha-tho: met
+khong-mua-tra: batman
+tuyen-bo-tu-lap: batman
+xe-dau-tien: du
+nham-nhom-lop: met

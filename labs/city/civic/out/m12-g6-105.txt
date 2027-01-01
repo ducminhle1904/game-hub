@@ -1,0 +1,10 @@
+seed 105 modern: 24 việc cấp thành phố, 1 chuỗi bỏ cách không ăn thua rồi khá lên, 0 chuỗi có dây nối thẳng
+
+== Bệnh nhiều: nặng 0.33 trước khi đổi cách, 0.00 trong bốn năm sau
+#4024 năm 7.3 named event (many-sick) x=7 [Priya Harris] vì often:3536 bởi 3536
+#5791 năm 9.8 act Ai cũng có bảo hiểm y tế (health-cover) x=47 [Eleni Levine] vì belief:5782 bởi 4024,5782
+#7285 năm 12.0 failed Ai cũng có bảo hiểm y tế (health-cover) x=-35 [Eleni Levine] vì - bởi 5791
+#9571 năm 15.5 act Đóng cửa quán, trường khi có dịch (quarantine) x=0 [Eleni Levine] vì pilot:9570 belief:9570 copy:9570 bởi 4022,9570
+#10684 năm 17.5 worked Đóng cửa quán, trường khi có dịch (quarantine) x=89 [Eleni Levine] vì - bởi 9571
+#10813 năm 17.8 solved  (many-sick) x=11 [] vì - bởi 8743
+#12852 năm 20.8 repeal Ai cũng có bảo hiểm y tế (health-cover) x=0 [Grace Coleman] vì sidefx:11395 bởi 5791,11395

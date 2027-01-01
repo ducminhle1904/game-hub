@@ -1,0 +1,2 @@
+G="glb=http://127.0.0.1:5412/out/thu/b.glb&kit=${1:-b}&show=wagon:${2:-0}:${3:-0}"; O=/private/tmp/city/render/xe/anh/thu
+S=900x560 /tmp/cityspike/xem.sh $O w1 "$G&yaw=.8&pitch=.2&far=11&y=1.2&fov=30" w2 "$G&yaw=1.57&pitch=.05&far=11&y=1.2&fov=30" w3 "$G&yaw=3.9&pitch=.3&far=11&y=1.2&fov=30" w4 "$G&yaw=.25&pitch=.1&far=9&y=1.2&fov=30&steer=.5&roll=1.0&v=2" | cut -c1-260; node /tmp/cityspike/ghep.mjs $O/_.png 2 900 560 $O/w{1,2,3,4}.png

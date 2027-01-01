@@ -1,0 +1,13 @@
+g6-off modern off seed 101: 60 năm, 28 giây, dân 285, lỗi 0
+g6-off modern off seed 102: 60 năm, 40 giây, dân 573, lỗi 0
+g6-off modern off seed 103: 60 năm, 41 giây, dân 497, lỗi 0
+g6-off modern off seed 104: 60 năm, 74 giây, dân 589, lỗi 0
+g6-off modern off seed 105: 60 năm, 66 giây, dân 552, lỗi 0
+g6-off modern off seed 106: 60 năm, 30 giây, dân 614, lỗi 0
+g6-off modern off seed 107: 60 năm, 35 giây, dân 465, lỗi 0
+g6-off modern off seed 108: 60 năm, 47 giây, dân 648, lỗi 0
+g6-off modern off seed 109: 60 năm, 50 giây, dân 454, lỗi 0
+g6-off modern off seed 110: 60 năm, 48 giây, dân 600, lỗi 0
+g6-off modern off seed 111: 60 năm, 45 giây, dân 599, lỗi 0
+g6-off modern off seed 112: 60 năm, 39 giây, dân 633, lỗi 0
+HẾT HÀNG out/hang-g6c.txt: 0 ván sập

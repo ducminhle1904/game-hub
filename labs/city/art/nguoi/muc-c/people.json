@@ -1,0 +1,2056 @@
+{
+ "width": 87,
+ "height": 3768,
+ "mood": {
+  "attr": [
+   "_VUI",
+   "_BUON"
+  ],
+  "metres": 0.02,
+  "tier": "c"
+ },
+ "bones": [
+  "pelvis",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "clav-l",
+  "uarm-l",
+  "farm-l",
+  "hand-l",
+  "fing-l",
+  "clav-r",
+  "uarm-r",
+  "farm-r",
+  "hand-r",
+  "fing-r",
+  "thigh-l",
+  "calf-l",
+  "foot-l",
+  "toe-l",
+  "thigh-r",
+  "calf-r",
+  "foot-r",
+  "toe-r",
+  "sk-t-l",
+  "sk-t-r",
+  "sk-k-l",
+  "sk-k-r",
+  "sk-h-l",
+  "sk-h-r"
+ ],
+ "clips": {
+  "idle": {
+   "row": 0,
+   "frames": 16,
+   "sec": 2.8,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "walk": {
+   "row": 17,
+   "frames": 33,
+   "sec": 1.2,
+   "stride": 0.98,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "talk": {
+   "row": 51,
+   "frames": 32,
+   "sec": 4.5,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "sit": {
+   "row": 84,
+   "frames": 16,
+   "sec": 2.6,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "lie": {
+   "row": 101,
+   "frames": 10,
+   "sec": 4,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "hug": {
+   "row": 112,
+   "frames": 12,
+   "sec": 3.2,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "carry": {
+   "row": 125,
+   "frames": 33,
+   "sec": 1.2,
+   "stride": 0.98,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "eat": {
+   "row": 159,
+   "frames": 20,
+   "sec": 3,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "study": {
+   "row": 180,
+   "frames": 16,
+   "sec": 3,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "pray": {
+   "row": 197,
+   "frames": 9,
+   "sec": 3.6,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "praySit": {
+   "row": 207,
+   "frames": 9,
+   "sec": 3.6,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "mourn": {
+   "row": 217,
+   "frames": 12,
+   "sec": 4.5,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "patient": {
+   "row": 230,
+   "frames": 12,
+   "sec": 6,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "cheer": {
+   "row": 243,
+   "frames": 24,
+   "sec": 1.65,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "wait": {
+   "row": 268,
+   "frames": 22,
+   "sec": 5.7,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "run": {
+   "row": 291,
+   "frames": 16,
+   "sec": 0.75,
+   "stride": 2.728,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "fall": {
+   "row": 308,
+   "frames": 16,
+   "sec": 1.15,
+   "stride": 0,
+   "loop": false,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "hurt": {
+   "row": 325,
+   "frames": 16,
+   "sec": 4,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "cry": {
+   "row": 342,
+   "frames": 20,
+   "sec": 2,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "clap": {
+   "row": 363,
+   "frames": 16,
+   "sec": 1.15,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "dance": {
+   "row": 380,
+   "frames": 26,
+   "sec": 3.85,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "nap": {
+   "row": 407,
+   "frames": 8,
+   "sec": 4.8,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "boy",
+    "girl",
+    "ong",
+    "ba"
+   ]
+  },
+  "drink": {
+   "row": 416,
+   "frames": 18,
+   "sec": 3,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "toast": {
+   "row": 435,
+   "frames": 18,
+   "sec": 3.6,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "serve": {
+   "row": 454,
+   "frames": 20,
+   "sec": 3.6,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "desk": {
+   "row": 475,
+   "frames": 20,
+   "sec": 3,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "shop": {
+   "row": 496,
+   "frames": 24,
+   "sec": 4,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "argue": {
+   "row": 521,
+   "frames": 30,
+   "sec": 3.75,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "shake": {
+   "row": 552,
+   "frames": 12,
+   "sec": 1.2,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "protest": {
+   "row": 565,
+   "frames": 14,
+   "sec": 1.6,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "cook": {
+   "row": 580,
+   "frames": 18,
+   "sec": 3.3,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "wash": {
+   "row": 599,
+   "frames": 16,
+   "sec": 2.4,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "tend": {
+   "row": 616,
+   "frames": 14,
+   "sec": 3.3,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "teach": {
+   "row": 631,
+   "frames": 22,
+   "sec": 3.4,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f",
+    "ong",
+    "ba"
+   ]
+  },
+  "machine": {
+   "row": 654,
+   "frames": 16,
+   "sec": 1.6,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f"
+   ]
+  },
+  "treat": {
+   "row": 671,
+   "frames": 16,
+   "sec": 2,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f"
+   ]
+  },
+  "litter": {
+   "row": 688,
+   "frames": 24,
+   "sec": 1.2,
+   "stride": 0.98,
+   "loop": true,
+   "for": [
+    "m",
+    "f"
+   ]
+  },
+  "hose": {
+   "row": 713,
+   "frames": 20,
+   "sec": 3,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f"
+   ]
+  },
+  "hoe": {
+   "row": 734,
+   "frames": 16,
+   "sec": 1.6,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f"
+   ]
+  },
+  "hook": {
+   "row": 751,
+   "frames": 16,
+   "sec": 2.4,
+   "stride": 0,
+   "loop": true,
+   "for": [
+    "m",
+    "f"
+   ]
+  },
+  "support": {
+   "row": 768,
+   "frames": 22,
+   "sec": 2.2,
+   "stride": 0.45,
+   "loop": true,
+   "fixed": true,
+   "for": [
+    "m",
+    "f"
+   ]
+  },
+  "helped": {
+   "row": 791,
+   "frames": 22,
+   "sec": 2.2,
+   "stride": 0.45,
+   "loop": true,
+   "fixed": true,
+   "for": [
+    "m",
+    "f"
+   ]
+  }
+ },
+ "props": {
+  "tool-cane": {
+   "bone": "hand-r",
+   "for": "ong2",
+   "note": "gậy chống, tay phải"
+  },
+  "tool-clipboard": {
+   "bone": "hand-l",
+   "for": "nurse",
+   "note": "bìa kẹp hồ sơ, tay trái"
+  },
+  "tool-baby": {
+   "bone": "chest",
+   "for": "f",
+   "note": "em bé ngủ, quấn chăn mềm, nằm ngang trước ngực; đi với động tác carry"
+  },
+  "tool-medkit": {
+   "bone": "hand-r",
+   "for": "medic",
+   "note": "túi cứu thương, tay phải"
+  },
+  "tool-box": {
+   "bone": "hand-r",
+   "for": "worker",
+   "note": "hộp đồ nghề, tay phải"
+  },
+  "tool-axe": {
+   "bone": "hand-r",
+   "for": "fire",
+   "note": "rìu cứu hoả, xách ngang sát đầu rìu"
+  },
+  "act-spoon-m": {
+   "bone": "hand-r",
+   "for": "m",
+   "act": [
+    "eat"
+   ],
+   "note": "thìa"
+  },
+  "act-spoon-f": {
+   "bone": "hand-r",
+   "for": "f",
+   "act": [
+    "eat"
+   ],
+   "note": "thìa"
+  },
+  "act-spoon-boy": {
+   "bone": "hand-r",
+   "for": "boy",
+   "act": [
+    "eat"
+   ],
+   "note": "thìa"
+  },
+  "act-spoon-girl": {
+   "bone": "hand-r",
+   "for": "girl",
+   "act": [
+    "eat"
+   ],
+   "note": "thìa"
+  },
+  "act-spoon-ong": {
+   "bone": "hand-r",
+   "for": "ong",
+   "act": [
+    "eat"
+   ],
+   "note": "thìa"
+  },
+  "act-spoon-ba": {
+   "bone": "hand-r",
+   "for": "ba",
+   "act": [
+    "eat"
+   ],
+   "note": "thìa"
+  },
+  "act-cup-m": {
+   "bone": "hand-r",
+   "for": "m",
+   "act": [
+    "drink",
+    "toast"
+   ],
+   "note": "cốc"
+  },
+  "act-cup-f": {
+   "bone": "hand-r",
+   "for": "f",
+   "act": [
+    "drink",
+    "toast"
+   ],
+   "note": "cốc"
+  },
+  "act-cup-ong": {
+   "bone": "hand-r",
+   "for": "ong",
+   "act": [
+    "drink",
+    "toast"
+   ],
+   "note": "cốc"
+  },
+  "act-cup-ba": {
+   "bone": "hand-r",
+   "for": "ba",
+   "act": [
+    "drink",
+    "toast"
+   ],
+   "note": "cốc"
+  },
+  "act-pen-m": {
+   "bone": "hand-r",
+   "for": "m",
+   "act": [
+    "study"
+   ],
+   "note": "bút"
+  },
+  "act-pen-f": {
+   "bone": "hand-r",
+   "for": "f",
+   "act": [
+    "study"
+   ],
+   "note": "bút"
+  },
+  "act-pen-boy": {
+   "bone": "hand-r",
+   "for": "boy",
+   "act": [
+    "study"
+   ],
+   "note": "bút"
+  },
+  "act-pen-girl": {
+   "bone": "hand-r",
+   "for": "girl",
+   "act": [
+    "study"
+   ],
+   "note": "bút"
+  },
+  "act-pen-ong": {
+   "bone": "hand-r",
+   "for": "ong",
+   "act": [
+    "study"
+   ],
+   "note": "bút"
+  },
+  "act-pen-ba": {
+   "bone": "hand-r",
+   "for": "ba",
+   "act": [
+    "study"
+   ],
+   "note": "bút"
+  },
+  "act-sign-m": {
+   "bone": "hand-l",
+   "for": "m",
+   "act": [
+    "protest"
+   ],
+   "note": "biển biểu tình; mặt trước để trống, `render` kẻ chữ được"
+  },
+  "act-sign-f": {
+   "bone": "hand-l",
+   "for": "f",
+   "act": [
+    "protest"
+   ],
+   "note": "biển biểu tình; mặt trước để trống, `render` kẻ chữ được"
+  },
+  "act-sign-ong": {
+   "bone": "hand-l",
+   "for": "ong",
+   "act": [
+    "protest"
+   ],
+   "note": "biển biểu tình; mặt trước để trống, `render` kẻ chữ được"
+  },
+  "act-sign-ba": {
+   "bone": "hand-l",
+   "for": "ba",
+   "act": [
+    "protest"
+   ],
+   "note": "biển biểu tình; mặt trước để trống, `render` kẻ chữ được"
+  },
+  "act-basket-m": {
+   "bone": "farm-l",
+   "for": "m",
+   "act": [
+    "shop"
+   ],
+   "note": "giỏ đi chợ, quai vắt trên cẳng tay trái"
+  },
+  "act-basket-f": {
+   "bone": "farm-l",
+   "for": "f",
+   "act": [
+    "shop"
+   ],
+   "note": "giỏ đi chợ, quai vắt trên cẳng tay trái"
+  },
+  "act-basket-ong": {
+   "bone": "farm-l",
+   "for": "ong",
+   "act": [
+    "shop"
+   ],
+   "note": "giỏ đi chợ, quai vắt trên cẳng tay trái"
+  },
+  "act-basket-ba": {
+   "bone": "farm-l",
+   "for": "ba",
+   "act": [
+    "shop"
+   ],
+   "note": "giỏ đi chợ, quai vắt trên cẳng tay trái"
+  },
+  "act-hoe-m": {
+   "bone": "hand-l",
+   "for": "m",
+   "act": [
+    "hoe"
+   ],
+   "note": "cuốc"
+  },
+  "act-hoe-f": {
+   "bone": "hand-l",
+   "for": "f",
+   "act": [
+    "hoe"
+   ],
+   "note": "cuốc"
+  },
+  "act-hose-m": {
+   "bone": "hand-r",
+   "for": "m",
+   "act": [
+    "hose"
+   ],
+   "note": "lăng và vòi chữa cháy; đoạn dưới theo hông nên nằm yên trên đất"
+  },
+  "act-hose-f": {
+   "bone": "hand-r",
+   "for": "f",
+   "act": [
+    "hose"
+   ],
+   "note": "lăng và vòi chữa cháy; đoạn dưới theo hông nên nằm yên trên đất"
+  },
+  "act-ladle-m": {
+   "bone": "hand-r",
+   "for": "m",
+   "act": [
+    "cook"
+   ],
+   "note": "vá khuấy; nồi và bếp là đồ của phòng"
+  },
+  "act-ladle-f": {
+   "bone": "hand-r",
+   "for": "f",
+   "act": [
+    "cook"
+   ],
+   "note": "vá khuấy; nồi và bếp là đồ của phòng"
+  },
+  "act-ladle-ong": {
+   "bone": "hand-r",
+   "for": "ong",
+   "act": [
+    "cook"
+   ],
+   "note": "vá khuấy; nồi và bếp là đồ của phòng"
+  },
+  "act-ladle-ba": {
+   "bone": "hand-r",
+   "for": "ba",
+   "act": [
+    "cook"
+   ],
+   "note": "vá khuấy; nồi và bếp là đồ của phòng"
+  },
+  "act-cloth-m": {
+   "bone": "hand-r",
+   "for": "m",
+   "act": [
+    "wash"
+   ],
+   "note": "mớ vải đang vò; chậu là đồ của phòng"
+  },
+  "act-cloth-f": {
+   "bone": "hand-r",
+   "for": "f",
+   "act": [
+    "wash"
+   ],
+   "note": "mớ vải đang vò; chậu là đồ của phòng"
+  },
+  "act-cloth-ong": {
+   "bone": "hand-r",
+   "for": "ong",
+   "act": [
+    "wash"
+   ],
+   "note": "mớ vải đang vò; chậu là đồ của phòng"
+  },
+  "act-cloth-ba": {
+   "bone": "hand-r",
+   "for": "ba",
+   "act": [
+    "wash"
+   ],
+   "note": "mớ vải đang vò; chậu là đồ của phòng"
+  },
+  "act-book-m": {
+   "bone": "hand-l",
+   "for": "m",
+   "act": [
+    "teach"
+   ],
+   "note": "sách mở trên tay trái"
+  },
+  "act-book-f": {
+   "bone": "hand-l",
+   "for": "f",
+   "act": [
+    "teach"
+   ],
+   "note": "sách mở trên tay trái"
+  },
+  "act-book-ong": {
+   "bone": "hand-l",
+   "for": "ong",
+   "act": [
+    "teach"
+   ],
+   "note": "sách mở trên tay trái"
+  },
+  "act-book-ba": {
+   "bone": "hand-l",
+   "for": "ba",
+   "act": [
+    "teach"
+   ],
+   "note": "sách mở trên tay trái"
+  },
+  "act-towhook-m": {
+   "bone": "hand-l",
+   "for": "m",
+   "act": [
+    "hook"
+   ],
+   "note": "móc và dây kéo xe"
+  },
+  "act-towhook-f": {
+   "bone": "hand-l",
+   "for": "f",
+   "act": [
+    "hook"
+   ],
+   "note": "móc và dây kéo xe"
+  },
+  "act-litter-m": {
+   "bone": "pelvis",
+   "for": "m",
+   "act": [
+    "litter"
+   ],
+   "note": "cáng, gắn hông người đi trước; người sau đứng lùi 2,1 m, người nằm ở giữa, mặt cáng cao 0,75 m"
+  },
+  "act-litter-f": {
+   "bone": "pelvis",
+   "for": "f",
+   "act": [
+    "litter"
+   ],
+   "note": "cáng, gắn hông người đi trước; người sau đứng lùi 2,1 m, người nằm ở giữa, mặt cáng cao 0,75 m"
+  }
+ },
+ "instead": {
+  "drink": "eat",
+  "toast": "cheer",
+  "serve": "idle",
+  "desk": "study",
+  "shop": "idle",
+  "argue": "talk",
+  "shake": "talk",
+  "protest": "cheer",
+  "machine": "idle",
+  "treat": "idle",
+  "litter": "walk",
+  "hose": "idle",
+  "hoe": "idle"
+ },
+ "looks": {
+  "nam1": {
+   "photo": "nam1.webp",
+   "sex": "m",
+   "age": "adult",
+   "far": "nam1",
+   "mau": [
+    16777215,
+    7227187,
+    1380877,
+    3554371,
+    5004134,
+    12040120,
+    11645361,
+    16777215
+   ],
+   "toc": [
+    1380877,
+    1511951,
+    2825493,
+    9276038
+   ],
+   "fam": "m",
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "nam2": {
+   "photo": "nam2.webp",
+   "sex": "m",
+   "age": "adult",
+   "far": "nam1",
+   "mau": [
+    16777215,
+    14720379,
+    10978404,
+    4150124,
+    4478047,
+    3092267,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    10978404,
+    2825493,
+    5190688,
+    8207134,
+    11768163
+   ],
+   "fam": "m",
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "nam3": {
+   "photo": "nam3.webp",
+   "sex": "m",
+   "age": "adult",
+   "far": "nam1",
+   "mau": [
+    16777215,
+    14915683,
+    1248261,
+    6561821,
+    2171169,
+    10065813,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    1248261,
+    1511951,
+    2825493
+   ],
+   "fam": "m",
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "nam4": {
+   "photo": "nam4.webp",
+   "sex": "m",
+   "age": "adult",
+   "far": "nam1",
+   "mau": [
+    16777215,
+    9987402,
+    2234902,
+    2239013,
+    3550754,
+    9539212,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    2234902,
+    1511951,
+    2825493
+   ],
+   "fam": "m",
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "nam5": {
+   "photo": "nam5.webp",
+   "sex": "m",
+   "age": "adult",
+   "far": "nam1",
+   "mau": [
+    16777215,
+    10906694,
+    6241317,
+    76646,
+    2436913,
+    11051409,
+    16777215,
+    1447186
+   ],
+   "toc": [
+    6241317,
+    1511951,
+    2825493
+   ],
+   "fam": "m",
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "nam6": {
+   "photo": "nam6.webp",
+   "sex": "m",
+   "age": "adult",
+   "far": "nam1",
+   "mau": [
+    16777215,
+    12813676,
+    2825237,
+    1316112,
+    394755,
+    1776151,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    2825237,
+    1511951,
+    5190688,
+    8207134,
+    9276038
+   ],
+   "fam": "m",
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "nu1": {
+   "photo": "nu1.webp",
+   "sex": "f",
+   "age": "adult",
+   "far": "nu1",
+   "mau": [
+    16777215,
+    13537904,
+    9266495,
+    12412274,
+    2966095,
+    2695454,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    9266495,
+    2825493,
+    5190688,
+    8207134,
+    11768163
+   ],
+   "fam": "f",
+   "rows": 814,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.6667,
+    "cheer": 1.303,
+    "run": 0.8365,
+    "clap": 0.8261,
+    "dance": 0.6883,
+    "argue": 0.7067,
+    "teach": 0.9118
+   }
+  },
+  "nu2": {
+   "photo": "nu2.webp",
+   "sex": "f",
+   "age": "adult",
+   "far": "nu1",
+   "mau": [
+    16777215,
+    12878958,
+    1446671,
+    7876981,
+    1579027,
+    2499611,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    1446671,
+    1511951,
+    2825493
+   ],
+   "fam": "f",
+   "rows": 814,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.6667,
+    "cheer": 1.303,
+    "run": 0.8365,
+    "clap": 0.8261,
+    "dance": 0.6883,
+    "argue": 0.7067,
+    "teach": 0.9118
+   }
+  },
+  "nu3": {
+   "photo": "nu3.webp",
+   "sex": "f",
+   "age": "adult",
+   "far": "nu1",
+   "mau": [
+    16777215,
+    13930594,
+    2562576,
+    2432284,
+    3823221,
+    5978925,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    2562576,
+    1511951,
+    2825493,
+    5190688
+   ],
+   "skirt": true,
+   "fam": "f",
+   "rows": 814,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.6667,
+    "cheer": 1.303,
+    "run": 0.8365,
+    "clap": 0.8261,
+    "dance": 0.6883,
+    "argue": 0.7067,
+    "teach": 0.9118
+   }
+  },
+  "nu4": {
+   "photo": "nu4.webp",
+   "sex": "f",
+   "age": "adult",
+   "far": "nu1",
+   "mau": [
+    16777215,
+    12746578,
+    1709070,
+    1973534,
+    1250326,
+    1643280,
+    13027295,
+    16777215
+   ],
+   "toc": [
+    1709070,
+    1511951,
+    2825493
+   ],
+   "fam": "f",
+   "rows": 814,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.6667,
+    "cheer": 1.303,
+    "run": 0.8365,
+    "clap": 0.8261,
+    "dance": 0.6883,
+    "argue": 0.7067,
+    "teach": 0.9118
+   }
+  },
+  "nu5": {
+   "photo": "nu5.webp",
+   "sex": "f",
+   "age": "adult",
+   "far": "nu1",
+   "mau": [
+    16777215,
+    13732971,
+    7163966,
+    4409443,
+    1249552,
+    1775638,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    7163966,
+    2825493,
+    5190688,
+    8207134,
+    11768163
+   ],
+   "skirt": true,
+   "fam": "f",
+   "rows": 814,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.6667,
+    "cheer": 1.303,
+    "run": 0.8365,
+    "clap": 0.8261,
+    "dance": 0.6883,
+    "argue": 0.7067,
+    "teach": 0.9118
+   }
+  },
+  "nu6": {
+   "photo": "nu6.webp",
+   "sex": "f",
+   "age": "adult",
+   "far": "nu1",
+   "mau": [
+    16777215,
+    12421223,
+    2168594,
+    7233079,
+    6838579,
+    2236187,
+    16777215,
+    14144979
+   ],
+   "toc": [
+    2168594
+   ],
+   "skirt": true,
+   "fam": "f",
+   "rows": 814,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.6667,
+    "cheer": 1.303,
+    "run": 0.8365,
+    "clap": 0.8261,
+    "dance": 0.6883,
+    "argue": 0.7067,
+    "teach": 0.9118
+   }
+  },
+  "trai1": {
+   "photo": "tre1.webp",
+   "sex": "m",
+   "age": "child",
+   "far": "trai1",
+   "mau": [
+    16777215,
+    14192495,
+    2102543,
+    1726091,
+    6188918,
+    8355711,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    2102543,
+    2825493,
+    5190688,
+    8207134,
+    11768163
+   ],
+   "fam": "boy",
+   "rows": 1628,
+   "stride": 0.688,
+   "sec": 1,
+   "secOf": {
+    "run": 0.8745
+   }
+  },
+  "trai2": {
+   "photo": "tre2.webp",
+   "sex": "m",
+   "age": "child",
+   "far": "trai1",
+   "mau": [
+    16777215,
+    7490105,
+    2300694,
+    10178868,
+    4669240,
+    3614496,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    2300694,
+    1511951,
+    2825493
+   ],
+   "fam": "boy",
+   "rows": 1628,
+   "stride": 0.688,
+   "sec": 1,
+   "secOf": {
+    "run": 0.8745
+   }
+  },
+  "trai3": {
+   "photo": "tre4.webp",
+   "sex": "m",
+   "age": "child",
+   "far": "trai1",
+   "mau": [
+    16777215,
+    13012578,
+    1511951,
+    6258538,
+    7168594,
+    3095372,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    1511951,
+    1511951
+   ],
+   "fam": "boy",
+   "rows": 1628,
+   "stride": 0.688,
+   "sec": 1,
+   "secOf": {
+    "run": 0.8745
+   }
+  },
+  "gai1": {
+   "photo": "tre1.webp",
+   "sex": "f",
+   "age": "child",
+   "far": "gai1",
+   "mau": [
+    16777215,
+    13471081,
+    8938049,
+    12257446,
+    9082529,
+    10379934,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    8938049,
+    2825493,
+    5190688,
+    8207134,
+    11768163
+   ],
+   "fam": "girl",
+   "rows": 2044,
+   "stride": 0.842,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.6667,
+    "cheer": 1.303,
+    "run": 0.7468,
+    "clap": 0.8261,
+    "dance": 0.6883
+   }
+  },
+  "gai3": {
+   "photo": "tre3.webp",
+   "sex": "f",
+   "age": "child",
+   "far": "trai1",
+   "mau": [
+    16777215,
+    9067070,
+    2300694,
+    14263361,
+    3817298,
+    13127743,
+    16777215,
+    14721082
+   ],
+   "toc": [
+    2300694,
+    1511951,
+    2825493
+   ],
+   "skirt": true,
+   "fam": "boy",
+   "rows": 1628,
+   "stride": 0.688,
+   "sec": 1,
+   "secOf": {
+    "run": 0.8745
+   }
+  },
+  "gai4": {
+   "photo": "tre3.webp",
+   "sex": "f",
+   "age": "child",
+   "far": "gai1",
+   "mau": [
+    16777215,
+    13668195,
+    1905680,
+    13195083,
+    4478575,
+    4025228,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    1905680,
+    1511951,
+    2825493
+   ],
+   "fam": "girl",
+   "rows": 2044,
+   "stride": 0.842,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.6667,
+    "cheer": 1.303,
+    "run": 0.7468,
+    "clap": 0.8261,
+    "dance": 0.6883
+   }
+  },
+  "gai2": {
+   "photo": "tre2.webp",
+   "sex": "f",
+   "age": "child",
+   "far": "gai1",
+   "mau": [
+    16777215,
+    13668195,
+    2168594,
+    5201736,
+    5135943,
+    2236187,
+    16777215,
+    6300720
+   ],
+   "toc": [
+    2168594
+   ],
+   "skirt": true,
+   "fam": "girl",
+   "rows": 2044,
+   "stride": 0.842,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.6667,
+    "cheer": 1.303,
+    "run": 0.7468,
+    "clap": 0.8261,
+    "dance": 0.6883
+   }
+  },
+  "ong1": {
+   "photo": "ong1.webp",
+   "sex": "m",
+   "age": "elder",
+   "far": "ong1",
+   "mau": [
+    16777215,
+    13075305,
+    8150864,
+    4865077,
+    1447445,
+    3486511,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    8150864,
+    9276038,
+    13223358
+   ],
+   "fam": "ong",
+   "rows": 2460,
+   "stride": 0.442,
+   "sec": 1.375,
+   "secOf": {
+    "walk": 1.375,
+    "carry": 1.375,
+    "run": 1.9247
+   }
+  },
+  "ong2": {
+   "photo": "ong2.webp",
+   "sex": "m",
+   "age": "elder",
+   "far": "ong1",
+   "mau": [
+    16777215,
+    14914675,
+    8672320,
+    13224914,
+    4345428,
+    2696993,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    8672320
+   ],
+   "fam": "ong",
+   "rows": 2460,
+   "stride": 0.442,
+   "sec": 1.375,
+   "secOf": {
+    "walk": 1.375,
+    "carry": 1.375,
+    "run": 1.9247
+   }
+  },
+  "ba1": {
+   "photo": "ba1.webp",
+   "sex": "f",
+   "age": "elder",
+   "far": "ba1",
+   "mau": [
+    16777215,
+    14850682,
+    10591640,
+    11909040,
+    2240053,
+    1249806,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    10591640,
+    13223358
+   ],
+   "skirt": true,
+   "fam": "ba",
+   "rows": 3114,
+   "stride": 0.432,
+   "sec": 1.375,
+   "secOf": {
+    "walk": 1.375,
+    "carry": 1.375,
+    "run": 1.9491
+   }
+  },
+  "ba2": {
+   "photo": "ba2.webp",
+   "sex": "f",
+   "age": "elder",
+   "far": "ba1",
+   "mau": [
+    16777215,
+    14784887,
+    13223358,
+    4268060,
+    1577742,
+    1249549,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    13223358,
+    9276038
+   ],
+   "fam": "ba",
+   "rows": 3114,
+   "stride": 0.432,
+   "sec": 1.375,
+   "secOf": {
+    "walk": 1.375,
+    "carry": 1.375,
+    "run": 1.9491
+   }
+  },
+  "yta": {
+   "photo": "yta.webp",
+   "sex": "f",
+   "age": "adult",
+   "job": "nurse",
+   "far": "nu1",
+   "mau": [
+    16777215,
+    13536869,
+    1905935,
+    16777215,
+    16777215,
+    16777215,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    1905935,
+    1511951,
+    2825493
+   ],
+   "fam": "f",
+   "rows": 814,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.6667,
+    "cheer": 1.303,
+    "run": 0.8365,
+    "clap": 0.8261,
+    "dance": 0.6883,
+    "argue": 0.7067,
+    "teach": 0.9118
+   }
+  },
+  "canhsat": {
+   "photo": "canhsat.webp",
+   "sex": "m",
+   "age": "adult",
+   "job": "police",
+   "far": "nam1",
+   "mau": [
+    16777215,
+    15638139,
+    1380108,
+    16777215,
+    16777215,
+    16777215,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    1380108
+   ],
+   "fam": "m",
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "cuuhoa": {
+   "photo": "cuuhoa.webp",
+   "sex": "m",
+   "age": "adult",
+   "job": "fire",
+   "far": "nam1",
+   "mau": [
+    16777215,
+    8867639,
+    6111533,
+    16777215,
+    16777215,
+    16777215,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    6111533
+   ],
+   "fam": "m",
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "cuuthuong": {
+   "photo": "cuuthuong.webp",
+   "sex": "f",
+   "age": "adult",
+   "job": "medic",
+   "far": "nu1",
+   "mau": [
+    16777215,
+    13535588,
+    4074012,
+    16777215,
+    16777215,
+    16777215,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    4074012,
+    2825493,
+    5190688,
+    8207134,
+    11768163
+   ],
+   "fam": "f",
+   "rows": 814,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.6667,
+    "cheer": 1.303,
+    "run": 0.8365,
+    "clap": 0.8261,
+    "dance": 0.6883,
+    "argue": 0.7067,
+    "teach": 0.9118
+   }
+  },
+  "bacsi": {
+   "photo": "tre4.webp",
+   "sex": "m",
+   "age": "adult",
+   "job": "nurse",
+   "far": "nam1",
+   "mau": [
+    16777215,
+    14060397,
+    5192234,
+    16777215,
+    16777215,
+    16777215,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    5192234,
+    5190688,
+    9276038
+   ],
+   "fam": "m",
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "tho": {
+   "photo": "tho.webp",
+   "sex": "m",
+   "age": "adult",
+   "job": "worker",
+   "far": "nam1",
+   "mau": [
+    16777215,
+    12942937,
+    4730652,
+    16777215,
+    16777215,
+    16777215,
+    16777215,
+    16777215
+   ],
+   "toc": [
+    4730652,
+    1511951,
+    2825493
+   ],
+   "fam": "m",
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  }
+ },
+ "zones": [
+  "giữ nguyên",
+  "da",
+  "tóc",
+  "áo",
+  "quần",
+  "giày",
+  "áo trong",
+  "điểm nhấn"
+ ],
+ "tris": {
+  "nam1~0": 1122,
+  "nam1~1": 453,
+  "nam1~2": 138,
+  "nam1~c": 4007,
+  "nam2~0": 1133,
+  "nam2~1": 447,
+  "nam2~c": 4012,
+  "nam3~0": 1176,
+  "nam3~1": 476,
+  "nam3~c": 4033,
+  "nam4~0": 1350,
+  "nam4~1": 516,
+  "nam4~c": 4117,
+  "nam5~0": 1133,
+  "nam5~1": 454,
+  "nam5~c": 4007,
+  "nam6~0": 1245,
+  "nam6~1": 507,
+  "nam6~c": 4070,
+  "nu1~0": 1341,
+  "nu1~1": 517,
+  "nu1~2": 138,
+  "nu1~c": 4117,
+  "nu2~0": 1349,
+  "nu2~1": 519,
+  "nu2~c": 4146,
+  "nu3~0": 1349,
+  "nu3~1": 516,
+  "nu3~c": 4133,
+  "nu4~0": 1343,
+  "nu4~1": 519,
+  "nu4~c": 4143,
+  "nu5~0": 1342,
+  "nu5~1": 516,
+  "nu5~c": 4111,
+  "nu6~0": 1314,
+  "nu6~1": 511,
+  "nu6~c": 4043,
+  "trai1~0": 1131,
+  "trai1~1": 446,
+  "trai1~2": 138,
+  "trai1~c": 4005,
+  "trai2~0": 1131,
+  "trai2~1": 462,
+  "trai2~c": 4006,
+  "trai3~0": 1268,
+  "trai3~1": 511,
+  "trai3~c": 4056,
+  "gai1~0": 1143,
+  "gai1~1": 452,
+  "gai1~2": 138,
+  "gai1~c": 4008,
+  "gai3~0": 1346,
+  "gai3~1": 499,
+  "gai3~c": 4007,
+  "gai4~0": 1283,
+  "gai4~1": 506,
+  "gai4~c": 4144,
+  "gai2~0": 1317,
+  "gai2~1": 505,
+  "gai2~c": 3897,
+  "ong1~0": 1187,
+  "ong1~1": 475,
+  "ong1~2": 138,
+  "ong1~c": 4036,
+  "ong2~0": 1129,
+  "ong2~1": 448,
+  "ong2~c": 4010,
+  "ba1~0": 1320,
+  "ba1~1": 503,
+  "ba1~2": 138,
+  "ba1~c": 4134,
+  "ba2~0": 1348,
+  "ba2~1": 517,
+  "ba2~c": 4146,
+  "yta~0": 1345,
+  "yta~1": 695,
+  "yta~c": 4101,
+  "canhsat~0": 1180,
+  "canhsat~1": 694,
+  "canhsat~c": 4062,
+  "cuuhoa~0": 1157,
+  "cuuhoa~1": 678,
+  "cuuhoa~c": 4037,
+  "cuuthuong~0": 1227,
+  "cuuthuong~1": 692,
+  "cuuthuong~c": 4085,
+  "bacsi~0": 1155,
+  "bacsi~1": 683,
+  "bacsi~c": 4065,
+  "tho~0": 1168,
+  "tho~1": 680,
+  "tho~c": 4037,
+  "tool-cane~0": 108,
+  "tool-clipboard~0": 36,
+  "tool-baby~0": 364,
+  "tool-medkit~0": 112,
+  "tool-box~0": 88,
+  "tool-axe~0": 96,
+  "act-spoon-m~0": 88,
+  "act-spoon-f~0": 88,
+  "act-spoon-boy~0": 88,
+  "act-spoon-girl~0": 88,
+  "act-spoon-ong~0": 88,
+  "act-spoon-ba~0": 88,
+  "act-cup-m~0": 120,
+  "act-cup-f~0": 120,
+  "act-cup-ong~0": 120,
+  "act-cup-ba~0": 120,
+  "act-pen-m~0": 36,
+  "act-pen-f~0": 36,
+  "act-pen-boy~0": 36,
+  "act-pen-girl~0": 36,
+  "act-pen-ong~0": 36,
+  "act-pen-ba~0": 36,
+  "act-sign-m~0": 84,
+  "act-sign-f~0": 84,
+  "act-sign-ong~0": 84,
+  "act-sign-ba~0": 84,
+  "act-basket-m~0": 408,
+  "act-basket-f~0": 408,
+  "act-basket-ong~0": 408,
+  "act-basket-ba~0": 408,
+  "act-hoe-m~0": 76,
+  "act-hoe-f~0": 76,
+  "act-hose-m~0": 194,
+  "act-hose-f~0": 194,
+  "act-ladle-m~0": 94,
+  "act-ladle-f~0": 94,
+  "act-ladle-ong~0": 94,
+  "act-ladle-ba~0": 94,
+  "act-cloth-m~0": 80,
+  "act-cloth-f~0": 80,
+  "act-cloth-ong~0": 80,
+  "act-cloth-ba~0": 80,
+  "act-book-m~0": 16,
+  "act-book-f~0": 16,
+  "act-book-ong~0": 16,
+  "act-book-ba~0": 16,
+  "act-towhook-m~0": 122,
+  "act-towhook-f~0": 122,
+  "act-litter-m~0": 124,
+  "act-litter-f~0": 124
+ }
+}

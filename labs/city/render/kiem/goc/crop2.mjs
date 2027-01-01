@@ -1,0 +1,3 @@
+// node crop2.mjs ra.png anh.png x y w h scale
+import { createRequire } from 'node:module'; import fs from 'node:fs'; const R='__REPO__/'; const { chromium } = createRequire(R+'package.json')('playwright-core');
+const [out,f,x,y,w,h,s]=process.argv.slice(2); const b=await chromium.launch({channel:'chrome'}); const p=await b.newPage({viewport:{width:Math.round(w*s),height:Math.round(h*s)}}); await p.setContent(`<body style="margin:0;overflow:hidden"><img style="position:absolute;left:${-x*s}px;top:${-y*s}px;transform-origin:0 0;transform:scale(${s});image-rendering:pixelated" src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}">`); await p.waitForTimeout(200); await p.screenshot({path:out}); await b.close();

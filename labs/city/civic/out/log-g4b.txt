@@ -1,0 +1,4 @@
+g4-tranhop modern blind seed 101: 60 năm, 88 giây, dân 519, lỗi 0
+g4-tranhop modern blind seed 103: 60 năm, 96 giây, dân 818, lỗi 0
+g4-tranhop modern blind seed 102: 60 năm, 97 giây, dân 680, lỗi 0
+g4-tranhop modern blind seed 104: 60 năm, 115 giây, dân 687, lỗi 0

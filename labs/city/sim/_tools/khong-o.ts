@@ -1,0 +1,2 @@
+const { town } = await import('../my/check/setup.ts'), { metres } = await import('../my/core/city.ts');
+for (const s of [1, 2, 3]) { const w = town(s, 1000, 'modern'), B = [...w.map.bays.values()], k: Record<string, number[]> = {}; for (const p of w.places) if (p.org >= 0 || p.kind === 'home' || ['park', 'cemetery'].includes(p.kind)) (k[p.kind] ??= []).push(Math.min(...B.map((b: any) => metres(w.map, p, b)))); console.log(s, Object.entries(k).map(([a, v]) => `${a} ${v.sort((x, y) => x - y)[v.length >> 1].toFixed(0)}/${v.at(-1)!.toFixed(0)}`).join('  ')); }

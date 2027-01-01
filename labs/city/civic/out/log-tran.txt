@@ -1,0 +1,23 @@
+tran-tong modern learn seed 101: 60 năm, 61 giây, dân 674, lỗi 0
+_tools/hang.sh: line 6: 87046 Done                    tr '\n' '\0' < "$1"
+     87047 Terminated: 15          | xargs -0 -P "$P" -n 1 sh -c 'IFS="|"; set -- $0; TAG=$1 KNOB=$2 TRUTH=$5 node check/civ-run.ts $4 $N $Y $ST $3'
+goc modern blind seed 101: 60 năm, 74 giây, dân 790, lỗi 0
+goc-bo modern blind seed 101: 60 năm, 34 giây, dân 720, lỗi 0
+tran-tong modern learn seed 102: 60 năm, 42 giây, dân 646, lỗi 0
+tran-hai modern learn seed 101: 60 năm, 65 giây, dân 696, lỗi 0
+goc modern blind seed 102: 60 năm, 68 giây, dân 784, lỗi 0
+tran-hop modern blind seed 101: 60 năm, 84 giây, dân 859, lỗi 0
+tran-hop modern blind seed 102: 60 năm, 68 giây, dân 786, lỗi 0
+tran-hai modern learn seed 102: 60 năm, 56 giây, dân 626, lỗi 0
+goc modern blind seed 103: 60 năm, 61 giây, dân 708, lỗi 0
+tran-tong modern learn seed 103: 60 năm, 55 giây, dân 608, lỗi 0
+tran-hai modern learn seed 103: 60 năm, 74 giây, dân 671, lỗi 0
+tran-hop modern blind seed 103: 60 năm, 87 giây, dân 748, lỗi 0
+goc modern blind seed 104: 60 năm, 73 giây, dân 763, lỗi 0
+tran-tong modern learn seed 104: 60 năm, 78 giây, dân 797, lỗi 0
+_tools/hang.sh: line 6: 87729 Done                    tr '\n' '\0' < "$1"
+     87730 Terminated: 15          | xargs -0 -P "$P" -n 1 sh -c 'IFS="|"; set -- $0; TAG=$1 KNOB=$2 TRUTH=$5 node check/civ-run.ts $4 $N $Y $ST $3'
+tran-hai modern learn seed 104: 60 năm, 55 giây, dân 711, lỗi 0
+tran-hop modern blind seed 104: 60 năm, 57 giây, dân 779, lỗi 0
+goc modern blind seed 105: 60 năm, 53 giây, dân 692, lỗi 0
+tran-tong modern learn seed 105: 60 năm, 50 giây, dân 743, lỗi 0

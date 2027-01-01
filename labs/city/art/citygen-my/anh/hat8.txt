@@ -1,0 +1,5 @@
+8 1-thuoc-dia-600 nhà 165 nhà cao  biểu tượng steeple
+8 2-hoi-nuoc-1000 nhà 194 nhà cao 11 8 8 8 biểu tượng steeple light mill bridge lady tank
+8 3-dien-1500 nhà 194 nhà cao 34 25 12 11 8 8 8 8 biểu tượng steeple light mill bridge lady tank capitol station gilded
+8 4-hien-dai-2000 nhà 212 nhà cao 44 40 36 25 16 16 12 8 8 8 8 biểu tượng steeple light mill bridge lady tank capitol station gilded arches needle stadium
+8 5-tuong-lai-2500 nhà 249 nhà cao 46 36 30 27 20 17 16 13 12 8 8 8 8 biểu tượng steeple light mill bridge lady tank capitol station gilded arches needle stadium wheel garden ladder

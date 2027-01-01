@@ -1,0 +1,43 @@
+2 seed, 1000 người lúc đầu, 6 năm × 12 ngày, bản đồ future của art
+
+| S | 30 |
+|---|---|
+| một ngày xem ở 1x (phút thật) | 48 |
+| người lớn: phần ngày đi đường | **13,2%** |
+| trong đó đi bộ ngoài phố | 9,8% |
+| trong đó đi trong nhà | 2,6% |
+| seed tệ nhất | 14,5% |
+| số người lớn đi quá 15% ngày | 33% |
+| nhà tới chỗ làm, giữa (m) | 154 |
+| đang đi bộ ngoài phố lúc trưa, chiều | 8%, 17% |
+| cứu thương tới: phút thành phố, giữa / p90 | 17 / 23 |
+| cứu thương tới: giây thật ở 1x, giữa / p90 | 34 / 46 |
+| ca nặng: chết trước khi tới viện / chết trong viện | 15% / 11% |
+| dân (min..max) | 918..1.030 |
+| dân cuối, trung bình | 983 |
+| có việc % | 93..99 |
+| tiền giữa mỗi hộ | 358..640 |
+| hộ túng % | 0..1 |
+| 10% giàu nhất giữ % | 17..22 |
+| ví dụ 1: tai nạn do nhậu / đủ cả tới, nhập viện, dọn | 47 / 15 |
+| ví dụ 2: cưới / vốn là người lạ / có con / con đủ 6 tuổi | 61 / 33 / 16 / 0 |
+| chuyện lớn mỗi 10 phút thật ở 1x | 1,34 |
+| không có chỗ ngồi đứng nằm trong nhà | 1,7% |
+| mặt bằng không phải nhà ở đang đóng | 24% |
+| crash, mỗi ngày trên 1.000 dân | 0,66 |
+| brawl, mỗi ngày trên 1.000 dân | 0,09 |
+| jailed, mỗi ngày trên 1.000 dân | 0,11 |
+| die, mỗi ngày trên 1.000 dân | 3,83 |
+| born, mỗi ngày trên 1.000 dân | 2,91 |
+| wed, mỗi ngày trên 1.000 dân | 0,52 |
+| date, mỗi ngày trên 1.000 dân | 0,97 |
+| met, mỗi ngày trên 1.000 dân | 1,62 |
+| affair, mỗi ngày trên 1.000 dân | 0,03 |
+| fire, mỗi ngày trên 1.000 dân | 0,13 |
+| ruin, mỗi ngày trên 1.000 dân | 0,02 |
+| maimed, mỗi ngày trên 1.000 dân | 0,06 |
+| strike, mỗi ngày trên 1.000 dân | 0,03 |
+| come, mỗi ngày trên 1.000 dân | 0,47 |
+| leave, mỗi ngày trên 1.000 dân | 0,20 |
+
+18 giây

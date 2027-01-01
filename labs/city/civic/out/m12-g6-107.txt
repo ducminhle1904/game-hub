@@ -1,0 +1,19 @@
+seed 107 modern: 26 việc cấp thành phố, 2 chuỗi bỏ cách không ăn thua rồi khá lên, 2 chuỗi có dây nối thẳng
+
+== Ít trẻ sinh ra: nặng 0.73 trước khi đổi cách, 0.00 trong bốn năm sau
+#311 năm 1.0 named count (few-births) x=36 [James Murphy] vì count:-1 s-lone:-1 bởi 
+#1024 năm 2.8 act Mời thợ nơi khác tới (invite-hands) x=240 [Daniel Rivera] vì belief:-1 s-lone:-1 bởi 311
+#2337 năm 5.3 failed Mời thợ nơi khác tới (invite-hands) x=-47 [Daniel Rivera] vì - bởi 1024
+#2517 năm 5.5 act Mở nhà trẻ của thành phố (nursery) x=1059 [Daniel Rivera] vì belief:1747 s-busy:-1 retry:1024 bởi 311,1747,1024
+#3483 năm 7.0 repeal Mời thợ nơi khác tới (invite-hands) x=0 [Daniel Rivera] vì sidefx:81 bởi 1024,81
+#3814 năm 7.5 worked Mở nhà trẻ của thành phố (nursery) x=78 [Daniel Rivera] vì built:-1 bởi 2517
+#4155 năm 8.0 solved  (few-births) x=7 [] vì - bởi 2517
+
+== Tiền nhà quá cao: nặng 0.58 trước khi đổi cách, 0.11 trong bốn năm sau
+#81 năm 0.3 named gripe (high-rent) x=24 [Lucy Nowak] vì gripe:-1 s-scarce:-1 bởi 
+#1134 năm 3.0 act Đánh thuế đất bỏ trống (empty-lot-tax) x=60 [Daniel Rivera] vì belief:-1 s-scarce:-1 bởi 81
+#2338 năm 5.3 failed Đánh thuế đất bỏ trống (empty-lot-tax) x=-38 [Daniel Rivera] vì - bởi 1134
+#2362 năm 5.3 act Phiếu đỡ tiền nhà cho nhà nghèo (rent-note) x=132 [Daniel Rivera] vì belief:-1 s-scarce:-1 retry:1134 vow:1617 bởi 81,1134,1617
+#3812 năm 7.5 worked Phiếu đỡ tiền nhà cho nhà nghèo (rent-note) x=25 [Daniel Rivera] vì - bởi 2362
+#3833 năm 7.5 repeal Đánh thuế đất bỏ trống (empty-lot-tax) x=0 [Daniel Rivera] vì sidefx:689 bởi 1134,689
+#5641 năm 10.3 solved  (high-rent) x=10 [] vì - bởi 2362

@@ -1,0 +1,3 @@
+ĐẠT  seed 1 modern 5 năm: 323 chuyện yêu, dưới 18: 0, quen từ lúc nhỏ: 0, dấu bị mất: 0, trạng thái sai: 0; 8 thư giờ học, sai tuổi: 0; mỗi người ghi 10 người
+ĐẠT  seed 2 modern 5 năm: 369 chuyện yêu, dưới 18: 0, quen từ lúc nhỏ: 0, dấu bị mất: 0, trạng thái sai: 0; 24 thư giờ học, sai tuổi: 0; mỗi người ghi 10 người
+ĐẠT  seed 3 modern 5 năm: 397 chuyện yêu, dưới 18: 0, quen từ lúc nhỏ: 0, dấu bị mất: 0, trạng thái sai: 0; 13 thư giờ học, sai tuổi: 0; mỗi người ghi 11 người

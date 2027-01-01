@@ -1,0 +1,6 @@
+// so mã băm của hai bản lõi khi không có bước đổi nào: node _tools/bam.ts <thư mục A> <thư mục B>
+import { spawn } from 'node:child_process';
+const [A = 'giao-cang-2b-cuoi', B = 'my', years = '3'] = process.argv.slice(2), root = new URL('..', import.meta.url).pathname;
+const one = (d: string, era: string, seed: number, n: number): Promise<string> => new Promise((ok) => { const c = spawn('node', ['--input-type=module', '-e', `const {town}=await import('${root}${d}/check/setup.ts'),{run,digest}=await import('${root}${d}/core/sim.ts');const w=town(${seed},${n},'${era}');run(w,${years}*12*86400);console.log(digest(w)+' '+w.log.length+' '+w.alive.length)`]); let s = ''; c.stdout.on('data', (x) => (s += x)); c.stderr.on('data', (x) => (s += x)); c.on('exit', () => ok(s.trim())); });
+let bad = 0; for (const [era, seed, n] of [['modern', 1, 1000], ['modern', 7, 300], ['medieval', 1, 600], ['medieval', 4, 600], ['future', 1, 1000], ['future', 2, 600]] as const) { const [a, b] = await Promise.all([one(A, era, seed, n), one(B, era, seed, n)]); if (a !== b) bad++; console.log(`${a === b ? 'ĐẠT ' : 'HỎNG'} ${era} ${seed} ${n} người ${years} năm: ${a.slice(0, 60)} | ${b.slice(0, 300)}`); }
+process.exit(bad ? 1 : 0);

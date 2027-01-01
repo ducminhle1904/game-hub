@@ -1,0 +1,39 @@
+Phố Đèn 105 loại: đã có 44, có một phần 20, chưa có 41. Toàn bộ 115: chưa có 51
+độ phủ theo sắc: vui 14/40 (35%), trung tính 2/11 (18%), buồn 28/54 (52%)
+đường mạnh từ chuyện buồn sang chuyện vui trong số đã có: 11; chuyện buồn không có đường mạnh nào về: 19
+hạng | loại | sim | điểm nối | trạng thái mới | đường về cộng dồn | buồn chưa có đường về
+1 | Làm lành (lam-lanh) | mot | 52 | 0 | 15 | 15
+2 | Cả phố đổi màu đèn (den-doi-mau) | thieu | 51 | 3 | 30 | 7
+3 | Đoàn tụ (doan-tu) | mot | 47 | 0 | 35 | 6
+4 | Tiệc gia đình (tiec-nha) | thieu | 39 | 0 | 35 | 6
+5 | Quyên góp (quyen-gop) | thieu | 38 | 1 | 42 | 6
+6 | Tâm sự (tam-su) | thieu | 37 | 1 | 42 | 6
+7 | Chung tay dựng lại (chung-tay) | mot | 37 | 1 | 46 | 4
+8 | Một bước lớn của con (buoc-lon) | mot | 38 | 0 | 46 | 4
+9 | Phải lòng (phai-long) | mot | 37 | 0 | 47 | 4
+10 | Trẻ trốn học (tron-hoc) | thieu | 37 | 0 | 47 | 4
+11 | Trả hết nợ (tra-no) | thieu | 37 | 1 | 50 | 4
+12 | Cứu được trong gang tấc (cuu-kip) | mot | 38 | 1 | 53 | 4
+13 | Dựng bia tưởng nhớ (dung-bia) | thieu | 35 | 2 | 58 | 4
+14 | Đám tang (dam-tang) | mot | 36 | 1 | 63 | 4
+15 | Thăng chức (thang-chuc) | thieu | 34 | 0 | 63 | 4
+16 | Vay nợ (vay-no) | thieu | 32 | 0 | 63 | 4
+17 | Chăm người già (cham-nguoi-gia) | thieu | 30 | 0 | 63 | 4
+18 | Khỏi bệnh (khoi-benh) | mot | 31 | 0 | 64 | 3
+19 | Một đoạn phim lan khắp phố (doan-phim-lan) | thieu | 30 | 3 | 64 | 3
+20 | Truyền nghề (truyen-nghe) | thieu | 30 | 0 | 64 | 3
+21 | Làm thêm tới khuya (lam-khuya) | thieu | 29 | 0 | 64 | 3
+22 | Sinh giữa đường (sinh-doc-duong) | thieu | 30 | 0 | 64 | 3
+23 | Cầu hôn (cau-hon) | thieu | 29 | 1 | 64 | 3
+24 | Hội chợ, đêm nhạc (hoi-cho) | thieu | 28 | 0 | 64 | 3
+25 | Trẻ đi lạc (tre-di-lac) | mot | 26 | 1 | 64 | 3
+26 | Thi tài (thi-tai) | thieu | 26 | 1 | 64 | 3
+27 | Ra làm chứng (lam-chung) | mot | 27 | 2 | 64 | 3
+28 | Thành thợ giỏi (thanh-tho-gioi) | thieu | 25 | 1 | 64 | 3
+29 | Nghĩ ra thứ mới (nghi-ra-thu-moi) | thieu | 26 | 3 | 64 | 3
+30 | Xây công trình lớn (xay-lon) | mot | 26 | 2 | 64 | 3
+31 | Phất lên (phat-len) | thieu | 25 | 1 | 64 | 3
+32 | Nhặt được đồ rơi (nhat-duoc-vi) | thieu | 24 | 1 | 64 | 3
+33 | Biểu tình (bieu-tinh) | thieu | 22 | 2 | 64 | 3
+34 | Buôn lậu (buon-lau) | thieu | 21 | 2 | 64 | 3
+35 | Ra luật mới (ra-luat) | mot | 16 | 2 | 64 | 3

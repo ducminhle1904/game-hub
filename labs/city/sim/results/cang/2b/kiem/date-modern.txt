@@ -1,0 +1,3 @@
+ĐẠT  seed 1 modern: 616 lượt đôi, cạnh nhau 613, xa nhau 0, đang đi tới bàn 3, hẹn hò một mình 0; cách giữa 0.4 m, xa nhất 1.9; đợi người kia 63 lần thấy, giữa 15 phút, 90% dưới 44
+ĐẠT  seed 2 modern: 885 lượt đôi, cạnh nhau 880, xa nhau 0, đang đi tới bàn 5, hẹn hò một mình 0; cách giữa 1.3 m, xa nhất 1.9; đợi người kia 94 lần thấy, giữa 21 phút, 90% dưới 40
+ĐẠT  seed 3 modern: 816 lượt đôi, cạnh nhau 811, xa nhau 0, đang đi tới bàn 5, hẹn hò một mình 0; cách giữa 1.3 m, xa nhất 1.9; đợi người kia 88 lần thấy, giữa 22 phút, 90% dưới 59

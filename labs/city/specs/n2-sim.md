@@ -1,0 +1,1 @@
+Nhóm `art` đã xong vòng 2: bản đồ 1.000 người mới ở `/private/tmp/city/art/citygen/`, đọc mục 1 và 4 của `/private/tmp/city/art/ROUND2.md`. Họ báo `r2/core/plan.ts:30` bỏ mất căn hộ trên tiệm: hiện đại chỉ thấy 434/540 căn, trung cổ 329/456. Kiểm lại, sửa nếu đúng, rồi chạy lượt đo cuối trên bản đồ này. Nói rõ bạn cần số mét từ cửa tới từng chỗ theo dạng nào.

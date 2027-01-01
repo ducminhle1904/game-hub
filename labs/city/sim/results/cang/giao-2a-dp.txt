@@ -1,0 +1,12 @@
+Lõi chạy thật trên bản đồ cảng, thời hiện đại 1.000 người (hai thời kia cũng chạy).
+Thư mục: /private/tmp/city/sim/giao-cang/ gồm core, era, citygen, web. Đứng yên, đã khoá ghi. citygen là bản citygen-my chép nguyên, không sửa.
+Mã lõi: 69fda9b3292c. Để đối chiếu sau khi chép: seed 1, 1.000 người, hiện đại, S 30, 24 ngày ra mã băm a906562532885357 trên Node, Chrome 159 và WebKit.
+Gói tin so với bản 07ea2ee42294 bạn đang dùng:
+- Khuôn cũ giữ nguyên. Gói act ở công viên, quảng trường, nghĩa trang dài thêm một từ ở cuối, là chỗ người đó đang đứng: đọc bằng readOpen trong feed.ts, trả null nếu không ở ngoài trời. Không đọc thì người ngoài trời dồn vào một điểm.
+- KIND_IDS thêm 65 loại chuyện đời thường vào cuối, số cũ không đổi. ACTS không đổi.
+- Trong nhà: người không có ghế nay có chỗ đứng riêng dọc lối đi, gửi bằng đúng cách cũ (nhà, nút, lùi mấy mét).
+- Thang máy: lối đi trong nhà có NavNode.lift, độ dài đã gồm 12 m chờ. Lõi cho người đi đều hết độ dài ấy, nên phần vẽ phải đổi 12 m đầu thành đứng chờ rồi buồng chạy.
+Chưa có ở bản này: buýt và ga chỉ nằm trên bản đồ, chưa ai đi; xe đậu chưa vào ô slots; tầng thuê từ tầng 5 của tháp không có người. Hai việc đầu tôi làm tiếp ở bản sau.
+Bản sau còn đổi tên người sang kiểu Mỹ, tên gọi đứng TRƯỚC họ (Lauren Flores). Chỗ nào tách tên gọi từ p.name thì dùng callName trong core/home.ts.
+
+Cho điều phối: bộ kiểm 28/28 đạt ngay trên thư mục giao (sim/results/cang/giao/). Người lớn đi đường 13,1% ngày, seed tệ nhất 14,3%, trần 15%. Cứu thương giữa 20 tới 23 phút, bản đồ cũ 19 tới 23. Bộ kiểm trên bản đồ này lộ một lỗi có từ lõi cũ, đã vá: người dọn đi mà qua đời giữa đường thì ván dừng hẳn. Lõi vòng 4 c2f12d3c8eab vẫn còn lỗi đó. Chưa chấm cân bằng, làm ở 2b.

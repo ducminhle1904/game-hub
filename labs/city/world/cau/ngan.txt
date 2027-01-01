@@ -1,0 +1,455 @@
+# Dạng ngắn: vế sau của lời hai vế, đứng một mình được. Dịch bằng dich.mjs vào khoá `ngan`.
+# mã [?điều kiện] | mốc [ten] | vai: cách nói ; cách nói | vai: ...
+# mốc: gio = đúng giờ trong sổ ("Vừa nãy", "Chiều nay"); ngay = chỉ nói tới ngày ("Hôm nay", "Hôm qua"); dao = "Dạo này"; khong = không mốc
+# ten: gọi người kia bằng danh xưng và tên, không thêm "vợ là", "người yêu là" (chính chuyện này mới làm nên quan hệ ấy)
+# vai: người đang được theo là {0}, {1} hay {2} của sự kiện; câu luôn mở bằng người đó. "=" là đổi chỗ {0} với {1}. "-" là chuyện không của riêng ai
+
+# ---- 1. loại đã có trong lõi
+met | ngay ten | 0: {0} làm quen với {1} ; {0} quen thêm {1} | 1: =
+friend | ngay ten | 0: {0} và {1} thành bạn thân ; {0} kết thân với {1} | 1: =
+foe | ngay | 0: {0} và {1} cạch mặt nhau ; {0} với {1} giận nhau, không nhìn mặt | 1: =
+makeup | ngay | 0: {0} làm lành với {1} ; {0} và {1} hết giận, làm lành | 1: =
+crush | dao ten | 0: {0} thầm thích {1} | 1: {1} được {0} thầm thích
+date | ngay ten | 0: {0} tỏ tình, {1} nhận lời ; {0} và {1} thành một đôi | 1: {1} nhận lời yêu {0} ; {1} và {0} thành một đôi
+refuse | ngay ten | 0: {0} từ chối lời tỏ tình của {1} | 1: {1} tỏ tình với {0}, bị từ chối
+split | ngay ten | 0: {0} chia tay {1} ; {0} và {1} chia tay nhau | 1: {1} và {0} chia tay nhau ; {1} bị {0} nói lời chia tay
+propose | ngay ten | 0: {0} cầu hôn {1} ; {0} hỏi cưới {1} | 1: {1} được {0} cầu hôn ; {1} được {0} hỏi cưới
+wed | ngay ten | 0: {0} làm đám cưới với {1} ; {0} cưới {1} | 1: =
+affair | dao ten | 0: {0} giấu người nhà, hẹn hò với {1} ; {0} lén hẹn hò với {1} | 1: {1} lén hẹn hò với {0} ; {1} giấu mọi người, hẹn hò với {0}
+exposed | ngay | 0: {0} bị {1} phát hiện chuyện ngoại tình | 1: {1} phát hiện {0} ngoại tình | 2: {2} bị lộ chuyện lén hẹn hò với {0}
+forgive | ngay | 0: {0} tha cho {1} chuyện ngoại tình | 1: {1} được {0} tha chuyện ngoại tình
+divorce | ngay ten | 0: {0} ly hôn với {1} ; {0} và {1} ly hôn | 1: =
+preg | ngay | 0: {0} biết mình có thai | 1: {1} hay tin {0} có thai
+quarrel | gio | 0: {0} cãi nhau với {1} ; {0} to tiếng với {1} | 1: =
+born ?slave | ngay | 1: {1} sinh con, luật giữ đứa bé làm nô lệ | 2: {2} có con, luật giữ đứa bé làm nô lệ
+born | ngay | 1: {1} sinh {0} ; {1} đón {0} chào đời | 2: {2} đón {0} chào đời
+school | ngay | 0: {0} đi học buổi đầu tiên
+grown | ngay | 0: {0} tròn tuổi trưởng thành ; {0} đủ tuổi thành người lớn
+grad | ngay | 0: {0} tốt nghiệp ra trường ; {0} học xong, ra trường | 1: {1} mừng {0} tốt nghiệp
+shaped | dao | 0: {0} sống lầm lì, ít tin ai
+retire | ngay | 0: {0} nghỉ hưu ; {0} làm buổi cuối rồi về hưu
+die | ngay | 0: {0} qua đời
+bury | ngay | 0: {0} được mọi người đưa tiễn lần cuối
+adopt | ngay | 0: {0} nhận {1} làm con nuôi | 1: {1} được {0} nhận làm con nuôi
+moved | ngay | 0: {0} dọn sang nhà mới ; {0} chuyển tới nhà mới
+heir | ngay | 0: {0} được chia phần thừa kế ; {0} nhận một khoản thừa kế
+come | ngay | 0: {0} tới thành phố tìm việc ; {0} mới tới thành phố, đang tìm việc
+back | ngay | 0: {0} trở về thành phố sau nhiều năm ; {0} về lại thành phố sống sau nhiều năm
+leave | ngay | 0: {0} rời thành phố
+hire | ngay | 0: {0} nhận việc {n} ; {0} được nhận làm {n}
+quit | ngay | 0: {0} đổi sang chỗ làm tốt hơn ; {0} bỏ chỗ cũ, sang chỗ làm tốt hơn
+fired | ngay | 0: {0} bị đuổi việc ; {0} bị cho thôi việc
+laid | ngay | 0: {0} mất việc vì chỗ làm cắt người ; {0} bị cắt việc vì chỗ làm bớt người
+order | ngay | -: {n} trúng đơn hàng lớn
+lost | ngay | -: {n} mất mối hàng lớn
+cut | ngay | -: {n} cắt lương thợ
+raise | ngay | -: {n} tăng lương cho thợ
+strike | ngay | 0: {0} dẫn đầu cuộc đình công ; {0} rủ cả chỗ làm đình công | 1: {1} bị thợ đình công
+won | ngay | 0: {0} đình công thắng, lương trở lại như cũ | -: đình công thắng, lương trở lại như cũ
+broken | ngay | 0: {0} thua cuộc đình công, đi làm lại | -: cuộc đình công thất bại, thợ đi làm lại
+open | ngay | 0: {0} khai trương {n} ; {0} mở {n} của riêng mình
+close | ngay | 0: {0} phải đóng cửa chỗ làm ăn | -: {n} đóng cửa hẳn
+maimed | ngay | 0: {0} bị tai nạn lúc làm việc
+broke | dao | 0: nhà {0} cạn tiền ; nhà {0} túng tiền
+aid ?n=roof | ngay | 0: {0} cho {1} về ở nhờ | 1: {1} được {0} cho ở nhờ
+aid | ngay | 0: {0} giúp {1} tiền lúc túng ; {0} đưa tiền giúp {1} | 1: {1} túng tiền, được {0} giúp
+evict | ngay | 0: {0} bị đuổi khỏi nhà
+repay | ngay | 0: {0} trả ơn {1} bằng tiền ; {0} giúp lại {1} để trả ơn cũ | 1: {1} được {0} giúp lại để trả ơn cũ
+gather | ngay | 0: {0} đi gom tiền giúp {1} | 1: {1} được cả khu góp tiền giúp
+low | dao | 0: {0} suy sụp, không muốn gặp ai ; {0} buồn tới mức chẳng thiết gì
+hooked | dao | 0: {0} nghiện rượu ; {0} không bỏ được rượu
+sober | ngay | 0: {0} cai được rượu ; {0} bỏ hẳn được rượu
+drink | gio | 0: {0} ngồi uống rượu
+keys | gio | 0: {0} không cho {1} {xe} lúc say | 1: {1} say, được {0} ngăn không cho {xe}
+hear | ngay | 0: {0} nghe được một tin đồn
+left | ngay | 0: {0} bị bỏ quên tới tối | 1: {1} quên đón {0} tới tối
+brawl | gio | 0: {0} đánh nhau với {1} ; {0} xô xát với {1} | 1: =
+theft | ngay | 0: {0} lấy trộm tiền | 1: {1} bị mất trộm tiền
+murder | ngay | 0: {0} đánh nhau, làm {1} thiệt mạng | 1: {1} mất mạng trong một trận xô xát
+arrest | ngay | 0: {0} bị bắt
+jailed | ngay | 0: {0} bị phạt tù {t}
+freed | ngay | 0: {0} ra tù ; {0} mãn hạn tù, được về nhà
+wrong | ngay | 0: {0} bị bắt oan
+clear | ngay | 0: {0} được minh oan ; {0} được thả vì bị bắt nhầm
+cold | ngay | 0: {0} hay tin vụ của mình bế tắc
+confess | ngay | 0: {0} ra đầu thú ; {0} tự tới nhận tội
+atone ?n=crash | ngay | 0: {0} gây tai nạn, bị cấm {xe} ; {0} bị phạt vì gây tai nạn
+atone | ngay | 0: {0} trả lại đồ đã lấy trộm ; {0} trả tiền đã trộm, xin lỗi | 1: {1} được trả lại đồ bị trộm
+ill | ngay | 0: {0} bị {n} ; {0} đổ bệnh vì {n}
+admit | gio | 0: {0} được đưa vào {Q}
+heal | ngay | 0: {0} bình phục, được về nhà ; {0} khoẻ lại, được về nhà
+cripple | ngay | 0: {0} bị thương nặng, mang tật từ đó
+collapse | gio | 0: {0} đang đứng thì ngã quỵ
+spared | ngay | 0: {0} suýt chết, may mà qua khỏi ; {0} qua được cơn nguy kịch
+crash ?n=walker&who>1 | gio | 0: {0} {xe} đâm phải {1} | 1: {1} bị {0} {xe} đâm phải
+crash ?who>1 | gio | 0: {0} {xe} va phải {1} ; {0} và {1} đâm xe vào nhau | 1: {1} và {0} đâm xe vào nhau
+crash | gio | 0: {0} gặp tai nạn lúc {xe} ; {0} {xe} lao ra khỏi đường
+call | gio | 0: {0} gọi cứu hộ cho {1} | 1: {1} được {0} gọi cứu hộ | -: có người gọi cứu hộ
+nounit | gio | -: gọi {u} mà không đội nào rảnh
+reach | gio | -: {u} tới nơi sau {x} phút
+clean | gio | -: đường được dọn xong, xe lại chạy
+fire | gio | -: {n} bốc cháy
+spread | gio | -: lửa lan sang {n}
+out | gio | -: đám cháy được dập tắt
+ruin | gio | -: {n} cháy rụi
+hero ?n=foe | ngay | 0: {0} cứu {1} khỏi đám cháy, dù đang thù | 1: {1} được {0} cứu, dù đang thù nhau
+hero | ngay | 0: {0} cứu {1} ra khỏi đám cháy | 1: {1} được {0} cứu khỏi đám cháy
+saved | ngay | 0: {0} được {1} đưa ra khỏi đám cháy | 1: {1} đưa {0} ra khỏi đám cháy
+outbreak | ngay | -: {n} bùng thành dịch
+plague | ngay | 0: {0} là người đầu tiên mắc {n}
+shut | ngay | -: quán xá, trường học phải đóng cửa vì dịch
+reopen | ngay | -: dịch tan, quán xá mở lại
+mayor | ngay | 0: {0} được bầu đứng đầu thành phố ; {0} thắng cử, đứng đầu thành phố
+unit | ngay | -: thành phố có thêm một đội {u}
+rebuilt | ngay | -: {n} được dựng lại
+slump | dao | -: chợ đời xuống, hàng ế
+boom | dao | -: buôn bán phất lên, hàng bán chạy
+tax ?n=up | ngay | -: thành phố tăng thuế lên {x}%
+tax | ngay | -: thành phố giảm thuế còn {x}%
+grow | ngay | -: {Q} tuyển thêm {x} người
+storm | ngay | -: bão đổ vào thành phố
+feast | ngay | -: {n} bắt đầu
+party | ngay | 0: {0} mời bạn bè tới nhà ăn tiệc ; {0} mở tiệc nhỏ ở nhà
+promo | ngay | 0: {0} được lên chức ; {0} được giao chức cao hơn
+teach | ngay | 0: {0} nhận dạy nghề cho {1} | 1: {1} được {0} nhận dạy nghề
+together | ngay | -: {x} người góp công dựng lại {n}
+found | ngay | 0: {0} nhặt được ví, đem trả {1} | 1: {1} rơi ví, được {0} đem trả
+contest | ngay | 0: {0} thắng cuộc thi ở ngày hội | 1: {1} về nhì cuộc thi ở ngày hội
+lam-mai | ngay ten | 0: {0} làm mai {1} cho {2} | 1: {1} được {0} làm mai với {2} | 2: {2} được {0} làm mai với {1}
+
+# ---- 2. loại sim lấy từ danh mục
+phai-long | dao ten | 0: {0} thầm thích {1} ; {0} hay nghĩ tới {1} | 1: {1} được {0} thầm thích ; {1} được {0} để ý
+tam-su | gio | 0: {0} kể hết nỗi lòng với {1} ; {0} tâm sự với {1} | 1: {1} ngồi nghe {0} tâm sự
+dung-bia | ngay | 0: {0} được dựng bia tưởng nhớ
+tra-no | ngay | 0: {0} trả hết nợ cho {1} | 1: {1} được {0} trả hết nợ
+le-nha-ben | ngay | 0: {0} mời {1} sang nhà ăn tiệc | 1: {1} được {0} mời sang nhà ăn tiệc
+doan-tu | ngay | 0: {0} gặp lại {1} sau nhiều năm ; {0} và {1} đoàn tụ sau nhiều năm | 1: =
+den-doi-mau | ngay | -: đèn cả phố cùng đổi màu
+gop-hui | ngay | 0: {0} được cả khu góp tiền giúp
+cuoi-trong-lop | ngay | 0: {0} với {1} cười rúc rích trong lớp ; {0} cùng {1} cười bò trong lớp | 1: =
+com-ca-ngo | ngay | -: cả phố kê bàn ăn chung ngoài đường
+hop-mat-ho | ngay | 0: {0} dự buổi họp mặt cả họ
+tro-dua-xuong | ngay | 0: {0} bày trò trêu {1} ở chỗ làm ; {0} giấu mũ của {1} để trêu | 1: {1} bị {0} trêu ở chỗ làm ; {1} bị {0} giấu mũ để trêu
+tro-cu-ve | ngay | 0: {0} gặp lại người từng dạy mình là {1} | 1: {1} gặp lại học trò cũ là {0}
+do-dau | ngay | 0: {0} nhận làm người đỡ đầu cho {1} | 1: {1} được {0} nhận đỡ đầu
+anh-em-gop-von | ngay | 0: {0} góp vốn làm ăn với {1} | 1: =
+vuon-chung | ngay | -: khu đất trống thành vườn rau chung
+nha-hoang | ngay | 0: {0} cùng lũ bạn chơi trong nhà hoang
+bat-tay | ngay | 0: {0} bắt tay {1}, hai phe thôi cãi nhau | 1: =
+dung-ra-che | ngay | 0: {0} bênh {1} khỏi bị bắt nạt | 1: {1} bị bắt nạt, được {0} bênh
+tuan-dem | ngay | 0: {0} đi tuần đêm cùng {1} ; {0} và {1} đi tuần đêm quanh khu | 1: =
+bua-banh-cuu-hoa | ngay | -: trạm cứu hoả mời cả khu ăn bánh
+so-no-cho | ngay | 0: {0} bán chịu cho {1} ; {0} cho {1} mua chịu | 1: {1} thiếu tiền, được {0} bán chịu
+hat-ve-khuya | gio | 0: {0} vừa đi vừa hát giữa phố khuya ; {0} hát vang ngoài phố
+lop-toi | ngay | 0: {0} đi học lớp buổi tối
+bua-trua-chung | ngay | 0: {0} ăn trưa chung với cả chỗ làm ; {0} góp cơm ăn chung với đồng nghiệp
+doi-ca-giup | ngay | 0: {0} làm thay ca cho {1} ; {0} nhận ca giúp {1} | 1: {1} được {0} làm thay ca
+tron-hoc | ngay | 0: {0} trốn học đi chơi
+la-thu-gio-hoc | ngay | 0: {0} viết thư tay cho {1} trong lớp | 1: {1} nhận thư tay của {0} trong lớp
+hoc-gioi | ngay | 0: {0} được thầy cô khen học giỏi ; {0} giải được bài khó nhất lớp
+kich-truong | ngay | 0: {0} diễn kịch ở trường ; {0} lên sân khấu diễn kịch của trường
+ban-banh-gay-quy | ngay | 0: {0} bán bánh gây quỹ cho lớp
+nghi-vi-tuyet | ngay | 0: {0} được nghỉ học vì tuyết
+tan-truong | gio | 0: {0} tan học, rủ bạn ra quán ; {0} tan học rồi kéo bạn đi ăn
+hoc-bong | ngay | 0: {0} giành được học bổng ; {0} nhận học bổng của trường
+khach-quen | dao | 0: {0} là khách quen của {1} ; {0} hay ghé quán của {1} | 1: {1} có khách quen mới là {0}
+mon-cuoi | ngay | 0: {0} với {1} tranh mua cùng một món hàng | 1: =
+mac-ca | ngay | 0: {0} mặc cả với {1} mãi mới mua | 1: {1} bị {0} mặc cả mãi
+em-be-duoi-ban | ngay | 0: {0} trốn dưới gầm bàn ăn vụng bánh
+an-thu | ngay | 0: {0} ăn thử khắp cửa hàng, không mua gì ; {0} ăn thử no bụng ở cửa hàng, không mua gì
+quan-dong | gio | 0: {0} phục vụ không kịp vì quán đông
+ong-ba-ke | gio | 0: {0} kể chuyện ngày xưa cho {1} nghe | 1: {1} ngồi nghe {0} kể chuyện ngày xưa
+cong-thuc-ba | ngay | 0: {0} dạy {1} nấu món gia truyền | 1: {1} được {0} dạy nấu món gia truyền
+dat-ten | ngay | 0: {0} bàn mãi chưa chọn được tên con
+nuoi-thu | ngay | 0: {0} mang về nuôi một con thú cưng ; {0} nhận nuôi một con vật nhỏ
+nau-chay | ngay | 0: {0} nấu cháy cả nồi thức ăn ; {0} nấu ăn bị cháy, khói kín bếp
+tiec-bat-ngo | ngay | 0: {0} được cả nhà làm tiệc bất ngờ
+hai-nha-gap | ngay | 0: {0} với {1} đưa hai nhà gặp mặt | 1: =
+gui-tien-ve | ngay | 0: {0} gửi tiền giúp {1} | 1: {1} nhận được tiền {0} gửi giúp
+buoc-lon | ngay | 0: {0} tự đọc sách cho {1} nghe ; {0} tự buộc được dây giày, {1} khen | 1: {1} ngồi nghe {0} đọc sách ; {1} khen {0} biết buộc dây giày
+xach-do-giup | gio | 0: {0} xách đồ giúp {1} ; {0} xách giúp {1} túi đồ nặng | 1: {1} được {0} xách đồ giúp ; {1} được {0} đỡ túi đồ nặng
+choi-co | ngay | 0: {0} đánh cờ với {1} ; {0} và {1} đánh một ván cờ dài | 1: =
+ngoi-hien | gio | 0: {0} ngồi hiên nhà trò chuyện với {1} | 1: {1} ghé hiên nhà {0} trò chuyện
+cau-ca | ngay | 0: {0} đi câu cá, về tay không ; {0} ngồi câu cả buổi không được cá
+trong-cay | ngay | 0: {0} trồng một cây non trước nhà
+thang-ba-nam | khong | 0: {0} mượn thang của {1} ba năm chưa trả | 1: {1} chờ {0} trả cái thang ba năm rồi
+nha-moi-ve-ngo | ngay | 0: {0} mới dọn tới, được {1} mang bánh chào | 1: {1} mang bánh chào hàng xóm mới là {0}
+xuc-tuyet-ho | ngay | 0: {0} xúc tuyết giúp nhà {1} | 1: {1} được {0} xúc tuyết giúp
+tre-khoi-nghiep | ngay | 0: {0} bán nước chanh cho {1} ; {0} bày bán nước chanh trước nhà | 1: {1} mua nước chanh của {0}
+thu-cung-lac | ngay | 0: {0} lạc thú cưng, {1} tìm về giúp | 1: {1} tìm được thú cưng đi lạc của {0}
+thanh-tho-gioi | ngay | 0: {0} được khen là làm việc giỏi ; {0} lên tay nghề, được cả chỗ làm khen
+thuong-mua | ngay | 0: {0} được chỗ làm thưởng tiền
+tiec-nghi-huu | ngay | 0: {0} về hưu, chỗ làm mở tiệc tiễn
+thu-cho-nguoi-xa | ngay | 0: {0} viết thư cho {1} ở xa | 1: {1} nhận thư của {0} gửi từ xa
+nguoi-cua-nam | ngay | 0: {0} được chọn làm người của năm
+
+# ---- 3. loại của danh mục, lõi chưa có
+mua-mon-mo | ngay | 0: {0} mua được món đồ mơ ước đã lâu
+tap-buoi-sang | dao | 0: {0} sáng nào cũng tập thể dục với {1} | 1: =
+tra-on | ngay | 0: {0} trả ơn {1} lúc gặp khó | 1: {1} được {0} giúp lại để trả ơn cũ
+do-cu | ngay | 0: {0} dọn nhà, ngồi xem lại đồ cũ
+ngu-quen | gio | 0: {0} ngủ quên
+lap-hoi | ngay | 0: {0} lập một hội chơi chung với {1} | 1: =
+bo-nghe-theo-y-thich | ngay | 0: {0} bỏ nghề cũ, theo việc mình thích
+quan-ba-gio-sang | ngay | 0: {0} ngồi quán với {1} tới ba giờ sáng | 1: =
+ban-nhac-nha-xe | ngay | 0: {0} lập ban nhạc, tập trong nhà để xe
+so-con | ngay | 0: {0} với {1} khoe con, không ai chịu thua | 1: =
+nho-trong-con | ngay | 0: {0} nhờ {1} trông con giúp | 1: {1} trông con giúp {0}
+con-ruc-re-ve | ngay | 0: {0} dẫn {1} về ra mắt gia đình | 1: {1} được {0} dẫn về ra mắt
+cho-con-len-truong | ngay | 0: {0} chở {1} tới trường đại học | 1: {1} được {0} chở tới trường đại học
+doc-giay-giup-ba | ngay | 0: {0} đọc giấy tờ giúp {1} | 1: {1} được {0} đọc giấy tờ giúp
+mua-nha-dau-tien | ngay | 0: {0} vay tiền mua căn nhà đầu tiên
+tro-nghich-ra-chuyen | ngay | 0: {0} nghịch chơi mà phát hiện ra điều mới
+hai-truong-dau | ngay | 0: {0} ra sân thi đấu với trường bên
+xe-buyt-vang | ngay | 0: {0} đi xe buýt vàng tới trường
+toi-thu-sau | ngay | 0: {0} ra sân đấu bóng bầu dục cho trường
+vu-hoi-cuoi-cap | ngay | 0: {0} đi vũ hội cuối cấp
+thi-danh-van | ngay | 0: {0} dự cuộc thi đánh vần
+giai-thieu-nhi | ngay | 0: {0} đánh bóng chày với đội thiếu nhi
+the-thu-vien | ngay | 0: {0} làm thẻ thư viện đầu tiên
+mon-la | ngay | 0: {0} bày bán một món mới lạ
+tiem-cu-nghi | ngay | 0: {0} đóng cửa tiệm sau mấy chục năm
+xe-ban-do-an | ngay | 0: {0} bán đồ ăn trên xe cho {1} | 1: {1} mua đồ ăn ở xe của {0}
+cho-nong-dan | ngay | 0: {0} đi chợ nông dân sáng thứ Bảy
+ban-do-truoc-san | ngay | 0: {0} bày đồ cũ bán cho {1} trước sân | 1: {1} mua đồ cũ của {0} trước sân
+nguoi-hoc-viec | ngay | 0: {0} nhận {1} vào học việc | 1: {1} được {0} nhận vào học việc
+sua-may-nhanh | ngay | 0: {0} sửa cho máy chạy nhanh hơn
+thu-hong | ngay | 0: {0} làm thử món mới mà hỏng
+thu-duoc | ngay | 0: {0} làm thử món mới và thành công
+chu-lam-cung-tho | ngay | 0: {0} là chủ mà xuống làm cùng thợ
+an-trua-tren-dam | ngay | 0: {0} ăn trưa trên dầm thép với cả đội
+don-ngo | ngay | -: cả phố cùng ra dọn vỉa hè
+chiem-duong | ngay | 0: {0} cùng lũ trẻ chơi kín cả con đường
+giu-cay | ngay | 0: {0} cùng cả phố đứng giữ cái cây
+meo-tren-mai | ngay | 0: {0} nhờ lính cứu hoả gỡ con mèo trên cây
+hop-xom | ngay | 0: {0} đi họp khu phố
+thu-co-cao | ngay | 0: {0} bị nhắc vì để cỏ quá cao
+hai-bien-bau-cu | ngay | 0: {0} bầu khác phe với {1} mà vẫn thân | 1: =
+chuyen-ben-gieng | ngay | 0: {0} trò chuyện với {1} bên giếng | 1: =
+rao-nham | ngay | 0: {0} rao nhầm tin, cả chợ chạy sai chỗ
+hat-rong | ngay | 0: {0} hát dạo ở quán trọ
+boc-ngo | ngay | 0: {0} đi bóc ngô với cả thị trấn
+lon-song | ngay | 0: {0} đuổi con lợn xổng giữa chợ
+dau-vat | ngay | 0: {0} đấu vật với {1} ở bãi cỏ chung | 1: =
+dung-nha-kho | ngay | 0: {0} được cả thị trấn dựng giúp nhà kho
+khau-chan | ngay | 0: {0} khâu chung một tấm chăn với {1} | 1: =
+dem-ke-ma | ngay | 0: {0} kể chuyện ma cho {1} nghe | 1: {1} nghe {0} kể chuyện ma
+chu-dau-tien | ngay | 0: {0} đọc được chữ đầu tiên
+ve-bay-le-so | ngay | 0: {0} vẽ bậy lên lề sổ nhà thờ
+thu-qua-bien | ngay | 0: {0} nhận được thư từ bên kia biển
+hoc-viec-ngay-dau | ngay | 0: {0} học việc buổi đầu với {1} | 1: {1} dạy {0} buổi học việc đầu tiên
+duc-chuong | ngay | -: cả thị trấn góp đồng đúc chuông
+tap-ngua | ngay | 0: {0} tập cưỡi ngựa, ngã mấy lần
+me-ruou-tao | ngay | 0: {0} ủ xong mẻ rượu táo đầu mùa
+xem-boi-gieng | ngay | 0: {0} soi giếng bói mặt người thương
+tau-ve | ngay | 0: {0} đón tàu nhà về bến sau nửa năm
+den-bien-sang | ngay | -: hải đăng sáng đèn lần đầu
+chia-kho-ngo | ngay | -: các nhà chia nhau kho ngô cuối đông
+ngu-gat-nha-tho | ngay | 0: {0} ngủ gật trong nhà thờ
+sao-choi | ngay | -: sao chổi hiện trên trời thành phố
+hop-thi-tran | ngay | 0: {0} đi họp thị trấn trong nhà thờ
+ca-trich-ve | ngay | 0: {0} ra suối đếm cá trích về
+phuoc-tau | ngay | 0: {0} đưa tàu ra dự lễ ban phước
+giu-cho-tuyet | ngay | 0: {0} kê ghế giữ chỗ đậu xe vừa xúc tuyết | 1: {1} nhấc ghế giữ chỗ đậu xe của {0}
+thi-chowder | ngay | 0: {0} thi nấu súp nghêu với {1} | 1: =
+coi-tan-ca | gio | 0: {0} tan ca, ra khỏi xưởng
+nguoi-danh-thuc | ngay | 0: {0} gõ cửa sổ đánh thức {1} | 1: {1} được {0} gõ cửa sổ đánh thức
+chuyen-tau-dau | ngay | -: chuyến tàu đầu tiên vào ga thành phố
+doc-bao-chung | ngay | 0: {0} đọc báo cho cả nhóm nghe
+den-dau-pho | ngay | -: phố có ngọn đèn đường đầu tiên
+xe-dap-dau | ngay | 0: {0} mua chiếc xe đạp đầu tiên
+goi-nham-so | ngay | 0: {0} gọi nhầm số rồi trò chuyện với {1} | 1: {1} trò chuyện với {0}, người gọi nhầm số
+quan-ngam | ngay | 0: {0} vào quán rượu giấu sau tiệm bánh
+nghe-dai-chung | ngay | 0: {0} ngồi nghe đài với cả nhà
+le-ta-on ?goc=ban-dia | ngay | 0: {0} dự lễ tưởng niệm tổ tiên ngày Tạ ơn
+le-ta-on | ngay | 0: {0} ăn bữa Lễ Tạ ơn với cả nhà
+ga-tay-chay | ngay | 0: {0} nướng cháy con gà tây ngày lễ
+xin-keo | ngay | 0: {0} gõ cửa nhà {1} xin kẹo | 1: {1} cho {0} kẹo Halloween
+phao-hoa-4-7 | ngay | -: pháo hoa mồng 4 tháng 7 nở trên cảng
+dua-giang-den | ngay | 0: {0} đua giăng đèn trước nhà với {1} | 1: =
+dem-nguoc | ngay | -: cả thành phố đếm ngược đón năm mới
+xem-bong | ngay | 0: {0} xem trận chung kết với cả phố
+lac-trong-sieu-thi | ngay | 0: {0} bị lạc người nhà trong siêu thị
+doi-diem-lay-noi | ngay | 0: {0} mang phiếu giảm giá hết hạn đi mua hàng
+xe-dau-tien | ngay | 0: {0} mua chiếc xe đầu tiên của nhà
+tap-lai | ngay | 0: {0} tập lái xe với {1} | 1: {1} dạy {0} lái xe
+hop-phu-huynh | ngay | 0: {0} tới trường gặp thầy cô của con
+nham-nhom-lop | ngay | 0: {0} nhắn nhầm vào nhóm phụ huynh
+nhay-cong-vien | ngay | 0: {0} nhảy theo ban nhạc ở công viên
+lay-nham-com | ngay | 0: {0} ăn nhầm hộp cơm của {1} | 1: {1} bị {0} ăn nhầm hộp cơm
+tiec-cuoi-nam | ngay | 0: {0} hát ở tiệc cuối năm của công ty
+di-bien | ngay | 0: {0} cùng cả nhà lái xe đi chơi xa
+cho-den-do | gio | 0: {0} cùng {1} chờ đèn đỏ giữa phố vắng | 1: =
+tu-do-me-gui | ngay | 0: {0} nhận thùng đồ {1} gửi | 1: {1} gửi cho {0} một thùng đồ
+tru-mua-chung | gio | 0: {0} trú mưa chung mái hiên với {1} | 1: =
+giao-nham-hang | ngay | 0: {0} bị giao nhầm hàng sang nhà {1} | 1: {1} nhận nhầm hàng của {0}
+chay-quanh-pho | ngay | 0: {0} chạy giải quanh thành phố
+noi-canh-ky-luc | ngay | -: cả thành phố nướng chiếc bánh táo khổng lồ
+chup-anh-cuoi | ngay | 0: {0} chụp ảnh cưới với {1} giữa phố | 1: =
+phim-ngoai-troi | ngay | 0: {0} lái xe đi xem phim ngoài trời
+mua-sao-qua-vom | ngay | -: cả thành phố tắt đèn ngắm mưa sao
+phong-nhe | ngay | 0: {0} bay nhảy trong phòng không trọng lực
+la-rau-dau | ngay | -: luống rêu đầu tiên nảy lá
+may-hoc-noi-bay | ngay | 0: {0} nghe máy giúp việc nói bậy
+dat-ten-cho-may | ngay | 0: {0} đặt tên cho máy giúp việc
+chia-gio-tho | ngay | 0: {0} chia cho {1} một giờ không khí | 1: {1} được {0} chia một giờ không khí
+sinh-nhat-hai-lich | ngay | 0: {0} mừng sinh nhật lần hai trong năm
+may-dau-nham | ngay | 0: {0} bị máy giao hàng đậu nhầm ban công
+mua-theo-lich | ngay | -: tới giờ mưa, cả thành phố ra tắm
+xem-ky-uc-cu | ngay | 0: {0} cho cả lớp xem ký ức của mình
+thi-may-tu-che | ngay | 0: {0} đem máy tự chế đi thi
+cho-linh-kien | ngay | 0: {0} đổi linh kiện với {1} ở chợ | 1: =
+dem-tat-den | ngay | -: cả khu tắt đèn ngắm trời một đêm
+bua-rau-that | ngay | 0: {0} ăn bữa rau trồng từ đất thật
+co-voi-may | ngay | 0: {0} đánh cờ với máy trong ca trực
+nha-moc-sai | ngay | 0: {0} thấy nhà tự mọc thêm một phòng
+xe-tu-lai-vong | ngay | 0: {0} với {1} bị xe tự lái chở nhầm | 1: =
+doi-mat-mot-ngay | ngay | 0: {0} đổi mắt nhìn với {1} một ngày | 1: =
+nhat-duoc-vi | ngay | 0: {0} nhặt được đồ rơi, đem trả {1} | 1: {1} đánh rơi đồ, được {0} đem trả
+cham-nguoi-gia | dao | 0: {0} ngày nào cũng chăm {1} | 1: {1} được {0} chăm mỗi ngày
+phat-len | dao | 0: {0} làm ăn phát đạt
+nghi-ra-thu-moi | ngay | 0: {0} nghĩ ra một thứ mới
+xay-lon | ngay | -: thành phố khởi công một công trình lớn
+hoi-cho | ngay | 0: {0} đi chơi hội chợ cả ngày
+doan-phim-lan | ngay | 0: {0} bị quay phim, đoạn phim lan khắp phố
+ngay-tuong-niem | ngay | 0: {0} đặt hoa lên mộ người nhà
+ban-re | ngay | 0: {0} bán hạ giá cả tiệm
+het-hang | ngay | -: hàng khan, người ta xếp hàng dài
+hang-e | dao | 0: {0} bán ế, hàng chất đống
+can-dieu | ngay | 0: {0} bị {1} bắt quả tang cân gian | 1: {1} bắt quả tang {0} cân gian
+hai-tiem-dua | dao | 0: {0} đua hạ giá với tiệm của {1} | 1: =
+chuyen-hang-ve | ngay | -: chuyến hàng xa về tới chợ
+tich-tru | dao | 0: {0} tích hàng trong kho chờ giá lên
+mo-rong-tiem | ngay | 0: {0} mở rộng tiệm sang nhà bên
+tang-luong | ngay | 0: {0} được tăng lương
+cat-gio | ngay | 0: {0} bị cắt bớt giờ làm
+don-lon | ngay | 0: {0} nhận được đơn hàng lớn cho xưởng
+mat-moi | ngay | 0: {0} mất mối hàng lớn
+tho-mua-xuong | ngay | 0: {0} cùng thợ góp vốn mua lại xưởng
+may-thay-nguoi | ngay | 0: {0} mất chỗ làm vào tay máy
+vo-no-day-chuyen | ngay | -: ba tiệm vỡ nợ liền nhau
+cho-doi-len | dao | -: buôn bán khá lên, hàng bán chạy
+cho-doi-xuong | dao | -: buôn bán ế ẩm khắp chợ
+nguoi-toi | ngay | 0: {0} từ nơi khác tới tìm việc
+nguoi-di | ngay | 0: {0} bỏ thành phố đi nơi khác kiếm sống
+tien-nha-len | ngay | 0: {0} bị tăng tiền nhà
+khu-len-gia | dao | 0: {0} sống ở khu cái gì cũng lên giá
+gia-nha-sut | dao | 0: {0} thấy giá nhà mình sụt
+rut-tien | ngay | -: người ta đổ đi rút tiền
+giao-thuong | ngay | -: thành phố mở đường buôn với nơi xa
+bi-chan-hang | ngay | -: hàng của thành phố bị nơi khác chặn
+no-hui | ngay | 0: {0} bị lộ chuyện rút ruột quỹ khu phố | 1: {1} mất tiền góp vì {0} rút quỹ
+cho-tan-som | ngay | 0: {0} thuê {1} trông tiệm | 1: {1} được {0} thuê trông tiệm
+mat-bao-hiem | ngay | 0: {0} mất bảo hiểm y tế
+giay-thue-nha-dat | ngay | 0: {0} nhận giấy báo thuế nhà đất
+pho-chinh-vang | dao | 0: {0} bán ế vì phố chính vắng khách
+don-kien-nghi | ngay | 0: {0} rủ {1} ký đơn kiến nghị | 1: {1} ký đơn kiến nghị của {0}
+duoc-tra-loi | ngay | 0: {0} được thành phố trả lời đơn
+don-bi-lo | ngay | 0: {0} bị thành phố bỏ quên lá đơn
+den-ky-chon | ngay | -: tới kỳ bầu người đứng đầu thành phố
+ra-ung-cu | ngay | 0: {0} ra ứng cử
+hai-to-bo-nhiem | ngay | -: hai người cùng cầm giấy bổ nhiệm
+hua-truoc-dam-dong | ngay | 0: {0} đứng hứa trước đám đông
+that-hua | ngay | 0: {0} nuốt lời hứa lúc tranh cử
+mua-long | ngay | 0: {0} phát quà lấy lòng dân
+tranh-luan | ngay | 0: {0} tranh luận với {1} giữa quảng trường | 1: =
+chia-tien-quy | ngay | -: hội đồng thành phố họp chia ngân sách
+quy-du | ngay | -: quỹ thành phố cuối năm còn dư
+giam-thue | ngay | -: thành phố giảm thuế
+quy-can | ngay | -: quỹ thành phố cạn tiền
+kiem-so | ngay | 0: {0} bị kiểm sổ, tiền quỹ hụt
+di-cho-bi-hoi | ngay | 0: {0} đi chợ, bị {1} hỏi khó | 1: {1} gặp {0} ở chợ, hỏi cho ra lẽ
+cuu-tro | ngay | 0: {0} nhận tiền trợ cấp thất nghiệp
+bo-luat-cu | ngay | -: thành phố bỏ một luật cũ
+doan-khach-xa | ngay | -: đoàn khách phương xa ghé thành phố
+sinh-nhat-thanh-pho | ngay | -: thành phố mừng sinh nhật
+dem-so-dan | ngay | -: thành phố đếm số dân
+ho-tren-duong | ngay | 0: {0} trồng hoa vào ổ gà trước nhà
+nguoi-tre-len-ghe | ngay | 0: {0} thành người trẻ nhất hội đồng
+hai-phut-moi-nguoi | ngay | 0: {0} phát biểu hai phút trước hội đồng
+phieu-tien-truong | ngay | -: dân bỏ phiếu vay tiền xây trường
+xin-doi-phan-khu | ngay | 0: {0} xin phép xây nhà cao hơn nhà {1} | 1: {1} phản đối {0} xây nhà cao
+bai-nhiem | ngay | 0: {0} gom chữ ký bãi nhiệm thị trưởng
+tuyen-the-cong-dan | ngay | 0: {0} tuyên thệ thành công dân
+goi-lam-boi-tham | ngay | 0: {0} được gọi làm bồi thẩm ở toà
+di-bo-doi-phieu | ngay | 0: {0} đi tuần hành đòi quyền bầu
+cat-bang | ngay | -: thành phố khánh thành công trình mới
+tuyen-bo-tu-lap | ngay | 0: {0} đọc tuyên bố tự lập giữa quảng trường
+thong-doc-moi | ngay | -: thống đốc mới xuống tàu
+khong-mua-tra | ngay | -: cả phố thôi mua trà đóng thuế
+hop-hoc-khu | ngay | 0: {0} đi họp hội đồng trường
+no-hoc-phi | ngay | 0: {0} nhận thư báo nợ tiền học
+vach-do | ngay | 0: {0} bị từ chối cho vay vì khu mình ở
+lap-hoi-tho | ngay | 0: {0} lập hội thợ
+vay-no | ngay | 0: {0} vay tiền {1} | 1: {1} cho {0} vay tiền
+doi-no | ngay | 0: {0} tới đòi nợ {1} | 1: {1} bị {0} tới đòi nợ
+gia-tang | ngay | -: giá cả tăng vọt
+co-bac | ngay | 0: {0} thua sạch tiền ở sòng bạc
+ra-luat | ngay | -: thành phố ra luật mới
+bieu-tinh | ngay | 0: {0} đi biểu tình
+be-boi | ngay | 0: {0} bị phanh phui bê bối
+cat-cuu-ho | ngay | -: thành phố cắt tiền cứu hộ
+tang-thue | ngay | -: thành phố tăng thuế nhà đất
+van-dong-ho | ngay | 0: {0} vặn chậm đồng hồ bắt thợ làm thêm
+buon-lau | dao | 0: {0} buôn hàng lậu
+ban-hang-hong | ngay | 0: {0} bán hàng hỏng, khách đổ bệnh
+thieu-nguoi-lam | dao | 0: {0} thiếu người làm
+hop-giao-uoc | ngay | 0: {0} bàn giao ước của người Wampanoag với {1} | 1: {1} bàn giao ước với người Wampanoag
+cho-ven-song | ngay | 0: {0} bán cá hun khói cho {1} | 1: {1} mua cá hun khói của {0}
+lan-vach | ngay | 0: {0} cho cắm cọc lấn đất người Wampanoag | 1: {1} bị {0} lấn đất, đuổi khỏi nhà
+doi-dat-ra-toa | ngay | 0: {0} kiện đòi đất cho người Wampanoag
+tra-dat-ven-thac | ngay | 0: {0} ký giấy lấy lại đất cho người Wampanoag
+hoi-ven-thac | ngay | 0: {0} nấu nghêu vùi cát mời cả thành phố | 1: {1} được {0} mời ăn nghêu vùi cát
+don-xin-tu-do | ngay | 0: {0} ký đơn đòi tự do, hội đồng gác lại
+ra-toa-doi-tu-do | ngay | 0: {0} thắng kiện, giành lại tự do | 1: {1} mừng {0} thắng kiện, được tự do
+bo-tron | ngay | 0: {0} trốn khỏi nơi giữ mình làm nô lệ | 1: {1} biết {0} bỏ trốn mà không khai
+mua-tu-do | ngay | 0: {0} trả đủ tiền, chuộc tự do cho {1} | 1: {1} được {0} chuộc lại tự do
+bo-che-do-no-le | ngay | -: chế độ nô lệ bị bãi bỏ
+tim-nguoi-nha ?n=none | ngay | 0: {0} đăng báo tìm người nhà, chưa ai trả lời
+tim-nguoi-nha | ngay | 0: {0} tìm được {1} nhờ tin trên báo | 1: {1} đọc báo, viết thư trả lời {0}
+ten-trong-so-cu | ngay | 0: {0} đọc tên những người từng bị bắt làm nô lệ | 1: {1} giúp {0} tìm tên tổ tiên trong sổ
+bo-nha-di | ngay | 0: {0} bỏ nhà đi
+huy-hon | ngay ten | 0: {0} huỷ hôn với {1} | 1: {1} bị {0} huỷ hôn
+noi-ghen | gio | 0: {0} nổi ghen với {1} | 1: {1} bị {0} ghen
+sinh-doc-duong | ngay | 0: {0} sinh con giữa đường, được {1} đỡ | 1: {1} đỡ đẻ giúp {0} giữa đường
+ra-rieng | ngay | 0: {0} dọn ra ở riêng | 1: {1} tiễn {0} ra ở riêng
+tranh-thua-ke | ngay | 0: {0} tranh phần thừa kế với {1} | 1: =
+tre-di-lac | ngay | 0: {0} bị lạc | 1: {1} đi tìm {0} bị lạc
+lam-khuya | ngay | 0: {0} làm thêm tới khuya
+mua-lon | gio | -: mưa lớn đổ xuống
+bao-lon | ngay | -: bão lớn vào thành phố
+ngap | gio | -: nước ngập vào phố
+nang-han | dao | -: nắng gắt kéo dài
+rung-dat | gio | -: đất rung
+sap-nha | gio | -: {n} sập
+nga-song | gio | 0: {0} ngã xuống nước, được {1} kéo lên | 1: {1} nhảy xuống nước cứu {0}
+mat-nguon | gio | -: cả khu mất điện
+tuyet-day | ngay | -: tuyết rơi dày cả đêm
+loc-xoay | gio | -: chuông báo lốc xoáy vang lên
+suong-day | ngay | 0: {0} gặp {1} giữa sương mù dày | 1: =
+suong-nuot-pho | ngay | 0: {0} không thấy con phố mình ở vì sương
+tong-tien | ngay | 0: {0} tống tiền {1} | 1: {1} bị {0} tống tiền
+trom-nha | ngay | 0: {0} lẻn vào nhà {1} lấy đồ | 1: {1} bị trộm vào nhà lấy đồ
+phong-hoa | ngay | 0: {0} đốt nhà {1} | 1: {1} bị {0} đốt nhà
+xet-xu | ngay | 0: {0} phải ra toà
+lam-chung | ngay | 0: {0} ra toà làm chứng về {1} | 1: {1} bị {0} làm chứng ở toà
+tin-don | ngay | 0: {0} đồn chuyện của {1} | 1: {1} bị {0} đồn chuyện
+guc-vi-met | gio | 0: {0} gục vì kiệt sức
+thay-moi | ngay | 0: {0} có thầy cô mới là {1} | 1: {1} nhận dạy lớp của {0}
+bat-nat | ngay | 0: {0} bị {1} bắt nạt | 1: {1} bắt nạt {0}
+mua-thi | ngay | 0: {0} học thi tới khuya
+thi-truot | ngay | 0: {0} thi trượt
+lop-chat | dao | 0: {0} phải ngồi ba đứa một bàn
+thay-gioi-bo-di | ngay | 0: {0} rời trường, sang nơi khác dạy | 1: {1} tiễn {0} sang trường khác dạy
+truong-vang | dao | -: trường đóng bớt lớp vì ít trẻ
+hang-xom-on | gio | 0: {0} gõ tường vì nhà {1} ồn | 1: {1} làm ồn, bị {0} gõ tường
+rac-u | dao | 0: {0} sống cạnh đống rác chưa ai dọn
+hop-ho-chia-viec | ngay | 0: {0} bàn với {1} chia ngày chăm cha mẹ | 1: =
+ba-doi-mot-nha | dao | 0: {0} sống chung ba đời một mái nhà
+tau-mac-can | gio | 0: {0} bị mắc cạn tàu, được {1} kéo | 1: {1} kéo tàu mắc cạn của {0}
+bi-doc-ten | ngay | 0: {0} bị đọc tên trách giữa nhà thờ
+hoa-don-vien | ngay | 0: {0} nhận hoá đơn bệnh viện
+hut-khi | gio | -: mái vòm bị hụt không khí
+ban-ky-uc | ngay | 0: {0} bán ký ức về {1} | 1: {1} biết {0} bán ký ức về mình
+ban-luu-thuc | ngay | 0: {0} có bản sao ký ức tỉnh dậy | 1: {1} gặp bản sao ký ức của {0}
+may-xin-ten | ngay | 0: {0} bảo lãnh cho cỗ máy xin có tên

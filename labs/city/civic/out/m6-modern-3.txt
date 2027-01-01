@@ -1,0 +1,93 @@
+
+=== điểm 20.6
+#326 năm 0.9 drink [Đặng Bảo Xuân(26)] @quầy rượu Con Mèo  x=0 vì bored:-1 bởi 
+#327 năm 0.9 crash [Đặng Bảo Xuân(26)] alone x=1 vì drunk:326,snow:-1,tired:-1,night:-1,brave:-1 bởi 326
+#329 năm 0.9 crash [Mai Văn Thắng(47)] alone x=0 vì drunk:328,snow:-1,tired:-1,night:-1,jam:327 bởi 328,327
+#332 năm 0.9 nounit [Mai Văn Thắng(47)] med x=2 vì busy:327 bởi 329,327
+#429 năm 1.0 named [Đỗ Văn Kiên(38)] @nhà số 101 empty-purse|c|count x=100 vì count:-1 bởi 332
+#782 năm 1.8 act [Ngô Hữu Vinh(39)] raise-tax|c|empty-purse x=0 vì belief:-1 bởi 429
+#13599 năm 18.0 named [Đỗ Văn Kiên(55)] @nhà số 12 few-births|c|count x=73 vì count:-1,sidefx:782 bởi 782
+#13993 năm 18.3 act [Lê Minh Hùng(49)] invite-hands|c|few-births x=458 vì belief:-1 bởi 13599
+#14782 năm 19.0 own [Nguyễn Minh Tài(27)] @nhà số 215 lodger|h461|high-rent x=0 vì belief:13088 bởi 13993,13088
+#16070 năm 20.0 own [Lê Thu Thuý(23)] @nhà số 208 lodger|h445|high-rent x=0 vì belief:14782,retry:13989 bởi 3269,14782,13989
+#17368 năm 21.0 own [Ngô Mạnh(24)] @nhà số 234 lodger|h485|high-rent x=0 vì belief:16070 bởi 13993,16070
+#18612 năm 22.0 own [Ngô Mỹ Mai(22)] @nhà số 11 lodger|h494|high-rent x=0 vì belief:17368,copy:17368 bởi 17666,17368
+#19698 năm 23.0 own [Lê Đức Tuấn(24)] @nhà số 223 lodger|h496|high-rent x=0 vì belief:18612 bởi 13993,18612
+#21374 năm 24.8 own [Nguyễn Minh Tài(32)] @nhà số 215 lodger|h461|high-rent x=0 vì belief:19698 bởi 13993,19698
+
+=== điểm 20.1
+#326 năm 0.9 drink [Đặng Bảo Xuân(26)] @quầy rượu Con Mèo  x=0 vì bored:-1 bởi 
+#327 năm 0.9 crash [Đặng Bảo Xuân(26)] alone x=1 vì drunk:326,snow:-1,tired:-1,night:-1,brave:-1 bởi 326
+#329 năm 0.9 crash [Mai Văn Thắng(47)] alone x=0 vì drunk:328,snow:-1,tired:-1,night:-1,jam:327 bởi 328,327
+#332 năm 0.9 nounit [Mai Văn Thắng(47)] med x=2 vì busy:327 bởi 329,327
+#426 năm 1.0 named [Mai Văn Thắng(47)] @nhà số 135 slow-rescue|c|event x=19 vì often:332 bởi 332,244,209
+#1517 năm 3.3 act [Ngô Hữu Vinh(40)] clear-lane|c|slow-rescue x=287 vì belief:-1 bởi 426
+#4100 năm 7.3 named [Đỗ Hữu Cường(56)] @nhà số 209 slow-rescue|c|event x=56 vì often:4061,sidefx:1517 bởi 4061,3615,3571,1517
+#4205 năm 7.5 act [Ngô Hữu Vinh(44)] second-station|c|slow-rescue x=1870 vì belief:-1 bởi 4100
+#4220 năm 7.5 hire [Đặng Minh Bình(20)] @bệnh viện cứu thương x=0 vì  bởi 4205,3248
+#8654 năm 13.2 moved [Đặng Minh Bình(25)] @nhà số 225  x=0 vì ambition:-1 bởi 4220
+
+=== điểm 20.1
+#326 năm 0.9 drink [Đặng Bảo Xuân(26)] @quầy rượu Con Mèo  x=0 vì bored:-1 bởi 
+#327 năm 0.9 crash [Đặng Bảo Xuân(26)] alone x=1 vì drunk:326,snow:-1,tired:-1,night:-1,brave:-1 bởi 326
+#329 năm 0.9 crash [Mai Văn Thắng(47)] alone x=0 vì drunk:328,snow:-1,tired:-1,night:-1,jam:327 bởi 328,327
+#332 năm 0.9 nounit [Mai Văn Thắng(47)] med x=2 vì busy:327 bởi 329,327
+#426 năm 1.0 named [Mai Văn Thắng(47)] @nhà số 135 slow-rescue|c|event x=19 vì often:332 bởi 332,244,209
+#1517 năm 3.3 act [Ngô Hữu Vinh(40)] clear-lane|c|slow-rescue x=287 vì belief:-1 bởi 426
+#4100 năm 7.3 named [Đỗ Hữu Cường(56)] @nhà số 209 slow-rescue|c|event x=56 vì often:4061,sidefx:1517 bởi 4061,3615,3571,1517
+#4205 năm 7.5 act [Ngô Hữu Vinh(44)] second-station|c|slow-rescue x=1870 vì belief:-1 bởi 4100
+#4220 năm 7.5 hire [Đặng Minh Bình(20)] @bệnh viện cứu thương x=0 vì  bởi 4205,3248
+#8654 năm 13.2 moved [Đặng Minh Bình(25)] @nhà số 225  x=0 vì ambition:-1 bởi 4220
+
+=== điểm 19.4
+#326 năm 0.9 drink [Đặng Bảo Xuân(26)] @quầy rượu Con Mèo  x=0 vì bored:-1 bởi 
+#327 năm 0.9 crash [Đặng Bảo Xuân(26)] alone x=1 vì drunk:326,snow:-1,tired:-1,night:-1,brave:-1 bởi 326
+#329 năm 0.9 crash [Mai Văn Thắng(47)] alone x=0 vì drunk:328,snow:-1,tired:-1,night:-1,jam:327 bởi 328,327
+#332 năm 0.9 nounit [Mai Văn Thắng(47)] med x=2 vì busy:327 bởi 329,327
+#429 năm 1.0 named [Đỗ Văn Kiên(38)] @nhà số 101 empty-purse|c|count x=100 vì count:-1 bởi 332
+#782 năm 1.8 act [Ngô Hữu Vinh(39)] raise-tax|c|empty-purse x=0 vì belief:-1 bởi 429
+#13599 năm 18.0 named [Đỗ Văn Kiên(55)] @nhà số 12 few-births|c|count x=73 vì count:-1,sidefx:782 bởi 782
+#13993 năm 18.3 act [Lê Minh Hùng(49)] invite-hands|c|few-births x=458 vì belief:-1 bởi 13599
+#14782 năm 19.0 own [Nguyễn Minh Tài(27)] @nhà số 215 lodger|h461|high-rent x=0 vì belief:13088 bởi 13993,13088
+#16070 năm 20.0 own [Lê Thu Thuý(23)] @nhà số 208 lodger|h445|high-rent x=0 vì belief:14782,retry:13989 bởi 3269,14782,13989
+#17368 năm 21.0 own [Ngô Mạnh(24)] @nhà số 234 lodger|h485|high-rent x=0 vì belief:16070 bởi 13993,16070
+#18611 năm 22.0 own [Lê Kim Mai(25)] @nhà số 5 lodger|h491|high-rent x=0 vì belief:17368,copy:17368 bởi 17504,17368
+
+=== điểm 18.9
+#0 năm 0.0 start []  x=0 vì  bởi 
+#163 năm 0.4 divorce [Lê Quang Hùng(45), Hoàng Mỹ Ngân(41)] @nhà số 115  x=0 vì cold:0 bởi 0
+#204 năm 0.5 idea [Hoàng Mỹ Ngân(42)] @nhà số 163 plastic x=0 vì grief:163,ambition:-1 bởi 163
+#673 năm 1.5 invent [Hoàng Mỹ Ngân(43)] @nhà trẻ Hạt Đậu plastic x=3 vì skill:0,ambition:-1 bởi 204,0
+#12847 năm 17.5 site [Đinh Thị Hoa(61)] build x=0 vì ambition:-1,boom:-1 bởi 673
+#13244 năm 17.8 built [Ngô Hữu Long(68)] @ruộng Bờ Đông field x=0 vì  bởi 12847
+#13286 năm 17.9 hire [Hoàng Văn Lâm(18)] @ruộng Bờ Đông nông phu x=0 vì  bởi 13244,12988
+#13755 năm 18.1 maimed [Hoàng Văn Lâm(18)] @ruộng Bờ Đông field x=0 vì green:13286 bởi 13286
+#13756 năm 18.1 call [Dương Thu Thảo(45), Hoàng Văn Lâm(18)] @ruộng Bờ Đông collapse x=2 vì  bởi 13755
+#13759 năm 18.1 reach [Đặng Minh Bình(30), Hoàng Văn Lâm(18)] @ruộng Bờ Đông med x=7 vì  bởi 13756
+
+=== điểm 15.3
+#341 năm 0.9 retire [Nguyễn Đức Bình(63)] @nhà trẻ Hạt Đậu  x=63 vì age:-1 bởi 
+#425 năm 1.0 named [Đỗ Văn Kiên(38)] @nhà số 101 few-births|c|count x=100 vì count:-1 bởi 341
+#4101 năm 7.3 act [Ngô Hữu Vinh(44)] match-night|c|few-births x=148 vì belief:-1 bởi 425
+#5249 năm 9.6 crash [Bùi Bảo Mai(47)] alone x=0 vì  bởi 4101
+#5260 năm 9.6 die [Bùi Bảo Mai(47)] @bệnh viện ward x=47 vì  bởi 5249
+
+=== điểm 9.2
+#8247 năm 12.8 cut [Tạ Tám(62)] @ruộng Suối Cạn field x=1 vì debt:-1 bởi 
+#8792 năm 13.3 laid [Bùi Kim Phương(32)] @ruộng Suối Cạn  x=0 vì  bởi 8247
+#9375 năm 13.8 named [Bùi Kim Phương(33)] @nhà số 220 no-jobs|c|gripe x=33 vì gripe:8792 bởi 8792
+#9628 năm 14.0 act [Lê Minh Hùng(45)] public-works|c|no-jobs x=1737 vì belief:-1 bởi 9375
+#9647 năm 14.0 hire [Mai Bảo Xuân(26)] @toà thị chính viên chức x=0 vì  bởi 9628,9040
+#21378 năm 24.8 named [Mai Bảo Xuân(37)] @toà thị chính slow-roads|o5|gripe x=0 vì gripe:9647,sidefx:3542 bởi 9647,3542
+#22384 năm 26.0 solved [] slow-roads|o5 x=1 vì luck:-1 bởi 21378
+
+=== điểm 8.8
+#610 năm 1.4 broke [Dương Xuân(27)] @nhà số 104  x=-3 vì rent:-1 bởi 
+#893 năm 2.0 named [Dương Xuân(27)] @nhà số 104 high-rent|c|gripe x=17 vì gripe:610 bởi 610
+#3269 năm 5.8 act [Ngô Hữu Vinh(43)] rent-cap|c|high-rent x=48 vì belief:-1 bởi 893
+#3827 năm 6.8 own [Vũ Ngọc Ngân(20)] @nhà số 58 move-cheap|h270|high-rent x=36 vì belief:3267,copy:3267 bởi 3269,3267
+#4308 năm 7.8 own [Đặng Thành(50)] @nhà số 200 move-cheap|h279|high-rent x=36 vì belief:3827,copy:3827 bởi 3269,3827
+#5191 năm 9.5 own [Đỗ Văn Nam(26)] @nhà số 47 move-cheap|h287|high-rent x=36 vì belief:4308,copy:4308 bởi 3269,4308
+#5949 năm 10.5 own [Hoàng Minh Long(27)] @nhà số 201 move-cheap|h243|high-rent x=36 vì belief:5191,copy:5191 bởi 3269,5191
+#17899 năm 21.5 own [Hoàng Minh Long(38)] @nhà số 201 with-parents|h243|high-rent x=18 vì belief:16869,copy:16869,retry:5949 bởi 7116,16869,5949
+#17900 năm 21.5 moved [Hoàng Minh Long(38), Hoàng Bảo Quỳnh(62)] @nhà số 56 with-parents x=0 vì  bởi 17899

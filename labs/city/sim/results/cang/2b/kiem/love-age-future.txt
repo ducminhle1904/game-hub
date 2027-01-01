@@ -1,0 +1,3 @@
+ĐẠT  seed 1 future 5 năm: 309 chuyện yêu, dưới 18: 0, quen từ lúc nhỏ: 0, dấu bị mất: 0, trạng thái sai: 0; 14 thư giờ học, sai tuổi: 0; mỗi người ghi 9 người
+ĐẠT  seed 2 future 5 năm: 346 chuyện yêu, dưới 18: 0, quen từ lúc nhỏ: 0, dấu bị mất: 0, trạng thái sai: 0; 16 thư giờ học, sai tuổi: 0; mỗi người ghi 9 người
+ĐẠT  seed 3 future 5 năm: 320 chuyện yêu, dưới 18: 0, quen từ lúc nhỏ: 0, dấu bị mất: 0, trạng thái sai: 0; 21 thư giờ học, sai tuổi: 0; mỗi người ghi 10 người

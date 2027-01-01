@@ -1,0 +1,6 @@
+// Ai đang mang chuyện gì: ở vài thời điểm, đếm người sống có chuyện đủ nặng trong N ngày, và in các loại chuyện + câu kể
+const S = '/private/tmp/city/render/wt/games/city/sim/', [{ generate }, { create }, { plan }, { run }, { MODERN }, { Narrator }, { KINDS }] = await Promise.all(['citygen/gen.ts', 'core/gen.ts', 'core/plan.ts', 'core/sim.ts', 'era/modern.ts', 'core/narrate.ts', 'core/kinds.ts'].map((f) => import(S + f)));
+const w = create({ seed: 1, people: 1000, era: MODERN, plan: plan(generate('modern', 1, 1000)), S: 30 }); run(w, 25.35 * 86400); const n = new Narrator(w), by = {}, ex = {};
+for (const d of [1, 2, 4, 8]) { const who = new Set(); for (const e of w.log) if (e && e.t > w.t - d * 86400 && KINDS[e.k].w >= 14) for (const i of e.who) if (i >= 0 && w.people[i].died < 0 && w.people[i].left < 0) who.add(i); console.log(d, 'ngày:', who.size, 'người có chuyện w>=14'); }
+for (const e of w.log) if (e && e.t > w.t - 8 * 86400 && KINDS[e.k].w >= 8) { by[e.k] = (by[e.k] ?? 0) + 1; ex[e.k] ??= [KINDS[e.k].w, KINDS[e.k].v, e.who.length, n.story(e.id, 1).text, n.story(e.id, 1).quiet]; }
+console.log(Object.entries(by).sort((a, b) => ex[b[0]][0] - ex[a[0]][0]).map(([k, c]) => `${k} x${c} ${JSON.stringify(ex[k])}`).join('\n'));

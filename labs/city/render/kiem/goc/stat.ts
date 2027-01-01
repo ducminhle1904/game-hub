@@ -1,0 +1,9 @@
+import { generate } from '__REPO__/games/city/client/src/map/gen.ts';
+import { history } from '__REPO__/games/city/client/src/map/history.ts';
+import { props } from '__REPO__/games/city/client/src/map/dress.ts';
+import fs from 'node:fs';
+const show = (n: string, m: any, ms: number) => { const B = m.buildings.filter((b: any) => !b.gone), k: any = {}, ph: any = {}; for (const b of B) { k[b.kind] = (k[b.kind] ?? 0) + 1; ph[b.phase] = (ph[b.phase] ?? 0) + 1; } const P = props(m), pk: any = {}; for (const p of P) pk[p.model] = (pk[p.model] ?? 0) + 1; console.log(n, ms.toFixed(0) + 'ms', 'half', m.half.toFixed(0), 'nhà', B.length, k, 'chặng', ph, 'khu mở', m.blocks.filter((b: any) => b.open).length + '/' + m.blocks.length, 'đường mở', m.edges.filter((e: any) => e.open).length + '/' + m.edges.length, 'nút', m.walkNodes.length, 'căn', m.homes.length, 'đồ', pk, 'JSON KB', (JSON.stringify(m).length / 1024) | 0); };
+const T = (f: any) => { const t = performance.now(), m = f(); return [m, performance.now() - t]; };
+for (const [n, f] of [['hiện đại 1000', () => generate('modern', 1, 1000)], ['hiện đại 2500', () => generate('modern', 1, 2500)], ['lịch sử hđ 1000', () => history(8, 3, 1000)], ['lịch sử tl 1000', () => history(8, 4, 1000)], ['lịch sử tl 2500', () => history(8, 4, 2500)]] as const) { const [m, t] = T(f); show(n, m, t); }
+const r1 = JSON.parse(fs.readFileSync('/private/tmp/city/art/citygen/maps-r1/modern-1.json', 'utf8')); console.log(Object.keys(r1), Object.keys(r1.buildings[0]), Object.keys(r1.blocks[0]), Object.keys(r1.edges[0]), Object.keys(r1.lots?.[0] ?? {}), r1.buildings.length);
+const it: any = {}; const m = generate('modern', 1, 1000); for (const i of m.items) it[i.model] = (it[i.model] ?? 0) + 1; console.log(it); const hp = m.buildings.find((b: any) => b.kind === 'hospital')!; console.log(hp, hp.rooms.map((i: number) => m.rooms[i]).slice(0, 12), hp.items.length, hp.spots.slice(0, 6).map((i: number) => m.spots[i]));

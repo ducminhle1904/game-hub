@@ -1,0 +1,10 @@
+// Xem nhà đang sửa của skyline trong trang của render mà không đụng file của họ: gốc là bản của render, `client/src/nha/` trỏ về games/city-nha.
+import fs from 'node:fs'; import path from 'node:path';
+import { VA, va } from '/private/tmp/city/skyline/do-nha/va/va.mjs';
+import base from '/private/tmp/city/skyline/nha/chung/wt-anh/vite.config.ts'; // bản đóng băng của cây mã render, làm mới bằng dong-bang.sh
+const R = '/private/tmp/city/skyline/nha/chung/wt-anh/', T = `${R}games/city/client/src/nha/`, M = '__REPO__/games/city-nha/', bare = /^[@a-z]/;
+const swap = { name: 'nha-dang-sua', enforce: 'pre' as const,
+  async resolveId(this: any, s: string, from?: string) { if (!from) return null; const [f] = s.split('?'), q = s.slice(f.length); if (f.startsWith('.')) { const p = path.resolve(path.dirname(from.split('?')[0]), f); if (p.startsWith(T)) { const m = M + 'client/src/' + p.slice(T.length); if (fs.existsSync(m)) return m + q; } } else if (from.startsWith(M) && bare.test(f)) return this.resolve(s, `${R}games/city/client/src/dev-city.ts`, { skipSelf: true }); return null; },
+  transform(c: string, id: string) { const f = id.split('?')[0], k = f.startsWith(`${R}games/city/client/src/`) ? f.slice(`${R}games/city/client/src/`.length) : ''; return k && (VA as any)[k] && !process.env.CU ? va(k, c) : null; },
+  configureServer(s: any) { s.middlewares.use((q: any, r: any, next: any) => { if (q.url.split('?')[0] === '/games/city/assets/cang/do.bin') { r.setHeader('content-type', 'application/octet-stream'); return void fs.createReadStream(M + 'assets/do.bin').pipe(r); } if (q.url.split('?')[0] === '/games/city/assets/cang/bieu-tuong.glb') { r.setHeader('content-type', 'model/gltf-binary'); return void fs.createReadStream(M + 'assets/bieu-tuong.glb').pipe(r); } next(); }); } };
+export default { ...(base as any), plugins: [swap, ...(base as any).plugins], cacheDir: '/private/tmp/city/skyline/nha/chung/.vite', worker: { format: 'es', plugins: () => [swap] }, server: { ...(base as any).server, port: 5432, strictPort: true, hmr: false, watch: null, fs: { allow: ['/private/tmp/city', '__REPO__'] } } };

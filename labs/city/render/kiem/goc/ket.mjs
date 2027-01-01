@@ -1,0 +1,4 @@
+import { createRequire } from 'node:module'; const { chromium } = createRequire('__REPO__/package.json')('playwright-core');
+const b=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
+await Promise.all(process.argv.slice(2).map(async q=>{ const p=await (await b.newContext({viewport:{width:960,height:540}})).newPage(), e=[]; p.on('console',m=>{ if(m.type()==='error'&&!m.text().includes('404')) e.push(m.text().slice(0,120)); }); const t=Date.now(); await p.goto('http://127.0.0.1:5411/games/city/dev-city.html?map=modern&n=2500&m=400&hud=0&q=high&x=-24&z0=14&yaw=0.35&'+q); await p.waitForFunction(()=>document.title==='ready',null,{timeout:50000}); console.log(q,Date.now()-t,'ms',e,JSON.stringify(await p.evaluate(()=>({s:dev.city.store.stats,c:dev.city.stats})))); await p.context().close(); }));
+await b.close();

@@ -1,0 +1,2 @@
+O=/private/tmp/city/render/xe/anh/thu; A=(); F=(); for x in sedan:4:11:.6 taxi:0:11:.6 police:0:11:.6 ambulance:0:15:1 schoolbus:0:20:1 pod:3:11:.6; do IFS=: read n c f g <<<"$x"; for y in t:.6 s:3.7; do IFS=: read k yaw <<<"$y"; A+=("bac-$n-$k" "kit=${1:-b}&show=$n:0:$c,$n:1:$c,$n:2:$c,$n:3:$c&far=$f&yaw=$yaw&pitch=.32&fov=28&gap=$g"); F+=("$O/bac-$n-$k.png"); done; done
+S=900x400 /tmp/cityspike/xem.sh $O "${A[@]}" | grep -E "ERROR|không có" | head -3; node /tmp/cityspike/ghep.mjs $O/_.png 2 900 400 "${F[@]}"

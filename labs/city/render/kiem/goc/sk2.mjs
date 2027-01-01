@@ -1,0 +1,6 @@
+import zlib from 'node:zlib'; import fs from 'node:fs';
+const P=JSON.parse(zlib.gunzipSync(fs.readFileSync('objaverse/paths.json.gz')));
+const Q={sbus:['school bus','american school bus','school bus low poly','yellow school bus'],amb:['american ambulance','box ambulance truck','ambulance truck','EMS ambulance'],fut:['autonomous car','self driving pod','robotaxi','autonomous shuttle','electric concept car','flying car','hover car']};
+const seen=new Set();
+for(const [k,qs] of Object.entries(Q)){ const L=[]; await Promise.all(qs.flatMap(q=>['by','cc0'].map(async l=>{ let u=`https://api.sketchfab.com/v3/search?type=models&q=${encodeURIComponent(q)}&downloadable=true&license=${l}&count=24&max_face_count=90000`; for(let i=0;i<2&&u;i++){ try{ const j=await (await fetch(u)).json(); for(const m of j.results??[]) if(P[m.uid]&&!seen.has(m.uid)){ seen.add(m.uid); L.push(m);} u=j.next; }catch{ break; } } })));
+ console.log('== '+k); for(const m of L.sort((a,b)=>b.likeCount-a.likeCount).filter(m=>/bus|ambul|car|pod|shuttle|taxi|auto|vehicle|ems|truck/i.test(m.name)).slice(0,16)) console.log(m.uid,m.faceCount,'♥'+m.likeCount,'|',m.name.slice(0,50),'|',m.user.username,'|',P[m.uid],m.thumbnails.images.find(i=>i.width<=720&&i.width>=400)?.url); }

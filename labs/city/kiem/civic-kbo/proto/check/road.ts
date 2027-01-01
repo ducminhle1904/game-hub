@@ -1,0 +1,5 @@
+// Soi kẹt đường: được nêu lúc nào, chữa bằng gì, có đỡ không. node check/road.ts <seed> <người> <năm> <xuất phát>
+import { run } from '../core/sim.ts'; import { YEAR } from '../core/types.ts'; import { num, town } from './setup.ts';
+const [seed, people, years, start] = process.argv.slice(2), w = town(+seed, +people, start); run(w, +years * YEAR); const y = (t: number) => num(t / YEAR, 1), out: string[] = [];
+for (const e of w.log) { const [a, sc, p] = e.n.split('|'); if (e.k === 'named' && a === 'slow-roads' && sc === 'c') out.push(`  năm ${y(e.t)} nêu (${p}) nặng ${e.x}`); else if (['act', 'worked', 'failed', 'meh', 'repeal', 'reject', 'solved'].includes(e.k) && (p === 'slow-roads' || (a === 'slow-roads' && e.k === 'solved')) && sc === 'c') out.push(`  năm ${y(e.t)} ${e.k} ${a} ${Math.round(e.x)}`); else if (e.k === 'road') out.push(`  năm ${y(e.t)} xong ${e.n}`); }
+console.log(`${start} seed ${seed}: dân ${w.alive.length}, độ kẹt theo 10 năm ${w.civ.hist.filter((h) => h.y % 10 === 0).map((h) => num(h.jam, 2)).join(' ')}, mức nặng ${w.civ.hist.filter((h) => h.y % 10 === 0).map((h) => num(h['s:slow-roads'], 2)).join(' ')}\n${out.join('\n')}`);

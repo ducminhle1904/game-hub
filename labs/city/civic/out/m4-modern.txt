@@ -1,0 +1,24 @@
+modern, 600 người, 100 năm, trần 2400. Mỗi ô: năm 1, 10, 25, 50, 75, 100
+
+ĐẠT  seed 1: dân 652 → 727 → 746 → 890 → 981 → 954 | nhà 273 → 296 → 285 → 289 → 266 → 254 | căn 279 → 387 → 407 → 499 → 513 → 526 | xe 124 → 89 → 91 → 81 → 153 → 158
+     dựng 67, nâng 17, phá 68, đổi kiểu 7, mở đường 1, cầu 1, phố mới 0 | phát minh 11, cải tiến 33 | xe mua 844, bỏ 590 | đổi nhiều nhất trong 20 năm 29% | tiền lệch sổ -0,00 | bất biến hỏng 0
+ĐẠT  seed 2: dân 618 → 639 → 839 → 845 → 905 → 1.161 | nhà 272 → 305 → 317 → 300 → 288 → 318 | căn 276 → 387 → 452 → 449 → 487 → 639 | xe 140 → 106 → 112 → 60 → 114 → 164
+     dựng 130, nâng 19, phá 66, đổi kiểu 0, mở đường 0, cầu 2, phố mới 1 | phát minh 3, cải tiến 37 | xe mua 783, bỏ 538 | đổi nhiều nhất trong 20 năm 36% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 3: dân 602 → 734 → 726 → 744 → 848 → 953 | nhà 270 → 307 → 303 → 293 → 276 → 281 | căn 273 → 400 → 404 → 436 → 445 → 486 | xe 137 → 114 → 64 → 72 → 122 → 169
+     dựng 89, nâng 11, phá 69, đổi kiểu 8, mở đường 1, cầu 1, phố mới 0 | phát minh 13, cải tiến 39 | xe mua 749, bỏ 494 | đổi nhiều nhất trong 20 năm 24% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 4: dân 642 → 727 → 724 → 1.005 → 907 → 944 | nhà 270 → 304 → 292 → 325 → 294 → 285 | căn 279 → 391 → 379 → 533 → 511 → 570 | xe 139 → 106 → 79 → 104 → 96 → 123
+     dựng 97, nâng 21, phá 70, đổi kiểu 1, mở đường 1, cầu 1, phố mới 1 | phát minh 9, cải tiến 34 | xe mua 742, bỏ 513 | đổi nhiều nhất trong 20 năm 41% | tiền lệch sổ -0,00 | bất biến hỏng 0
+ĐẠT  seed 5: dân 662 → 731 → 797 → 932 → 974 → 1.077 | nhà 270 → 305 → 287 → 307 → 276 → 287 | căn 278 → 420 → 402 → 525 → 488 → 719 | xe 135 → 96 → 124 → 144 → 172 → 124
+     dựng 105, nâng 20, phá 76, đổi kiểu 10, mở đường 2, cầu 1, phố mới 0 | phát minh 19, cải tiến 38 | xe mua 904, bỏ 659 | đổi nhiều nhất trong 20 năm 27% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 6: dân 622 → 719 → 782 → 858 → 956 → 1.017 | nhà 268 → 302 → 281 → 300 → 306 → 315 | căn 272 → 389 → 365 → 447 → 499 → 555 | xe 130 → 103 → 106 → 97 → 164 → 187
+     dựng 92, nâng 22, phá 30, đổi kiểu 2, mở đường 1, cầu 1, phố mới 1 | phát minh 10, cải tiến 40 | xe mua 917, bỏ 605 | đổi nhiều nhất trong 20 năm 29% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 7: dân 651 → 782 → 735 → 966 → 900 → 1.226 | nhà 270 → 301 → 282 → 295 → 261 → 273 | căn 279 → 384 → 398 → 482 → 447 → 609 | xe 123 → 105 → 76 → 115 → 129 → 143
+     dựng 95, nâng 17, phá 75, đổi kiểu 12, mở đường 2, cầu 0, phố mới 0 | phát minh 15, cải tiến 35 | xe mua 746, bỏ 522 | đổi nhiều nhất trong 20 năm 43% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 8: dân 601 → 657 → 790 → 960 → 957 → 1.114 | nhà 270 → 298 → 288 → 291 → 276 → 274 | căn 273 → 386 → 428 → 541 → 531 → 589 | xe 127 → 106 → 121 → 118 → 161 → 145
+     dựng 71, nâng 6, phá 52, đổi kiểu 6, mở đường 1, cầu 1, phố mới 0 | phát minh 21, cải tiến 28 | xe mua 933, bỏ 668 | đổi nhiều nhất trong 20 năm 45% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 9: dân 621 → 668 → 733 → 908 → 765 → 960 | nhà 272 → 301 → 293 → 321 → 289 → 299 | căn 282 → 388 → 388 → 506 → 472 → 607 | xe 122 → 98 → 89 → 101 → 101 → 166
+     dựng 111, nâng 24, phá 69, đổi kiểu 2, mở đường 0, cầu 0, phố mới 1 | phát minh 15, cải tiến 23 | xe mua 875, bỏ 599 | đổi nhiều nhất trong 20 năm 43% | tiền lệch sổ -0,00 | bất biến hỏng 0
+ĐẠT  seed 10: dân 658 → 686 → 720 → 894 → 966 → 1.051 | nhà 272 → 306 → 286 → 287 → 263 → 248 | căn 282 → 404 → 413 → 515 → 534 → 574 | xe 145 → 108 → 107 → 98 → 154 → 113
+     dựng 74, nâng 10, phá 79, đổi kiểu 4, mở đường 0, cầu 1, phố mới 0 | phát minh 18, cải tiến 28 | xe mua 890, bỏ 638 | đổi nhiều nhất trong 20 năm 31% | tiền lệch sổ 0,00 | bất biến hỏng 0
+
+mỗi năm trung bình: dựng 1,0, nâng 0,2, phá 0,7 (trung vị). ĐẠT cả

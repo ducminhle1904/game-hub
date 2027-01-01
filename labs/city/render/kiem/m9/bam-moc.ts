@@ -1,0 +1,5 @@
+// Băm của trang ở mỗi lúc có bằng băm của một thành phố chưa từng bị xem lại? node bam-moc.ts <tên dong> <era> <người>
+import { readFileSync } from 'node:fs';
+const [name, era, n] = process.argv.slice(2), dir = '/private/tmp/city/render/wt2/games/city/sim', { create } = await import(`${dir}/core/gen.ts`), { plan } = await import(`${dir}/core/plan.ts`), { generate } = await import(`${dir}/citygen/gen.ts`), { run } = await import(`${dir}/core/sim.ts`), save = await import(`${dir}/core/save.ts`), E = (await import(`${dir}/era/${era}.ts`))[era.toUpperCase()];
+const digest = save.digest ?? (await import(`${dir}/core/feed.ts`)).digest ?? (await import(`${dir}/core/sim.ts`)).digest; const w = create({ seed: 1, people: +n, era: E, plan: plan(generate(era, 1, +n)), S: 30 });
+for (const [k, t, h] of JSON.parse(readFileSync(`/tmp/cityspike/m9/dong-${name}.json`, 'utf8')) as [string, number, string][]) { run(w, t); const g = digest(w); console.log(era, k, 't', t.toFixed(1), 'trang', h, 'Node', g, g === h ? 'KHỚP' : 'LỆCH'); }

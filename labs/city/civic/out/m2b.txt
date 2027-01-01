@@ -1,0 +1,3 @@
+khoá niềm tin mẫu: kin|high-rent|lodger | khoá sự thật mẫu: kin|high-rent|move-cheap
+thành phố: 23,8 lần chọn mỗi ván, mỗi cặp vấn đề và cách được thử 1,2 lần trong 60 năm, 3% lần chọn là từ lần thứ ba trở đi; niềm tin so với mức đỡ thật: tương quan 0,46 (408 điểm)
+hộ: 450,9 lần chọn mỗi ván, mỗi cặp vấn đề và cách được thử 75,1 lần trong 60 năm, 97% lần chọn là từ lần thứ ba trở đi; niềm tin so với mức đỡ thật: tương quan 0,89 (140 điểm)

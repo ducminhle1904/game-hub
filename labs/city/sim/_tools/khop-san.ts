@@ -1,0 +1,6 @@
+// commons() của lõi có ra đúng đồ mà `render` đang bày không. node _tools/khop-san.ts <thời> <số bản đồ>
+const [era = 'modern', n = '7'] = process.argv.slice(2), { yards } = await import('/private/tmp/city/render/wt/games/city/client/src/build/san.ts'), { commons } = await import('../my/core/commons.ts'), { generate } = await import('../my/citygen/gen.ts');
+let same = 0, all = 0, worst = 0; const bad: string[] = [];
+const flat = (o: any): any[] => (Array.isArray(o) ? o.flatMap(flat) : [o]);
+for (let s = 1; s <= +n; s++) { const A = generate(era, s, era === 'medieval' ? 600 : 1000); for (const b of A.blocks) if (b.open && (b.zone === 'plaza' || b.zone === 'park')) { const a = yards(A, b.id), c = commons(A, b.id); for (const [k, x, y] of [['items', a.items, c.items], ['solids', a.solids, c.solids], ['things', a.things, c.things], ['rails', a.fences.map((f: any) => f.slice(1)), c.rails]] as const) { const p = flat(x), q = flat(y); all++; let d = p.length === q.length ? 0 : Infinity; for (let i = 0; i < p.length && d < Infinity; i++) d = typeof p[i] === 'number' ? Math.max(d, Math.abs(p[i] - q[i])) : p[i] === q[i] ? d : Infinity; worst = Math.max(worst, d); if (d < 1e-6) same++; else bad.push(`${era} ${s} khu ${b.id} ${k}: ${p.length} | ${q.length}, lệch ${d}`); } } }
+console.log(era, `${same}/${all} giống, lệch nhiều nhất ${worst}`, bad.slice(0, 5));

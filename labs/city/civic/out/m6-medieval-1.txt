@@ -1,0 +1,120 @@
+
+=== điểm 42.1
+#12366 năm 23.7 collapse [Sồi Yếm(5)] @nhà số 212  x=0 vì stress:-1 bởi 
+#12370 năm 23.7 die [Sồi Yếm(5)] @nhà thương tu viện ward x=6 vì  bởi 12366
+#12420 năm 23.7 drink [Sồi Duyên(41)] @tửu quán Gã Khờ  x=1 vì stress:12370,bored:-1 bởi 12370
+#12421 năm 23.7 crash [Sồi Duyên(41)] alone x=1 vì drunk:12420,upset:12370,tired:-1,rain:-1,night:-1 bởi 12420,12370
+#12440 năm 23.8 die [Sồi Duyên(41)] @nhà thương tu viện ward x=41 vì  bởi 12421
+#12446 năm 23.8 hire [Sắt Sáng(24)] @ruộng Đồi Cừu nông phu x=0 vì  bởi 12440,8164
+#17867 năm 33.3 invent [Sắt Sáng(33)] @ruộng Đồi Cừu coal x=39 vì skill:12446,ambition:-1 bởi 17114,12446
+#22177 năm 40.8 named [Rèn Lụa(36)] @xưởng thuộc da maimed-work|o7|event x=8 vì often:22018,sidefx:17867 bởi 22018,21217,17867
+#23144 năm 42.3 idea [Lúa Yếm(30)] @nhà số 226 anaesthetic x=0 vì need:22177,ambition:-1 bởi 22177,18449
+#23621 năm 43.0 fiasco [Lúa Yếm(31)] @nhà số 226 anaesthetic|wound x=2 vì  bởi 23144
+#23625 năm 43.0 die [Lúa Yếm(31)] @nhà số 226 late x=31 vì nohelp:-1 bởi 23621
+#23721 năm 43.2 crash [Cối Vạm(32), Suối Xám(19), Cối Tèo(38)] walker x=1 vì drunk:23720,upset:23625,night:-1,brave:-1 bởi 23720,23625
+#24071 năm 43.7 crash [Suối Xám(20)] alone x=0 vì tired:-1,age:-1,upset:23721,brave:-1 bởi 23721
+
+=== điểm 35.0
+#714 năm 1.3 die [Quạ Tráng(6)] @nhà số 137 ill x=7 vì uncared:255 bởi 516,255
+#2069 năm 4.2 drink [Rèn Sâm(32)] @tửu quán Cái Vại  x=1 vì stress:714,bored:-1 bởi 714
+#2070 năm 4.2 crash [Rèn Sâm(32)] alone x=1 vì drunk:2069,tired:-1,upset:714,rain:-1,night:-1 bởi 2069,714
+#2320 năm 4.6 jailed [Rèn Sâm(33)] @chòi lính canh crash x=2 vì  bởi 2070
+#2392 năm 4.8 collapse [Rèn Bồ(66)] @nhà số 86  x=0 vì age:-1,stress:2320 bởi 2320
+#2393 năm 4.8 die [Rèn Bồ(66)] @nhà số 86 late x=67 vì nohelp:-1 bởi 2392
+#4004 năm 8.3 idea [Rèn Râu(50)] @nhà số 74 pump x=0 vì grief:2393,ambition:-1 bởi 2393
+#4251 năm 8.8 invent [Rèn Râu(50)] @nhà giếng pump x=3 vì skill:0,ambition:-1 bởi 4004,0
+#9714 năm 18.8 idea [Sồi Bông(25)] @nhà số 86 coal x=0 vì need:8685,ambition:-1 bởi 8685,4251
+#10559 năm 20.3 idea [Sồi Tèo(29), Sồi Bông(26)] @nhà số 52 coal x=5 vì heir:9714 bởi 9714
+#11211 năm 21.5 fiasco [Sồi Tèo(30)] @nhà số 52 coal|wound x=10 vì  bởi 10559
+#11216 năm 21.5 die [Sồi Tèo(30)] @nhà số 52 late x=31 vì nohelp:-1 bởi 11211
+#12558 năm 24.0 crash [Sồi Bồ(59)] alone x=0 vì drunk:12557,storm:12529,upset:11216,brave:-1 bởi 12557,12529,11216
+#12606 năm 24.1 heal [Sồi Bồ(59)] @nhà thương tu viện  x=1 vì  bởi 12558
+
+=== điểm 33.4
+#12370 năm 23.7 die [Sồi Yếm(5)] @nhà thương tu viện ward x=6 vì  bởi 12366
+#12421 năm 23.7 crash [Sồi Duyên(41)] alone x=1 vì drunk:12420,upset:12370,tired:-1,rain:-1,night:-1 bởi 12420,12370
+#12440 năm 23.8 die [Sồi Duyên(41)] @nhà thương tu viện ward x=41 vì  bởi 12421
+#12446 năm 23.8 hire [Sắt Sáng(24)] @ruộng Đồi Cừu nông phu x=0 vì  bởi 12440,8164
+#17867 năm 33.3 invent [Sắt Sáng(33)] @ruộng Đồi Cừu coal x=39 vì skill:12446,ambition:-1 bởi 17114,12446
+#17999 năm 33.5 named [Đá Duyên(57)] @đội thợ xây Bay Thẳng many-sick|o8|gripe x=94 vì gripe:17964,sidefx:17867 bởi 17964,17867
+#18001 năm 33.5 idea [Cối Tằm(39)] @nhà số 103 soap x=0 vì need:17999,ambition:-1 bởi 17999
+#20668 năm 38.3 invent [Cối Tằm(44)] @xưởng thuộc da soap x=10 vì skill:4525,ambition:-1 bởi 18001,4525
+#22012 năm 40.5 site [Cối Quế(19)] build x=0 vì ambition:-1,boom:-1 bởi 20668
+#22173 năm 40.8 built [Cối Chanh(22)] @xưởng thuộc da workshop x=0 vì  bởi 22012
+#22209 năm 40.8 come [Lúa Bông(23), Đồi Lùn(20)] @cổng thành thợ x=2 vì  bởi 22173
+#22805 năm 41.7 preg [Lúa Bông(23), Đồi Lùn(21)] @nhà số 236  x=0 vì  bởi 22209
+#23271 năm 42.4 born [Đồi Nghĩa(0), Lúa Bông(24), Đồi Lùn(21)] @nhà thương tu viện  x=0 vì  bởi 22805
+#28574 năm 50.3 keys [Lúa Bông(32), Rừng Út(24)] @tửu quán Cái Vại  x=0 vì kind:23271 bởi 28573,23271
+
+=== điểm 32.2
+#9408 năm 18.2 drink [Lúa Cò(17)] @tửu quán Cái Vại  x=1 vì bored:-1 bởi 
+#9409 năm 18.2 crash [Lúa Cò(17)] alone x=0 vì drunk:9408,tired:-1,age:-1,rain:-1,night:-1 bởi 9408
+#9422 năm 18.3 die [Lúa Cò(17)] @nhà thương tu viện ward x=17 vì  bởi 9409
+#11965 năm 22.9 crash [Sắt Chanh(57)] alone x=0 vì upset:9422,brave:-1 bởi 9422
+#12018 năm 23.0 named [Sồi Lùn(19)] @nhà thương tu viện crashes|c|event x=7 vì often:12011,sidefx:1974 bởi 12011,11965,11876,1974
+#12137 năm 23.3 act [Sói Mận(37)] last-call|c|crashes x=34 vì belief:-1 bởi 12018
+#13411 năm 25.3 act [Sói Mận(39)] slow-zone|c|crashes x=260 vì belief:-1,retry:12137 bởi 12018,12137
+#20667 năm 38.3 named [Cối Chanh(19)] @nhà số 7 slow-roads|c|gripe x=30 vì gripe:18905,sidefx:13411 bởi 18905,13411
+#35130 năm 59.5 idea [Rừng Hến(36)] @nhà số 5 stone-bridge x=0 vì need:20667,ambition:-1 bởi 20667
+#35131 năm 59.5 fiasco [Rừng Hến(36)] @nhà số 5 stone-bridge|wound x=1 vì  bởi 35130
+#35134 năm 59.5 die [Rừng Hến(36)] @nhà số 5 late x=36 vì nohelp:-1 bởi 35131
+#36463 năm 61.7 crash [Suối Xám(38)] alone x=0 vì tired:-1,upset:35134,brave:-1 bởi 35134
+#36464 năm 61.7 call [Suối Xám(38), Suối Xám(38)] crash x=3 vì  bởi 36463
+
+=== điểm 31.8
+#9408 năm 18.2 drink [Lúa Cò(17)] @tửu quán Cái Vại  x=1 vì bored:-1 bởi 
+#9409 năm 18.2 crash [Lúa Cò(17)] alone x=0 vì drunk:9408,tired:-1,age:-1,rain:-1,night:-1 bởi 9408
+#9422 năm 18.3 die [Lúa Cò(17)] @nhà thương tu viện ward x=17 vì  bởi 9409
+#11965 năm 22.9 crash [Sắt Chanh(57)] alone x=0 vì upset:9422,brave:-1 bởi 9422
+#12018 năm 23.0 named [Sồi Lùn(19)] @nhà thương tu viện crashes|c|event x=7 vì often:12011,sidefx:1974 bởi 12011,11965,11876,1974
+#12137 năm 23.3 act [Sói Mận(37)] last-call|c|crashes x=34 vì belief:-1 bởi 12018
+#13411 năm 25.3 act [Sói Mận(39)] slow-zone|c|crashes x=260 vì belief:-1,retry:12137 bởi 12018,12137
+#20667 năm 38.3 named [Cối Chanh(19)] @nhà số 7 slow-roads|c|gripe x=30 vì gripe:18905,sidefx:13411 bởi 18905,13411
+#35130 năm 59.5 idea [Rừng Hến(36)] @nhà số 5 stone-bridge x=0 vì need:20667,ambition:-1 bởi 20667
+#35131 năm 59.5 fiasco [Rừng Hến(36)] @nhà số 5 stone-bridge|wound x=1 vì  bởi 35130
+#35134 năm 59.5 die [Rừng Hến(36)] @nhà số 5 late x=36 vì nohelp:-1 bởi 35131
+#36463 năm 61.7 crash [Suối Xám(38)] alone x=0 vì tired:-1,upset:35134,brave:-1 bởi 35134
+
+=== điểm 31.7
+#11353 năm 21.8 idea [Sồi Bồ(57), Sồi Tèo(30)] @nhà số 52 coal x=10 vì heir:10559 bởi 10559
+#12886 năm 24.5 idea [Rừng Ất(51), Sồi Bồ(60)] @nhà số 64 coal x=16 vì heir:11353 bởi 11353
+#13933 năm 26.3 fiasco [Rừng Ất(53)] @nhà số 64 coal|wound x=21 vì  bởi 12886
+#13944 năm 26.3 die [Rừng Ất(53)] @nhà thương tu viện ward x=53 vì late:13937 bởi 13933,13937
+#14032 năm 26.4 brawl [Sồi Bồ(62), Cối Xám(54)] @tửu quán Gã Khờ stranger x=0 vì drunk:14031,stress:13944,temper:-1,foe:-1 bởi 14031,13944
+#14111 năm 26.5 jailed [Sồi Bồ(62)] @chòi lính canh brawl x=1 vì  bởi 14032
+#15715 năm 29.0 idea [Sồi Yếm(28)] @nhà số 229 still x=0 vì grief:14111,ambition:-1 bởi 14111
+#18449 năm 34.3 invent [Sồi Yếm(33)] @xưởng thuộc da still x=18 vì skill:9144,ambition:-1 bởi 15715,9144
+#23144 năm 42.3 idea [Lúa Yếm(30)] @nhà số 226 anaesthetic x=0 vì need:22177,ambition:-1 bởi 22177,18449
+#23621 năm 43.0 fiasco [Lúa Yếm(31)] @nhà số 226 anaesthetic|wound x=2 vì  bởi 23144
+#23625 năm 43.0 die [Lúa Yếm(31)] @nhà số 226 late x=31 vì nohelp:-1 bởi 23621
+#23720 năm 43.2 drink [Cối Vạm(32)] @tửu quán Gã Khờ  x=1 vì stress:23625,bored:-1 bởi 23625
+#23721 năm 43.2 crash [Cối Vạm(32), Suối Xám(19), Cối Tèo(38)] walker x=1 vì drunk:23720,upset:23625,night:-1,brave:-1 bởi 23720,23625
+#24071 năm 43.7 crash [Suối Xám(20)] alone x=0 vì tired:-1,age:-1,upset:23721,brave:-1 bởi 23721
+
+=== điểm 31.1
+#6523 năm 13.4 ill [Sói Đen(39)] @nhà số 212 ague x=1 vì  bởi 6435
+#6684 năm 13.6 die [Sói Đen(39)] @nhà số 212 ill x=40 vì uncared:-1 bởi 6523
+#7032 năm 14.2 drink [Đồi Đào(35)] @tửu quán Gã Khờ  x=1 vì stress:6684,bored:-1 bởi 6684
+#7033 năm 14.2 brawl [Cối Ổi(34), Đồi Đào(35)] @tửu quán Gã Khờ  x=0 vì drunk:7032,temper:-1,foe:-1 bởi 7032
+#7038 năm 14.3 die [Đồi Đào(35)] @nhà thương tu viện ward x=36 vì  bởi 7033
+#7204 năm 14.5 quit [Cối Đen(42)] @ruộng Đồi Cừu  x=0 vì ambition:-1 bởi 7038
+#7205 năm 14.5 hire [Cối Đen(42)] @xưởng thuộc da thợ x=0 vì  bởi 7038,7204
+#15446 năm 28.5 invent [Cối Đen(56)] @xưởng thuộc da paper x=23 vì skill:7205,ambition:-1 bởi 11210,7205
+#34102 năm 58.3 idea [Sồi Sim(58)] @nhà số 174 print x=0 vì grief:30577,ambition:-1 bởi 15446,30577
+#34926 năm 59.3 invent [Sồi Sim(59)] @ruộng Đồi Cừu print x=4 vì skill:11218,ambition:-1 bởi 34102,11218
+#35124 năm 59.5 open [Suối Chanh(27)] @xưởng thuộc da workshop x=0 vì ambition:-1,boom:-1 bởi 34926
+#35214 năm 59.6 come [Muối Duyên(25)] @cổng thành thợ x=1 vì  bởi 35124
+#35215 năm 59.6 hire [Muối Duyên(25)] @xưởng thuộc da thợ x=0 vì  bởi 35124,35214
+
+=== điểm 30.5
+#6684 năm 13.6 die [Sói Đen(39)] @nhà số 212 ill x=40 vì uncared:-1 bởi 6523
+#7032 năm 14.2 drink [Đồi Đào(35)] @tửu quán Gã Khờ  x=1 vì stress:6684,bored:-1 bởi 6684
+#7033 năm 14.2 brawl [Cối Ổi(34), Đồi Đào(35)] @tửu quán Gã Khờ  x=0 vì drunk:7032,temper:-1,foe:-1 bởi 7032
+#7038 năm 14.3 die [Đồi Đào(35)] @nhà thương tu viện ward x=36 vì  bởi 7033
+#7205 năm 14.5 hire [Cối Đen(42)] @xưởng thuộc da thợ x=0 vì  bởi 7038,7204
+#15446 năm 28.5 invent [Cối Đen(56)] @xưởng thuộc da paper x=23 vì skill:7205,ambition:-1 bởi 11210,7205
+#34102 năm 58.3 idea [Sồi Sim(58)] @nhà số 174 print x=0 vì grief:30577,ambition:-1 bởi 15446,30577
+#34926 năm 59.3 invent [Sồi Sim(59)] @ruộng Đồi Cừu print x=4 vì skill:11218,ambition:-1 bởi 34102,11218
+#35124 năm 59.5 open [Suối Chanh(27)] @xưởng thuộc da workshop x=0 vì ambition:-1,boom:-1 bởi 34926
+#35214 năm 59.6 come [Muối Duyên(25)] @cổng thành thợ x=1 vì  bởi 35124
+#35215 năm 59.6 hire [Muối Duyên(25)] @xưởng thuộc da thợ x=0 vì  bởi 35124,35214

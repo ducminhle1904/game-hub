@@ -1,0 +1,36 @@
+seed 109 modern: 35 việc cấp thành phố, 4 chuỗi bỏ cách không ăn thua rồi khá lên, 1 chuỗi có dây nối thẳng
+
+== Khói và khí bẩn: nặng 0.45 trước khi đổi cách, 0.01 trong bốn năm sau
+#82 năm 0.3 named gripe (smoke) x=22 [Ashley Samuels] vì gripe:-1 s-works:-1 bởi 
+#10373 năm 18.0 act Trong phố phải đi chậm (slow-zone) x=251 [John Walsh] vì belief:-1 s-works:-1 bởi 82
+#11770 năm 20.0 meh Trong phố phải đi chậm (slow-zone) x=-1 [John Walsh] vì - bởi 10373
+#13314 năm 21.3 repeal Trong phố phải đi chậm (slow-zone) x=0 [John Walsh] vì room:82 bởi 10373,82
+#13315 năm 21.3 act Thu tiền xe vào phố (road-toll) x=497 [John Walsh] vì belief:10579 s-cars:-1 retry:10373 vow:11768 bởi 82,10579,10373,11768
+#15533 năm 23.5 worked Thu tiền xe vào phố (road-toll) x=37 [John Walsh] vì - bởi 13315
+#17655 năm 26.0 solved  (smoke) x=26 [] vì - bởi 4064
+
+== Bệnh nhiều: nặng 0.47 trước khi đổi cách, 0.00 trong bốn năm sau
+#12715 năm 20.8 named petition (many-sick) x=13 [Martin Schmidt] vì petition:12381 bởi 12381
+#15690 năm 23.8 act Ai cũng có bảo hiểm y tế (health-cover) x=62 [John Walsh] vì belief:13811 bởi 12715,13811
+#17652 năm 26.0 failed Ai cũng có bảo hiểm y tế (health-cover) x=-6 [Katie Liu] vì - bởi 15690
+#19438 năm 28.0 act Đóng cửa quán, trường khi có dịch (quarantine) x=0 [Katie Liu] vì belief:17654 vow:19432 bởi 12720,17654,19432
+#20725 năm 30.0 worked Đóng cửa quán, trường khi có dịch (quarantine) x=100 [Katie Liu] vì - bởi 19438
+#20729 năm 30.0 solved  (many-sick) x=9 [] vì luck:-1 bởi 12715
+#23230 năm 33.8 repeal Ai cũng có bảo hiểm y tế (health-cover) x=0 [Katie Liu] vì sidefx:22067 bởi 15690,22067
+
+== Giàu nghèo cách xa: nặng 0.46 trước khi đổi cách, 0.03 trong bốn năm sau
+#1533 năm 3.0 named count (wide-gap) x=31 [Jisung Walsh] vì count:-1 bởi 1466
+#36114 năm 50.5 act Khám không lấy tiền (free-clinic) x=549 [Daniel Walsh] vì belief:35748 retry:10190 bởi 1533,35748,10190
+#38438 năm 52.8 failed Khám không lấy tiền (free-clinic) x=-100 [Daniel Walsh] vì - bởi 36114
+#40030 năm 54.3 repeal Khám không lấy tiền (free-clinic) x=0 [Daniel Walsh] vì room:36397 bởi 36114,36397
+#41628 năm 56.3 act Thuế nặng hơn cho nhà giàu (rich-tax) x=65 [Daniel Walsh] vì belief:36554 retry:10190 vow:41484 bởi 1533,36554,10190,41484
+#42788 năm 58.5 worked Thuế nặng hơn cho nhà giàu (rich-tax) x=35 [Daniel Walsh] vì - bởi 41628
+
+== Bệnh nhiều: nặng 0.16 trước khi đổi cách, 0.00 trong bốn năm sau
+#23967 năm 34.8 named petition (many-sick) x=5 [Derek DeWitt] vì petition:23809 bởi 23809
+#28457 năm 39.8 act Ai cũng có bảo hiểm y tế (health-cover) x=59 [Katie Liu] vì belief:26975 retry:10190 bởi 23967,26975,10190
+#30638 năm 42.0 meh Ai cũng có bảo hiểm y tế (health-cover) x=5 [Katie Liu] vì - bởi 28457
+#32407 năm 44.8 repeal Ai cũng có bảo hiểm y tế (health-cover) x=0 [Katie Liu] vì sidefx:31127 bởi 28457,31127
+#33287 năm 45.5 act Đóng cửa quán, trường khi có dịch (quarantine) x=0 [Katie Liu] vì belief:32601 bởi 32406,32601
+#34357 năm 47.5 worked Đóng cửa quán, trường khi có dịch (quarantine) x=100 [Katie Liu] vì - bởi 33287
+#34360 năm 47.5 solved  (many-sick) x=3 [] vì - bởi 33287

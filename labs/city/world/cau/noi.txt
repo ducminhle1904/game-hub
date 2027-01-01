@@ -1,0 +1,46 @@
+# Mắt nối giữa hai chuyện không chung người nào. Dịch vào khoá `noi`. Cặp không có ở đây và không chung ai thì người kể CẮT chuỗi tại đó.
+# loại trước > loại sau | vế giải thích, đứng đầu câu sau; "-" là tự rõ, không cần vế nào; "x" là cắt dù có chung người, vì hai chuyện chẳng dính gì tới nhau
+fire,spread > spread,out,ruin,nounit,reach,call,hero,saved,die,collapse,admit | -
+crash > reach,nounit,call,clean,die,collapse,admit,heal,cripple,atone,jailed | -
+plague,ill,outbreak > ill,outbreak,shut,reopen | -
+plague,ill,outbreak > die | cũng vì bệnh ấy
+drink > found | -
+die,ruin > dung-ra-che,makeup | x
+hop-mat-ho > party | x
+grad > le-nha-ben | x
+wed,met,date,phai-long > makeup | x
+shut > reopen | -
+storm > fire,collapse,maimed,ruin | giữa lúc bão
+storm > crash | đường trơn vì bão
+feast > contest,quan-dong,feast | -
+slump > cut,laid,close,lost,order,broke | buôn bán đang ế
+boom > order,raise,grow,open,promo,thuong-mua | buôn bán đang phất
+order > promo,hire,grow,raise,thuong-mua,come | việc đang nhiều
+lost > cut,laid,close,fired | mối hàng đã mất
+cut,fired,laid,jailed,maimed > strike | thợ trong xưởng bất bình
+close > laid,fired | chỗ làm đóng cửa
+fired,laid,quit,retire,die,jailed,leave,promo > hire,come,promo | chỗ làm ấy trống người
+open > hire,come,back | chỗ mới mở đang cần người
+grow > hire,come | chỗ làm đang tuyển thêm
+theft,brawl,murder > tuan-dem | cả khu lo mất an ninh
+fire,spread,ruin > tuan-dem | cả khu sợ cháy lần nữa
+ruin > together,rebuilt,aid,gather | -
+fire,out,spread > bua-banh-cuu-hoa | để cảm ơn đội chữa cháy
+tuan-dem > com-ca-ngo,le-nha-ben | đi tuần chung nhiều đêm thành thân
+tuan-dem > bua-banh-cuu-hoa,vuon-chung | x
+tiec-bat-ngo > le-nha-ben | x
+com-ca-ngo > vuon-chung,le-nha-ben,bua-banh-cuu-hoa,tuan-dem | quen nhau từ bữa ăn chung
+die,nounit > unit | dân giận vì cứu người quá chậm
+die,nounit,ruin > mayor | dân muốn đổi người đứng đầu
+theft > wrong,cold,jailed,confess | -
+murder,brawl > wrong,cold,jailed,confess,die,collapse | -
+die > dung-bia,bury | -
+bua-trua-chung > phai-long,affair,lam-mai,tam-su,friend,makeup,le-nha-ben,date | x
+quarrel,brawl,foe > lam-mai,phai-long,friend,bua-trua-chung,le-nha-ben | x
+quarrel,foe > collapse | x
+quarrel,brawl,foe > thanh-tho-gioi,quan-dong,xach-do-giup,buoc-lon,promo,teach,tra-no | x
+wed,hai-nha-gap,lop-toi > party | x
+grown > grad,lop-toi | x
+grad > promo | x
+hai-nha-gap > le-nha-ben | x
+affair,exposed > collapse | x

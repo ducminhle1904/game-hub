@@ -1,0 +1,91 @@
+ĐẠT  mã sự kiện không trùng: 384
+ĐẠT  mã vấn đề không trùng: 26
+ĐẠT  mã cách chữa không trùng: 139
+ĐẠT  mã phát minh không trùng: 116
+ĐẠT  mã món không trùng: 29
+ĐẠT  sự kiện 384 (cần 220), mới 271; vui và ấm 63% (cần 45%)
+ĐẠT  cấp người: 55 loại, vui ấm 33; chạy được ở thuộc địa 44, hiện đại 43, tương lai 44
+ĐẠT  cấp họ hàng: 62 loại, vui ấm 39; chạy được ở thuộc địa 41, hiện đại 51, tương lai 51
+ĐẠT  cấp trường: 35 loại, vui ấm 26; chạy được ở thuộc địa 25, hiện đại 30, tương lai 29
+ĐẠT  cấp chợ: 35 loại, vui ấm 26; chạy được ở thuộc địa 27, hiện đại 30, tương lai 29
+ĐẠT  cấp chỗ làm: 34 loại, vui ấm 24; chạy được ở thuộc địa 30, hiện đại 31, tương lai 31
+ĐẠT  cấp khu phố: 79 loại, vui ấm 56; chạy được ở thuộc địa 58, hiện đại 63, tương lai 59
+ĐẠT  cấp thành phố: 84 loại, vui ấm 37; chạy được ở thuộc địa 60, hiện đại 64, tương lai 59
+ĐẠT  thuộc địa: 285 loại chạy được, riêng 40, trong đó vui và đời thường 30 (cần 15); vui ấm 57% số loại, 55% số lần
+     quãng giữa: 315 loại chạy được, riêng 10, vui ấm 59% số lần
+ĐẠT  hiện đại: 312 loại chạy được, riêng 20, trong đó vui và đời thường 17 (cần 15); vui ấm 60% số loại, 58% số lần
+ĐẠT  tương lai: 302 loại chạy được, riêng 22, trong đó vui và đời thường 19 (cần 15); vui ấm 61% số loại, 57% số lần
+ĐẠT  chính trị 42, kinh tế 34; riêng loại mới 67 (cần 35)
+ĐẠT  trạng thái lạ: không
+ĐẠT  thuộc địa: 2777 nối mạnh, 8032 nối nhẹ; vòng lớn 277/285 (ngoài vòng: mua-lon, nang-han, bao-lon, rung-dat, tau-mac-can, suong-day, tuyet-day, loc-xoay); mồ côi: không; không bao giờ xảy ra: không; ghi mà không ai đọc: không
+ĐẠT  thuộc địa: 65 loại chính trị, kinh tế nối từ chuyện nhỏ của dân (1.2 bước) và dội lại (1.0 bước)
+ĐẠT  quãng giữa: 3391 nối mạnh, 10233 nối nhẹ; vòng lớn 306/315 (ngoài vòng: mua-lon, nang-han, bao-lon, rung-dat, suong-nuot-pho, suong-day, tuyet-day, loc-xoay, tru-mua-chung); mồ côi: không; không bao giờ xảy ra: không; ghi mà không ai đọc: không
+ĐẠT  quãng giữa: 73 loại chính trị, kinh tế nối từ chuyện nhỏ của dân (1.2 bước) và dội lại (1.0 bước)
+ĐẠT  hiện đại: 3598 nối mạnh, 9999 nối nhẹ; vòng lớn 302/312 (ngoài vòng: mua-lon, nang-han, bao-lon, rung-dat, suong-nuot-pho, suong-day, tuyet-day, loc-xoay, tru-mua-chung, phim-ngoai-troi); mồ côi: không; không bao giờ xảy ra: không; ghi mà không ai đọc: không
+ĐẠT  hiện đại: 74 loại chính trị, kinh tế nối từ chuyện nhỏ của dân (1.2 bước) và dội lại (1.0 bước)
+ĐẠT  tương lai: 3489 nối mạnh, 9572 nối nhẹ; vòng lớn 300/302 (ngoài vòng: rung-dat, suong-nuot-pho); mồ côi: không; không bao giờ xảy ra: không; ghi mà không ai đọc: không
+ĐẠT  tương lai: 73 loại chính trị, kinh tế nối từ chuyện nhỏ của dân (1.3 bước) và dội lại (1.0 bước)
+ĐẠT  26 vấn đề, 103 cách chữa, 36 luật, 4 kiểu cai trị
+ĐẠT  cách chữa không có vấn đề: không
+ĐẠT  chặng nào vấn đề nào cũng có từ 2 cách: không
+ĐẠT  vấn đề có cấp không ai chữa: không
+ĐẠT  số đo có ở đúng cấp theo schema: không
+ĐẠT  cách chữa: cái nào cũng đẩy ra một vấn đề khác và thấy được trên phố; thiếu: không
+ĐẠT  luật: cái nào cũng đẩy ra một vấn đề khác và thấy được trên phố; thiếu: không
+ĐẠT  phát minh: cái nào cũng đẩy ra một vấn đề khác và thấy được trên phố; thiếu: không
+     tác dụng phụ quay lại đúng vấn đề nó chữa: bridge, walk-home, borrow, buddy, proof-court
+     tác dụng phụ đổ vào: poor-home 56, unrest 51, dear-goods 30, high-rent 24, lonely-old 22, many-sick 20, no-roof 20, slow-roads 14, few-births 13, crashes 9, crime 9, no-jobs 9, no-hands 8, maimed-work 8, many-fires 6, old-houses 6, empty-purse 5, dropouts 3, slow-rescue 2, angry-shop 1
+ĐẠT  sự kiện làm bực vì vấn đề có thật: không; 18/26 vấn đề có sự kiện mới dẫn vào, còn lại nhờ `from`
+ĐẠT  phát minh 98, cộng 18 món có sẵn: thuộc địa 25, hơi nước 19, điện 14, hiện đại 22, tương lai 18
+ĐẠT  ghép từ món có thật, thúc bởi vấn đề có thật: không
+ĐẠT  từ thuộc địa đi tới được mọi phát minh, sâu nhất 7 bậc; không tới: không
+ĐẠT  không nhảy cóc quá một chặng: không; không ghép từ món của chặng sau: không
+ĐẠT  mỗi lĩnh vực có món ở cả 5 chặng (nhãn thời kỳ tính theo đó): không
+     cổ chai, thiếu nó thì không có tương lai: Lò thuỷ tinh, Bình điện, Máy phát điện; chặn từ nửa trở lên: Điện báo 10/18, Đèn điện 9/18, Máy tính 9/18
+     55/98 phát minh có từ hai đường ghép trở lên
+ĐẠT  mọi điều kiện trỏ tới món, luật, kiểu cai trị có thật: không
+ĐẠT  luật nào cũng có người đòi, người chống, cớ bãi bỏ; loại trừ nhau hai chiều
+     159 sự kiện có điều kiện theo món, chạm 77 món; số sự kiện còn ghi thời: 0
+     hằng số so với gốc thuộc địa khi AI CŨNG dùng hết (cuối mỗi chặng):
+       goods      0.76 | 0.59 | 0.51 | 0.36 | 0.26
+       yield      1.1 | 1.51 | 1.67 | 1.91 | 1.91
+       risk       1.2 | 1.6 | 1.73 | 1.73 | 1.21
+       buildcost  0.97 | 0.96 | 1 | 1.13 | 0.92
+       buildv     1.19 | 1.8 | 1.98 | 2.17 | 3.04
+       living     0.98 | 0.86 | 0.76 | 0.69 | 0.65
+       calm       0.91 | 0.81 | 0.87 | 0.85 | 0.83
+       shifts     1.1 | 0.94 | 0.94 | 1.01 | 1.01
+       blaze      0.71 | 0.84 | 0.72 | 0.72 | 0.48
+       decay      0.85 | 0.85 | 0.85 | 0.88 | 0.63
+       medicine   1.15 | 1.34 | 1.47 | 2.21 | 2.33
+       spread     0.93 | 0.7 | 0.76 | 0.84 | 0.59
+       rescuev    1.05 | 1.05 | 1.18 | 1.29 | 1.29
+       wit        1.82 | 2 | 2.1 | 2.52 | 2.52
+       theft      0.92 | 0.74 | 0.74 | 0.55 | 0.55
+       meet       1.13 | 1.21 | 1.12 | 0.88 | 0.78
+       learn      1.51 | 1.66 | 1.8 | 2.05 | 2.32
+       ridev      1.05 | 1.05 | 1.05 | 1.05 | 1.05
+       crash      1.05 | 1.04 | 1.09 | 0.9 | 0.47
+       come       1.33 | 1.83 | 2.82 | 3.59 | 3.83
+       tax        1.01 | 1.09 | 1.21 | 1.21 | 1.34
+       roadcap    1.15 | 1.15 | 1.29 | 1.66 | 2.23
+       own        1.05 | 1.05 | 1.05 | 1.27 | 1.27
+       health     1 +0.05 | 1 +0.55 | 1 +0.55 | 1 +0.95 | 1 +1.35
+       wound      0.9 | 0.79 | 0.75 | 0.61 | 0.37
+       healfee    1.05 | 1.13 | 1.22 | 1.35 | 1.81
+       floors     1 | 1 +2.00 | 1 +14.00 | 1 +26.00 | 1 +26.00
+       fert       1 | 0.87 | 0.8 | 0.7 | 0.91
+       catch      1 | 1.06 | 1.06 | 1.4 | 1.6
+       rentup     1 | 1.04 | 1.24 | 1.24 | 1.28
+       walkv      1 | 1 | 1.57 | 1.86 | 1.86
+       fare       1 | 1 | 1 +0.30 | 1 +0.30 | 1 +0.60
+       dole       1 | 1 | 1.25 | 1.25 | 1.25
+       pension    1 | 1 | 1.15 | 1.15 | 1.31
+       childcost  1 | 1 | 1 | 0.94 | 1
+ĐẠT  dồn hết phát minh tới hiện đại thì ra đúng số hiện đại của sim (lệch dưới 20%): living cần 0.63 được 0.69; blaze cần 0.67 được 0.72; medicine cần 2.25 được 2.21; fert cần 0.65 được 0.70; health cần 1.00 được 0.95
+ĐẠT  nô lệ: không ai đề xuất được, bỏ rồi không quay lại, chậm nhất năm 83, không chữa vấn đề nào, không lợi cho thành phố, không sự kiện nào bắt thêm người (không)
+ĐẠT  chuyện về nô lệ không tính vào ngăn vui, ấm: không; nhóm "Đất và tự do" 13 loại, vui ấm 4
+ĐẠT  không còn chữ của bối cảnh cũ: không
+ĐẠT  15 công trình (3, 3, 3, 3, 3 theo chặng), chuỗi nào cũng nối được bằng dữ liệu, dùng 59 loại sự kiện; hở: không
+ĐẠT  tên người: 13 gốc, 624 tên và họ, tổng phần trăm từng chặng 100 100 100 100 100; vướng: không
+ĐẠT hết

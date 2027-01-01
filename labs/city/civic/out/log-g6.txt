@@ -1,0 +1,30 @@
+g6-moc modern blind seed 102: 60 năm, 31 giây, dân 551, lỗi 0
+g6-mocbo modern blind seed 101: 60 năm, 32 giây, dân 702, lỗi 0
+g6-moc modern blind seed 101: 60 năm, 33 giây, dân 637, lỗi 0
+g6-mocbo modern blind seed 102: 60 năm, 32 giây, dân 547, lỗi 0
+g6-moc modern blind seed 103: 60 năm, 39 giây, dân 540, lỗi 0
+g6-mocbo modern blind seed 103: 60 năm, 45 giây, dân 698, lỗi 0
+g6-moc modern blind seed 104: 60 năm, 78 giây, dân 481, lỗi 0
+g6-mocbo modern blind seed 104: 60 năm, 79 giây, dân 630, lỗi 0
+g6-moc modern blind seed 105: 60 năm, 75 giây, dân 685, lỗi 0
+g6-mocbo modern blind seed 105: 60 năm, 41 giây, dân 675, lỗi 0
+g6-mocbo modern blind seed 106: 60 năm, 38 giây, dân 500, lỗi 0
+g6-moc modern blind seed 106: 60 năm, 44 giây, dân 709, lỗi 0
+g6-moc modern blind seed 107: 60 năm, 49 giây, dân 659, lỗi 0
+g6-moc modern blind seed 108: 60 năm, 45 giây, dân 593, lỗi 0
+g6-mocbo modern blind seed 107: 60 năm, 55 giây, dân 673, lỗi 0
+g6-mocbo modern blind seed 108: 60 năm, 43 giây, dân 719, lỗi 0
+g6-mocbo modern blind seed 109: 60 năm, 55 giây, dân 669, lỗi 0
+g6-moc modern blind seed 109: 60 năm, 62 giây, dân 702, lỗi 0
+g6-moc modern blind seed 110: 60 năm, 49 giây, dân 577, lỗi 0
+g6-mocbo modern blind seed 110: 60 năm, 36 giây, dân 428, lỗi 0
+g6-moc modern blind seed 111: 60 năm, 39 giây, dân 707, lỗi 0
+g6-mocbo modern blind seed 111: 60 năm, 38 giây, dân 774, lỗi 0
+g6-moc modern blind seed 112: 60 năm, 41 giây, dân 555, lỗi 0
+g6-mocbo modern blind seed 112: 60 năm, 53 giây, dân 620, lỗi 0
+HẾT HÀNG out/hang-g6a.txt: 0 ván sập
+  File "/private/tmp/city/civic/_tools/noi-khac.py", line 13
+    open('/private/tmp/city/civic/proto/content/far.ts','w').write(f"// MÁY SINH, đừng sửa tay: python3 _tools/noi-khac.py {' '.join(sys.argv[1:])}. Chuyện nơi khác: mỗi cách đỡ được bao nhiêu phần ở {len(S)} thành phố bốc đại thuộc bộ chỉnh\n/** trung bình mọi cách */
+                                                                   ^
+SyntaxError: unterminated f-string literal (detected at line 13)
+XONG g6

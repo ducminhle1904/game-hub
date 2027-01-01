@@ -1,0 +1,2 @@
+# ghép tờ ảnh nhà: bash hang.sh
+cd /tmp/cityspike/m9/nha; for c in 0 3 4; do args=(); f=""; l=""; i=0; for p in c$c-*.png; do args+=(-i "$p"); f+="[${i}:v]scale=-1:190,pad=iw+20:ih:10:0:0x445566,format=rgb24[a${i}];"; l+="[a${i}]"; i=$((i+1)); done; ffmpeg -v error -y "${args[@]}" -filter_complex "${f}${l}hstack=inputs=$i,pad=1900:190" -frames:v 1 ../hang-$c.png & done; wait; cd ..; ffmpeg -v error -y -i hang-0.png -i hang-3.png -i hang-4.png -filter_complex "vstack=inputs=3" -frames:v 1 hang.png; ls nha | tr '\n' ' '

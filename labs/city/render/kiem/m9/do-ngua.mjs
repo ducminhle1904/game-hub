@@ -1,0 +1,2 @@
+import { readFileSync } from 'node:fs'; // khung bao từng lưới trong một glb
+const b = readFileSync(process.argv[2]), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)); for (const m of j.meshes) { const P = m.primitives.map((p) => j.accessors[p.attributes.POSITION]); console.log(m.name, 'min', P.map((p) => p.min?.map((v) => +v.toFixed(2)).join(',')).join('|'), 'max', P.map((p) => p.max?.map((v) => +v.toFixed(2)).join(',')).join('|')); }

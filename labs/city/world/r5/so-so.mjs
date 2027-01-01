@@ -1,0 +1,5 @@
+// Cùng hạt giống, bản gốc và bản thử phải ra cùng một sổ (chỉ tên nơi chốn được khác). node so-so.mjs <hạt> <ngày> <thời>
+import { createHash } from 'node:crypto';
+const [seed = '3', days = '30', era = 'modern'] = process.argv.slice(2), o = [];
+for (const S of ['/private/tmp/city/sim/giao-cang-2b/', '/private/tmp/city/world/r5/thu/sim/']) { const [{ generate }, { create }, { plan }, { run }, E] = await Promise.all(['citygen/gen.ts', 'core/gen.ts', 'core/plan.ts', 'core/sim.ts', `era/${era}.ts`].map((f) => import(S + f))); const w = create({ seed:+seed, people:1000, era:E[era.toUpperCase()], plan:plan(generate(era, +seed, 1000)), S:30 }); run(w, +days * 86400); o.push([w.log.length, createHash('sha1').update(JSON.stringify(w.log.map((e) => e && [e.k, e.t, e.who, e.at, e.by]))).digest('hex').slice(0, 12), createHash('sha1').update(JSON.stringify(w.people.map((p) => [p.name, p.at, p.act]))).digest('hex').slice(0, 12)].join(' ')); }
+console.log(era, seed, o[0] === o[1] ? 'KHỚP' : 'LỆCH', o.join(' | '));

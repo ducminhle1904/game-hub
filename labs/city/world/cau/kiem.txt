@@ -1,0 +1,19 @@
+1382 cách nói cho 434 loại, thêm 53 loại dùng chung
+ĐẠT  loại nào của world và sim cũng có câu
+ĐẠT  khối nào cũng có từ ba cách nói
+ĐẠT  chỗ trống nào cũng có nghĩa, người nào cũng có vai
+ĐẠT  không câu nào thiếu chủ ngữ
+ĐẠT  loại có vai chính thì ít nhất hai cách nói gọi tên người
+ĐẠT  không từ cấm: gọi khinh, gọi người là nô lệ, tên gọi cũ, mốc giờ đụng với đầu câu
+ĐẠT  không từ quan hệ hay danh xưng viết sẵn trước tên người
+ĐẠT  trong một câu không lặp cụm hai tiếng
+ĐẠT  ba cách nói khác nhau thật (chung dưới 60% số tiếng, không tính tên)
+ĐẠT  không câu nào quá 20 tiếng
+ĐẠT  không hai loại nào dùng y một câu
+--- chạy thử 200 bộ, hạt giống 90210: 167 loại khác nhau
+ĐẠT  không còn chỗ trống chưa thay
+ĐẠT  xưng hô khớp tuổi và giới
+ĐẠT  không lặp từ sau khi ghép tên, nơi, lý do
+ĐẠT  không từ cấm sau khi ghép
+ĐẠT  không câu nào quá 36 tiếng
+ĐẠT hết

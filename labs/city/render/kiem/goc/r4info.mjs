@@ -1,0 +1,3 @@
+import { read, box, parts, lum, mid } from '/private/tmp/city/render/wt/games/city/tools/xe-luoi.mjs';
+const O='objaverse/',[file,re]=process.argv.slice(2), ts=await read(O+file+'/m.glb', new RegExp(re)); const g=new Map(); for(const t of ts){ const k=t[0].node+' | '+t[0].mat; (g.get(k)??g.set(k,[]).get(k)).push(t); }
+const f=(v)=>v.map(x=>x.toFixed(2)).join(','); for(const [k,L] of g){ const b=box(L), c=new Map(); for(const t of L){ const q=t[0].c.map(v=>Math.round(v**(1/2.2)*12)*21).join('/'); c.set(q,(c.get(q)??0)+1); } console.log(k.slice(-90), L.length,'△ lo',f(b.lo),'hi',f(b.hi),'cỡ',f(b.d),[...c].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([q,n])=>q+'×'+n).join(' ')); }

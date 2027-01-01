@@ -1,0 +1,6 @@
+ĐẠT  future, cố ý phá, phải bắt được: người 16, 17 tuổi được tỏ tình
+ĐẠT  future, cố ý phá, phải bắt được: người 16, 17 tuổi được làm mai
+ĐẠT  future, cố ý phá, phải bắt được: quen từ lúc chưa đủ 18 rồi yêu
+ĐẠT  future, cố ý phá, phải bắt được: thư giữa 12, 13 và 18 tuổi
+ĐẠT  future, cố ý phá, phải bắt được: mất dấu quen từ nhỏ
+ĐẠT  future, cố ý phá, phải bắt được: xoá dấu mỗi tháng (seed 3: mất 1 dấu, 4 chuyện yêu sai, phai-long 22.5 và 19.2, quen lúc 20.5 và 17.3)

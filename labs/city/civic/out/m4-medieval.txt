@@ -1,0 +1,39 @@
+medieval, 600 người, 350 năm, trần 2400. Mỗi ô: năm 1, 35, 88, 175, 263, 350
+
+ĐẠT  seed 1: dân 587 → 656 → 923 → 1.318 → 2.355 → 2.343 | nhà 268 → 303 → 307 → 314 → 339 → 297 | căn 268 → 343 → 423 → 587 → 1.153 → 1.141 | xe 28 → 99 → 137 → 146 → 424 → 437
+     dựng 249, nâng 50, phá 172, đổi kiểu 49, mở đường 5, cầu 3, phố mới 4 | phát minh 79, cải tiến 108 | xe mua 5532, bỏ 4568 | đổi nhiều nhất trong 20 năm 30% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 2: dân 581 → 741 → 860 → 1.382 → 2.039 → 2.321 | nhà 268 → 316 → 318 → 333 → 363 → 354 | căn 268 → 372 → 450 → 622 → 881 → 1.060 | xe 39 → 70 → 79 → 85 → 163 → 302
+     dựng 376, nâng 116, phá 242, đổi kiểu 49, mở đường 4, cầu 2, phố mới 6 | phát minh 74, cải tiến 82 | xe mua 3984, bỏ 3233 | đổi nhiều nhất trong 20 năm 48% | tiền lệch sổ -0,00 | bất biến hỏng 0
+ĐẠT  seed 3: dân 648 → 680 → 796 → 1.468 → 2.054 → 2.335 | nhà 269 → 263 → 296 → 351 → 360 → 342 | căn 271 → 293 → 371 → 655 → 1.000 → 1.117 | xe 46 → 17 → 73 → 116 → 281 → 468
+     dựng 279, nâng 187, phá 159, đổi kiểu 60, mở đường 5, cầu 3, phố mới 7 | phát minh 79, cải tiến 92 | xe mua 4452, bỏ 3579 | đổi nhiều nhất trong 20 năm 35% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 4: dân 638 → 792 → 828 → 1.447 → 2.101 → 2.336 | nhà 271 → 324 → 271 → 296 → 291 → 287 | căn 272 → 405 → 368 → 624 → 889 → 1.110 | xe 45 → 44 → 84 → 122 → 176 → 374
+     dựng 231, nâng 135, phá 166, đổi kiểu 54, mở đường 3, cầu 3, phố mới 2 | phát minh 78, cải tiến 84 | xe mua 4018, bỏ 3268 | đổi nhiều nhất trong 20 năm 41% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 5: dân 589 → 744 → 906 → 1.541 → 2.287 → 2.325 | nhà 268 → 311 → 321 → 371 → 367 → 356 | căn 268 → 376 → 462 → 753 → 976 → 1.103 | xe 43 → 79 → 150 → 121 → 334 → 401
+     dựng 308, nâng 100, phá 175, đổi kiểu 50, mở đường 6, cầu 4, phố mới 6 | phát minh 67, cải tiến 90 | xe mua 5141, bỏ 4144 | đổi nhiều nhất trong 20 năm 27% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 6: dân 586 → 630 → 835 → 1.443 → 1.949 → 2.078 | nhà 268 → 269 → 303 → 372 → 395 → 379 | căn 268 → 307 → 395 → 704 → 931 → 973 | xe 28 → 37 → 62 → 101 → 137 → 375
+     dựng 290, nâng 121, phá 137, đổi kiểu 53, mở đường 2, cầu 3, phố mới 9 | phát minh 72, cải tiến 74 | xe mua 3558, bỏ 2743 | đổi nhiều nhất trong 20 năm 45% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 7: dân 606 → 613 → 881 → 1.263 → 2.217 → 2.300 | nhà 268 → 271 → 326 → 380 → 442 → 419 | căn 268 → 300 → 427 → 566 → 996 → 1.067 | xe 34 → 46 → 56 → 179 → 328 → 315
+     dựng 399, nâng 96, phá 203, đổi kiểu 41, mở đường 6, cầu 4, phố mới 13 | phát minh 76, cải tiến 79 | xe mua 4570, bỏ 3826 | đổi nhiều nhất trong 20 năm 37% | tiền lệch sổ -0,00 | bất biến hỏng 0
+ĐẠT  seed 8: dân 610 → 690 → 1.045 → 1.340 → 2.240 → 2.346 | nhà 268 → 294 → 312 → 303 → 366 → 357 | căn 268 → 341 → 456 → 597 → 976 → 1.102 | xe 32 → 112 → 123 → 127 → 289 → 466
+     dựng 339, nâng 105, phá 194, đổi kiểu 50, mở đường 6, cầu 4, phố mới 6 | phát minh 77, cải tiến 95 | xe mua 4684, bỏ 3800 | đổi nhiều nhất trong 20 năm 48% | tiền lệch sổ -0,00 | bất biến hỏng 0
+ĐẠT  seed 9: dân 626 → 658 → 771 → 1.054 → 1.812 → 2.282 | nhà 268 → 306 → 300 → 297 → 294 → 279 | căn 268 → 362 → 377 → 544 → 865 → 1.055 | xe 37 → 46 → 52 → 113 → 244 → 372
+     dựng 239, nâng 112, phá 187, đổi kiểu 44, mở đường 3, cầu 3, phố mới 1 | phát minh 73, cải tiến 62 | xe mua 4365, bỏ 3476 | đổi nhiều nhất trong 20 năm 37% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 10: dân 632 → 572 → 897 → 1.248 → 2.209 → 2.240 | nhà 268 → 278 → 304 → 322 → 326 → 300 | căn 268 → 305 → 401 → 639 → 1.094 → 1.082 | xe 42 → 48 → 107 → 160 → 339 → 456
+     dựng 299, nâng 72, phá 221, đổi kiểu 55, mở đường 3, cầu 2, phố mới 4 | phát minh 79, cải tiến 89 | xe mua 5413, bỏ 4335 | đổi nhiều nhất trong 20 năm 43% | tiền lệch sổ 0,00 | bất biến hỏng 0
+
+mỗi năm trung bình: dựng 0,9, nâng 0,3, phá 0,5 (trung vị). ĐẠT cả
+
+mốc của đề (ít nhất 8/10 seed tới hiện đại và tương lai): hiện đại 10/10, tương lai 10/10
+năm chạm nhãn: hơi nước 10/10 seed, sớm 89, giữa 116, muộn 142 | điện khí 10/10 seed, sớm 133, giữa 168, muộn 199 | hiện đại 10/10 seed, sớm 150, giữa 202, muộn 238 | tương lai 10/10 seed, sớm 204, giữa 285, muộn 323
+mốc lớn: Máy in 69..267 (10), Máy hơi nước 41..229 (10), Đường ray 124..266 (10), Đèn điện 110..291 (10), Xe hơi 142..252 (10), Kháng sinh 144..257 (10), Máy tính 132..329 (9), Mái vòm 170..264 (10), Bản lưu 256..348 (5), Lá phiếu kín 25..146 (10)
+đổi cách trị: seed 1 council@18 mayor@107; nổi dậy 1, thua 0 | seed 2 mayor@86; nổi dậy 1, thua 0 | seed 3 council@92 mayor@131; nổi dậy 0, thua 0 | seed 4 mayor@46; nổi dậy 0, thua 0 | seed 5 mayor@91; nổi dậy 1, thua 1 | seed 6 council@61 mayor@143; nổi dậy 1, thua 1 | seed 7 council@126 mayor@171; nổi dậy 3, thua 2 | seed 8 council@84 mayor@104; nổi dậy 2, thua 0 | seed 9 council@24 mayor@49; nổi dậy 1, thua 1 | seed 10 council@32 mayor@123; nổi dậy 0, thua 0
+seed 1: đình trệ lâu nhất 40 năm (từ năm 1), tụt nhiều nhất 0,00 bậc (năm 127), mất nghề 0 lần, mười năm mất dân nhiều nhất 15% (tới năm 58)
+seed 2: đình trệ lâu nhất 58 năm (từ năm 66), tụt nhiều nhất 0,01 bậc (năm 76), mất nghề 0 lần, mười năm mất dân nhiều nhất 18% (tới năm 86)
+seed 3: đình trệ lâu nhất 42 năm (từ năm 30), tụt nhiều nhất 0,06 bậc (năm 171), mất nghề 0 lần, mười năm mất dân nhiều nhất 18% (tới năm 25)
+seed 4: đình trệ lâu nhất 61 năm (từ năm 1), tụt nhiều nhất 0,02 bậc (năm 159), mất nghề 0 lần, mười năm mất dân nhiều nhất 14% (tới năm 288)
+seed 5: đình trệ lâu nhất 60 năm (từ năm 254), tụt nhiều nhất 0,06 bậc (năm 270), mất nghề 0 lần, mười năm mất dân nhiều nhất 15% (tới năm 52)
+seed 6: đình trệ lâu nhất 39 năm (từ năm 291), tụt nhiều nhất 0,02 bậc (năm 64), mất nghề 0 lần, mười năm mất dân nhiều nhất 22% (tới năm 29)
+seed 7: đình trệ lâu nhất 58 năm (từ năm 1), tụt nhiều nhất 0,01 bậc (năm 80), mất nghề 0 lần, mười năm mất dân nhiều nhất 14% (tới năm 74)
+seed 8: đình trệ lâu nhất 58 năm (từ năm 107), tụt nhiều nhất 0,07 bậc (năm 195), mất nghề 0 lần, mười năm mất dân nhiều nhất 19% (tới năm 26)
+seed 9: đình trệ lâu nhất 59 năm (từ năm 261), tụt nhiều nhất 0,01 bậc (năm 186), mất nghề 0 lần, mười năm mất dân nhiều nhất 15% (tới năm 58)
+seed 10: đình trệ lâu nhất 50 năm (từ năm 291), tụt nhiều nhất 0,01 bậc (năm 229), mất nghề 0 lần, mười năm mất dân nhiều nhất 11% (tới năm 12)

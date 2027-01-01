@@ -1,0 +1,27 @@
+1. Mùa thu năm 2, chị Tuyết phát hiện chồng chị ngoại tình với chị Nhung, rồi đánh Nhung. Ba ngày sau, Tuyết bị bắt và giam một ngày. Nửa năm sau, nhà chị cạn tiền sau một khoản mất lớn. Ba mùa sau, nhà chị bị đuổi khỏi chỗ ở. Bạn thân của chị là Ngân đón Tuyết về ở nhờ.
+
+2. Mùa xuân năm 1, chị giáo viên Huệ quen một đồng nghiệp của chị ở trường Hoa Phượng rồi thành bạn thân. 26 năm sau, chị lén qua lại với người đồng nghiệp ấy. Ba ngày sau, người yêu của chị là Phúc biết chuyện. Ba mùa sau, anh ngồi uống ở quán Đèn Lồng. Bạn thân của Huệ là Khoa đánh Phúc trong cơn nóng giận. Phúc không qua khỏi.
+
+3. Mùa đông năm 26, anh Phúc phát hiện người yêu của anh ngoại tình với một giáo viên. Ba mùa sau, Phúc ngồi uống ở quán Đèn Lồng. Người ở cùng nhà với anh là Khoa đánh Phúc trong cơn nóng giận. Phúc không qua khỏi. Sáu ngày sau khi mất con trai, bố anh là ông Trung lấy trộm tiền ở nghĩa trang. Một mùa sau, ông bị bắt và giam một ngày.
+
+4. Mùa thu năm 5, anh Thành phát hiện người yêu của anh là Nhung ngoại tình với bạn thân của Nhung. Hôm sau, Thành bị tai nạn trong ca làm. Một năm sau, nhà mẹ Nhung là Xuân cạn tiền sau một khoản mất lớn. Hai năm sau, chị lấy trộm tiền ở bún Cô Tư vì túng quá. Hôm sau, chị bị bắt và giam một mùa. Hết hạn, chị được về nhà.
+
+5. Mùa đông năm 31, nhà số 108 bốc cháy vì có người ngủ quên. Anh đốc công Tài lao vào lửa kéo bé Trang ra.
+
+6. Mùa hạ năm 1, chợ đời xuống, hàng ế. Ba mùa sau, nhà máy cắt lương thợ vì mất mối hàng. Hôm sau, thợ trong xưởng bất bình, chị công nhân Sen đứng ra cầm đầu bãi công. Năm ngày sau, bãi công thắng, lương được trả lại như cũ.
+
+7. Mùa thu năm 23, ông Kiên lên cơn nguy kịch ở nghĩa trang, rồi không qua khỏi. Hai ngày sau khi mất bố, con gái ông là Mai xô xát với một cảnh sát ở đồn cảnh sát; người ấy không qua khỏi. Nhưng một mùa sau, người bị bắt lại là anh Hùng. Ba mùa sau, chị ra đầu thú. Hùng được minh oan sau ba mùa tù.
+
+8. Mùa đông năm 27, bà Loan nghỉ hưu. Một năm sau, nhà bà cạn tiền vì lương hưu ít. Ba mùa sau, bà lấy trộm tiền ở chợ Mái Ngói vì túng quá. Nhưng ba ngày sau, người bị bắt lại là bà Mai. Một mùa sau, bà Mai được về nhà.
+
+9. Mùa xuân năm 26, ông Long nghỉ hưu. Một mùa sau, nhà vợ ông là Loan cạn tiền vì lương hưu ít. Nửa năm sau, ông Long lấy trộm tiền ở nghĩa trang vì túng quá. Nhưng sáu ngày sau, người bị bắt lại là người quen của ông là ông Thắng.
+
+10. Mùa thu năm 24, anh công nhân Đạt lấy trộm tiền ở vườn hoa Quảng Trường. Cùng ngày, anh bị bắt và giam sáu ngày, rồi mất luôn việc. Hôm sau, thợ trong xưởng bất bình, bà đốc công Huệ đứng ra cầm đầu bãi công. Nửa năm sau, bãi công thắng, lương được trả lại như cũ.
+
+| | Cũ | Mới |
+|---|---|---|
+| Chữ mỗi chuyện | 127,2 | 58,6 |
+| Chữ mỗi câu | 20,8 | 12,5 |
+| Người có tên | 4,1 | 2,5 |
+| Dấu ngoặc | 9,5 | 0 |
+| Chuyện có hai người trùng tên gọi | 2/10 | 0/10 |

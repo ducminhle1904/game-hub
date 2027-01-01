@@ -1,0 +1,10 @@
+seed 103 modern: 26 việc cấp thành phố, 1 chuỗi bỏ cách không ăn thua rồi khá lên, 1 chuỗi có dây nối thẳng
+
+== Khói và khí bẩn: nặng 0.46 trước khi đổi cách, 0.00 trong bốn năm sau
+#60 năm 0.3 named gripe (smoke) x=47 [Daniel Silva] vì gripe:-1 s-works:-1 bởi 
+#1308 năm 3.0 act Trong phố phải đi chậm (slow-zone) x=177 [Eric Patel] vì belief:109 s-works:-1 bởi 60,109
+#2308 năm 5.0 meh Trong phố phải đi chậm (slow-zone) x=3 [Eric Patel] vì - bởi 1308
+#2331 năm 5.0 act Dời xưởng ra rìa (move-works) x=2243 [Eric Patel] vì belief:-1 s-works:-1 retry:1308 vow:1779 bởi 60,1308,1779
+#3670 năm 6.8 repeal Trong phố phải đi chậm (slow-zone) x=0 [Eric Patel] vì sidefx:120 bởi 1308,120
+#4339 năm 7.5 worked Dời xưởng ra rìa (move-works) x=100 [Eric Patel] vì - bởi 2331
+#4345 năm 7.5 solved  (smoke) x=7 [] vì - bởi 2331

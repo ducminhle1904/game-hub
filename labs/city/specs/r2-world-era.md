@@ -1,0 +1,2 @@
+Người dùng đã chốt: bản phát hành đầu phải đủ ba thời kỳ trung cổ, hiện đại, tương lai, chọn được ngay khi vào. Hiện đại chỉ là lát cắt nội bộ làm trước. Mục 6 trong ROUND2.md đã sửa theo.
+Vì vậy phần khối lượng thêm cho trung cổ và tương lai phải đủ cụ thể để chia việc: loại sự kiện riêng, luật xã hội, nơi chốn, nghề, tên người, câu kể của từng thời. Sửa luôn onepager.md và viewer.md cho khớp, kèm chỗ người xem chọn thời kỳ. Các phần khác của đề giữ nguyên.

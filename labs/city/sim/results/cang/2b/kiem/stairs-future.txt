@@ -1,0 +1,2 @@
+future: một lượt ra hay vào giữa 25 m, p90 48 m; mỗi người lớn đi trong nhà 139 m = 1,9% ngày, trong đó leo thang 56 m = 0,8% ngày
+flats 65% quãng, trung bình 32 m, thang 44%; office 19% quãng, trung bình 32 m, thang 47%; shop 5% quãng, trung bình 11 m, thang 23%; workshop 4% quãng, trung bình 11 m, thang 16%; factory 3% quãng, trung bình 21 m, thang 10%; hospital 1% quãng, trung bình 29 m, thang 29%

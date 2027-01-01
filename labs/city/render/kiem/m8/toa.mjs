@@ -1,0 +1,5 @@
+// Chụp vài căn đang mở mái: node toa.mjs <nhãn> nhà:tầng[:z] ...
+const pw = await import('/private/tmp/city/render/wt/node_modules/playwright-core/index.mjs'), [tag, ...L] = process.argv.slice(2);
+const b = await pw.chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', (e) => console.log('LỖI', e.message));
+await p.goto(`http://127.0.0.1:5411/games/city/dev-live.html?auto=0&q=medium&t=${process.env.T ?? 2198400}`); await p.waitForFunction(() => document.title === 'ready', null, { timeout: 90000 }); await p.evaluate(() => { dev.hold(); });
+for (const s of L) { const [id, f, z = 0.82] = s.split(':').map(Number); await p.evaluate(async ([id, f, z]) => { dev.openHouse(id, f); dev.eye.snap(); dev.eye.zoom(z); dev.eye.snap(); for (let i = 0; i < 45; i++) { dev.frame(0.05); await new Promise((f) => setTimeout(f, 8)); } }, [id, f, z]); await p.screenshot({ path: `/tmp/cityspike/m8/toa-${tag}-${id}-${f}.jpg`, type: 'jpeg', quality: 82 }); } await b.close();

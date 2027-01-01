@@ -1,0 +1,22 @@
+ĐẠT  seed 1 modern   chạy liền  băm e5d769afcb2021ca 4.977 sự kiện 
+ĐẠT  seed 1 modern   chạy liền  băm e5d769afcb2021ca 4.977 sự kiện 
+ĐẠT  seed 1 modern   chạy vụn   băm e5d769afcb2021ca 4.977 sự kiện 
+ĐẠT  seed 1 modern   chạy xem   băm e5d769afcb2021ca 4.977 sự kiện 
+ĐẠT  seed 1 modern   chạy lưu   băm e5d769afcb2021ca 4.977 sự kiện 4,7 MB
+ĐẠT  seed 1 modern   chạy chép  băm e5d769afcb2021ca 4.977 sự kiện 
+ĐẠT  seed 2 modern   chạy liền  băm 57310954d09d61c7 5.455 sự kiện 
+ĐẠT  seed 2 modern   chạy liền  băm 57310954d09d61c7 5.455 sự kiện 
+ĐẠT  seed 2 modern   chạy vụn   băm 57310954d09d61c7 5.455 sự kiện 
+ĐẠT  seed 2 modern   chạy xem   băm 57310954d09d61c7 5.455 sự kiện 
+ĐẠT  seed 2 modern   chạy lưu   băm 57310954d09d61c7 5.455 sự kiện 5,3 MB
+ĐẠT  seed 2 modern   chạy chép  băm 57310954d09d61c7 5.455 sự kiện 
+ĐẠT  seed 1 medieval chạy liền  băm a2dcb989007f81e8 4.376 sự kiện 
+ĐẠT  seed 1 medieval chạy liền  băm a2dcb989007f81e8 4.376 sự kiện 
+ĐẠT  seed 1 medieval chạy vụn   băm a2dcb989007f81e8 4.376 sự kiện 
+ĐẠT  seed 1 medieval chạy xem   băm a2dcb989007f81e8 4.376 sự kiện 
+ĐẠT  seed 1 medieval chạy lưu   băm a2dcb989007f81e8 4.376 sự kiện 4,6 MB
+ĐẠT  seed 1 medieval chạy chép  băm a2dcb989007f81e8 4.376 sự kiện 
+ĐẠT  seed 3 modern   chạy liền  băm adbe25246ab1b6fa 4.705 sự kiện 
+ĐẠT  seed 4 modern   chạy liền  băm f9694876578b2839 4.779 sự kiện 
+ĐẠT  seed 5 modern   chạy liền  băm 1fa2c96f1077449b 4.761 sự kiện 
+ĐẠT  6 ván khác seed hay khác thời kỳ ra 6 mã băm khác nhau (10 năm)

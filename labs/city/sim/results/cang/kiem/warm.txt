@@ -1,0 +1,27 @@
+file:///private/tmp/city/sim/cang/core/world.ts:46
+export const hhOf = (w       , p        )            => w.hhs[p.hh];
+                                                                ^
+
+TypeError: Cannot read properties of undefined (reading 'hh')
+    at hhOf (file:///private/tmp/city/sim/cang/core/world.ts:46:65)
+    at goneAway (file:///private/tmp/city/sim/cang/core/home.ts:77:31)
+    at tripEnd (file:///private/tmp/city/sim/cang/core/life.ts:114:31)
+    at step (file:///private/tmp/city/sim/cang/core/sim.ts:38:18)
+    at run (file:///private/tmp/city/sim/cang/core/sim.ts:29:33)
+    at file:///private/tmp/city/sim/cang/check/warm.ts:11:128
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.14.1
+file:///private/tmp/city/sim/cang/check/pool.ts:14
+      c.on('message', (m) => { got = m     ; }); c.on('exit', (code) => (code === 0 ? ok(got) : no(new Error(`ván ${jobs[i ].join(' ')} hỏng, mã ${code}`))));
+                                                                                                   ^
+
+Error: ván 1 20 1000 hỏng, mã 1
+    at ChildProcess.<anonymous> (file:///private/tmp/city/sim/cang/check/pool.ts:14:100)
+    at ChildProcess.emit (node:events:508:28)
+    at ChildProcess._handle.onexit (node:internal/child_process:294:12)
+
+Node.js v24.14.1

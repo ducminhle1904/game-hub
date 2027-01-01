@@ -1,0 +1,132 @@
+future    hạt 1..30: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 81..125..631 | nhà 163..176..189 | căn 489..540..541 | giường 2075..2226..2287 | chỗ làm một ca 812..1212..1775
+future    hạt 31..60: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 99..153..625 | nhà 166..180..193 | căn 457..540..541 | giường 1974..2223..2301 | chỗ làm một ca 954..1229..1760
+future    hạt 61..90: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 120..177..1595 | nhà 162..177..195 | căn 456..538..541 | giường 1906..2227..2277 | chỗ làm một ca 833..1250..1659
+future    hạt 91..120: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 122..182..833 | nhà 159..180..199 | căn 456..540..541 | giường 1883..2222..2309 | chỗ làm một ca 824..1273..1657
+medieval  hạt 1..30: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 121..155..421 | nhà 314..338..391 | căn 456..460..555 | giường 1576..1662..1950 | chỗ làm một ca 302..391..544
+medieval  hạt 31..60: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 116..163..492 | nhà 306..339..383 | căn 456..456..533 | giường 1591..1674..1887 | chỗ làm một ca 304..377..562
+medieval  hạt 61..90: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 108..155..476 | nhà 305..338..382 | căn 456..467..574 | giường 1585..1685..2072 | chỗ làm một ca 309..383..518
+medieval  hạt 91..120: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 108..165..477 | nhà 293..334..367 | căn 456..456..488 | giường 1604..1681..1757 | chỗ làm một ca 295..381..482
+modern    hạt 1..30: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 76..111..623 | nhà 168..182..188 | căn 540..541..541 | giường 2203..2246..2293 | chỗ làm một ca 840..1110..1569
+modern    hạt 31..60: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 65..102..549 | nhà 170..181..187 | căn 475..541..541 | giường 1968..2239..2301 | chỗ làm một ca 618..1087..1702
+modern    hạt 61..90: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 59..114..534 | nhà 166..181..193 | căn 509..540..541 | giường 2157..2244..2299 | chỗ làm một ca 643..1126..1779
+modern    hạt 91..120: 30/30 đạt | cùng hạt ra cùng bản đồ 30/30 | ms sinh 88..109..616 | nhà 169..180..195 | căn 488..540..541 | giường 2011..2256..2318 | chỗ làm một ca 726..1001..1482
+future    hạt 1..10: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1130..1135 | chỗ làm 987..1030..1060 | nhà 225..255..300 | đã phá 85..107..124 | khu mở 42..47..51 | việc đã làm 1095..1344..1599 | ms mỗi việc 1..5..18
+future    hạt 11..20: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1132..1142 | chỗ làm 1010..1034..1114 | nhà 218..254..276 | đã phá 87..102..119 | khu mở 44..47..50 | việc đã làm 1149..1336..1443 | ms mỗi việc 2..3..14
+future    hạt 21..30: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1131..1139 | chỗ làm 1011..1043..1107 | nhà 218..254..303 | đã phá 90..101..124 | khu mở 45..46..50 | việc đã làm 1115..1414..1492 | ms mỗi việc 2..4..11
+future    hạt 31..40: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1135..1143 | chỗ làm 1007..1021..1076 | nhà 225..256..289 | đã phá 90..104..120 | khu mở 43..47..49 | việc đã làm 1251..1362..1443 | ms mỗi việc 2..4..7
+medieval  hạt 1..10: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1131..1140 | chỗ làm 517..525..532 | nhà 669..705..744 | đã phá 16..19..22 | khu mở 70..81..89 | việc đã làm 2807..3054..3320 | ms mỗi việc 1..1..2
+medieval  hạt 11..20: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1131..1138 | chỗ làm 503..524..530 | nhà 685..711..744 | đã phá 16..18..20 | khu mở 77..84..90 | việc đã làm 2807..3056..3153 | ms mỗi việc 1..1..4
+medieval  hạt 21..30: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1130..1134 | chỗ làm 490..523..529 | nhà 696..728..750 | đã phá 15..19..23 | khu mở 76..81..91 | việc đã làm 2750..3091..3249 | ms mỗi việc 1..1..2
+medieval  hạt 31..40: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1130..1134 | chỗ làm 511..520..528 | nhà 690..712..734 | đã phá 15..19..20 | khu mở 70..84..94 | việc đã làm 2722..3016..3150 | ms mỗi việc 1..1..2
+modern    hạt 1..10: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1132..1136 | chỗ làm 996..1029..1119 | nhà 234..253..271 | đã phá 81..101..124 | khu mở 40..44..48 | việc đã làm 1213..1325..1521 | ms mỗi việc 2..3..4
+modern    hạt 11..20: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1135..1142 | chỗ làm 1007..1053..1128 | nhà 228..243..269 | đã phá 92..103..142 | khu mở 39..42..46 | việc đã làm 1211..1312..1504 | ms mỗi việc 1..2..6
+modern    hạt 21..30: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1134..1139 | chỗ làm 1005..1043..1107 | nhà 241..249..254 | đã phá 66..107..115 | khu mở 41..43..46 | việc đã làm 1163..1355..1449 | ms mỗi việc 1..2..5
+modern    hạt 31..40: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | căn 1130..1133..1140 | chỗ làm 1013..1056..1088 | nhà 220..260..289 | đã phá 81..106..116 | khu mở 36..44..48 | việc đã làm 1124..1408..1548 | ms mỗi việc 1..2..6
+năm chặng hạt 1..10: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | nhà 282..328..353 | đã phá 185..221..242 | khu mở 76..83..92 | đợt có mở đường 7..9..12 | % nhà trung cổ trong 90 m 83..89..91 | % trung cổ ngoài 170 m 0..2..12 | % nhà tương lai cả phố 16..24..29 | căn 1118..1121..1125 | chỗ làm 950..967..1031 | giây 5..7..12
+năm chặng hạt 11..20: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | nhà 287..308..335 | đã phá 210..226..255 | khu mở 79..86..92 | đợt có mở đường 6..10..13 | % nhà trung cổ trong 90 m 78..84..89 | % trung cổ ngoài 170 m 0..2..7 | % nhà tương lai cả phố 12..19..29 | căn 1118..1126..1132 | chỗ làm 956..970..1037 | giây 5..6..13
+năm chặng hạt 21..30: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | nhà 307..333..360 | đã phá 198..214..247 | khu mở 73..83..91 | đợt có mở đường 3..10..15 | % nhà trung cổ trong 90 m 80..87..91 | % trung cổ ngoài 170 m 0..0..5 | % nhà tương lai cả phố 15..21..24 | căn 1118..1120..1135 | chỗ làm 954..978..1111 | giây 5..6..12
+năm chặng hạt 31..40: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | nhà 307..326..341 | đã phá 191..228..270 | khu mở 73..86..96 | đợt có mở đường 6..10..13 | % nhà trung cổ trong 90 m 76..85..89 | % trung cổ ngoài 170 m 0..1..8 | % nhà tương lai cả phố 19..20..28 | căn 1119..1123..1135 | chỗ làm 951..970..1046 | giây 5..6..12
+năm chặng hạt 41..50: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | nhà 275..321..338 | đã phá 208..231..258 | khu mở 75..86..89 | đợt có mở đường 7..10..13 | % nhà trung cổ trong 90 m 80..84..92 | % trung cổ ngoài 170 m 0..1..4 | % nhà tương lai cả phố 18..23..31 | căn 1118..1120..1130 | chỗ làm 951..970..1037 | giây 5..6..16
+năm chặng hạt 51..60: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | nhà 304..326..337 | đã phá 207..239..256 | khu mở 75..81..93 | đợt có mở đường 5..10..12 | % nhà trung cổ trong 90 m 76..85..89 | % trung cổ ngoài 170 m 0..2..4 | % nhà tương lai cả phố 16..22..27 | căn 1118..1126..1131 | chỗ làm 949..964..1040 | giây 5..11..16
+năm chặng hạt 61..70: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | nhà 309..324..342 | đã phá 185..225..245 | khu mở 79..86..99 | đợt có mở đường 6..10..15 | % nhà trung cổ trong 90 m 77..85..94 | % trung cổ ngoài 170 m 0..0..3 | % nhà tương lai cả phố 16..23..28 | căn 1118..1126..1133 | chỗ làm 947..965..1047 | giây 12..15..20
+năm chặng hạt 71..80: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | nhà 303..321..348 | đã phá 199..229..257 | khu mở 77..85..91 | đợt có mở đường 3..9..12 | % nhà trung cổ trong 90 m 84..87..92 | % trung cổ ngoài 170 m 0..2..7 | % nhà tương lai cả phố 14..25..39 | căn 1118..1124..1127 | chỗ làm 950..971..1005 | giây 10..14..19
+năm chặng hạt 81..90: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | nhà 302..326..364 | đã phá 199..233..249 | khu mở 78..90..93 | đợt có mở đường 6..8..12 | % nhà trung cổ trong 90 m 78..86..89 | % trung cổ ngoài 170 m 0..0..2 | % nhà tương lai cả phố 14..19..23 | căn 1118..1122..1126 | chỗ làm 947..969..1015 | giây 10..13..19
+năm chặng hạt 91..100: 10/10 đạt | dựng lại từ sổ ra đúng bản đồ 10/10 | nhà 272..318..340 | đã phá 215..243..253 | khu mở 70..84..97 | đợt có mở đường 1..9..12 | % nhà trung cổ trong 90 m 75..88..90 | % trung cổ ngoài 170 m 0..1..3 | % nhà tương lai cả phố 13..23..27 | căn 1118..1122..1133 | chỗ làm 955..964..996 | giây 10..13..19
+năm chặng hạt 1..5: 5/5 đạt | dựng lại từ sổ ra đúng bản đồ 5/5 | nhà 269..320..336 | đã phá 252..270..279 | khu mở 76..82..83 | đợt có mở đường 6..9..16 | % nhà trung cổ trong 90 m 78..80..86 | % trung cổ ngoài 170 m 0..2..6 | % nhà tương lai cả phố 16..18..24 | căn 1344..1348..1354 | chỗ làm 1145..1151..1218 | giây 13..15..19
+năm chặng hạt 6..10: 5/5 đạt | dựng lại từ sổ ra đúng bản đồ 5/5 | nhà 314..325..337 | đã phá 258..260..283 | khu mở 82..87..92 | đợt có mở đường 8..10..14 | % nhà trung cổ trong 90 m 83..85..86 | % trung cổ ngoài 170 m 0..0..3 | % nhà tương lai cả phố 15..17..18 | căn 1343..1347..1353 | chỗ làm 1146..1156..1167 | giây 14..15..18
+năm chặng hạt 11..15: 5/5 đạt | dựng lại từ sổ ra đúng bản đồ 5/5 | nhà 298..317..324 | đã phá 243..260..320 | khu mở 83..86..88 | đợt có mở đường 6..8..16 | % nhà trung cổ trong 90 m 73..76..86 | % trung cổ ngoài 170 m 0..1..4 | % nhà tương lai cả phố 15..19..27 | căn 1342..1342..1354 | chỗ làm 1140..1148..1245 | giây 14..15..18
+năm chặng hạt 16..20: 5/5 đạt | dựng lại từ sổ ra đúng bản đồ 5/5 | nhà 273..292..308 | đã phá 250..270..304 | khu mở 79..86..92 | đợt có mở đường 8..8..12 | % nhà trung cổ trong 90 m 73..77..82 | % trung cổ ngoài 170 m 0..2..6 | % nhà tương lai cả phố 15..18..25 | căn 1344..1346..1356 | chỗ làm 1138..1147..1204 | giây 12..13..15
+mở ván hiện đại hạt 1..15: 15/15 đạt | chạy lại ra đúng 15/15 | ms 554..737..1675 | % nhà trung cổ còn lại 24..38..44
+mở ván tương lai hạt 1..15: 15/15 đạt | chạy lại ra đúng 15/15 | ms 553..678..1160 | % nhà trung cổ còn lại 25..35..43
+mở ván hiện đại hạt 16..30: 15/15 đạt | chạy lại ra đúng 15/15 | ms 618..783..1418 | % nhà trung cổ còn lại 25..39..48
+mở ván tương lai hạt 16..30: 15/15 đạt | chạy lại ra đúng 15/15 | ms 571..714..854 | % nhà trung cổ còn lại 21..36..48
+mở ván hiện đại hạt 31..45: 15/15 đạt | chạy lại ra đúng 15/15 | ms 643..893..1518 | % nhà trung cổ còn lại 25..39..48
+mở ván tương lai hạt 31..45: 15/15 đạt | chạy lại ra đúng 15/15 | ms 608..710..2417 | % nhà trung cổ còn lại 27..36..46
+mở ván hiện đại hạt 46..60: 15/15 đạt | chạy lại ra đúng 15/15 | ms 633..938..1615 | % nhà trung cổ còn lại 31..37..42
+mở ván tương lai hạt 46..60: 15/15 đạt | chạy lại ra đúng 15/15 | ms 666..860..3084 | % nhà trung cổ còn lại 26..34..42
+mở ván hiện đại hạt 61..75: 15/15 đạt | chạy lại ra đúng 15/15 | ms 622..784..1626 | % nhà trung cổ còn lại 33..44..48
+mở ván tương lai hạt 61..75: 15/15 đạt | chạy lại ra đúng 15/15 | ms 612..930..2461 | % nhà trung cổ còn lại 27..39..47
+mở ván hiện đại hạt 76..90: 15/15 đạt | chạy lại ra đúng 15/15 | ms 574..854..1574 | % nhà trung cổ còn lại 34..41..45
+mở ván tương lai hạt 76..90: 15/15 đạt | chạy lại ra đúng 15/15 | ms 606..771..3029 | % nhà trung cổ còn lại 29..38..44
+mở ván hiện đại hạt 91..105: 15/15 đạt | chạy lại ra đúng 15/15 | ms 611..814..1846 | % nhà trung cổ còn lại 26..37..47
+mở ván tương lai hạt 91..105: 15/15 đạt | chạy lại ra đúng 15/15 | ms 669..997..2952 | % nhà trung cổ còn lại 23..36..45
+mở ván hiện đại hạt 106..120: 15/15 đạt | chạy lại ra đúng 15/15 | ms 487..753..3760 | % nhà trung cổ còn lại 24..37..49
+mở ván tương lai hạt 106..120: 15/15 đạt | chạy lại ra đúng 15/15 | ms 251..341..666 | % nhà trung cổ còn lại 20..36..47
+future    đóng mọi cầu: bắt được (đường đứt, làn không tới được nhau)
+future    bỏ mọi chỗ rẽ của một làn: bắt được (làn không có lối đi tiếp, làn không tới được nhau)
+future    đóng một đường có nhà: bắt được (cửa không chạm vỉa hè, cửa không có chỗ xe dừng)
+future    cắt lối đi của một góc phố: bắt được (lối đi bộ đứt)
+future    nhà mất cửa: bắt được (nhà không cửa)
+future    cửa chỉ vào chỗ trống: bắt được (cửa không chạm vỉa hè)
+future    hai nhà chồng lên nhau: bắt được (hai nhà đè nhau, nút 0 không ở ngưỡng cửa)
+future    nhà ra giữa đường: bắt được (nhà lấn đường, nút 0 không ở ngưỡng cửa)
+future    mất bệnh viện: bắt được (thiếu hospital)
+future    chỗ đứng ngoài tường: bắt được (chỗ đứng ngoài nhà hall, nút không trùng chỗ đứng)
+future    cắt bớt một phần căn: bắt được (thiếu căn)
+future    một căn mất giường: bắt được (căn thiếu đồ sống)
+future    hai căn dùng chung chỗ: bắt được (hai căn chung chỗ)
+future    nhà trên khu chưa mở: bắt được (nhà lạc lô)
+future    một giường mất lối vào: bắt được (không tới được từ cửa shop)
+future    lối đi băng thẳng qua tường: bắt được (đoạn xuyên tường shop)
+future    khai ngắn một đoạn: bắt được (độ dài đoạn không khớp toạ độ)
+future    walk lệch với tổng các đoạn: bắt được (tổng độ dài không khớp walk)
+future    mất cầu thang: bắt được (đổi tầng ngoài cầu thang shop)
+future    tủ chắn giữa lối đi: bắt được (đoạn xuyên đồ đạc shop wardrobe)
+future    nút 0 rời khỏi cửa: bắt được (nút 0 không ở ngưỡng cửa, độ dài đoạn không khớp toạ độ)
+future    nâng tầng thật: số hiệu nút giữ nguyên, nút mới nằm cuối
+future    đánh số lại nút: bắt được (số hiệu nút lối đi bị đổi)
+future    chèn nút lên đầu: bắt được (số hiệu nút lối đi bị đổi)
+future    đổi số mét của nút cũ: bắt được (số hiệu nút lối đi bị đổi)
+future    bỏ bớt nút cũ: bắt được (số hiệu nút lối đi bị đổi)
+medieval  đóng mọi cầu: bắt được (đường đứt, làn không tới được nhau)
+medieval  bỏ mọi chỗ rẽ của một làn: bắt được (làn không có lối đi tiếp, làn không tới được nhau)
+medieval  đóng một đường có nhà: bắt được (cửa không chạm vỉa hè, cửa không có chỗ xe dừng)
+medieval  cắt lối đi của một góc phố: bắt được (lối đi bộ đứt)
+medieval  nhà mất cửa: bắt được (nhà không cửa)
+medieval  cửa chỉ vào chỗ trống: bắt được (cửa không chạm vỉa hè)
+medieval  hai nhà chồng lên nhau: bắt được (hai nhà đè nhau, nhà lấn đường)
+medieval  nhà ra giữa đường: bắt được (nhà lấn đường, nút 0 không ở ngưỡng cửa)
+medieval  mất bệnh viện: bắt được (thiếu hospital)
+medieval  chỗ đứng ngoài tường: bắt được (chỗ đứng ngoài nhà hall, nút không trùng chỗ đứng)
+medieval  cắt bớt một phần căn: bắt được (thiếu căn)
+medieval  một căn mất giường: bắt được (căn thiếu đồ sống)
+medieval  hai căn dùng chung chỗ: bắt được (hai căn chung chỗ)
+medieval  nhà trên khu chưa mở: bắt được (nhà lạc lô)
+medieval  một giường mất lối vào: bắt được (không tới được từ cửa home)
+medieval  lối đi băng thẳng qua tường: bắt được (đoạn xuyên tường home)
+medieval  khai ngắn một đoạn: bắt được (độ dài đoạn không khớp toạ độ)
+medieval  walk lệch với tổng các đoạn: bắt được (tổng độ dài không khớp walk)
+medieval  mất cầu thang: bắt được (đổi tầng ngoài cầu thang home)
+medieval  tủ chắn giữa lối đi: bắt được (đoạn xuyên đồ đạc home wardrobe)
+medieval  nút 0 rời khỏi cửa: bắt được (nút 0 không ở ngưỡng cửa, walk ngắn hơn đường chim bay)
+medieval  nâng tầng thật: số hiệu nút giữ nguyên, nút mới nằm cuối
+medieval  đánh số lại nút: bắt được (số hiệu nút lối đi bị đổi)
+medieval  chèn nút lên đầu: bắt được (số hiệu nút lối đi bị đổi)
+medieval  đổi số mét của nút cũ: bắt được (số hiệu nút lối đi bị đổi)
+medieval  bỏ bớt nút cũ: bắt được (số hiệu nút lối đi bị đổi)
+modern    đóng mọi cầu: bắt được (đường đứt, làn không tới được nhau)
+modern    bỏ mọi chỗ rẽ của một làn: bắt được (làn không có lối đi tiếp, làn không tới được nhau)
+modern    đóng một đường có nhà: bắt được (cửa không chạm vỉa hè, cửa không có chỗ xe dừng)
+modern    cắt lối đi của một góc phố: bắt được (lối đi bộ đứt)
+modern    nhà mất cửa: bắt được (nhà không cửa)
+modern    cửa chỉ vào chỗ trống: bắt được (cửa không chạm vỉa hè)
+modern    hai nhà chồng lên nhau: bắt được (hai nhà đè nhau, nút 0 không ở ngưỡng cửa)
+modern    nhà ra giữa đường: bắt được (nhà lấn đường, nút 0 không ở ngưỡng cửa)
+modern    mất bệnh viện: bắt được (thiếu hospital)
+modern    chỗ đứng ngoài tường: bắt được (chỗ đứng ngoài nhà hall, nút không trùng chỗ đứng)
+modern    cắt bớt một phần căn: bắt được (thiếu căn)
+modern    một căn mất giường: bắt được (căn thiếu đồ sống)
+modern    hai căn dùng chung chỗ: bắt được (hai căn chung chỗ)
+modern    nhà trên khu chưa mở: bắt được (nhà lạc lô)
+modern    một giường mất lối vào: bắt được (không tới được từ cửa shop)
+modern    lối đi băng thẳng qua tường: bắt được (đoạn xuyên tường shop)
+modern    khai ngắn một đoạn: bắt được (độ dài đoạn không khớp toạ độ)
+modern    walk lệch với tổng các đoạn: bắt được (tổng độ dài không khớp walk)
+modern    mất cầu thang: bắt được (đổi tầng ngoài cầu thang shop)
+modern    tủ chắn giữa lối đi: bắt được (đoạn xuyên đồ đạc shop wardrobe)
+modern    nút 0 rời khỏi cửa: bắt được (nút 0 không ở ngưỡng cửa, độ dài đoạn không khớp toạ độ)
+modern    nâng tầng thật: số hiệu nút giữ nguyên, nút mới nằm cuối
+modern    đánh số lại nút: bắt được (số hiệu nút lối đi bị đổi)
+modern    chèn nút lên đầu: bắt được (số hiệu nút lối đi bị đổi)
+modern    đổi số mét của nút cũ: bắt được (số hiệu nút lối đi bị đổi)
+modern    bỏ bớt nút cũ: bắt được (số hiệu nút lối đi bị đổi)

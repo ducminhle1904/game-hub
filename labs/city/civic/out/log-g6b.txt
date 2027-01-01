@@ -1,0 +1,13 @@
+g6-het modern learn seed 103: 60 năm, 97 giây, dân 485, lỗi 0
+g6-het modern learn seed 101: 60 năm, 119 giây, dân 464, lỗi 0
+g6-het modern learn seed 102: 60 năm, 119 giây, dân 775, lỗi 0
+g6-het modern learn seed 104: 60 năm, 98 giây, dân 767, lỗi 0
+g6-het modern learn seed 105: 60 năm, 80 giây, dân 616, lỗi 0
+g6-het modern learn seed 106: 60 năm, 81 giây, dân 714, lỗi 0
+g6-het modern learn seed 107: 60 năm, 33 giây, dân 685, lỗi 0
+g6-het modern learn seed 109: 60 năm, 32 giây, dân 685, lỗi 0
+g6-het modern learn seed 108: 60 năm, 38 giây, dân 708, lỗi 0
+g6-het modern learn seed 110: 60 năm, 44 giây, dân 456, lỗi 0
+g6-het modern learn seed 111: 60 năm, 58 giây, dân 661, lỗi 0
+g6-het modern learn seed 112: 60 năm, 55 giây, dân 347, lỗi 0
+HẾT HÀNG out/hang-g6b.txt: 0 ván sập

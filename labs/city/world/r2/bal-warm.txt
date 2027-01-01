@@ -1,0 +1,22 @@
+6 seed, 300 người lúc đầu, 40 năm, thời modern. Trong ngoặc là thấp nhất và cao nhất của các năm từ năm thứ 5
+
+seed | dân cuối (min..max) | tuổi tb | trẻ <15 | già >64 | có việc | tiền giữa mỗi hộ | hộ túng | 10% giàu nhất giữ | người lớn độc thân | sinh/chết/tới/đi | nhiều người yêu nhất
+   1 | 329 (303..331) | 38,7 (33,1..38,7) | 18 (17..24) | 16 (6..16) | 100 (95..100) | 175 (29..329) | 13 (2..33) | 46 (32..67) | 57 (54..64) | 180/215/45/1 | 3
+   2 | 296 (295..326) | 36,1 (34,7..39,6) | 21 (17..22) | 13 (6..15) | 100 (87..100) | 106 (27..248) | 15 (5..37) | 51 (36..73) | 57 (50..59) | 165/222/37/0 | 3
+   3 | 331 (330..362) | 37,3 (28,9..37,9) | 23 (12..31) | 16 (2..16) | 99 (92..100) | 137 (29..383) | 17 (1..31) | 47 (29..71) | 53 (52..67) | 214/219/27/5 | 4
+   4 | 301 (289..317) | 40,0 (33,0..41,1) | 18 (12..26) | 18 (7..19) | 99 (96..100) | 230 (40..288) | 5 (3..27) | 40 (32..65) | 53 (50..57) | 148/182/36/1 | 3
+   5 | 296 (278..310) | 38,8 (33,5..39,4) | 18 (14..26) | 15 (7..16) | 99 (96..100) | 152 (28..258) | 14 (1..38) | 47 (35..68) | 58 (56..67) | 165/223/48/19 | 3
+   6 | 356 (333..363) | 32,8 (30,0..38,0) | 27 (15..31) | 9 (3..15) | 99 (70..100) | 103 (25..410) | 22 (0..36) | 46 (31..62) | 55 (51..60) | 246/265/49/0 | 3
+
+ĐẠT  dân số: 278,00..363,00, giới hạn 180..510
+ĐẠT  tuổi trung bình: 28,85..41,15, giới hạn 18..50
+ĐẠT  tỉ lệ có việc: 0,70..1,00, giới hạn 0.6..1
+ĐẠT  hộ túng: 0,00..0,38, giới hạn 0..0.45
+ĐẠT  10% giàu nhất giữ: 0,29..0,73, giới hạn 0.1..0.75
+ĐẠT  độc thân: 0,50..0,67, giới hạn 0.1..0.8
+
+trung bình theo ba đoạn thời gian (có trôi không): dân 323,76 → 319,42 → 317,64; tuổi 33,48 → 37,03 → 37,63; có việc 0,98 → 0,99 → 1,00; tiền giữa 113,20 → 128,53 → 134,04; túng 0,18 → 0,16 → 0,18
+
+mỗi 10.000 dân mỗi năm: ill 4.076, friend 1.408, met 1.363, quarrel 1.152, drink 500, hire 355, foe 317, broke 253, call 178, die 173, bury 172, makeup 164, preg 149, reach 148, born 145, grown 140, school 140, admit 129, grad 125, jailed 110, retire 106, aid 100, party 99, refuse 97, propose 86, date 84, heal 77, collapse 75, crash 66, clean 66, moved 66, wed 62, freed 60, theft 59, evict 52, quit 49, fired 45, spared 43, found 37, laid 34, brawl 34, divorce 33, come 31, feast 31, contest 31, keys 22, fire 17, out 17, shaped 16, storm 15, left 13, plague 12, maimed 12, low 12, promo 12, teach 11, repay 11, cripple 10, saved 9,4, lost 8,5, exposed 7,9, cold 7,3, gather 7,2, outbreak 6,5, affair 6,5, shut 6,2, reopen 5,9, order 5,7, nounit 5,5, wrong 4,9, mayor 4,7, leave 3,4, forgive 3,3, back 3,0, slump 2,7, strike 2,5, split 2,1, boom 2,0, won 1,8, hero 1,7, open 1,6, unit 1,6, cut 1,4, adopt 1,0, confess 0,9, clear 0,9, start 0,8, close 0,7, broken 0,7, murder 0,5, heir 0,4, raise 0,1
+
+ĐẠT cả sáu giới hạn (22 giây)

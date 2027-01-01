@@ -1,0 +1,10 @@
+g6-dai||learn|1
+g6-dai||learn|2
+g6-dai||learn|3
+g6-dai||learn|4
+g6-dai||learn|5
+g6-dai||learn|6
+g6-dai||learn|7
+g6-dai||learn|8
+g6-dai||learn|9
+g6-dai||learn|10

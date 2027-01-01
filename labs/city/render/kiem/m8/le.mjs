@@ -1,0 +1,14 @@
+// Đo lề mọi bảng ở ba cỡ màn hình: node le.mjs <gốc> <engine> -> phần tử nào tràn khỏi khung, lề trái phải bao nhiêu
+const pw = await import('/private/tmp/city/render/wt/node_modules/playwright-core/index.mjs'); const [base = 'http://127.0.0.1:5421', engine = 'chromium', tag = 'le'] = process.argv.slice(2); let bad = 0;
+const b = await pw[engine].launch(engine === 'chromium' ? { channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] } : {});
+await Promise.all([[1440, 810, 'may'], [390, 844, 'dt'], [844, 390, 'ngang']].map(async ([w, h, name]) => {
+  const phone = name !== 'may', c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, ...(engine === 'chromium' && phone ? { isMobile: true } : {}) }), p = await c.newPage(); p.on('pageerror', (e) => { bad++; console.log(name, 'LỖI', e.message); }); p.on('console', (m) => { if (m.type() === 'error') { bad++; console.log(name, 'LỖI', m.text().slice(0, 200)); } });
+  await p.goto(`${base}/games/city/dev-live.html?auto=0&q=low`); await p.waitForFunction(() => document.title === 'ready', null, { timeout: 90000 });
+  const views = { list: 'dev.ui.home()', why: 'const n=[...dev.news.values()].sort((a,b)=>b.links-a.links)[0]; await dev.askWhy(n.id)', life: 'const q=[...dev.news.values()].flatMap(n=>n.who).find(i=>dev.folk.of(i)); window.q=q; await dev.openLife(q)', person: 'dev.pick(window.q)', house: 'dev.openHouse(dev.folk.folk.find(f=>f.who>=0&&f.state===0&&f.inside>=0).inside)', seek: "dev.ui.seek(); const i=document.querySelector('.ask2'); i.value='linh'; i.dispatchEvent(new Event('input'))" };
+  for (const [k, js] of Object.entries(views)) {
+    await p.evaluate(`(async()=>{${js}})()`); await p.waitForTimeout(900);
+    const r = await p.evaluate(() => { const B = document.querySelector('.body'), R = B.getBoundingClientRect(), out = []; let L = 1e9, M = 1e9; for (const e of B.querySelectorAll('*')) { const q = e.getBoundingClientRect(); if (!q.width || e.closest('svg') && e.tagName !== 'svg') continue; if (q.left < R.left - 0.5 || q.right > R.right + 0.5) out.push(`${e.tagName}.${e.className} ${Math.round(q.left - R.left)}..${Math.round(R.right - q.right)}`); if (e.childElementCount === 0 && e.tagName !== 'LI') { L = Math.min(L, q.left - R.left); M = Math.min(M, R.right - q.right); } if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') out.push(`cắt ${e.className}`); } return { kind: B.className, out: out.slice(0, 5), L: Math.round(L), R: Math.round(M), scroll: B.scrollWidth - B.clientWidth }; });
+    if (r.out.length || r.L < 10 || r.R < 6 || r.scroll > 0) bad++; console.log(name, k, JSON.stringify(r)); await p.screenshot({ path: `/tmp/cityspike/m8/${tag}-${name}-${k}.png` });
+  }
+}));
+await b.close(); console.log(bad ? `HỎNG ${bad}` : 'ĐẠT'); process.exit(bad ? 1 : 0);

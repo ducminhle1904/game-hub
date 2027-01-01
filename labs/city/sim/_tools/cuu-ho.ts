@@ -1,0 +1,7 @@
+// Giờ cứu hộ và phần ngày đi đường. node _tools/cuu-ho.ts <thư mục lõi> [seed] [năm] [thời kỳ]
+import { pathToFileURL } from 'node:url'; import { resolve } from 'node:path';
+const [dir = 'r2', seed = '1', years = '6', era = 'modern'] = process.argv.slice(2), at = (f: string) => import(pathToFileURL(resolve(dir, f)).href);
+const { run } = await at('core/sim.ts'), { town } = await at('check/setup.ts'), DAY = 86400, YEAR = 12 * DAY, w = town(+seed, era === 'medieval' ? 600 : 1000, era), mid = (a: number[], f = 0.5) => [...a].sort((x, y) => x - y)[Math.floor(a.length * f)] ?? NaN;
+run(w, YEAR); let road = 0, all = 0; for (let h = 0; h < 12 * 24 * 2; h++) { run(w, YEAR + h * 1800 + 900); for (const i of w.alive) { all++; if (w.people[i].trip >= 0) road++; } } run(w, +years * YEAR);
+const L = w.log.filter(Boolean), by: Record<string, number[]> = {}; for (const e of L) if (e.k === 'reach') (by[e.n] ??= []).push(e.x); const ad = L.filter((e: any) => e.k === 'admit').map((e: any) => e.x), die = L.filter((e: any) => e.k === 'die');
+console.log(`${dir.padEnd(6)} seed ${seed} ${era}: đi đường ${((100 * road) / all).toFixed(1)}% | tới nơi, phút (giữa / 9 trên 10): ${Object.entries(by).map(([k, a]) => `${k} ${mid(a).toFixed(0)}/${mid(a, 0.9).toFixed(0)} (${a.length})`).join(', ')} | vào viện ${mid(ad).toFixed(0)}/${mid(ad, 0.9).toFixed(0)} | chết ${die.length}, vì cứu trễ ${die.filter((e: any) => e.why.some((x: any) => x[0] === 'late' || x[0] === 'nohelp')).length}`);

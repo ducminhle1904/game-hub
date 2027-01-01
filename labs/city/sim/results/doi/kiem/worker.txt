@@ -1,0 +1,18 @@
+lõi + bản đồ + hai thời kỳ gói lại: 342 KB, gzip 120 KB
+
+nơi chạy | ván | mã băm | nạp lại từ ảnh chụp | tạo ván ms | ms mỗi giờ mô phỏng
+Node v24.14.1 | seed 1 modern 1000 người 24 ngày | e3bc165a7a66d339 ĐẠT | trùng, 336 ms | 870 | 5,62
+Node v24.14.1 | seed 2 modern 1000 người 24 ngày | 349038aa7aa48dd4 ĐẠT | trùng, 267 ms | 398 | 4,27
+Node v24.14.1 | seed 3 modern 1000 người 24 ngày | 99b183716e21a114 ĐẠT | trùng, 225 ms | 244 | 3,14
+Node v24.14.1 | seed 1 medieval 600 người 24 ngày | 36e0a67f77ed150e ĐẠT | trùng, 174 ms | 202 | 2,25
+Chrome 159.0.8154.113 | seed 1 modern 1000 người 24 ngày | e3bc165a7a66d339 ĐẠT | trùng, 236 ms | 861 | 3,42
+Chrome 159.0.8154.113 | seed 2 modern 1000 người 24 ngày | 349038aa7aa48dd4 ĐẠT | trùng, 228 ms | 866 | 3,57
+Chrome 159.0.8154.113 | seed 3 modern 1000 người 24 ngày | 99b183716e21a114 ĐẠT | trùng, 331 ms | 831 | 3,20
+Chrome 159.0.8154.113 | seed 1 medieval 600 người 24 ngày | 36e0a67f77ed150e ĐẠT | trùng, 221 ms | 224 | 1,86
+WebKit 27.2 | seed 1 modern 1000 người 24 ngày | e3bc165a7a66d339 ĐẠT | trùng, 462 ms | 823 | 4,05
+WebKit 27.2 | seed 2 modern 1000 người 24 ngày | 349038aa7aa48dd4 ĐẠT | trùng, 459 ms | 815 | 4,36
+WebKit 27.2 | seed 3 modern 1000 người 24 ngày | 99b183716e21a114 ĐẠT | trùng, 432 ms | 852 | 3,77
+WebKit 27.2 | seed 1 medieval 600 người 24 ngày | 36e0a67f77ed150e ĐẠT | trùng, 411 ms | 424 | 2,31
+
+Firefox: máy không có, chưa thử
+ĐẠT

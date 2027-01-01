@@ -1,0 +1,10 @@
+future, 400 người, 60 năm, trần 1600. Mỗi ô: năm 1, 6, 15, 30, 45, 60
+
+ĐẠT  seed 1: dân 432 → 446 → 469 → 492 → 671 → 592 | nhà 179 → 182 → 186 → 180 → 183 → 168 | căn 182 → 218 → 281 → 290 → 377 → 347 | xe 102 → 72 → 75 → 82 → 100 → 99
+     dựng 25, nâng 3, phá 27, đổi kiểu 1, mở đường 1, cầu 1, phố mới 0 | phát minh 5, cải tiến 8 | xe mua 435, bỏ 282 | đổi nhiều nhất trong 20 năm 36% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 2: dân 408 → 520 → 519 → 568 → 712 → 671 | nhà 179 → 184 → 187 → 178 → 180 → 164 | căn 179 → 245 → 322 → 313 → 387 → 371 | xe 86 → 71 → 48 → 73 → 74 → 29
+     dựng 28, nâng 3, phá 33, đổi kiểu 2, mở đường 1, cầu 1, phố mới 0 | phát minh 5, cải tiến 14 | xe mua 322, bỏ 253 | đổi nhiều nhất trong 20 năm 34% | tiền lệch sổ 0,00 | bất biến hỏng 0
+ĐẠT  seed 3: dân 422 → 474 → 601 → 625 → 640 → 709 | nhà 181 → 193 → 195 → 186 → 186 → 185 | căn 186 → 265 → 322 → 313 → 354 → 405 | xe 91 → 81 → 98 → 50 → 63 → 74
+     dựng 36, nâng 4, phá 21, đổi kiểu 1, mở đường 1, cầu 0, phố mới 1 | phát minh 4, cải tiến 11 | xe mua 360, bỏ 232 | đổi nhiều nhất trong 20 năm 41% | tiền lệch sổ 0,00 | bất biến hỏng 0
+
+mỗi năm trung bình: dựng 0,5, nâng 0,1, phá 0,5 (trung vị). ĐẠT cả

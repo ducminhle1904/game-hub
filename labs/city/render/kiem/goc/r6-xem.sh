@@ -1,0 +1,3 @@
+#!/bin/bash
+# chụp vài cảnh rồi ghép: r6-xem.sh <ra.jpg> <cột> <rộng> tên...
+O=/private/tmp/city/render/ghep/sau; J=$1; C=$2; W=$3; shift 3; bash /tmp/cityspike/r6-anh.sh $O "$@" 2>&1 | grep -v "undefined *$" | cut -c1-400; L=(); for n in "$@"; do L+=($O/$n.png); done; bash /tmp/cityspike/r6-ghep.sh $J $C $W "${L[@]}"

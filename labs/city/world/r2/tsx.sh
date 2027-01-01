@@ -1,0 +1,3 @@
+#!/bin/sh
+# chạy một file ts bằng tsx của gói server: tsx.sh <file> ...
+cd __REPO__ && f=$1 && shift && exec pnpm --silent --filter @hub/server exec tsx /private/tmp/city/world/r2/$f "$@"

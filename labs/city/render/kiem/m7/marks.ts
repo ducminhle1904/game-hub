@@ -1,0 +1,2 @@
+import { history } from '/private/tmp/city/render/wt/games/city/client/src/cang/history.ts';
+for (const p of [0,1,2,3,4] as const) { const m = history(8, p, [600,1000,1500,2000,2500][p]); console.log(p, m.buildings.filter(b=>!b.gone).length, m.marks.map(k=>`${k.sub}${k.built?'+':'-'}`).join(' '), 'tháp', m.buildings.filter(b=>!b.gone&&b.sub==='tower').length); const k = m.marks.find(k=>k.sub==='bridge')!, e = m.edges[k.edge], b = m.buildings.find(b=>b.sub==='bridge'&&!b.gone); console.log('  cầu', e.len.toFixed(0), e.open, e.road, e.walk, b && [b.d, b.at, b.yaw]); }

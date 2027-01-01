@@ -1,0 +1,71 @@
+4244 chuyện; 107 kiểu nối không chung ai
+ 385/385  plague > ill  | Mùa đông năm 1, chị Sarah mang cúm mùa vào thành phố. Nửa năm sau, nhà nào cũng có người mắc cúm mùa.
+  68/68  fire > spread  | Mùa xuân năm 1, nếp nhà 103 bốc cháy. Nếp nhà 18 ở ngay bên cũng bắt lửa.
+  65/65  start > phai-long  | Mùa xuân năm 1, chị Loretta phải lòng người yêu là Joseph.
+  57/57  start > friend  | Mùa xuân năm 2, anh Leo coi người yêu là Jessica như người nhà, rồi phải lòng Jessica.
+  50/50  start > quan-dong  | Mùa xuân năm 1, quán của bà Zofia bỗng đông nghẹt.
+  42/42  die > drink  | Mùa xuân năm 2, bà Lakshmi đang đứng thì ngã quỵ ở nhà số 294. Cùng ngày, vì cứu hộ tới trễ, bà mất ngay sau đó. Nửa năm sau khi mất mẹ, con gái bà là Chloe ngồi uống ở quán Góc Phố vì trong lòng không yên. Cũng vì chuyện ấy, chị Yvonne chạy theo trả Chloe cái
+  41/41  start > come  | Mùa xuân năm 1, chị nhân viên Zainab tới thành phố tìm việc. Ba ngày sau, chị và chồng là Colin đường ai nấy đi khi hôn nhân đã nguội.
+  40/40  die > collapse  | Mùa đông năm 1, bà Margaret đang đứng thì ngã quỵ ở ngân hàng phố Merchant. Vì người cứu tới chậm, bà mất ngay sau đó. Một năm sau khi mất vợ, chồng bà là ông Khoa lên cơn nguy kịch ở quảng trường.
+  34/34  feast > contest  | Mùa thu năm 1, hội đèn đầu thu mở ở quảng trường. Cùng ngày, anh Derek hơn ông Gus một chút, giành giải nhất.
+  34/34  storm > fire  | Mùa hạ năm 5, gió đông bắc nổi lên, bão vào tới bến. Nhà số 156 bén lửa.
+  32/32  start > promo  | Mùa hạ năm 1, chủ gọi anh Javier vào, báo tin lên chức.
+  27/27  start > back  | Mùa xuân năm 2, anh Elijah trở về sau nhiều năm đi xa. Cùng ngày, anh ôm chầm lấy con gái là Gloria sau bao năm xa cách.
+  25/25  theft > tuan-dem  | Mùa đông năm 2, hãng tàu Bờ Đông mất tiền, người lấy là anh Oscar. Hôm sau, cũng vì chuyện ấy, anh Sean và hàng xóm là Alice đi tuần đêm quanh khu.
+  23/25  fire > tuan-dem  | Mùa xuân năm 1, nhà số 101 bén lửa. Hôm sau, chị Denise và hàng xóm là Luis đi tuần đêm quanh khu.
+  23/23  die > hop-mat-ho  | Mùa thu năm 5, ông Walter ra đi trong đêm. Ba mùa sau khi mất bạn thân, bạn thân của ông là ông Manuel chụp ảnh với cả họ trong ngày họp mặt.
+  22/26  com-ca-ngo > tiec-bat-ngo  | Mùa xuân năm 1, anh Rafael được nhận làm nhân viên ở toà soạn Tin Bến Đèn. Ba mùa sau, người ta chặn hai đầu phố, kê bàn nối bàn. Một mùa sau, cả nhà nấp sau ghế chờ ông Sal, người đã biết từ tuần trước.
+  21/21  start > hire  | Mùa xuân năm 1, anh Rafael được nhận làm nhân viên ở toà soạn Tin Bến Đèn. Một mùa sau, cả phố kê bếp nướng ra đường, nhà nào cũng góp món.
+  21/22  ruin > together  | Mùa xuân năm 1, nếp nhà 103 bốc cháy. Nếp nhà 18 ở ngay bên cũng bắt lửa. Nếp nhà 18 cháy rụi vì cứu hộ tới trễ. Một năm sau, bảy người góp công dựng nếp nhà 18.
+  20/20  tuan-dem > com-ca-ngo  | Mùa đông năm 2, hãng tàu Bờ Đông mất tiền, người lấy là anh Oscar. Hôm sau, cũng vì chuyện ấy, anh Sean và hàng xóm là Alice đi tuần đêm quanh khu. Nửa năm sau, cả con phố mở tiệc ngoài trời.
+  17/17  die > left  | Mùa xuân năm 2, bà Lakshmi đang đứng thì ngã quỵ ở nhà số 294. Cùng ngày, vì cứu hộ tới trễ, bà mất ngay sau đó. Ba mùa sau khi mất bà, cháu của bà là bé Tanya bị bỏ quên tới tối vì người lớn mải uống rượu.
+  16/16  fire > out  | Mùa xuân năm 1, nhà số 154 bén lửa. Lửa tắt sau 32 phút.
+  16/21  hire > com-ca-ngo  | Mùa xuân năm 1, anh Rafael được nhận làm nhân viên ở toà soạn Tin Bến Đèn. Ba mùa sau, cả con phố mở tiệc ngoài trời.
+  16/16  com-ca-ngo > bua-banh-cuu-hoa  | Mùa xuân năm 1, anh Rafael được nhận làm nhân viên ở toà soạn Tin Bến Đèn. Ba mùa sau, người ta chặn hai đầu phố, kê bàn nối bàn. Nửa năm sau, trẻ trong khu đội mũ lính cứu hoả ăn bánh kếp.
+  15/26  date > com-ca-ngo  | Mùa xuân năm 2, chị Chloe quen anh Eric ở công viên Bãi Cỏ Chung. Hôm sau, chị thầm thích Eric, hay đi vòng qua nhà người ta. Hôm sau, chị và Eric thành một đôi. Hai năm sau, cả phố kê bếp nướng ra đường, nhà nào cũng góp món.
+  15/15  die > fired  | 33 năm trước ngày mở sổ, anh Diego và chị Ida làm đám cưới, 36 người tới chung vui. 34 năm sau, ông ly hôn với bà Ida vì hai vợ chồng đã xa nhau. Ba mùa sau, bà Ida uống hơi nhiều ở quán Đèn Lồng vì trong lòng không yên. Cùng ngày, bà đánh chị Rose trong cơn n
+  15/15  die > fire  | Mùa đông năm 2, chị nông phu Catharina mang đậu mùa vào thành phố. Một năm sau, vì không có thầy thuốc, đồng nghiệp của chị là Hannah mất, người nhà ngồi bên. Hai năm sau, lửa bùng lên ở nếp nhà 61.
+  14/14  spread > nounit  | Mùa xuân năm 1, nếp nhà 103 bốc cháy. Nếp nhà 18 ở ngay bên cũng bắt lửa. Vì cùng lúc có vụ khác, gọi đội gánh nước mà không còn đội nào.
+  14/14  die > crash  | Mùa đông năm 1, bà Abigail to tiếng với con trai là Asa ở nếp nhà 64 trong cơn nóng giận. Một năm sau, bà lên cơn nguy kịch. Cùng ngày, bà không qua khỏi vì cứu hộ tới trễ. Nửa năm sau khi mất vợ, lúc đầu óc rối bời, bố Asa là ông Nathaniel lạc tay, lao ra khỏ
+  13/13  start > lop-toi  | Mùa hạ năm 1, chị Rachel đi học lớp tối.
+  13/13  start > broke  | Mùa thu năm 1, vì mất việc, anh nông phu Amos đếm lại tiền nhà, không còn gì.
+  12/12  die > dung-ra-che  | 33 năm trước ngày mở sổ, anh Diego và chị Ida làm đám cưới, 36 người tới chung vui. 34 năm sau, ông ly hôn với bà Ida vì hai vợ chồng đã xa nhau. Ba mùa sau, bà Ida uống hơi nhiều ở quán Đèn Lồng vì trong lòng không yên. Cùng ngày, bà đánh chị Rose trong cơn n
+  11/11  tuan-dem > bua-banh-cuu-hoa  | Mùa đông năm 2, hãng tàu Bờ Đông mất tiền, người lấy là anh Oscar. Hôm sau, cũng vì chuyện ấy, anh Sean và hàng xóm là Alice đi tuần đêm quanh khu. Nửa năm sau, trẻ trong khu đội mũ lính cứu hoả ăn bánh kếp.
+  11/12  wed > com-ca-ngo  | Mùa xuân năm 2, bà Linh và ông Karl bắt chuyện ở công viên Bãi Cỏ Chung. Một năm sau, ông Karl thương thầm bà Linh, nghĩ tới là mất ngủ. Cùng ngày, ông và bà Linh thành một đôi. Một năm sau, bà Linh cầu hôn ông Karl. Hôm sau, bà cưới ông Karl, 52 người tới dự.
+  10/10  retire > hire  | Mùa xuân năm 2, ông Leo trao lại việc, về nhà nghỉ. Hai ngày sau, quán của anh Samir bỗng đông nghẹt.
+  10/10  feast > quan-dong  | Mùa thu năm 2, cả phố nghỉ tay xem hội đèn đầu thu. Quán của anh Derek bỗng đông nghẹt đúng dịp lễ.
+  10/10  fired > hire  | Mùa hạ năm 4, chủ cho anh Rafael nghỉ việc. Nửa năm sau, đồng nghiệp của Rafael là Monique được giao việc lớn hơn.
+  10/10  die > hire  | Mùa thu năm 5, anh Alex uống hơi nhiều ở quán Góc Phố. Cùng ngày, giữa cơn bão, anh gây tai nạn khi lái xe. Người ta không cứu được anh vì không ai tới kịp. Một mùa sau, cũng vì chuyện ấy, chị nhân viên Fiona nấu một nồi lớn, gọi bạn bè tới.
+   9/9  order > promo  | Mùa đông năm 1, công ty nhận được mối lớn, việc dồn tới. Một mùa sau, cũng vì chuyện ấy, bà Pearl được lên chức.
+   9/9  open > hire  | Mùa xuân năm 2, anh Julian mở xưởng nhỏ. Ba năm sau, cũng vì chuyện ấy, chị thợ Nadia theo bạn thân là Derek học việc.
+   9/9  open > come  | Mùa thu năm 1, chị Candace mở ruộng. Hai ngày sau, cũng vì chuyện ấy, chị nông phu Hope làm xong việc còn tới lớp học đêm.
+   8/10  wed > quan-dong  | Mùa thu năm 3, vợ anh Sanjay giới thiệu bạn thân là Bridget với Sanjay, mong hai người thành đôi. Nửa năm sau, Sanjay thầm thích Bridget, hay đi vòng qua nhà người ta. Anh và Bridget thành một đôi. Nửa năm sau, anh cầu hôn Bridget. Nửa năm sau, anh với Bridget
+   8/8  brawl > collapse  | Mùa đông năm 1, ông George trao lại việc, về nhà nghỉ. Cùng ngày, ông nghỉ hưu, chỗ làm ai cũng tới bắt tay. Một năm sau, bạn thân của ông là Joan và bạn thân hẹn hò sau lưng người nhà. Hôm sau, cũng vì chuyện ấy, anh Reggie bắt gặp Joan đang hẹn hò, rồi xô xá
+   8/8  start > met  | Mùa đông năm 6, chị Camila quen anh Eric ở quán chowder Mũi Đá. Eric thương thầm Camila, nghĩ tới là mất ngủ.
+   8/8  die > theft  | Mùa đông năm 2, chị nông phu Catharina mang đậu mùa vào thành phố. Hai năm sau, cũng vì chuyện ấy, bà Martha ra đi trong đêm. Một mùa sau khi mất mẹ, con trai bà là Ezra lấy tiền không phải của mình ở quán trọ Cá Tuyết.
+   8/8  die > come  | Mùa đông năm 2, một nông phu mang đậu mùa vào thành phố. Một năm sau, cũng vì chuyện ấy, chị Patience mất, người nhà ngồi bên. Một năm sau, cũng vì chuyện ấy, chị người giữ xô chữa cháy Lydia sinh con gái là bé Annetje.
+   7/9  com-ca-ngo > vuon-chung  | Mùa xuân năm 1, anh Rafael được nhận làm nhân viên ở toà soạn Tin Bến Đèn. Ba mùa sau, người ta chặn hai đầu phố, kê bàn nối bàn. Nửa năm sau, cả khu trồng rau trên miếng đất bỏ không nhờ cả phố một lòng.
+   7/21  born > com-ca-ngo  | 14 năm trước ngày mở sổ, anh Elijah và chị Farah bắt chuyện ở phở Bà Liên. Một năm sau, anh cưới Farah, 31 người tới dự. 15 năm sau, Farah sinh con trai là bé Alex. Một năm sau, cả phố kê bếp nướng ra đường, nhà nào cũng góp món.
+   7/7  grow > hire  | Mùa đông năm 3, chủ cho chị Sofia nghỉ việc. Nửa năm sau, một người mới vào làm ở lò gốm Men Xanh vì đông người tìm việc. Một mùa sau, người ta chặn hai đầu phố, kê bàn nối bàn.
+   7/18  hop-mat-ho > com-ca-ngo  | Mùa hạ năm 1, họ hàng nhà anh Jordan về đông, chỉ thiếu một người. Một năm sau, cả phố kê bếp nướng ra đường, nhà nào cũng góp món.
+   6/12  close > laid  | Mùa đông năm 4, cửa hàng hạ biển. Xưởng bớt người, ông Colin phải nghỉ.
+   6/38  spread > ruin  | Mùa đông năm 2, nếp nhà 92 bốc cháy vì đốt lửa sưởi. Lửa lan sang quán trọ. Quán trọ chỉ còn mấy bức tường vì người cứu tới chậm.
+   6/6  open > back  | Mùa thu năm 1, chị Candace mở ruộng. Cùng ngày, cũng vì chuyện ấy, anh nông phu Ezra trở về sau bao năm, phố xá đã khác. Hôm sau, anh và con gái là Martha gặp lại nhau sau nhiều năm.
+   6/6  die > low  | Mùa đông năm 2, chị nông phu Catharina mang đậu mùa vào thành phố. Ba mùa sau, cũng vì chuyện ấy, cô bé Prudence ra đi trong đêm. Cùng ngày, sau khi mất con gái, mẹ cô bé là Margaretha suy sụp.
+   5/5  nguoi-cua-nam > com-ca-ngo  | Mùa thu năm 3, trong 251 người thi, chị Grace về nhất. Một mùa sau, báo in ảnh Grace ngay trang đầu. Nửa năm sau, cả phố kê bếp nướng ra đường, nhà nào cũng góp món.
+   4/29  com-ca-ngo > le-nha-ben  | Mùa xuân năm 1, anh Rafael được nhận làm nhân viên ở toà soạn Tin Bến Đèn. Một năm sau, người ta chặn hai đầu phố, kê bàn nối bàn. Cùng ngày, nhà ông Leo mở tiệc, ông Gus ở gần đó cũng sang.
+   4/4  die > mayor  | Mùa thu năm 2, bà Bridget gục xuống ở nhà số 325. Cùng ngày, bà không qua khỏi vì không ai tới kịp. Phiếu đếm xong, anh Daniel đứng đầu thành phố.
+   4/8  order > thuong-mua  | Mùa xuân năm 4, ruộng nhận được mối lớn, việc dồn tới. Nửa năm sau, cũng vì chuyện ấy, chị nông phu Temperance nhận phong bì thưởng, liếc sang người bên cạnh.
+   4/4  divorce > shaped  | Mùa đông năm 1, ông George trao lại việc, về nhà nghỉ. Cùng ngày, ông nghỉ hưu, chỗ làm ai cũng tới bắt tay. Một năm sau, bạn thân của ông là Joan và bạn thân hẹn hò sau lưng người nhà. Hôm sau, cũng vì chuyện ấy, anh Reggie bắt gặp Joan đang hẹn hò. Anh dọn r
+   4/4  die > shaped  | Mùa xuân năm 3, chị Molly uống hơi nhiều ở quán Đèn Lồng. Chị và chị Joan lao vào nhau trong cơn nóng giận. Cùng ngày, vì chờ mãi không có người cứu, Joan mất ngay sau đó. Một năm sau khi mất mẹ, vì hồi nhỏ không ai để ý tới, con gái chị là Ashley lớn lên lầm 
+   4/4  storm > crash  | Mùa đông năm 4, bão đổ vào thành phố. Cùng ngày, chị nhân viên Margaret gây tai nạn khi lái xe.
+   4/4  tuan-dem > tiec-bat-ngo  | Mùa đông năm 3, nhà bà Naomi không còn đồng nào vì lương không đủ sống. Ba mùa sau, phở Bà Liên mất tiền, người lấy là bà. Hôm sau, cũng vì chuyện ấy, anh nhân viên Derek rủ một hàng xóm thay phiên đi tuần. Nửa năm sau, cả nhà nấp sau ghế chờ ông Colin, người 
+   4/4  die > unit  | Mùa đông năm 1, bà Constance đang đứng thì ngã quỵ ở bãi cỏ Đồi Phong. Bà mất ngay sau đó. Cùng ngày, thành phố lập thêm một đội cáng thương.
+   4/6  preg > com-ca-ngo  | Bảy năm trước ngày mở sổ, anh Thomas quen chị Rebecca ở quán trọ Mỏ Neo. Hai năm sau, anh và Rebecca làm đám cưới, 25 người tới chung vui. Sáu năm sau, cả con phố mở tiệc ngoài trời.
+   4/4  die > adopt  | Mùa đông năm 2, một nông phu mang đậu mùa vào thành phố. Ba mùa sau, cũng vì chuyện ấy, anh Elijah mất, người nhà ngồi bên. Sau khi mất bố, con gái anh là bé Nancy có nhà mới, làm con nuôi của ông Isaac.
+   3/3  divorce > dung-ra-che  | Mùa xuân năm 1, anh nhân viên Max từ nơi khác tới, mong có việc làm. Nửa năm sau, anh và vợ là Irene hết giận, nói chuyện lại với nhau. Nửa năm sau, Irene ly hôn với Max vì hai vợ chồng đã xa nhau. Một năm sau, con gái chị là Sofia bị bắt nạt, một người lạ chạ
+   3/8  wrong > fired  | Mùa đông năm 5, tạp hoá góc phố Elm mất tiền, người lấy là cậu Eric. Một mùa sau, người ta bắt nhầm ông Wei. Cùng ngày, con trai ông Wei là James bị đuổi việc.
+   3/3  die > maimed  | Mùa đông năm 2, chị nông phu Catharina mang đậu mùa vào thành phố. Hai năm sau, cũng vì chuyện ấy, chị Gertrude ra đi trong đêm. Hai ngày sau khi mất vợ, vì trong lòng không yên, chồng chị là ông Pieter bị thương lúc đang làm ở lò rèn phố Mill.
+   3/3  die > bua-trua-chung  | Mùa đông năm 2, một nông phu mang đậu mùa vào thành phố. Hai năm sau, cũng vì chuyện ấy, anh Gerrit mất, người nhà ngồi bên. Nửa năm sau khi mất bố, con trai anh là Cornelius ăn chung một bữa với cả chỗ làm. Nửa năm sau, anh phải lòng đồng nghiệp là Lydia.
+   2/2  out > bua-banh-cuu-hoa  | Mùa xuân năm 1, nhà số 101 bén lửa. Ba ngày sau, trạm cứu hoả đãi cả khu bánh kếp, đang ăn thì còi hú.
+   2/23  fired > lop-toi  | Mùa đông năm 2, xưởng mộc phố Cordage mất tiền, người lấy là ông Patrick. Nhưng người bị bắt lại là chị Eleni. Eleni mất việc ở xưởng mộc phố Cordage. Ba mùa sau, cũng vì chuyện ấy, chị Sofia ghi tên học thêm ở lớp buổi tối.

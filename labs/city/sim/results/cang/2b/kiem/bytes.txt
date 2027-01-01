@@ -1,0 +1,12 @@
+1.029 người, S = 30: trung bình 0,33 KB mỗi giây thật ở 1×, p99 1,0, đỉnh 10,3; ở 8× trung bình 2,7
+chuyến và việc mỗi ngày: act 11.890, ev 81, out 4.517, go 4.581, in 4.518, car 140, end 1
+nơi thiếu chỗ (phần lượt người có mặt mà không có ghế, giường, chỗ đứng):
+  home: 0,7% của 131.028
+  shop: 25,9% của 1.643
+  workshop: 4,3% của 5.571
+  office: 0,9% của 12.478
+  school: 33,0% của 97
+  garage: 6,8% của 220
+  firehouse: 0,0% của 607
+  hospital: 0,0% của 2.458
+mặt bằng đang đóng: workshop 6/24, shop 7/20

@@ -1,0 +1,5 @@
+ĐẠT  seed 1 modern: 1.284.238 lượt so, 165.281 đang trên đường (177 theo đội cứu hộ), 16.945 đang đi trong nhà, 16 ở hiện trường, crash 5, reach 6; lệch xa nhất 0,04 m; 161.317 gói, nhảy chỗ quá nửa mét: 0; nhảy dài nhất (m): ngày thường 0,45, vụ khác 0,03, crash 0,04
+ĐẠT  seed 2 medieval: 705.589 lượt so, 79.772 đang trên đường (80 theo đội cứu hộ), 3.814 đang đi trong nhà, 0 ở hiện trường, reach 2; lệch xa nhất 0,04 m; 87.857 gói, nhảy chỗ quá nửa mét: 0; nhảy dài nhất (m): ngày thường 0,44, vụ khác 0,01
+ĐẠT  seed 3 modern: 1.229.135 lượt so, 127.246 đang trên đường (121 theo đội cứu hộ), 14.790 đang đi trong nhà, 8 ở hiện trường, reach 7, brawl 1, crash 1, jailed 1; lệch xa nhất 0,04 m; 140.181 gói, nhảy chỗ quá nửa mét: 0; nhảy dài nhất (m): ngày thường 0,45, vụ khác 0,04, crash 0,02
+ĐẠT  seed 4 medieval: 712.129 lượt so, 88.538 đang trên đường (335 theo đội cứu hộ), 3.765 đang đi trong nhà, 6 ở hiện trường, reach 6, fire 1, brawl 1, jailed 1; lệch xa nhất 0,04 m; 92.220 gói, nhảy chỗ quá nửa mét: 0; nhảy dài nhất (m): ngày thường 0,47, vụ khác 0,03, fire 0,00
+ĐẠT

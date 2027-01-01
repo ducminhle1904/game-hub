@@ -1,0 +1,28 @@
+seed 102 modern: 24 việc cấp thành phố, 3 chuỗi bỏ cách không ăn thua rồi khá lên, 3 chuỗi có dây nối thẳng
+
+== Tiền nhà quá cao: nặng 0.64 trước khi đổi cách, 0.06 trong bốn năm sau
+#81 năm 0.3 named gripe (high-rent) x=16 [Grace Vega] vì gripe:-1 s-scarce:-1 bởi 
+#1791 năm 3.3 act Phiếu đỡ tiền nhà cho nhà nghèo (rent-note) x=131 [John Banks] vì belief:-1 s-scarce:-1 bởi 81
+#4112 năm 5.5 failed Phiếu đỡ tiền nhà cho nhà nghèo (rent-note) x=-9 [John Banks] vì - bởi 1791
+#4132 năm 5.5 act Cho xây cao hơn (add-floor) x=106 [John Banks] vì belief:-1 s-scarce:-1 retry:1791 vow:3437 bởi 81,1791,3437
+#5801 năm 7.3 repeal Phiếu đỡ tiền nhà cho nhà nghèo (rent-note) x=0 [John Banks] vì sidefx:851 bởi 1791,851
+#6302 năm 7.8 worked Cho xây cao hơn (add-floor) x=90 [John Banks] vì - bởi 4132
+#8173 năm 9.5 solved  (high-rent) x=9 [] vì - bởi 4132
+
+== Ít trẻ sinh ra: nặng 0.72 trước khi đổi cách, 0.23 trong bốn năm sau
+#849 năm 2.0 named count (few-births) x=34 [Justin Turner] vì count:-1 sidefx:481 s-busy:-1 bởi 481
+#16294 năm 18.5 act Đêm khiêu vũ cho người độc thân (match-night) x=177 [John Banks] vì belief:11473 s-unwed:-1 retry:8535 bởi 849,11473,8535
+#18068 năm 20.5 meh Đêm khiêu vũ cho người độc thân (match-night) x=6 [John Banks] vì - bởi 16294
+#18435 năm 20.8 act Thưởng tiền khi sinh con (baby-coin) x=117 [John Banks] vì belief:12967 s-unwed:-1 retry:16294 vow:17492 bởi 849,12967,16294,17492
+#19794 năm 23.0 worked Thưởng tiền khi sinh con (baby-coin) x=45 [John Banks] vì - bởi 18435
+#21684 năm 26.3 solved  (few-births) x=24 [] vì - bởi 18435
+#25457 năm 32.0 repeal Đêm khiêu vũ cho người độc thân (match-night) x=0 [John Castillo] vì empty:24194 bởi 16294,24194
+
+== Khói và khí bẩn: nặng 0.49 trước khi đổi cách, 0.01 trong bốn năm sau
+#35148 năm 49.3 named gripe (smoke) x=42 [David Rosen] vì gripe:-1 s-works:-1 bởi 
+#36054 năm 50.8 act Trong phố phải đi chậm (slow-zone) x=276 [Megan Greco] vì belief:35923 s-works:-1 bởi 35148,35923
+#37440 năm 52.8 meh Trong phố phải đi chậm (slow-zone) x=6 [Megan Greco] vì - bởi 36054
+#37443 năm 52.8 act Thu tiền xe vào phố (road-toll) x=565 [Megan Greco] vì belief:36512 s-works:-1 retry:36054 vow:37229 bởi 35148,36512,36054,37229
+#39011 năm 55.0 worked Thu tiền xe vào phố (road-toll) x=42 [Leah Winslow] vì - bởi 37443
+#40964 năm 57.8 solved  (smoke) x=9 [] vì - bởi 37443
+#41720 năm 58.8 repeal Trong phố phải đi chậm (slow-zone) x=0 [Leah Winslow] vì empty:39612 bởi 36054,39612

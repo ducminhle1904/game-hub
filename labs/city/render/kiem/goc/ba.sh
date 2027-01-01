@@ -1,0 +1,3 @@
+O=/private/tmp/city/render/r2/so-do; cd __REPO__
+for i in 1 2 3; do node games/city/tools/morph.mjs $O/viec-$i.json viec high 0.4 >/dev/null; done
+node -e 'const L=[1,2,3].map(i=>require(process.argv[1]+"/viec-"+i+".json")); for(const r of L) console.log("yên giữa",r.yen.giua,"p99",r.yen.p99,"max",r.yen.max,"| đổi giữa",r.doi.giua,"p99",r.doi.p99,"max",r.doi.max,"cpu max",r.doi.cpuMax,"tải",r.tai,r.loi); L[0].deeds.forEach((d,i)=>console.log("| "+d.viec+" | "+L.map(r=>(r.deeds[i].daiNhat-r.yen.giua).toFixed(1)).join(" · ")+" | "+L.map(r=>(r.deeds[i].capNhat+r.deeds[i].ve).toFixed(1)).join(" · ")+" | "+L.map(r=>r.deeds[i].tre).join(" · ")+" |"))' $O

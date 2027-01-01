@@ -1,0 +1,3 @@
+ĐẠT  seed 1 medieval 5 năm: 285 chuyện yêu, dưới 18: 0, quen từ lúc nhỏ: 0, dấu bị mất: 0, trạng thái sai: 0; 4 thư giờ học, sai tuổi: 0; mỗi người ghi 11 người
+ĐẠT  seed 2 medieval 5 năm: 442 chuyện yêu, dưới 18: 0, quen từ lúc nhỏ: 0, dấu bị mất: 0, trạng thái sai: 0; 6 thư giờ học, sai tuổi: 0; mỗi người ghi 12 người
+ĐẠT  seed 3 medieval 5 năm: 385 chuyện yêu, dưới 18: 0, quen từ lúc nhỏ: 0, dấu bị mất: 0, trạng thái sai: 0; 7 thư giờ học, sai tuổi: 0; mỗi người ghi 12 người

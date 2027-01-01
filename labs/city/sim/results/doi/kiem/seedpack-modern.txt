@@ -1,0 +1,4 @@
+modern seed 1, 20 năm, 1.108 dân, 43.384 sự kiện từng có
+ảnh chụp 2.466 KB thô, 1.098 KB gzip, 938 KB brotli; sử 123 KB gzip, 110 KB brotli. Tổng tải 1.047 KB
+chạy sẵn 23,7 giây; nạp: dựng bản đồ và bảng đường 217 ms, đọc ảnh 115 ms, cộng 332 ms
+ĐẠT  chạy tiếp 18 ngày: ván liền c26958e8fa516646, ván nạp c26958e8fa516646

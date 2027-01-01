@@ -1,0 +1,933 @@
+{
+ "M": {
+  "gap-nguoi-la": {
+   "s": "co",
+   "k": "met"
+  },
+  "uong-qua-chen": {
+   "s": "co",
+   "k": "drink"
+  },
+  "cai-vat": {
+   "s": "co",
+   "k": "quarrel"
+  },
+  "lam-khuya": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "tam-su": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "tre-di-lac": {
+   "s": "mot",
+   "k": "left"
+  },
+  "nhat-duoc-vi": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "quan-dong": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "mua-lon": {
+   "s": "mot",
+   "k": "storm"
+  },
+  "ket-than": {
+   "s": "co",
+   "k": "friend"
+  },
+  "phai-long": {
+   "s": "mot",
+   "k": "refuse"
+  },
+  "to-tinh": {
+   "s": "co",
+   "k": "date"
+  },
+  "bi-tu-choi": {
+   "s": "co",
+   "k": "refuse"
+  },
+  "noi-ghen": {
+   "s": "mot",
+   "k": "exposed"
+  },
+  "nguoi-thu-ba": {
+   "s": "co",
+   "k": "affair"
+  },
+  "cau-hon": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "dam-cuoi": {
+   "s": "co",
+   "k": "wed"
+  },
+  "huy-hon": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "chia-tay": {
+   "s": "co",
+   "k": "split"
+  },
+  "ly-hon": {
+   "s": "co",
+   "k": "divorce"
+  },
+  "lam-lanh": {
+   "s": "mot",
+   "k": "makeup"
+  },
+  "co-thai": {
+   "s": "co",
+   "k": "preg"
+  },
+  "sinh-con": {
+   "s": "co",
+   "k": "born"
+  },
+  "sinh-doc-duong": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "buoc-lon": {
+   "s": "mot",
+   "k": "school,grown"
+  },
+  "ra-rieng": {
+   "s": "co",
+   "k": "moved"
+  },
+  "tron-hoc": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "bo-nha-di": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "nhan-nuoi": {
+   "s": "co",
+   "k": "adopt"
+  },
+  "cham-nguoi-gia": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "tranh-thua-ke": {
+   "s": "mot",
+   "k": "heir"
+  },
+  "doan-tu": {
+   "s": "mot",
+   "k": "back"
+  },
+  "truyen-nghe": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "vay-no": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "tra-no": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "doi-no": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "vo-no": {
+   "s": "co",
+   "k": "broke,evict"
+  },
+  "phat-len": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "mo-tiem": {
+   "s": "co",
+   "k": "open"
+  },
+  "dong-cua-tiem": {
+   "s": "co",
+   "k": "close"
+  },
+  "gia-tang": {
+   "s": "mot",
+   "k": "slump"
+  },
+  "co-bac": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "cho-muon": {
+   "s": "co",
+   "k": "aid"
+  },
+  "nhan-viec": {
+   "s": "co",
+   "k": "hire"
+  },
+  "mat-viec": {
+   "s": "co",
+   "k": "fired,laid"
+  },
+  "thang-chuc": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "tai-nan-lao-dong": {
+   "s": "co",
+   "k": "maimed"
+  },
+  "dinh-cong": {
+   "s": "co",
+   "k": "strike"
+  },
+  "thanh-tho-gioi": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "nghi-ra-thu-moi": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "ban-hang-hong": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "thieu-nguoi-lam": {
+   "s": "mot",
+   "k": "nounit"
+  },
+  "moc-tui": {
+   "s": "co",
+   "k": "theft"
+  },
+  "trom-nha": {
+   "s": "mot",
+   "k": "theft"
+  },
+  "danh-nhau": {
+   "s": "co",
+   "k": "brawl"
+  },
+  "tong-tien": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "an-mang": {
+   "s": "co",
+   "k": "murder"
+  },
+  "phong-hoa": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "bat-giu": {
+   "s": "co",
+   "k": "jailed"
+  },
+  "bat-nham": {
+   "s": "co",
+   "k": "wrong"
+  },
+  "xet-xu": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "man-han": {
+   "s": "co",
+   "k": "freed"
+  },
+  "lam-chung": {
+   "s": "mot",
+   "k": "jailed"
+  },
+  "buon-lau": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "om": {
+   "s": "co",
+   "k": "ill"
+  },
+  "khoi-benh": {
+   "s": "mot",
+   "k": "heal"
+  },
+  "o-dich": {
+   "s": "co",
+   "k": "outbreak"
+  },
+  "cap-cuu": {
+   "s": "co",
+   "k": "admit"
+  },
+  "cuu-kip": {
+   "s": "mot",
+   "k": "heal"
+  },
+  "cuu-khong-kip": {
+   "s": "co",
+   "k": "die"
+  },
+  "mat-vi-benh": {
+   "s": "co",
+   "k": "die"
+  },
+  "mat-tuoi-gia": {
+   "s": "co",
+   "k": "die"
+  },
+  "dam-tang": {
+   "s": "mot",
+   "k": "die"
+  },
+  "sa-vao-nghien": {
+   "s": "co",
+   "k": "hooked"
+  },
+  "bo-duoc-ruou": {
+   "s": "co",
+   "k": "sober"
+  },
+  "guc-vi-met": {
+   "s": "mot",
+   "k": "low"
+  },
+  "dam-xe": {
+   "s": "co",
+   "k": "crash"
+  },
+  "don-hien-truong": {
+   "s": "co",
+   "k": "clean"
+  },
+  "chay-nha": {
+   "s": "co",
+   "k": "fire"
+  },
+  "chua-chay": {
+   "s": "co",
+   "k": "out"
+  },
+  "chay-lan": {
+   "s": "co",
+   "k": "spread"
+  },
+  "sap-nha": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "nga-song": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "mat-nguon": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "ngap": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "nang-han": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "bao-lon": {
+   "s": "co",
+   "k": "storm"
+  },
+  "rung-dat": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "chung-tay": {
+   "s": "mot",
+   "k": "rebuilt"
+  },
+  "bau-cu": {
+   "s": "co",
+   "k": "mayor"
+  },
+  "ra-luat": {
+   "s": "mot",
+   "k": "shut"
+  },
+  "bieu-tinh": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "be-boi": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "cat-cuu-ho": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "tang-thue": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "xay-lon": {
+   "s": "mot",
+   "k": "unit"
+  },
+  "quyen-gop": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "tin-don": {
+   "s": "mot",
+   "k": "hear"
+  },
+  "le-mua": {
+   "s": "co",
+   "k": "feast"
+  },
+  "hoi-cho": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "tiec-nha": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "thi-tai": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "dung-bia": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "den-doi-mau": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "doan-phim-lan": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "pha-loi-the": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "rong-tro-minh": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "dem-nguoi-khuat": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "no-truyen-doi": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "van-dong-ho": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "suong-nuot-pho": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "hut-khi": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "ban-ky-uc": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "ban-luu-thuc": {
+   "s": "thieu",
+   "k": "-"
+  },
+  "may-xin-ten": {
+   "s": "thieu",
+   "k": "-"
+  }
+ },
+ "rows": [
+  {
+   "id": "lam-lanh",
+   "ten": "Làm lành",
+   "s": "mot",
+   "diem": 52,
+   "moi": 0,
+   "sac": 1,
+   "ve": 15,
+   "ket": 15
+  },
+  {
+   "id": "den-doi-mau",
+   "ten": "Cả phố đổi màu đèn",
+   "s": "thieu",
+   "diem": 51,
+   "moi": 3,
+   "sac": 1,
+   "ve": 30,
+   "ket": 7
+  },
+  {
+   "id": "doan-tu",
+   "ten": "Đoàn tụ",
+   "s": "mot",
+   "diem": 47,
+   "moi": 0,
+   "sac": 1,
+   "ve": 35,
+   "ket": 6
+  },
+  {
+   "id": "tiec-nha",
+   "ten": "Tiệc gia đình",
+   "s": "thieu",
+   "diem": 39,
+   "moi": 0,
+   "sac": 1,
+   "ve": 35,
+   "ket": 6
+  },
+  {
+   "id": "quyen-gop",
+   "ten": "Quyên góp",
+   "s": "thieu",
+   "diem": 38,
+   "moi": 1,
+   "sac": 1,
+   "ve": 42,
+   "ket": 6
+  },
+  {
+   "id": "tam-su",
+   "ten": "Tâm sự",
+   "s": "thieu",
+   "diem": 37,
+   "moi": 1,
+   "sac": 1,
+   "ve": 42,
+   "ket": 6
+  },
+  {
+   "id": "chung-tay",
+   "ten": "Chung tay dựng lại",
+   "s": "mot",
+   "diem": 37,
+   "moi": 1,
+   "sac": 1,
+   "ve": 46,
+   "ket": 4
+  },
+  {
+   "id": "buoc-lon",
+   "ten": "Một bước lớn của con",
+   "s": "mot",
+   "diem": 38,
+   "moi": 0,
+   "sac": 1,
+   "ve": 46,
+   "ket": 4
+  },
+  {
+   "id": "phai-long",
+   "ten": "Phải lòng",
+   "s": "mot",
+   "diem": 37,
+   "moi": 0,
+   "sac": 1,
+   "ve": 47,
+   "ket": 4
+  },
+  {
+   "id": "tron-hoc",
+   "ten": "Trẻ trốn học",
+   "s": "thieu",
+   "diem": 37,
+   "moi": 0,
+   "sac": 0,
+   "ve": 47,
+   "ket": 4
+  },
+  {
+   "id": "tra-no",
+   "ten": "Trả hết nợ",
+   "s": "thieu",
+   "diem": 37,
+   "moi": 1,
+   "sac": 1,
+   "ve": 50,
+   "ket": 4
+  },
+  {
+   "id": "cuu-kip",
+   "ten": "Cứu được trong gang tấc",
+   "s": "mot",
+   "diem": 38,
+   "moi": 1,
+   "sac": 1,
+   "ve": 53,
+   "ket": 4
+  },
+  {
+   "id": "dung-bia",
+   "ten": "Dựng bia tưởng nhớ",
+   "s": "thieu",
+   "diem": 35,
+   "moi": 2,
+   "sac": 1,
+   "ve": 58,
+   "ket": 4
+  },
+  {
+   "id": "dam-tang",
+   "ten": "Đám tang",
+   "s": "mot",
+   "diem": 36,
+   "moi": 1,
+   "sac": 1,
+   "ve": 63,
+   "ket": 4
+  },
+  {
+   "id": "thang-chuc",
+   "ten": "Thăng chức",
+   "s": "thieu",
+   "diem": 34,
+   "moi": 0,
+   "sac": 1,
+   "ve": 63,
+   "ket": 4
+  },
+  {
+   "id": "vay-no",
+   "ten": "Vay nợ",
+   "s": "thieu",
+   "diem": 32,
+   "moi": 0,
+   "sac": 0,
+   "ve": 63,
+   "ket": 4
+  },
+  {
+   "id": "cham-nguoi-gia",
+   "ten": "Chăm người già",
+   "s": "thieu",
+   "diem": 30,
+   "moi": 0,
+   "sac": 0,
+   "ve": 63,
+   "ket": 4
+  },
+  {
+   "id": "khoi-benh",
+   "ten": "Khỏi bệnh",
+   "s": "mot",
+   "diem": 31,
+   "moi": 0,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "doan-phim-lan",
+   "ten": "Một đoạn phim lan khắp phố",
+   "s": "thieu",
+   "diem": 30,
+   "moi": 3,
+   "sac": 0,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "truyen-nghe",
+   "ten": "Truyền nghề",
+   "s": "thieu",
+   "diem": 30,
+   "moi": 0,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "lam-khuya",
+   "ten": "Làm thêm tới khuya",
+   "s": "thieu",
+   "diem": 29,
+   "moi": 0,
+   "sac": 0,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "sinh-doc-duong",
+   "ten": "Sinh giữa đường",
+   "s": "thieu",
+   "diem": 30,
+   "moi": 0,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "cau-hon",
+   "ten": "Cầu hôn",
+   "s": "thieu",
+   "diem": 29,
+   "moi": 1,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "hoi-cho",
+   "ten": "Hội chợ, đêm nhạc",
+   "s": "thieu",
+   "diem": 28,
+   "moi": 0,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "tre-di-lac",
+   "ten": "Trẻ đi lạc",
+   "s": "mot",
+   "diem": 26,
+   "moi": 1,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "thi-tai",
+   "ten": "Thi tài",
+   "s": "thieu",
+   "diem": 26,
+   "moi": 1,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "lam-chung",
+   "ten": "Ra làm chứng",
+   "s": "mot",
+   "diem": 27,
+   "moi": 2,
+   "sac": 0,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "thanh-tho-gioi",
+   "ten": "Thành thợ giỏi",
+   "s": "thieu",
+   "diem": 25,
+   "moi": 1,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "nghi-ra-thu-moi",
+   "ten": "Nghĩ ra thứ mới",
+   "s": "thieu",
+   "diem": 26,
+   "moi": 3,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "xay-lon",
+   "ten": "Xây công trình lớn",
+   "s": "mot",
+   "diem": 26,
+   "moi": 2,
+   "sac": 0,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "phat-len",
+   "ten": "Phất lên",
+   "s": "thieu",
+   "diem": 25,
+   "moi": 1,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "nhat-duoc-vi",
+   "ten": "Nhặt được đồ rơi",
+   "s": "thieu",
+   "diem": 24,
+   "moi": 1,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "bieu-tinh",
+   "ten": "Biểu tình",
+   "s": "thieu",
+   "diem": 22,
+   "moi": 2,
+   "sac": 0,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "buon-lau",
+   "ten": "Buôn lậu",
+   "s": "thieu",
+   "diem": 21,
+   "moi": 2,
+   "sac": 1,
+   "ve": 64,
+   "ket": 3
+  },
+  {
+   "id": "ra-luat",
+   "ten": "Ra luật mới",
+   "s": "mot",
+   "diem": 16,
+   "moi": 2,
+   "sac": 0,
+   "ve": 64,
+   "ket": 3
+  }
+ ],
+ "tone": {
+  "gap-nguoi-la": 1,
+  "uong-qua-chen": -1,
+  "cai-vat": -1,
+  "lam-khuya": 0,
+  "tam-su": 1,
+  "tre-di-lac": 1,
+  "nhat-duoc-vi": 1,
+  "quan-dong": -1,
+  "mua-lon": -1,
+  "ket-than": 1,
+  "phai-long": 1,
+  "to-tinh": 1,
+  "bi-tu-choi": -1,
+  "noi-ghen": -1,
+  "nguoi-thu-ba": -1,
+  "cau-hon": 1,
+  "dam-cuoi": 1,
+  "huy-hon": -1,
+  "chia-tay": -1,
+  "ly-hon": -1,
+  "lam-lanh": 1,
+  "co-thai": 1,
+  "sinh-con": 1,
+  "sinh-doc-duong": 1,
+  "buoc-lon": 1,
+  "ra-rieng": -1,
+  "tron-hoc": 0,
+  "bo-nha-di": -1,
+  "nhan-nuoi": 1,
+  "cham-nguoi-gia": 0,
+  "tranh-thua-ke": -1,
+  "doan-tu": 1,
+  "truyen-nghe": 1,
+  "vay-no": 0,
+  "tra-no": 1,
+  "doi-no": -1,
+  "vo-no": -1,
+  "phat-len": 1,
+  "mo-tiem": 0,
+  "dong-cua-tiem": -1,
+  "gia-tang": -1,
+  "co-bac": -1,
+  "cho-muon": 1,
+  "nhan-viec": 1,
+  "mat-viec": -1,
+  "thang-chuc": 1,
+  "tai-nan-lao-dong": -1,
+  "dinh-cong": -1,
+  "thanh-tho-gioi": 1,
+  "nghi-ra-thu-moi": 1,
+  "ban-hang-hong": -1,
+  "thieu-nguoi-lam": -1,
+  "moc-tui": -1,
+  "trom-nha": -1,
+  "danh-nhau": -1,
+  "tong-tien": -1,
+  "an-mang": -1,
+  "phong-hoa": -1,
+  "bat-giu": -1,
+  "bat-nham": -1,
+  "xet-xu": -1,
+  "man-han": -1,
+  "lam-chung": 0,
+  "buon-lau": 1,
+  "om": -1,
+  "khoi-benh": 1,
+  "o-dich": -1,
+  "cap-cuu": 0,
+  "cuu-kip": 1,
+  "cuu-khong-kip": -1,
+  "mat-vi-benh": -1,
+  "mat-tuoi-gia": -1,
+  "dam-tang": 1,
+  "sa-vao-nghien": -1,
+  "bo-duoc-ruou": 1,
+  "guc-vi-met": -1,
+  "dam-xe": -1,
+  "don-hien-truong": 1,
+  "chay-nha": -1,
+  "chua-chay": 1,
+  "chay-lan": -1,
+  "sap-nha": -1,
+  "nga-song": -1,
+  "mat-nguon": -1,
+  "ngap": -1,
+  "nang-han": -1,
+  "bao-lon": -1,
+  "rung-dat": -1,
+  "chung-tay": 1,
+  "bau-cu": 1,
+  "ra-luat": 0,
+  "bieu-tinh": 0,
+  "be-boi": -1,
+  "cat-cuu-ho": -1,
+  "tang-thue": -1,
+  "xay-lon": 0,
+  "quyen-gop": 1,
+  "tin-don": -1,
+  "le-mua": 1,
+  "hoi-cho": 1,
+  "tiec-nha": 1,
+  "thi-tai": 1,
+  "dung-bia": 1,
+  "den-doi-mau": 1,
+  "doan-phim-lan": 0,
+  "pha-loi-the": -1,
+  "rong-tro-minh": -1,
+  "dem-nguoi-khuat": 1,
+  "no-truyen-doi": -1,
+  "van-dong-ho": -1,
+  "suong-nuot-pho": -1,
+  "hut-khi": -1,
+  "ban-ky-uc": -1,
+  "ban-luu-thuc": 0,
+  "may-xin-ten": 1
+ }
+}

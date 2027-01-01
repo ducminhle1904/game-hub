@@ -1,0 +1,5 @@
+// Ảnh chụp nặng ở bảng quan hệ: thử gói gọn (số nguyên, bỏ tên trường, nhị phân). tsx rel.ts
+import { gzipSync } from 'node:zlib'; import { run } from './proto/core/sim.ts'; import { YEAR } from './proto/core/types.ts'; import { town } from './proto/check/setup.ts';
+const w = town(1, 300); run(w, 12 * YEAR); const L = w.alive.map((i) => w.people[i]), z = (x: string | Uint8Array) => +(gzipSync(x).length / 1e6).toFixed(3), A = L.flatMap((p) => [...p.rel]), one = A[0][1] as unknown as Record<string, unknown>, K = Object.keys(one);
+const nums = K.filter((k) => typeof one[k] === 'number'), col = (r: boolean) => JSON.stringify(nums.map((k) => A.map((a) => { const v = (a[1] as unknown as Record<string, number>)[k]; return r ? Math.round(v) : v; })));
+console.log(JSON.stringify({ song: L.length, capQuanHe: A.length, moiNguoi: +(A.length / L.length).toFixed(1), truong: K, mau: one, nguyen: z(JSON.stringify(L.map((p) => [...p.rel]))), cot: z(col(false)), cotLamTron: z(col(true)), id: z(JSON.stringify(A.map((a) => a[0]))) }));

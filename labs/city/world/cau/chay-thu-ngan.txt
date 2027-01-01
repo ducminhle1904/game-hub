@@ -1,0 +1,2000 @@
+  1 grow | Hôm kia siêu thị Lúa Vàng tuyển thêm 13 người.
+  2 aid | Hôm nay chị đưa tiền giúp chị Abba.
+  3 clear | Hôm nay anh được minh oan.
+  4 di-bo-doi-phieu | Ba hôm trước anh đi tuần hành đòi quyền bầu.
+  5 low | Dạo này chị suy sụp, không muốn gặp ai.
+  6 goi-lam-boi-tham | Hôm kia anh được gọi làm bồi thẩm ở toà.
+  7 hai-phut-moi-nguoi | Hôm nay ông phát biểu hai phút trước hội đồng.
+  8 tre-khoi-nghiep | Hôm kia bé bán nước chanh cho anh Isaac.
+  9 bat-tay | Hôm qua chị bắt tay anh Abe, hai phe thôi cãi nhau.
+ 10 ra-ung-cu | Hôm kia chị ra ứng cử.
+ 11 preg | Hôm qua anh hay tin chị Megan có thai.
+ 12 chia-tien-quy | Ba hôm trước hội đồng thành phố họp chia ngân sách.
+ 13 man-han | Hôm kia chị ra tù.
+ 14 lop-toi | Hôm qua ông đi học lớp buổi tối.
+ 15 no-hui | Hôm nay anh bị lộ chuyện rút ruột quỹ khu phố.
+ 16 nghe-dai-chung | Ba hôm trước ông ngồi nghe đài với cả nhà.
+ 17 hoc-gioi | Ba hôm trước cậu giải được bài khó nhất lớp.
+ 18 gap-nguoi-la | Hôm kia chị làm quen với chị Mercy.
+ 19 nguoi-cua-nam | Ba hôm trước bà được chọn làm người của năm.
+ 20 bi-chan-hang | Ba hôm trước hàng của thành phố bị nơi khác chặn.
+ 21 outbreak | Hôm qua sốt phát ban bùng thành dịch.
+ 22 broke | Dạo này nhà chị cạn tiền.
+ 23 le-mua | Hôm qua hội chợ nông sản bắt đầu.
+ 24 bi-doc-ten | Hôm qua ông bị đọc tên trách giữa nhà thờ.
+ 25 la-thu-gio-hoc | Hôm kia cậu nhận thư tay của bé Caleb trong lớp.
+ 26 giu-cho-tuyet | Hôm nay bà nhấc ghế giữ chỗ đậu xe của ông Hector.
+ 27 quit | Ba hôm trước chị đổi sang chỗ làm tốt hơn.
+ 28 don-xin-tu-do | Hôm kia chị ký đơn đòi tự do, hội đồng gác lại.
+ 29 out | Đêm qua đám cháy được dập tắt.
+ 30 guc-vi-met | Hồi tối chị gục vì kiệt sức.
+ 31 khoi-benh | Hôm qua bà bình phục, được về nhà.
+ 32 cripple | Hôm kia chị bị thương nặng, mang tật từ đó.
+ 33 mo-rong-tiem | Hôm qua anh mở rộng tiệm sang nhà bên.
+ 34 confess | Hôm qua anh ra đầu thú.
+ 35 no-hui | Ba hôm trước bà mất tiền góp vì anh Andres rút quỹ.
+ 36 spared | Hôm nay chị qua được cơn nguy kịch.
+ 37 boom | Dạo này buôn bán phất lên, hàng bán chạy.
+ 38 broken | Ba hôm trước cuộc đình công thất bại, thợ đi làm lại.
+ 39 lam-lanh | Hôm kia ông làm lành với chị Fiona.
+ 40 arrest | Hôm qua chị bị bắt.
+ 41 thieu-nguoi-lam | Dạo này chị thiếu người làm.
+ 42 la-rau-dau | Hôm qua luống rêu đầu tiên nảy lá.
+ 43 thi-danh-van | Hôm kia bé dự cuộc thi đánh vần.
+ 44 cap-cuu | Đêm qua chị được đưa vào bệnh viện Bến Đèn.
+ 45 heal | Hôm kia chị bình phục, được về nhà.
+ 46 truong-vang | Dạo này trường đóng bớt lớp vì ít trẻ.
+ 47 chia-tien-quy | Ba hôm trước hội đồng thành phố họp chia ngân sách.
+ 48 bao-lon | Ba hôm trước bão lớn vào thành phố.
+ 49 xe-tu-lai-vong | Hôm kia chị với ông Calvin bị xe tự lái chở nhầm.
+ 50 thi-chowder | Hôm kia ông thi nấu súp nghêu với anh John.
+ 51 chua-chay | Vừa nãy đám cháy được dập tắt.
+ 52 hoi-cho | Hôm kia ông đi chơi hội chợ cả ngày.
+ 53 sinh-doc-duong | Ba hôm trước chị đỡ đẻ giúp chị Naomi giữa đường.
+ 54 tranh-luan | Hôm nay bà tranh luận với chị Sarah giữa quảng trường.
+ 55 quan-ngam | Hôm kia chị vào quán rượu giấu sau tiệm bánh.
+ 56 cuoi-trong-lop | Hôm nay bé với bé Cornelius cười rúc rích trong lớp.
+ 57 cold | Ba hôm trước ông hay tin vụ của mình bế tắc.
+ 58 quy-du | Hôm nay quỹ thành phố cuối năm còn dư.
+ 59 can-dieu | Hôm nay anh bắt quả tang anh Thomas cân gian.
+ 60 meo-tren-mai | Hôm nay anh nhờ lính cứu hoả gỡ con mèo trên cây.
+ 61 rung-dat | Vừa nãy đất rung.
+ 62 tap-ngua | Ba hôm trước anh tập cưỡi ngựa, ngã mấy lần.
+ 63 strike | Hôm qua chị dẫn đầu cuộc đình công.
+ 64 mat-tuoi-gia | Hôm nay bà qua đời.
+ 65 chu-dau-tien | Hôm qua bé đọc được chữ đầu tiên.
+ 66 rac-u | Dạo này ông sống cạnh đống rác chưa ai dọn.
+ 67 nhay-cong-vien | Hôm qua ông nhảy theo ban nhạc ở công viên.
+ 68 tu-do-me-gui | Hôm nay anh gửi cho anh Andre một thùng đồ.
+ 69 huy-hon | Hôm kia anh huỷ hôn với chị Renee.
+ 70 khach-quen | Dạo này ông là khách quen của ông Michael.
+ 71 cong-thuc-ba | Hôm qua bà dạy bé Reuben nấu món gia truyền.
+ 72 arrest | Hôm kia anh bị bắt.
+ 73 tap-buoi-sang | Dạo này chị sáng nào cũng tập thể dục với anh Hendrick.
+ 74 xe-buyt-vang | Hôm kia bé đi xe buýt vàng tới trường.
+ 75 grown | Ba hôm trước chị tròn tuổi trưởng thành.
+ 76 nau-chay | Hôm nay chị nấu cháy cả nồi thức ăn.
+ 77 trong-cay | Hôm qua anh trồng một cây non trước nhà.
+ 78 saved | Ba hôm trước anh được anh Andre đưa ra khỏi đám cháy.
+ 79 mat-moi | Hôm nay anh mất mối hàng lớn.
+ 80 thang-chuc | Hôm nay chị được lên chức.
+ 81 tuyet-day | Hôm nay tuyết rơi dày cả đêm.
+ 82 vay-no | Hôm kia bà cho chị Grace vay tiền.
+ 83 huy-hon | Ba hôm trước chị bị anh Isaiah huỷ hôn.
+ 84 rac-u | Dạo này bà sống cạnh đống rác chưa ai dọn.
+ 85 shut | Ba hôm trước quán xá, trường học phải đóng cửa vì dịch.
+ 86 bat-giu | Hôm kia anh bị phạt tù nửa năm.
+ 87 tai-nan-lao-dong | Hôm nay chị bị tai nạn lúc làm việc.
+ 88 co-voi-may | Hôm nay anh đánh cờ với máy trong ca trực.
+ 89 grad | Hôm qua anh tốt nghiệp ra trường.
+ 90 ca-trich-ve | Hôm kia bé ra suối đếm cá trích về.
+ 91 cai-vat | Đêm qua ông cãi nhau với ông Amos.
+ 92 feast | Hôm nay hội chợ nông sản bắt đầu.
+ 93 dua-giang-den | Ba hôm trước anh đua giăng đèn trước nhà với ông Carlos.
+ 94 hai-bien-bau-cu | Hôm kia chị bầu khác phe với anh Martin mà vẫn thân.
+ 95 hop-mat-ho | Hôm qua ông dự buổi họp mặt cả họ.
+ 96 bo-duoc-ruou | Hôm kia anh bỏ hẳn được rượu.
+ 97 met | Hôm kia bà làm quen với anh Henry.
+ 98 nhay-cong-vien | Hôm qua bà nhảy theo ban nhạc ở công viên.
+ 99 do-dau | Hôm nay bà nhận làm người đỡ đầu cho bé Molly.
+100 tin-don | Hôm kia anh đồn chuyện của anh Alex.
+101 xay-lon | Hôm kia thành phố khởi công một công trình lớn.
+102 tre-khoi-nghiep | Ba hôm trước bé bày bán nước chanh trước nhà.
+103 bi-chan-hang | Hôm qua hàng của thành phố bị nơi khác chặn.
+104 quan-dong | Hồi tối chị phục vụ không kịp vì quán đông.
+105 bieu-tinh | Hôm qua ông đi biểu tình.
+106 goi-lam-boi-tham | Hôm qua anh được gọi làm bồi thẩm ở toà.
+107 tre-di-lac | Hôm nay anh đi tìm bé Patience bị lạc.
+108 bo-luat-cu | Hôm nay thành phố bỏ một luật cũ.
+109 xe-dap-dau | Hôm nay anh mua chiếc xe đạp đầu tiên.
+110 ho-tren-duong | Ba hôm trước anh trồng hoa vào ổ gà trước nhà.
+111 buon-lau | Dạo này anh buôn hàng lậu.
+112 hop-xom | Hôm qua bà đi họp khu phố.
+113 thang-chuc | Hôm kia anh được giao chức cao hơn.
+114 ngay-tuong-niem | Hôm nay anh đặt hoa lên mộ người nhà.
+115 reopen | Hôm nay dịch tan, quán xá mở lại.
+116 broke | Dạo này nhà chị cạn tiền.
+117 nham-nhom-lop | Hôm nay chị nhắn nhầm vào nhóm phụ huynh.
+118 ly-hon | Hôm kia chị và anh Nabil ly hôn.
+119 ho-tren-duong | Ba hôm trước chị trồng hoa vào ổ gà trước nhà.
+120 dem-nguoc | Hôm qua cả thành phố đếm ngược đón năm mới.
+121 den-dau-pho | Hôm qua phố có ngọn đèn đường đầu tiên.
+122 be-boi | Hôm kia chị bị phanh phui bê bối.
+123 sa-vao-nghien | Dạo này ông nghiện rượu.
+124 noi-ghen | Chiều nay chị bị anh Nathaniel ghen.
+125 born | Hôm nay chị đón bé Farhan chào đời.
+126 sinh-nhat-thanh-pho | Hôm qua thành phố mừng sinh nhật.
+127 mayor | Ba hôm trước chị thắng cử, đứng đầu thành phố.
+128 affair | Dạo này chị giấu mọi người, hẹn hò với anh Ernesto.
+129 unit | Ba hôm trước thành phố có thêm một đội cứu hoả.
+130 cripple | Hôm nay ông bị thương nặng, mang tật từ đó.
+131 mayor | Hôm qua bà được bầu đứng đầu thành phố.
+132 truyen-nghe | Hôm nay anh được ông Arthur nhận dạy nghề.
+133 call | Sáng nay chị gọi cứu hộ cho anh Scott.
+134 cuu-khong-kip | Hôm kia bà qua đời.
+135 bau-cu | Ba hôm trước anh được bầu đứng đầu thành phố.
+136 call | Chiều nay anh gọi cứu hộ cho ông Brian.
+137 me-ruou-tao | Hôm kia chị ủ xong mẻ rượu táo đầu mùa.
+138 quarrel | Hôm qua chị cãi nhau với chị Laura.
+139 tru-mua-chung | Sáng nay anh trú mưa chung mái hiên với ông David.
+140 ill | Hôm nay anh bị đậu mùa.
+141 tranh-luan | Hôm kia chị tranh luận với anh Stan giữa quảng trường.
+142 suong-nuot-pho | Hôm nay chị không thấy con phố mình ở vì sương.
+143 foe | Hôm nay chị và anh Hiroshi cạch mặt nhau.
+144 confess | Hôm nay chị tự tới nhận tội.
+145 quit | Hôm kia chị đổi sang chỗ làm tốt hơn.
+146 con-ruc-re-ve | Hôm kia chị được chị Teresa dẫn về ra mắt.
+147 cap-cuu | Đêm qua chị được đưa vào bệnh viện Bến Đèn.
+148 dong-cua-tiem | Hôm nay xưởng mộc phố Cordage đóng cửa hẳn.
+149 mua-nha-dau-tien | Hôm qua anh vay tiền mua căn nhà đầu tiên.
+150 thong-doc-moi | Hôm nay thống đốc mới xuống tàu.
+151 giao-nham-hang | Hôm qua bà nhận nhầm hàng của bà Alice.
+152 noi-canh-ky-luc | Hôm nay cả thành phố nướng chiếc bánh táo khổng lồ.
+153 may-thay-nguoi | Ba hôm trước chị mất chỗ làm vào tay máy.
+154 affair | Dạo này anh giấu mọi người, hẹn hò với anh Asa.
+155 cham-nguoi-gia | Dạo này anh ngày nào cũng chăm ông Caleb.
+156 ngu-quen | Chiều nay chị ngủ quên.
+157 em-be-duoi-ban | Ba hôm trước bé trốn dưới gầm bàn ăn vụng bánh.
+158 sinh-nhat-hai-lich | Hôm nay anh mừng sinh nhật lần hai trong năm.
+159 mua-mon-mo | Hôm kia anh mua được món đồ mơ ước đã lâu.
+160 chu-lam-cung-tho | Hôm nay anh là chủ mà xuống làm cùng thợ.
+161 jailed | Hôm nay chị bị phạt tù một năm.
+162 bi-tu-choi | Ba hôm trước chị tỏ tình với anh Alex, bị từ chối.
+163 dau-vat | Hôm nay chị đấu vật với anh Adam ở bãi cỏ chung.
+164 hop-thi-tran | Hôm qua anh đi họp thị trấn trong nhà thờ.
+165 giai-thieu-nhi | Hôm nay bé đánh bóng chày với đội thiếu nhi.
+166 dam-xe | Chiều nay chị và anh Nathaniel đâm xe vào nhau.
+167 xem-ky-uc-cu | Hôm nay ông cho cả lớp xem ký ức của mình.
+168 hop-xom | Hôm kia ông đi họp khu phố.
+169 xin-doi-phan-khu | Hôm nay chị xin phép xây nhà cao hơn nhà anh Michael.
+170 theft | Hôm qua chị lấy trộm tiền.
+171 la-thu-gio-hoc | Ba hôm trước bé viết thư tay cho bé Quaco trong lớp.
+172 don-kien-nghi | Ba hôm trước bà rủ anh Leo ký đơn kiến nghị.
+173 la-rau-dau | Hôm kia luống rêu đầu tiên nảy lá.
+174 ra-ung-cu | Hôm nay ông ra ứng cử.
+175 om | Hôm nay anh đổ bệnh vì sốt phát ban.
+176 doan-tu | Ba hôm trước ông gặp lại anh Josiah sau nhiều năm.
+177 thieu-nguoi-lam | Dạo này bà thiếu người làm.
+178 o-dich | Ba hôm trước sốt phát ban bùng thành dịch.
+179 hai-to-bo-nhiem | Hôm nay hai người cùng cầm giấy bổ nhiệm.
+180 toi-thu-sau | Hôm nay cô bé ra sân đấu bóng bầu dục cho trường.
+181 chia-gio-tho | Hôm qua bà được anh Rafael chia một giờ không khí.
+182 bo-nha-di | Hôm qua cô bé bỏ nhà đi.
+183 adopt | Hôm qua anh nhận bé Temperance làm con nuôi.
+184 tin-don | Ba hôm trước bà bị bà Molly đồn chuyện.
+185 hai-nha-gap | Ba hôm trước chị với anh Ryan đưa hai nhà gặp mặt.
+186 giay-thue-nha-dat | Hôm kia chị nhận giấy báo thuế nhà đất.
+187 clean | Chiều nay đường được dọn xong, xe lại chạy.
+188 hang-xom-on | Vừa nãy ông gõ tường vì nhà chị Chloe ồn.
+189 mayor | Hôm nay bà thắng cử, đứng đầu thành phố.
+190 nguoi-danh-thuc | Hôm kia anh gõ cửa sổ đánh thức ông Justin.
+191 trom-nha | Hôm kia anh bị trộm vào nhà lấy đồ.
+192 grown | Hôm nay chị tròn tuổi trưởng thành.
+193 nha-moi-ve-ngo | Ba hôm trước ông mới dọn tới, được chị Charity mang bánh chào.
+194 chay-nha | Đêm qua tiệm sách phố School bốc cháy.
+195 bieu-tinh | Ba hôm trước ông đi biểu tình.
+196 tai-nan-lao-dong | Hôm kia chị bị tai nạn lúc làm việc.
+197 bo-luat-cu | Hôm qua thành phố bỏ một luật cũ.
+198 mat-vi-benh | Hôm kia bà qua đời.
+199 thang-ba-nam | Anh chờ ông Diego trả cái thang ba năm rồi.
+200 reopen | Hôm nay dịch tan, quán xá mở lại.
+201 wed | Hôm nay anh cưới chị Vy.
+202 fired | Hôm nay anh bị đuổi việc.
+203 gui-tien-ve | Hôm nay chị nhận được tiền chị Patience gửi giúp.
+204 bo-duoc-ruou | Hôm kia anh bỏ hẳn được rượu.
+205 grad | Hôm qua chị tốt nghiệp ra trường.
+206 found | Hôm nay chị rơi ví, được bà Maeve đem trả.
+207 thu-duoc | Ba hôm trước chị làm thử món mới và thành công.
+208 bo-tron | Hôm qua chị biết anh Isaac bỏ trốn mà không khai.
+209 dung-ra-che | Hôm qua cậu bị bắt nạt, được bé Derek bênh.
+210 dem-nguoc | Hôm kia cả thành phố đếm ngược đón năm mới.
+211 mat-tuoi-gia | Hôm kia ông qua đời.
+212 choi-co | Hôm nay ông và anh Amos đánh một ván cờ dài.
+213 dinh-cong | Ba hôm trước chị rủ cả chỗ làm đình công.
+214 vo-no | Dạo này nhà anh túng tiền.
+215 nau-chay | Hôm nay chị nấu ăn bị cháy, khói kín bếp.
+216 den-dau-pho | Ba hôm trước phố có ngọn đèn đường đầu tiên.
+217 tro-nghich-ra-chuyen | Hôm kia bé nghịch chơi mà phát hiện ra điều mới.
+218 party | Hôm kia ông mời bạn bè tới nhà ăn tiệc.
+219 ban-re | Ba hôm trước chị bán hạ giá cả tiệm.
+220 mat-nguon | Đêm qua cả khu mất điện.
+221 tro-cu-ve | Hôm kia ông gặp lại học trò cũ là anh Martin.
+222 co-voi-may | Ba hôm trước anh đánh cờ với máy trong ca trực.
+223 quarrel | Hôm qua chị to tiếng với anh Owen.
+224 tai-nan-lao-dong | Hôm kia anh bị tai nạn lúc làm việc.
+225 huy-hon | Hôm qua chị bị anh Karl huỷ hôn.
+226 cau-hon | Ba hôm trước chị được anh Gideon cầu hôn.
+227 hat-ve-khuya | Đêm qua ông hát vang ngoài phố.
+228 xe-ban-do-an | Ba hôm trước chị mua đồ ăn ở xe của chị Roya.
+229 refuse | Ba hôm trước chị tỏ tình với anh William, bị từ chối.
+230 vo-no | Dạo này nhà ông cạn tiền.
+231 nau-chay | Ba hôm trước anh nấu cháy cả nồi thức ăn.
+232 tuyet-day | Hôm kia tuyết rơi dày cả đêm.
+233 bi-tu-choi | Hôm qua anh tỏ tình với anh Jordan, bị từ chối.
+234 cho-doi-len | Dạo này buôn bán khá lên, hàng bán chạy.
+235 don-ngo | Ba hôm trước cả phố cùng ra dọn vỉa hè.
+236 exposed | Hôm nay chị bị chồng là Hector phát hiện chuyện ngoại tình.
+237 phat-len | Dạo này anh làm ăn phát đạt.
+238 exposed | Ba hôm trước chị bị chồng là Silas phát hiện chuyện ngoại tình.
+239 propose | Ba hôm trước chị được anh Brian cầu hôn.
+240 co-bac | Hôm kia anh thua sạch tiền ở sòng bạc.
+241 mua-lon | Chiều nay mưa lớn đổ xuống.
+242 phim-ngoai-troi | Hôm qua anh lái xe đi xem phim ngoài trời.
+243 phong-hoa | Hôm kia anh bị anh Daniel đốt nhà.
+244 no-hui | Hôm qua anh bị lộ chuyện rút ruột quỹ khu phố.
+245 to-tinh | Hôm qua chị tỏ tình, chị Molly nhận lời.
+246 teach | Hôm nay ông nhận dạy nghề cho anh Isaiah.
+247 co-thai | Hôm nay anh hay tin chị Mercy có thai.
+248 lon-song | Hôm qua anh đuổi con lợn xổng giữa chợ.
+249 danh-nhau | Sáng nay ông đánh nhau với bà Rosa.
+250 hoa-don-vien | Hôm qua chị nhận hoá đơn bệnh viện.
+251 boc-ngo | Hôm kia chị đi bóc ngô với cả thị trấn.
+252 quy-can | Ba hôm trước quỹ thành phố cạn tiền.
+253 tron-hoc | Hôm qua cậu trốn học đi chơi.
+254 affair | Dạo này chị giấu mọi người, hẹn hò với anh Daniel.
+255 khach-quen | Dạo này ông có khách quen mới là chị Ashley.
+256 ngay-tuong-niem | Ba hôm trước ông đặt hoa lên mộ người nhà.
+257 nuoi-thu | Hôm nay anh mang về nuôi một con thú cưng.
+258 tiem-cu-nghi | Hôm nay ông đóng cửa tiệm sau mấy chục năm.
+259 chia-kho-ngo | Ba hôm trước các nhà chia nhau kho ngô cuối đông.
+260 cho-muon | Hôm kia anh túng tiền, được chị Maria giúp.
+261 evict | Hôm nay chị bị đuổi khỏi nhà.
+262 no-hui | Hôm kia chị mất tiền góp vì anh Caleb rút quỹ.
+263 cat-bang | Ba hôm trước thành phố khánh thành công trình mới.
+264 mo-tiem | Hôm nay anh mở quán ăn Toa Tàu của riêng mình.
+265 tre-di-lac | Hôm nay bé bị lạc.
+266 don-hien-truong | Chiều nay đường được dọn xong, xe lại chạy.
+267 nho-trong-con | Hôm kia chị trông con giúp chị Ruth.
+268 choi-co | Hôm qua bà đánh cờ với ông Daniel.
+269 left | Hôm qua chị quên đón bé Tyler tới tối.
+270 lam-lanh | Hôm qua bà và chị Lupe hết giận, làm lành.
+271 reach | Hồi tối xe cứu thương tới nơi sau 38 phút.
+272 exposed | Ba hôm trước anh bị lộ chuyện lén hẹn hò với chị Annetje.
+273 chia-kho-ngo | Hôm nay các nhà chia nhau kho ngô cuối đông.
+274 don-kien-nghi | Hôm kia chị ký đơn kiến nghị của ông Jacob.
+275 di-bien | Ba hôm trước chị cùng cả nhà lái xe đi chơi xa.
+276 mat-moi | Ba hôm trước chị mất mối hàng lớn.
+277 chuyen-ben-gieng | Ba hôm trước chị trò chuyện với anh Asa bên giếng.
+278 cho-tan-som | Hôm nay chị được ông Thomas thuê trông tiệm.
+279 quarrel | Chiều nay anh cãi nhau với chị Filomena.
+280 chuyen-hang-ve | Hôm nay chuyến hàng xa về tới chợ.
+281 xin-keo | Hôm qua bé gõ cửa nhà anh Jason xin kẹo.
+282 nhan-nuoi | Hôm kia chị nhận bé Caleb làm con nuôi.
+283 hear | Hôm nay anh nghe được một tin đồn.
+284 teach | Hôm nay chị được ông Adelino nhận dạy nghề.
+285 tuan-dem | Hôm nay anh và anh Nathaniel đi tuần đêm quanh khu.
+286 heir | Hôm nay anh được chia phần thừa kế.
+287 phong-hoa | Hôm kia bà đốt nhà chị Abigail.
+288 dung-ra-che | Ba hôm trước bé bị bắt nạt, được bé Margaret bênh.
+289 be-boi | Hôm qua chị bị phanh phui bê bối.
+290 tai-nan-lao-dong | Hôm kia anh bị tai nạn lúc làm việc.
+291 dua-giang-den | Hôm nay ông đua giăng đèn trước nhà với chị Ximena.
+292 trom-nha | Hôm qua chị lẻn vào nhà chị Jessica lấy đồ.
+293 doi-dat-ra-toa | Hôm qua ông kiện đòi đất cho người Wampanoag.
+294 dung-bia | Hôm qua bà được dựng bia tưởng nhớ.
+295 sua-may-nhanh | Hôm kia bà sửa cho máy chạy nhanh hơn.
+296 bau-cu | Hôm qua bà được bầu đứng đầu thành phố.
+297 bat-nham | Hôm qua chị bị bắt oan.
+298 evict | Hôm kia chị bị đuổi khỏi nhà.
+299 thu-co-cao | Ba hôm trước chị bị nhắc vì để cỏ quá cao.
+300 chay-quanh-pho | Hôm kia anh chạy giải quanh thành phố.
+301 forgive | Hôm nay chị tha cho chồng là Sal chuyện ngoại tình.
+302 dem-nguoc | Hôm nay cả thành phố đếm ngược đón năm mới.
+303 dung-bia | Hôm qua ông được dựng bia tưởng nhớ.
+304 gia-nha-sut | Dạo này bà thấy giá nhà mình sụt.
+305 khach-quen | Dạo này chị có khách quen mới là ông Andres.
+306 hire | Hôm qua anh nhận việc thợ đóng tàu.
+307 rac-u | Dạo này ông sống cạnh đống rác chưa ai dọn.
+308 choi-co | Ba hôm trước anh và anh Scott đánh một ván cờ dài.
+309 bat-tay | Hôm kia bà bắt tay chị Temperance, hai phe thôi cãi nhau.
+310 call | Sáng nay có người gọi cứu hộ.
+311 hang-xom-on | Sáng nay chị gõ tường vì nhà bà Temperance ồn.
+312 school | Hôm qua bé đi học buổi đầu tiên.
+313 affair | Dạo này chị giấu mọi người, hẹn hò với chị Megan.
+314 lam-khuya | Hôm nay anh làm thêm tới khuya.
+315 repay | Hôm nay ông được chị Fiona giúp lại để trả ơn cũ.
+316 chuyen-ben-gieng | Hôm kia bà trò chuyện với chị Temperance bên giếng.
+317 nguoi-di | Hôm nay chị bỏ thành phố đi nơi khác kiếm sống.
+318 ban-re | Hôm kia anh bán hạ giá cả tiệm.
+319 may-thay-nguoi | Hôm nay anh mất chỗ làm vào tay máy.
+320 tap-ngua | Hôm kia chị tập cưỡi ngựa, ngã mấy lần.
+321 trom-nha | Hôm nay anh bị trộm vào nhà lấy đồ.
+322 trom-nha | Ba hôm trước anh lẻn vào nhà anh Hector lấy đồ.
+323 bua-trua-chung | Hôm qua anh góp cơm ăn chung với đồng nghiệp.
+324 gui-tien-ve | Hôm kia chị nhận được tiền chị Prudence gửi giúp.
+325 boc-ngo | Hôm qua chị đi bóc ngô với cả thị trấn.
+326 reopen | Hôm kia dịch tan, quán xá mở lại.
+327 tong-tien | Hôm qua chị tống tiền bà Bridget.
+328 nhay-cong-vien | Hôm kia ông nhảy theo ban nhạc ở công viên.
+329 preg | Ba hôm trước anh hay tin chị Amy có thai.
+330 buon-lau | Dạo này ông buôn hàng lậu.
+331 ban-hang-hong | Hôm nay anh bán hàng hỏng, khách đổ bệnh.
+332 choi-co | Hôm nay chị đánh cờ với chị Eleanor.
+333 chay-quanh-pho | Hôm qua chị chạy giải quanh thành phố.
+334 may-dau-nham | Hôm nay anh bị máy giao hàng đậu nhầm ban công.
+335 ra-toa-doi-tu-do | Hôm nay ông thắng kiện, giành lại tự do.
+336 dem-tat-den | Hôm qua cả khu tắt đèn ngắm trời một đêm.
+337 nho-trong-con | Ba hôm trước ông trông con giúp anh Calvin.
+338 xem-ky-uc-cu | Hôm nay ông cho cả lớp xem ký ức của mình.
+339 gap-nguoi-la | Hôm qua ông làm quen với anh Colin.
+340 vuon-chung | Ba hôm trước khu đất trống thành vườn rau chung.
+341 don-xin-tu-do | Hôm kia chị ký đơn đòi tự do, hội đồng gác lại.
+342 no-hoc-phi | Ba hôm trước chị nhận thư báo nợ tiền học.
+343 crush | Dạo này anh được anh Manuel thầm thích.
+344 vach-do | Ba hôm trước anh bị từ chối cho vay vì khu mình ở.
+345 hop-thi-tran | Ba hôm trước bà đi họp thị trấn trong nhà thờ.
+346 cho-linh-kien | Hôm kia ông đổi linh kiện với ông Raymond ở chợ.
+347 mua-theo-lich | Hôm nay tới giờ mưa, cả thành phố ra tắm.
+348 jailed | Hôm qua anh bị phạt tù một năm.
+349 tranh-luan | Hôm qua chị tranh luận với bà Katie giữa quảng trường.
+350 xe-ban-do-an | Hôm kia anh bán đồ ăn trên xe cho anh Marcus.
+351 broken | Hôm kia cuộc đình công thất bại, thợ đi làm lại.
+352 hooked | Dạo này chị nghiện rượu.
+353 chu-dau-tien | Hôm nay bé đọc được chữ đầu tiên.
+354 thu-cho-nguoi-xa | Hôm nay chị nhận thư của ông William gửi từ xa.
+355 ngu-gat-nha-tho | Hôm nay chị ngủ gật trong nhà thờ.
+356 nguoi-toi | Hôm kia anh từ nơi khác tới tìm việc.
+357 doan-tu | Hôm nay chị gặp lại anh Daniel sau nhiều năm.
+358 dem-tat-den | Ba hôm trước cả khu tắt đèn ngắm trời một đêm.
+359 mon-la | Hôm kia ông bày bán một món mới lạ.
+360 doi-mat-mot-ngay | Hôm qua ông đổi mắt nhìn với anh Joseph một ngày.
+361 bat-tay | Hôm nay bà bắt tay bà Yuki, hai phe thôi cãi nhau.
+362 mat-moi | Hôm qua anh mất mối hàng lớn.
+363 phieu-tien-truong | Hôm nay dân bỏ phiếu vay tiền xây trường.
+364 tin-don | Hôm kia anh bị bà Frieda đồn chuyện.
+365 den-dau-pho | Ba hôm trước phố có ngọn đèn đường đầu tiên.
+366 ra-luat | Hôm kia thành phố ra luật mới.
+367 tron-hoc | Ba hôm trước cậu trốn học đi chơi.
+368 leave | Hôm nay chị rời thành phố.
+369 thay-moi | Ba hôm trước cậu có thầy cô mới là chị Renee.
+370 chup-anh-cuoi | Hôm nay chị chụp ảnh cưới với anh Michael giữa phố.
+371 di-bien | Hôm nay ông cùng cả nhà lái xe đi chơi xa.
+372 den-ky-chon | Hôm kia tới kỳ bầu người đứng đầu thành phố.
+373 phai-long | Dạo này chị được chị Violet thầm thích.
+374 me-ruou-tao | Hôm qua bà ủ xong mẻ rượu táo đầu mùa.
+375 thu-qua-bien | Hôm qua chị nhận được thư từ bên kia biển.
+376 tranh-thua-ke | Ba hôm trước chị tranh phần thừa kế với anh Ryan.
+377 foe | Hôm kia anh với bà Jiwoo giận nhau, không nhìn mặt.
+378 thieu-nguoi-lam | Dạo này chị thiếu người làm.
+379 hop-xom | Ba hôm trước bà đi họp khu phố.
+380 cuu-khong-kip | Hôm qua ông qua đời.
+381 cuu-kip | Ba hôm trước ông suýt chết, may mà qua khỏi.
+382 suong-day | Hôm nay bà gặp ông Javier giữa sương mù dày.
+383 sa-vao-nghien | Dạo này anh nghiện rượu.
+384 cho-linh-kien | Hôm kia bà đổi linh kiện với ông Calvin ở chợ.
+385 hoa-don-vien | Ba hôm trước chị nhận hoá đơn bệnh viện.
+386 trong-cay | Hôm kia anh trồng một cây non trước nhà.
+387 shaped | Dạo này anh sống lầm lì, ít tin ai.
+388 sua-may-nhanh | Ba hôm trước anh sửa cho máy chạy nhanh hơn.
+389 phat-len | Dạo này anh làm ăn phát đạt.
+390 gop-hui | Ba hôm trước bà được cả khu góp tiền giúp.
+391 bi-chan-hang | Hôm qua hàng của thành phố bị nơi khác chặn.
+392 giu-cho-tuyet | Hôm nay chị kê ghế giữ chỗ đậu xe vừa xúc tuyết.
+393 ra-rieng | Hôm qua chị dọn ra ở riêng.
+394 unit | Hôm nay thành phố có thêm một đội phu cáng.
+395 tuyen-bo-tu-lap | Hôm kia ông đọc tuyên bố tự lập giữa quảng trường.
+396 thu-cung-lac | Hôm nay anh tìm được thú cưng đi lạc của chị Patience.
+397 bua-rau-that | Hôm kia bà ăn bữa rau trồng từ đất thật.
+398 sap-nha | Vừa nãy phở Bà Liên sập.
+399 bai-nhiem | Ba hôm trước anh gom chữ ký bãi nhiệm thị trưởng.
+400 xin-doi-phan-khu | Ba hôm trước chị phản đối chị Camila xây nhà cao.
+401 dung-bia | Hôm kia ông được dựng bia tưởng nhớ.
+402 don-ngo | Hôm nay cả phố cùng ra dọn vỉa hè.
+403 plague | Ba hôm trước chị là người đầu tiên mắc cúm mùa.
+404 unit | Hôm qua thành phố có thêm một đội cứu hoả.
+405 chuyen-ben-gieng | Hôm nay bà trò chuyện với chị Charity bên giếng.
+406 xem-bong | Hôm nay anh xem trận chung kết với cả phố.
+407 tap-lai | Ba hôm trước anh dạy cậu Miguel lái xe.
+408 ra-luat | Hôm nay thành phố ra luật mới.
+409 hoa-don-vien | Hôm kia chị nhận hoá đơn bệnh viện.
+410 xem-boi-gieng | Ba hôm trước chị soi giếng bói mặt người thương.
+411 nounit | Hồi tối gọi xe cứu hoả mà không đội nào rảnh.
+412 tiec-cuoi-nam | Hôm nay anh hát ở tiệc cuối năm của công ty.
+413 dam-tang | Hôm nay bà được mọi người đưa tiễn lần cuối.
+414 tro-dua-xuong | Hôm nay anh bày trò trêu chị Quỳnh ở chỗ làm.
+415 chu-lam-cung-tho | Hôm nay anh là chủ mà xuống làm cùng thợ.
+416 phat-len | Dạo này chị làm ăn phát đạt.
+417 tang-luong | Ba hôm trước bà được tăng lương.
+418 strike | Hôm qua chị rủ cả chỗ làm đình công.
+419 bieu-tinh | Hôm nay ông đi biểu tình.
+420 tre-khoi-nghiep | Hôm kia bé bày bán nước chanh trước nhà.
+421 mua-theo-lich | Hôm qua tới giờ mưa, cả thành phố ra tắm.
+422 tau-mac-can | Vừa nãy bà kéo tàu mắc cạn của chị Hannah.
+423 nguoi-cua-nam | Hôm qua anh được chọn làm người của năm.
+424 that-hua | Ba hôm trước bà nuốt lời hứa lúc tranh cử.
+425 crush | Dạo này chị thầm thích anh James.
+426 storm | Ba hôm trước bão đổ vào thành phố.
+427 wed | Ba hôm trước chị làm đám cưới với anh Thomas.
+428 mo-rong-tiem | Hôm kia anh mở rộng tiệm sang nhà bên.
+429 cham-nguoi-gia | Dạo này chị ngày nào cũng chăm bà Temperance.
+430 doan-tu | Hôm qua chị và bà Julia đoàn tụ sau nhiều năm.
+431 preg | Hôm qua chị biết mình có thai.
+432 suong-day | Ba hôm trước chị gặp anh Nathan giữa sương mù dày.
+433 cho-tan-som | Hôm qua chị được ông Elijah thuê trông tiệm.
+434 tien-nha-len | Hôm kia chị bị tăng tiền nhà.
+435 the-thu-vien | Hôm nay bé làm thẻ thư viện đầu tiên.
+436 tu-do-me-gui | Ba hôm trước anh gửi cho anh Marcus một thùng đồ.
+437 may-xin-ten | Ba hôm trước ông bảo lãnh cho cỗ máy xin có tên.
+438 chia-tay | Hôm qua chị bị anh Reuben nói lời chia tay.
+439 lam-lanh | Hôm nay chị và ông Asa hết giận, làm lành.
+440 chay-lan | Vừa nãy lửa lan sang xưởng may phố Garment.
+441 may-hoc-noi-bay | Hôm nay chị nghe máy giúp việc nói bậy.
+442 bo-luat-cu | Hôm nay thành phố bỏ một luật cũ.
+443 cuu-khong-kip | Hôm nay ông qua đời.
+444 moc-tui | Hôm nay chị lấy trộm tiền.
+445 me-ruou-tao | Hôm nay chị ủ xong mẻ rượu táo đầu mùa.
+446 tranh-thua-ke | Hôm qua anh tranh phần thừa kế với chị Ashley.
+447 nhan-nuoi | Ba hôm trước anh nhận bé Arthur làm con nuôi.
+448 bi-chan-hang | Hôm qua hàng của thành phố bị nơi khác chặn.
+449 xe-tu-lai-vong | Hôm kia anh với anh Khang bị xe tự lái chở nhầm.
+450 makeup | Hôm kia anh làm lành với ông Jordan.
+451 found | Ba hôm trước chị rơi ví, được chị Naomi đem trả.
+452 bua-trua-chung | Hôm nay anh góp cơm ăn chung với đồng nghiệp.
+453 anh-em-gop-von | Ba hôm trước chị góp vốn làm ăn với chị Amy.
+454 hai-truong-dau | Hôm qua bé ra sân thi đấu với trường bên.
+455 suong-nuot-pho | Hôm kia chị không thấy con phố mình ở vì sương.
+456 won | Ba hôm trước đình công thắng, lương trở lại như cũ.
+457 preg | Hôm kia anh hay tin chị Ashley có thai.
+458 wrong | Hôm qua chị bị bắt oan.
+459 sinh-nhat-hai-lich | Hôm nay chị mừng sinh nhật lần hai trong năm.
+460 buoc-lon | Hôm kia anh khen bé Jonas biết buộc dây giày.
+461 an-trua-tren-dam | Hôm qua anh ăn trưa trên dầm thép với cả đội.
+462 unit | Hôm nay thành phố có thêm một đội cứu hoả.
+463 rut-tien | Hôm kia người ta đổ đi rút tiền.
+464 tru-mua-chung | Vừa nãy chị trú mưa chung mái hiên với anh Derek.
+465 reopen | Hôm qua dịch tan, quán xá mở lại.
+466 hoi-cho | Hôm kia anh đi chơi hội chợ cả ngày.
+467 dong-cua-tiem | Hôm kia xưởng đóng thùng phố Cooper đóng cửa hẳn.
+468 bo-tron | Hôm nay anh trốn khỏi nơi giữ mình làm nô lệ.
+469 anh-em-gop-von | Hôm nay chị góp vốn làm ăn với anh Rafael.
+470 truong-vang | Dạo này trường đóng bớt lớp vì ít trẻ.
+471 crush | Dạo này anh được anh Henry thầm thích.
+472 reach | Chiều nay xe cảnh sát tới nơi sau 23 phút.
+473 den-ky-chon | Hôm qua tới kỳ bầu người đứng đầu thành phố.
+474 ban-nhac-nha-xe | Hôm qua bé lập ban nhạc, tập trong nhà để xe.
+475 co-thai | Hôm nay chị biết mình có thai.
+476 ket-than | Ba hôm trước ông kết thân với ông Silas.
+477 om | Ba hôm trước chị đổ bệnh vì cúm mùa.
+478 ngoi-hien | Vừa nãy ông ngồi hiên nhà trò chuyện với bà Ruth.
+479 tru-mua-chung | Đêm qua chị trú mưa chung mái hiên với anh Jordan.
+480 thu-hong | Hôm kia chị làm thử món mới mà hỏng.
+481 em-be-duoi-ban | Ba hôm trước bé trốn dưới gầm bàn ăn vụng bánh.
+482 truong-vang | Dạo này trường đóng bớt lớp vì ít trẻ.
+483 xe-buyt-vang | Hôm kia bé đi xe buýt vàng tới trường.
+484 to-tinh | Hôm kia chị và chị Grace thành một đôi.
+485 hai-phut-moi-nguoi | Ba hôm trước chị phát biểu hai phút trước hội đồng.
+486 gop-hui | Hôm qua chị được cả khu góp tiền giúp.
+487 may-xin-ten | Hôm qua chị bảo lãnh cho cỗ máy xin có tên.
+488 ban-luu-thuc | Hôm kia anh có bản sao ký ức tỉnh dậy.
+489 cong-thuc-ba | Hôm kia bà dạy bé Wei nấu món gia truyền.
+490 cho-ven-song | Ba hôm trước chị mua cá hun khói của chị Hannah.
+491 anh-em-gop-von | Hôm qua anh góp vốn làm ăn với chị Ngân.
+492 khoi-benh | Hôm nay ông khoẻ lại, được về nhà.
+493 ban-luu-thuc | Hôm nay anh gặp bản sao ký ức của chị Irene.
+494 co-voi-may | Ba hôm trước chị đánh cờ với máy trong ca trực.
+495 hai-to-bo-nhiem | Hôm qua hai người cùng cầm giấy bổ nhiệm.
+496 bo-nha-di | Ba hôm trước cậu bỏ nhà đi.
+497 goi-lam-boi-tham | Hôm qua anh được gọi làm bồi thẩm ở toà.
+498 chay-lan | Vừa nãy lửa lan sang lò rèn phố Mill.
+499 lon-song | Hôm kia anh đuổi con lợn xổng giữa chợ.
+500 kich-truong | Hôm kia bé lên sân khấu diễn kịch của trường.
+501 split | Hôm kia chị bị anh Isaiah nói lời chia tay.
+502 hear | Hôm kia anh nghe được một tin đồn.
+503 don-xin-tu-do | Hôm qua chị ký đơn đòi tự do, hội đồng gác lại.
+504 nguoi-hoc-viec | Ba hôm trước ông nhận chị Megan vào học việc.
+505 tap-lai | Ba hôm trước cậu tập lái xe với bố là Derek.
+506 ra-rieng | Hôm qua chị tiễn chị Katie ra ở riêng.
+507 moc-tui | Hôm nay chị lấy trộm tiền.
+508 ra-rieng | Ba hôm trước chị dọn ra ở riêng.
+509 vo-no-day-chuyen | Hôm nay ba tiệm vỡ nợ liền nhau.
+510 la-rau-dau | Hôm kia luống rêu đầu tiên nảy lá.
+511 tron-hoc | Hôm kia cậu trốn học đi chơi.
+512 sua-may-nhanh | Ba hôm trước bà sửa cho máy chạy nhanh hơn.
+513 sa-vao-nghien | Dạo này chị không bỏ được rượu.
+514 tang-thue | Hôm nay thành phố tăng thuế nhà đất.
+515 di-bien | Hôm kia chị cùng cả nhà lái xe đi chơi xa.
+516 van-dong-ho | Hôm nay anh vặn chậm đồng hồ bắt thợ làm thêm.
+517 ong-ba-ke | Đêm qua bé ngồi nghe ông David kể chuyện ngày xưa.
+518 brawl | Chiều nay bà xô xát với anh Jerome.
+519 choi-co | Hôm nay ông và bà Constance đánh một ván cờ dài.
+520 thi-danh-van | Hôm nay bé dự cuộc thi đánh vần.
+521 quan-ngam | Hôm qua chị vào quán rượu giấu sau tiệm bánh.
+522 tra-dat-ven-thac | Ba hôm trước anh ký giấy lấy lại đất cho người Wampanoag.
+523 to-tinh | Ba hôm trước anh và anh Isaac thành một đôi.
+524 hero | Hôm nay anh được anh Obadiah cứu, dù đang thù nhau.
+525 nguoi-danh-thuc | Ba hôm trước ông được ông Gus gõ cửa sổ đánh thức.
+526 tranh-luan | Hôm nay anh tranh luận với chị Monique giữa quảng trường.
+527 chung-tay | Hôm kia 21 người góp công dựng lại xưởng thuộc da phố Tanner.
+528 cat-cuu-ho | Ba hôm trước thành phố cắt tiền cứu hộ.
+529 noi-canh-ky-luc | Ba hôm trước cả thành phố nướng chiếc bánh táo khổng lồ.
+530 nha-moi-ve-ngo | Ba hôm trước bà mang bánh chào hàng xóm mới là anh Arthur.
+531 xuc-tuyet-ho | Hôm nay bà được anh Bảo xúc tuyết giúp.
+532 hai-phut-moi-nguoi | Hôm nay anh phát biểu hai phút trước hội đồng.
+533 rung-dat | Đêm qua đất rung.
+534 don-kien-nghi | Hôm nay anh rủ ông Emil ký đơn kiến nghị.
+535 dem-nguoc | Hôm qua cả thành phố đếm ngược đón năm mới.
+536 tang-thue | Hôm kia thành phố tăng thuế nhà đất.
+537 mat-bao-hiem | Hôm nay anh mất bảo hiểm y tế.
+538 vay-no | Hôm kia anh cho chị Laura vay tiền.
+539 giu-cho-tuyet | Hôm nay chị nhấc ghế giữ chỗ đậu xe của chị Katie.
+540 le-mua | Ba hôm trước diễu hành ngày lễ bắt đầu.
+541 reach | Sáng nay xe cứu hoả tới nơi sau 11 phút.
+542 khach-quen | Dạo này chị có khách quen mới là chị Renee.
+543 order | Hôm qua xưởng bện thừng phố Cordage trúng đơn hàng lớn.
+544 ket-than | Hôm qua ông kết thân với ông Tyler.
+545 xe-tu-lai-vong | Ba hôm trước bà với chị Yến bị xe tự lái chở nhầm.
+546 bo-luat-cu | Hôm qua thành phố bỏ một luật cũ.
+547 don-lon | Hôm kia anh nhận được đơn hàng lớn cho xưởng.
+548 tiec-cuoi-nam | Ba hôm trước anh hát ở tiệc cuối năm của công ty.
+549 gui-tien-ve | Hôm qua chị gửi tiền giúp chị Grace.
+550 truyen-nghe | Hôm qua bà nhận dạy nghề cho chị Hope.
+551 quyen-gop | Ba hôm trước ông đi gom tiền giúp chị Gloria.
+552 com-ca-ngo | Hôm nay cả phố kê bàn ăn chung ngoài đường.
+553 nguoi-hoc-viec | Hôm nay ông nhận chị Pearl vào học việc.
+554 foe | Hôm nay bà với anh Caleb giận nhau, không nhìn mặt.
+555 bo-che-do-no-le | Hôm qua chế độ nô lệ bị bãi bỏ.
+556 boc-ngo | Hôm nay chị đi bóc ngô với cả thị trấn.
+557 forgive | Hôm qua chị tha cho chồng là Emeka chuyện ngoại tình.
+558 party | Hôm nay chị mở tiệc nhỏ ở nhà.
+559 cripple | Ba hôm trước anh bị thương nặng, mang tật từ đó.
+560 dat-ten-cho-may | Ba hôm trước ông đặt tên cho máy giúp việc.
+561 xe-buyt-vang | Hôm qua bé đi xe buýt vàng tới trường.
+562 outbreak | Hôm nay cúm mùa bùng thành dịch.
+563 mua-nha-dau-tien | Ba hôm trước anh vay tiền mua căn nhà đầu tiên.
+564 friend | Hôm nay chị kết thân với bà Karin.
+565 tan-truong | Đêm qua bé tan học, rủ bạn ra quán.
+566 xach-do-giup | Hôm qua ông được chị Lan đỡ túi đồ nặng.
+567 thu-qua-bien | Hôm kia anh nhận được thư từ bên kia biển.
+568 mua-long | Hôm kia bà phát quà lấy lòng dân.
+569 nghi-ra-thu-moi | Hôm kia anh nghĩ ra một thứ mới.
+570 nuoi-thu | Hôm kia ông nhận nuôi một con vật nhỏ.
+571 tap-buoi-sang | Dạo này anh sáng nào cũng tập thể dục với bà Farah.
+572 outbreak | Ba hôm trước phổi bụi bùng thành dịch.
+573 an-thu | Hôm nay anh ăn thử no bụng ở cửa hàng, không mua gì.
+574 xem-bong | Hôm nay anh xem trận chung kết với cả phố.
+575 tro-dua-xuong | Ba hôm trước chị bị anh James giấu mũ để trêu.
+576 dem-ke-ma | Hôm kia chị kể chuyện ma cho bé Constance nghe.
+577 doi-no | Ba hôm trước bà bị ông Aaron tới đòi nợ.
+578 het-hang | Hôm qua hàng khan, người ta xếp hàng dài.
+579 khong-mua-tra | Hôm kia cả phố thôi mua trà đóng thuế.
+580 lam-lanh | Hôm kia anh làm lành với chị Claire.
+581 chuyen-ben-gieng | Hôm kia ông trò chuyện với chị Martha bên giếng.
+582 tap-ngua | Ba hôm trước chị tập cưỡi ngựa, ngã mấy lần.
+583 bau-cu | Hôm kia chị thắng cử, đứng đầu thành phố.
+584 feast | Hôm kia hội chợ nông sản bắt đầu.
+585 quit | Ba hôm trước anh đổi sang chỗ làm tốt hơn.
+586 hooked | Dạo này ông không bỏ được rượu.
+587 ra-rieng | Hôm qua anh dọn ra ở riêng.
+588 nghi-ra-thu-moi | Hôm kia chị nghĩ ra một thứ mới.
+589 bieu-tinh | Ba hôm trước chị đi biểu tình.
+590 goi-lam-boi-tham | Hôm kia chị được gọi làm bồi thẩm ở toà.
+591 mua-nha-dau-tien | Hôm kia anh vay tiền mua căn nhà đầu tiên.
+592 don-kien-nghi | Hôm qua chị ký đơn kiến nghị của bà Irene.
+593 cap-cuu | Vừa nãy ông được đưa vào bệnh viện Bến Đèn.
+594 sinh-nhat-thanh-pho | Hôm nay thành phố mừng sinh nhật.
+595 teach | Hôm nay chị được bà Esther nhận dạy nghề.
+596 giam-thue | Hôm qua thành phố giảm thuế.
+597 hoa-don-vien | Hôm nay anh nhận hoá đơn bệnh viện.
+598 sa-vao-nghien | Dạo này ông không bỏ được rượu.
+599 mon-la | Hôm nay anh bày bán một món mới lạ.
+600 vu-hoi-cuoi-cap | Hôm qua cô bé đi vũ hội cuối cấp.
+601 ba-doi-mot-nha | Dạo này chị sống chung ba đời một mái nhà.
+602 bua-banh-cuu-hoa | Hôm kia trạm cứu hoả mời cả khu ăn bánh.
+603 tron-hoc | Hôm kia cậu trốn học đi chơi.
+604 lam-khuya | Hôm nay chị làm thêm tới khuya.
+605 giu-cho-tuyet | Hôm kia anh nhấc ghế giữ chỗ đậu xe của bà Grace.
+606 ra-rieng | Hôm kia chị tiễn anh Ernesto ra ở riêng.
+607 dam-xe | Chiều nay anh và chị Susanna đâm xe vào nhau.
+608 back | Hôm kia ông trở về thành phố sau nhiều năm.
+609 may-dau-nham | Ba hôm trước anh bị máy giao hàng đậu nhầm ban công.
+610 quit | Hôm nay chị bỏ chỗ cũ, sang chỗ làm tốt hơn.
+611 phim-ngoai-troi | Ba hôm trước chị lái xe đi xem phim ngoài trời.
+612 thay-moi | Hôm kia bé có thầy cô mới là bà Megan.
+613 meo-tren-mai | Hôm nay anh nhờ lính cứu hoả gỡ con mèo trên cây.
+614 tranh-luan | Hôm qua chị tranh luận với bà Liên giữa quảng trường.
+615 bi-tu-choi | Hôm qua anh từ chối lời tỏ tình của chị Constance.
+616 noi-canh-ky-luc | Ba hôm trước cả thành phố nướng chiếc bánh táo khổng lồ.
+617 hear | Hôm kia ông nghe được một tin đồn.
+618 hire | Hôm kia anh nhận việc bán cá.
+619 bieu-tinh | Hôm nay anh đi biểu tình.
+620 den-ky-chon | Ba hôm trước tới kỳ bầu người đứng đầu thành phố.
+621 khach-quen | Dạo này anh có khách quen mới là chị Joan.
+622 contest | Hôm nay chị thắng cuộc thi ở ngày hội.
+623 den-doi-mau | Hôm qua đèn cả phố cùng đổi màu.
+624 xin-doi-phan-khu | Hôm nay chị phản đối chị Beatriz xây nhà cao.
+625 bat-tay | Hôm kia ông bắt tay chị Susanna, hai phe thôi cãi nhau.
+626 hooked | Dạo này anh nghiện rượu.
+627 order | Hôm kia nhà máy gạch Bờ Xưởng trúng đơn hàng lớn.
+628 dem-ke-ma | Hôm nay bé nghe anh Thomas kể chuyện ma.
+629 di-cho-bi-hoi | Hôm qua anh gặp ông Ezra ở chợ, hỏi cho ra lẽ.
+630 mat-nguon | Sáng nay cả khu mất điện.
+631 can-dieu | Ba hôm trước bà bắt quả tang bà Margaret cân gian.
+632 goi-lam-boi-tham | Hôm qua chị được gọi làm bồi thẩm ở toà.
+633 evict | Ba hôm trước anh bị đuổi khỏi nhà.
+634 spared | Ba hôm trước anh suýt chết, may mà qua khỏi.
+635 chia-tien-quy | Ba hôm trước hội đồng thành phố họp chia ngân sách.
+636 ban-hang-hong | Hôm qua chị bán hàng hỏng, khách đổ bệnh.
+637 nghi-vi-tuyet | Hôm qua cậu được nghỉ học vì tuyết.
+638 truyen-nghe | Hôm nay ông nhận dạy nghề cho anh Sơn.
+639 dam-cuoi | Hôm kia anh cưới chị Megan.
+640 xe-tu-lai-vong | Hôm nay ông với anh Patrick bị xe tự lái chở nhầm.
+641 clear | Ba hôm trước chị được thả vì bị bắt nhầm.
+642 hoc-gioi | Hôm qua bé được thầy cô khen học giỏi.
+643 tin-don | Hôm kia chị bị bà Lucy đồn chuyện.
+644 sinh-nhat-hai-lich | Hôm nay anh mừng sinh nhật lần hai trong năm.
+645 cuoi-trong-lop | Hôm kia cậu cùng bé Charity cười bò trong lớp.
+646 dam-xe | Đêm qua chị lái xe đâm phải chị Maeve.
+647 het-hang | Hôm qua hàng khan, người ta xếp hàng dài.
+648 thu-hong | Hôm kia chị làm thử món mới mà hỏng.
+649 wrong | Ba hôm trước chị bị bắt oan.
+650 tra-on | Hôm kia anh được chị Erin giúp lại để trả ơn cũ.
+651 nguoi-hoc-viec | Hôm nay chị được bà Jiwoo nhận vào học việc.
+652 hero | Hôm nay anh cứu chị Dorcas ra khỏi đám cháy.
+653 phim-ngoai-troi | Hôm nay chị lái xe đi xem phim ngoài trời.
+654 nhan-viec | Hôm nay anh được nhận làm thợ may buồm.
+655 tranh-luan | Ba hôm trước ông tranh luận với chị Irene giữa quảng trường.
+656 tap-buoi-sang | Dạo này chị sáng nào cũng tập thể dục với chị Fiona.
+657 quy-can | Hôm nay quỹ thành phố cạn tiền.
+658 feast | Hôm nay hội chợ nông sản bắt đầu.
+659 ra-toa-doi-tu-do | Hôm kia ông mừng chị Rose thắng kiện, được tự do.
+660 nghi-vi-tuyet | Ba hôm trước cô bé được nghỉ học vì tuyết.
+661 atone | Hôm nay chị trả tiền đã trộm, xin lỗi.
+662 cuoi-trong-lop | Hôm nay cậu với cô bé Hannah cười rúc rích trong lớp.
+663 sober | Hôm kia anh cai được rượu.
+664 dam-tang | Ba hôm trước ông được mọi người đưa tiễn lần cuối.
+665 ngu-quen | Đêm qua anh ngủ quên.
+666 thang-ba-nam | Anh chờ chị Emily trả cái thang ba năm rồi.
+667 won | Hôm kia đình công thắng, lương trở lại như cũ.
+668 lam-chung | Hôm kia chị ra toà làm chứng về anh Ryan.
+669 clear | Ba hôm trước chị được thả vì bị bắt nhầm.
+670 nga-song | Hôm qua chị ngã xuống nước, được anh Andrew kéo lên.
+671 thu-co-cao | Hôm kia bà bị nhắc vì để cỏ quá cao.
+672 tiem-cu-nghi | Hôm nay bà đóng cửa tiệm sau mấy chục năm.
+673 chuyen-ben-gieng | Hôm qua bà trò chuyện với anh Amos bên giếng.
+674 repay | Hôm kia chị trả ơn anh Sean bằng tiền.
+675 gia-tang | Hôm kia giá cả tăng vọt.
+676 phai-long | Dạo này anh được anh Nicholas thầm thích.
+677 lam-lanh | Hôm nay chị và ông Otis hết giận, làm lành.
+678 hop-phu-huynh | Ba hôm trước anh tới trường gặp thầy cô của con.
+679 tranh-thua-ke | Hôm kia chị tranh phần thừa kế với anh Elias.
+680 forgive | Hôm nay chị tha cho chồng là Oscar chuyện ngoại tình.
+681 gia-tang | Hôm qua giá cả tăng vọt.
+682 chay-nha | Chiều nay tiệm sách phố School bốc cháy.
+683 quy-can | Hôm qua quỹ thành phố cạn tiền.
+684 cat-bang | Hôm qua thành phố khánh thành công trình mới.
+685 dat-ten | Hôm nay anh bàn mãi chưa chọn được tên con.
+686 chay-quanh-pho | Hôm kia chị chạy giải quanh thành phố.
+687 date | Hôm nay chị nhận lời yêu anh Stan.
+688 xe-dau-tien | Ba hôm trước ông mua chiếc xe đầu tiên của nhà.
+689 left | Ba hôm trước anh quên đón bé Julia tới tối.
+690 om | Hôm nay chị bị phổi bụi.
+691 nguoi-di | Hôm nay anh bỏ thành phố đi nơi khác kiếm sống.
+692 mua-nha-dau-tien | Hôm kia chị vay tiền mua căn nhà đầu tiên.
+693 hai-tiem-dua | Dạo này chị đua hạ giá với tiệm của chị Megan.
+694 lap-hoi | Hôm qua ông lập một hội chơi chung với anh Gideon.
+695 may-thay-nguoi | Hôm kia chị mất chỗ làm vào tay máy.
+696 mat-vi-benh | Hôm kia ông qua đời.
+697 laid | Hôm qua chị bị cắt việc vì chỗ làm bớt người.
+698 tax | Ba hôm trước thành phố tăng thuế lên 22%.
+699 cat-bang | Hôm nay thành phố khánh thành công trình mới.
+700 doan-tu | Hôm nay chị và anh Ryan đoàn tụ sau nhiều năm.
+701 man-han | Hôm kia chị ra tù.
+702 nghe-dai-chung | Hôm qua chị ngồi nghe đài với cả nhà.
+703 me-ruou-tao | Ba hôm trước chị ủ xong mẻ rượu táo đầu mùa.
+704 outbreak | Hôm nay cúm mùa bùng thành dịch.
+705 phong-hoa | Ba hôm trước anh đốt nhà anh David.
+706 exposed | Hôm qua anh bị lộ chuyện lén hẹn hò với anh Elias.
+707 low | Dạo này anh buồn tới mức chẳng thiết gì.
+708 xet-xu | Hôm qua bà phải ra toà.
+709 quy-du | Hôm qua quỹ thành phố cuối năm còn dư.
+710 can-dieu | Hôm kia ông bị anh John bắt quả tang cân gian.
+711 mat-tuoi-gia | Hôm nay bà qua đời.
+712 vo-no-day-chuyen | Ba hôm trước ba tiệm vỡ nợ liền nhau.
+713 met | Hôm kia ông quen thêm anh Jun.
+714 heal | Hôm qua anh bình phục, được về nhà.
+715 chu-dau-tien | Ba hôm trước bé đọc được chữ đầu tiên.
+716 arrest | Ba hôm trước chị bị bắt.
+717 phat-len | Dạo này anh làm ăn phát đạt.
+718 het-hang | Hôm kia hàng khan, người ta xếp hàng dài.
+719 tiec-cuoi-nam | Hôm kia anh hát ở tiệc cuối năm của công ty.
+720 hut-khi | Vừa nãy mái vòm bị hụt không khí.
+721 vay-no | Ba hôm trước anh vay tiền bà Elsa.
+722 cho-tan-som | Hôm nay anh được bà Grace thuê trông tiệm.
+723 phuoc-tau | Hôm qua chị đưa tàu ra dự lễ ban phước.
+724 giao-nham-hang | Hôm qua bà nhận nhầm hàng của chị Bridget.
+725 sinh-nhat-thanh-pho | Ba hôm trước thành phố mừng sinh nhật.
+726 nguoi-toi | Hôm qua chị từ nơi khác tới tìm việc.
+727 mat-viec | Hôm kia anh bị cho thôi việc.
+728 tru-mua-chung | Hồi tối chị trú mưa chung mái hiên với bà Emily.
+729 crash | Đêm qua anh lái xe đâm phải anh Leif.
+730 tra-on | Hôm kia ông trả ơn chị Ida lúc gặp khó.
+731 tranh-thua-ke | Hôm qua chị tranh phần thừa kế với anh Andre.
+732 tu-do-me-gui | Hôm nay chị nhận thùng đồ bố là Michael gửi.
+733 crash | Hôm qua anh cưỡi ngựa đâm phải chị Greta.
+734 vach-do | Ba hôm trước chị bị từ chối cho vay vì khu mình ở.
+735 nguoi-toi | Ba hôm trước anh từ nơi khác tới tìm việc.
+736 hop-giao-uoc | Hôm nay ông bàn giao ước với người Wampanoag.
+737 le-ta-on | Hôm nay anh ăn bữa Lễ Tạ ơn với cả nhà.
+738 nguoi-toi | Ba hôm trước anh từ nơi khác tới tìm việc.
+739 thi-chowder | Ba hôm trước ông thi nấu súp nghêu với bà Catharina.
+740 cuu-khong-kip | Hôm qua bà qua đời.
+741 theft | Hôm nay anh lấy trộm tiền.
+742 giam-thue | Hôm qua thành phố giảm thuế.
+743 sinh-doc-duong | Hôm kia chị sinh con giữa đường, được ông Reggie đỡ.
+744 doi-no | Ba hôm trước ông tới đòi nợ anh John.
+745 freed | Ba hôm trước anh ra tù.
+746 doc-giay-giup-ba | Hôm nay bà được bé Megan đọc giấy tờ giúp.
+747 di-cho-bi-hoi | Ba hôm trước ông đi chợ, bị chị Trang hỏi khó.
+748 left | Hôm kia bé bị bỏ quên tới tối.
+749 hooked | Dạo này chị nghiện rượu.
+750 tron-hoc | Hôm qua bé trốn học đi chơi.
+751 thu-hong | Hôm qua anh làm thử món mới mà hỏng.
+752 do-dau | Hôm kia anh nhận làm người đỡ đầu cho bé Hannah.
+753 thi-chowder | Hôm nay ông thi nấu súp nghêu với ông Terrence.
+754 laid | Hôm nay chị bị cắt việc vì chỗ làm bớt người.
+755 doi-ca-giup | Ba hôm trước anh nhận ca giúp chị Ida.
+756 cat-cuu-ho | Hôm qua thành phố cắt tiền cứu hộ.
+757 doi-dat-ra-toa | Ba hôm trước ông kiện đòi đất cho người Wampanoag.
+758 broke | Dạo này nhà chị túng tiền.
+759 vuon-chung | Ba hôm trước khu đất trống thành vườn rau chung.
+760 dau-vat | Hôm qua chị đấu vật với chị Constance ở bãi cỏ chung.
+761 doi-mat-mot-ngay | Hôm kia chị đổi mắt nhìn với ông Andrew một ngày.
+762 an-trua-tren-dam | Hôm qua chị ăn trưa trên dầm thép với cả đội.
+763 outbreak | Hôm kia đậu mùa bùng thành dịch.
+764 ban-luu-thuc | Hôm nay anh có bản sao ký ức tỉnh dậy.
+765 so-no-cho | Hôm kia chị cho ông Elias mua chịu.
+766 nguoi-danh-thuc | Hôm qua ông gõ cửa sổ đánh thức ông Eric.
+767 con-ruc-re-ve | Hôm nay chị dẫn chị Jessica về ra mắt gia đình.
+768 an-thu | Hôm qua bà ăn thử no bụng ở cửa hàng, không mua gì.
+769 grow | Hôm qua nhà máy gạch Bờ Xưởng tuyển thêm 33 người.
+770 thay-gioi-bo-di | Hôm nay cô bé tiễn ông Nathaniel sang trường khác dạy.
+771 shaped | Dạo này anh sống lầm lì, ít tin ai.
+772 tron-hoc | Ba hôm trước cậu trốn học đi chơi.
+773 bat-giu | Hôm qua chị bị phạt tù một năm.
+774 bo-nha-di | Hôm qua cô bé bỏ nhà đi.
+775 boc-ngo | Hôm qua chị đi bóc ngô với cả thị trấn.
+776 to-tinh | Ba hôm trước chị tỏ tình, chị Temperance nhận lời.
+777 nhat-duoc-vi | Hôm kia ông nhặt được đồ rơi, đem trả chị Peggy.
+778 date | Hôm kia anh tỏ tình, anh Josiah nhận lời.
+779 the-thu-vien | Hôm nay bé làm thẻ thư viện đầu tiên.
+780 thay-gioi-bo-di | Hôm qua ông rời trường, sang nơi khác dạy.
+781 tong-tien | Hôm nay bà tống tiền chị Esther.
+782 friend | Hôm qua anh kết thân với ông Elijah.
+783 don-hien-truong | Sáng nay đường được dọn xong, xe lại chạy.
+784 mua-sao-qua-vom | Hôm kia cả thành phố tắt đèn ngắm mưa sao.
+785 bo-duoc-ruou | Hôm qua chị cai được rượu.
+786 freed | Hôm qua chị mãn hạn tù, được về nhà.
+787 chia-kho-ngo | Hôm kia các nhà chia nhau kho ngô cuối đông.
+788 xe-dap-dau | Hôm kia anh mua chiếc xe đạp đầu tiên.
+789 out | Hồi tối đám cháy được dập tắt.
+790 truong-vang | Dạo này trường đóng bớt lớp vì ít trẻ.
+791 lap-hoi | Ba hôm trước bà lập một hội chơi chung với anh Isaac.
+792 hang-xom-on | Hồi tối bà gõ tường vì nhà anh Vinh ồn.
+793 cuu-tro | Hôm nay chị nhận tiền trợ cấp thất nghiệp.
+794 moved | Hôm nay chị dọn sang nhà mới.
+795 tiec-nha | Hôm kia ông mời bạn bè tới nhà ăn tiệc.
+796 hang-xom-on | Hồi tối chị làm ồn, bị bà Grace gõ tường.
+797 noi-ghen | Vừa nãy anh bị chị Thảo ghen.
+798 do-cu | Hôm kia ông dọn nhà, ngồi xem lại đồ cũ.
+799 chua-chay | Đêm qua đám cháy được dập tắt.
+800 arrest | Hôm nay chị bị bắt.
+801 den-ky-chon | Hôm kia tới kỳ bầu người đứng đầu thành phố.
+802 the-thu-vien | Hôm qua bé làm thẻ thư viện đầu tiên.
+803 giu-cho-tuyet | Ba hôm trước anh kê ghế giữ chỗ đậu xe vừa xúc tuyết.
+804 moved | Hôm qua anh chuyển tới nhà mới.
+805 tien-nha-len | Hôm kia chị bị tăng tiền nhà.
+806 nha-moi-ve-ngo | Hôm nay chị mới dọn tới, được anh James mang bánh chào.
+807 mat-bao-hiem | Hôm qua chị mất bảo hiểm y tế.
+808 grown | Hôm kia chị tròn tuổi trưởng thành.
+809 cho-tan-som | Hôm nay chị thuê chị Katie trông tiệm.
+810 bieu-tinh | Hôm kia bà đi biểu tình.
+811 xuc-tuyet-ho | Hôm qua anh xúc tuyết giúp nhà anh Walter.
+812 doi-diem-lay-noi | Ba hôm trước bà mang phiếu giảm giá hết hạn đi mua hàng.
+813 may-xin-ten | Ba hôm trước chị bảo lãnh cho cỗ máy xin có tên.
+814 xin-keo | Hôm kia bé gõ cửa nhà anh Fritz xin kẹo.
+815 doi-dat-ra-toa | Ba hôm trước chị kiện đòi đất cho người Wampanoag.
+816 hoc-gioi | Hôm nay bé được thầy cô khen học giỏi.
+817 cold | Ba hôm trước bà hay tin vụ của mình bế tắc.
+818 rac-u | Dạo này anh sống cạnh đống rác chưa ai dọn.
+819 bo-nha-di | Hôm qua cô bé bỏ nhà đi.
+820 low | Dạo này anh buồn tới mức chẳng thiết gì.
+821 hire | Ba hôm trước chị được nhận làm thợ đóng tàu.
+822 khoi-benh | Hôm nay bà bình phục, được về nhà.
+823 grow | Ba hôm trước sạp muối phố Salt tuyển thêm 36 người.
+824 sao-choi | Hôm kia sao chổi hiện trên trời thành phố.
+825 don-hien-truong | Hôm qua đường được dọn xong, xe lại chạy.
+826 mua-theo-lich | Hôm nay tới giờ mưa, cả thành phố ra tắm.
+827 ban-do-truoc-san | Ba hôm trước ông mua đồ cũ của bà Yolanda trước sân.
+828 forgive | Hôm qua anh được chị Alice tha chuyện ngoại tình.
+829 bi-tu-choi | Ba hôm trước anh tỏ tình với chị Irene, bị từ chối.
+830 dung-nha-kho | Hôm nay chị được cả thị trấn dựng giúp nhà kho.
+831 preg | Hôm kia chị biết mình có thai.
+832 tuyen-the-cong-dan | Hôm nay anh tuyên thệ thành công dân.
+833 hop-ho-chia-viec | Hôm kia chị bàn với chị Violet chia ngày chăm cha mẹ.
+834 rao-nham | Hôm qua chị rao nhầm tin, cả chợ chạy sai chỗ.
+835 grad | Hôm qua anh tốt nghiệp ra trường.
+836 coi-tan-ca | Đêm qua chị tan ca, ra khỏi xưởng.
+837 om | Ba hôm trước chị đổ bệnh vì phổi bụi.
+838 sap-nha | Đêm qua xưởng đóng tàu Mũi Đá sập.
+839 loc-xoay | Đêm qua chuông báo lốc xoáy vang lên.
+840 sinh-nhat-thanh-pho | Ba hôm trước thành phố mừng sinh nhật.
+841 dat-ten-cho-may | Hôm kia chị đặt tên cho máy giúp việc.
+842 dua-giang-den | Hôm kia ông đua giăng đèn trước nhà với bà Amy.
+843 xe-dau-tien | Hôm kia bà mua chiếc xe đầu tiên của nhà.
+844 ra-toa-doi-tu-do | Hôm qua ông mừng chị Juba thắng kiện, được tự do.
+845 thi-chowder | Hôm qua bà thi nấu súp nghêu với ông Hugh.
+846 phong-nhe | Hôm nay bà bay nhảy trong phòng không trọng lực.
+847 tien-nha-len | Ba hôm trước anh bị tăng tiền nhà.
+848 lost | Hôm qua xưởng đóng tàu Bờ Đông mất mối hàng lớn.
+849 chu-lam-cung-tho | Hôm nay chị là chủ mà xuống làm cùng thợ.
+850 may-hoc-noi-bay | Ba hôm trước anh nghe máy giúp việc nói bậy.
+851 boc-ngo | Ba hôm trước anh đi bóc ngô với cả thị trấn.
+852 crash | Hôm qua anh gặp tai nạn lúc lái xe.
+853 tich-tru | Dạo này chị tích hàng trong kho chờ giá lên.
+854 van-dong-ho | Hôm nay bà vặn chậm đồng hồ bắt thợ làm thêm.
+855 grown | Ba hôm trước chị tròn tuổi trưởng thành.
+856 ket-than | Ba hôm trước ông kết thân với bà Lucy.
+857 dat-ten | Hôm nay chị bàn mãi chưa chọn được tên con.
+858 lop-toi | Hôm qua chị đi học lớp buổi tối.
+859 exposed | Ba hôm trước anh bị vợ là Ruth phát hiện chuyện ngoại tình.
+860 found | Hôm qua chị nhặt được ví, đem trả ông Kevin.
+861 huy-hon | Hôm kia anh huỷ hôn với chị Leah.
+862 date | Hôm kia anh nhận lời yêu chị Eleanor.
+863 phieu-tien-truong | Ba hôm trước dân bỏ phiếu vay tiền xây trường.
+864 man-han | Ba hôm trước chị mãn hạn tù, được về nhà.
+865 dinh-cong | Hôm qua chị dẫn đầu cuộc đình công.
+866 lop-toi | Hôm nay ông đi học lớp buổi tối.
+867 thi-chowder | Ba hôm trước anh thi nấu súp nghêu với chị Tanya.
+868 lop-chat | Dạo này cô bé phải ngồi ba đứa một bàn.
+869 bo-duoc-ruou | Hôm qua anh cai được rượu.
+870 mac-ca | Hôm kia ông mặc cả với bà Rachel mãi mới mua.
+871 nho-trong-con | Ba hôm trước anh trông con giúp anh Adam.
+872 moc-tui | Hôm qua chị lấy trộm tiền.
+873 dem-nguoc | Hôm qua cả thành phố đếm ngược đón năm mới.
+874 giam-thue | Hôm nay thành phố giảm thuế.
+875 ngu-quen | Chiều nay chị ngủ quên.
+876 ngu-gat-nha-tho | Ba hôm trước ông ngủ gật trong nhà thờ.
+877 tan-truong | Sáng nay bé tan học, rủ bạn ra quán.
+878 moc-tui | Hôm nay chị lấy trộm tiền.
+879 ten-trong-so-cu | Hôm kia ông đọc tên những người từng bị bắt làm nô lệ.
+880 hai-phut-moi-nguoi | Hôm nay chị phát biểu hai phút trước hội đồng.
+881 duc-chuong | Hôm kia cả thị trấn góp đồng đúc chuông.
+882 thi-danh-van | Ba hôm trước bé dự cuộc thi đánh vần.
+883 tiem-cu-nghi | Hôm kia bà đóng cửa tiệm sau mấy chục năm.
+884 guc-vi-met | Chiều nay anh gục vì kiệt sức.
+885 outbreak | Hôm kia sốt phát ban bùng thành dịch.
+886 bai-nhiem | Hôm qua anh gom chữ ký bãi nhiệm thị trưởng.
+887 choi-co | Hôm nay chị đánh cờ với chị Odete.
+888 xem-bong | Hôm kia chị xem trận chung kết với cả phố.
+889 le-ta-on | Hôm qua bà ăn bữa Lễ Tạ ơn với cả nhà.
+890 fired | Hôm kia chị bị cho thôi việc.
+891 den-doi-mau | Ba hôm trước đèn cả phố cùng đổi màu.
+892 bai-nhiem | Hôm kia chị gom chữ ký bãi nhiệm thị trưởng.
+893 den-bien-sang | Hôm kia hải đăng sáng đèn lần đầu.
+894 xach-do-giup | Đêm qua ông được anh Johann đỡ túi đồ nặng.
+895 nghe-dai-chung | Ba hôm trước chị ngồi nghe đài với cả nhà.
+896 tien-nha-len | Ba hôm trước chị bị tăng tiền nhà.
+897 adopt | Ba hôm trước bé được anh Thomas nhận làm con nuôi.
+898 strike | Hôm nay chị rủ cả chỗ làm đình công.
+899 party | Ba hôm trước bà mở tiệc nhỏ ở nhà.
+900 pho-chinh-vang | Dạo này chị bán ế vì phố chính vắng khách.
+901 hop-mat-ho | Hôm qua anh dự buổi họp mặt cả họ.
+902 chung-tay | Hôm kia 34 người góp công dựng lại siêu thị Lúa Vàng.
+903 phong-hoa | Hôm qua anh bị bà Zofia đốt nhà.
+904 quy-du | Hôm kia quỹ thành phố cuối năm còn dư.
+905 mua-tu-do | Hôm qua ông trả đủ tiền, chuộc tự do cho vợ là bà Hope.
+906 do-cu | Hôm kia anh dọn nhà, ngồi xem lại đồ cũ.
+907 tra-on | Ba hôm trước chị trả ơn chị Nicole lúc gặp khó.
+908 sinh-doc-duong | Hôm qua chị sinh con giữa đường, được chị Chloe đỡ.
+909 sao-choi | Hôm kia sao chổi hiện trên trời thành phố.
+910 fire | Chiều nay lò rèn phố Mill bốc cháy.
+911 mua-nha-dau-tien | Hôm kia anh vay tiền mua căn nhà đầu tiên.
+912 phim-ngoai-troi | Hôm kia anh lái xe đi xem phim ngoài trời.
+913 bo-tron | Hôm nay bà trốn khỏi nơi giữ mình làm nô lệ.
+914 nuoi-thu | Ba hôm trước chị mang về nuôi một con thú cưng.
+915 doc-giay-giup-ba | Hôm qua bà được bé Constance đọc giấy tờ giúp.
+916 xem-bong | Hôm kia bà xem trận chung kết với cả phố.
+917 exposed | Hôm kia anh bị vợ là Denise phát hiện chuyện ngoại tình.
+918 lap-hoi | Hôm kia anh lập một hội chơi chung với chị Lauren.
+919 chia-gio-tho | Hôm qua chị được ông Walter chia một giờ không khí.
+920 trong-cay | Hôm nay ông trồng một cây non trước nhà.
+921 bo-duoc-ruou | Hôm qua anh bỏ hẳn được rượu.
+922 to-tinh | Hôm nay chị và anh Nathaniel thành một đôi.
+923 aid | Hôm kia ông được chị Charity cho ở nhờ.
+924 nguoi-tre-len-ghe | Ba hôm trước anh thành người trẻ nhất hội đồng.
+925 mo-tiem | Hôm qua chị mở chợ cá Bến Phà của riêng mình.
+926 affair | Dạo này chị lén hẹn hò với anh Johann.
+927 hat-rong | Ba hôm trước ông hát dạo ở quán trọ.
+928 quit | Hôm qua anh đổi sang chỗ làm tốt hơn.
+929 xe-buyt-vang | Ba hôm trước bé đi xe buýt vàng tới trường.
+930 chay-nha | Hồi tối quán trọ Cá Tuyết bốc cháy.
+931 chu-lam-cung-tho | Hôm qua bà là chủ mà xuống làm cùng thợ.
+932 nha-hoang | Hôm qua bé cùng lũ bạn chơi trong nhà hoang.
+933 cham-nguoi-gia | Dạo này anh ngày nào cũng chăm ông Reggie.
+934 chu-lam-cung-tho | Hôm nay ông là chủ mà xuống làm cùng thợ.
+935 tho-mua-xuong | Hôm kia anh cùng thợ góp vốn mua lại xưởng.
+936 thang-ba-nam | Anh mượn thang của bà Nicole ba năm chưa trả.
+937 bi-chan-hang | Hôm nay hàng của thành phố bị nơi khác chặn.
+938 outbreak | Hôm qua cúm mùa bùng thành dịch.
+939 chia-gio-tho | Hôm qua chị được chị Rose chia một giờ không khí.
+940 propose | Hôm qua anh được chị Constance hỏi cưới.
+941 doan-khach-xa | Hôm nay đoàn khách phương xa ghé thành phố.
+942 hop-xom | Hôm nay anh đi họp khu phố.
+943 truyen-nghe | Hôm kia bà nhận dạy nghề cho chị Charity.
+944 mat-bao-hiem | Hôm nay bà mất bảo hiểm y tế.
+945 ill | Hôm nay bà bị sốt phát ban.
+946 lop-toi | Hôm kia bà đi học lớp buổi tối.
+947 bai-nhiem | Ba hôm trước ông gom chữ ký bãi nhiệm thị trưởng.
+948 sober | Hôm qua ông cai được rượu.
+949 cat-cuu-ho | Ba hôm trước thành phố cắt tiền cứu hộ.
+950 chiem-duong | Ba hôm trước bé cùng lũ trẻ chơi kín cả con đường.
+951 tuyen-the-cong-dan | Ba hôm trước anh tuyên thệ thành công dân.
+952 tranh-luan | Hôm nay chị tranh luận với anh Obadiah giữa quảng trường.
+953 quy-du | Hôm kia quỹ thành phố cuối năm còn dư.
+954 hear | Ba hôm trước chị nghe được một tin đồn.
+955 bo-duoc-ruou | Ba hôm trước chị cai được rượu.
+956 tau-mac-can | Đêm qua anh bị mắc cạn tàu, được anh Jonas kéo.
+957 may-xin-ten | Ba hôm trước ông bảo lãnh cho cỗ máy xin có tên.
+958 hai-nha-gap | Hôm kia anh với người yêu là Sunita đưa hai nhà gặp mặt.
+959 mat-vi-benh | Hôm kia bà qua đời.
+960 propose | Hôm nay anh cầu hôn chị Linh.
+961 dinh-cong | Hôm kia anh dẫn đầu cuộc đình công.
+962 phong-hoa | Hôm qua anh đốt nhà chị Jasmine.
+963 tro-cu-ve | Hôm kia ông gặp lại học trò cũ là anh Thomas.
+964 danh-nhau | Sáng nay ông đánh nhau với bà Dorcas.
+965 gia-nha-sut | Dạo này ông thấy giá nhà mình sụt.
+966 lam-chung | Ba hôm trước bà ra toà làm chứng về chị Aileen.
+967 mac-ca | Ba hôm trước ông bị ông Isaac mặc cả mãi.
+968 vo-no | Dạo này nhà anh túng tiền.
+969 hoi-cho | Ba hôm trước ông đi chơi hội chợ cả ngày.
+970 collapse | Hồi tối anh đang đứng thì ngã quỵ.
+971 makeup | Ba hôm trước chị làm lành với bà Yvonne.
+972 quarrel | Hồi tối anh to tiếng với ông Gideon.
+973 hoi-cho | Hôm nay bà đi chơi hội chợ cả ngày.
+974 tap-buoi-sang | Dạo này anh sáng nào cũng tập thể dục với chị Imani.
+975 mat-vi-benh | Hôm kia bà qua đời.
+976 ket-than | Hôm nay bà và anh Justin thành bạn thân.
+977 ill | Ba hôm trước anh bị cúm mùa.
+978 hop-xom | Hôm nay anh đi họp khu phố.
+979 chia-kho-ngo | Hôm nay các nhà chia nhau kho ngô cuối đông.
+980 phong-nhe | Hôm nay anh bay nhảy trong phòng không trọng lực.
+981 phat-len | Dạo này chị làm ăn phát đạt.
+982 nuoi-thu | Ba hôm trước ông nhận nuôi một con vật nhỏ.
+983 don-hien-truong | Chiều nay đường được dọn xong, xe lại chạy.
+984 nguoi-hoc-viec | Hôm qua anh được ông Derek nhận vào học việc.
+985 cut | Hôm kia xưởng bện thừng phố Cordage cắt lương thợ.
+986 coi-tan-ca | Đêm qua chị tan ca, ra khỏi xưởng.
+987 bua-rau-that | Hôm qua chị ăn bữa rau trồng từ đất thật.
+988 nguoi-tre-len-ghe | Ba hôm trước chị thành người trẻ nhất hội đồng.
+989 mat-vi-benh | Hôm nay ông qua đời.
+990 doi-ca-giup | Ba hôm trước chị được anh Tyler làm thay ca.
+991 ban-re | Hôm qua chị bán hạ giá cả tiệm.
+992 tranh-thua-ke | Hôm kia chị tranh phần thừa kế với chị Amy.
+993 mayor | Ba hôm trước chị thắng cử, đứng đầu thành phố.
+994 chiem-duong | Ba hôm trước bé cùng lũ trẻ chơi kín cả con đường.
+995 order | Hôm qua trạm khí Vòm Bắc trúng đơn hàng lớn.
+996 won | Hôm nay đình công thắng, lương trở lại như cũ.
+997 hai-nha-gap | Ba hôm trước anh với người yêu là Abigail đưa hai nhà gặp mặt.
+998 cho-con-len-truong | Hôm nay anh được ông Javier chở tới trường đại học.
+999 cuu-khong-kip | Ba hôm trước bà qua đời.
+1000 bo-che-do-no-le | Hôm nay chế độ nô lệ bị bãi bỏ.
+1001 chu-lam-cung-tho | Hôm nay chị là chủ mà xuống làm cùng thợ.
+1002 bua-rau-that | Hôm kia chị ăn bữa rau trồng từ đất thật.
+1003 slump | Dạo này chợ đời xuống, hàng ế.
+1004 an-trua-tren-dam | Hôm nay anh ăn trưa trên dầm thép với cả đội.
+1005 mo-rong-tiem | Hôm nay anh mở rộng tiệm sang nhà bên.
+1006 cau-ca | Ba hôm trước anh đi câu cá, về tay không.
+1007 hai-tiem-dua | Dạo này chị đua hạ giá với tiệm của bà Carmela.
+1008 giu-cay | Hôm nay chị cùng cả phố đứng giữ cái cây.
+1009 la-thu-gio-hoc | Hôm nay bé nhận thư tay của cậu Conrad trong lớp.
+1010 mat-bao-hiem | Hôm nay bà mất bảo hiểm y tế.
+1011 tau-mac-can | Hôm qua anh kéo tàu mắc cạn của anh Peter.
+1012 thu-qua-bien | Hôm kia bà nhận được thư từ bên kia biển.
+1013 xay-lon | Hôm kia thành phố khởi công một công trình lớn.
+1014 o-dich | Hôm qua sốt ban bùng thành dịch.
+1015 sinh-nhat-hai-lich | Hôm nay ông mừng sinh nhật lần hai trong năm.
+1016 tang-thue | Hôm nay thành phố tăng thuế nhà đất.
+1017 xe-tu-lai-vong | Hôm nay bà với anh Werner bị xe tự lái chở nhầm.
+1018 la-rau-dau | Hôm qua luống rêu đầu tiên nảy lá.
+1019 together | Hôm nay ba người góp công dựng lại xưởng may phố Garment.
+1020 mat-moi | Ba hôm trước anh mất mối hàng lớn.
+1021 tra-no | Hôm kia chị được bà Gloria trả hết nợ.
+1022 cold | Hôm kia anh hay tin vụ của mình bế tắc.
+1023 lam-chung | Hôm qua chị ra toà làm chứng về chị Hope.
+1024 di-cho-bi-hoi | Ba hôm trước anh đi chợ, bị ông Lars hỏi khó.
+1025 no-hoc-phi | Hôm nay anh nhận thư báo nợ tiền học.
+1026 hai-tiem-dua | Dạo này chị đua hạ giá với tiệm của chị Ruth.
+1027 phieu-tien-truong | Hôm kia dân bỏ phiếu vay tiền xây trường.
+1028 dem-tat-den | Hôm kia cả khu tắt đèn ngắm trời một đêm.
+1029 do-cu | Ba hôm trước bà dọn nhà, ngồi xem lại đồ cũ.
+1030 dung-ra-che | Hôm nay bé bênh cậu Arthur khỏi bị bắt nạt.
+1031 khu-len-gia | Dạo này chị sống ở khu cái gì cũng lên giá.
+1032 sao-choi | Ba hôm trước sao chổi hiện trên trời thành phố.
+1033 cho-ven-song | Hôm nay chị bán cá hun khói cho chị Elsje.
+1034 quy-du | Hôm qua quỹ thành phố cuối năm còn dư.
+1035 truyen-nghe | Ba hôm trước chị được bà Wilhelmina nhận dạy nghề.
+1036 bo-che-do-no-le | Hôm nay chế độ nô lệ bị bãi bỏ.
+1037 back | Hôm nay anh về lại thành phố sống sau nhiều năm.
+1038 nguoi-cua-nam | Ba hôm trước bà được chọn làm người của năm.
+1039 con-ruc-re-ve | Hôm kia chị được chị Susanna dẫn về ra mắt.
+1040 em-be-duoi-ban | Hôm nay bé trốn dưới gầm bàn ăn vụng bánh.
+1041 ho-tren-duong | Hôm qua ông trồng hoa vào ổ gà trước nhà.
+1042 mat-viec | Hôm nay anh bị đuổi việc.
+1043 den-ky-chon | Hôm kia tới kỳ bầu người đứng đầu thành phố.
+1044 hat-ve-khuya | Chiều nay bà hát vang ngoài phố.
+1045 quyen-gop | Hôm nay bà được cả khu góp tiền giúp.
+1046 so-no-cho | Hôm qua anh cho anh Nathaniel mua chịu.
+1047 dem-nguoc | Hôm nay cả thành phố đếm ngược đón năm mới.
+1048 hear | Hôm kia chị nghe được một tin đồn.
+1049 to-tinh | Hôm kia chị và chị Alice thành một đôi.
+1050 rebuilt | Hôm nay sạp muối phố Salt được dựng lại.
+1051 mat-nguon | Vừa nãy cả khu mất điện.
+1052 thay-moi | Hôm nay ông nhận dạy lớp của cô bé Lupe.
+1053 so-con | Hôm kia chị với chị Sarah khoe con, không ai chịu thua.
+1054 shut | Ba hôm trước quán xá, trường học phải đóng cửa vì dịch.
+1055 tang-luong | Hôm nay chị được tăng lương.
+1056 dinh-cong | Hôm qua anh rủ cả chỗ làm đình công.
+1057 saved | Hôm nay ông đưa chị Chloe ra khỏi đám cháy.
+1058 xin-keo | Ba hôm trước bà cho bé Marta kẹo Halloween.
+1059 hai-nha-gap | Hôm qua anh với người yêu là Rose đưa hai nhà gặp mặt.
+1060 thang-chuc | Hôm nay chị được lên chức.
+1061 cat-bang | Ba hôm trước thành phố khánh thành công trình mới.
+1062 lop-toi | Hôm qua bà đi học lớp buổi tối.
+1063 thu-duoc | Hôm nay ông làm thử món mới và thành công.
+1064 nham-nhom-lop | Hôm qua anh nhắn nhầm vào nhóm phụ huynh.
+1065 rao-nham | Ba hôm trước chị rao nhầm tin, cả chợ chạy sai chỗ.
+1066 chiem-duong | Ba hôm trước bé cùng lũ trẻ chơi kín cả con đường.
+1067 keys | Sáng nay bà say, được chị Pilar ngăn không cho lái xe.
+1068 thay-moi | Hôm nay anh nhận dạy lớp của bé Aaron.
+1069 sua-may-nhanh | Hôm kia anh sửa cho máy chạy nhanh hơn.
+1070 mat-moi | Ba hôm trước anh mất mối hàng lớn.
+1071 di-bo-doi-phieu | Hôm nay anh đi tuần hành đòi quyền bầu.
+1072 rebuilt | Hôm kia trại rong Vịnh Đèn được dựng lại.
+1073 ngu-quen | Sáng nay ông ngủ quên.
+1074 chiem-duong | Hôm qua bé cùng lũ trẻ chơi kín cả con đường.
+1075 chua-chay | Đêm qua đám cháy được dập tắt.
+1076 noi-ghen | Hôm qua chị nổi ghen với người yêu là Gerrit.
+1077 lan-vach | Hôm qua ông bị bà Catharina lấn đất, đuổi khỏi nhà.
+1078 lam-lanh | Hôm nay bà làm lành với chị Ines.
+1079 hang-e | Dạo này anh bán ế, hàng chất đống.
+1080 phieu-tien-truong | Hôm qua dân bỏ phiếu vay tiền xây trường.
+1081 nounit | Vừa nãy gọi xe cứu thương mà không đội nào rảnh.
+1082 thanh-tho-gioi | Hôm kia chị lên tay nghề, được cả chỗ làm khen.
+1083 thi-may-tu-che | Hôm qua cô bé đem máy tự chế đi thi.
+1084 tong-tien | Hôm kia ông bị ông Ernesto tống tiền.
+1085 ngap | Chiều nay nước ngập vào phố.
+1086 doan-tu | Ba hôm trước chị và bà Lydia đoàn tụ sau nhiều năm.
+1087 tra-on | Hôm qua chị trả ơn chị Dorcas lúc gặp khó.
+1088 nguoi-thu-ba | Dạo này chị lén hẹn hò với chị Grace.
+1089 lost | Ba hôm trước xưởng in nhà phố Seawall mất mối hàng lớn.
+1090 hoc-viec-ngay-dau | Hôm kia chị dạy cậu Nathaniel buổi học việc đầu tiên.
+1091 xe-ban-do-an | Ba hôm trước bà bán đồ ăn trên xe cho ông Terrence.
+1092 cat-gio | Hôm qua anh bị cắt bớt giờ làm.
+1093 doan-tu | Hôm nay chị và ông Elias đoàn tụ sau nhiều năm.
+1094 promo | Hôm kia anh được giao chức cao hơn.
+1095 anh-em-gop-von | Hôm kia chị góp vốn làm ăn với chị Rebecca.
+1096 danh-nhau | Hồi tối anh xô xát với ông Kevin.
+1097 be-boi | Hôm qua chị bị phanh phui bê bối.
+1098 adopt | Hôm nay bé được anh Rey nhận làm con nuôi.
+1099 ba-doi-mot-nha | Dạo này chị sống chung ba đời một mái nhà.
+1100 shaped | Dạo này chị sống lầm lì, ít tin ai.
+1101 an-mang | Hôm nay chị mất mạng trong một trận xô xát.
+1102 retire | Hôm kia ông làm buổi cuối rồi về hưu.
+1103 broken | Hôm nay cuộc đình công thất bại, thợ đi làm lại.
+1104 may-hoc-noi-bay | Hôm nay chị nghe máy giúp việc nói bậy.
+1105 danh-nhau | Hồi tối chị xô xát với ông Reggie.
+1106 tho-mua-xuong | Hôm qua chị cùng thợ góp vốn mua lại xưởng.
+1107 split | Hôm kia chị và anh Gideon chia tay nhau.
+1108 moved | Ba hôm trước chị chuyển tới nhà mới.
+1109 hop-giao-uoc | Hôm nay anh bàn giao ước với người Wampanoag.
+1110 xe-buyt-vang | Hôm qua bé đi xe buýt vàng tới trường.
+1111 bo-luat-cu | Hôm qua thành phố bỏ một luật cũ.
+1112 dem-so-dan | Hôm nay thành phố đếm số dân.
+1113 tre-di-lac | Ba hôm trước bé bị lạc.
+1114 cham-nguoi-gia | Dạo này bà được anh Diego chăm mỗi ngày.
+1115 cripple | Hôm qua ông bị thương nặng, mang tật từ đó.
+1116 lam-lanh | Hôm qua chị và anh Nathaniel hết giận, làm lành.
+1117 an-mang | Hôm kia anh đánh nhau, làm chị Constance thiệt mạng.
+1118 left | Ba hôm trước anh quên đón bé Loretta tới tối.
+1119 dinh-cong | Hôm nay anh dẫn đầu cuộc đình công.
+1120 drink | Chiều nay chị ngồi uống rượu.
+1121 evict | Hôm qua bà bị đuổi khỏi nhà.
+1122 doi-dat-ra-toa | Hôm kia chị kiện đòi đất cho người Wampanoag.
+1123 quan-ngam | Ba hôm trước ông vào quán rượu giấu sau tiệm bánh.
+1124 chia-tay | Ba hôm trước chị chia tay anh Carlos.
+1125 hai-truong-dau | Ba hôm trước bé ra sân thi đấu với trường bên.
+1126 tuyen-the-cong-dan | Hôm qua chị tuyên thệ thành công dân.
+1127 doi-diem-lay-noi | Hôm kia chị mang phiếu giảm giá hết hạn đi mua hàng.
+1128 sap-nha | Hồi tối tiệm sách phố School sập.
+1129 tron-hoc | Hôm nay bé trốn học đi chơi.
+1130 mat-nguon | Đêm qua cả khu mất điện.
+1131 phim-ngoai-troi | Hôm kia chị lái xe đi xem phim ngoài trời.
+1132 tim-nguoi-nha | Hôm nay bà đọc báo, viết thư trả lời ông Andre.
+1133 jailed | Hôm qua anh bị phạt tù hai mùa.
+1134 dem-so-dan | Hôm kia thành phố đếm số dân.
+1135 dung-ra-che | Ba hôm trước cậu bênh bé Eric khỏi bị bắt nạt.
+1136 reopen | Hôm nay dịch tan, quán xá mở lại.
+1137 cho-ven-song | Hôm qua chị mua cá hun khói của bà Lucy.
+1138 tien-nha-len | Ba hôm trước bà bị tăng tiền nhà.
+1139 tra-no | Ba hôm trước anh trả hết nợ cho anh William.
+1140 cho-nong-dan | Hôm qua anh đi chợ nông dân sáng thứ Bảy.
+1141 tai-nan-lao-dong | Ba hôm trước chị bị tai nạn lúc làm việc.
+1142 lam-chung | Hôm kia ông ra toà làm chứng về chị Frieda.
+1143 spared | Hôm qua chị suýt chết, may mà qua khỏi.
+1144 mat-moi | Hôm kia anh mất mối hàng lớn.
+1145 cho-doi-xuong | Dạo này buôn bán ế ẩm khắp chợ.
+1146 hat-rong | Hôm qua bà hát dạo ở quán trọ.
+1147 chuyen-ben-gieng | Hôm nay bà trò chuyện với ông Thomas bên giếng.
+1148 ly-hon | Hôm qua chị và anh Hiroshi ly hôn.
+1149 quan-dong | Đêm qua anh phục vụ không kịp vì quán đông.
+1150 nguoi-hoc-viec | Hôm nay ông nhận anh Leif vào học việc.
+1151 het-hang | Ba hôm trước hàng khan, người ta xếp hàng dài.
+1152 bua-rau-that | Ba hôm trước ông ăn bữa rau trồng từ đất thật.
+1153 dong-cua-tiem | Hôm kia trạm khí Vòm Bắc đóng cửa hẳn.
+1154 hai-to-bo-nhiem | Hôm kia hai người cùng cầm giấy bổ nhiệm.
+1155 noi-canh-ky-luc | Ba hôm trước cả thành phố nướng chiếc bánh táo khổng lồ.
+1156 come | Hôm qua anh tới thành phố tìm việc.
+1157 phieu-tien-truong | Ba hôm trước dân bỏ phiếu vay tiền xây trường.
+1158 xin-doi-phan-khu | Ba hôm trước anh xin phép xây nhà cao hơn nhà anh Femi.
+1159 cat-bang | Hôm qua thành phố khánh thành công trình mới.
+1160 tang-thue | Hôm qua thành phố tăng thuế nhà đất.
+1161 xet-xu | Hôm nay anh phải ra toà.
+1162 vay-no | Hôm kia chị cho bà Beth vay tiền.
+1163 teach | Hôm qua bà nhận dạy nghề cho anh Abe.
+1164 nga-song | Đêm qua chị ngã xuống nước, được bà Greta kéo lên.
+1165 thu-hong | Hôm qua anh làm thử món mới mà hỏng.
+1166 vay-no | Hôm nay bà vay tiền chị Tanya.
+1167 do-dau | Hôm nay chị nhận làm người đỡ đầu cho bé Arjun.
+1168 cold | Ba hôm trước bà hay tin vụ của mình bế tắc.
+1169 van-dong-ho | Ba hôm trước ông vặn chậm đồng hồ bắt thợ làm thêm.
+1170 goi-lam-boi-tham | Hôm kia bà được gọi làm bồi thẩm ở toà.
+1171 bo-luat-cu | Ba hôm trước thành phố bỏ một luật cũ.
+1172 ngap | Vừa nãy nước ngập vào phố.
+1173 hop-thi-tran | Ba hôm trước bà đi họp thị trấn trong nhà thờ.
+1174 co-thai | Hôm qua anh hay tin chị Charity có thai.
+1175 buon-lau | Dạo này anh buôn hàng lậu.
+1176 thu-cho-nguoi-xa | Hôm nay ông nhận thư của anh William gửi từ xa.
+1177 goi-lam-boi-tham | Ba hôm trước bà được gọi làm bồi thẩm ở toà.
+1178 coi-tan-ca | Sáng nay anh tan ca, ra khỏi xưởng.
+1179 tam-su | Sáng nay chị ngồi nghe anh Vincent tâm sự.
+1180 unit | Hôm kia thành phố có thêm một đội cảnh sát.
+1181 don-bi-lo | Hôm kia ông bị thành phố bỏ quên lá đơn.
+1182 makeup | Ba hôm trước ông làm lành với ông Patrick.
+1183 can-dieu | Ba hôm trước anh bị chị Leah bắt quả tang cân gian.
+1184 lac-trong-sieu-thi | Hôm nay ông bị lạc người nhà trong siêu thị.
+1185 dung-ra-che | Hôm kia bé bị bắt nạt, được bé Chloe bênh.
+1186 bo-luat-cu | Hôm qua thành phố bỏ một luật cũ.
+1187 truyen-nghe | Ba hôm trước bà nhận dạy nghề cho anh Isaac.
+1188 lam-lanh | Hôm kia ông làm lành với chị Lydia.
+1189 vay-no | Hôm kia ông vay tiền ông Jun.
+1190 don-bi-lo | Hôm kia bà bị thành phố bỏ quên lá đơn.
+1191 cat-cuu-ho | Hôm qua thành phố cắt tiền cứu hộ.
+1192 xem-ky-uc-cu | Hôm nay bà cho cả lớp xem ký ức của mình.
+1193 theft | Hôm qua chị lấy trộm tiền.
+1194 hop-thi-tran | Hôm qua bà đi họp thị trấn trong nhà thờ.
+1195 an-trua-tren-dam | Ba hôm trước anh ăn trưa trên dầm thép với cả đội.
+1196 unit | Hôm nay thành phố có thêm một đội cảnh sát.
+1197 an-trua-tren-dam | Hôm qua anh ăn trưa trên dầm thép với cả đội.
+1198 xem-bong | Hôm nay ông xem trận chung kết với cả phố.
+1199 me-ruou-tao | Hôm kia ông ủ xong mẻ rượu táo đầu mùa.
+1200 nguoi-tre-len-ghe | Hôm nay chị thành người trẻ nhất hội đồng.
+1201 lon-song | Hôm kia bà đuổi con lợn xổng giữa chợ.
+1202 thay-moi | Hôm kia bé có thầy cô mới là anh Scott.
+1203 jailed | Hôm kia chị bị phạt tù bốn năm.
+1204 heir | Hôm kia chị được chia phần thừa kế.
+1205 tien-nha-len | Hôm qua chị bị tăng tiền nhà.
+1206 nguoi-danh-thuc | Hôm qua ông được chị Eleanor gõ cửa sổ đánh thức.
+1207 fire | Chiều nay xưởng thuyền gỗ Cửa Sông bốc cháy.
+1208 doan-phim-lan | Hôm qua chị bị quay phim, đoạn phim lan khắp phố.
+1209 boc-ngo | Hôm kia chị đi bóc ngô với cả thị trấn.
+1210 dat-ten-cho-may | Hôm kia anh đặt tên cho máy giúp việc.
+1211 nha-moi-ve-ngo | Hôm nay bà mới dọn tới, được anh Peter mang bánh chào.
+1212 plague | Hôm kia chị là người đầu tiên mắc cúm mùa.
+1213 tro-dua-xuong | Hôm kia ông bị anh Caleb giấu mũ để trêu.
+1214 tro-dua-xuong | Hôm kia anh bị ông Terrence giấu mũ để trêu.
+1215 nghe-dai-chung | Hôm qua ông ngồi nghe đài với cả nhà.
+1216 sinh-con | Hôm qua chị đón bé Otto chào đời.
+1217 laid | Hôm nay chị mất việc vì chỗ làm cắt người.
+1218 nguoi-thu-ba | Dạo này anh lén hẹn hò với chị Grace.
+1219 tax | Hôm qua thành phố tăng thuế lên 23%.
+1220 bat-giu | Hôm kia chị bị phạt tù bốn năm.
+1221 bua-banh-cuu-hoa | Hôm kia trạm cứu hoả mời cả khu ăn bánh.
+1222 tap-buoi-sang | Dạo này chị sáng nào cũng tập thể dục với chị Katie.
+1223 don-hien-truong | Sáng nay đường được dọn xong, xe lại chạy.
+1224 doan-tu | Ba hôm trước anh và anh Đạt đoàn tụ sau nhiều năm.
+1225 jailed | Hôm kia chị bị phạt tù ba ngày.
+1226 doan-khach-xa | Ba hôm trước đoàn khách phương xa ghé thành phố.
+1227 bieu-tinh | Hôm qua bà đi biểu tình.
+1228 tax | Hôm nay thành phố giảm thuế còn 21%.
+1229 chia-tien-quy | Hôm kia hội đồng thành phố họp chia ngân sách.
+1230 bat-nham | Hôm nay anh bị bắt oan.
+1231 di-bien | Ba hôm trước ông cùng cả nhà lái xe đi chơi xa.
+1232 moc-tui | Ba hôm trước chị lấy trộm tiền.
+1233 ten-trong-so-cu | Hôm qua bé giúp ông Isaiah tìm tên tổ tiên trong sổ.
+1234 cau-ca | Hôm qua chị ngồi câu cả buổi không được cá.
+1235 noi-ghen | Hồi tối anh nổi ghen với người yêu là Helen.
+1236 le-mua | Hôm kia diễu hành ngày lễ bắt đầu.
+1237 hai-bien-bau-cu | Hôm nay anh bầu khác phe với bà Helen mà vẫn thân.
+1238 thi-chowder | Hôm nay bà thi nấu súp nghêu với ông Obadiah.
+1239 le-nha-ben | Hôm nay anh được ông Wei mời sang nhà ăn tiệc.
+1240 quy-can | Hôm kia quỹ thành phố cạn tiền.
+1241 mat-bao-hiem | Ba hôm trước anh mất bảo hiểm y tế.
+1242 tuyen-the-cong-dan | Ba hôm trước chị tuyên thệ thành công dân.
+1243 chay-lan | Hôm qua lửa lan sang xưởng in Chữ Nổi.
+1244 rao-nham | Hôm kia chị rao nhầm tin, cả chợ chạy sai chỗ.
+1245 spared | Ba hôm trước ông qua được cơn nguy kịch.
+1246 lop-chat | Dạo này cô bé phải ngồi ba đứa một bàn.
+1247 the-thu-vien | Hôm kia bé làm thẻ thư viện đầu tiên.
+1248 ngu-quen | Chiều nay chị ngủ quên.
+1249 noi-canh-ky-luc | Ba hôm trước cả thành phố nướng chiếc bánh táo khổng lồ.
+1250 suong-nuot-pho | Hôm nay ông không thấy con phố mình ở vì sương.
+1251 tien-nha-len | Hôm qua ông bị tăng tiền nhà.
+1252 bai-nhiem | Ba hôm trước chị gom chữ ký bãi nhiệm thị trưởng.
+1253 exposed | Hôm qua anh bị lộ chuyện lén hẹn hò với chị Sofia.
+1254 fired | Hôm kia anh bị đuổi việc.
+1255 vuon-chung | Hôm qua khu đất trống thành vườn rau chung.
+1256 thu-cho-nguoi-xa | Ba hôm trước anh viết thư cho anh Caleb ở xa.
+1257 mo-tiem | Hôm nay anh mở sạp cá phố Fish của riêng mình.
+1258 ve-bay-le-so | Hôm nay chị vẽ bậy lên lề sổ nhà thờ.
+1259 tin-don | Hôm kia anh đồn chuyện của bà Jessica.
+1260 lac-trong-sieu-thi | Hôm qua chị bị lạc người nhà trong siêu thị.
+1261 gui-tien-ve | Hôm nay chị gửi tiền giúp chị Lucy.
+1262 nga-song | Hôm qua ông nhảy xuống nước cứu anh Andre.
+1263 anh-em-gop-von | Ba hôm trước chị góp vốn làm ăn với anh Colin.
+1264 mat-viec | Ba hôm trước chị bị đuổi việc.
+1265 thanh-tho-gioi | Ba hôm trước anh được khen là làm việc giỏi.
+1266 tranh-thua-ke | Ba hôm trước chị tranh phần thừa kế với chị Abigail.
+1267 spared | Hôm kia anh suýt chết, may mà qua khỏi.
+1268 thu-hong | Hôm nay chị làm thử món mới mà hỏng.
+1269 mo-rong-tiem | Hôm kia bà mở rộng tiệm sang nhà bên.
+1270 anh-em-gop-von | Hôm kia anh góp vốn làm ăn với anh Rommel.
+1271 keys | Chiều nay ông say, được ông Sanjay ngăn không cho lái xe.
+1272 shut | Hôm qua quán xá, trường học phải đóng cửa vì dịch.
+1273 tra-dat-ven-thac | Hôm kia anh ký giấy lấy lại đất cho người Wampanoag.
+1274 fire | Đêm qua sạp muối phố Salt bốc cháy.
+1275 ga-tay-chay | Ba hôm trước ông nướng cháy con gà tây ngày lễ.
+1276 grow | Hôm kia xưởng mộc phố Cordage tuyển thêm 19 người.
+1277 atone | Hôm nay anh gây tai nạn, bị cấm lái xe.
+1278 vach-do | Hôm qua chị bị từ chối cho vay vì khu mình ở.
+1279 den-bien-sang | Hôm nay hải đăng sáng đèn lần đầu.
+1280 sober | Ba hôm trước anh cai được rượu.
+1281 saved | Hôm qua anh được ông Scott đưa ra khỏi đám cháy.
+1282 chay-lan | Đêm qua lửa lan sang quán ăn Toa Tàu.
+1283 nhat-duoc-vi | Hôm kia anh đánh rơi đồ, được chị Beth đem trả.
+1284 exposed | Hôm nay chị bị lộ chuyện lén hẹn hò với anh Greg.
+1285 ba-doi-mot-nha | Dạo này anh sống chung ba đời một mái nhà.
+1286 thang-ba-nam | Anh mượn thang của ông Amos ba năm chưa trả.
+1287 ra-luat | Hôm qua thành phố ra luật mới.
+1288 pho-chinh-vang | Dạo này ông bán ế vì phố chính vắng khách.
+1289 ca-trich-ve | Hôm qua bé ra suối đếm cá trích về.
+1290 phong-nhe | Hôm kia chị bay nhảy trong phòng không trọng lực.
+1291 ga-tay-chay | Hôm nay bà nướng cháy con gà tây ngày lễ.
+1292 ra-toa-doi-tu-do | Ba hôm trước chị thắng kiện, giành lại tự do.
+1293 nounit | Hồi tối gọi xe cứu hoả mà không đội nào rảnh.
+1294 tranh-luan | Hôm kia anh tranh luận với chị Yuki giữa quảng trường.
+1295 nguoi-toi | Hôm qua anh từ nơi khác tới tìm việc.
+1296 tap-lai | Hôm nay cậu tập lái xe với bố là Luis.
+1297 close | Hôm kia quán trọ Cá Tuyết đóng cửa hẳn.
+1298 doi-mat-mot-ngay | Hôm qua anh đổi mắt nhìn với chị Maria một ngày.
+1299 nguoi-hoc-viec | Ba hôm trước anh được ông Silas nhận vào học việc.
+1300 tin-don | Hôm qua ông đồn chuyện của anh Vinh.
+1301 freed | Hôm kia chị mãn hạn tù, được về nhà.
+1302 nha-moi-ve-ngo | Hôm kia anh mới dọn tới, được bà Gertrude mang bánh chào.
+1303 gop-hui | Hôm nay anh được cả khu góp tiền giúp.
+1304 cat-gio | Hôm nay chị bị cắt bớt giờ làm.
+1305 cold | Hôm qua anh hay tin vụ của mình bế tắc.
+1306 thuong-mua | Hôm kia anh được chỗ làm thưởng tiền.
+1307 cho-con-len-truong | Hôm qua anh được chị Lakshmi chở tới trường đại học.
+1308 meo-tren-mai | Hôm kia chị nhờ lính cứu hoả gỡ con mèo trên cây.
+1309 cau-hon | Ba hôm trước chị được anh Clayton cầu hôn.
+1310 outbreak | Ba hôm trước phổi bụi bùng thành dịch.
+1311 xuc-tuyet-ho | Hôm qua anh xúc tuyết giúp nhà anh Cudjoe.
+1312 nha-moi-ve-ngo | Hôm nay anh mới dọn tới, được ông Emil mang bánh chào.
+1313 ruin | Sáng nay quán Bếp Lửa cháy rụi.
+1314 den-doi-mau | Hôm nay đèn cả phố cùng đổi màu.
+1315 vo-no-day-chuyen | Hôm qua ba tiệm vỡ nợ liền nhau.
+1316 hai-phut-moi-nguoi | Hôm nay chị phát biểu hai phút trước hội đồng.
+1317 bau-cu | Hôm nay chị được bầu đứng đầu thành phố.
+1318 cat-bang | Hôm nay thành phố khánh thành công trình mới.
+1319 bi-chan-hang | Hôm qua hàng của thành phố bị nơi khác chặn.
+1320 cai-vat | Sáng nay ông to tiếng với bà Mei.
+1321 phim-ngoai-troi | Hôm qua anh lái xe đi xem phim ngoài trời.
+1322 cuoi-trong-lop | Hôm kia cậu cùng cậu Tarek cười bò trong lớp.
+1323 tin-don | Hôm qua bà đồn chuyện của bà Beth.
+1324 cho-ven-song | Hôm qua bà mua cá hun khói của anh Joseph.
+1325 chuyen-tau-dau | Ba hôm trước chuyến tàu đầu tiên vào ga thành phố.
+1326 affair | Dạo này anh lén hẹn hò với anh David.
+1327 choi-co | Hôm nay bà đánh cờ với anh Otis.
+1328 bat-nat | Ba hôm trước bé bị bé Julia bắt nạt.
+1329 nounit | Đêm qua gọi xe cứu thương mà không đội nào rảnh.
+1330 com-ca-ngo | Hôm nay cả phố kê bàn ăn chung ngoài đường.
+1331 tiem-cu-nghi | Hôm kia bà đóng cửa tiệm sau mấy chục năm.
+1332 brawl | Hồi tối anh xô xát với anh Oscar.
+1333 hang-xom-on | Vừa nãy ông gõ tường vì nhà anh Dominic ồn.
+1334 mon-la | Hôm nay chị bày bán một món mới lạ.
+1335 nha-hoang | Ba hôm trước bé cùng lũ bạn chơi trong nhà hoang.
+1336 thu-hong | Ba hôm trước anh làm thử món mới mà hỏng.
+1337 may-xin-ten | Hôm nay anh bảo lãnh cho cỗ máy xin có tên.
+1338 mon-cuoi | Hôm nay anh với chị Susanna tranh mua cùng một món hàng.
+1339 reach | Sáng nay xe cứu thương tới nơi sau 36 phút.
+1340 chua-chay | Hồi tối đám cháy được dập tắt.
+1341 tiem-cu-nghi | Hôm kia bà đóng cửa tiệm sau mấy chục năm.
+1342 chu-lam-cung-tho | Hôm qua chị là chủ mà xuống làm cùng thợ.
+1343 bat-tay | Ba hôm trước anh bắt tay anh Diego, hai phe thôi cãi nhau.
+1344 tich-tru | Dạo này anh tích hàng trong kho chờ giá lên.
+1345 me-ruou-tao | Hôm nay bà ủ xong mẻ rượu táo đầu mùa.
+1346 hang-e | Dạo này anh bán ế, hàng chất đống.
+1347 bo-duoc-ruou | Hôm kia bà bỏ hẳn được rượu.
+1348 hat-ve-khuya | Hồi tối anh hát vang ngoài phố.
+1349 bua-trua-chung | Hôm nay anh góp cơm ăn chung với đồng nghiệp.
+1350 tu-do-me-gui | Hôm nay chị nhận thùng đồ bố là Greg gửi.
+1351 cho-muon | Ba hôm trước anh cho bà Maria về ở nhờ.
+1352 cat-bang | Ba hôm trước thành phố khánh thành công trình mới.
+1353 sinh-nhat-hai-lich | Hôm kia chị mừng sinh nhật lần hai trong năm.
+1354 confess | Hôm kia anh tự tới nhận tội.
+1355 date | Hôm kia anh và chị Amy thành một đôi.
+1356 dem-nguoc | Hôm nay cả thành phố đếm ngược đón năm mới.
+1357 out | Vừa nãy đám cháy được dập tắt.
+1358 ra-rieng | Hôm nay anh tiễn anh Mateo ra ở riêng.
+1359 strike | Hôm nay chị rủ cả chỗ làm đình công.
+1360 refuse | Ba hôm trước chị tỏ tình với anh Patrick, bị từ chối.
+1361 repay | Hôm nay bà giúp lại bà Catharina để trả ơn cũ.
+1362 giam-thue | Hôm kia thành phố giảm thuế.
+1363 hoc-viec-ngay-dau | Hôm qua ông dạy cậu Quash buổi học việc đầu tiên.
+1364 thi-may-tu-che | Ba hôm trước bé đem máy tự chế đi thi.
+1365 heir | Hôm qua anh được chia phần thừa kế.
+1366 xe-dau-tien | Hôm nay chị mua chiếc xe đầu tiên của nhà.
+1367 gui-tien-ve | Ba hôm trước bà nhận được tiền anh Calvin gửi giúp.
+1368 khach-quen | Dạo này ông là khách quen của chị Abigail.
+1369 mat-bao-hiem | Hôm kia anh mất bảo hiểm y tế.
+1370 thi-may-tu-che | Hôm kia bé đem máy tự chế đi thi.
+1371 suong-day | Hôm nay chị gặp chị Christina giữa sương mù dày.
+1372 mayor | Hôm qua chị thắng cử, đứng đầu thành phố.
+1373 toi-thu-sau | Hôm qua cô bé ra sân đấu bóng bầu dục cho trường.
+1374 no-hoc-phi | Ba hôm trước chị nhận thư báo nợ tiền học.
+1375 cai-vat | Sáng nay anh to tiếng với ông Gideon.
+1376 tap-buoi-sang | Dạo này anh sáng nào cũng tập thể dục với ông Henry.
+1377 tro-dua-xuong | Hôm qua chị bày trò trêu bà Dorcas ở chỗ làm.
+1378 nghe-dai-chung | Ba hôm trước chị ngồi nghe đài với cả nhà.
+1379 vo-no | Dạo này nhà chị cạn tiền.
+1380 thu-cung-lac | Hôm kia bà tìm được thú cưng đi lạc của bà Judith.
+1381 tiec-cuoi-nam | Hôm qua chị hát ở tiệc cuối năm của công ty.
+1382 plague | Hôm qua ông là người đầu tiên mắc cúm mùa.
+1383 nha-moc-sai | Ba hôm trước anh thấy nhà tự mọc thêm một phòng.
+1384 thieu-nguoi-lam | Dạo này ông thiếu người làm.
+1385 quan-dong | Sáng nay chị phục vụ không kịp vì quán đông.
+1386 xe-tu-lai-vong | Hôm kia bà với ông Derek bị xe tự lái chở nhầm.
+1387 vay-no | Hôm kia bà vay tiền chị Rebecca.
+1388 found | Hôm qua anh nhặt được ví, đem trả ông Simon.
+1389 di-cho-bi-hoi | Ba hôm trước chị đi chợ, bị anh Hector hỏi khó.
+1390 nau-chay | Hôm kia anh nấu ăn bị cháy, khói kín bếp.
+1391 nhat-duoc-vi | Hôm nay chị nhặt được đồ rơi, đem trả anh Colin.
+1392 contest | Ba hôm trước bà thắng cuộc thi ở ngày hội.
+1393 tra-dat-ven-thac | Hôm kia anh ký giấy lấy lại đất cho người Wampanoag.
+1394 thu-hong | Ba hôm trước anh làm thử món mới mà hỏng.
+1395 bo-tron | Hôm nay anh biết chị Juba bỏ trốn mà không khai.
+1396 so-no-cho | Hôm kia chị bán chịu cho bà Anna.
+1397 ly-hon | Hôm nay chị ly hôn với anh Henry.
+1398 suong-day | Hôm qua ông gặp anh Arthur giữa sương mù dày.
+1399 chuyen-ben-gieng | Hôm qua anh trò chuyện với ông Jacob bên giếng.
+1400 chup-anh-cuoi | Hôm nay anh chụp ảnh cưới với chị Dolores giữa phố.
+1401 khoi-benh | Hôm qua chị khoẻ lại, được về nhà.
+1402 ket-than | Hôm qua chị và anh Abe thành bạn thân.
+1403 chup-anh-cuoi | Ba hôm trước anh chụp ảnh cưới với chị Eleanor giữa phố.
+1404 tranh-luan | Hôm qua anh tranh luận với anh Gideon giữa quảng trường.
+1405 confess | Ba hôm trước anh tự tới nhận tội.
+1406 xe-tu-lai-vong | Hôm nay ông với chị Dolores bị xe tự lái chở nhầm.
+1407 thu-qua-bien | Hôm kia chị nhận được thư từ bên kia biển.
+1408 laid | Hôm nay anh mất việc vì chỗ làm cắt người.
+1409 truong-vang | Dạo này trường đóng bớt lớp vì ít trẻ.
+1410 sinh-con | Hôm nay chị sinh bé Eric.
+1411 bua-rau-that | Hôm nay anh ăn bữa rau trồng từ đất thật.
+1412 nghe-dai-chung | Hôm kia bà ngồi nghe đài với cả nhà.
+1413 sinh-nhat-hai-lich | Hôm qua anh mừng sinh nhật lần hai trong năm.
+1414 truyen-nghe | Ba hôm trước anh được bà Lucy nhận dạy nghề.
+1415 gop-hui | Hôm kia bà được cả khu góp tiền giúp.
+1416 adopt | Hôm kia bé được chị Ngozi nhận làm con nuôi.
+1417 thay-gioi-bo-di | Hôm qua cô bé tiễn chị Yvonne sang trường khác dạy.
+1418 hoc-viec-ngay-dau | Ba hôm trước bà dạy cô bé Charity buổi học việc đầu tiên.
+1419 chuyen-tau-dau | Hôm kia chuyến tàu đầu tiên vào ga thành phố.
+1420 atone | Hôm qua anh gây tai nạn, bị cấm lái xe.
+1421 hai-nha-gap | Hôm qua anh với người yêu là Eleanor đưa hai nhà gặp mặt.
+1422 cuu-kip | Hôm qua bà suýt chết, may mà qua khỏi.
+1423 tang-luong | Hôm kia bà được tăng lương.
+1424 giai-thieu-nhi | Hôm qua bé đánh bóng chày với đội thiếu nhi.
+1425 co-bac | Hôm kia anh thua sạch tiền ở sòng bạc.
+1426 do-cu | Hôm kia anh dọn nhà, ngồi xem lại đồ cũ.
+1427 ra-toa-doi-tu-do | Hôm qua chị mừng bà Ruth thắng kiện, được tự do.
+1428 phuoc-tau | Hôm kia ông đưa tàu ra dự lễ ban phước.
+1429 together | Hôm qua 35 người góp công dựng lại chợ cá Bến Phà.
+1430 date | Hôm kia anh và chị Rose thành một đôi.
+1431 crash | Sáng nay anh cưỡi ngựa lao ra khỏi đường.
+1432 bo-che-do-no-le | Hôm qua chế độ nô lệ bị bãi bỏ.
+1433 broken | Ba hôm trước cuộc đình công thất bại, thợ đi làm lại.
+1434 rung-dat | Sáng nay đất rung.
+1435 hoc-viec-ngay-dau | Ba hôm trước chị dạy cậu Cudjoe buổi học việc đầu tiên.
+1436 bo-che-do-no-le | Hôm qua chế độ nô lệ bị bãi bỏ.
+1437 hat-ve-khuya | Đêm qua chị vừa đi vừa hát giữa phố khuya.
+1438 thanh-tho-gioi | Hôm nay chị được khen là làm việc giỏi.
+1439 giu-cay | Ba hôm trước chị cùng cả phố đứng giữ cái cây.
+1440 chay-lan | Vừa nãy lửa lan sang xưởng in Chữ Nổi.
+1441 chia-gio-tho | Hôm nay anh chia cho ông Daniel một giờ không khí.
+1442 goi-lam-boi-tham | Ba hôm trước anh được gọi làm bồi thẩm ở toà.
+1443 exposed | Ba hôm trước anh phát hiện chị Joan ngoại tình.
+1444 nghi-ra-thu-moi | Hôm nay bà nghĩ ra một thứ mới.
+1445 chay-quanh-pho | Hôm qua chị chạy giải quanh thành phố.
+1446 dung-bia | Hôm kia ông được dựng bia tưởng nhớ.
+1447 vo-no-day-chuyen | Hôm qua ba tiệm vỡ nợ liền nhau.
+1448 together | Ba hôm trước tám người góp công dựng lại xưởng thuyền gỗ Cửa Sông.
+1449 hop-mat-ho | Ba hôm trước chị dự buổi họp mặt cả họ.
+1450 khach-quen | Dạo này chị là khách quen của chị Rachel.
+1451 born | Ba hôm trước anh đón bé Alice chào đời.
+1452 nha-hoang | Hôm kia bé cùng lũ bạn chơi trong nhà hoang.
+1453 dung-nha-kho | Hôm nay anh được cả thị trấn dựng giúp nhà kho.
+1454 bo-nha-di | Ba hôm trước cậu bỏ nhà đi.
+1455 hop-giao-uoc | Hôm kia chị bàn giao ước với người Wampanoag.
+1456 lac-trong-sieu-thi | Ba hôm trước chị bị lạc người nhà trong siêu thị.
+1457 don-hien-truong | Chiều nay đường được dọn xong, xe lại chạy.
+1458 low | Dạo này anh buồn tới mức chẳng thiết gì.
+1459 ong-ba-ke | Chiều nay bé ngồi nghe ông Terrence kể chuyện ngày xưa.
+1460 split | Hôm qua chị và anh Nathan chia tay nhau.
+1461 hat-ve-khuya | Hôm qua anh vừa đi vừa hát giữa phố khuya.
+1462 van-dong-ho | Ba hôm trước anh vặn chậm đồng hồ bắt thợ làm thêm.
+1463 cho-doi-xuong | Dạo này buôn bán ế ẩm khắp chợ.
+1464 tiec-cuoi-nam | Hôm qua anh hát ở tiệc cuối năm của công ty.
+1465 school | Hôm qua bé đi học buổi đầu tiên.
+1466 arrest | Ba hôm trước chị bị bắt.
+1467 ong-ba-ke | Vừa nãy bé ngồi nghe bà Chloe kể chuyện ngày xưa.
+1468 shaped | Dạo này anh sống lầm lì, ít tin ai.
+1469 bi-chan-hang | Hôm nay hàng của thành phố bị nơi khác chặn.
+1470 goi-lam-boi-tham | Ba hôm trước bà được gọi làm bồi thẩm ở toà.
+1471 moc-tui | Hôm kia chị lấy trộm tiền.
+1472 lop-toi | Hôm kia chị đi học lớp buổi tối.
+1473 ill | Hôm nay chị đổ bệnh vì sốt ban.
+1474 may-dau-nham | Ba hôm trước chị bị máy giao hàng đậu nhầm ban công.
+1475 may-xin-ten | Hôm nay bà bảo lãnh cho cỗ máy xin có tên.
+1476 phong-hoa | Hôm kia anh bị ông Nabil đốt nhà.
+1477 lam-lanh | Hôm kia anh làm lành với chị Zofia.
+1478 sinh-con | Hôm kia chị sinh bé Aaron.
+1479 nguoi-tre-len-ghe | Hôm nay chị thành người trẻ nhất hội đồng.
+1480 cho-linh-kien | Hôm nay chị đổi linh kiện với ông Michael ở chợ.
+1481 repay | Hôm nay anh giúp lại chị Imani để trả ơn cũ.
+1482 doc-bao-chung | Hôm qua anh đọc báo cho cả nhóm nghe.
+1483 ngoi-hien | Sáng nay chị ngồi hiên nhà trò chuyện với ông Jonas.
+1484 rao-nham | Hôm kia bà rao nhầm tin, cả chợ chạy sai chỗ.
+1485 vu-hoi-cuoi-cap | Ba hôm trước cô bé đi vũ hội cuối cấp.
+1486 dem-tat-den | Hôm kia cả khu tắt đèn ngắm trời một đêm.
+1487 reopen | Hôm qua dịch tan, quán xá mở lại.
+1488 sober | Hôm kia anh bỏ hẳn được rượu.
+1489 left | Hôm qua bé bị bỏ quên tới tối.
+1490 xay-lon | Ba hôm trước thành phố khởi công một công trình lớn.
+1491 nham-nhom-lop | Hôm nay anh nhắn nhầm vào nhóm phụ huynh.
+1492 chuyen-ben-gieng | Hôm qua bà trò chuyện với bà Susanna bên giếng.
+1493 bo-nha-di | Ba hôm trước cậu bỏ nhà đi.
+1494 di-cho-bi-hoi | Hôm qua chị gặp ông Gerrit ở chợ, hỏi cho ra lẽ.
+1495 xem-ky-uc-cu | Hôm qua ông cho cả lớp xem ký ức của mình.
+1496 hai-bien-bau-cu | Ba hôm trước anh bầu khác phe với chị Lauren mà vẫn thân.
+1497 hang-xom-on | Đêm qua anh gõ tường vì nhà ông Carlo ồn.
+1498 dua-giang-den | Hôm kia chị đua giăng đèn trước nhà với anh Tyler.
+1499 vay-no | Hôm nay bà cho bà Ashley vay tiền.
+1500 wrong | Hôm nay chị bị bắt oan.
+1501 mat-moi | Hôm qua chị mất mối hàng lớn.
+1502 thi-may-tu-che | Ba hôm trước cô bé đem máy tự chế đi thi.
+1503 lap-hoi-tho | Hôm qua bà lập hội thợ.
+1504 quyen-gop | Hôm kia anh đi gom tiền giúp chị Hannah.
+1505 sap-nha | Đêm qua trại rong Vịnh Đèn sập.
+1506 phai-long | Dạo này chị thầm thích anh Johann.
+1507 clear | Hôm kia chị được minh oan.
+1508 hai-to-bo-nhiem | Hôm kia hai người cùng cầm giấy bổ nhiệm.
+1509 lac-trong-sieu-thi | Ba hôm trước ông bị lạc người nhà trong siêu thị.
+1510 dem-nguoc | Hôm qua cả thành phố đếm ngược đón năm mới.
+1511 xe-tu-lai-vong | Ba hôm trước bà với chị Pilar bị xe tự lái chở nhầm.
+1512 dung-ra-che | Hôm qua bé bênh bé Rafael khỏi bị bắt nạt.
+1513 tu-do-me-gui | Hôm nay anh gửi cho anh Derek một thùng đồ.
+1514 moved | Hôm qua bà dọn sang nhà mới.
+1515 cho-muon | Hôm qua anh đưa tiền giúp bà Abigail.
+1516 bo-nghe-theo-y-thich | Hôm qua chị bỏ nghề cũ, theo việc mình thích.
+1517 phieu-tien-truong | Ba hôm trước dân bỏ phiếu vay tiền xây trường.
+1518 tranh-thua-ke | Hôm kia chị tranh phần thừa kế với chị Susanna.
+1519 duoc-tra-loi | Hôm kia chị được thành phố trả lời đơn.
+1520 sinh-nhat-hai-lich | Hôm qua bà mừng sinh nhật lần hai trong năm.
+1521 mua-lon | Đêm qua mưa lớn đổ xuống.
+1522 collapse | Hôm qua ông đang đứng thì ngã quỵ.
+1523 khau-chan | Hôm kia bà khâu chung một tấm chăn với bà Hope.
+1524 dat-ten | Ba hôm trước anh bàn mãi chưa chọn được tên con.
+1525 mat-moi | Hôm nay ông mất mối hàng lớn.
+1526 divorce | Ba hôm trước anh ly hôn với chị Samira.
+1527 ruin | Sáng nay tiệm bánh Medeiros cháy rụi.
+1528 bo-tron | Ba hôm trước anh biết bà Judith bỏ trốn mà không khai.
+1529 uong-qua-chen | Hồi tối ông ngồi uống rượu.
+1530 clean | Vừa nãy đường được dọn xong, xe lại chạy.
+1531 thu-qua-bien | Hôm qua bà nhận được thư từ bên kia biển.
+1532 mua-nha-dau-tien | Ba hôm trước chị vay tiền mua căn nhà đầu tiên.
+1533 xe-buyt-vang | Hôm nay bé đi xe buýt vàng tới trường.
+1534 thay-gioi-bo-di | Hôm kia chị rời trường, sang nơi khác dạy.
+1535 chua-chay | Sáng nay đám cháy được dập tắt.
+1536 mat-tuoi-gia | Hôm qua ông qua đời.
+1537 bi-chan-hang | Hôm nay hàng của thành phố bị nơi khác chặn.
+1538 cham-nguoi-gia | Dạo này anh ngày nào cũng chăm bà Judith.
+1539 dat-ten | Hôm kia anh bàn mãi chưa chọn được tên con.
+1540 grown | Hôm nay anh đủ tuổi thành người lớn.
+1541 nha-hoang | Ba hôm trước bé cùng lũ bạn chơi trong nhà hoang.
+1542 me-ruou-tao | Hôm nay bà ủ xong mẻ rượu táo đầu mùa.
+1543 cuu-tro | Hôm kia bà nhận tiền trợ cấp thất nghiệp.
+1544 dem-ke-ma | Hôm nay ông kể chuyện ma cho bé Barbara nghe.
+1545 doan-phim-lan | Hôm nay anh bị quay phim, đoạn phim lan khắp phố.
+1546 ill | Ba hôm trước anh bị phổi bụi.
+1547 doan-tu | Ba hôm trước anh gặp lại chị Lydia sau nhiều năm.
+1548 huy-hon | Ba hôm trước chị bị anh Carlos huỷ hôn.
+1549 tin-don | Hôm qua ông đồn chuyện của anh Oscar.
+1550 bai-nhiem | Hôm qua bà gom chữ ký bãi nhiệm thị trưởng.
+1551 dat-ten | Hôm nay chị bàn mãi chưa chọn được tên con.
+1552 cau-hon | Hôm nay anh được chị Jasmine hỏi cưới.
+1553 tai-nan-lao-dong | Hôm qua anh bị tai nạn lúc làm việc.
+1554 di-bo-doi-phieu | Hôm nay bà đi tuần hành đòi quyền bầu.
+1555 refuse | Hôm qua anh từ chối lời tỏ tình của anh Nabil.
+1556 cold | Hôm nay anh hay tin vụ của mình bế tắc.
+1557 tuyen-bo-tu-lap | Hôm kia anh đọc tuyên bố tự lập giữa quảng trường.
+1558 khoi-benh | Hôm kia ông khoẻ lại, được về nhà.
+1559 cong-thuc-ba | Ba hôm trước cô bé được ông Walter dạy nấu món gia truyền.
+1560 ong-ba-ke | Chiều nay bà kể chuyện ngày xưa cho bé Hector nghe.
+1561 tan-truong | Đêm qua cậu tan học, rủ bạn ra quán.
+1562 mo-tiem | Ba hôm trước chị khai trương xưởng mộc phố Cordage.
+1563 xe-buyt-vang | Hôm kia bé đi xe buýt vàng tới trường.
+1564 mua-sao-qua-vom | Hôm qua cả thành phố tắt đèn ngắm mưa sao.
+1565 thong-doc-moi | Hôm kia thống đốc mới xuống tàu.
+1566 bua-trua-chung | Hôm nay chị ăn trưa chung với cả chỗ làm.
+1567 nang-han | Dạo này nắng gắt kéo dài.
+1568 drink | Vừa nãy anh ngồi uống rượu.
+1569 thu-qua-bien | Hôm kia anh nhận được thư từ bên kia biển.
+1570 dat-ten | Hôm kia anh bàn mãi chưa chọn được tên con.
+1571 lan-vach | Hôm qua chị cho cắm cọc lấn đất người Wampanoag.
+1572 cho-muon | Hôm nay anh được bà Mercy cho ở nhờ.
+1573 dat-ten | Hôm qua chị bàn mãi chưa chọn được tên con.
+1574 trom-nha | Ba hôm trước ông bị trộm vào nhà lấy đồ.
+1575 lam-khuya | Hôm nay bà làm thêm tới khuya.
+1576 dem-so-dan | Hôm kia thành phố đếm số dân.
+1577 tam-su | Vừa nãy chị ngồi nghe ông Quash tâm sự.
+1578 xem-bong | Ba hôm trước anh xem trận chung kết với cả phố.
+1579 thuong-mua | Hôm qua bà được chỗ làm thưởng tiền.
+1580 thi-danh-van | Hôm qua bé dự cuộc thi đánh vần.
+1581 chuyen-ben-gieng | Hôm kia bà trò chuyện với chị Ruth bên giếng.
+1582 tiec-nha | Hôm nay anh mời bạn bè tới nhà ăn tiệc.
+1583 cham-nguoi-gia | Dạo này anh ngày nào cũng chăm bà Rose.
+1584 hire | Hôm kia chị được nhận làm thợ may buồm.
+1585 quy-can | Hôm qua quỹ thành phố cạn tiền.
+1586 xach-do-giup | Vừa nãy anh xách giúp bà Constance túi đồ nặng.
+1587 cat-bang | Hôm qua thành phố khánh thành công trình mới.
+1588 confess | Hôm qua chị ra đầu thú.
+1589 maimed | Hôm qua anh bị tai nạn lúc làm việc.
+1590 nhan-nuoi | Hôm nay anh nhận bé Temperance làm con nuôi.
+1591 doi-dat-ra-toa | Hôm nay anh kiện đòi đất cho người Wampanoag.
+1592 hai-phut-moi-nguoi | Hôm qua anh phát biểu hai phút trước hội đồng.
+1593 vuon-chung | Hôm qua khu đất trống thành vườn rau chung.
+1594 khach-quen | Dạo này bà hay ghé quán của ông Greg.
+1595 ra-ung-cu | Hôm qua anh ra ứng cử.
+1596 don-xin-tu-do | Hôm nay chị ký đơn đòi tự do, hội đồng gác lại.
+1597 cold | Hôm nay chị hay tin vụ của mình bế tắc.
+1598 giao-thuong | Ba hôm trước thành phố mở đường buôn với nơi xa.
+1599 mon-la | Hôm nay chị bày bán một món mới lạ.
+1600 dung-bia | Ba hôm trước ông được dựng bia tưởng nhớ.
+1601 tuyen-bo-tu-lap | Ba hôm trước chị đọc tuyên bố tự lập giữa quảng trường.
+1602 sinh-nhat-hai-lich | Hôm nay ông mừng sinh nhật lần hai trong năm.
+1603 wed | Hôm kia chị cưới anh Tyler.
+1604 sa-vao-nghien | Dạo này anh không bỏ được rượu.
+1605 mon-la | Hôm kia ông bày bán một món mới lạ.
+1606 buoc-lon | Ba hôm trước bé tự buộc được dây giày, bố là David khen.
+1607 mat-vi-benh | Hôm qua anh qua đời.
+1608 order | Ba hôm trước quán ăn Toa Tàu trúng đơn hàng lớn.
+1609 thi-may-tu-che | Hôm nay cậu đem máy tự chế đi thi.
+1610 friend | Hôm qua chị và chị Bridget thành bạn thân.
+1611 coi-tan-ca | Sáng nay anh tan ca, ra khỏi xưởng.
+1612 cham-nguoi-gia | Dạo này bà được chị Lauren chăm mỗi ngày.
+1613 phieu-tien-truong | Hôm kia dân bỏ phiếu vay tiền xây trường.
+1614 lop-chat | Dạo này bé phải ngồi ba đứa một bàn.
+1615 duc-chuong | Hôm qua cả thị trấn góp đồng đúc chuông.
+1616 tro-cu-ve | Hôm nay chị gặp lại người từng dạy mình là bà Beth.
+1617 mayor | Hôm qua chị thắng cử, đứng đầu thành phố.
+1618 thi-may-tu-che | Hôm kia cô bé đem máy tự chế đi thi.
+1619 bo-tron | Hôm nay ông biết bà Ruth bỏ trốn mà không khai.
+1620 tro-nghich-ra-chuyen | Hôm kia bé nghịch chơi mà phát hiện ra điều mới.
+1621 cho-linh-kien | Hôm qua chị đổi linh kiện với anh Aaron ở chợ.
+1622 so-con | Hôm nay anh với anh Samuel khoe con, không ai chịu thua.
+1623 ra-luat | Hôm nay thành phố ra luật mới.
+1624 trong-cay | Hôm kia ông trồng một cây non trước nhà.
+1625 cho-doi-len | Dạo này buôn bán khá lên, hàng bán chạy.
+1626 wed | Hôm kia chị cưới anh Anil.
+1627 to-tinh | Hôm kia chị nhận lời yêu anh Luis.
+1628 ill | Ba hôm trước anh đổ bệnh vì cúm mùa.
+1629 lam-khuya | Hôm qua chị làm thêm tới khuya.
+1630 truong-vang | Dạo này trường đóng bớt lớp vì ít trẻ.
+1631 quan-ngam | Hôm qua chị vào quán rượu giấu sau tiệm bánh.
+1632 van-dong-ho | Hôm nay chị vặn chậm đồng hồ bắt thợ làm thêm.
+1633 sinh-nhat-hai-lich | Hôm nay anh mừng sinh nhật lần hai trong năm.
+1634 order | Hôm qua xưởng đóng thùng phố Cooper trúng đơn hàng lớn.
+1635 suong-day | Hôm kia chị gặp chị Martha giữa sương mù dày.
+1636 bau-cu | Hôm qua chị thắng cử, đứng đầu thành phố.
+1637 moved | Hôm kia bà chuyển tới nhà mới.
+1638 phim-ngoai-troi | Hôm nay anh lái xe đi xem phim ngoài trời.
+1639 co-bac | Hôm qua anh thua sạch tiền ở sòng bạc.
+1640 cuu-tro | Hôm qua chị nhận tiền trợ cấp thất nghiệp.
+1641 co-thai | Ba hôm trước chị biết mình có thai.
+1642 hai-bien-bau-cu | Hôm nay chị bầu khác phe với chị Rose mà vẫn thân.
+1643 ban-ky-uc | Hôm qua anh biết ông Takeshi bán ký ức về mình.
+1644 dem-so-dan | Hôm kia thành phố đếm số dân.
+1645 ill | Hôm kia anh đổ bệnh vì đậu mùa.
+1646 call | Vừa nãy chị được ông John gọi cứu hộ.
+1647 chia-tay | Hôm qua anh và chị Prudence chia tay nhau.
+1648 lost | Hôm kia sạp vải Cảng Cũ mất mối hàng lớn.
+1649 tro-cu-ve | Hôm kia bà gặp lại học trò cũ là chị Maria.
+1650 lac-trong-sieu-thi | Hôm qua anh bị lạc người nhà trong siêu thị.
+1651 be-boi | Hôm nay chị bị phanh phui bê bối.
+1652 spared | Hôm kia bà suýt chết, may mà qua khỏi.
+1653 cho-doi-len | Dạo này buôn bán khá lên, hàng bán chạy.
+1654 shaped | Dạo này anh sống lầm lì, ít tin ai.
+1655 man-han | Hôm kia chị ra tù.
+1656 fire | Chiều nay xưởng đóng thùng phố Cooper bốc cháy.
+1657 thu-qua-bien | Hôm nay chị nhận được thư từ bên kia biển.
+1658 ca-trich-ve | Hôm kia bé ra suối đếm cá trích về.
+1659 crush | Dạo này anh được anh James thầm thích.
+1660 tho-mua-xuong | Hôm kia anh cùng thợ góp vốn mua lại xưởng.
+1661 nha-moi-ve-ngo | Hôm nay chị mới dọn tới, được chị Yolanda mang bánh chào.
+1662 cho-den-do | Vừa nãy anh cùng anh Alex chờ đèn đỏ giữa phố vắng.
+1663 jailed | Hôm kia chị bị phạt tù một năm.
+1664 tap-ngua | Hôm nay anh tập cưỡi ngựa, ngã mấy lần.
+1665 vu-hoi-cuoi-cap | Ba hôm trước cô bé đi vũ hội cuối cấp.
+1666 dem-nguoc | Hôm qua cả thành phố đếm ngược đón năm mới.
+1667 sinh-doc-duong | Ba hôm trước anh đỡ đẻ giúp chị Barbara giữa đường.
+1668 lac-trong-sieu-thi | Hôm nay ông bị lạc người nhà trong siêu thị.
+1669 tiec-bat-ngo | Hôm nay ông được cả nhà làm tiệc bất ngờ.
+1670 bury | Hôm nay ông được mọi người đưa tiễn lần cuối.
+1671 dem-nguoc | Hôm qua cả thành phố đếm ngược đón năm mới.
+1672 thay-moi | Hôm qua chị nhận dạy lớp của cô bé Susanna.
+1673 cold | Hôm qua bà hay tin vụ của mình bế tắc.
+1674 mat-viec | Ba hôm trước anh bị cho thôi việc.
+1675 do-cu | Hôm qua chị dọn nhà, ngồi xem lại đồ cũ.
+1676 bo-luat-cu | Hôm qua thành phố bỏ một luật cũ.
+1677 to-tinh | Hôm qua chị và chị Miriam thành một đôi.
+1678 tim-nguoi-nha | Hôm nay bà tìm được anh Elijah nhờ tin trên báo.
+1679 hop-xom | Hôm nay anh đi họp khu phố.
+1680 freed | Hôm qua chị mãn hạn tù, được về nhà.
+1681 cho-tan-som | Hôm qua ông thuê chị Peggy trông tiệm.
+1682 ban-do-truoc-san | Hôm qua anh mua đồ cũ của bà Eleni trước sân.
+1683 thu-duoc | Hôm nay anh làm thử món mới và thành công.
+1684 ly-hon | Hôm kia anh và chị Eleanor ly hôn.
+1685 goi-nham-so | Hôm nay bà gọi nhầm số rồi trò chuyện với bà Yvonne.
+1686 hop-xom | Ba hôm trước chị đi họp khu phố.
+1687 hai-phut-moi-nguoi | Hôm nay chị phát biểu hai phút trước hội đồng.
+1688 rut-tien | Hôm kia người ta đổ đi rút tiền.
+1689 may-dau-nham | Hôm nay ông bị máy giao hàng đậu nhầm ban công.
+1690 be-boi | Hôm nay chị bị phanh phui bê bối.
+1691 duoc-tra-loi | Ba hôm trước anh được thành phố trả lời đơn.
+1692 crush | Dạo này chị được chị Elena thầm thích.
+1693 bat-nham | Ba hôm trước chị bị bắt oan.
+1694 nhan-viec | Hôm qua anh được nhận làm thợ vá vòm.
+1695 suong-day | Hôm kia anh gặp ông Frank giữa sương mù dày.
+1696 spread | Vừa nãy lửa lan sang lò rèn phố Mill.
+1697 dung-ra-che | Ba hôm trước bé bênh cô bé Odete khỏi bị bắt nạt.
+1698 tre-khoi-nghiep | Hôm qua bà mua nước chanh của bé Dominic.
+1699 bo-nha-di | Hôm nay cậu bỏ nhà đi.
+1700 an-thu | Hôm nay bà ăn thử no bụng ở cửa hàng, không mua gì.
+1701 ra-toa-doi-tu-do | Hôm kia anh thắng kiện, giành lại tự do.
+1702 shut | Ba hôm trước quán xá, trường học phải đóng cửa vì dịch.
+1703 truong-vang | Dạo này trường đóng bớt lớp vì ít trẻ.
+1704 co-bac | Hôm kia anh thua sạch tiền ở sòng bạc.
+1705 ve-bay-le-so | Hôm qua anh vẽ bậy lên lề sổ nhà thờ.
+1706 mua-thi | Hôm qua cô bé học thi tới khuya.
+1707 tron-hoc | Ba hôm trước bé trốn học đi chơi.
+1708 nguoi-cua-nam | Hôm kia anh được chọn làm người của năm.
+1709 strike | Hôm nay chị rủ cả chỗ làm đình công.
+1710 tien-nha-len | Ba hôm trước bà bị tăng tiền nhà.
+1711 outbreak | Hôm nay phổi bụi bùng thành dịch.
+1712 promo | Hôm kia anh được giao chức cao hơn.
+1713 sinh-nhat-thanh-pho | Ba hôm trước thành phố mừng sinh nhật.
+1714 truyen-nghe | Ba hôm trước ông nhận dạy nghề cho anh Caleb.
+1715 dung-ra-che | Hôm qua bé bênh bé Beth khỏi bị bắt nạt.
+1716 low | Dạo này anh buồn tới mức chẳng thiết gì.
+1717 lost | Hôm nay tiệm sách phố School mất mối hàng lớn.
+1718 ga-tay-chay | Hôm nay chị nướng cháy con gà tây ngày lễ.
+1719 dua-giang-den | Hôm kia ông đua giăng đèn trước nhà với ông Marcus.
+1720 hooked | Dạo này chị nghiện rượu.
+1721 tra-dat-ven-thac | Hôm nay bà ký giấy lấy lại đất cho người Wampanoag.
+1722 lam-khuya | Hôm qua chị làm thêm tới khuya.
+1723 hang-e | Dạo này chị bán ế, hàng chất đống.
+1724 me-ruou-tao | Hôm qua chị ủ xong mẻ rượu táo đầu mùa.
+1725 ho-tren-duong | Ba hôm trước bà trồng hoa vào ổ gà trước nhà.
+1726 freed | Hôm kia chị ra tù.
+1727 an-trua-tren-dam | Hôm nay chị ăn trưa trên dầm thép với cả đội.
+1728 den-dau-pho | Hôm qua phố có ngọn đèn đường đầu tiên.
+1729 shaped | Dạo này chị sống lầm lì, ít tin ai.
+1730 thay-gioi-bo-di | Hôm nay bé tiễn anh Minh sang trường khác dạy.
+1731 collapse | Đêm qua ông đang đứng thì ngã quỵ.
+1732 arrest | Hôm kia anh bị bắt.
+1733 chup-anh-cuoi | Ba hôm trước chị chụp ảnh cưới với người yêu là Martin giữa phố.
+1734 mua-long | Ba hôm trước anh phát quà lấy lòng dân.
+1735 tang-luong | Hôm nay chị được tăng lương.
+1736 hai-tiem-dua | Dạo này ông đua hạ giá với tiệm của chị Margaret.
+1737 shaped | Dạo này chị sống lầm lì, ít tin ai.
+1738 ong-ba-ke | Vừa nãy ông kể chuyện ngày xưa cho bé Jordan nghe.
+1739 ra-rieng | Hôm kia anh dọn ra ở riêng.
+1740 cau-hon | Hôm nay anh được chị Katie cầu hôn.
+1741 tra-dat-ven-thac | Hôm kia bà ký giấy lấy lại đất cho người Wampanoag.
+1742 cong-thuc-ba | Hôm qua bà dạy cậu Nathaniel nấu món gia truyền.
+1743 buon-lau | Dạo này anh buôn hàng lậu.
+1744 nham-nhom-lop | Ba hôm trước chị nhắn nhầm vào nhóm phụ huynh.
+1745 tan-truong | Sáng nay cậu tan học rồi kéo bạn đi ăn.
+1746 sap-nha | Vừa nãy chợ cá Bến Phà sập.
+1747 cho-muon | Hôm qua ông cho chị Yvonne về ở nhờ.
+1748 goi-nham-so | Ba hôm trước ông gọi nhầm số rồi trò chuyện với anh David.
+1749 school | Hôm kia bé đi học buổi đầu tiên.
+1750 mayor | Hôm nay anh thắng cử, đứng đầu thành phố.
+1751 chay-nha | Sáng nay lò gốm Men Xanh bốc cháy.
+1752 out | Vừa nãy đám cháy được dập tắt.
+1753 dua-giang-den | Ba hôm trước ông đua giăng đèn trước nhà với anh Rafael.
+1754 nounit | Sáng nay gọi phu cáng mà không đội nào rảnh.
+1755 di-cho-bi-hoi | Hôm qua anh đi chợ, bị chị Lucia hỏi khó.
+1756 hat-rong | Hôm nay bà hát dạo ở quán trọ.
+1757 ngap | Chiều nay nước ngập vào phố.
+1758 vo-no-day-chuyen | Hôm nay ba tiệm vỡ nợ liền nhau.
+1759 call | Hôm qua ông gọi cứu hộ cho anh Josiah.
+1760 broken | Hôm qua cuộc đình công thất bại, thợ đi làm lại.
+1761 ban-ky-uc | Hôm qua chị bán ký ức về bà Susan.
+1762 refuse | Hôm kia chị từ chối lời tỏ tình của chị Renee.
+1763 hoc-gioi | Hôm nay bé được thầy cô khen học giỏi.
+1764 sinh-nhat-hai-lich | Ba hôm trước anh mừng sinh nhật lần hai trong năm.
+1765 keys | Vừa nãy chị say, được ông Josiah ngăn không cho cưỡi ngựa.
+1766 hua-truoc-dam-dong | Ba hôm trước chị đứng hứa trước đám đông.
+1767 doi-ca-giup | Ba hôm trước bà làm thay ca cho ông Luis.
+1768 unit | Hôm kia thành phố có thêm một đội phu cáng.
+1769 kiem-so | Hôm qua bà bị kiểm sổ, tiền quỹ hụt.
+1770 bua-rau-that | Hôm kia chị ăn bữa rau trồng từ đất thật.
+1771 bo-luat-cu | Hôm qua thành phố bỏ một luật cũ.
+1772 tiec-nghi-huu | Hôm kia bà về hưu, chỗ làm mở tiệc tiễn.
+1773 crush | Dạo này chị thầm thích chị Ling.
+1774 hai-nha-gap | Hôm nay anh với người yêu là Abigail đưa hai nhà gặp mặt.
+1775 khoi-benh | Hôm qua ông bình phục, được về nhà.
+1776 ban-luu-thuc | Hôm kia chị có bản sao ký ức tỉnh dậy.
+1777 phat-len | Dạo này ông làm ăn phát đạt.
+1778 party | Hôm nay anh mời bạn bè tới nhà ăn tiệc.
+1779 quan-ngam | Hôm nay anh vào quán rượu giấu sau tiệm bánh.
+1780 gia-tang | Hôm kia giá cả tăng vọt.
+1781 ca-trich-ve | Ba hôm trước bé ra suối đếm cá trích về.
+1782 drink | Vừa nãy bà ngồi uống rượu.
+1783 tiec-nghi-huu | Hôm kia bà về hưu, chỗ làm mở tiệc tiễn.
+1784 hoc-gioi | Hôm qua cô bé được thầy cô khen học giỏi.
+1785 chia-tien-quy | Hôm nay hội đồng thành phố họp chia ngân sách.
+1786 trong-cay | Hôm qua ông trồng một cây non trước nhà.
+1787 sa-vao-nghien | Dạo này ông nghiện rượu.
+1788 ngap | Vừa nãy nước ngập vào phố.
+1789 tiec-bat-ngo | Hôm kia ông được cả nhà làm tiệc bất ngờ.
+1790 xe-buyt-vang | Hôm qua bé đi xe buýt vàng tới trường.
+1791 tron-hoc | Ba hôm trước cô bé trốn học đi chơi.
+1792 ten-trong-so-cu | Hôm qua bé giúp ông Ryan tìm tên tổ tiên trong sổ.
+1793 grow | Hôm nay sạp vải Cảng Cũ tuyển thêm 39 người.
+1794 ve-bay-le-so | Hôm qua ông vẽ bậy lên lề sổ nhà thờ.
+1795 buon-lau | Dạo này ông buôn hàng lậu.
+1796 cho-doi-xuong | Dạo này buôn bán ế ẩm khắp chợ.
+1797 hooked | Dạo này ông nghiện rượu.
+1798 nuoi-thu | Hôm kia bà nhận nuôi một con vật nhỏ.
+1799 cuu-tro | Hôm qua chị nhận tiền trợ cấp thất nghiệp.
+1800 o-dich | Ba hôm trước sốt ban bùng thành dịch.
+1801 dam-cuoi | Hôm kia chị làm đám cưới với anh Quân.
+1802 dung-bia | Hôm nay bà được dựng bia tưởng nhớ.
+1803 cong-thuc-ba | Ba hôm trước bé được ông Patrick dạy nấu món gia truyền.
+1804 nau-chay | Hôm qua chị nấu cháy cả nồi thức ăn.
+1805 doi-diem-lay-noi | Hôm qua ông mang phiếu giảm giá hết hạn đi mua hàng.
+1806 hear | Hôm nay chị nghe được một tin đồn.
+1807 chung-tay | Ba hôm trước 12 người góp công dựng lại quán chowder Mũi Đá.
+1808 em-be-duoi-ban | Hôm nay bé trốn dưới gầm bàn ăn vụng bánh.
+1809 khach-quen | Dạo này bà hay ghé quán của ông James.
+1810 chia-tay | Hôm kia chị chia tay anh Amos.
+1811 lap-hoi-tho | Hôm nay chị lập hội thợ.
+1812 bua-trua-chung | Ba hôm trước anh ăn trưa chung với cả chỗ làm.
+1813 ra-toa-doi-tu-do | Ba hôm trước bà mừng chị Candace thắng kiện, được tự do.
+1814 reopen | Hôm nay dịch tan, quán xá mở lại.
+1815 hai-bien-bau-cu | Hôm nay anh bầu khác phe với chị Fiona mà vẫn thân.
+1816 wrong | Hôm nay anh bị bắt oan.
+1817 doi-dat-ra-toa | Ba hôm trước bà kiện đòi đất cho người Wampanoag.
+1818 reach | Đêm qua tuần đêm tới nơi sau 26 phút.
+1819 cho-tan-som | Hôm qua anh được anh Marcus thuê trông tiệm.
+1820 mo-rong-tiem | Ba hôm trước anh mở rộng tiệm sang nhà bên.
+1821 chia-gio-tho | Hôm nay chị chia cho ông Rui một giờ không khí.
+1822 shaped | Dạo này anh sống lầm lì, ít tin ai.
+1823 het-hang | Hôm nay hàng khan, người ta xếp hàng dài.
+1824 theft | Ba hôm trước chị lấy trộm tiền.
+1825 tap-ngua | Hôm kia chị tập cưỡi ngựa, ngã mấy lần.
+1826 xe-dap-dau | Hôm qua anh mua chiếc xe đạp đầu tiên.
+1827 hoa-don-vien | Hôm qua ông nhận hoá đơn bệnh viện.
+1828 den-doi-mau | Ba hôm trước đèn cả phố cùng đổi màu.
+1829 nghi-ra-thu-moi | Ba hôm trước anh nghĩ ra một thứ mới.
+1830 thieu-nguoi-lam | Dạo này anh thiếu người làm.
+1831 slump | Dạo này chợ đời xuống, hàng ế.
+1832 bao-lon | Hôm kia bão lớn vào thành phố.
+1833 huy-hon | Hôm qua chị huỷ hôn với anh Felix.
+1834 teach | Ba hôm trước chị được bà Ximena nhận dạy nghề.
+1835 fired | Ba hôm trước chị bị cho thôi việc.
+1836 propose | Hôm kia chị được anh Josiah hỏi cưới.
+1837 come | Ba hôm trước chị tới thành phố tìm việc.
+1838 xem-ky-uc-cu | Hôm nay bà cho cả lớp xem ký ức của mình.
+1839 freed | Hôm kia anh ra tù.
+1840 thi-chowder | Hôm kia ông thi nấu súp nghêu với chị Jessica.
+1841 aid | Hôm nay bà túng tiền, được ông Jason giúp.
+1842 sober | Hôm kia anh bỏ hẳn được rượu.
+1843 mat-nguon | Đêm qua cả khu mất điện.
+1844 nho-trong-con | Ba hôm trước anh nhờ anh Imran trông con giúp.
+1845 bat-nat | Ba hôm trước bé bị bé Hendrick bắt nạt.
+1846 cat-gio | Hôm nay anh bị cắt bớt giờ làm.
+1847 nhay-cong-vien | Hôm kia bà nhảy theo ban nhạc ở công viên.
+1848 cham-nguoi-gia | Dạo này chị ngày nào cũng chăm bà Martha.
+1849 noi-canh-ky-luc | Hôm kia cả thành phố nướng chiếc bánh táo khổng lồ.
+1850 doi-mat-mot-ngay | Hôm nay ông đổi mắt nhìn với chị Irene một ngày.
+1851 nghe-dai-chung | Hôm qua anh ngồi nghe đài với cả nhà.
+1852 aid | Hôm nay ông cho anh Raymond về ở nhờ.
+1853 an-trua-tren-dam | Hôm qua chị ăn trưa trên dầm thép với cả đội.
+1854 me-ruou-tao | Hôm kia bà ủ xong mẻ rượu táo đầu mùa.
+1855 em-be-duoi-ban | Hôm qua bé trốn dưới gầm bàn ăn vụng bánh.
+1856 ill | Hôm qua chị đổ bệnh vì cúm mùa.
+1857 nghi-vi-tuyet | Ba hôm trước cậu được nghỉ học vì tuyết.
+1858 left | Ba hôm trước anh quên đón bé Renee tới tối.
+1859 nounit | Hồi tối gọi tuần đêm mà không đội nào rảnh.
+1860 moc-tui | Hôm qua anh lấy trộm tiền.
+1861 hat-rong | Ba hôm trước bà hát dạo ở quán trọ.
+1862 nounit | Sáng nay gọi xe cứu hoả mà không đội nào rảnh.
+1863 tuyen-bo-tu-lap | Hôm kia anh đọc tuyên bố tự lập giữa quảng trường.
+1864 hai-bien-bau-cu | Hôm kia anh bầu khác phe với chị Yvonne mà vẫn thân.
+1865 cuoi-trong-lop | Ba hôm trước bé với bé Nora cười rúc rích trong lớp.
+1866 mua-theo-lich | Hôm kia tới giờ mưa, cả thành phố ra tắm.
+1867 retire | Hôm kia bà làm buổi cuối rồi về hưu.
+1868 tron-hoc | Hôm nay cậu trốn học đi chơi.
+1869 ket-than | Hôm qua ông và ông Nils thành bạn thân.
+1870 nho-trong-con | Hôm kia chị nhờ anh Asa trông con giúp.
+1871 tang-luong | Ba hôm trước chị được tăng lương.
+1872 bua-banh-cuu-hoa | Hôm kia trạm cứu hoả mời cả khu ăn bánh.
+1873 can-dieu | Hôm kia anh bắt quả tang anh Leo cân gian.
+1874 tang-luong | Hôm qua ông được tăng lương.
+1875 danh-nhau | Vừa nãy bà xô xát với bà Elsje.
+1876 moved | Hôm nay chị chuyển tới nhà mới.
+1877 order | Hôm nay phở Bà Liên, đời thứ năm trúng đơn hàng lớn.
+1878 tre-khoi-nghiep | Hôm qua bé bày bán nước chanh trước nhà.
+1879 do-dau | Ba hôm trước anh nhận làm người đỡ đầu cho bé Obadiah.
+1880 quan-ba-gio-sang | Hôm kia chị ngồi quán với chị Helen tới ba giờ sáng.
+1881 thuong-mua | Hôm kia anh được chỗ làm thưởng tiền.
+1882 mayor | Hôm kia chị thắng cử, đứng đầu thành phố.
+1883 tin-don | Hôm qua chị đồn chuyện của chị Imani.
+1884 quan-ngam | Ba hôm trước ông vào quán rượu giấu sau tiệm bánh.
+1885 uong-qua-chen | Chiều nay bà ngồi uống rượu.
+1886 hop-ho-chia-viec | Hôm qua chị bàn với chị Kavita chia ngày chăm cha mẹ.
+1887 cuu-tro | Hôm qua anh nhận tiền trợ cấp thất nghiệp.
+1888 chia-gio-tho | Ba hôm trước anh được ông George chia một giờ không khí.
+1889 mon-la | Hôm kia anh bày bán một món mới lạ.
+1890 bau-cu | Hôm kia bà được bầu đứng đầu thành phố.
+1891 den-doi-mau | Hôm qua đèn cả phố cùng đổi màu.
+1892 doi-diem-lay-noi | Ba hôm trước chị mang phiếu giảm giá hết hạn đi mua hàng.
+1893 ve-bay-le-so | Hôm kia chị vẽ bậy lên lề sổ nhà thờ.
+1894 divorce | Hôm nay chị ly hôn với anh Ernesto.
+1895 confess | Hôm kia chị ra đầu thú.
+1896 ban-hang-hong | Hôm qua chị bán hàng hỏng, khách đổ bệnh.
+1897 le-ta-on | Ba hôm trước anh dự lễ tưởng niệm tổ tiên ngày Tạ ơn.
+1898 co-voi-may | Hôm qua ông đánh cờ với máy trong ca trực.
+1899 co-thai | Ba hôm trước anh hay tin chị Hilda có thai.
+1900 ra-toa-doi-tu-do | Ba hôm trước ông thắng kiện, giành lại tự do.
+1901 repay | Hôm qua bà được chị Tanya giúp lại để trả ơn cũ.
+1902 xe-buyt-vang | Hôm nay bé đi xe buýt vàng tới trường.
+1903 do-cu | Hôm qua ông dọn nhà, ngồi xem lại đồ cũ.
+1904 den-ky-chon | Hôm qua tới kỳ bầu người đứng đầu thành phố.
+1905 loc-xoay | Hồi tối chuông báo lốc xoáy vang lên.
+1906 mua-long | Hôm kia anh phát quà lấy lòng dân.
+1907 rung-dat | Đêm qua đất rung.
+1908 tro-dua-xuong | Hôm qua anh giấu mũ của anh Matthias để trêu.
+1909 moc-tui | Hôm nay chị lấy trộm tiền.
+1910 heir | Hôm qua chị nhận một khoản thừa kế.
+1911 hai-nha-gap | Hôm nay anh với chị Olinda đưa hai nhà gặp mặt.
+1912 xe-dau-tien | Hôm nay anh mua chiếc xe đầu tiên của nhà.
+1913 hang-e | Dạo này chị bán ế, hàng chất đống.
+1914 chu-dau-tien | Hôm kia bé đọc được chữ đầu tiên.
+1915 gui-tien-ve | Hôm nay chị nhận được tiền chị Ruth gửi giúp.
+1916 mua-sao-qua-vom | Hôm kia cả thành phố tắt đèn ngắm mưa sao.
+1917 ngoi-hien | Hôm qua anh ngồi hiên nhà trò chuyện với ông Hendrick.
+1918 tuyen-bo-tu-lap | Hôm qua chị đọc tuyên bố tự lập giữa quảng trường.
+1919 tuyet-day | Ba hôm trước tuyết rơi dày cả đêm.
+1920 di-bo-doi-phieu | Hôm kia bà đi tuần hành đòi quyền bầu.
+1921 low | Dạo này anh suy sụp, không muốn gặp ai.
+1922 hat-ve-khuya | Chiều nay anh hát vang ngoài phố.
+1923 mua-nha-dau-tien | Hôm nay anh vay tiền mua căn nhà đầu tiên.
+1924 ban-ky-uc | Hôm kia anh biết chị Leela bán ký ức về mình.
+1925 teach | Hôm nay bà nhận dạy nghề cho chị Gloria.
+1926 giu-cho-tuyet | Hôm qua chị nhấc ghế giữ chỗ đậu xe của anh George.
+1927 drink | Hôm qua chị ngồi uống rượu.
+1928 party | Hôm qua anh mời bạn bè tới nhà ăn tiệc.
+1929 ban-nhac-nha-xe | Hôm kia cậu lập ban nhạc, tập trong nhà để xe.
+1930 bat-tay | Ba hôm trước anh bắt tay anh David, hai phe thôi cãi nhau.
+1931 promo | Hôm qua anh được lên chức.
+1932 chay-nha | Vừa nãy quán trọ Mỏ Neo bốc cháy.
+1933 brawl | Đêm qua bà xô xát với chị Renee.
+1934 lon-song | Hôm nay ông đuổi con lợn xổng giữa chợ.
+1935 duc-chuong | Ba hôm trước cả thị trấn góp đồng đúc chuông.
+1936 sa-vao-nghien | Dạo này chị không bỏ được rượu.
+1937 rung-dat | Chiều nay đất rung.
+1938 found | Hôm qua ông rơi ví, được anh Conrad đem trả.
+1939 tuyen-bo-tu-lap | Ba hôm trước bà đọc tuyên bố tự lập giữa quảng trường.
+1940 cho-muon | Ba hôm trước anh cho anh Greg về ở nhờ.
+1941 friend | Hôm kia anh kết thân với anh Javier.
+1942 clean | Hồi tối đường được dọn xong, xe lại chạy.
+1943 mat-vi-benh | Ba hôm trước bà qua đời.
+1944 hop-giao-uoc | Ba hôm trước chị bàn giao ước của người Wampanoag với anh Reuben.
+1945 gap-nguoi-la | Hôm qua chị quen thêm anh William.
+1946 quy-du | Ba hôm trước quỹ thành phố cuối năm còn dư.
+1947 doi-dat-ra-toa | Hôm nay bà kiện đòi đất cho người Wampanoag.
+1948 crash | Hồi tối chị gặp tai nạn lúc lái xe.
+1949 saved | Hôm kia anh được chị Naomi đưa ra khỏi đám cháy.
+1950 the-thu-vien | Hôm nay bé làm thẻ thư viện đầu tiên.
+1951 xe-dap-dau | Hôm nay anh mua chiếc xe đạp đầu tiên.
+1952 moc-tui | Ba hôm trước chị lấy trộm tiền.
+1953 tho-mua-xuong | Ba hôm trước chị cùng thợ góp vốn mua lại xưởng.
+1954 don-hien-truong | Vừa nãy đường được dọn xong, xe lại chạy.
+1955 lap-hoi-tho | Ba hôm trước anh lập hội thợ.
+1956 order | Hôm nay xưởng đóng tàu Bờ Đông trúng đơn hàng lớn.
+1957 tong-tien | Ba hôm trước chị bị chị Judith tống tiền.
+1958 tho-mua-xuong | Hôm kia ông cùng thợ góp vốn mua lại xưởng.
+1959 tro-cu-ve | Hôm kia chị gặp lại người từng dạy mình là bà Julia.
+1960 reach | Hồi tối phu cáng tới nơi sau 14 phút.
+1961 noi-ghen | Hồi tối chị nổi ghen với người yêu là Manuel.
+1962 dam-cuoi | Ba hôm trước chị làm đám cưới với anh Leo.
+1963 ruin | Sáng nay sạp táo Cửa Sông cháy rụi.
+1964 bi-tu-choi | Ba hôm trước anh từ chối lời tỏ tình của anh Duarte.
+1965 storm | Hôm nay bão đổ vào thành phố.
+1966 ly-hon | Ba hôm trước anh và chị Natalia ly hôn.
+1967 hop-mat-ho | Hôm nay bà dự buổi họp mặt cả họ.
+1968 di-cho-bi-hoi | Hôm nay ông gặp anh Frank ở chợ, hỏi cho ra lẽ.
+1969 tap-ngua | Hôm nay chị tập cưỡi ngựa, ngã mấy lần.
+1970 collapse | Chiều nay chị đang đứng thì ngã quỵ.
+1971 suong-nuot-pho | Hôm qua anh không thấy con phố mình ở vì sương.
+1972 bat-nham | Ba hôm trước chị bị bắt oan.
+1973 ban-hang-hong | Hôm kia anh bán hàng hỏng, khách đổ bệnh.
+1974 le-mua | Hôm kia hội chợ nông sản bắt đầu.
+1975 danh-nhau | Sáng nay anh xô xát với bà Ingrid.
+1976 dung-ra-che | Hôm kia cô bé bị bắt nạt, được cô bé Mercy bênh.
+1977 chua-chay | Hôm qua đám cháy được dập tắt.
+1978 ngoi-hien | Hồi tối anh ghé hiên nhà anh Elias trò chuyện.
+1979 rebuilt | Hôm qua tạp hoá góc phố Elm được dựng lại.
+1980 bo-che-do-no-le | Hôm nay chế độ nô lệ bị bãi bỏ.
+1981 date | Ba hôm trước anh và anh Ryan thành một đôi.
+1982 mat-viec | Hôm qua anh bị cho thôi việc.
+1983 crash | Hôm qua anh lái xe đâm phải anh Justin.
+1984 friend | Hôm qua anh kết thân với anh Arnel.
+1985 toi-thu-sau | Hôm nay cô bé ra sân đấu bóng bầu dục cho trường.
+1986 cuu-khong-kip | Ba hôm trước ông qua đời.
+1987 saved | Hôm qua ông đưa ông Samuel ra khỏi đám cháy.
+1988 be-boi | Hôm kia anh bị phanh phui bê bối.
+1989 may-xin-ten | Hôm nay chị bảo lãnh cho cỗ máy xin có tên.
+1990 bi-chan-hang | Ba hôm trước hàng của thành phố bị nơi khác chặn.
+1991 tan-truong | Sáng nay cô bé tan học rồi kéo bạn đi ăn.
+1992 moc-tui | Ba hôm trước chị lấy trộm tiền.
+1993 mat-viec | Ba hôm trước chị bị đuổi việc.
+1994 bo-duoc-ruou | Hôm nay ông bỏ hẳn được rượu.
+1995 gia-tang | Ba hôm trước giá cả tăng vọt.
+1996 doan-tu | Hôm kia chị gặp lại chị Barbara sau nhiều năm.
+1997 quan-ngam | Hôm nay ông vào quán rượu giấu sau tiệm bánh.
+1998 wed | Hôm nay anh làm đám cưới với chị Ximena.
+1999 sinh-con | Hôm qua anh đón bé Luis chào đời.
+2000 mat-vi-benh | Hôm qua ông qua đời.

@@ -1,0 +1,6 @@
+trước khi đổi (năm 1 tới 3): cứu thương tới sau 63 phút, mất 20,0 người mỗi năm, tai nạn 2,0 vụ mỗi năm
+sau khi đổi (năm 5 tới 7): cứu thương tới sau 21 phút, mất 8,0 người mỗi năm, tai nạn 5,0 vụ mỗi năm
+đối chứng không đổi gì (năm 5 tới 7): cứu thương tới sau 70 phút, mất 18,5 người mỗi năm, tai nạn 1,0 vụ mỗi năm
+ĐẠT  soi trạng thái mỗi 6 giờ, không lỗi
+ĐẠT  chia nhỏ từng 6 giờ 7e33f553036da1e2, chạy liền 7e33f553036da1e2, nạp ảnh giữa hai lần đổi 7e33f553036da1e2
+không đổi món nào thì ra lịch sử khác: 751d896a97e176af

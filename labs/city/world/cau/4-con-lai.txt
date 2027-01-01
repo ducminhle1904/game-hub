@@ -1,0 +1,61 @@
+# Đợt 4: phần còn lại. Mười ba dòng đầu là chuyện đất và tự do: xem 13-chuyen.md trước khi sửa một chữ
+hop-giao-uoc | l l:la ! goc:ban-dia | {0} đại diện người Wampanoag họp giữ giao ước với {1} | {0} đọc lại từng dòng giao ước, hỏi {1} vì sao có cây bị đốn phía trong vạch | {0} và {1} đọc giao ước bằng hai thứ tiếng, dừng lại ở dòng nói về cây
+cho-ven-song | l l:la ! goc:ban-dia | {0} đổi cá hun khói cho {1} ở chợ cửa sông | {0} chê cái ấm của {1} hàn dối, rồi mua với nửa giá | {0} và {1} mặc cả ở chợ cửa sông tới khi cả hai cùng cười
+lan-vach | l l:la ! goc1:ban-dia | {0} cho cắm cọc trên đất đã hứa với người Wampanoag, nhà {1} bị đuổi đi | {1} đọc to tờ giao ước trước hàng cọc, {0} vẫn cho đóng tiếp | {0} chiếm đất của nhà {1}, trái với giao ước đã ký với người Wampanoag
+doi-dat-ra-toa | l ! goc:ban-dia | {0} mang giao ước cũ ra toà, đòi lại đất cho người Wampanoag | {0} kiện đòi đất, toà hỏi người Wampanoag có còn là một dân tộc không | {0} đứng trước toà, ba đời trong nhà cùng ra làm chứng
+tra-dat-ven-thac | l ! goc:ban-dia | người Wampanoag lấy lại đất bên suối cá trích, {0} ký tờ giấy | {0} ký nhận lại đất, việc đầu tiên là dỡ cái đập chắn cá | {0} theo đuổi vụ đất nhiều năm, nay người Wampanoag có lại con suối
+hoi-ven-thac | l l:la ! goc:ban-dia | {0} vùi nghêu dưới cát nóng theo lối người Wampanoag, mời cả thành phố | {0} mở lớp rong biển, khói bốc lên, {1} xin thêm phần thứ hai | {1} hỏi món nghêu vùi cát có từ bao giờ, {0} đáp là từ trước thành phố này
+don-xin-tu-do | l ! no | {0} cùng ba người nữa ký đơn đòi tự do, hội đồng gác lại | {0} đọc to lá đơn đòi tự do trước hội đồng, rồi viết lá thứ hai | hội đồng không trả lời đơn đòi tự do của {0}
+ra-toa-doi-tu-do | l l:ban ! no | {0} kiện ra toà và giành lại tự do | {0} tự tìm nhân chứng, thắng kiện, thành người tự do | {0} kể lại từng năm trước bồi thẩm đoàn, {1} ra làm chứng, và vụ kiện thắng
+bo-tron | l l:ban ! no | {0} trốn khỏi nơi giữ mình làm nô lệ | {0} đi theo con nước đêm, sáng ra không ai ở bến nhận là có thấy | người ta treo thưởng tìm {0}, {1} biết mà không khai
+mua-tu-do | l l:nha ! no | {0} trả đủ tiền, chuộc được {1} | {0} dành tiền nhiều năm để chuộc {1}, người lẽ ra không ai được bán | {0} cất tờ giấy tự do của {1} vào chỗ khô nhất nhà
+bo-che-do-no-le | - ! | chế độ nô lệ bị bãi bỏ, những người đã đòi điều ấy bao năm được tự do | thị trấn bỏ chế độ nô lệ, không ai được trả công cho những năm đã mất | chế độ nô lệ chấm dứt, ngay chiều ấy có người đi tìm người nhà
+tim-nguoi-nha ?n=none | l ! no | {0} đăng báo tìm người nhà bị bán đi, không có hồi âm | {0} đăng lại mẩu tin tìm người nhà, vẫn chưa ai trả lời | mẩu tin tìm người nhà của {0} nằm trên báo nhiều năm
+tim-nguoi-nha | l l:ae ! no | {0} đăng báo tìm người nhà bị bán đi, {1} viết thư trả lời | {0} nhận được thư của {1}, người tưởng đã mất dấu mãi | {0} tìm được {1} nhờ một mẩu tin trên báo
+ten-trong-so-cu | l h:la ! goc:phi | {0} đọc to tên những người từng bị bắt làm nô lệ ở thành phố này | {0} đứng đọc tên tổ tiên mình, {1} lật từng trang sổ | {1} tìm thấy một cái tên trong sổ cũ, {0} đọc lên cho cả phố nghe
+bo-nha-di | u | {0} bỏ nhà đi | {0} ra khỏi nhà với một túi đồ, không để lại lời nào | cả nhà dán giấy tìm {0}
+huy-hon | n n:yeu | {0} huỷ hôn với {1} | {0} trả lại nhẫn cho {1} | đám cưới của {0} và {1} không diễn ra nữa
+noi-ghen | n n:yeu ! | {0} nổi ghen với {1} | {0} thấy {1} cười với người khác, bỏ về trước | {0} hỏi {1} đi đâu cả buổi, giọng đã lạnh
+sinh-doc-duong | nf l:la ! | {0} sinh con giữa đường, {1} đỡ giúp | {0} chưa kịp tới nơi thì đứa bé ra đời | người qua đường quây lại che cho {0} sinh con
+ra-rieng | d l:bm | {0} ra ở riêng | {0} xách va li ra cửa, {1} nhét thêm hộp đồ ăn | {0} dọn khỏi nhà, bàn ăn của {1} bớt một chỗ
+tron-hoc | h | {0} trốn học | {0} trốn học, trèo tường sau trường | {0} bỏ học một buổi để đi chơi
+tranh-thua-ke | n n:ae | {0} và {1} tranh nhau phần thừa kế | {0} cãi với {1} về căn nhà người mất để lại | {0} đưa ra một tờ di chúc khác, {1} không tin
+tre-di-lac | t l:bm | {0} đi lạc | {0} lạc giữa đám đông, {1} chạy đi tìm | {0} đứng một mình ở góc phố, chờ {1}
+lam-khuya | l | {0} làm thêm tới khuya | {0} ở lại một mình dưới đèn trong xưởng | {0} về nhà lúc cả phố đã ngủ | {0} nhận thêm việc, tối nào cũng về trễ
+mua-lon | - ! | mưa lớn đổ xuống | mưa trút, người chạy vào hiên | trời sập mưa, phố đầy ô
+bao-lon | - ! | bão lớn vào thành phố | bão đông bắc thổi tới, biển hiệu bay ngoài phố | gió giật mạnh, nhà nào cũng đóng ván cửa sổ
+ngap | - | nước ngập vào phố | nước dâng tới bậc thềm, có người chèo thuyền qua chợ | khu ven cảng chìm trong nước
+nang-han | - ! | nắng gắt kéo dài | trời nóng tới mức đường vắng giữa trưa | trẻ con tắm vòi nước giữa phố cho đỡ nóng
+rung-dat | - ! | đất rung | đất rung, ống khói đổ, người chạy ra đường | nhà lắc mấy nhịp, chuông tự kêu
+sap-nha | - | {n} sập | {n} đổ xuống, bụi mù cả phố | mái {n} sụp, người ta bới gạch tìm người
+nga-song | l l:la | {0} ngã xuống nước, {1} nhảy theo kéo lên | {0} trượt chân khỏi bến, {1} ném dây ra | {1} kéo {0} từ dưới nước lên
+mat-nguon | - | cả khu mất đèn | đèn tắt hết, người ta mang nến ra hiên ngồi | tối om cả khu, thợ đi tìm chỗ hỏng
+tuyet-day | - ! | tuyết rơi dày một đêm | thành phố trắng xoá, đường hiện dần theo người xúc | tuyết ngập tới bậc thềm, cái gì cũng im
+loc-xoay | - ! | chuông báo lốc xoáy vang lên | mây xoáy ngoài cảng, nhà nào cũng xuống hầm | lốc xoáy đi qua, từng khu tối rồi sáng lại
+suong-day | l l:la ! | sương dày kín bến, còi sương rúc cả đêm | {0} và {1} đi ngang nhau trong sương mới nhận ra nhau | {0} lần theo tiếng còi sương mà về
+suong-nuot-pho | l ! | sương nuốt mất một con phố | {0} đi vào sương ở phố này, lúc ra đã là phố khác | {0} gọi trong sương, không ai trả lời
+tong-tien | l l:la | {0} tống tiền {1} | {0} biết chuyện {1} giấu, đòi tiền mới im | {1} đưa phong bì cho {0} ở góc khuất
+trom-nha | n l:la | {0} đột nhập nhà {1}, lấy đồ | {0} cạy cửa sổ nhà {1} | {1} về nhà, thấy cửa mở toang, kẻ lấy đồ là {0}
+phong-hoa | l l:thu ! | {0} đốt nhà {1} | {0} châm lửa nhà {1} rồi bỏ chạy | nhà {1} cháy, người châm lửa là {0}
+xet-xu | l ! | {0} ra toà | {0} đứng trước mười hai bồi thẩm | phiên xử {0} bắt đầu, người nhà ngồi hai bên
+lam-chung | l l:la | {0} ra làm chứng về {1} | {0} một mình bước vào đồn, kể điều đã thấy | {0} khai trước toà, {1} cúi mặt
+tin-don | l l:la | {0} kể một tin đồn về {1} | tin đồn về {1} lan từ {0} ra cả phố | {0} ghé tai người bên cạnh nói về {1}
+guc-vi-met | l | {0} gục vì kiệt sức | {0} ngồi thụp xuống giữa ca, có người đỡ | {0} làm tới lúc chân không đứng vững
+thay-moi | h l:la ! | lớp của {0} có thầy cô mới là {1} | {1} bước vào lớp, cả lớp im bất thường | {1} đứng lớp buổi đầu, {0} hỏi câu khó ngay
+bat-nat | h h:la ! | {0} bị {1} bắt nạt | {1} giấu cặp của {0} | {0} đi đường vòng về nhà để tránh {1}
+mua-thi | h ! | {0} học thi tới khuya | {0} ngủ gục trên sách trước ngày thi | tới mùa thi, đèn bàn của {0} sáng suốt đêm
+thi-truot | h | {0} thi trượt | {0} dò bảng tên hai lần, không thấy tên mình | {0} cầm bài thi về, không nói với ai
+lop-chat | h | lớp của {0} chật tới mức ba đứa ngồi một bàn | {0} học trong lớp tạm sau trường | {0} ngồi học trên bậu cửa
+thay-gioi-bo-di | l h:la ! | {0} rời trường tới nơi khác dạy, {1} đứng tiễn | trường khác mời {0} đi, cả lớp đứng ở cổng | {0} dạy buổi cuối rồi chuyển trường
+truong-vang | - | trường đóng bớt lớp | một dãy lớp khoá cửa, ghế úp lên bàn | trường ít học trò dần, hai lớp gộp làm một
+hang-xom-on | l l:hx | nhà {1} ồn, {0} gõ tường | {0} gõ tường, {1} gõ lại | {0} mất ngủ vì {1} | {0} sang bấm chuông nhà {1} lúc nửa đêm
+rac-u | l | rác ứ sau nhà {0} | {0} bịt mũi bước qua đống rác | đống rác sau nhà {0} cao thêm mỗi ngày
+hop-ho-chia-viec | n n:ae | {0} họp với {1} chia ngày chăm người già | {0} và {1} chia nhau từng ngày, ai cũng né chủ nhật | {0} nhận chăm người già ba ngày một tuần, {1} nhận hai
+ba-doi-mot-nha | l ! | ba đời nhà {0} ở chung một mái | nhà {0} thêm người, ba đời chung một bếp | {0} kê thêm giường, cả nhà ba đời dồn về ở cùng
+tau-mac-can | l l:la ! | tàu của {0} mắc cạn ngoài mũi đá | dân chài chèo ra trong sương, kéo {0} lên bờ | {1} chèo thuyền ra cứu {0} khỏi con tàu mắc cạn
+bi-doc-ten | l | {0} bị đọc tên giữa nhà thờ | mục sư đọc tên {0}, không ai quay đầu mà ai cũng nghe | {0} ngồi im khi tên mình bị đọc lên
+hoa-don-vien | l | hoá đơn bệnh viện của {0} về tới nhà | {0} mở phong bì viện phí, đọc lại con số | {0} gọi điện cả buổi chiều về tờ viện phí
+hut-khi | - | vòm hụt khí thở | khí loãng dần, người ta đi chậm lại | cả vòm được dặn ngồi yên cho đỡ tốn khí
+ban-ky-uc | l l:ban | {0} bán ký ức về {1} | {0} bán ký ức, từ đó đi ngang {1} mà không nhận ra | {0} bán đi một mùa hè đã sống cùng {1}
+ban-luu-thuc | l l:vc ! | bản lưu của {0} tỉnh dậy | bản lưu của {0} gọi {1} bằng cái tên ở nhà | {1} đứng sững khi bản lưu của {0} mở mắt
+may-xin-ten | l ! | một cỗ máy xin được có tên, {0} đứng ra bảo lãnh | {0} đưa một cỗ máy tới toà xin đặt tên | cỗ máy xếp hàng ở toà cùng {0}, chờ nhận tên

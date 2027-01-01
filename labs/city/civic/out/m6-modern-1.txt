@@ -1,0 +1,94 @@
+
+=== điểm 24.4
+#11653 năm 20.0 drink [Lý Đức Quân(51)] @quầy rượu Con Mèo  x=1 vì bored:-1 bởi 
+#11654 năm 20.0 crash [Lý Đức Quân(51)] alone x=0 vì drunk:11653,snow:-1,tired:-1,night:-1,upset:11329 bởi 11653,11329
+#11671 năm 20.0 die [Lý Đức Quân(51)] @bệnh viện ward x=52 vì  bởi 11654
+#11679 năm 20.0 hire [Tạ Văn Thắng(22)] @ruộng Suối Cạn nông phu x=0 vì  bởi 11671,11261
+#25123 năm 42.5 invent [Tạ Văn Thắng(45)] @ruộng Suối Cạn lift x=5 vì skill:11679,ambition:-1 bởi 24389,11679
+#29666 năm 51.0 open [Lý Bảo Hạnh(42)] @công ty Biển Xanh office x=0 vì ambition:-1,boom:-1 bởi 25123
+#29695 năm 51.0 hire [Dương Quang Thành(51)] @công ty Biển Xanh nhân viên x=0 vì  bởi 29666,29477
+#31995 năm 55.2 met [Dương Quang Thành(55), Hoàng Kim Quỳnh(44)] @công ty Biển Xanh work x=0 vì  bởi 29695
+#31996 năm 55.2 refuse [Dương Quang Thành(55), Hoàng Kim Quỳnh(44)] @công ty Biển Xanh  x=0 vì  bởi 31995
+
+=== điểm 22.9
+#116 năm 0.4 drink [Nguyễn Minh Mạnh(62)] @quán Đèn Lồng  x=1 vì bored:-1 bởi 
+#117 năm 0.4 crash [Nguyễn Minh Mạnh(62)] alone x=0 vì drunk:116,tired:-1,night:-1,brave:-1 bởi 116
+#152 năm 0.5 jailed [Nguyễn Minh Mạnh(62)] @đồn cảnh sát crash x=2 vì  bởi 117
+#153 năm 0.5 fired [Nguyễn Minh Mạnh(62)] @trạm cứu hoả  x=0 vì jail:152 bởi 152
+#159 năm 0.5 nounit [] @nhà số 19 fire x=2 vì nocrew:153 bởi 157,153
+#374 năm 1.0 named [Hoàng Ngọc Mai(31)] @nhà số 175 empty-purse|c|count x=100 vì count:-1 bởi 159
+#648 năm 1.5 act [Đinh Hải(40)] raise-tax|c|empty-purse x=0 vì belief:-1 bởi 374
+#7450 năm 12.5 named [Vũ Thu Xuân(40)] @bệnh viện no-hands|o0|count x=24 vì count:-1,sidefx:648 bởi 648
+#7552 năm 12.8 act [Bùi Thị Hạnh(43)] @bệnh viện apprentice-bond|o0|no-hands x=35 vì belief:-1 bởi 7450
+#8583 năm 14.8 worked [Vũ Thu Xuân(42)] @bệnh viện apprentice-bond|o0|no-hands x=44 vì  bởi 7552
+#19116 năm 32.3 act [Mai Đức Việt(49)] @thánh đường apprentice-bond|o13|no-hands x=32 vì belief:8583 bởi 18795,8583
+#19394 năm 32.6 come [Hồ Gia Tín(22)] @nhà ga tu sĩ x=1 vì  bởi 19116
+#19395 năm 32.6 hire [Hồ Gia Tín(22)] @thánh đường tu sĩ x=0 vì  bởi 19116,19394
+
+=== điểm 19.8
+#308 năm 0.9 broke [Đỗ Kim Huệ(73)] @nhà số 170  x=-7 vì rent:-1 bởi 
+#765 năm 1.8 named [Đỗ Kim Huệ(73)] @nhà số 170 high-rent|c|gripe x=13 vì gripe:308 bởi 308
+#1054 năm 2.2 broke [Mai Đức Trung(23)] @nhà số 112  x=-19 vì rent:765 bởi 765
+#1349 năm 2.5 named [Mai Đức Trung(23)] @đồn cảnh sát wide-gap|c|gripe x=52 vì gripe:1054 bởi 1054
+#1818 năm 3.3 act [Đinh Hải(42)] rich-tax|c|wide-gap x=47 vì belief:-1 bởi 1349
+#3575 năm 5.5 failed [Đinh Hải(44)] rich-tax|c|wide-gap x=-60 vì  bởi 1818
+#25738 năm 43.8 act [Đinh Mỹ Nhung(53)] rich-tax|c|wide-gap x=69 vì belief:3575,retry:3581,vow:25737 bởi 1349,3575,3581,25737
+#26853 năm 46.0 failed [Đinh Mỹ Nhung(55)] rich-tax|c|wide-gap x=-10 vì  bởi 25738
+#34231 năm 59.6 collapse [Đỗ Kim Trang(39)] @công viên Hồ Sen  x=0 vì age:-1,stress:26853 bởi 26853
+#34240 năm 59.7 die [Đỗ Kim Trang(39)] @bệnh viện ward x=40 vì  bởi 34231
+#34248 năm 59.7 hire [Vũ Thị Quỳnh(62)] @xưởng sửa xe thợ kéo xe x=0 vì  bởi 34240,33963
+
+=== điểm 19.8
+#308 năm 0.9 broke [Đỗ Kim Huệ(73)] @nhà số 170  x=-7 vì rent:-1 bởi 
+#765 năm 1.8 named [Đỗ Kim Huệ(73)] @nhà số 170 high-rent|c|gripe x=13 vì gripe:308 bởi 308
+#1054 năm 2.2 broke [Mai Đức Trung(23)] @nhà số 112  x=-19 vì rent:765 bởi 765
+#1349 năm 2.5 named [Mai Đức Trung(23)] @đồn cảnh sát wide-gap|c|gripe x=52 vì gripe:1054 bởi 1054
+#1818 năm 3.3 act [Đinh Hải(42)] rich-tax|c|wide-gap x=47 vì belief:-1 bởi 1349
+#3581 năm 5.5 act [Đinh Hải(44)] free-clinic|c|wide-gap x=393 vì belief:-1,retry:1818,vow:3176 bởi 1349,1818,3176
+#25738 năm 43.8 act [Đinh Mỹ Nhung(53)] rich-tax|c|wide-gap x=69 vì belief:3575,retry:3581,vow:25737 bởi 1349,3575,3581,25737
+#26853 năm 46.0 failed [Đinh Mỹ Nhung(55)] rich-tax|c|wide-gap x=-10 vì  bởi 25738
+#34231 năm 59.6 collapse [Đỗ Kim Trang(39)] @công viên Hồ Sen  x=0 vì age:-1,stress:26853 bởi 26853
+#34240 năm 59.7 die [Đỗ Kim Trang(39)] @bệnh viện ward x=40 vì  bởi 34231
+#34248 năm 59.7 hire [Vũ Thị Quỳnh(62)] @xưởng sửa xe thợ kéo xe x=0 vì  bởi 34240,33963
+
+=== điểm 19.3
+#0 năm 0.0 start []  x=0 vì  bởi 
+#4297 năm 6.5 named [Dương Minh Bình(53)] @nhà số 123 slow-roads|c|gripe x=40 vì gripe:0 bởi 0
+#4448 năm 6.8 act [Đinh Hải(45)] public-works|c|slow-roads x=1302 vì belief:-1 bởi 4297
+#4500 năm 6.9 come [Nguyễn Văn Khang(23), Lý Bảo Oanh(24), Nguyễn Hữu Bình(2)] @nhà ga viên chức x=3 vì  bởi 4448
+#4607 năm 7.0 preg [Lý Bảo Oanh(24), Nguyễn Văn Khang(23)] @nhà số 66  x=0 vì  bởi 4500
+#5013 năm 7.8 born [Nguyễn Kim Loan(0), Lý Bảo Oanh(25), Nguyễn Văn Khang(24)] @bệnh viện  x=0 vì  bởi 4607
+#5600 năm 8.8 forgive [Lý Bảo Oanh(26), Nguyễn Văn Khang(25)] @nhà số 210  x=0 vì kind:5013 bởi 5599,5013
+#5650 năm 8.9 preg [Lý Bảo Oanh(26), Nguyễn Văn Khang(25)] @nhà số 210  x=0 vì  bởi 5600
+#5983 năm 9.7 born [Nguyễn Thu Linh(0), Lý Bảo Oanh(27), Nguyễn Văn Khang(26)] @bệnh viện  x=0 vì  bởi 5650
+
+=== điểm 18.8
+#116 năm 0.4 drink [Nguyễn Minh Mạnh(62)] @quán Đèn Lồng  x=1 vì bored:-1 bởi 
+#117 năm 0.4 crash [Nguyễn Minh Mạnh(62)] alone x=0 vì drunk:116,tired:-1,night:-1,brave:-1 bởi 116
+#152 năm 0.5 jailed [Nguyễn Minh Mạnh(62)] @đồn cảnh sát crash x=2 vì  bởi 117
+#153 năm 0.5 fired [Nguyễn Minh Mạnh(62)] @trạm cứu hoả  x=0 vì jail:152 bởi 152
+#159 năm 0.5 nounit [] @nhà số 19 fire x=2 vì nocrew:153 bởi 157,153
+#246 năm 0.8 named [Vũ Thành(40)] @nhà số 130 slow-rescue|c|event x=28 vì often:188 bởi 188,159,60
+#2418 năm 4.0 act [Đinh Hải(42)] second-station|c|slow-rescue x=1803 vì belief:-1 bởi 246
+#2423 năm 4.0 quit [Đinh Huệ(47)] @ruộng Suối Cạn  x=0 vì ambition:-1 bởi 2418
+#2429 năm 4.0 hire [Nguyễn Gia Nam(18)] @ruộng Suối Cạn nông phu x=0 vì  bởi 2423,2283
+#10058 năm 17.2 moved [Nguyễn Gia Nam(31)] @nhà số 231  x=0 vì ambition:-1 bởi 2429
+
+=== điểm 10.1
+#361 năm 1.0 retire [Tạ Minh Hùng(63)] @nhà máy Đông Hải  x=63 vì age:-1 bởi 
+#372 năm 1.0 named [Hoàng Ngọc Mai(31)] @nhà số 175 few-births|c|count x=100 vì count:-1 bởi 361
+#3958 năm 6.0 act [Đinh Hải(44)] nursery|c|few-births x=1175 vì belief:-1 bởi 372
+#4075 năm 6.2 built [] @nhà trẻ Hạt Đậu nursery x=0 vì  bởi 3958
+#4090 năm 6.2 come [Đinh Thị Thuý(22)] @nhà ga cô giữ trẻ x=1 vì  bởi 4075
+#4091 năm 6.2 hire [Đinh Thị Thuý(22)] @nhà trẻ Hạt Đậu cô giữ trẻ x=0 vì  bởi 4075,4090
+
+=== điểm 9.3
+#308 năm 0.9 broke [Đỗ Kim Huệ(73)] @nhà số 170  x=-7 vì rent:-1 bởi 
+#765 năm 1.8 named [Đỗ Kim Huệ(73)] @nhà số 170 high-rent|c|gripe x=13 vì gripe:308 bởi 308
+#2009 năm 3.5 act [Đinh Hải(42)] rent-cap|c|high-rent x=47 vì belief:-1 bởi 765
+#2415 năm 4.0 own [Đinh Minh Hải(37)] @nhà số 41 lodger|h240|high-rent x=0 vì belief:1644 bởi 2009,1644
+#3185 năm 5.0 own [Phạm Bảo Diệp(22)] @nhà số 126 lodger|h255|high-rent x=0 vì belief:2415 bởi 2009,2415
+#4443 năm 6.8 own [Đinh Ngọc Loan(22)] @nhà số 41 lodger|h269|high-rent x=0 vì belief:3185 bởi 3894,3185
+#5122 năm 8.0 own [Lý Khoa(48)] @nhà số 202 lodger|h205|high-rent x=0 vì belief:4443 bởi 4443
+#7021 năm 11.8 own [Ngô Nam(28)] @nhà số 100 lodger|h258|high-rent x=0 vì belief:5122 bởi 6836,5122
+#9121 năm 15.8 own [Trần Gia Hải(32)] @nhà số 211 lodger|h260|high-rent x=0 vì belief:7021,copy:7021 bởi 8901,7021

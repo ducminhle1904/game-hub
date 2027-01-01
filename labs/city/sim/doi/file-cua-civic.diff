@@ -1,0 +1,167 @@
+--- giao-cang-2b-cuoi/core/types.ts	2027-01-01 11:00:56
++++ giao-doi-1/core/types.ts	2027-01-01 11:33:24
+@@ -1,5 +1,7 @@
+ // Dữ liệu của thế giới. Mọi thứ là dữ liệu trần (không hàm, không tham chiếu vòng) để structuredClone là lưu được.
++import type { CityMap as Art, Step } from '../citygen/types.ts';
+ import type { Gathering } from './daily.ts';
++import type { Site } from './plan.ts';
+ export const MIN = 60, HOUR = 3600, DAY = 86400;
+ /** Một năm có mấy ngày: bốn mùa, mỗi mùa ba ngày; tuần sáu ngày (năm ngày làm, một ngày nghỉ). Đổi được (chia hết cho 4): già, sinh, học, mùa tính theo năm; ăn, làm, yêu, bệnh, tù tính theo ngày. Xem design.md mục Hai nhịp thời gian */
+ export const WEEK = 6, YEAR_DAYS = 12, YEAR = DAY * YEAR_DAYS;
+@@ -53,7 +55,7 @@
+ export interface Spot { road: number; x: number; y: number; wl: number; wo: number; stub: number; rl: number; ro: number }
+ export interface Place extends Spot {
+   id: number; kind: string; /** loại mặt bằng, số nhà trên bản đồ của art, số thứ tự trong `Plan.sites` */ site: string; b: number; lot: number; /** chỗ ngồi đứng nằm theo công dụng: số hiệu trên bản đồ */ seats: Record<string, number[]>; /** từ cửa tới một chỗ trong nhà, trung bình, mét */ deep: number; n: number; name: string; occ: number[]; org: number; hhs: number[]; cap: number;
+-  /** 1 mới, 0 đổ nát */ cond: number; closed: boolean; shut: number; shutEv: number; ill: number; fire: number; car: number[]; ruinEv: number;
++  /** 1 mới, 0 đổ nát */ cond: number; closed: boolean; shut: number; shutEv: number; ill: number; fire: number; car: number[]; ruinEv: number; /** nhà đã phá: chỉ còn cái tên để sổ nhắc lại */ gone?: true;
+   /** công viên, quảng trường, nghĩa trang: từng chỗ đứng, chỗ ngồi, ghế băng ở đầu danh sách, chỗ đứng sát để dành lúc đông ở cuối, sau chỗ thứ `roomy` */ nooks?: Spot[]; roomy?: number;
+   /** trong nhà: chỗ đứng cho người không có ghế, từng cặp [nút, lùi mấy mét về phía cửa], gần cửa trước */ stands?: number[]; /** số người đang trên đường tới */ due: number;
+ }
+@@ -66,7 +68,7 @@
+ /** ô đậu trên bản đồ: số hiệu, hướng xe; `x`, `y` là tâm ô, `rl`, `ro` là chỗ trên làn mà xe tạt vào ô */
+ export interface Bay extends Spot { id: number; yaw: number }
+ /** Tuyến buýt. `path`: vòng kín xe chạy; `at[i]`: mét thứ mấy thì dừng ở trạm `sites[i]`; `lane[i]`: trạm đó ở làn thứ mấy của tuyến; `turn[i]`: số lần rẽ tới trạm kế. Giờ giấc do `timetable` điền: `on[i]` giây tới trạm, `go[i]` giây chạy tới trạm kế, `stay` giây đỗ, `n` xe */
+-export interface Line { path: Vec[]; len: number; at: number[]; sites: number[]; lanes: number[]; turns: number[]; lane: number[]; turn: number[]; roads: number[]; on: number[]; go: number[]; stay: number; loop: number; n: number }
++export interface Line { /** tuyến số mấy trên bản đồ */ bus: number; path: Vec[]; len: number; at: number[]; sites: number[]; lanes: number[]; turns: number[]; lane: number[]; turn: number[]; roads: number[]; on: number[]; go: number[]; stay: number; loop: number; n: number }
+ /** đang đi buýt: cuối cùng tới đâu làm gì, tuyến nào, lên trạm `i` xuống trạm `j` */
+ export interface Onward { to: number; act: Act; ev: number; why: Why[]; l: number; i: number; j: number }
+ /** `seg`: bộ ba (liên kết, từ mét, tới mét) nối nhau, đi lùi thì mét giảm. `net` 0 vỉa hè, 1 làn xe. `s0`, `s1`: từ ngưỡng cửa `a`, `b` ra vỉa hè hay ra xe */
+@@ -85,13 +87,15 @@
+ 
+ /** `n` nút; liên kết có đường vẽ, mét, thuộc phố nào. Lưới xe: nút là làn, liên kết từ `n` trở đi là chỗ rẽ. `bend`: 0 đi thẳng, 1 rẽ, 2 quay đầu */
+ export interface Net { n: number; lane: boolean; bend: number[]; path: Vec[][]; len: number[]; road: number[]; a: number[]; b: number[]; arc: [to: number, cost: number, link: number][][]; dist: Float64Array; next: Int32Array }
+-export interface CityMap { era: string; seed: number; walk: Net; ride: Net; /** phố đang bị chặn */ blocked: number[]; /** nơi chốn trên mỗi phố */ onEdge: number[][]; /** lối đi trong từng nhà, theo số nhà của bản đồ */ tree: Tree[]; /** mỗi chỗ ngồi đứng nằm ở nút nào của cây lối đi */ node: number[]; /** ghế chung: các ghế cùng nơi cách không quá hai mét, gần trước */ beside: number[][]; /** ô đậu xe theo số hiệu */ bays: Map<number, Bay>; lines: Line[]; /** từng tuyến: đã trễ bao nhiêu giây so với bảng giờ, đang dừng từ lúc nào (-1: đang chạy) */ lag: number[]; held: number[] }
++export interface CityMap { era: string; seed: number; /** bản đồ của `art` lúc này. Không lưu: dựng lại từ seed rồi phát lại `World.steps` */ art: Art; /** mọi mặt bằng từng có; nơi đã phá thì `b` là -1 */ sites: Site[]; walk: Net; ride: Net; /** phố đang bị chặn */ blocked: number[]; /** nơi chốn trên mỗi phố */ onEdge: number[][]; /** lối đi trong từng nhà, theo số nhà của bản đồ */ tree: Tree[]; /** mỗi chỗ ngồi đứng nằm ở nút nào của cây lối đi */ node: number[]; /** ghế chung: các ghế cùng nơi cách không quá hai mét, gần trước */ beside: number[][]; /** ô đậu xe theo số hiệu */ bays: Map<number, Bay>; lines: Line[]; /** từng tuyến: đã trễ bao nhiêu giây so với bảng giờ, đang dừng từ lúc nào (-1: đang chạy) */ lag: number[]; held: number[] }
+ 
+ export interface Town { cash: number; /** quỹ lúc hội đồng họp thu chi lần trước */ was: number; tax: number; taxEv: number; mayor: number; mayorEv: number; anger: number; angerEv: number; weather: 'clear' | 'rain' | 'storm' | 'snow'; weatherEv: number; outbreak: number; outbreakEv: number; market: number; marketEv: number; curfew: number; curfewEv: number; /** lần gần nhất cả phố làm chung một việc */ bondEv: number }
+ 
++/** một việc làm đổi hình thành phố: lúc nào, do sự kiện nào, việc gì */
++export interface Built { at: number; ev: number; step: Step }
+ export interface QueueData { t: number[]; n: number[]; k: number[]; a: number[]; b: number[]; seq: number }
+ export interface World {
+   v: number; seed: number; era: string; t: number; /** một giây thật ở nhịp 1x là mấy giây thành phố */ S: number; people: Person[]; alive: number[]; hhs: Household[]; places: Place[]; orgs: Org[]; cars: Car[]; units: Unit[];
+   trips: Map<number, Trip>; incs: Map<number, Incident>; cases: Case[]; log: Ev[]; /** sổ đã làm tròn tới đâu */ mark: number; map: CityMap; q: QueueData; town: Town; byTag: Record<string, number[]>;
+-  nTrip: number; nInc: number; /** mốc cuối năm kế tiếp */ yearEnd: number; stat: Record<string, number>; /** ai đang giữ chỗ ngồi nào, -1 trống */ seat: number[]; /** buổi đã hẹn, chưa tới giờ */ plans: Gathering[];
++  nTrip: number; nInc: number; /** mốc cuối năm kế tiếp */ yearEnd: number; stat: Record<string, number>; /** ai đang giữ chỗ ngồi nào, -1 trống */ seat: number[]; /** buổi đã hẹn, chưa tới giờ */ plans: Gathering[]; /** mọi lần thành phố đổi hình, theo thứ tự */ steps: Built[];
+ }
+--- giao-cang-2b-cuoi/core/world.ts	2027-01-01 11:00:56
++++ giao-doi-1/core/world.ts	2027-01-01 11:33:24
+@@ -63,10 +63,13 @@
+ export const grace = (w: World): number => (30 * w.S) / 60;
+ 
+ // ---------- dây nối cho người ngoài nghe, không ảnh hưởng gì tới lịch sử ----------
+-export type Trace = { /** `line`: tuyến `p` trễ `at` giây, dừng từ `trip`; `car`: xe `p` giữ ô `at` cho chuyến `trip` */ k: 'in' | 'out' | 'go' | 'ev' | 'act' | 'end' | 'line' | 'car'; t: number; p: number; at: number; trip: number };
++export type Trace = { /** `line`: tuyến `p` trễ `at` giây, dừng từ `trip`; `car`: xe `p` giữ ô `at` cho chuyến `trip`; `step`: việc thứ `p` trong `steps`, do sự kiện `at` */ k: 'in' | 'out' | 'go' | 'ev' | 'act' | 'end' | 'line' | 'car' | 'step'; t: number; p: number; at: number; trip: number };
+ export const taps = new WeakMap<World, (m: Trace) => void>();
+ export const trace = (w: World, k: Trace['k'], p: number, where: number, trip = -1): void => { const f = taps.get(w); if (f) f({ k, t: w.t, p, at: where, trip }); };
+ 
++/** bộ nhớ đệm của một ván, tự bỏ khi bản đồ đổi. Chỉ để nhớ thứ tính lại được từ bản đồ */
++export const kept = <T>() => { const C = new WeakMap<World, { art: unknown; m: Map<number, T> }>(); return (w: World): Map<number, T> => { let c = C.get(w); if (!c || c.art !== w.map.art) C.set(w, (c = { art: w.map.art, m: new Map() })); return c.m; }; };
++
+ // ---------- xác suất có tên ----------
+ /** Núm thử độ nhạy, chỉ `check/gain.ts` vặn; ván thật luôn là 1. nen: mọi xác suất nền; yeu: rung động, ngỏ lời, cưới; sinh; chet: chết theo tuổi; viec: hãng mở thêm chỗ, mở hiệu mới, nhảy việc; cho: mối hàng và chợ đời lên xuống; di, den: rời và tới thành phố */
+ export const gain = { nen: 1, yeu: 1, sinh: 1, chet: 1, viec: 1, cho: 1, di: 1, den: 1 };
+--- giao-cang-2b-cuoi/core/gen.ts	2027-01-01 11:00:56
++++ giao-doi-1/core/gen.ts	2027-01-01 11:33:24
+@@ -6,7 +6,8 @@
+ import { rng } from './hub.ts';
+ import { timetable } from './line.ts';
+ import { metres } from './city.ts';
+-import type { Plan, Site } from './plan.ts';
++import { fork, type Plan, type Site } from './plan.ts';
++import { addPlace } from './reshape.ts';
+ import { newQueue, push } from './queue.ts';
+ import { sit } from './seat.ts';
+ import { decide } from './life.ts';
+@@ -17,20 +18,16 @@
+ 
+ /** `plan`: bản đồ. `S`: một giây thật ở nhịp 1x là mấy giây thành phố */
+ export interface Setup { seed: number; era: Era; people: number; plan: Plan; S: number }
+-export const create = ({ seed, era, people: N, plan: { map, sites, seats }, S }: Setup): World => {
+-  addEra(era); timetable(map, S, era);
++export const create = ({ seed, era, people: N, plan, S }: Setup): World => {
++  const { sites, seats } = plan, map = fork(plan); addEra(era); timetable(map, S, era);
+   const u = rng(seed ^ 0x51ed270b), count = (v: Era['venues'][number]) => Math.max(v.min, Math.round(N / v.per));
+   const w: World = {
+-    v: 1, seed, era: era.id, t: 5 * HOUR, S, people: [], alive: [], hhs: [], places: [], orgs: [], cars: [], units: [], trips: new Map(), incs: new Map(), cases: [], log: [], mark: 0, map, q: newQueue(), byTag: { home: [], empty: [] }, nTrip: 0, nInc: 0, yearEnd: YEAR, stat: {}, seat: Array<number>(seats).fill(-1), plans: [],
++    v: 1, seed, era: era.id, t: 5 * HOUR, S, people: [], alive: [], hhs: [], places: [], orgs: [], cars: [], units: [], trips: new Map(), incs: new Map(), cases: [], log: [], mark: 0, map, q: newQueue(), byTag: { home: [], empty: [] }, nTrip: 0, nInc: 0, yearEnd: YEAR, stat: {}, seat: Array<number>(seats).fill(-1), plans: [], steps: [],
+     town: { cash: 14 * N, was: 14 * N, tax: era.law.tax, taxEv: -1, mayor: -1, mayorEv: -1, anger: 0, angerEv: -1, weather: 'clear', weatherEv: -1, outbreak: -1, outbreakEv: -1, market: 1, marketEv: -1, curfew: 0, curfewEv: -1, bondEv: -1 },
+   };
+   emit(w, 'start', [], -1, []);
+   // nơi chốn: mỗi mặt bằng trên bản đồ thành một nơi. Loại nào cần bao nhiêu thì mở bấy nhiêu, rải đều; phần còn lại là mặt bằng trống
+-  const place = (s: Site, kind: string, name: string): number => {
+-    const id = w.places.length, { kind: site, seats: st, ...at } = s, n = (...k: string[]) => k.reduce((x, y) => x + (st[y as 'eat']?.length ?? 0), 0);
+-    const cap = kind === 'home' ? Math.max(1, n('sleep')) : s.b < 0 ? (s.roomy ?? 400) : site === 'hospital' ? n('heal') : site === 'police' ? 40 : Math.max(8, n('eat', 'drink', 'buy', 'rest', 'pray', 'learn'));
+-    w.places.push({ ...at, id, lot: sites.indexOf(s), site, kind, seats: st as Record<string, number[]>, n: id, name, occ: [], due: 0, org: -1, hhs: [], cap, cond: 0.6 + 0.4 * u(), closed: false, shut: 0, shutEv: -1, ill: 0, fire: -1, car: [], ruinEv: -1 }); map.onEdge[s.road].push(id); return id;
+-  };
++  const place = (s: Site, kind: string, name: string): number => addPlace(w, sites.indexOf(s), kind, name, 0.6 + 0.4 * u()).id;
+   const used = new Set<string>(), orgs: [number, string][] = [], left = new Map<string, Site[]>(); for (const s of sites) { const l = left.get(s.kind) ?? []; l.splice(Math.floor(u() * (l.length + 1)), 0, s); left.set(s.kind, l); }
+   for (const v of era.venues) { const l = left.get(v.site) ?? []; for (let k = 0, n = count(v); k < n && l.length; k++) { const id = place(l.pop()!, v.kind, (v.names ? (u(), signFor(era.id, v.kind, k, seed, used) ?? v.names[k % v.names.length]) : signFor(era.id, v.kind, k, seed, used)) ?? v.name); (w.byTag[v.tag] ??= []).push(id); if (v.posts.length) orgs.push([id, v.kind]); } }
+   // Nhà ở bán ra vừa đủ cho số hộ lúc lập thành phố cộng một phần ba để dành. Bản đồ nhỏ dựng dư nhà: phần dư, rải đều, là nhà nghỉ của người nơi khác, khoá cửa quanh năm
+--- giao-cang-2b-cuoi/core/life.ts	2027-01-01 11:00:56
++++ giao-doi-1/core/life.ts	2027-01-01 11:33:24
+@@ -46,7 +46,7 @@
+   const d0 = day(w.t);
+   if (p.org >= 0) {
+     const o = w.orgs[p.org], po = o.posts[p.post], v = venue(w, o.kind).posts.find((x) => x.role === po.role)!;
+-    if (w.places[o.at].shut <= w.t && w.places[o.at].cond > 0.05) for (let d = d0 - 1; d <= d0 + 1; d++) {
++    if (!w.places[o.at].closed && w.places[o.at].shut <= w.t && w.places[o.at].cond > 0.05) for (let d = d0 - 1; d <= d0 + 1; d++) {
+       if (d === p.workDay || d === p.skipDay || d % 6 === po.off) continue;
+       const s0 = d * DAY + po.shift * HOUR, end = s0 + v.hours * HOUR, s = p.back > s0 && p.back < end ? p.back : s0; // đã nghỉ trưa thì ca bắt đầu lại từ lúc quay về
+       if (w.t < end - 1.5 * HOUR) { take({ t: s, end, at: o.at, act: o.strike >= 0 ? 'strike' : 'work', ev: o.strike >= 0 ? o.strikeEv : p.jobEv, d }); break; }
+--- giao-cang-2b-cuoi/core/money.ts	2027-01-01 11:00:56
++++ giao-doi-1/core/money.ts	2027-01-01 11:33:24
+@@ -79,7 +79,7 @@
+ export const orgDay = (w: World, o: Org): void => {
+   if (o.dead) return;
+   later(w, DAY, J.org, o.id);
+-  const v = venue(w, o.kind), pl = w.places[o.at], T = w.town;
++  const v = venue(w, o.kind), pl = w.places[o.at], T = w.town; if (pl.closed) return; // nghỉ tạm trong lúc sửa nhà: không bán, không trả lương, không đuổi ai
+   pl.cond = Math.max(0.2, pl.cond - 0.002);
+   if (o.anger > 0) o.anger = Math.max(0, o.anger - 0.9);
+   // trễ và vắng
+@@ -116,11 +116,11 @@
+   const e = emit(w, 'grow', o.owner >= 0 && living(w.people[o.owner]) ? [o.owner] : [], o.at, [['hands', 1 + (10 * idle.length) / w.alive.length, idle[0].idleEv]], [o.demand > 1 ? o.demandEv : -1], add.length, o.kind);
+   for (const shift of add) o.posts.push({ role: def.role, wage: def.wage, shift, off: v.rest ? 5 : (o.posts.length * 5) % 6, who: -1, ev: e, since: w.t });
+ };
+-const shutDown = (w: World, o: Org, why: Why[]): void => {
+-  const boss = o.owner >= 0 && living(w.people[o.owner]) ? w.people[o.owner] : null, e = emit(w, 'close', boss ? [boss.id] : [], o.at, why.length ? why : [['debt', 2, o.wageEv]], [], 0, o.kind);
++export const shutDown = (w: World, o: Org, why: Why[], by: number[] = []): void => {
++  const boss = o.owner >= 0 && living(w.people[o.owner]) ? w.people[o.owner] : null, e = emit(w, 'close', boss ? [boss.id] : [], o.at, why.length || by.length ? why : [['debt', 2, o.wageEv]], by, 0, o.kind);
+   o.dead = true; w.places[o.at].closed = true; w.places[o.at].org = -1; for (const p of staff(w, o)) jobless(w, p, 'laid', [], e);
+   if (boss) { feel(w, boss, e, -1, 50); hhOf(w, boss).money -= 80; hhOf(w, boss).lossEv = e; }
+-  const l = w.byTag[venue(w, o.kind).tag]; l.splice(l.indexOf(o.at), 1); (w.byTag.empty ??= []).push(o.at);
++  const l = w.byTag[venue(w, o.kind).tag], k = l.indexOf(o.at); if (k >= 0) l.splice(k, 1); (w.byTag.empty ??= []).push(o.at);
+   for (const i of [...w.places[o.at].occ]) { const p = w.people[i]; if (p.act !== 'sleep' && p.at === o.at) { p.tok++; later(w, 60, J.act, i, p.tok); } }
+ };
+ const recruit = (w: World, o: Org, i: number): void => {
+--- giao-cang-2b-cuoi/core/rescue.ts	2027-01-01 11:00:56
++++ giao-doi-1/core/rescue.ts	2027-01-01 11:33:24
+@@ -212,7 +212,7 @@
+ const towAway = (w: World, inc: Incident): void => { for (const c of inc.cars) { const x = w.cars[c]; x.scene = -1; const g = tagged(w, eraOf(w).rescue.tow.tag)[0]; putCar(w, c, g); if (x.cond > 0.25) at(w, w.t + (2 + 3 * roll(w, c, R.team)) * DAY, J.car, c); else x.cond = 0; } inc.cars = []; };
+ /** một ngày mà không thợ kéo xe nào tới được (cả tổ ốm, bãi công): người quanh đó đẩy xe vào trước nhà gần nhất, chủ xe còn chạy được thì tự tới lấy */
+ const pushAside = (w: World, inc: Incident): void => {
+-  let near = w.places[0]; for (const pl of w.places) if (pl.kind !== 'stop' && gap(pl, inc) < gap(near, inc)) near = pl;
++  let near = w.places[0]; for (const pl of w.places) if (pl.kind !== 'stop' && !pl.gone && gap(pl, inc) < gap(near, inc)) near = pl;
+   for (const c of inc.cars) { const x = w.cars[c]; x.scene = -1; if (x.cond > 0.3) putCar(w, c, near.id); else x.cond = 0; } inc.cars = [];
+ };
+ /** đã xong hết thì mở đường, đóng vụ */
+--- giao-cang-2b-cuoi/core/fire.ts	2027-01-01 11:00:56
++++ giao-doi-1/core/fire.ts	2027-01-01 11:33:24
+@@ -112,4 +112,4 @@
+   recall(w, inc); letGo(w, inc); settleScene(w, inc);
+   later(w, (7 + 7 * roll(w, pl.id, R.fire)) * DAY, J.rebuild, pl.id);
+ };
+-export const rebuild = (w: World, pl: Place): void => { pl.cond = 1; if (together(w, pl, pl.ruinEv)) return; if (pl.kind !== 'home') emit(w, 'rebuilt', [], pl.id, [], [pl.ruinEv], 0, pl.kind); };
++export const rebuild = (w: World, pl: Place): void => { if (pl.gone) return; /* chưa kịp dựng lại thì nhà đã bị phá */ pl.cond = 1; if (together(w, pl, pl.ruinEv)) return; if (pl.kind !== 'home') emit(w, 'rebuilt', [], pl.id, [], [pl.ruinEv], 0, pl.kind); };
+--- giao-cang-2b-cuoi/core/tell.ts	2027-01-01 11:00:56
++++ giao-doi-1/core/tell.ts	2027-01-01 11:33:24
+@@ -54,7 +54,7 @@
+       case 'wed': return `${a} cưới ${b} ở ${P}, ${n} người dự`; case 'affair': return `${a} lén qua lại với ${b}${y}`; case 'exposed': return `${b} phát hiện ${a} ngoại tình với ${c}`; case 'forgive': return `${a} tha thứ cho ${b}`; case 'divorce': return `${a} ly dị ${b}`; case 'preg': return `${a} có thai với ${b}`; case 'quarrel': return `${a} cãi nhau với ${b} ở ${P}${y}`;
+       case 'hire': return `${a} nhận việc ${roleFor(eraOf(w), n, w.people[e.who[0]].sex)} ở ${P}${gap}`; case 'quit': return `${a} bỏ việc cũ để sang chỗ tốt hơn${gap}`; case 'fired': return `${a} bị đuổi việc${y}`; case 'laid': return `${a} mất việc vì chỗ làm cắt người${y}`; case 'order': return `${kind(n)} trúng đơn hàng lớn`; case 'lost': return `${kind(n)} mất mối hàng${y}`; case 'cut': return `${kind(n)} cắt lương${y}`; case 'raise': return `${kind(n)} tăng lương`;
+       case 'strike': return `${a} cầm đầu bãi công ở ${P}${y}`; case 'won': return `bãi công thắng sau ${Math.round(e.x)} ngày, lương được trả lại`; case 'broken': return `bãi công tan sau ${Math.round(e.x)} ngày${y}`; case 'open': return `${a} mở ${kind(n)}${y}`; case 'close': return `${kind(n)} đóng cửa hẳn${y}`; case 'maimed': return `${a} bị tai nạn khi đang làm ở ${P}${y}`;
+-      case 'broke': return `nhà ${a} cạn tiền${y}`; case 'aid': return n === 'roof' ? `${a} cho nhà ${b} về ở nhờ` : `${a} đưa ${b} ${Math.round(e.x)} ${W.money}`; case 'evict': return `nhà ${a} bị đuổi khỏi ${P}`;
++      case 'broke': return `nhà ${a} cạn tiền${y}`; case 'aid': return n === 'roof' ? `${a} cho nhà ${b} về ở nhờ` : `${a} đưa ${b} ${Math.round(e.x)} ${W.money}`; case 'evict': return n === 'raze' ? `nhà ${a} phải dọn khỏi ${P} vì toà nhà sắp bị phá hay sửa lại` : `nhà ${a} bị đuổi khỏi ${P}`;
+       case 'low': return `${a} suy sụp${y}`; case 'hooked': return `${a} đã nghiện rượu${y}`; case 'sober': return `${a} cai được rượu${y}`; case 'drink': return `${a} ngồi uống ở ${P}${y}`; case 'keys': return `${a} giữ lại không cho ${b} ${eraOf(w).ride.verb} lúc say`; case 'left': return `${a} bị bỏ quên ở ${P} tới tối${y}`;
+       case 'brawl': return `${a} đánh ${b} ở ${P}${y}`; case 'theft': return `${a} lấy trộm ${Math.round(e.x)} ${W.money} ở ${P}${y}`; case 'murder': return `${a} đánh chết ${b} ở ${P}${y}`; case 'jailed': return `${a} bị phạt giam ${e.x < 1.5 ? 'một ngày' : `${Math.round(e.x)} ngày`} vì ${{ crash: 'gây tai nạn', brawl: 'đánh người', theft: 'trộm cắp', murder: 'giết người' }[n] ?? n}`; case 'freed': return `${a} mãn hạn tù`; case 'wrong': return `${a} bị bắt oan trong vụ của ${b}${y}`; case 'clear': return `${a} được minh oan sau ${Math.round(e.x)} ngày tù`; case 'cold': return `vụ của ${a} rơi vào bế tắc, không ai bị bắt`; case 'confess': return `${a} ra đầu thú`;
+       case 'ill': return `${a} mắc ${ILL[n] ?? n}`; case 'admit': return `${a} được đưa tới ${P}, ${min} sau khi gặp nạn`; case 'heal': return `${a} lành lặn ra viện sau ${Math.max(1, Math.round(e.x))} ngày`; case 'cripple': return `${a} mang tật suốt đời`; case 'collapse': return `${a} lên cơn nguy kịch ở ${P}${y}`;

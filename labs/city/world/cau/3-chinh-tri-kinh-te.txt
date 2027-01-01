@@ -1,0 +1,89 @@
+# Đợt 3: chính trị, kinh tế
+ban-re | l | {0} bán rẻ cả tiệm trong một ngày | {0} hạ giá, khách xếp hàng từ sáng | {0} bán rẻ một ngày, khách nào cũng ôm về quá tay
+het-hang | - | hàng khan, người ta xếp hàng dài | kệ trống trơn, hàng người kéo ra tới góc phố | tới lượt nửa hàng người thì hết hàng
+hang-e | l | hàng của {0} ế chất đống | {0} đếm lại kho, thùng xếp cao hơn đầu người | {0} bày hàng cả tuần mà không ai hỏi
+can-dieu | l l:la | {0} bị bắt quả tang cân điêu | {1} đem cân lại, lộ ra {0} cân thiếu | {0} tì ngón tay lên đĩa cân, {1} nhìn thấy
+hai-tiem-dua | l l:la ! | {0} và {1} đua nhau hạ giá, hai tiệm đối diện | {0} sửa bảng giá, {1} nhìn sang rồi sửa theo | {0} giảm một đồng, {1} giảm hai
+so-no-cho | l l:la | {0} ghi sổ cho {1} mua chịu | {0} bán chịu cho {1}, không hỏi bao giờ trả | {1} chưa có tiền, {0} vẫn gói hàng cho | {0} cho {1} lấy hàng trước, cuối tháng trả tiền
+chuyen-hang-ve | - ! | chuyến hàng xa về tới chợ | xe hàng vào phố, trẻ chạy theo từ đầu đường | hàng về, chợ đông trở lại
+tich-tru | l | {0} tích hàng trong kho chờ giá lên | {0} khoá kho đầy hàng giữa lúc chợ trống | {0} mua vét rồi chờ giá
+mo-rong-tiem | l | {0} mở rộng tiệm sang nhà bên | {0} đục tường, nối hai gian làm một | tiệm của {0} rộng gấp đôi
+tang-luong | l | {0} được tăng lương | {0} đếm lại phong bì hai lần, dày hơn thật | chủ trả thêm cho {0} | {0} cầm lương mới về khoe cả nhà
+cat-gio | l | {0} bị cắt bớt giờ làm | {0} về nhà lúc trời còn sáng, lương vơi một phần | xưởng bớt giờ, {0} chỉ còn làm nửa buổi
+don-lon | l | xưởng của {0} trúng đơn hàng lớn | {0} ký một đơn hàng lớn chưa từng có | {0} báo tin trúng đơn lớn, cả xưởng reo rồi nhìn nhau
+mat-moi | l | {0} mất mối hàng lớn | {0} mở thư, khách quen thôi không đặt nữa | khách lớn nhất bỏ {0}
+thuong-mua | l | {0} được thưởng cuối mùa | {0} nhận phong bì tiền thưởng, cười cả buổi | chủ phát thưởng, {0} có phần
+tho-mua-xuong | l | {0} cùng thợ góp vốn mua lại xưởng | {0} ký tên cạnh hai mươi người, xưởng thành của thợ | thợ mua lại xưởng, {0} treo tấm biển mới
+may-thay-nguoi | l | máy làm thay chỗ của {0} | {0} đứng nhìn cái máy làm đúng việc của mình | xưởng mua máy mới, {0} không còn việc
+vo-no-day-chuyen | - | ba tiệm vỡ nợ liền nhau | một nhà vỡ nợ, kéo theo cả dãy | biển hiệu trên phố hạ xuống từng cái một
+cho-doi-len | - | chợ đời đi lên | tiệm nào cũng đông, cần cẩu mọc khắp nơi | ai cũng có việc, phố sáng đèn hơn
+cho-doi-xuong | - | chợ đời đi xuống | bảng cho thuê treo dần khắp phố | người mua ít đi, người bán thở dài
+nguoi-toi | n | {0} từ nơi khác tới tìm việc | {0} tới thành phố với tờ giấy ghi địa chỉ nhàu nát | {0} hỏi đường tới khu nhà trọ, chưa quen ai
+nguoi-di | n | {0} bỏ thành phố đi nơi khác kiếm sống | {0} ra đi, ngoái lại một lần | nhà {0} tắt đèn, người đã đi nơi khác
+tien-nha-len | l | tiền nhà của {0} tăng | {0} đọc ba lần tờ giấy báo tăng tiền nhà | chủ nhà báo giá mới, {0} ngồi tính lại từng khoản
+khu-len-gia | l | khu của {0} thành chỗ sang, giá cái gì cũng lên | tiệm sửa giày gần nhà {0} thành tiệm hoa | {0} đi trong khu mình lớn lên mà thấy lạ
+gia-nha-sut | l | giá nhà của {0} sụt | {0} hạ giá bán nhà lần thứ tư | {0} rao bán nhà mãi không ai hỏi
+rut-tien | - | người ta đổ đi rút tiền | hàng người quấn quanh nhà băng từ sáng | nghe tin nhà băng cạn tiền, ai cũng tới rút
+giao-thuong | - | thành phố mở đường buôn với nơi xa | đoàn buôn đầu tiên mang gia vị lạ vào chợ | thành phố ký thoả thuận buôn bán với một cảng xa
+bi-chan-hang | - | hàng của thành phố bị nơi khác chặn | xe hàng phải quay đầu giữa đường | cảng bên kia không nhận hàng của thành phố nữa
+no-hui | l l:hx ! | quỹ của khu phố bị rút ruột, người giữ là {0} | {0} giữ quỹ khu phố rồi biến mất cùng tiền | {1} mở sổ quỹ {0} giữ, tiền không còn
+gop-hui | l | cả khu góp quỹ giúp nhà {0} | {0} nhận cái lọ tiền cả khu gom lại | ai ghé quán cũng bỏ vài đồng cho nhà {0}
+tre-khoi-nghiep | t l:la ! | {0} bán nước chanh trước nhà | {0} bán cho {1} cốc nước chanh đầu tiên | {1} mua nước chanh của {0}, trả dư tiền
+cho-tan-som | l n:la | {0} thuê {1} trông tiệm | {1} làm ngày đầu ở tiệm của {0}, gói hàng mãi không xong | {0} giao chìa khoá tiệm cho {1}
+mat-bao-hiem | l | {0} mất luôn bảo hiểm y tế | {0} đếm số thuốc còn lại trong lọ | {0} hoãn đi khám, bảo hiểm đã hết
+giay-thue-nha-dat | l ! | {0} nhận giấy báo thuế nhà đất | {0} so giấy thuế của mình với nhà bên, rồi đi hỏi cho ra lẽ | giấy thuế nhà đất tới, {0} tính lại hai lần
+pho-chinh-vang | l | phố chính vắng dần, tiệm của {0} ế theo | {0} dán lên cửa kính tờ giấy cảm ơn khách | khách bỏ phố chính tới trung tâm mua sắm, {0} ngồi nhìn ra đường
+don-kien-nghi | l l:hx | {0} viết đơn kiến nghị | {0} cầm đơn đi từng nhà xin chữ ký | {1} ký vào đơn của {0}, rồi ký hộ cả nhà
+duoc-tra-loi | l ! | đơn của {0} được trả lời | {0} đọc to thư trả lời giữa phố | toà thị chính nhận lời làm điều {0} xin
+don-bi-lo | l | đơn của {0} bị bỏ quên | {0} hỏi lại lần thứ ba, vẫn chưa ai đọc đơn | tờ đơn {0} gửi nằm dưới chân một cái bàn
+den-ky-chon | - ! | tới kỳ chọn người đứng đầu thành phố | giấy tranh cử dán khắp phố, có người dán, có người xé | hai phe bắt đầu đi gõ cửa từng nhà
+ra-ung-cu | l | {0} ra ứng cử | {0} đứng lên thùng gỗ, run giọng xin phiếu | {0} chưa từng làm quan, nay ghi tên tranh cử
+hai-to-bo-nhiem | - ! | hai người cùng cầm giấy bổ nhiệm của vua | hai tờ giấy, hai con dấu, chỉ có một cái ghế | hội đồng cãi nhau xem tờ bổ nhiệm nào mới thật
+hua-truoc-dam-dong | l | {0} hứa trước đám đông | {0} giơ tay hứa, quảng trường vỗ tay | {0} nói một câu, sáng ra cả phố nhắc lại
+that-hua | l | {0} không giữ lời hứa lúc tranh cử | có người đọc lại đúng từng chữ {0} đã hứa | lời hứa cũ của {0} bị lôi ra giữa phiên họp
+mua-long | l ! | {0} phát quà lấy lòng dân | {0} tặng quà trước ngày bầu, ai cũng nhận rồi bàn tán | người ta nhận quà của {0} mà chưa chắc bỏ phiếu
+tranh-luan | l l:la ! | {0} tranh luận với {1} giữa quảng trường | {0} và {1} cãi nhau trên bục, đám đông vỗ tay cho cả hai | {0} hỏi một câu, {1} uống nước rất lâu
+bat-tay | l l:la | {0} bắt tay {1}, hai phe thôi cãi nhau | {0} ngập ngừng rồi bắt tay làm lành với {1} | {0} và {1} đứng chung một bục
+chia-tien-quy | - | hội đồng họp chia ngân sách | nhóm nào cũng đòi phần lớn hơn của ngân sách | hội đồng cãi tới khuya về từng khoản chi
+quy-du | - | cuối năm quỹ thành phố còn dư | quỹ dư thật, người giữ sổ phải cộng lại ba lần | thành phố thu nhiều hơn chi
+giam-thue | - | thành phố giảm thuế | giấy thuế gửi về nhẹ hơn năm trước | người thu thuế được mời uống nước
+quy-can | - | quỹ thành phố cạn | toà thị chính tắt bớt đèn cho đỡ tốn | người giữ sổ báo không còn tiền chi
+kiem-so | l | kiểm sổ thành phố, tiền hụt ở chỗ {0} giữ | {0} mở sổ ra, một trang đã bị xé | người kiểm sổ hỏi {0} về một khoản không ai nhớ
+di-cho-bi-hoi | l l:la | {0} đi chợ, bị {1} hỏi khó | {0} đang chọn cá thì {1} hỏi chuyện thuế | {1} chặn {0} giữa chợ, hỏi bao giờ làm đường
+cuu-tro | l | {0} nhận tiền cứu trợ thất nghiệp | {0} xếp hàng nhận trợ cấp, có người nhường chỗ | thành phố giúp {0} một khoản trong lúc tìm việc
+bo-luat-cu | - | thành phố bỏ một luật cũ | tấm biển cấm được gỡ xuống | hội đồng gạch một điều luật không ai còn giữ
+doan-khach-xa | - | đoàn khách phương xa ghé thành phố | cả thành phố tập câu chào, tới lúc nói vẫn sai | khách xa tới, trẻ con đứng kín hai bên đường
+nguoi-cua-nam | l | {0} được chọn làm người của năm | {0} nghe đọc tên mình là người của năm, ngơ ngác nhìn quanh | báo in ảnh {0} ngay trang đầu
+sinh-nhat-thanh-pho | - ! | thành phố mừng sinh nhật | đèn khắp nơi bật cùng lúc mừng thành phố thêm một tuổi | già trẻ hát chung một bài mừng thành phố
+dem-so-dan | - | thành phố đếm dân, số trẻ ít hơn lần trước | trang ghi trẻ sơ sinh mỏng hơn mọi năm | sổ dân cho thấy số trẻ mới sinh giảm
+ho-tren-duong | l ! | {0} trồng hoa vào ổ gà trước nhà | {0} cá với cả khu xem bao giờ ổ gà được vá | ổ gà trước nhà {0} tròn một tuổi, có người mang bánh tới
+nguoi-tre-len-ghe | n | {0} thành người trẻ nhất hội đồng | {0} ngồi vào ghế hội đồng, chân chưa chạm đất | {0} vào hội đồng, các cụ hỏi có phải đi nhầm phòng không
+hai-phut-moi-nguoi | l | {0} được nói hai phút trước hội đồng | {0} nói quá hai phút, chuông reo vẫn chưa ngồi | {0} xếp hàng chờ nói, chỉ để khen cái cây trước nhà
+phieu-tien-truong | - | dân bỏ phiếu vay tiền xây trường | biển thuận, biển chống cắm xen kẽ trên các bãi cỏ | phiếu đếm xong, thành phố được vay tiền xây trường
+xin-doi-phan-khu | l l:hx | {0} xin xây cao hơn mức cho phép | {0} đặt mô hình toà nhà lên bàn họp, {1} chỉ vào cái bóng của nó | {0} xin đổi phân khu, {1} lên phản đối
+bai-nhiem | l | {0} gom chữ ký bãi nhiệm thị trưởng | {0} kê bàn trước cửa tiệm, xin chữ ký bãi nhiệm | bàn chữ ký bãi nhiệm của {0} đông người đứng
+tuyen-the-cong-dan | l ! | {0} tuyên thệ thành công dân | {0} giơ tay tuyên thệ, cả nhà ngồi hàng ghế đầu | {0} cầm lá cờ nhỏ bước ra bậc thềm toà
+goi-lam-boi-tham | l ! | {0} được gọi làm bồi thẩm | {0} định xin về sớm, cuối cùng lại nghe kỹ nhất | {0} ngồi ghế bồi thẩm cùng mười một người lạ
+di-bo-doi-phieu | l | {0} đi bộ cùng đoàn người đòi quyền bầu | {0} đi đầu đoàn người về toà thị chính, tay giơ biển | {0} đang đứng xem thì nhập luôn vào đoàn đòi quyền bầu
+cat-bang | - ! | thành phố cắt băng khánh thành công trình mới | kéo không cắt nổi dải băng, ba người cùng bóp | bóng bay thả lên trước công trình mới
+tuyen-bo-tu-lap | l | {0} đọc tuyên bố tự lập giữa quảng trường | {0} đọc tới câu thứ ba thì chuông đã kéo | thành phố tuyên bố tự lập, người đứng đọc là {0}
+thong-doc-moi | - ! | thống đốc mới xuống tàu | thống đốc mới tới, tóc giả ướt mưa, chào nhầm người đánh xe | tàu lớn cập bến, thống đốc mới bước xuống
+khong-mua-tra | - | cả phố thôi mua trà đóng thuế | người ta uống nước lá vườn, khen ngon mà nhăn mặt | hàng trà vắng tanh, không ai chịu đóng thuế cho vua
+hop-hoc-khu | l ! | {0} đi họp hội đồng trường | {0} nói hai phút ở hội đồng trường, chuông reo vẫn nói tiếp | hội đồng trường họp mở, {0} hỏi câu đầu tiên
+no-hoc-phi | n | {0} nhận thư báo nợ tiền học | {0} đọc con số nợ học phí hai lần rồi úp tờ giấy xuống | tiền học còn nợ của {0} lại tới hạn
+vach-do | n | nhà băng từ chối cho {0} vay, lý do là địa chỉ nhà | {0} nộp đủ hồ sơ, nhà băng vẫn lắc đầu | khu nhà {0} nằm trong vạch đỏ, không ai cho vay
+lap-hoi-tho | l | {0} lập hội thợ | {0} gọi thợ tới họp sau giờ làm, có người canh cửa | {0} đứng ra ghi tên từng người vào hội thợ
+anh-em-gop-von | n n:ae ! | {0} và {1} góp vốn làm ăn | {0} rủ {1} bỏ tiền mở tiệm chung | {0} với {1} tính chuyện mở tiệm chung, vẽ sơ đồ xuống đất
+vay-no | l l:la | {0} vay tiền {1} | {0} ký giấy nợ {1} | {1} cho {0} vay một khoản | {0} hỏi vay {1}, hẹn cuối mùa trả
+doi-no | l l:la | {0} tới đòi nợ {1} | {0} đập cửa đòi {1} trả tiền | {1} khất nợ thêm lần nữa, {0} không chịu
+gia-tang | - | giá cả tăng vọt | bảng giá đổi hai lần trong một ngày | người ta cầm món hàng lên, xem giá rồi đặt xuống
+co-bac | l | {0} thua sạch tiền ở sòng bạc | {0} đánh bạc cháy túi | {0} ra khỏi sòng bạc với hai bàn tay trắng
+ra-luat | - | thành phố ra luật mới | luật mới dán ở góc phố, người ta xúm lại đọc | hội đồng bỏ phiếu xong, luật mới có hiệu lực
+bieu-tinh | l | {0} đi biểu tình | {0} giơ biển đi cùng đoàn người giữa phố | {0} kêu gọi mọi người xuống đường
+be-boi | l | bê bối của {0} vỡ lở | chuyện {0} giấu bấy lâu lên trang nhất | người ta kéo tới trước nhà {0} đòi trả lời
+cat-cuu-ho | - | thành phố cắt tiền cứu hộ | trạm cứu hộ bớt một xe | tiền cho cứu hộ bị gạch khỏi ngân sách
+tang-thue | - | thành phố tăng thuế nhà đất | giấy thuế gửi về dày thêm một con số | hội đồng bỏ phiếu tăng thuế, cả phòng im
+van-dong-ho | l | nhà máy của {0} vặn chậm đồng hồ để thợ làm thêm | {0} cho vặn lùi đồng hồ, thợ nhìn bóng nắng mà biết | đồng hồ xưởng chạy chậm, người ra lệnh là {0}
+buon-lau | l | {0} buôn hàng lậu | {0} chở hàng không khai thuế vào phố | xe không đèn của {0} ghé cửa sau
+ban-hang-hong | l | nhà {0} bán phải đồ hỏng, khách đổ bệnh | khách ăn đồ của {0} rồi ôm bụng về | {0} biết hàng đã hỏng mà vẫn bán
+thieu-nguoi-lam | l | chỗ của {0} thiếu người làm | {0} treo biển tuyển người, chưa ai tới hỏi | {0} một mình chạy hai việc

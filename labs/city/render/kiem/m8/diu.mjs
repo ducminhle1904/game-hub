@@ -1,0 +1,10 @@
+// node cang.mjs <giờ> <nhãn> : theo mọi chuyến cáng, in hai người khiêng, chụp giữa đường
+const pw = await import('/private/tmp/city/render/wt/node_modules/playwright-core/index.mjs'), [t0, tag, until = 7200] = process.argv.slice(2);
+const b = await pw.chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', (e) => console.log('LỖI', e.message));
+await p.goto(`http://127.0.0.1:5411/games/city/dev-live.html?auto=0&q=high&t=${t0}`); await p.waitForFunction(() => document.title === 'ready', null, { timeout: 90000 });
+const tua = (cond) => p.evaluate(async ([cond, until]) => { dev.hold(); const f = new Function('return (' + cond + ')'), end = dev.clock + until; while (dev.clock < end) { while (dev.have - dev.clock < 30) await new Promise((r) => setTimeout(r, 2)); dev.play(0.1); const r = f(); if (r) { dev.frame(0); return r; } } return null; }, [cond, +until]);
+const shot = async (n) => { await p.evaluate(() => { dev.frame(0.016); dev.frame(0.016); }); await p.waitForTimeout(700); await p.evaluate(() => dev.frame(0.016)); await p.screenshot({ path: `/tmp/cityspike/m8/cang-${tag}-${n}.png` }); };
+const k = await tua('[...dev.folk.scenes.values()].filter((k)=>k.kind==="crash"&&true).map((k)=>({id:k.id,t:k.t,down:k.down}))[0]'); console.log('vụ', JSON.stringify(k)); if (!k) { await b.close(); process.exit(); }
+await p.evaluate((id) => { dev.goScene(dev.folk.scenes.get(id)); dev.eye.snap(); }, k.id); await shot('nam');
+const h = await tua('dev.folk.hauls().filter((h)=>(h.soft||h.mate)&&h.d>1).map((h)=>({unit:h.unit,d:h.d,medic:[h.medic?.who,h.medic?.unit,dev.folk.helpOf(h.medic?.unit)],soft:!!h.soft,mate:!h.mate?null:[h.mate.who,h.mate.unit,h.mate.unit>=0?dev.folk.helpOf(h.mate.unit):"người qua đường"],hurt:h.hurt?.who}))[0]'); console.log('cáng', JSON.stringify(h), 'giờ', await p.evaluate(() => (dev.clock % 86400 / 3600).toFixed(3)));
+await p.evaluate((id) => { const k = dev.folk.scenes.get(id); if (k) { dev.goScene(k); dev.eye.snap(); } }, k.id); await shot('khieng'); await b.close();

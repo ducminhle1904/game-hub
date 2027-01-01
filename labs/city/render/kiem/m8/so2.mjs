@@ -1,0 +1,4 @@
+const S = '/private/tmp/city/render/wt/games/city/sim/', [{ generate }, { create }, { plan }, { run }, { MODERN }, { KINDS }] = await Promise.all(['citygen/gen.ts', 'core/gen.ts', 'core/plan.ts', 'core/sim.ts', 'era/modern.ts', 'core/kinds.ts'].map((f) => import(S + f)));
+const w = create({ seed: 1, people: 1000, era: MODERN, plan: plan(generate('modern', 1, 1000)), S: 30 }); run(w, 61.7 * 86400); const L = w.log; let back = 0, holes = 0, last = -1e9; const ex = [];
+for (let i = 0; i < L.length; i++) { const e = L[i]; if (!e) { holes++; continue; } if (e.t < last - 1) { back++; if (i > L.length - 400) ex.push([L.length - i, e.k, ((last - e.t) / 86400).toFixed(2)]); } last = Math.max(last, e.t); }
+console.log('sổ', L.length, 'trống', holes, 'lùi giờ', back, ex.slice(-12)); const c = {}; for (const e of L) if (e && e.t > w.t - 6 * 86400 && KINDS[e.k].w >= 12) { const d = Math.floor((w.t - e.t) / 86400); (c[d] ??= {})[e.k] = (c[d][e.k] ?? 0) + 1; } console.log(c);

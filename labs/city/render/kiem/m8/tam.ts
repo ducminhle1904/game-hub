@@ -1,0 +1,2 @@
+import { history } from '/private/tmp/city/render/wt/games/city/client/src/cang/history.ts';
+for (const p of [0, 3]) { const m = history(8, p as 4, [600, 1000, 1500, 2000, 2500][p]) as any; console.log('chặng', p, m.blocks.filter((b: any) => b.open && b.zone !== 'pier').map((b: any) => { const c = b.poly.reduce((s: number[], q: number[]) => [s[0] + q[0] / b.poly.length, s[1] + q[1] / b.poly.length], [0, 0]); return `${b.id}${b.zone}${b.rank >= 0 ? 'r' + b.rank : ''}(${c[0] | 0},${-c[1] | 0})`; }).join(' ')); }
