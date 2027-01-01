@@ -177,7 +177,7 @@ export const SLEEP = {
   /** Tướng Ngủ: giữ E `time` giây trong tầm `range` để trộm chìa, chạm trong tầm `touch` để nhặt; tiếng gầm và đòn nện đường thẳng */
   steal: { time: [1.5, 2, 2.5], range: 1.7, touch: 1.2 }, roar: { r: 4, push: 10, dmg: 10, wind: 1 }, slam: { l: 5.5, w: 2, wind: 1, mul: 1.2 },
   /** Tướng Ngủ gọi lính: lần đầu khi gầm, lần hai khi còn dưới `half` máu (đợt viết cho 1 người mức Vừa), hiện cách người chơi ít nhất `far` m, chỉ ra thêm khi số con đang đánh còn dưới `alive` (theo số người) */
-  rage: { half: 0.5, far: 5, alive: [5, 7, 10, 12], waves: [{ minion: 4, shooter: 2 }, { minion: 3, shooter: 2, guard: 1 }] as Partial<Record<EnemyKind, number>>[] },
+  rage: { half: 0.5, far: 5, alive: [5, 7, 10, 12], /** mỗi lượt ra nhiều nhất chừng này con, theo số người; giây tới lượt sau */ batch: [2, 3, 4, 5], gap: 1.2, waves: [{ minion: 4, shooter: 2 }, { minion: 3, shooter: 2, guard: 1 }] as Partial<Record<EnemyKind, number>>[] },
   /** câu đố: giây lính canh phải đứng trên phiến sáng, tầm tính là đang đứng trên */
   lure: { press: 1.5, on: 0.8 },
 };
