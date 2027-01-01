@@ -39,7 +39,7 @@ export class Bot {
   private want = -1; private wantAt = 0; private skip = new Set<number>();
   private jam = 0; private stuckAt = 0; private last: V2 = { x: 0, z: 0 }; private sideUntil = 0; private side = 1;
   /** lối đang lách qua khe cây, đích đang muốn tới */ private way: V2[] = []; private wayUntil = 0; private aim: V2 = { x: 0, z: 0 }; /** con giơ khiên đang đánh: đứng ở đâu, bao nhiêu máu, từ lúc nào */ private wall = { x: 0, z: 0, hp: 0, at: 0 }; /** ngoài trận: cứ bước mà vẫn quanh chỗ này, từ lúc nào */ private loop = { x: 0, z: 0, at: 0 };
-  /** biết lái bè; tắt để đo phần lợi của việc lái. helm = bên đang muốn lái */ steer = true; helm: -1 | 0 | 1 = 0; helmAt = 0;
+  /** biết lái bè; tắt để đo phần lợi của việc lái. helm = bên đang muốn lái */ steer = true; helm: -1 | 0 | 1 = 0; helmAt = 0; /** giờ thôi chờ trên bè chưa chịu đi, 0 = chưa lên */ boardAt = 0;
   /** ép phiếu cho số phận con cọp; trống = xen kẽ theo hạt */ vote?: Fate; /** biết nấp sau cây lúc cọp rình */ hide = false;
   readonly g: Game; readonly p: Player;
   constructor(g: Game, p: Player, seed = p.id) { this.g = g; this.p = p; this.rand = rng(seed * 2654435761); }

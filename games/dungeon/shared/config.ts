@@ -387,8 +387,8 @@ export const RAFT = {
   /** quái từ bờ nhảy lên: khuỵu `crouch` giây rồi bay `fly` giây */ leap: { crouch: 0.5, fly: 0.9 },
   /** cập bến: còn `len` m, chạy tối đa `v` m/giây */ dock: { len: 20, v: 6, a: 2.5 },
   /** Ngã Ba Hạc: mỗi ngã dài `len` m, ba cửa cách nhau `gate` m (bè kể cả phao rộng 20,5 m phải lọt), lái tới `steer` m/giây vì không có địch; còn `pull` m thì nước hút vào cửa gần nhất, hết lái được.
-   *  Ở đây không có địch nên sông chậm còn `slow` cho kịp nhìn; vào sai thì nước cuốn lùi về đầu ngã trong `whirl` giây */
-  fork: { len: 24, gate: 26, steer: 5, pull: 4.5, slow: 0.6, whirl: 3 },
+   *  Ở đây không có địch nên sông chậm còn `slow` cho kịp nhìn; đã bị hút và thẳng cửa thì chảy gấp `rush` lần tốc độ thường, qua cửa rồi vẫn nhanh tới khi cửa kế còn `see` m (phải chừa đủ giờ băng sang cửa đối diện rồi còn nhìn); vào sai thì nước cuốn lùi về đầu ngã trong `whirl` giây */
+  fork: { len: 24, gate: 26, steer: 5, pull: 4.5, slow: 0.6, rush: 2.5, see: 20.5, whirl: 3 },
   /** Ếch Ương: vòng đè, giây ngồi thở */ frog: { r: 2.2, pant: 1.5 }, /** sào quét của Kẻ Chống Sào */ pole: { l: 4, w: 1.2 },
 } as const;
 /** Tre: cao `h`, gõ hồi `cd` giây, báo `warn` giây, vùng khép dày `w`; kẹp mất dmg nhân `SCALE.hp`, dính `pin` giây (tinh nhuệ `pinElite`) và ăn đòn gấp `mul`, `rest` giây sau mới dính lại; thick = bề dày vách chắn chân (m); far = phần quái hiện ở phía xa nhóm */
@@ -408,8 +408,8 @@ export const TIGER = {
   /** cùng đường: hai cú vồ liền, rồi thở dốc `pant` giây, lúc đó ăn đòn gấp `mul` */ last: { windup: 0.9, pant: 2, mul: 1.5 },
   /** vồ trúng cây: nửa bề ngang thân cọp `body` m, mõm tới trước tâm `nose` m, choáng `stun` giây, chạm cây sớm hơn lúc vòng báo nổ `early` giây */ wood: { body: 0.6, nose: 0.8, stun: 2.5, early: 0.05 },
   /** lính gọi lúc sang đoạn 2; Ma Trành chết thì `again` giây sau có con khác */ call: { minions: 2, again: [16, 13, 10, 8] },
-  /** lựa chọn: giữ E `hold` giây trong tầm `reach`; chốt khi ai cũng chọn, hoặc `first` giây sau phiếu đầu, hoặc `idle` giây không ai chọn; hai món đặt cách cọp `side` m */
-  vote: { hold: 1, reach: 2.2, first: 20, idle: 60, side: 2.7 },
+  /** lựa chọn: giữ E `hold` giây trong tầm `reach`; chốt khi ai cũng chọn, hoặc `first` giây sau phiếu đầu, hoặc `idle` giây không ai chọn; người vừa rớt mạng được giữ chỗ `seat` giây; hai món đặt cách cọp `side` m */
+  vote: { hold: 1, reach: 2.2, first: 20, idle: 60, seat: 10, side: 2.7 },
   /** phần thưởng tới hết lượt. Cứu: rương tim hồi đầy và thêm `heart` máu tối đa. Giết: Nanh Cọp nhân `fang` sát thương */ heart: 20, fang: 1.16,
 } as const;
 /** Ma Trành (server/tranh.ts): đứng cách người `keep` mét; chỉ tay `ENEMIES.tranh.windup` giây, trúng đòn là thôi. Không có cọp thì người bị chỉ chậm `slow` giây và cả phòng dồn vào họ `taunt` giây */

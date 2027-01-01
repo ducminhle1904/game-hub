@@ -18,6 +18,7 @@ import { dropCarry, tickItems, useKey } from './items.ts';
 import type { Flight } from './items.ts';
 import { createParts } from './parts.ts';
 import type { Parts } from './parts.ts';
+import { landing } from './raft.ts';
 import { newStats } from './player.ts';
 import type { Player, Stats } from './player.ts';
 import type { Foe, Hit, Sim, TeleOpts } from './sim.ts';
@@ -302,7 +303,7 @@ export class Game implements Sim {
     p.boons = []; p.stats = newStats();
     p.heart = this.heart; p.freshen();
     const mate = this.alive().find((q) => q !== p) ?? this.players().find((q) => q !== p);
-    p.m = newMove(mate ? mate.m : this.floor.spawn[0]);
+    p.m = newMove(mate ? mate.m : this.base);
     // bù phép bằng đồng đội ít phép nhất; lời thì thầm không tính
     const counts = this.players().filter((q) => q !== p).map((q) => q.boons.filter((b) => b !== WHISPER.boon).length);
     for (let i = counts.length ? Math.min(...counts) : 0; i > 0; i--) giveRandomBoon(this, p);
@@ -401,9 +402,11 @@ export class Game implements Sim {
     else if (!this.wipeAt) this.wipeAt = now + WIPE_DELAY;
     else if (now >= this.wipeAt) this.wipe();
   }
+  /** Chỗ đứng khi không dựa được vào phòng hay đồng đội nào: đầu tầng, hoặc bến bè mới nhất vì cửa về đầu tầng đã khoá hẳn. */
+  private get base(): V2 { return landing(this) ?? this.floor.spawn[0]; }
   /** Chỗ đứng ngoài cửa vào của phòng đang đánh. */
   private doorStep(r: FloorRoom | null): V2 {
-    const start = this.floor.spawn[0];
+    const start = this.base;
     const doors = (r?.doors ?? []).map((id) => this.objs.get(id)).filter((d): d is ObjDef => !!d);
     if (!r || !doors.length) return start;
     const d = doors.reduce((a, b) => (Math.hypot(b.x - start.x, b.z - start.z) < Math.hypot(a.x - start.x, a.z - start.z) ? b : a));

@@ -1,16 +1,25 @@
 // Sông Bạch Hạc: lái bè, đá ngầm, hàng trôi, ba ngã sông, quái từ bờ nhảy lên, Ếch Ương và Kẻ Chống Sào.
 // Bè đứng yên nên va chạm, đường đi, vùng báo không biết gì về nó: cả luật chỉ là ba số `s.raft` (shared/raft.ts).
 import { ENEMIES, LEAP, LEVEL, PUZZLE, RAFT } from '../shared/config.ts';
-import { course, forkAt, GATES, gateOf, laneAt, lockDist, middle, midOf, pullOf, rockDmg } from '../shared/raft.ts';
+import { course, forkAt, GATES, gateOf, laneAt, leftBehind, lockDist, middle, midOf, pullOf, rockDmg, rushLeft } from '../shared/raft.ts';
 import type { Course, Goods } from '../shared/raft.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
 import { ACT } from '../shared/types.ts';
 import type { EnemyKind, FloorRoom, GameEvent, Shape, V2 } from '../shared/types.ts';
+import { inside } from './encounters.ts';
 import type { Encounters } from './encounters.ts';
 import { footing, helpless } from './foes.ts';
 import type { Foes } from './foes.ts';
 import type { Player } from './player.ts';
 import type { Foe, Part, Sim } from './sim.ts';
+
+/** Bến của chặng bè vừa xong: chỗ đứng chắc chắn còn đi tiếp được. null = chưa xong chặng nào, hoặc tầng không có bè. */
+export function landing(s: Sim): V2 | null {
+  const def = s.floor.raft, id = def?.rooms.filter((k) => s.done.has(k)).at(-1);
+  if (!def || id === undefined) return null;
+  const r = s.room(id), c = middle(r), d = r.doors.map((k) => s.obj(k)).find((o) => (o.z - c.z) * def.dir > 0);
+  return d ? { x: d.x, z: d.z + def.dir * 2 } : null;
+}
 
 type What = Extract<GameEvent, { k: 'raft' }>['what'];
 
@@ -21,9 +30,12 @@ export class Raft implements Part {
   private rock = 0; private goods = 0; /** món vớt được, để dọn khi cả nhóm gục */ private loot: number[] = [];
   /** giây đã trôi; từ `limit` thì vướng bãi bồi */ private time = 0; private stuck = false; /** đang bị cuốn lùi: từ đâu, tới đâu, bắt đầu lúc nào */ private whirl: { dist: number; off: number; to: number; mid: number; at: number } | null = null;
   private hint = 0; private since = 0; private put = 0; /** số ngã đã qua */ private passed = 0;
+  /** Đã nhắc còn rương bỏ lại trước chặng `room`: những ai đứng trên bè từ lúc nhắc, ai trong số đó đã bước xuống; go = có người lên lại rồi, khỏi chờ */
+  private nag: { room: FloorRoom; on: Set<number>; off: Set<number>; go: boolean } | null = null;
   private s: Sim; private foes: Foes;
   constructor(s: Sim, foes: Foes, encounters: Encounters) {
     this.s = s; this.foes = foes;
+    encounters.hold = (r) => this.wait(r);
     for (const id of s.floor.raft!.rooms) encounters.pace.set(id, {
       // vướng bãi bồi thì mốc sông không tới nữa, chỉ còn xét quân số
       due: (n) => n === 0 || this.stuck || (s.raft?.dist ?? 0) >= n * RAFT.wave,
@@ -37,7 +49,7 @@ export class Raft implements Part {
 
   tick(dt: number): void {
     const s = this.s, r = s.active;
-    if (!r || !s.floor.raft!.rooms.includes(r.id)) { this.room = null; s.raft = null; return; }
+    if (!r || !s.floor.raft!.rooms.includes(r.id)) { this.room = null; s.raft = null; this.boarding(); return; }
     if (this.room !== r || !s.raft) {
       this.room = r; this.plan = course(s.floor, r.id); this.v = this.vx = this.time = this.hint = 0; this.whirl = null;
       this.rock = this.goods = this.put = this.passed = 0; this.stuck = false; this.since = s.now;
@@ -53,6 +65,22 @@ export class Raft implements Part {
   wiped(): void {
     for (const id of this.loot) if (this.s.obj(id).st !== 2) this.s.setObj(this.s.obj(id), 2);
     this.loot = []; this.room = null; this.s.raft = null;
+  }
+  /** Còn rương chưa mở mà bè đi là mất: lần đầu thì nhắc rồi chờ, tới khi rương mở hoặc có người bước xuống rồi lên lại. */
+  private wait(r: FloorRoom): boolean {
+    const s = this.s;
+    if (!leftBehind(s.floor, s.floor.objs.map((o) => s.obj(o.id)), r.id)) return false;
+    if (this.nag?.room !== r) { this.nag = { room: r, on: new Set(), off: new Set(), go: false }; s.ev({ k: 'raft', room: r.id, what: 'chest', n: 0 }); }
+    return !this.nag.go;
+  }
+  private boarding(): void {
+    const g = this.nag;
+    if (!g || g.go) return;
+    for (const p of this.s.alive()) {
+      if (!inside(g.room, p.m)) { if (g.on.has(p.id)) g.off.add(p.id); }
+      else if (g.off.has(p.id) && inside(g.room, p.m, 1)) g.go = true;
+      else g.on.add(p.id);
+    }
   }
   /** Bè đã sang bến mới: cửa phía bến cũ đóng lại, sau nó chỉ còn sông. */
   cleared(r: FloorRoom): void {
@@ -79,13 +107,18 @@ export class Raft implements Part {
     q.off += this.vx * dt;
     if (Math.abs(q.off - mid) > half) { q.off = mid + Math.sign(q.off - mid) * half; this.vx = 0; }
   }
+  /** Đã bị hút và đã thẳng cửa: hết việc để lái thì nước cuốn qua luôn. */
+  private caught(): boolean {
+    const q = this.s.raft!, k = this.plan.forks[forkAt(this.plan, q.dist)], rel = q.off - (k?.mid ?? 0);
+    return !!k && k.at - q.dist < RAFT.fork.pull && Math.abs(rel - GATES[gateOf(rel)]) < 2;
+  }
   private drift(dt: number): void {
     const q = this.s.raft!, D = RAFT.dock;
     let want: number = RAFT.speed;
     if (q.end) want = Math.min(D.v, Math.sqrt(2 * D.a * Math.max(0, q.end - q.dist)));
     else if (this.stuck) want = 0;
     else {
-      if (this.room!.puzzle) want *= RAFT.fork.slow;
+      if (this.room!.puzzle) want *= rushLeft(this.plan, q.dist) || this.caught() ? RAFT.fork.rush : RAFT.fork.slow;
       this.time += dt;
       if (!this.room!.puzzle && this.time >= RAFT.limit) { this.stuck = true; this.ev('stuck'); }
     }

@@ -315,7 +315,7 @@ export type GameEvent =
   /** phòng `room`: dãy tre `row` mọc lên sau dur giây, dãy kia rút cùng nhịp; cd giây nữa mới gõ lại được. id = người gõ, số âm = quái, 0 = không ai */
   | { k: 'bamboo'; room: number; row: BambooRow; dur: number; cd: number; id: number }
   /** bè của phòng rời bến, vướng bãi bồi, bến đã hiện, cập bến; vớt được hàng; vào đúng hay sai cửa sông (n = ngã 0..2) */
-  | { k: 'raft'; room: number; what: 'go' | 'stuck' | 'dock' | 'end' | 'catch' | 'pass' | 'whirl'; n: number }
+  | { k: 'raft'; room: number; what: 'go' | 'stuck' | 'dock' | 'end' | 'catch' | 'pass' | 'whirl' | 'chest'; n: number }
   /** vệt đá đã chốt: dur giây nữa quét vùng rộng RAFT.rock.w dọc bè, tâm ở x; z là mũi bè */
   | { k: 'rock'; x: number; z: number; dur: number }
   /** chiêu và cảnh kết của cọp (con `id`), chỉ tay của Ma Trành; (x,z) là nơi nó nhắm tới hoặc đang đứng. */

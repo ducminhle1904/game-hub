@@ -1,7 +1,7 @@
 // Bot chơi Sông Bạch Hạc: lái tới cửa đúng ở câu đố; trong trận thì lùa đá vào quái, né đá, sang vớt hàng, ném thùng nổ. Trả true là đã lo xong lượt này.
 import { BTN } from '../../shared/types.ts';
 import { ENEMIES, LEVEL, MOVE, RAFT, THROW } from '../../shared/config.ts';
-import { GATES, course, forkAt, lockDist, middle, rockDmg } from '../../shared/raft.ts';
+import { GATES, course, forkAt, leftBehind, lockDist, middle, rockDmg } from '../../shared/raft.ts';
 import type { FloorRoom, V2 } from '../../shared/types.ts';
 import type { Bot } from '../bots.ts';
 import type { Foe } from '../sim.ts';
@@ -18,6 +18,7 @@ const crew = (b: Bot, c: V2, side: Side) => [...b.team()].sort((p, q) => Math.ab
 
 export function play(b: Bot): boolean {
   const g = b.g, p = b.p, r = g.active, q = g.raft;
+  if (!r && g.floor.raft && p.life === 'up') return reboard(b);
   if (!r || !q || p.life !== 'up' || g.all().some((x) => x.life === 'down' && !x.awaySince)) return false;
   const c = middle(r);
   if (r.puzzle) { fork(b, r, c); return true; }
@@ -31,6 +32,19 @@ export function play(b: Bot): boolean {
   // vẫn đánh, chỉ chân là bước về ván
   if (Math.abs(d) > 1.2) { b.out.mx = Math.sign(d); b.out.mz *= 0.6; if (!g.world.free(p.m.x + Math.sign(d) * 0.8, p.m.z, MOVE.radius)) b.go(x, p.m.z + 2, 0.5); }
   else b.out.mx *= 0.3;
+  return true;
+}
+
+/** Bè chờ vì còn rương trên bãi: bot không quay lại lấy, một người bước xuống rồi lên lại cho bè đi. */
+function reboard(b: Bot): boolean {
+  const g = b.g, p = b.p, { rooms, dir } = g.floor.raft!, r = g.floor.rooms.find((k) => k.id === rooms.find((id) => !g.done.has(id)));
+  if (!r || b.team()[0] !== p || !leftBehind(g.floor, g.objs.values(), r.id)) return false;
+  const c = middle(r), on = Math.abs(p.m.x - c.x) < RAFT.w / 2 && Math.abs(p.m.z - c.z) < RAFT.d / 2;
+  if (!on) { b.boardAt = 0; return false; }
+  // lên đủ lâu mà bè chưa đi mới quay xuống; ra hẳn ngoài mép bè rồi `travel` tự đưa lên lại
+  if (!b.boardAt) b.boardAt = g.now + 6;
+  if (g.now < b.boardAt) return false;
+  b.go(r.doors.map((id) => g.obj(id)).find((d) => (d.z - c.z) * dir < 0)?.x ?? c.x, c.z - dir * (RAFT.d / 2 + 2), 0.5);
   return true;
 }
 
