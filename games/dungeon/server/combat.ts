@@ -1,5 +1,5 @@
 // Sát thương, hồi máu, trạng thái và phản ứng, đòn báo trước, đạn.
-import { CLASSES, CRIT, DOWN, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, LEVEL, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hard2 } from '../shared/config.ts';
+import { CLASSES, CRIT, DOWN, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, LEVEL, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hardOf } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import type { Elem, ObjDef, ReactKind, Shape, V2 } from '../shared/types.ts';
@@ -59,7 +59,7 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   if (f.frail) dmg *= f.frail;
   if (f.back && h.from && Math.abs(angDiff(yawTo(f.x, f.z, h.from.x, h.from.z), f.yaw)) > Math.PI / 2) dmg *= f.back;
   // mức khó áp vào sát thương nhận để quái không cần biết mức khó
-  dmg /= LEVEL.hp[g.level] * hard2('hp', g.chapter, g.level, g.size);
+  dmg /= LEVEL.hp[g.level] * hardOf('hp', g.chapter, g.level, g.size);
   const lost = Math.min(f.hp, dmg);
   f.hp -= dmg;
   if (by) by.stats.dmg += lost;

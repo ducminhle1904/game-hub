@@ -70,6 +70,9 @@ function follow(v: ObjView, rate: number, target: () => number, apply: (k: numbe
   };
 }
 
+/** khối trơn giữ chỗ: rộng, cao, dày (m), màu */
+const stub = (w: number, h: number, d: number, color: number): Build => (v) => { mesh(drawn(`stub.${v.def.kind}`, () => [place(paint(new THREE.BoxGeometry(w, h, d), color), 0, h / 2, 0)]), MAT.solid, v.root); };
+
 const BUILD: Record<ObjKind, Build> = {
   ...LAMP_BUILD,
   gate: (v) => {
@@ -267,6 +270,9 @@ void main(){ float r = length(vec2(p.x, p.y - 2.75)), side = p.y > 2.75 ? r : ab
   key: buildKey,
   stand: buildStand,
   lureplate: buildLurePlate,
+  // Chương 3, TẠM: PR của từng tầng thay bằng model
+  tree: stub(0.8, 5, 0.8, 0x5a4630), notch: stub(1.2, 0.5, 0.8, 0x6a7078), thorn: stub(1.6, 1, 1, 0x3c5a34), stalk: stub(0.5, 1, 0.5, 0x8a9a50), bamboo: stub(2, 2, 0.4, 0xd8cfa0),
+  soul: stub(0.5, 1.2, 0.5, 0xb8e0e8), shrine: stub(1.6, 1.8, 1.2, 0x8a4038), drum: stub(1, 1.2, 1, 0xa03828), bone: stub(0.6, 0.3, 0.3, 0xf0e8d0), blade: stub(0.3, 1.1, 0.15, 0xb0b8c0),
 };
 const GATE_VEIL = new THREE.PlaneGeometry(2.4, 3.95).translate(0, 1.975, 0);
 /** cột sáng dưới hầm bốc lên, mờ dần theo độ cao */
@@ -277,7 +283,7 @@ const RAY = new THREE.ShaderMaterial({
 });
 
 /** Món mất hẳn ở trạng thái này. */
-const GONE: Partial<Record<ObjKind, number>> = { crate: 2, oil: 2, barrel: 2, heart: 2, crack: 1, coffin: 2, glass: 2, cloth: 2 };
+const GONE: Partial<Record<ObjKind, number>> = { crate: 2, oil: 2, barrel: 2, heart: 2, crack: 1, coffin: 2, glass: 2, cloth: 2, tree: 2, thorn: 2, soul: 2, bone: 2, blade: 2 };
 export const gone = (kind: ObjKind, st: number): boolean => GONE[kind] === st;
 
 export function createObj(def: ObjDef): ObjView {

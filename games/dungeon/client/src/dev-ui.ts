@@ -22,7 +22,7 @@ const skills = (cls: ClassId) => (['a', 'b', 'q', 'r'] as Slot[]).map((slot, i) 
 function hudState(kind: string): HudState {
   const cls: ClassId = kind === 'boss' ? 'mage' : 'warrior';
   return {
-    floor: kind === 'boss' ? 3 : 1, floors: 3, room: kind === 'boss' ? 'Ngai Vua Xương' : 'Hành lang phiến đá', souls: 2,
+    floor: kind === 'boss' ? 3 : 1, floors: 3, room: kind === 'boss' ? 'Ngai Vua Xương' : 'Hành lang phiến đá', souls: 2, soulsMax: 3,
     me: { cls, hp: kind === 'down' ? 0 : 92, mhp: CLASSES[cls].hp, sh: kind === 'down' ? 0 : 18, st: kind === 'down' ? PF.DOWN : 0, guard: 0.64, el: cls === 'mage' ? 'ice' : null, dash: 0.6, carry: null, boons: ['might', 'swift', 'duoHammer'], down: kind === 'down' ? 9.4 : 0, up: 0 },
     skills: skills(cls),
     mates: [

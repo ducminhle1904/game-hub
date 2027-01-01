@@ -31,7 +31,7 @@ export interface Light { x: number; y: number; z: number; color: number; power: 
 
 /** cell: phòng giam đánh một mình · maze: ngã ba tiếng vọng · crypt: hầm nến dưới ngai · twin: bản sao bên cõi âm. Bốn loại này không nối với đường chính. */
 export type RoomKind = 'start' | 'fight' | 'puzzle' | 'camp' | 'boss' | 'exit' | 'secret' | 'cell' | 'maze' | 'crypt' | 'twin';
-export type PuzzleKind = 'plates' | 'mirrors' | 'seer' | 'veil' | 'realms' | 'sluice' | 'lure' | 'shadow';
+export type PuzzleKind = 'plates' | 'mirrors' | 'seer' | 'veil' | 'realms' | 'sluice' | 'lure' | 'shadow' | 'ford' | 'fork' | 'guide';
 export interface FloorRoom {
   id: number; kind: RoomKind; name: string;
   /** mép trong của phòng, m */ x0: number; z0: number; x1: number; z1: number;
@@ -67,13 +67,16 @@ export type Puzzle =
   /** mượn chân lính canh: gây tiếng cho Mõ Canh sau song giẫm lần lượt lên các phiến; walk = đường tuần của nó */
   | { kind: 'lure'; plates: number[]; grates: number[]; walk: V2[] }
   /** bóng in cửa: đặt đèn sao cho bóng hai tượng che ổ 1, 2; ổ 3 che bằng bóng người đứng hoặc thùng (hình học ở shared/lantern.ts) */
-  | { kind: 'shadow'; statues: [number, number]; locks: [number, number, number] };
+  | { kind: 'shadow'; statues: [number, number]; locks: [number, number, number] }
+  /** chương 3, giữ chỗ: Dựng Lối, Ngã Ba Hạc, Dắt Hồn Về. PR của từng tầng khai thêm trường */
+  | { kind: 'ford' } | { kind: 'fork' } | { kind: 'guide' };
 
 export type ObjKind =
   | 'door' | 'plate' | 'crate' | 'oil' | 'barrel' | 'mirror' | 'beam' | 'crystal' | 'altar' | 'lever' | 'brazier'
   | 'chest' | 'camp' | 'stairs' | 'crack' | 'heart'
   | 'gate' | 'coffin' | 'candle' | 'glass' | 'cloth' | 'grate' | 'pylon' | 'valve'
-  | 'key' | 'stand' | 'lureplate' | 'lantern' | 'hook' | 'statue' | 'lock';
+  | 'key' | 'stand' | 'lureplate' | 'lantern' | 'hook' | 'statue' | 'lock'
+  | 'tree' | 'notch' | 'thorn' | 'stalk' | 'bamboo' | 'soul' | 'shrine' | 'drum' | 'bone' | 'blade';
 /**
  * Món tương tác. `st` là trạng thái, `v` là giá trị phụ:
  * door: st 0 mở, 1 khoá · plate: st 1 đang bị đè · crate, oil, barrel: st 0 nằm đất, 1 đang được khiêng (v = id người), 2 mất
@@ -88,6 +91,8 @@ export type ObjKind =
  * lureplate: st 0 tối, 1 đang sáng, 3 sáng có mũi tên chỉ, 2 đã xong; v = phần trăm lính canh đã đứng
  * glass: gương lớn, st 1 có người kẹt (v = id người), 0 trống, 2 không có trong cảnh · cloth: st 0 nằm đất, 1 đang đeo (v = id người), 2 mất
  * pylon: st 0 tối, 1 đã nạp điện, 2 đang phóng · valve: v 0 gạt về phía x nhỏ, 1 về phía x lớn
+ * Chương 3: tree: cây đốn được, st 0 đứng, 1 đang đổ, 3 đã nằm, 2 đã mất; v = hướng đổ theo nấc 15 độ · notch: khấc đá gác thân cây · thorn: bụi gai
+ * stalk: gốc gõ của luỹ tre · bamboo: một đoạn vách tre · soul: hồn lạc · shrine: miếu · drum: trống hội · bone, blade: rút xương tha cọp, kết liễu cọp
  */
 export interface ObjDef { id: number; kind: ObjKind; x: number; z: number; /** độ */ r: number; st: number; v: number; room: number }
 export type ObjState = [id: number, st: number, v: number, x: number, z: number];
@@ -97,6 +102,7 @@ export interface FloorData {
   name: string; /** chương */ ch: ChapterId; /** diện mạo, khoá của LOOKS phía client */ look: LookId;
   /** quái hiện ra ngoài các đợt của phòng, client nạp sẵn model */ extra?: EnemyKind[];
   /** rãnh nước của Giếng Ngập */ tide?: TideDef;
+  /** luật của ba tầng chương 3: cây đổ, bè, vách tre */ fell?: FellDef; raft?: RaftDef; bamboo?: BambooDef;
   floor: Placed[]; props: Placed[]; solids: Box[]; lights: Light[];
   rooms: FloorRoom[]; objs: ObjDef[]; pockets: Pockets;
   /** chỗ xuất hiện khi vào tầng, 4 điểm */ spawn: V2[];
@@ -110,15 +116,23 @@ export type TideStep = 'dry' | 'warn' | 'flood';
 /** Nước của một phòng; until = giờ server hết bước này, 0 = cạn hẳn. */
 export interface TideState { st: TideStep; until: number; sunk?: boolean }
 
+/** Giữ chỗ: PR của từng tầng khai thêm trường vào kiểu của mình. rooms = id phòng có luật đó. */
+export interface FellDef { rooms: number[] }
+export interface RaftDef { rooms: number[] }
+export interface BambooDef { rooms: number[] }
+/** số phận con cọp ở cuối tầng 1 chương 3: được rút xương tha, hay bị kết liễu */
+export type Fate = 'saved' | 'slain';
+
 // ── Quái ──
-export const ENEMY_KINDS = ['minion', 'shooter', 'guard', 'caster', 'skull', 'brute', 'king', 'pile', 'mimic', 'lurker', 'eel', 'hooker', 'turtle', 'watch', 'lull', 'general', 'shade', 'moth', 'blower', 'longarm', 'keeper'] as const;
-/** lính xương, xương nỏ, xương khiên, xương phép, đầu lâu nổ, xương đồ tể (tinh nhuệ), Vua Xương, đống xương của vua, xương đội lốt, bóng ẩn (chỉ người đeo khăn thấy), Cá Xương, Thợ Kéo Chài, Cụ Rùa Đội Bia, Mõ Canh, Bà Ru, Tướng Ngủ, bóng đứng ở cổng (không đánh), thiêu thân xương, kẻ thổi đèn, bóng dài, Kẻ Dắt Hồn */
+export const ENEMY_KINDS = ['minion', 'shooter', 'guard', 'caster', 'skull', 'brute', 'king', 'pile', 'mimic', 'lurker', 'eel', 'hooker', 'turtle', 'watch', 'lull', 'general', 'shade', 'moth', 'blower', 'longarm', 'keeper', 'boar', 'tranh', 'tiger', 'frog', 'poler', 'drummer', 'root', 'treant'] as const;
+/** lính xương, xương nỏ, xương khiên, xương phép, đầu lâu nổ, xương đồ tể (tinh nhuệ), Vua Xương, đống xương của vua, xương đội lốt, bóng ẩn (chỉ người đeo khăn thấy), Cá Xương, Thợ Kéo Chài, Cụ Rùa Đội Bia, Mõ Canh, Bà Ru, Tướng Ngủ, bóng đứng ở cổng (không đánh), thiêu thân xương, kẻ thổi đèn, bóng dài, Kẻ Dắt Hồn, Lợn Lòi, Ma Trành, Ông Ba Mươi, Ếch Ương, Kẻ Chống Sào, Kẻ Gõ Tre, rễ của Mộc Tinh, Mộc Tinh */
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 /** Bit trạng thái của quái trong snapshot. IMMUNE: khiên bóng tối, đánh không mất máu. */
 export const EF = { WET: 1, OILED: 2, BURN: 4, FROZEN: 8, MARKED: 16, STUN: 32, IMMUNE: 64, CHILL: 128, GROGGY: 256, SPAWN: 512, BLOCK: 1024,
   /** Điện Ngủ: đang ngủ, cựa mình, lính canh đang gõ mõ, đang thấy người, còn đi canh (vẽ vùng nhìn) */ SLEEP: 2048, STIR: 4096, ALARM: 8192, SEEING: 16384, CONE: 32768,
   /** Cá Xương mắc cạn */ STRANDED: 65536,
-  /** Kẻ Dắt Hồn thật đang in bóng (đèn đủ gần lúc hắn chia bóng), đang hở lưng hay đang cúi */ SHADOW: 131072, OPEN: 262144 } as const;
+  /** Kẻ Dắt Hồn thật đang in bóng (đèn đủ gần lúc hắn chia bóng), đang hở lưng hay đang cúi */ SHADOW: 131072, OPEN: 262144,
+  /** chương 3: dính tre hoặc bị cây đè, rễ đang chạy ngầm, tim Mộc Tinh đang hở, cọp đã quỵ chờ nhóm chọn */ PINNED: 524288, UNDER: 1048576, HEART: 2097152, FELLED: 4194304 } as const;
 export const ACT = { IDLE: 0, MOVE: 1, WINDUP: 2, STRIKE: 3, CAST: 4 } as const;
 /** kind = chỉ số trong ENEMY_KINDS, hp = phần nghìn, stagger = phần trăm thanh choáng */
 export type SnapEnemy = [id: number, kind: number, x: number, z: number, yaw: number, hp: number, st: number, act: number, stagger: number];
@@ -246,7 +260,23 @@ export type GameEvent =
   /** lính canh gõ mõ: dur giây nữa mọi con trong r mét dậy; dur 0 = đã gọi xong hoặc bị ngắt, ok = gọi được */
   | { k: 'alarm'; id: number; x: number; z: number; r: number; dur: number; ok?: boolean }
   /** Tướng Ngủ gọi lính */
-  | { k: 'rage' };
+  | { k: 'rage' }
+  // ── Chương 3, giữ chỗ: PR dùng tin nào thì chốt trường của tin đó ──
+  /** cây `obj` đổ về hướng yaw (rad), dur giây nữa chạm đất */
+  | { k: 'fell'; obj: number; yaw: number; dur: number }
+  /** dãy tre `row` (0 ngà, 1 lam) mọc lên sau dur giây */
+  | { k: 'bamboo'; row: 0 | 1; dur: number }
+  /** bè của phòng rời bến, cập bến */
+  | { k: 'raft'; room: number; what: 'go' | 'dock' }
+  /** đá ngầm quét qua (x,z) sau dur giây */
+  | { k: 'rock'; x: number; z: number; dur: number }
+  /** chiêu của cọp và của Mộc Tinh: con `id` ở (x,z) diễn `what` trong dur giây */
+  | { k: 'tiger'; what: string; id: number; x: number; z: number; dur: number }
+  | { k: 'treant'; what: string; id: number; x: number; z: number; dur: number }
+  /** hồn lạc `obj` theo người `id`, 0 = đã về tới miếu */
+  | { k: 'soul'; obj: number; id: number }
+  /** nhóm đã chốt số phận con cọp */
+  | { k: 'fate'; fate: Fate };
 /** blind: Bịt Mắt · crypt: Vua Xương bịt mắt · mimic: kẻ giả dạng · coffin: quan tài sống · illusion: ảo giác riêng · senses: mù, câm, điếc. Khăn và hai cõi là câu đố, thì thầm ở vòng chọn phép. */
 export type TrickId = 'blind' | 'crypt' | 'mimic' | 'coffin' | 'illusion' | 'senses';
 
@@ -272,9 +302,9 @@ export type ServerMsg =
   | CommonServerMsg<RoomInfo, RoomListing>
   /** vào tầng (hoặc nối lại giữa tầng): client tự buildFloor(n, seed, size, ch) rồi đặt trạng thái objs */
   | { t: 'floor'; ch: ChapterId; n: number; seed: number; size: number; objs: ObjState[]; /** đồ sinh thêm ngoài FloorData.objs */ extra: ObjDef[]; /** phòng đã xong */ done: number[]; /** phòng đang diễn, cho người vào lại giữa chừng */ active?: number; zones: Extract<GameEvent, { k: 'zone' }>[]; now: number }
-  | { t: 's'; now: number; ack: number; me: SelfState; p: SnapPlayer[]; e: SnapEnemy[]; /** đèn rước [x, z, bán kính sáng], bán kính 0 = tắt; chỉ có ở tầng có đèn */ lamp?: [number, number, number]; /** chỉ những món vừa đổi */ o?: ObjState[]; ev?: GameEvent[] }
+  | { t: 's'; now: number; ack: number; me: SelfState; p: SnapPlayer[]; e: SnapEnemy[]; /** đèn rước [x, z, bán kính sáng], bán kính 0 = tắt; chỉ có ở tầng có đèn */ lamp?: [number, number, number]; /** bè [đã trôi, lệch ngang], mét; chỉ có ở tầng bè */ raft?: [number, number]; /** chỉ những món vừa đổi */ o?: ObjState[]; ev?: GameEvent[] }
   | { t: 'draft'; list: string[]; ends: number; /** id người đã chọn xong */ done: number[]; /** lời mời riêng, chỉ người được mời nhận */ whisper?: { boon: string; /** lửa hồn cả nhóm mất */ cost: number } }
   | { t: 'mind'; m: Mind }
   /** ô an toàn, chỉ gửi cho người đang được thấy; null = thôi thấy */
   | { t: 'seer'; room: number; safe: number[] | null; /** thấy vì đứng ở bàn thờ: chơi chung thì chỉ hiện trên điện thoại người đó */ altar?: boolean }
-  | { t: 'over'; chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[] };
+  | { t: 'over'; chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[]; /** chương 3: cọp được cứu hay bị giết */ fate?: Fate };

@@ -6,8 +6,8 @@ import { visit } from '@hub/core/profile.ts';
 import { damp } from '@hub/core/math.ts';
 import { openPads } from '@hub/core/pad/screen.ts';
 import { trace } from '../../shared/beam.ts';
-import { lastFloor } from '../../shared/chapters.ts';
-import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, INPUT_BATCH, INTERP, LANTERN, MOVE, SLEEP } from '../../shared/config.ts';
+import { CHAPTERS, lastFloor } from '../../shared/chapters.ts';
+import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, INPUT_BATCH, INTERP, LANTERN, MOVE, SLEEP, soulsOf } from '../../shared/config.ts';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { stepOpts } from '../../shared/pace.ts';
 import { inWater } from '../../shared/tide.ts';
@@ -293,7 +293,7 @@ function onMsg(m: ServerMsg): void {
     }
     case 'seer': stage?.safe(m.room, m.safe); break;
     case 'mind': mind = m.m; break;
-    case 'over': halt(); draft = null; clearView(); seats(); toCamp(m.win ? 'win' : 'lose'); if (couch.on && room) ui.room(room, room.host, false); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); if (!couch.on) recordRun(m, me); break;
+    case 'over': halt(); draft = null; clearView(); seats(); toCamp(m.win ? 'win' : 'lose'); if (couch.on && room) ui.room(room, room.host, false); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); if (!couch.on && !CHAPTERS[m.chapter].hidden) recordRun(m, me); break; // chương còn ẩn chỉ để thử, không ghi vào thành tích
     case 'chat': ui.chat(m.name, m.text, m.id === me); audio.play('chat'); break;
     case 'error': ui.toast(m.msg, 'bad'); audio.play('uiError'); if (!room) { history.replaceState(null, '', location.pathname); toMenu(); } break;
   }
@@ -382,7 +382,7 @@ function onRoom(e: Extract<GameEvent, { k: 'room' }>, silent: boolean): void {
   if (e.what === 'hint' && !silent) ui.toast(r.puzzle?.kind === 'shadow' && e.n === 2 ? 'Ổ thứ ba đã mở, chỉ cần đặt đèn cho gần đúng.' : HINTS[r.puzzle?.kind ?? 'plates'], 'info');
 }
 const TRACKS: Partial<Record<FloorRoom['kind'], Track>> = { fight: 'fight', puzzle: 'puzzle', boss: 'boss', camp: 'camp', secret: 'explore' };
-const HINTS: Record<PuzzleKind, string> = { shadow: 'Đặt đèn vào vòng tròn: bóng hai tượng sẽ chỉ đúng ổ khoá.', plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', sluice: 'Chỉ van sang bên phiến còn trống trước khi thùng trôi tới.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.', lure: 'Gây tiếng ở song, ngay trước phiến sáng, rồi nép sang bên. Bắn hay ném qua song cũng được.' };
+const HINTS: Record<PuzzleKind, string> = { ford: 'Đốn cây cho thân nằm gác lên khấc đá thành cầu.', fork: 'Nhìn hạc đậu bên nào thì lái bè sang bên đó.', guide: 'Dắt từng hồn lạc về tới miếu.', shadow: 'Đặt đèn vào vòng tròn: bóng hai tượng sẽ chỉ đúng ổ khoá.', plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', sluice: 'Chỉ van sang bên phiến còn trống trước khi thùng trôi tới.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.', lure: 'Gây tiếng ở song, ngay trước phiến sáng, rồi nép sang bên. Bắn hay ném qua song cũng được.' };
 /** đã báo Tướng Ngủ gọi lính ở tầng này */ let raged = false;
 /** nhạc lúc không giao tranh */
 const calm = (): Track => (floor?.look === 'sleep' ? 'sleep' : 'explore');
@@ -546,6 +546,7 @@ function foeTags(): HudState['boss'] {
   }
   return boss;
 }
+const soulsMax = () => soulsOf(floor!.ch, room?.settings.level ?? 1);
 function hud(s: SnapPlayer): void {
   const now = net.time, p = pred.view, down = !!(s.st & (PF.DOWN | PF.GHOST | PF.STUCK)), c = CLASSES[s.cls];
   for (const k of skills) { const d = c.skills[k.slot]; k.name = d.name; k.total = Math.max(0.01, d.cd); k.left = Math.max(0, Math.max(self!.cd[k.slot], localCd[k.slot]) - now); k.held = !!(k.slot === 'a' ? ctl.lmb : k.slot === 'b' ? ctl.rmb : false); }
@@ -569,7 +570,7 @@ function hud(s: SnapPlayer): void {
   ui.tags(tagList);
   const r = floor!.rooms.find((q) => q.id === here);
   ui.hud({
-    floor: floor!.n, floors: lastFloor(floor!.ch), room: r?.name ?? floor!.name, souls: room?.souls ?? 0,
+    floor: floor!.n, floors: lastFloor(floor!.ch), room: r?.name ?? floor!.name, souls: room?.souls ?? 0, soulsMax: soulsMax(),
     me: { cls: s.cls, hp: s.hp, mhp: s.mhp, sh: s.sh, st: s.st, guard: self!.guard / 100, el: s.el ?? null, dash: 1 - pred.m.dashCd / MOVE.dashCd, carry: s.carry ?? null, boons: self!.boons, down: s.down ?? 0, up: s.up ?? 0 },
     skills, mates: mateList, boss, prompt, goal: goalText(), ping: net.ping, fps,
   });
@@ -693,7 +694,7 @@ function couchFrame(dt: number): CouchHud {
   const boss = foeTags();
   ui.tags(tagList);
   const r = floor!.rooms.find((q) => q.id === here);
-  return { arrows, now: net.time, floor: `Tầng ${floor!.n}/${lastFloor(floor!.ch)} · ${r?.name ?? floor!.name}`, souls: room?.souls ?? 0, goal: couch.seeing ? `${couch.seeing} đang thấy đường, nghe ${couch.seeing} chỉ` : goalText()?.replace('giữ E', 'giữ nút') ?? null, boss, players: [...mates.latest.values()] };
+  return { arrows, now: net.time, floor: `Tầng ${floor!.n}/${lastFloor(floor!.ch)} · ${r?.name ?? floor!.name}`, souls: room?.souls ?? 0, soulsMax: soulsMax(), goal: couch.seeing ? `${couch.seeing} đang thấy đường, nghe ${couch.seeing} chỉ` : goalText()?.replace('giữ E', 'giữ nút') ?? null, boss, players: [...mates.latest.values()] };
 }
 function frame(t: number): void {
   requestAnimationFrame(frame);

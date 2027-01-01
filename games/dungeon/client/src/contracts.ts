@@ -112,7 +112,7 @@ export type Screen = 'menu' | 'lobby' | 'dive' | 'loading' | 'game' | 'draft' | 
 export interface HudSkill { slot: Slot; key: string; name: string; /** giây còn lại */ left: number; total: number; /** đang giữ */ held: boolean }
 export interface HudMate { id: number; name: string; cls: ClassId; hp: number; mhp: number; sh: number; st: number; down: number; /** 0..1 đang được cứu */ up: number; ping: number; /** mũi tên ở mép màn hình khi ở ngoài khung: px và góc rad; null = đang thấy */ off: { x: number; y: number; a: number } | null }
 export interface HudState {
-  floor: number; floors: number; room: string; souls: number;
+  floor: number; floors: number; room: string; souls: number; /** lửa hồn lúc đầu lượt */ soulsMax: number;
   me: { cls: ClassId; hp: number; mhp: number; sh: number; st: number; guard: number; el: Elem | null; dash: number; carry: string | null; boons: string[]; down: number; up: number };
   skills: HudSkill[]; mates: HudMate[];
   boss: { kind: EnemyKind; name: string; hp: number; stagger: number; phase: number; immune: boolean } | null;
