@@ -56,7 +56,7 @@ export class Stage implements StageApi {
   get flow(): -1 | 0 | 1 { return this.raft?.dir ?? 0; }
   /** Sông Bạch Hạc: nước, bè, hai bờ, các bến */ raft: RaftView | null = null;
   /** Làng Trong Luỹ Tre: vách tre, gốc gõ, hồn lạc */ bamboo: BambooView | null = null;
-  /** Gốc Chiên Đàn: thân Mộc Tinh và rễ của nó */ treant: TreantView | null = null; private flood: FloodView | null = null;
+  /** Gốc Chiên Đàn: thân Mộc Tinh và rễ của nó */ treant: TreantView | null = null; flood: FloodView | null = null;
   private lamp: LampStage | null = null;
   /** tầng có luật cây đổ */ private fellView: FellView | null = null;
   private data: FloorData | null = null;

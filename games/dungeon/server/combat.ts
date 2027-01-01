@@ -284,8 +284,8 @@ export function tickProjs(g: Game, dt: number): void {
       const lag = g.lag(q.by);
       let target: Foe | null = null;
       for (const f of g.foes.values()) {
-        // rễ cái, cọp trả ơn, hồn cọp: không có thân cho đạn trúng
-        if (f.dead || (f.immune && f.ai.ward) || q.hit.has(f.id)) continue;
+        // air: cọp trả ơn và hồn cọp, đạn bay xuyên
+        if (f.dead || f.ai.air || q.hit.has(f.id)) continue;
         const past = g.past(f, g.now - lag);
         let t = along(q, len, past.x, past.z, f.r + 0.25);
         const t2 = along(q, len, f.x, f.z, f.r + 0.25);

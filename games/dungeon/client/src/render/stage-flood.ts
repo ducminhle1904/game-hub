@@ -6,11 +6,12 @@ import { box, merge, place } from '@hub/core/render/geometry.ts';
 import { TREANT } from '../../../shared/config.ts';
 import { BRINK, frontYaw } from '../../../shared/treant.ts';
 import type { Yard } from '../../../shared/treant.ts';
-import type { FloorData } from '../../../shared/types.ts';
+import type { FloorData, V2 } from '../../../shared/types.ts';
 import { U } from './cutaway.ts';
 import { LANTERN, LANTERN_NODE, OVER, TREES, wood } from './forest-shapes.ts';
 import { LOOKS } from './looks.ts';
 import { MAT, surface } from './materials.ts';
+import type { Scout } from './raft-cam.ts';
 import type { Forest } from './stage-forest.ts';
 
 /** mặt nước; bờ cách mép bãi chừng này m; nước lên hết trong chừng này giây */
@@ -63,6 +64,18 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
+// luồng nước trước mũi cọc, rộng đúng khoảng lệch còn trúng: tim nằm trong luồng là trúng, lúc đó cả luồng đổi sang vàng
+const AIM_LEN = 6;
+const AIM_FRAG = /* glsl */ `
+uniform float uTime, uK, uGold; varying vec2 vUv;
+void main(){
+  float side = abs(vUv.x - .5) * 2., d = (1. - vUv.y) * ${AIM_LEN.toFixed(1)}, v = fract((d + side * .8) / 1.5 - uTime * 1.5);
+  float a = (smoothstep(.3, .4, v) * smoothstep(.85, .7, v) * .8 + smoothstep(.8, .96, side) * .7 + .12) * uK * smoothstep(0., .5, d) * smoothstep(${AIM_LEN.toFixed(1)}, ${(AIM_LEN - 1.5).toFixed(1)}, d);
+  if (a < .01) discard;
+  gl_FragColor = vec4(mix(vec3(.3, .78, 1.), vec3(1.5, 1.1, .4), uGold), a);
+  #include <colorspace_fragment>
+}`;
+
 interface Item { g: THREE.BufferGeometry; x: number; y: number; z: number; r: number; s: number; c: THREE.Color }
 
 export class FloodView {
@@ -71,7 +84,7 @@ export class FloodView {
   /** gốc cây đang lùi khỏi chỗ của luật bao nhiêu m (chỉ là hình) */ back = 0;
   /** mọi thứ dính với cánh rừng cũ đang chìm sâu bao nhiêu m */ get drop(): number { return -11 * smooth(this.level) ** 1.5; }
   private isle = new THREE.Group(); private land = new THREE.Group(); private plate: THREE.Mesh; private rim: THREE.Mesh;
-  private trees: THREE.BatchedMesh; private water: THREE.Mesh; private lanes: THREE.Mesh[] = []; private tip: THREE.Mesh;
+  private trees: THREE.BatchedMesh; private water: THREE.Mesh; private lanes: THREE.Mesh[] = []; private tip: THREE.Mesh; private aim: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; private on = false;
   private owned: { dispose(): void }[] = [];
   private uni: Record<string, THREE.IUniform>; private heat = [0, 0]; private gold = 0; private fresh = true; private wave: { t: number; dur: number } | null = null;
   private y: Yard; private forest: Forest; /** lượng mưa lúc chưa có nước lên */ private rain: number;
@@ -131,23 +144,33 @@ export class FloodView {
       const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(10, 17).rotateX(-Math.PI / 2)), keep(new THREE.ShaderMaterial({ uniforms: { uTime: U.time, uK: { value: 0 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: LANE_FRAG })));
       m.position.set(s * 8.5, 0.05, 4); m.rotation.y = s > 0 ? 0 : Math.PI; m.renderOrder = -1; m.name = 'dải lái'; this.lanes.push(m); this.isle.add(m);
     }
+    this.aim = new THREE.Mesh(keep(new THREE.PlaneGeometry(TREANT.flood.tol * 2, AIM_LEN).rotateX(-Math.PI / 2)), keep(new THREE.ShaderMaterial({ uniforms: { uTime: U.time, uK: { value: 0 }, uGold: { value: 0 } }, transparent: true, depthWrite: false, vertexShader: 'varying vec2 vUv; void main(){ vUv = vec2(uv.x, 1. - uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: AIM_FRAG })));
+    this.aim.position.set(0, WATER + 0.1, -BRINK - 0.3 - AIM_LEN / 2); this.aim.renderOrder = 3; this.aim.name = 'luồng mũi cọc'; this.isle.add(this.aim);
     this.pose(0, 0);
+  }
+
+  /** Chỗ nên đặt camera để mũi cọc hướng thẳng lên màn hình, như ở Ngã Ba Hạc: bề ngang sân nằm gọn nên chỉ dời dọc, theo người đứng xa nhất phía sau, sao cho vẫn thấy mặt và tim trùm. null = không phải lúc lái. */
+  scout(people: readonly V2[]): Scout | null {
+    if (!this.on || !people.length) return null;
+    const y = this.y, back = Math.max(...people.map((p) => (p.z - y.cz) * y.f));
+    return { x: y.cx, z: y.cz + y.f * (Math.max(0, back - 4) * 0.6 - 2.5), yaw: frontYaw(y), far: 38 + Math.max(0, back - 6) * 0.8 };
   }
 
   /** con nước đang dồn tới */
   surge(t: number, dur: number): void { this.wave = { t, dur }; }
-  clear(): void { if (this.level) U.rain.value = this.rain; this.fresh = true; this.wave = null; }
+  clear(): void { this.on = false; if (this.level) U.rain.value = this.rain; this.fresh = true; this.wave = null; }
 
   /** on: đang ở đoạn cuối; slide: gốc cây lệch bao nhiêu m theo trục x của thế giới */
   update(dt: number, now: number, on: boolean, slide: number): void {
     // vào lại giữa trận thì nước đã lên sẵn
     this.level = this.fresh ? (on ? 1 : 0) : clamp(this.level + (on ? dt : -dt) / RISE, 0, 1);
-    this.fresh = false;
+    this.fresh = false; this.on = on;
     this.pose(now, slide);
     if (!this.root.visible) return;
     const need = on && Math.abs(slide) > TREANT.flood.tol * 0.8 ? Math.sign(slide) * this.y.f : 0;
     this.lanes.forEach((m, i) => { const k = (this.heat[i] += ((need === (i ? -1 : 1) ? 1 : 0) - this.heat[i]) * damp(7, dt)); ((m.material as THREE.ShaderMaterial).uniforms.uK as THREE.IUniform<number>).value = k * this.level; m.visible = k > 0.02; });
     this.gold += ((on && !need ? 1 : 0) - this.gold) * damp(10, dt);
+    const a = this.aim.material.uniforms; a.uK.value += ((on ? this.level : 0) - a.uK.value) * damp(7, dt); a.uGold.value = this.gold; this.aim.visible = a.uK.value > 0.02;
     (this.tip.material as THREE.MeshBasicMaterial).color.setRGB(0.3 + 1.9 * this.gold, 0.36 + 1.3 * this.gold, 0.4 + 0.2 * this.gold);
     // gục rồi thì trời tự tạnh (`gfx.clearUp`), đừng giành
     if (on) U.rain.value = this.rain + (1 - this.rain) * smooth(this.level);

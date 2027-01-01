@@ -419,7 +419,7 @@ export const HEART_CHEST = 1;
 /** Mộc Tinh (server/treant.ts). Mảng bốn số là theo số người. Chỉnh độ khó bằng nhịp, không tăng sát thương.
  * phases = mốc máu; vỏ còn nguyên ăn `bark` sát thương; tim hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại; rest = giây nghỉ sau mỗi đòn; back = lùi sau tâm sân (m); calm = giây không có đòn nào lúc chuyển đoạn */
 export const TREANT = {
-  phases: [0.65, 0.3], bark: 0.5, heart: { open: 6, mul: 1.6, rest: 6 }, rest: [2.8, 1.5, 0.8, 0.45], back: 7, calm: 2,
+  phases: [0.65, 0.3], /** nhân máu gốc, cho trận dài 90 đến 150 giây ở mọi cỡ */ hp: [1.12, 1.25, 1.12, 1.1], bark: 0.5, heart: { open: 6, mul: 1.6, rest: 6 }, rest: [2.8, 1.5, 0.8, 0.45], back: 7, calm: 2,
   /** quả chín rơi ra mỗi lần tim hở, theo số người */ ripe: [2, 1, 2, 2],
   /** rễ cái che tim ở đoạn 1: tâm cách thân `z` m về phía trước, bán kính `r`; trồi lên mất `rise` giây; cây đổ lệch hướng nó tối đa `snap` nấc 15 độ thì khớp hẳn vào */ root: { z: 1.6, r: 1.8, rise: 1.5, snap: 2 },
   /** rễ trồi: vòng, giây báo, rồi thêm `more` chỗ cách nhau `gap` giây */ rise: { r: 1.8, warn: 1, dmg: 28, more: [0, 1, 3, 4], gap: 0.4, small: 17 },

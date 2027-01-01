@@ -245,6 +245,18 @@ describe('nước lên', () => {
       expect(p.hp).toBeLessThan(p.mhp);
     }
   });
+  it('chỗ đứng lái gốc cây: dồn sang bên nào thì nó về bên kia, hai bên bằng nhau thì triệt tiêu; người gục hay rớt mạng không tính nên không làm kẹt', () => {
+    const go = (xs: number[], gone: 'down' | 'away' | null, from = 2) => {
+      const t = yard(['warrior', 'mage']); flood(t); t.moc.off = from;
+      if (gone === 'away') t.players[1].awaySince = t.clock.now; else if (gone) { t.players[1].life = 'down'; t.players[1].downUntil = 1e9; }
+      t.players.forEach((p, i) => t.place(p, xs[i], 10)); t.run(1.5);
+      return t.moc.off - from;
+    };
+    expect(go([8, 0], null)).toBeLessThan(-1.5);
+    expect(go([-8, 0], null, -2)).toBeGreaterThan(1.5);
+    expect(Math.abs(go([8, -8], null))).toBeLessThan(0.8);
+    for (const gone of ['down', 'away'] as const) expect(go([8, -8], gone), gone).toBeLessThan(-1.5);
+  });
   it('rễ quét chỉ dài 5 m trước mũi: đứng lùi lại thì không dính', () => {
     const t = yard(); flood(t); reach(t, 3);
     const p = t.players[0];
@@ -338,6 +350,14 @@ describe('chuyển đoạn, vào lại, gục cả nhóm', () => {
     t.run(TREANT.flood.first + 1);
     expect(t.acts('wave')).toHaveLength(waves);
   });
+  it('nối lại giữa đoạn 1: thấy rễ cái đang che tim; đang hở thì nhận đúng giờ hở', () => {
+    const t = yard(['warrior', 'mage']), root = () => [...t.g.foes.values()].some((f) => f.kind === 'root');
+    const back = () => { t.msgs[1].length = 0; for (const part of t.g.parts.list) part.resync?.(t.players[1]); t.run(0.1); return t.msgs[1].flatMap((m) => (m.t === 's' ? m.ev ?? [] : [])).filter((e): e is Ev => e.k === 'treant' && e.what === 'open'); };
+    expect(root()).toBe(true); expect(back()).toHaveLength(0);
+    t.moc.bare(1); const at = t.clock.now; t.run(2);
+    const got = back();
+    expect(got).toMatchObject([{ dur: TREANT.heart.open, n: 1 }]); expect(got[0].t).toBeCloseTo(at);
+  });
   it('nối lại giữa đoạn 3: nhận đúng con nước đang tới, với giờ gốc', () => {
     const t = yard(['warrior', 'mage']);
     t.drop(TREANT.phases[1]);
@@ -420,6 +440,14 @@ describe('món nợ của con cọp', () => {
       expect(cats(t)).toHaveLength(0);
       expect(t.events.filter((e) => e.k === 'boss' && e.what === 'dead')).toHaveLength(1);
     }
+  });
+  it('tên bắn vào thân bay xuyên hồn cọp đang đứng chắn giữa', () => {
+    const t = last('slain', { classes: ['archer'] }), p = t.players[0], k = t.boss();
+    while (!cats(t).length) t.tick();
+    const c = cats(t)[0]; t.place(p, 3, 2); p.invulnUntil = 1e9;
+    c.x = (p.m.x + k.x) / 2; c.z = (p.m.z + k.z) / 2;
+    const n = k.hp; t.press(p, BTN.A, k); t.run(0.6);
+    expect(k.hp).toBeLessThan(n);
   });
   it('cả nhóm gục giữa cảnh rồi đánh lại: cọp về như chưa tới, và tới lại một lần', () => {
     const t = last('saved');

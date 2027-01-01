@@ -2,6 +2,7 @@
 // Rễ trồi, rễ quất là vùng báo cộng hình vẽ, không phải quái. Số ở TREANT, chỗ đứng và đường lăn ở shared/treant.ts.
 import { DT, ENEMIES, FELL, LEVEL, MAX_FOES, MOVE, TREANT, hardOf } from '../shared/config.ts';
 import { crushZone, fellYaw, gapOf, turnOf } from '../shared/fell.ts';
+import { pullOf } from '../shared/raft.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
 import { BRINK, frontYaw, fruitAt, laneStart, rootAt, yardOf } from '../shared/treant.ts';
 import type { Yard } from '../shared/treant.ts';
@@ -47,6 +48,7 @@ export class Treant implements BossPart, FellHost {
     const s = this.s, y = (this.yard = yardOf(s.floor)!);
     this.clear(); this.room = r;
     const k = (this.king = this.foes.spawn('treant', y.x, y.z, r.id));
+    k.hp = k.mhp = Math.round(k.mhp * TREANT.hp[s.size - 1]);
     k.yaw = frontYaw(y); k.frail = TREANT.bark;
     k.spawn = s.now + INTRO; k.ai.next = s.now + INTRO + 0.8;
     // quãng nghỉ sau đòn theo số người, không theo `haste` chung
@@ -167,7 +169,6 @@ export class Treant implements BossPart, FellHost {
   }
 
   // ── Nước lên ──
-  /** -1..1: sức lái của nhóm, dương là bãi đất trôi về phía x lớn */ steer = 0;
   /** giờ con nước kế tiếp xô bãi vào gốc */ get surge(): number { return this.waveAt; }
   private brink(st: number): void { const o = this.s.obj(this.s.floor.bamboo!.treant!.brink); if (o.st !== st) this.s.setObj(o, st); }
   /** Dải đất sát gốc sụt dần: ai đứng đó bị xô lùi vào sân, lúc hết dải mới chắn. */
@@ -183,7 +184,7 @@ export class Treant implements BossPart, FellHost {
     const s = this.s, F = TREANT.flood;
     if (this.sunk) this.sink();
     // sân đứng yên nên bãi trôi sang phải là gốc cây trôi sang trái
-    const want = -this.steer * F.steer + this.flow * F.drift * (1 - Math.abs(this.steer));
+    const steer = pullOf(this.yard.room, s.alive().map((p) => p.m), [], F.board), want = -steer * F.steer + this.flow * F.drift * (1 - Math.abs(steer));
     this.vx += Math.max(-5 * dt, Math.min(5 * dt, want - this.vx));
     this.off += this.vx * dt;
     if (Math.abs(this.off) > F.off) { this.off = Math.sign(this.off) * F.off; this.vx = 0; }

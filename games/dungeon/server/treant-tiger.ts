@@ -46,7 +46,7 @@ export class Debt {
   private at(t: number, fn: () => void): void { this.list.push({ at: t, fn }); }
   private enter(at: V2, face: V2, efx: number): Foe {
     const c = (this.cat = this.foes.spawn('tiger', at.x, at.z, this.host.yard.room.id, true));
-    c.spawn = 0; c.yaw = yawTo(at.x, at.z, face.x, face.z); c.immune = c.ai.ward = c.ai.hold = true; c.ai.efx = efx;
+    c.spawn = 0; c.yaw = yawTo(at.x, at.z, face.x, face.z); c.immune = c.ai.ward = c.ai.hold = c.ai.air = true; c.ai.efx = efx;
     return c;
   }
   private gone(): void { if (this.cat) { this.s.cancel(this.cat); this.s.foes.delete(this.cat.id); } this.cat = null; }

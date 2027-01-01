@@ -857,7 +857,7 @@ function couchFrame(dt: number): CouchHud {
   const fresh = groupCam.dist;
   const fight = active;
   groupCam.update(anchors.length ? anchors : here3, dt, rig.yaw, innerWidth / innerHeight, { foes: fight ? [...foes.latest.values()].filter(({ e }) => !(ENEMY_KINDS[e[1]] === 'tiger' && e[6] & EF.IMMUNE)).map(({ e }) => ({ x: e[2], z: e[3] })) : [], room: fight, zoom: ZOOM[couch.zoom] * (leanFrom ? 0.85 : 1) });
-  cam.x = groupCam.x; cam.z = groupCam.z; rig.distTo = raftCam.update(stage!.raft?.scout(anchors.length ? anchors : here3, 7.4) ?? null, rig, cam, groupCam.dist, FAR, dt);
+  cam.x = groupCam.x; cam.z = groupCam.z; rig.distTo = raftCam.update(stage!.raft?.scout(anchors.length ? anchors : here3, 7.4) ?? stage!.flood?.scout(anchors.length ? anchors : here3) ?? null, rig, cam, groupCam.dist, FAR, dt);
   if (jump || !fresh) { jump = false; rig.snap(cam); }
   gfx.sight(0, false); gfx.shade('none'); audio.muffle(false);
   rig.update(gfx.camera, cam, dt);
@@ -909,7 +909,7 @@ function frame(t: number): void {
     audio.muffle(!!(s.st & PF.DEAF));
     sync(s);
     // mức xa gần người chơi đã lăn phải còn nguyên lúc rời ngã ba
-    const zoom = rig.distTo; rig.distTo = raftCam.update(stage.raft?.scout([p], 5, 0.5) ?? null, rig, cam, zoom, 38, dt); rig.update(gfx.camera, cam, dt); rig.distTo = zoom;
+    const zoom = rig.distTo; rig.distTo = raftCam.update(stage.raft?.scout([p], 5, 0.5) ?? stage.flood?.scout([p]) ?? null, rig, cam, zoom, 38, dt); rig.update(gfx.camera, cam, dt); rig.distTo = zoom;
     const r = floor!.rooms.find((q) => p.x >= q.x0 && p.x <= q.x1 && p.z >= q.z0 && p.z <= q.z1);
     if (r && r.id !== here) { here = r.id; stage.reveal(r.id); }
     lampFrame(dt, s); actors.update(dt, net.time, gfx.camera); ties(); aimRing(s);
