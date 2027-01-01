@@ -36,6 +36,18 @@ describe('tay cầm thành Input', () => {
     p.press(PAD.main);
     expect(d.step(view, ctx('mage', { foes: [foe(5, 3, 0)], world: { los: () => false } })).i).toMatchObject({ ax: 0, az: 16 });
   });
+  it('không có quái trong tầm thì tự ngắm cây ở gần và báo để nút đổi nhãn; có quái thì đánh quái', () => {
+    const { view, p, d } = setup(), tree = { id: 1, kind: 'tree', x: 2, z: 0, r: 0, st: 0, v: 0, room: 0 } as const;
+    // thân cây tự chắn đường nhìn tới gốc của nó
+    const world = { los: (_: unknown, b: { x: number; z: number }) => Math.hypot(b.x - 2, b.z) > 0.5 };
+    p.press(PAD.main);
+    expect(d.step(view, ctx('warrior', { objs: [tree], world })).i).toMatchObject({ ax: 2, az: 0 });
+    expect(d.chop).toBe(true);
+    expect(d.step(view, ctx('warrior', { objs: [tree], world, foes: [foe(5, 0, 2)] })).i).toMatchObject({ ax: 0, az: 2 });
+    expect(d.chop).toBe(false);
+    d.step(view, ctx('warrior', { objs: [{ ...tree, st: 3 }], world }));
+    expect(d.chop).toBe(false);
+  });
   it('chiêu đặt vùng ra lúc nhả, kéo dài bao nhiêu xa bấy nhiêu; kéo về giữa thì huỷ', () => {
     const { view, p, d } = setup();
     p.press(PAD.q); p.drag(0.5, 0);

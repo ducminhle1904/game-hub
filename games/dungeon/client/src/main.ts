@@ -403,8 +403,23 @@ function pick(): void {
   hoverFoe = actors.foeAt(ray.ray);
   const f = hoverFoe ? foes.at(hoverFoe, net.view) : null;
   if (f) { aim.x = f.x; aim.z = f.z; return; }
-  const o = ray.ray.origin, d = ray.ray.direction, t = -o.y / d.y;
+  const o = ray.ray.origin, d = ray.ray.direction, tree = treeAt(o, d);
+  if (tree) { aim.x = tree.x; aim.z = tree.z; return; }
+  const t = -o.y / d.y;
   aim.x = o.x + d.x * t; aim.z = o.z + d.z * t;
+}
+/** Cây đứng mà con trỏ đang chỉ vào thân: ngắm vào gốc, chứ tia chạm đất ở phía sau cây thì đòn đánh gần lệch hẳn. */
+function treeAt(o: THREE.Vector3, d: THREE.Vector3): ObjDef | null {
+  if (!floor?.fell) return null;
+  let best: ObjDef | null = null, near = Infinity;
+  const flat = Math.hypot(d.x, d.z) || 1e-6;
+  for (const q of objs.values()) {
+    if (q.kind !== 'tree' || q.st !== 0) continue;
+    // chỗ tia đi ngang gần trục thân nhất, và độ cao của tia ở đó
+    const t = ((q.x - o.x) * d.x + (q.z - o.z) * d.z) / (flat * flat), y = o.y + d.y * t, off = Math.abs((q.x - o.x) * d.z - (q.z - o.z) * d.x) / flat;
+    if (off < 0.5 && y > 0 && y < 3.6 && t < near) { near = t; best = q; }
+  }
+  return best;
 }
 const localCd: Record<Slot, number> = { a: 0, b: 0, q: 0, r: 0 };
 /** input mang chiêu đã diễn trước, và input cuối server đã xử lý */
