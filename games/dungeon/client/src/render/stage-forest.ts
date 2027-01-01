@@ -54,7 +54,7 @@ export function plantRim(wild: Wild, rim: Rim, seed: number): { kind: number; x:
   const rand = rng(seed), out: { kind: number; x: number; z: number; s: number; yaw: number }[] = [], G = 2.35;
   for (let j = 0; j * G < rim.h - 1; j++) for (let i = 0; i * G < rim.w - 1; i++) {
     const x = rim.x0 + (i + 0.2 + rand() * 0.6) * G, z = rim.z0 + (j + 0.2 + rand() * 0.6) * G, s = 0.85 + rand() * 0.35, pick = Math.floor(rand() * 3), skip = rand();
-    const d = rim.at(x, z) - 0.25;
+    const d = rim.at(x, z) - 0.6; // 0,5 của `Rim.at`, 0,1 bù nội suy
     if (d > 17 || skip < (d > 8 ? 0.3 : 0.06)) continue;
     // tán phải nằm trọn ngoài khoảng lùi; không vừa cây lớn thì cây non
     const kind = [pick, 3].find((k) => d >= SETBACK + (TREES[k].r + Math.abs(TREES[k].x)) * s);
