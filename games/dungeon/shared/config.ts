@@ -410,7 +410,7 @@ export const TIGER = {
   /** lính gọi lúc sang đoạn 2; Ma Trành chết thì `again` giây sau có con khác */ call: { minions: 2, again: [16, 13, 10, 8] },
   /** lựa chọn: giữ E `hold` giây trong tầm `reach`; chốt khi ai cũng chọn, hoặc `first` giây sau phiếu đầu, hoặc `idle` giây không ai chọn; hai món đặt cách cọp `side` m */
   vote: { hold: 1, reach: 2.2, first: 20, idle: 60, side: 2.7 },
-  /** phần thưởng tới hết lượt. Cứu: rương tim hồi đầy và thêm `heart` máu tối đa. Giết: Nanh Cọp nhân `fang` sát thương */ heart: 20, fang: 1.12,
+  /** phần thưởng tới hết lượt. Cứu: rương tim hồi đầy và thêm `heart` máu tối đa. Giết: Nanh Cọp nhân `fang` sát thương */ heart: 20, fang: 1.16,
 } as const;
 /** Ma Trành (server/tranh.ts): đứng cách người `keep` mét; chỉ tay `ENEMIES.tranh.windup` giây, trúng đòn là thôi. Không có cọp thì người bị chỉ chậm `slow` giây và cả phòng dồn vào họ `taunt` giây */
 export const TRANH = { keep: [7, 11], slow: 2, taunt: 5 } as const;
