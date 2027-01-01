@@ -4,7 +4,7 @@ import { damp, rng } from '@hub/core/math.ts';
 import { merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { TIDE } from '../../../shared/config.ts';
 import { inRect, stepAt } from '../../../shared/tide.ts';
-import type { FloorData, Groove, TideState, V2 } from '../../../shared/types.ts';
+import type { Brook, FloorData, Groove, TideState, V2 } from '../../../shared/types.ts';
 import { glow, MAT } from './materials.ts';
 import type { ObjView } from './stage-objs.ts';
 
@@ -15,7 +15,7 @@ const STONE = 0x5d7a78, DARK = 0x14252a, BED = 0x1d363a, BRONZE = 0xc08a45, COPP
 
 interface Cell { x0: number; z0: number; x1: number; z1: number; slot: number; /** mép ngoài: tây, đông, bắc, nam */ edge: [number, number, number, number]; /** góc lõm (ô chéo là bờ, hai ô kề là nước): tây bắc, đông bắc, tây nam, đông nam */ corner: [number, number, number, number] }
 /** Hợp của các rãnh cắt thành ô không chồng nhau, mỗi ô biết cạnh nào giáp bờ: không trộn nước hai lần, viền chạy đúng mép. */
-export function cells(list: readonly Groove[], slot: number, skip: readonly Groove[] = []): Cell[] {
+export function cells(list: readonly (Brook | Groove)[], slot: number, skip: readonly Groove[] = []): Cell[] {
   const uniq = (v: number[]) => [...new Set(v)].sort((a, b) => a - b);
   const xs = uniq(list.flatMap((g) => [g.x0, g.x1])), zs = uniq(list.flatMap((g) => [g.z0, g.z1])), out: Cell[] = [];
   const wet = (x: number, z: number) => list.some((g) => inRect(g, x, z));
@@ -30,12 +30,12 @@ export function cells(list: readonly Groove[], slot: number, skip: readonly Groo
 const box = (w: number, h: number, d: number, hex: number, x: number, y: number, z: number) => place(paint(new THREE.BoxGeometry(w, h, d), hex, 0.1, rand), x, y, z);
 const flat = (c: Cell, y: number, hex: number) => place(paint(new THREE.PlaneGeometry(c.x1 - c.x0, c.z1 - c.z0).rotateX(-Math.PI / 2), hex, 0.03, rand), (c.x0 + c.x1) / 2, y, (c.z0 + c.z1) / 2);
 /** đáy rãnh: nền đá ướt tối, mép trong tối hơn như lõm xuống, gờ đá sáng thấp dọc bờ (chia khúc cho ra đá lát) */
-function bed(list: Cell[]): THREE.BufferGeometry[] {
+function bed(list: Cell[], kerb = true): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
   for (const c of list) {
     out.push(flat(c, 0.012, BED));
     const w = c.x1 - c.x0, d = c.z1 - c.z0, cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2;
-    const run = (len: number, at: (t: number, s: number) => void) => { const n = Math.max(1, Math.round(len / 0.9)); for (let i = 0; i < n; i++) at((i + 0.5) / n - 0.5, len / n - 0.06); };
+    const run = (len: number, at: (t: number, s: number) => void) => { if (!kerb) return; const n = Math.max(1, Math.round(len / 0.9)); for (let i = 0; i < n; i++) at((i + 0.5) / n - 0.5, len / n - 0.06); };
     for (const s of [0, 1]) if (c.edge[s]) {
       const x = s ? c.x1 : c.x0, q = s ? -1 : 1;
       out.push(flat({ ...c, x0: Math.min(x, x + q * 0.4), x1: Math.max(x, x + q * 0.4) }, 0.016, DARK));
@@ -88,6 +88,12 @@ void main(){
     k *= vRoom.z;
     col = mix(col, vec3(.85,.97,1.), min(1., k*1.3)); alpha = max(alpha, k);
   }
+#ifdef BROOK
+  // suối rừng: nước xám lam trong, bọt mảnh, dòng chảy về một phía
+  float run = sin(vAt.x*.9 + vAt.y*.35 - uTime*1.6 + sin(vAt.y*1.9 + uTime*.5)*.9), glint = smoothstep(.86, 1., run * sin(vAt.y*3.1 + vAt.x*.6 + uTime*.7));
+  col = mix(vec3(.045,.1,.12), vec3(.1,.19,.2), .5 + .5*run) + vec3(.3,.38,.38)*glint*.5; col = mix(col, vec3(.55,.66,.66), smoothstep(.3, .0, d + wob*1.6)*.55);
+  alpha = .86;
+#endif
   gl_FragColor = vec4(col, alpha);
   #include <colorspace_fragment>
 }`;
@@ -115,6 +121,16 @@ function sluiceGate(): THREE.BufferGeometry {
   out.push(place(paint(new THREE.TorusGeometry(0.55, 0.11, 8, 18), BRONZE, 0.08, rand), 0.34, 3.2, 0, Math.PI / 2));
   for (let i = 0; i < 3; i++) out.push(place(paint(new THREE.BoxGeometry(0.08, 1.05, 0.1), COPPER, 0.08, rand), 0.34, 3.2, 0, 0, 1, (i * Math.PI) / 3));
   return smoothByAngle(merge(out), 35);
+}
+
+/** Mặt nước luôn đầy trên các dải này (suối ở rừng): đáy tối, bọt dọc bờ. */
+export interface Stream { root: THREE.Group; time(t: number): void; dispose(): void }
+export function stream(list: readonly Brook[]): Stream {
+  const flat = cells(list, 0), root = new THREE.Group(), floor = smoothByAngle(merge(bed(flat, false)), 35), top = water(flat), uTime = { value: 0 };
+  const mat = new THREE.ShaderMaterial({ defines: { BROOK: '' }, vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTime, uRoom: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4(1, 0, 0, 0)) } }, transparent: true, depthWrite: false });
+  const ground = new THREE.Mesh(floor, MAT.solid), surface = new THREE.Mesh(top, mat);
+  ground.receiveShadow = true; surface.renderOrder = 1; root.add(ground, surface);
+  return { root, time: (t) => { uTime.value = t % 1000; }, dispose: () => { floor.dispose(); top.dispose(); mat.dispose(); } };
 }
 
 interface Drift { v: THREE.Object3D; path: V2[]; t: number; dur: number; len: number }

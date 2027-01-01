@@ -14,10 +14,11 @@ export function grove(k: Kit): Plan {
   const ford = k.room('puzzle', 'Dựng Lối', -3, -17, 4, 6, 0, { puzzle: 'ford' });
   const b = k.room('fight', 'Nương Bỏ Hoang', -6, -26, 7, 5, 2);
   const hut = k.room('secret', 'Lán Thợ Săn', 1, -25, 3, 3);
-  k.room('camp', 'Bếp Tiều Phu', -6, -32, 4, 3);
+  const camp = k.room('camp', 'Bếp Tiều Phu', -6, -32, 4, 3);
   const den = k.room('boss', 'Hang Cọp', -6, -42, 7, 7, 2, { boss: 'tiger' });
   k.room('exit', 'Lối Ra', -2, -47, 3, 3);
   for (const r of [start, a, ford, b, den]) { r.own = true; k.fell.rooms.push(r.id); }
+  hut.own = camp.own = true;
   a.rough = 5;
   k.trail([[0, 0], [0, -1], [0, -2], [1, -2], [1, -3], [1, -4]], [true, true]);
   k.trail([[-1, -8], [-1, -9], [-1, -10], [0, -10], [0, -11], [0, -12]], [true, true]);
@@ -28,13 +29,12 @@ export function grove(k: Kit): Plan {
   k.thicket([0, -24], [1, -24], b.id);
   a.waves = [{ minion: 4 }, { minion: 2, shooter: 2 }, { minion: 3, boar: 1 }, { guard: 1, shooter: 2, minion: 1 }];
   b.waves = [{ minion: 4, shooter: 1 }, { guard: 1, boar: 1, minion: 1 }, { minion: 3, caster: 1 }, { brute: 1, shooter: 2 }];
-  void hut;
   const c = mid(start);
   // đứng ở chỗ vào mà đánh cây thì cây đổ sang trái, đúng chỗ con lính
   k.fell.dummy = { x: c.x - 4.6, z: c.z + 0.6 };
   return {
     name: 'Rừng Cọp', spawn: spawnAt(start).map((p) => ({ x: p.x + 4, z: p.z })), themes: [], shell: 'forest',
-    furnish: (kit, r, slots, y) => { if (r === start) lesson(kit, r, y); else if (r === ford) brook(kit, r); else if (r === den) lair(kit, r, y); else felling(kit, r, slots, y); },
+    furnish: (kit, r, slots, y) => { if (r === start) lesson(kit, r, y); else if (r === ford) brook(kit, r); else if (r === den) lair(kit, r, y); else if (r === hut) set(kit, r, y, 'hut', 2.1, 1.6); else if (r === camp) hearth(kit, r, y); else felling(kit, r, slots, y); },
   };
 }
 
@@ -74,9 +74,27 @@ function felling(k: Kit, r: Room, slots: Slot[], y: Yard): void {
   for (const d of [-1, 1]) lantern(k, y, c.x + d * s * hx * 0.5, c.z + d * (hz - 2.4));
   r.spots = spots(r);
 }
-/** Hang Cọp: sân trùm trống giữa, sáu cây quanh vành. */
+/** Dựng lán hay hang dựa vào mép phòng, mặt trước quay vào giữa. Chọn một trong hai cạnh xa camera (sau khi lật là x nhỏ, z nhỏ), vì vật ở cạnh gần camera bị hạ thành gốc; cạnh nào xa cửa hơn thì lấy. */
+function set(k: Kit, r: Room, y: Yard, kind: 'hut' | 'den', hx: number, hz: number): void {
+  const c = mid(r), far = (p: { x: number; z: number }) => Math.min(...k.objs.filter((o) => r.doors.includes(o.id) || (o.room !== r.id && o.kind !== 'door') || k.fell!.hide.includes(o.id)).map((o) => Math.hypot(o.x - p.x, o.z - p.z)), 99);
+  const back = (p: { x: number; z: number }) => ((p.x - c.x) * k.sx < -1 || (p.z - c.z) * k.sz < -1 ? 1 : 0);
+  const at = [{ x: c.x, z: r.z0 + hz + 0.3, r: 0 }, { x: r.x0 + hz + 0.3, z: c.z, r: 90 }, { x: r.x1 - hz - 0.3, z: c.z, r: -90 }, { x: c.x, z: r.z1 - hz - 0.3, r: 180 }].sort((a, b) => back(b) - back(a) || far(b) - far(a));
+  for (const p of at) {
+    const box = { x: p.x, z: p.z, hx, hz, r: p.r };
+    if (!y.add(box)) continue;
+    k.solids.push(box); k.wild!.sets.push({ kind, ...p });
+    return;
+  }
+}
+/** Bếp Tiều Phu: thớt củi một bên, đống củi một bên bếp; lửa trại chung đặt ở giữa (furnishWild). */
+function hearth(k: Kit, r: Room, y: Yard): void {
+  const c = mid(r);
+  for (const x of [-1.75, 1.85]) { const box = { x: c.x + x, z: c.z - 0.6, hx: 0.7, hz: 0.75, r: 0, low: true }; if (y.add(box)) k.solids.push(box); }
+}
+/** Hang Cọp: cửa hang ở mép, sân trùm trống giữa, sáu cây quanh vành. */
 function lair(k: Kit, r: Room, y: Yard): void {
   const c = mid(r);
+  set(k, r, y, 'den', 3.4, 2.1);
   for (let i = 0; i < 6; i++) { const a = (i + 0.5) * (Math.PI / 3); tree(k, r, y, c.x + Math.sin(a) * 8.4, c.z + Math.cos(a) * 8.4); }
 }
 

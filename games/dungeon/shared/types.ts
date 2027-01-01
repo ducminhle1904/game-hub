@@ -120,6 +120,7 @@ export interface Wild {
   clumps: { kind: ClumpKind; x: number; z: number; /** nửa bề dài, nửa bề dày */ hx: number; hz: number; /** độ */ r: number }[];
   /** hai gốc cây ở hai bên mỗi lối thông */ posts: V2[];
   /** cổng rừng: lối ra khỏi phòng đầu */ gates: { x: number; z: number; r: number }[];
+  /** cảnh lớn của riêng một phòng: lán thợ săn, hang cọp; mặt trước quay về +z khi r = 0 */ sets: { kind: 'hut' | 'den'; x: number; z: number; r: number }[];
 }
 
 /** Rãnh nước là hình chữ nhật thẳng trục. sunk: chỉ ngập khi bệ giữa đã chìm (đoạn 2 của Cụ Rùa). */

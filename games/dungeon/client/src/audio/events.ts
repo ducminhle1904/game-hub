@@ -54,15 +54,15 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'spawn': c.foes.set(e.id, e.kind); return [['boneRise', xz(e.x, e.z), 0.7]];
     case 'eatk': {
       const kind = c.foes.get(e.id), p = c.at(e.id, true);
-      return [[kind === 'skull' ? 'skullFuse' : kind === 'caster' ? 'foeCast' : 'foeSwing', p]];
+      return [[kind === 'boar' ? 'grunt' : kind === 'skull' ? 'skullFuse' : kind === 'caster' ? 'foeCast' : 'foeSwing', p]];
     }
     case 'stagger': return [['stagger', c.at(e.id, true)]];
     case 'boss': return [[({ intro: 'bossRoar', phase: 'bossRoar', split: 'bossSplit', join: 'bossJoin', dead: 'bossDie' } as const)[e.what], c.at(e.id, true)]];
     case 'throw': return [['throw', xz(e.fx, e.fz)]];
     case 'boom': return [['boom', xz(e.x, e.z)]];
     case 'obj': {
-      const { kind, st, x, z } = e.o;
-      const k: SoundKey | null = kind === 'coffin' ? (st === 1 ? 'coffinBreak' : null) : kind === 'grate' ? 'grate'
+      const { kind, st, v, x, z } = e.o;
+      const k: SoundKey | null = kind === 'tree' ? (st === 0 ? (v > 0 ? 'chop' : 'sprout') : null) : kind === 'notch' ? (st === 1 ? 'plate' : null) : kind === 'thorn' ? (st === 2 ? 'break' : null) : kind === 'coffin' ? (st === 1 ? 'coffinBreak' : null) : kind === 'grate' ? 'grate'
         // cửa sập đã kêu qua 'room' lúc vào phòng
         : kind === 'door' ? (st === 1 ? null : 'doorOpen')
         : kind === 'crate' || kind === 'oil' || kind === 'barrel' ? (st === 1 ? 'carry' : st === 2 ? 'break' : null)
@@ -70,7 +70,7 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
         : kind === 'mirror' ? 'mirror' : kind === 'heart' ? (st === 2 ? 'heart' : null) : kind === 'crack' ? (st === 1 ? 'break' : null)
         : st !== 1 ? null : kind === 'plate' ? 'plate' : kind === 'crystal' ? 'crystal' : kind === 'lever' ? 'lever' : kind === 'brazier' ? 'brazier'
         : kind === 'chest' ? 'chest' : kind === 'camp' ? 'camp' : kind === 'stairs' ? 'stairs' : null;
-      return k ? [[k, xz(x, z), k === 'carry' ? 0.5 : 1]] : [];
+      return k ? [[k, xz(x, z), k === 'carry' ? 0.5 : 1, k === 'chop' ? 1 - v * 0.08 : undefined]] : [];
     }
     // món đồ đổi trạng thái đã kêu qua 'obj'
     case 'use': return [];

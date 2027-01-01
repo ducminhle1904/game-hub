@@ -26,6 +26,7 @@ export class Kit {
   readonly pockets: Pockets = {};
   /** rãnh nước của tầng */ readonly grooves: Groove[] = [];
   /** chỉ có ở vỏ rừng */ wild: Wild | null = null;
+  /** tầng sẽ bị lật theo trục nào ở `finish`: muốn đặt vật ở phía xa camera thì phải biết trước */ sx = 1; sz = 1;
   /** luật cây đổ của tầng */ fell: FellDef | null = null;
   private cells = new Map<string, number>();
   private opened = new Set<string>();
@@ -156,7 +157,7 @@ export class Kit {
 
   /** Sinh sàn, tường, cột góc. Trả các đoạn tường theo phòng để bày đồ. */
   shell(style: Shell = 'stone'): Slot[][] {
-    const wild: Wild | null = style === 'forest' ? (this.wild = { cells: [], clumps: [], posts: [], gates: [] }) : null;
+    const wild: Wild | null = style === 'forest' ? (this.wild = { cells: [], clumps: [], posts: [], gates: [], sets: [] }) : null;
     if (wild) for (const r of this.rooms) if (r.rough) this.gnaw(r, r.rough);
     const slots: Slot[][] = this.rooms.map(() => []);
     const done = new Set<string>();
@@ -317,7 +318,7 @@ export class Kit {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const p of floor) { x0 = Math.min(x0, p.x - 2); x1 = Math.max(x1, p.x + 2); z0 = Math.min(z0, p.z - 2); z1 = Math.max(z1, p.z + 2); }
     for (const c of this.wild?.cells ?? []) { x0 = Math.min(x0, c.x * sx - c.h); x1 = Math.max(x1, c.x * sx + c.h); z0 = Math.min(z0, c.z * sz - c.h); z1 = Math.max(z1, c.z * sz + c.h); }
-    const w = this.wild, wild = w && { cells: w.cells.map(pos), clumps: w.clumps.map(angled), posts: w.posts.map(pos), gates: w.gates.map(angled) };
+    const w = this.wild, wild = w && { cells: w.cells.map(pos), clumps: w.clumps.map(angled), posts: w.posts.map(pos), gates: w.gates.map(angled), sets: w.sets.map(angled) };
     const flip = <T extends Brook>(g: T): T => ({ ...g, x0: round(Math.min(g.x0 * sx, g.x1 * sx)), x1: round(Math.max(g.x0 * sx, g.x1 * sx)), z0: round(Math.min(g.z0 * sz, g.z1 * sz)), z1: round(Math.max(g.z0 * sz, g.z1 * sz)) });
     const fell = this.fell && { ...this.fell, brook: this.fell.brook.map(flip), ...(this.fell.dummy && { dummy: pos(this.fell.dummy) }) };
     const tide = this.grooves.length ? { grooves: this.grooves.map((g) => ({ ...g, x0: round(Math.min(g.x0 * sx, g.x1 * sx)), x1: round(Math.max(g.x0 * sx, g.x1 * sx)), z0: round(Math.min(g.z0 * sz, g.z1 * sz)), z1: round(Math.max(g.z0 * sz, g.z1 * sz)) })) } : undefined;
