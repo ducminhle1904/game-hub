@@ -29,7 +29,7 @@ export interface PadCtx {
   /** trong tầng */ s?: SnapPlayer | null; self?: SelfState | null; now: number; hurt: boolean;
   /** chữ của việc làm được ở gần */ use?: string | null; /** việc đó đang chờ hồi, giây */ wait?: { left: number }; /** đánh lúc này là đốn cây */ chop?: boolean; /** đang chọn số phận con cọp */ vote?: boolean;
   draft?: { list: string[]; whisper?: { boon: string; cost: number }; done: boolean } | null;
-  win?: boolean; /** thắng và còn chương sau để đi tiếp */ next?: boolean;
+  /** lời kết riêng của chương */ end?: { text: string; pic: string }; win?: boolean; /** thắng và còn chương sau để đi tiếp */ next?: boolean;
 }
 export function padUi(c: PadCtx): PadUi {
   const t = theme(c.seat), note = (title: string, text?: string, p?: PadPic): PadUi => ({ v: 'note', theme: t, title, text, pic: p });
@@ -41,8 +41,9 @@ export function padUi(c: PadCtx): PadUi {
   if (c.phase === 'over') {
     const title = c.win ? 'Thắng rồi' : 'Thua rồi';
     const keys: PadButton[] = c.next ? [{ i: PAD.go, slot: 'main', label: 'Đi tiếp' }, { i: PAD.alt, slot: 'a', label: 'Chơi lại' }] : [{ i: PAD.go, slot: 'main', label: 'Chơi lại' }];
+    const end = c.end && { text: c.end.text, pic: pic(c.end.pic) }, wait = `Chờ chủ phòng ${c.next ? 'bấm đi tiếp' : 'bấm chơi lại'}`;
     // hai nút thì để cỡ thường: nút chính cỡ lớn đè lên nút kia
-    return c.host ? play(keys, { ...(!c.next && { big: true as const }), who: { name: c.title ? `${c.name}: ${c.title}` : c.name, pic: pic(`face_${c.cls}_idle`) } }) : note(c.title ?? title, `${title}. Chờ chủ phòng ${c.next ? 'bấm đi tiếp' : 'bấm chơi lại'}`, pic(`face_${c.cls}_idle`));
+    return c.host ? play(keys, { ...(!c.next && { big: true as const }), who: { name: c.title ? `${c.name}: ${c.title}` : c.name, pic: pic(`face_${c.cls}_idle`) }, ...(end && { aside: end }) }) : end ? note(c.title ?? title, `${end.text}\n${wait}`, end.pic) : note(c.title ?? title, `${title}. ${wait}`, pic(`face_${c.cls}_idle`));
   }
   // tạm dừng giữ nguyên chỗ đứng của các nút như trong trận
   if (c.paused) {

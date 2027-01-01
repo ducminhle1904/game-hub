@@ -7,7 +7,7 @@ import './style.css';
 import { el, button, text, clock } from '@hub/core/ui/dom.ts';
 import { loadProfile, saveProfile } from '@hub/core/profile.ts';
 import { BOONS, CLASSES, CLASS_IDS, DRAFT_TIME, EMOTES, MAX_PLAYERS, soulsOf } from '../../../shared/config.ts';
-import { CHAPTERS, lastFloor, nextChapter, openChapters, type ChapterId } from '../../../shared/chapters.ts';
+import { CHAPTERS, endOf, lastFloor, nextChapter, openChapters, type ChapterId } from '../../../shared/chapters.ts';
 import { PF, type ClassId, type RoomInfo, type RoomListing, type RoomSettings, type RunStats, type Slot } from '../../../shared/types.ts';
 import type { Prefs, Quality, RelicMark, Screen, SeatMark, UIApi, UIHandlers } from '../contracts.ts';
 import { chapterPick } from './chapter-pick.ts';
@@ -362,7 +362,7 @@ export function createUI(h: UIHandlers): UIApi {
   }
 
   // ───── TỔNG KẾT ─────
-  const overTitle = el('h2', 'over-title'), overSub = el('p', 'over-sub'), overCards = el('div', 'over-cards'), overTable = el('div', 'over-table card scroll');
+  const overTitle = el('h2', 'over-title'), overSub = el('p', 'over-sub'), overEnd = el('p', 'over-end'), overCards = el('div', 'over-cards'), overTable = el('div', 'over-table card scroll');
   overTable.id = 'dg-table';
   overTable.hidden = true;
   let results: RunStats[] = [], given = new Map<number, string>();
@@ -382,7 +382,7 @@ export function createUI(h: UIHandlers): UIApi {
   const showTable = (on: boolean) => { overTable.hidden = !on; tableBtn.textContent = on ? 'Ẩn bảng số' : 'Bảng đủ số'; tableBtn.setAttribute('aria-expanded', String(on)); };
   const tableBtn = btn('', () => showTable(!!overTable.hidden), 'Bảng đủ số');
   tableBtn.setAttribute('aria-controls', 'dg-table');
-  const over = el('section', 'screen over', el('header', 'over-head', overTitle, overSub, overNote), overTable,
+  const over = el('section', 'screen over', el('header', 'over-head', overTitle, overSub, overEnd, overNote), overTable,
     el('div', 'over-bottom', overCards, el('div', 'row actions', nextBtn, againBtn, btn('big', () => { location.href = '/'; }, 'Về sảnh game'), tableBtn)));
   const COLS: [string, keyof RunStats][] = [['Sát thương', 'dmg'], ['Hồi máu', 'heal'], ['Chịu đòn', 'taken'], ['Hạ gục', 'kills'], ['Bị gục', 'downs'], ['Cứu', 'revives'], ['Phối hợp', 'combos']];
   /** số chạy từ 0 lên; giảm chuyển động thì hiện ngay */
@@ -646,6 +646,9 @@ export function createUI(h: UIHandlers): UIApi {
       renderOffer();
       const ch = CHAPTERS[o.chapter];
       text(overSub, o.win ? `${ch.won} sau ${clock(o.time)}` : `Dừng ở tầng ${o.floor}/${lastFloor(o.chapter)} sau ${clock(o.time)}`);
+      const end = endOf(o);
+      overEnd.hidden = !end;
+      if (end) overEnd.replaceChildren(pic(end.pic), el('span', '', end.text));
       results = o.stats;
       given = titles(o.stats, o.win, ch.lost);
       roomVer++;

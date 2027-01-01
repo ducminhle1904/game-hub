@@ -31,8 +31,8 @@ interface Key { b: HoldButton; face: HTMLElement; ring: SVGSVGElement | null; cd
 
 export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, name: string) {
   const who = el('div', 'who'), route = el('div', 'route'), stage = el('div', 'stage'), zone = el('div', 'zone');
-  const map = el('div', 'map');
-  const deck = el('div', 'deck', zone, who, route, stage, map);
+  const map = el('div', 'map'), aside = el('div', 'aside');
+  const deck = el('div', 'deck', zone, who, route, stage, map, aside);
   document.body.append(deck);
   const layer = createTouchLayer(document.body, { always: true });
   const keys = new Map<string, Key>();
@@ -167,6 +167,9 @@ export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, n
       board.style.transform = `rotate(${g.turn}deg)`;
       return [board];
     });
+    const note = ui.stick ? undefined : ui.aside;
+    aside.hidden = !note;
+    swap(aside, JSON.stringify(note ?? null), () => (note ? [note.pic && picture(note.pic), el('p', '', note.text)] : []));
     whoKey = ui.who?.i;
     who.classList.toggle('tappable', whoKey !== undefined);
     const fill = who.querySelector<HTMLElement>('.bar i');
@@ -193,7 +196,7 @@ export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, n
   function draw(): void {
     const playing = ui?.v === 'play';
     who.hidden = !!ui && !playing;
-    if (!playing) map.hidden = true;
+    if (!playing) map.hidden = aside.hidden = true;
     stage.hidden = playing;
     if (!ui) {
       swap(who, 'wait', () => [el('i', 'dot'), el('div', '', name)]);

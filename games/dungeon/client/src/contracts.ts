@@ -3,7 +3,7 @@ import type { ChapterId } from '../../shared/chapters.ts';
 import type { Juice } from '@hub/core/juice.ts';
 import type { MomentName } from './feel.ts';
 import type * as THREE from 'three';
-import type { ClassId, Elem, EnemyKind, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
+import type { ClassId, Elem, EnemyKind, Fate, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
 import type { World } from '../../shared/world.ts';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
@@ -173,7 +173,7 @@ export interface UIApi {
   draft(list: string[], ends: number, now: () => number, picked: number | null, done: string[], whisper?: { boon: string; cost: number }): void;
   /** mọi sự kiện trận đấu, để hiện phụ đề tiếng động và thẻ trò */ event(e: GameEvent, c: { me: number; nameOf(id: number): string }): void;
   tricks(v: TrickView): void;
-  over(o: { chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[] }, me: number): void;
+  over(o: { chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[]; fate?: Fate }, me: number): void;
   /** bánh xe biểu cảm: giữ T hiện, thả ra chọn */ wheel(show: boolean): void;
   /** bật/tắt menu tạm dừng, trả trạng thái mới */ pause(): boolean;
   openChat(): void;
