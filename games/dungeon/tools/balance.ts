@@ -1,13 +1,15 @@
 // Cho bot chơi nhanh hơn thời gian thật rồi in số đo cân bằng.
 // npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1 --chapter 1
+// --all: xoay đều đủ mọi tướng thay vì bốn tướng đợt 1; --seed 500000: hạt đầu; --vote saved|slain: ép số phận con cọp; --out a.jsonl: ghi từng lượt ra file
 // --couch: bật luật chơi chung màn hình; --pad: như --couch nhưng bot bấm qua tay cầm (couch-run.ts)
 import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { lastFloor } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
 import { CLASS_IDS } from '../shared/config.ts';
-import type { ClassId } from '../shared/types.ts';
+import type { ClassId, Fate } from '../shared/types.ts';
 import { play } from './run.ts';
 import type { RunResult } from './run.ts';
 import { playCouch } from './couch-run.ts';
@@ -17,13 +19,16 @@ const arg = (name: string, def: string) => { const i = process.argv.indexOf(`--$
 /** `--with <id>`: đội nào cũng có tướng đó; chỗ còn lại xoay trong bốn tướng đợt 1, để không cờ thì so được với mốc cũ */
 const FIRST = CLASS_IDS.slice(0, 4);
 const WITH = arg('with', '') as ClassId | '';
-const team = (size: number, k: number): ClassId[] => WITH
+/** bước nhảy đổi sau mỗi vòng để một tướng gặp nhiều bạn khác nhau; bước 5 làm trùng tướng nên bỏ */
+const mixed = (size: number, k: number): ClassId[] => Array.from({ length: size }, (_, i) => CLASS_IDS[(k + i * (1 + Math.floor(k / CLASS_IDS.length) % 4)) % CLASS_IDS.length]);
+const team = (size: number, k: number): ClassId[] => process.argv.includes('--all') ? mixed(size, k) : WITH
   ? [WITH, ...Array.from({ length: size - 1 }, (_, i) => FIRST.filter((c) => c !== WITH)[(k + i) % (FIRST.includes(WITH) ? 3 : 4)])]
   : Array.from({ length: size }, (_, i) => FIRST[(k + i) % 4]);
 
 const [lo, hi = lo] = arg('size', '1..4').split('..').map(Number);
 const runs = Number(arg('runs', '40')), level = Number(arg('level', '1')) as 0 | 1 | 2;
 const chapter = Number(arg('chapter', '1')) as ChapterId;
+const first = Number(arg('seed', '1000')), vote = (arg('vote', '') || undefined) as Fate | undefined;
 const floors = Array.from({ length: lastFloor(chapter) }, (_, i) => i);
 const jobs: [size: number, k: number][] = [];
 for (let s = lo; s <= hi; s++) for (let k = 0; k < runs; k++) jobs.push([s, k]);
@@ -31,8 +36,8 @@ for (let s = lo; s <= hi; s++) for (let k = 0; k < runs; k++) jobs.push([s, k]);
 if (process.argv.includes('--worker')) {
   const [part, of] = arg('worker', '0/1').split('/').map(Number);
   for (let i = part; i < jobs.length; i += of) {
-    const [t, seed] = [team(...jobs[i]), 1000 + jobs[i][1]];
-    const r = process.argv.includes('--pad') ? playCouch(t, seed, level, 25 * 60, chapter) : play(t, seed, level, 30 * 60, process.argv.includes('--couch'), chapter);
+    const [t, seed] = [team(...jobs[i]), first + jobs[i][1]];
+    const r = process.argv.includes('--pad') ? playCouch(t, seed, level, 25 * 60, chapter) : play(t, seed, level, 30 * 60, process.argv.includes('--couch'), chapter, vote);
     process.stdout.write(`${JSON.stringify(r)}\n`);
   }
 } else {
@@ -43,19 +48,28 @@ if (process.argv.includes('--worker')) {
     c.stdout.on('data', (d) => { out += d; });
     c.on('close', (code) => (code ? fail(new Error(`tiến trình con lỗi ${code}`)) : done(out.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)))));
   })))).flat();
+  if (arg('out', '')) writeFileSync(arg('out', ''), all.map((r) => JSON.stringify(r)).join('\n'));
   report(all);
   console.log(`\n${all.length} lượt trong ${((Date.now() - start) / 1000).toFixed(0)} s`);
+}
+
+/** khoảng tin cậy Wilson của tỉ lệ thắng, in theo phần trăm */
+function margin(won: number, n: number): string {
+  const z = 1.96, p = won / n, d = 1 + z * z / n, mid = (p + z * z / (2 * n)) / d, half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+  return `${Math.round((mid - half) * 100)}..${Math.round((mid + half) * 100)}`;
 }
 
 function report(all: RunResult[]): void {
   const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
-  console.log(`mức ${level}\ncỡ  thắng  lượt thắng  ${floors.map((i) => `tầng${i + 1}`).join('  ')}  boss  wipe  kẹt`);
+  console.log(`mức ${level}\ncỡ  thắng  lượt thắng  ${floors.map((i) => `tầng${i + 1}`).join('  ')}  boss  wipe  kẹt  sai số 95%`);
   for (let size = lo; size <= hi; size++) {
     const g = all.filter((r) => r.size === size), won = g.filter((r) => r.win);
     const floor = (i: number) => mmss(avg(g.filter((r) => r.floors[i] !== undefined).map((r) => r.floors[i])));
-    console.log(`${size}   ${String(Math.round((won.length / g.length) * 100)).padStart(3)}%   ${mmss(avg(won.map((r) => r.time))).padStart(6)}    ${floors.map(floor).join('   ')}   ${Math.round(avg(g.filter((r) => r.boss > 0).map((r) => r.boss)))}s  ${avg(g.map((r) => r.wipes)).toFixed(1)}   ${g.filter((r) => r.stuck).length}`);
+    console.log(`${size}   ${String(Math.round((won.length / g.length) * 100)).padStart(3)}%   ${mmss(avg(won.map((r) => r.time))).padStart(6)}    ${floors.map(floor).join('   ')}   ${Math.round(avg(g.filter((r) => r.boss > 0).map((r) => r.boss)))}s  ${avg(g.map((r) => r.wipes)).toFixed(1)}   ${g.filter((r) => r.stuck).length}    ${margin(won.length, g.length)}`);
   }
+  const solo = all.filter((r) => r.size === 1);
+  if (solo.length && process.argv.includes('--all')) console.log('\nđi một mình:', CLASS_IDS.map((c) => { const g = solo.filter((r) => r.stats[0].cls === c); return `${c} ${g.filter((r) => r.win).length}/${g.length}`; }).join(', '));
   console.log('\nclass      sát thương  hồi máu  đóng góp  bị đánh  gục');
   for (const cls of CLASS_IDS) {
     const l = all.flatMap((r) => r.stats.filter((s) => s.cls === cls && r.size > 1));

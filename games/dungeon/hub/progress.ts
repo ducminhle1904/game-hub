@@ -101,9 +101,9 @@ export function progress(): Progress | null {
     badges: [
       { name: 'Hạ Vua Xương', hint: 'Thắng chương 1', got: s.wins - s.wins2 >= 1, image: 'docs/images/throne.webp' },
       { name: 'Hạ Kẻ Dắt Hồn', hint: 'Thắng chương 2', got: s.wins2 >= 1, image: 'docs/images/keeper.webp' },
-      // chương còn ẩn thì chưa hiện; ảnh Hạ Mộc Tinh TẠM
+      // chương còn ẩn thì chưa hiện
       ...(open.includes(3) ? [
-        { name: 'Hạ Mộc Tinh', hint: 'Thắng chương 3', got: s.treant >= 1, image: 'docs/images/crypt.webp' },
+        { name: 'Hạ Mộc Tinh', hint: 'Thắng chương 3', got: s.treant >= 1, image: 'docs/images/treant.webp' },
         { name: 'Con hổ có nghĩa', hint: 'Cứu cọp rồi thắng chương 3', got: s.tigerSaved >= 1, image: 'docs/images/tiger-bow.webp' },
         { name: 'Nợ của rừng', hint: 'Giết cọp rồi thắng chương 3', got: s.tigerSlain >= 1, image: 'docs/images/tiger-fang.webp' },
       ] : []),

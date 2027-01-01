@@ -1,6 +1,6 @@
 // Độ khó theo mức: số quái, trần, quãng nghỉ, thời gian báo đòn.
 import { describe, expect, it } from 'vitest';
-import { CLASS_IDS, DT, ENEMIES } from '../shared/config.ts';
+import { CHAPTER_HARD, CLASS_IDS, DT, ENEMIES } from '../shared/config.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import type { EnemyKind, FloorRoom } from '../shared/types.ts';
 import { waveList } from '../server/encounters.ts';
@@ -97,10 +97,13 @@ describe('mức Khó theo chương', () => {
     const hp = f.hp; g.hurtFoe(f, { by: null, dmg: 10 });
     return { lost: hp - f.hp, wait: f.ai.haste as number };
   };
-  it.each([1, 2, 3, 4])('chương 3, %i người: máu và hồi chiêu theo bảng riêng, Dễ và Vừa như chương 1', (size) => {
-    const a = foe(size, 2, 1), b = foe(size, 2, 3), at = size - 1;
-    expect([a.lost / b.lost, b.wait / a.wait]).toEqual([expect.closeTo([1.1, 1, 1.1, 1.25][at]), expect.closeTo([0.6, 0.8, 0.7, 0.4][at])]);
-    for (const level of [0, 1] as const) expect(foe(size, level, 3)).toEqual(foe(size, level, 1));
+  it.each([1, 2, 3, 4])('chương 3, %i người: máu và hồi chiêu theo bảng riêng ở Khó và Vừa, Dễ như chương 1', (size) => {
+    const at = size - 1;
+    for (const [level, own] of [[2, CHAPTER_HARD[3]], [1, CHAPTER_HARD[3].mid!]] as const) {
+      const a = foe(size, level, 1), b = foe(size, level, 3);
+      expect([a.lost / b.lost, b.wait / a.wait]).toEqual([expect.closeTo(own.hp[at]), expect.closeTo(own.cd[at])]);
+    }
+    expect(foe(size, 0, 3)).toEqual(foe(size, 0, 1));
   });
   it.each([2, 3])('%i người: quái chương 2 dai hơn và ra đòn dày hơn chương 1', (size) => {
     const a = foe(size, 2, 1), b = foe(size, 2, 2);

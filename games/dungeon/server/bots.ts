@@ -7,7 +7,7 @@ import type { Fate, FloorData, FloorRoom, Input, ObjDef, Puzzle, Shape, Slot, V2
 import type { Game } from './game.ts';
 import { Nav } from './nav.ts';
 import type { Player } from './player.ts';
-import { chop, play as playFell } from './botplay/fell.ts';
+import { chop, play as playFell, wayOut } from './botplay/fell.ts';
 import { play as playBamboo } from './botplay/bamboo.ts';
 import { play as playLantern } from './botplay/lantern.ts';
 import { play as playRaft } from './botplay/raft.ts';
@@ -38,6 +38,7 @@ export class Bot {
   private seen = new Set<number>(); private seenRoom = -1;
   private want = -1; private wantAt = 0; private skip = new Set<number>();
   private jam = 0; private stuckAt = 0; private last: V2 = { x: 0, z: 0 }; private sideUntil = 0; private side = 1;
+  /** lối đang lách qua khe cây, đích đang muốn tới */ private way: V2[] = []; private wayUntil = 0; private aim: V2 = { x: 0, z: 0 }; /** con giơ khiên đang đánh: đứng ở đâu, bao nhiêu máu, từ lúc nào */ private wall = { x: 0, z: 0, hp: 0, at: 0 }; /** ngoài trận: cứ bước mà vẫn quanh chỗ này, từ lúc nào */ private loop = { x: 0, z: 0, at: 0 };
   /** biết lái bè; tắt để đo phần lợi của việc lái. helm = bên đang muốn lái */ steer = true; helm: -1 | 0 | 1 = 0; helmAt = 0;
   /** ép phiếu cho số phận con cọp; trống = xen kẽ theo hạt */ vote?: Fate; /** biết nấp sau cây lúc cọp rình */ hide = false;
   readonly g: Game; readonly p: Player;
@@ -91,6 +92,7 @@ export class Bot {
   go(x: number, z: number, stop = 0.3): boolean {
     const m = this.p.m, d = Math.hypot(x - m.x, z - m.z);
     if (d <= stop) return true;
+    this.aim.x = x; this.aim.z = z;
     const v = this.nav.dir(m.x, m.z, x, z, this.dirv), k = Math.min(1, Math.max(0.35, (d - stop) / 0.8));
     this.out.mx = v.x * k; this.out.mz = v.z * k;
     this.face(m.x + v.x * 3, m.z + v.z * 3);
@@ -98,11 +100,18 @@ export class Bot {
   }
   private unstick(): void {
     const g = this.g, m = this.p.m, o = this.out;
+    while (this.way.length && (g.now > this.wayUntil || dist(m, this.way[0]) < 0.12)) this.way.shift();
+    if (this.way.length) { const t = this.way[0], d = dist(m, t); o.mx = (t.x - m.x) / d; o.mz = (t.z - m.z) / d; return; }
     if (g.now - this.stuckAt >= 0.7) {
       const stuck = Math.hypot(o.mx, o.mz) > 0.5 && dist(m, this.last) < 0.5;
       this.jam = stuck ? this.jam + 1 : 0;
       // bị thùng vây kín thì bốc một cái lên
       if (this.jam >= 4 && this.p.carry < 0) this.tap(BTN.USE);
+      // lắc qua lại giữa hai lối thì mỗi nhịp vẫn đi được: quẩn trong 12 m suốt 12 giây cũng là kẹt
+      const l = this.loop;
+      if (g.active || Math.hypot(o.mx, o.mz) < 0.5 || dist(m, l) > 12) { l.x = m.x; l.z = m.z; l.at = g.now; }
+      const lost = g.now - l.at > 12;
+      if ((this.jam >= 8 || lost) && g.floor.fell) { l.at = g.now; this.jam = 0; this.way = wayOut(this, this.aim.x, this.aim.z, lost ? 240 : 80); this.wayUntil = g.now + (lost ? 15 : 8); if (!this.way.length) this.skip.add(this.want); }
       if (stuck) { this.sideUntil = g.now + 0.4; this.side = this.rand() < 0.5 ? 1 : -1; }
       this.stuckAt = g.now; this.last.x = m.x; this.last.z = m.z;
     }
@@ -381,6 +390,14 @@ export class Bot {
     }
     if (p.hp < p.mhp * 0.5) for (const h of g.objs.values()) if (h.kind === 'heart' && h.st !== 2 && dist(h, m) < 9 && this.nav.clear(m.x, m.z, h.x, h.z)) { this.go(h.x, h.z, 0.3); return; }
     if (!f) { this.go((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, 4); return; }
+    // con vướng sau thân cây, hay lính khiên đỡ hết: đứng bắn mãi thì không xong, phải vòng tới tận nơi
+    const w = this.wall, hid = !g.world.los(m, f);
+    if (!g.floor.fell || (f.kind !== 'guard' && !hid) || f.hp !== w.hp || dist(f, w) > 2) { w.x = f.x; w.z = f.z; w.hp = f.hp; w.at = g.now; }
+    else if (g.now - w.at > 5 && dist(m, f) > (hid ? 1.8 : 2.4)) {
+      // lắc qua lại giữa hai lối thì bộ đếm kẹt không đầy: quá 10 giây thì tự dò đường vòng
+      if (g.now - w.at > 10 && !this.way.length) { this.way = wayOut(this, f.x, f.z); this.wayUntil = g.now + 8; }
+      this.go(f.x, f.z, 1.6); return;
+    }
     const d = dist(m, f), see = g.world.los(m, f), elite = f.mhp >= 250;
     const lead = CLASSES[p.cls].melee ? 0 : d / (CLASSES[p.cls].skills.a.speed ?? 20);
     const ax = f.x + f.vx * lead + this.err.x, az = f.z + f.vz * lead + this.err.z;

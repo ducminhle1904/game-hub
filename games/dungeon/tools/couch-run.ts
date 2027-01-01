@@ -94,7 +94,7 @@ export function setupPads(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1
 /** kẹt = quá `limit` giây giả lập mà chưa xong; `stall` giây đầu tiên đứng im được ghi lại để tìm chỗ */
 export function playCouch(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 25 * 60, chapter: ChapterId = 1): RunResult {
   const t = setupPads(classes, seed, level, chapter), { g, events } = t;
-  const res: RunResult = { size: classes.length, seed, win: false, time: 0, floors: [], boss: 0, wipes: 0, stuck: '', deaths: [], stats: [] };
+  const res: RunResult = { size: classes.length, seed, win: false, time: 0, floors: [], boss: 0, wipes: 0, stuck: '', deaths: [], stats: [], at: 1 };
   let floor = 1, floorAt = 0, progress = 0, mark = '', bossAt = 0, stall = '';
   const where = () => `tầng ${g.n}, ${g.active?.name ?? 'đường đi'}, seed ${seed}, quái ${[...g.foes.values()].map((f) => `${f.kind}@${f.x.toFixed(1)},${f.z.toFixed(1)}`).join(' ')}, người ${t.bots.map((b) => `${CLASSES[b.p.cls].name}:${b.p.life}@${b.p.m.x.toFixed(1)},${b.p.m.z.toFixed(1)}`).join(' ')}`;
   while (g.running && t.net.time < limit) {
@@ -115,7 +115,7 @@ export function playCouch(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1
   }
   if (g.running) res.stuck = stall || where();
   if (!g.running && !res.floors.length) res.floors.push(t.net.time);
-  res.win = g.won;
+  res.win = g.won; res.at = g.n; res.fate = g.fate;
   res.time = t.net.time;
   res.stats = t.bots.map((b) => ({ id: b.p.id, name: b.p.name, cls: b.p.cls, ...b.p.stats }));
   return res;

@@ -241,7 +241,7 @@ describe('trận đánh', () => {
       const t = den(size, { seed: 11 }), k = t.king();
       let x = k.x, z = k.z, far = 0;
       // cả bốn góc và ba đoạn máu
-      for (let i = 0; i < 70 / DT; i++) {
+      for (let i = 0; i < 90 / DT; i++) {
         if (i % 300 === 0) t.players.forEach((p, n) => { const a = i / 300 + n * 1.7; p.m = newMove({ x: t.mid.x + Math.sin(a) * 8, z: t.mid.z + Math.cos(a) * 8 }); });
         if (i === Math.round(25 / DT)) k.hp = k.mhp * 0.59;
         if (i === Math.round(48 / DT)) k.hp = k.mhp * 0.24;

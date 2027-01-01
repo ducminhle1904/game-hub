@@ -202,7 +202,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   blower: { name: 'Kẻ Thổi Đèn', hp: 60, speed: 3, r: 0.45, dmg: 16, windup: 1, reach: 9, cd: 7, mass: 1, few: true },
   keeper: { name: 'Kẻ Dắt Hồn', hp: 3200, speed: 3.4, r: 1.1, dmg: 38, windup: 1.3, reach: 4, cd: 1.5, mass: 30, elite: true, boss: true },
   longarm: { name: 'Bóng Dài', hp: 380, speed: 2.3, r: 0.7, dmg: 40, windup: 0.65, reach: 9, cd: 1, mass: 4, elite: true, few: true },
-  // Chương 3. Máu và giây gồng lấy từ báo cáo 5, 8; TẠM: máu Lợn Lòi, Ma Trành và rễ, sát thương của ba quái `few` ở tầng 2, 3, tốc độ, cỡ thân, hồi chiêu. PR làm con nào thì đo lại con đó.
+  // Chương 3
   boar: { name: 'Lợn Lòi', hp: 160, speed: 3.4, r: 0.7, dmg: 30, windup: 0.9, reach: 9, cd: 3, mass: 3, few: true },
   tranh: { name: 'Ma Trành', hp: 70, speed: 2.4, r: 0.5, dmg: 0, windup: 3, reach: 14, cd: 6, mass: 1, few: true },
   tiger: { name: 'Ông Ba Mươi', hp: 2500, speed: 4.2, r: 1.3, dmg: 30, windup: 1, reach: 4, cd: 1.5, mass: 30, elite: true, boss: true },
@@ -227,16 +227,16 @@ export const SCALE = { count: [1, 1.55, 2.55, 3.6], hp: [1, 1.25, 1.7, 2.2], bos
 /** lửa hồn: cả nhóm gục hết thì mất một, chơi lại từ cửa phòng đang đánh với `hp` máu. start = số lúc đầu lượt, chương và mức nào khác thì ghi ở `CHAPTER_HARD` */
 export const SOULS = { start: 3, hp: 0.6 };
 const FULL = [SOULS.start, SOULS.start, SOULS.start];
-/** Độ khó riêng của từng chương. hp, cd: máu quái và hồi chiêu nhân thêm vào `LEVEL` ở mức Khó, theo số người 1..4. souls: lửa hồn đầu lượt theo mức 0..2. Không tăng sát thương, không thêm quái. */
-export const CHAPTER_HARD: Record<ChapterId, { hp: number[]; cd: number[]; souls: number[] }> = {
+/** Độ khó riêng của từng chương. hp, cd: máu quái và hồi chiêu nhân thêm vào `LEVEL` ở mức Khó, theo số người 1..4; mid: như vậy ở mức Vừa, thiếu = 1. souls: lửa hồn đầu lượt theo mức 0..2. Không tăng sát thương, không thêm quái. */
+export const CHAPTER_HARD: Record<ChapterId, { hp: number[]; cd: number[]; souls: number[]; mid?: { hp: number[]; cd: number[] } }> = {
   1: { hp: [1, 1, 1, 1], cd: [1, 1, 1, 1], souls: FULL },
   2: { hp: [1, 1.18, 1.3, 1], cd: [1, 0.75, 0.7, 1], souls: FULL },
-  3: { hp: [1.1, 1, 1.1, 1.25], cd: [0.6, 0.8, 0.7, 0.4], souls: [SOULS.start, SOULS.start, 2] },
+  3: { hp: [1, 1, 1.1, 1.1], cd: [1, 0.66, 0.47, 0.36], souls: FULL, mid: { hp: [1.05, 1.1, 1.2, 1.25], cd: [1.4, 0.8, 0.75, 0.5] } },
 };
 /** Sát thương của một loài nhân riêng theo chương: đồ tể đánh 73,7% máu class yếu nhất, quá trần 70%; chương 1 và 2 giữ số cũ. */
 export const CHAPTER_DMG: Partial<Record<ChapterId, Partial<Record<EnemyKind, number>>>> = { 3: { brute: 0.94 } };
-/** hệ số mức Khó của lượt này, 1 ở mức khác */
-export const hardOf = (k: 'hp' | 'cd', chapter: ChapterId, level: number, size: number): number => (level === 2 ? CHAPTER_HARD[chapter][k][size - 1] : 1);
+/** hệ số riêng của chương cho lượt này, 1 ở mức Dễ */
+export const hardOf = (k: 'hp' | 'cd', chapter: ChapterId, level: number, size: number): number => ((level === 2 ? CHAPTER_HARD[chapter] : level === 1 ? CHAPTER_HARD[chapter].mid : undefined)?.[k][size - 1] ?? 1);
 /** lửa hồn đầu lượt */
 export const soulsOf = (chapter: ChapterId, level: 0 | 1 | 2): number => CHAPTER_HARD[chapter].souls[level];
 /** Đường Rước Đèn: cả tầng chung một cây đèn, quái chỉ mất máu trong ánh đèn (server/lantern.ts). */
@@ -419,10 +419,10 @@ export const HEART_CHEST = 1;
 /** Mộc Tinh (server/treant.ts). Mảng bốn số là theo số người. Chỉnh độ khó bằng nhịp, không tăng sát thương.
  * phases = mốc máu; vỏ còn nguyên ăn `bark` sát thương; tim hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại; rest = giây nghỉ sau mỗi đòn; back = lùi sau tâm sân (m); calm = giây không có đòn nào lúc chuyển đoạn */
 export const TREANT = {
-  phases: [0.65, 0.3], /** nhân máu gốc, cho trận dài 90 đến 150 giây ở mọi cỡ */ hp: [1.28, 1.36, 1.22, 1.2], bark: 0.5, /** đoạn kéo dài quá `from` giây mà nhóm đã làm đúng việc ít nhất một lần thì vỏ nứt dần: cứ mỗi giây ăn thêm `rate` phần sát thương, nên đoạn nào cũng kết thúc được */ crack: { from: 25, rate: 0.1 }, /** more: trong cùng một đoạn, mỗi lần làm đúng việc sau lần đầu thì tim hở lâu thêm chừng này giây, để nhóm đánh yếu không bị kẹt lâu ở một đoạn */ heart: { open: 6, mul: 1.6, rest: 6, more: 1.5 }, rest: [2.8, 1.5, 0.8, 0.45], back: 7, calm: 2,
-  /** quả chín rơi ra mỗi lần tim hở, theo số người */ ripe: [2, 1, 2, 2],
+  phases: [0.65, 0.3], /** nhân máu gốc, cho trận dài 90 đến 150 giây ở mọi cỡ */ hp: [1.5, 1.36, 1.5, 1.6], bark: 0.5, /** đoạn kéo dài quá `from` giây mà nhóm đã làm đúng việc ít nhất một lần thì vỏ nứt dần: cứ mỗi giây ăn thêm `rate` phần sát thương, nên đoạn nào cũng kết thúc được */ crack: { from: 25, rate: 0.1 }, /** more: trong cùng một đoạn, mỗi lần làm đúng việc sau lần đầu thì tim hở lâu thêm chừng này giây, để nhóm đánh yếu không bị kẹt lâu ở một đoạn */ heart: { open: 6, mul: 1.6, rest: 6, more: 1.5 }, rest: [0.8, 0.95, 0.4, 0.25], /** cả nhóm chỉ còn một người đứng thì nghỉ chừng này, để còn kịp cứu */ alone: 1.8, back: 7, calm: 2,
+  /** quả chín rơi ra mỗi lần tim hở, theo số người */ ripe: [1, 1, 1, 1],
   /** rễ cái che tim ở đoạn 1: tâm cách thân `z` m về phía trước, bán kính `r`; trồi lên mất `rise` giây; cây đổ lệch hướng nó tối đa `snap` nấc 15 độ thì khớp hẳn vào */ root: { z: 1.6, r: 1.8, rise: 1.5, snap: 2 },
-  /** rễ trồi: vòng, giây báo, rồi thêm `more` chỗ cách nhau `gap` giây */ rise: { r: 1.8, warn: 1, dmg: 28, more: [0, 1, 3, 4], gap: 0.4, small: 17 },
+  /** rễ trồi: vòng, giây báo, rồi thêm `more` chỗ cách nhau `gap` giây */ rise: { r: 1.8, warn: 1, dmg: 28, more: [1, 1, 4, 7], gap: 0.4, small: 17 },
   /** rễ quất: dải dài `len`, rộng `w` từ gốc */ lash: { len: 24, w: 2.6, warn: 1.1, dmg: 33 },
   /** quét gốc khi có người cách thân dưới `near` m */ sweep: { r: 5, near: 4.6, warn: 1.1, dmg: 26, push: 9 },
   /** quả gỗ: rung `shake` giây, báo `warn` giây rồi lăn `speed` m/giây dọc lối cách tâm sân `x` m, từ sau tâm `from` m, dài `len`, rộng `w`; thân quả dày `thick` m. wait = giây tới quả sau khi quả này đi hụt, khi tim vừa khép; hụt `miss` quả liền thì quả sau rơi về bên tre đang mọc nên tự dội, Kẻ Gõ Tre không lật được */

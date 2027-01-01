@@ -180,11 +180,15 @@ describe('giao diện', () => {
       ui.over({ chapter: 2, win: true, floor: 3, time: 60, stats: [stat(1, {})] }, 1);
       return [ui.chosen().chapter, body.textContent.split(CHAPTERS[3].name).length - 1];
     };
-    expect(text()).toEqual([1, 0]);
     const was = CHAPTERS[3].hidden;
-    delete CHAPTERS[3].hidden;
-    // ô chọn ở menu, ở sảnh, và lời đi tiếp
-    try { const [chapter, times] = text(); expect(chapter).toBe(3); expect(times).toBeGreaterThanOrEqual(3); } finally { CHAPTERS[3].hidden = was; }
+    try {
+      CHAPTERS[3].hidden = true;
+      expect(text()).toEqual([1, 0]);
+      delete CHAPTERS[3].hidden;
+      // ô chọn ở menu, ở sảnh, và lời đi tiếp
+      const [chapter, times] = text();
+      expect(chapter).toBe(3); expect(times).toBeGreaterThanOrEqual(3);
+    } finally { if (was) CHAPTERS[3].hidden = was; else delete CHAPTERS[3].hidden; }
   });
 
   it('biển tên theo bệ: chủ phòng mời ra được, chơi một mình không có biển trống', () => {

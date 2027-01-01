@@ -301,7 +301,7 @@ export class Treant implements BossPart, FellHost {
   /** Quãng nghỉ sau đòn theo số người còn đứng, không theo `haste` chung: có người gục thì trùm chậm lại, người còn lại mới kịp cứu. */
   private pace(k: Foe, up: number): void {
     const s = this.s;
-    k.ai.haste = (TREANT.rest[up - 1] * LEVEL.bossCd[s.level] * hardOf('cd', s.chapter, s.level, s.size)) / ENEMIES.treant.cd;
+    k.ai.haste = ((up === 1 && s.size > 1 ? TREANT.alone : TREANT.rest[up - 1]) * LEVEL.bossCd[s.level] * hardOf('cd', s.chapter, s.level, s.size)) / ENEMIES.treant.cd;
   }
   private sweep(k: Foe): void {
     const W = TREANT.sweep, { delay } = this.foes.attack(k, 2, { shape: { k: 'circle', r: W.r }, x: k.x, z: k.z, delay: W.warn, dmg: W.dmg, push: W.push }, 0.5);

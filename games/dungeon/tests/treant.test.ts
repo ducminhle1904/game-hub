@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../shared/chapters.ts';
-import { DT, FELL, HEART, SCALE, TIGER, TREANT } from '../shared/config.ts';
+import { CHAPTER_HARD, DT, FELL, HEART, SCALE, TIGER, TREANT, hardOf } from '../shared/config.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { aimTol, BRINK, fruitAt, laneStart, rootAt, yardOf } from '../shared/treant.ts';
 import { BTN, EF } from '../shared/types.ts';
@@ -50,7 +50,8 @@ function yard(classes: ClassId[] = ['warrior'], o: { seed?: number; wild?: boole
   const knock = (p: Player, side: number) => { while (clock.now < rule.state(y.room.id)!.ready) tick(); tick(); const s = rule.stalks(y.room.id).find((q) => (q.x - y.cx) * side > 0)!; p.m = newMove({ x: s.x, z: s.z + y.f }); press(p, BTN.USE); };
   return { clock, room, g, y, players, msgs, events, tick, run, press, place, enter, boss, rule, moc, acts, until, drop, wallOf, knock };
 }
-const hit = (t: ReturnType<typeof yard>, dmg = 100) => t.g.hurtFoe(t.boss(), { by: t.players[0], dmg });
+/** máu trùm mất, không tính hệ số máu riêng của chương */
+const hit = (t: ReturnType<typeof yard>, dmg = 100) => t.g.hurtFoe(t.boss(), { by: t.players[0], dmg }) * hardOf('hp', 3, t.g.level, t.g.size);
 
 describe('vỏ và tim', () => {
   it('vỏ ăn nửa sát thương; quả gỗ dội trúng thì tim hở 6 giây, ăn gấp 1,6, rơi quả chín hồi máu', () => {
@@ -103,7 +104,7 @@ describe('nới tay khi một đoạn kéo dài', () => {
     busy.drop(TREANT.phases[0]);
     expect(hit(busy)).toBeCloseTo(50);
   });
-  it('có người gục thì trùm nghỉ dài như đánh với số người còn đứng', () => {
+  it('nhóm chỉ còn một người đứng thì trùm nghỉ dài hơn hẳn, để còn kịp cứu', () => {
     const gap = (down: boolean) => {
       const t = yard(['warrior', 'mage'], { wild: true });
       for (const p of t.players) { p.invulnUntil = 1e9; t.place(p, 0, 8); }
@@ -112,7 +113,7 @@ describe('nới tay khi một đoạn kéo dài', () => {
       const at = t.events.flatMap((e) => (e.k === 'treant' && ((e.what === 'rise' && !e.n) || e.what === 'lash') ? [e.t] : []));
       return (at.at(-1)! - at[0]) / (at.length - 1);
     };
-    expect(gap(true) - gap(false)).toBeCloseTo(TREANT.rest[0] - TREANT.rest[1], 0);
+    expect(gap(true) - gap(false)).toBeCloseTo((TREANT.alone - TREANT.rest[1]) * CHAPTER_HARD[3].mid!.cd[1], 0);
   });
 });
 

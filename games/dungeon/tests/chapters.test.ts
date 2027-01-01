@@ -69,9 +69,14 @@ describe('chương', () => {
   });
 });
 
+/** chạy `fn` như thể chương 3 còn ẩn hay đã mở, rồi trả lại như cũ */
+const withHidden = (on: boolean, fn: () => void) => {
+  const was = CHAPTERS[3].hidden, set = (v?: true) => { if (v) CHAPTERS[3].hidden = v; else delete CHAPTERS[3].hidden; };
+  set(on || undefined);
+  try { fn(); } finally { set(was); }
+};
+
 describe('chương còn ẩn', () => {
-  /** chạy `fn` như thể chương 3 đã mở */
-  const opened = (fn: () => void) => { const was = CHAPTERS[3].hidden; delete CHAPTERS[3].hidden; try { fn(); } finally { CHAPTERS[3].hidden = was; } };
   /** gửi chương 3 lên server bằng mọi đường một người chơi có: lúc tạo phòng, lúc đổi cài đặt, lúc bấm đi tiếp */
   const tries = () => {
     const { room, p } = enter({}, { chapter: 3, level: 2 }), made = room.settings.chapter;
@@ -83,9 +88,11 @@ describe('chương còn ẩn', () => {
     return [made, set, listed, room.game.chapter];
   };
   it('người chơi thường không vào được bằng đường nào; bỏ cờ ẩn là mọi đường tự mở', () => {
-    expect(openChapters()).toEqual([1, 2]);
-    expect(tries()).toEqual([1, 1, 1, 2]);
-    opened(() => {
+    withHidden(true, () => {
+      expect(openChapters()).toEqual([1, 2]);
+      expect(tries()).toEqual([1, 1, 1, 2]);
+    });
+    withHidden(false, () => {
       expect([openChapters(), nextChapter(2)]).toEqual([[1, 2, 3], 3]);
       expect(tries()).toEqual([3, 3, 3, 3]);
     });
@@ -95,7 +102,8 @@ describe('chương còn ẩn', () => {
     room.start();
     const saved = JSON.parse(JSON.stringify(room.save()));
     const back = (force?: string) => { const r = makeDungeon({ force }).room('TEST', { now: 0 }, {}); r.players.set(1, new Player(1, 'An', 0, false)); r.restore(saved); return [r.game.phase, r.game.chapter]; };
-    expect([back(), back('c3:2')]).toEqual([['lobby', 1], ['floor', 3]]);
+    withHidden(true, () => expect([back(), back('c3:2')]).toEqual([['lobby', 1], ['floor', 3]]));
+    withHidden(false, () => expect(back()).toEqual(['floor', 3]));
   });
   it.each([1, 2, 3])('?thu=c3:%i: bot đi từ đó tới màn kết thắng, đi tiếp không ra chương nào', (n) => {
     const t = enterBots(`c3:${n}`);
@@ -131,7 +139,7 @@ describe('?thu=c<chương>:<tầng>', () => {
 });
 
 describe('lửa hồn đầu lượt theo chương và mức', () => {
-  it.each([[1, 2, 3], [2, 2, 3], [3, 0, 3], [3, 1, 3], [3, 2, 2]] as const)('chương %i mức %i: %i lửa, lưu rồi khôi phục vẫn đúng', (ch, level, souls) => {
+  it.each([[1, 2, 3], [2, 2, 3], [3, 0, 3], [3, 1, 3], [3, 2, 3]] as const)('chương %i mức %i: %i lửa, lưu rồi khôi phục vẫn đúng', (ch, level, souls) => {
     const { room } = enter({ force: `c${ch}:1` }, { level });
     room.start();
     expect(room.game.souls).toBe(souls);
@@ -161,7 +169,7 @@ describe('mã dùng chung', () => {
 
 describe('đi tiếp sang chương sau', () => {
   /** phòng hai người, thắng hoặc thua ở cuối chương `ch`; lượt đã tiêu phép, lửa hồn và thời gian */
-  const ended = (win: boolean, ch: 1 | 2 = 1) => {
+  const ended = (win: boolean, ch: 1 | 2 | 3 = 1) => {
     const clock = { now: 0 }, room = makeDungeon().room('TEST', clock, { level: 2, chapter: ch });
     const got: ServerMsg[][] = [[], []];
     const [host, guest] = got.map((list, i) => new Player(i + 1, `P${i + 1}`, 0, false, (s) => list.push(JSON.parse(s))));
@@ -206,10 +214,10 @@ describe('đi tiếp sang chương sau', () => {
     room.handle(host, { t: 'next' });
     expect([room.game.phase, room.settings.chapter]).toEqual(['over', 1]);
   });
-  it('thắng chương 2 là hết, không đi tiếp được', () => {
-    const { room, g, host } = ended(true, 2);
+  it('thắng chương cuối là hết, không đi tiếp được', () => {
+    const { room, g, host } = ended(true, 3);
     room.handle(host, { t: 'next' });
-    expect([g.phase, g.chapter]).toEqual(['over', 2]);
+    expect([g.phase, g.chapter]).toEqual(['over', 3]);
   });
   it('nối lại ở màn kết vẫn nhận tổng kết thắng chương 1 và đi tiếp được', () => {
     const { room, g, host, got } = ended(true);
@@ -313,18 +321,14 @@ describe('thành tích theo chương', () => {
     check();
     expect(cloudSave.write(JSON.parse(save))).toBe(true);
     check();
-    expect(progress()!.badges).toHaveLength(5);
+    expect(progress()!.badges).toHaveLength(8);
   });
   it('huy hiệu chương 3 chỉ hiện ở sảnh khi chương đã mở, dù đã thắng ở chương ẩn', () => {
     store();
     recordRun({ chapter: 3, win: true, floor: 3, time: 9, stats, fate: 'saved' }, 1);
-    const own = ['Hạ Mộc Tinh', 'Con hổ có nghĩa', 'Nợ của rừng'], shown = () => progress()!.badges!.filter((b) => own.includes(b.name)).map((b) => [b.name, b.got]), was = CHAPTERS[3].hidden;
-    try {
-      CHAPTERS[3].hidden = true;
-      expect(shown()).toEqual([]);
-      delete CHAPTERS[3].hidden;
-      expect(shown()).toEqual([['Hạ Mộc Tinh', true], ['Con hổ có nghĩa', true], ['Nợ của rừng', false]]);
-    } finally { if (was) CHAPTERS[3].hidden = was; else delete CHAPTERS[3].hidden; }
+    const own = ['Hạ Mộc Tinh', 'Con hổ có nghĩa', 'Nợ của rừng'], shown = () => progress()!.badges!.filter((b) => own.includes(b.name)).map((b) => [b.name, b.got]);
+    withHidden(true, () => expect(shown()).toEqual([]));
+    withHidden(false, () => expect(shown()).toEqual([['Hạ Mộc Tinh', true], ['Con hổ có nghĩa', true], ['Nợ của rừng', false]]));
   });
   it('thắng chương 3 không ra huy hiệu chương 1, 2; bản cũ ghi lên cloud không làm mất', () => {
     store();
@@ -372,13 +376,6 @@ describe('thành tích theo chương', () => {
       store({ runs: 5, wins: 2, last: '', tigerLast: 7 });
       expect(lastFate()).toBeUndefined();
     });
-  });
-  it('mở chương 3 thì sảnh có thêm huy hiệu hạ Mộc Tinh, cứu và giết cọp', () => {
-    store();
-    recordRun({ chapter: 3, win: true, floor: 3, time: 9, stats, fate: 'saved' }, 1);
-    const was = CHAPTERS[3].hidden;
-    delete CHAPTERS[3].hidden;
-    try { expect([badge('Hạ Mộc Tinh'), badge('Con hổ có nghĩa'), badge('Nợ của rừng')]).toEqual([true, true, false]); } finally { CHAPTERS[3].hidden = was; }
   });
   it('save bản cũ chưa chơi chương 2 có chữ ký y như trước', () => {
     const old = { runs: 5, wins: 2, wins2: 0, deepest: 3, combos: 7, kills: 90, revives: 1, last: 'x' };

@@ -276,8 +276,7 @@ void main(){ float r = length(vec2(p.x, p.y - 2.75)), side = p.y > 2.75 ? r : ab
   lureplate: buildLurePlate,
   // cây đổ chỉ có ở tầng vỏ rừng: hình ở `WILD`
   tree: () => {}, notch: () => {}, thorn: () => {},
-  // Chương 3, TẠM: PR của từng tầng thay bằng model
-  // stage-bamboo.ts vẽ
+  // chương 3: tre, trống, đèn hồn do stage-bamboo.ts vẽ
   stalk: () => {}, bamboo: () => {}, soul: () => {}, shrine: () => {}, drum: () => {}, bone: stub(0.6, 0.3, 0.3, 0xf0e8d0), blade: stub(0.3, 1.1, 0.15, 0xb0b8c0), // dáng thật ở WILD, tầng có hai món này luôn là vỏ rừng
 };
 /** món chọn số phận: lơ lửng xoay chậm trên vòng sáng màu riêng, vòng đầy dần khi có người giữ E */
