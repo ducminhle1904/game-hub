@@ -7,6 +7,7 @@ import type { FloorData, FloorRoom, Input, ObjDef, Puzzle, Shape, Slot, V2 } fro
 import type { Game } from './game.ts';
 import { Nav } from './nav.ts';
 import type { Player } from './player.ts';
+import { chop, play as playFell } from './botplay/fell.ts';
 import { play as playLantern } from './botplay/lantern.ts';
 import { play as playKeeper } from './botplay/keeper.ts';
 import { play as playCapture } from './botplay/capture.ts';
@@ -61,7 +62,7 @@ export class Bot {
     if (!g.active) this.seen.clear();
     o.q = ++this.q; o.mx = o.mz = o.b = 0; o.yaw = p.m.yaw;
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
-    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playLantern(this))) { /* trò tách người tự lo */ }
+    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playLantern(this) || playFell(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
     else if (p.life === 'up' && !this.dodge() && !this.revive()) {
       const r = g.active;
@@ -101,6 +102,7 @@ export class Bot {
   }
   /** nút bấm một phát: phải nhả giữa hai lần */
   tap(b: number): void { if (!(this.prev & b)) this.out.b |= b; }
+  /** ngẫu nhiên có hạt của riêng bot này */ roll(): number { return this.rand(); }
   ready(s: Slot): boolean { return this.g.now >= this.p.cd[s]; }
   team(): Player[] { return this.g.alive(this.p.realm).sort((a, b) => a.id - b.id); }
 
@@ -252,7 +254,7 @@ export class Bot {
     const g = this.g, p = this.p, m = p.m, o = this.out;
     const stack = g.teles.find((t) => t.o.kind === 'stack' && t.o.follow && t.o.follow !== p);
     if (stack) { this.go(stack.o.follow!.m.x, stack.o.follow!.m.z, 1.5); return; }
-    if (this.light(r)) return;
+    if (this.light(r) || chop(this, r)) return;
     const f = this.pickFoe(), team = this.team();
     const low = team.reduce((a, b) => (b.hp / b.mhp < a.hp / a.mhp ? b : a), p), lowHp = low.hp / low.mhp;
     if (CLASSES[p.cls].tie) {

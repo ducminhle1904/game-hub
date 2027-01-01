@@ -7,6 +7,7 @@ import { heal, hurtFoe, hurtPlayer } from './combat.ts';
 import { giveRandomBoon } from './draft.ts';
 import type { Game } from './game.ts';
 import type { Player } from './player.ts';
+import type { Blow } from './sim.ts';
 import { aimAt } from './skills.ts';
 import { addZone, ignite } from './zones.ts';
 
@@ -15,7 +16,9 @@ export interface Flight { obj: ObjDef; by: Player; at: number; to: V2; from: V2 
 const CARRY: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'lantern']);
 const USABLE: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'chest', 'camp', 'stairs', 'lever', 'mirror', 'altar', 'brazier', 'cloth', 'glass', 'candle', 'pylon', 'valve', 'lantern']);
 /** món mà đòn đánh chạm tới được */
-const STRUCK: ReadonlySet<ObjKind> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve']);
+const STRUCK: ReadonlySet<ObjKind> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree']);
+/** cây chỉ trúng đòn khi còn đứng */
+export const solidTarget = (o: ObjDef): boolean => (o.kind === 'tree' ? o.st === 0 : o.st !== 2);
 
 /** Món gần nhất bấm E được. */
 function nearest(g: Game, p: Player): ObjDef | null {
@@ -125,20 +128,20 @@ export function explode(g: Game, o: ObjDef, by: Player | null): void {
     hurtFoe(g, f, { by, dmg: PROPS.barrelDmg, heavy: true, elem: 'fire', push: { x: dx / d, z: dz / d, v: 10 } });
   }
   for (const p of g.up()) if (Math.hypot(p.m.x - x, p.m.z - z) <= r) hurtPlayer(g, p, PROPS.barrelDmg / 2 * LEVEL.dmg[g.level], { from: { x, z }, push: 8, raw: true });
-  strikeArea(g, { k: 'circle', r }, x, z, 0, by, 'fire');
+  strikeArea(g, { k: 'circle', r }, x, z, 0, by, 'fire', { heavy: true, from: { x, z } });
   ignite(g, x, z, r, by);
 }
 
 /** Đòn của người chơi chạm một món: thùng thì nổ, còn lại báo cho các Part. */
-export function strike(g: Game, o: ObjDef, by: Player | null, elem?: Elem): void {
+export function strike(g: Game, o: ObjDef, by: Player | null, elem?: Elem, blow?: Blow): void {
   if (o.kind === 'brazier' && elem !== 'fire') return;
-  for (const part of g.parts.list) part.struck?.(o, by, elem);
+  for (const part of g.parts.list) part.struck?.(o, by, elem, blow);
   if (o.kind === 'barrel') explode(g, o, by);
 }
-export function strikeArea(g: Game, shape: Shape, x: number, z: number, yaw: number, by: Player | null, elem?: Elem): void {
+export function strikeArea(g: Game, shape: Shape, x: number, z: number, yaw: number, by: Player | null, elem?: Elem, blow?: Blow): void {
   for (const o of g.objs.values()) {
     // đèn đang tắt thì phép lửa châm lại được
-    if (!(STRUCK.has(o.kind) || (o.kind === 'lantern' && elem === 'fire')) || o.st === 2) continue;
-    if (inShape(shape, x, z, yaw, o.x, o.z, 0.5)) strike(g, o, by, elem);
+    if (!(STRUCK.has(o.kind) || (o.kind === 'lantern' && elem === 'fire')) || !solidTarget(o)) continue;
+    if (inShape(shape, x, z, yaw, o.x, o.z, 0.5)) strike(g, o, by, elem, blow);
   }
 }

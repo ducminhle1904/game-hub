@@ -2,7 +2,7 @@
 import raw from '@hub/assets/kaykit.json' with { type: 'json' };
 import { CELL } from '../config.ts';
 import { rng } from '@hub/core/math.ts';
-import type { Box, EnemyKind, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets, Wild } from '../types.ts';
+import type { Box, Brook, EnemyKind, FellDef, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets, Wild } from '../types.ts';
 
 export const SIZES = raw as unknown as Record<string, { s: [number, number, number]; t: number }>;
 const DEG = 180 / Math.PI;
@@ -26,6 +26,7 @@ export class Kit {
   readonly pockets: Pockets = {};
   /** rãnh nước của tầng */ readonly grooves: Groove[] = [];
   /** chỉ có ở vỏ rừng */ wild: Wild | null = null;
+  /** luật cây đổ của tầng */ fell: FellDef | null = null;
   private cells = new Map<string, number>();
   private opened = new Set<string>();
   private doorAt = new Map<string, number>();
@@ -83,6 +84,13 @@ export class Kit {
     this.opened.add(e.key);
     this.obj('crack', e.x, e.z, e.r, room);
   }
+  /** Cây to và bụi rậm bít kín lối giữa hai ô, đốn là thông. */
+  thicket(a: readonly [number, number], b: readonly [number, number], room: number): void {
+    const e = this.edge(a[0], a[1], b[0], b[1]);
+    this.opened.add(e.key);
+    this.fell!.hide.push(this.obj('tree', e.x, e.z, e.r, room));
+    Object.assign(this.solids[this.solids.length - 1], { hx: 2, hz: 0.6 });
+  }
   /** Không lát sàn ô này (chỗ đặt cầu thang). */
   hole(cx: number, cz: number): void { this.noFloor.add(`${cx},${cz}`); }
 
@@ -110,6 +118,7 @@ export class Kit {
       case 'crate': box(0.45, 0.45, true); break;
       case 'barrel': case 'oil': box(0.5, 0.5, true); break;
       case 'statue': box(0.6, 0.6, true); break;
+      case 'tree': box(0.45, 0.45, false); break;
       // chỉ bàn thờ đặt đèn mới chặn chân, cột treo đi xuyên được
       case 'hook': if (v === 1) box(0.55, 0.55, true); break;
     }
@@ -291,6 +300,7 @@ export class Kit {
       if (r.spots) out.spots = r.spots.map(pos);
       if (r.sleep) out.sleep = { groups: r.sleep.groups.map(pos), patrols: r.sleep.patrols.map((q) => ({ ...q, points: q.points.map(pos) })) };
       const p = r.puzzle;
+      if (p?.kind === 'ford') out.puzzle = { ...p, links: p.links.map((l) => ({ ...l, v: ((Math.round(turn(l.v * 15) / 15) % 24) + 24) % 24 })) };
       if (p?.kind === 'lure') out.puzzle = { ...p, walk: p.walk.map(pos) };
       if (p?.kind === 'realms') out.puzzle = { ...p, dx: round(p.dx * sx), dz: round(p.dz * sz) };
       if (p?.kind === 'seer' || p?.kind === 'veil') {
@@ -308,9 +318,11 @@ export class Kit {
     for (const p of floor) { x0 = Math.min(x0, p.x - 2); x1 = Math.max(x1, p.x + 2); z0 = Math.min(z0, p.z - 2); z1 = Math.max(z1, p.z + 2); }
     for (const c of this.wild?.cells ?? []) { x0 = Math.min(x0, c.x * sx - c.h); x1 = Math.max(x1, c.x * sx + c.h); z0 = Math.min(z0, c.z * sz - c.h); z1 = Math.max(z1, c.z * sz + c.h); }
     const w = this.wild, wild = w && { cells: w.cells.map(pos), clumps: w.clumps.map(angled), posts: w.posts.map(pos), gates: w.gates.map(angled) };
+    const flip = <T extends Brook>(g: T): T => ({ ...g, x0: round(Math.min(g.x0 * sx, g.x1 * sx)), x1: round(Math.max(g.x0 * sx, g.x1 * sx)), z0: round(Math.min(g.z0 * sz, g.z1 * sz)), z1: round(Math.max(g.z0 * sz, g.z1 * sz)) });
+    const fell = this.fell && { ...this.fell, brook: this.fell.brook.map(flip), ...(this.fell.dummy && { dummy: pos(this.fell.dummy) }) };
     const tide = this.grooves.length ? { grooves: this.grooves.map((g) => ({ ...g, x0: round(Math.min(g.x0 * sx, g.x1 * sx)), x1: round(Math.max(g.x0 * sx, g.x1 * sx)), z0: round(Math.min(g.z0 * sz, g.z1 * sz)), z1: round(Math.max(g.z0 * sz, g.z1 * sz)) })) } : undefined;
     return {
-      ...(tide && { tide }), ...(wild && { wild }),
+      ...(tide && { tide }), ...(fell && { fell }), ...(wild && { wild }),
       n, seed, size, name, floor, props, solids: this.solids.map(angled), lights: this.lights.map(pos), rooms, objs,
       spawn: spawn.map(pos), pockets, bounds: { x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1 },
     };

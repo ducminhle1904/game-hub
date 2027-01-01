@@ -166,7 +166,7 @@ export function buildFloor(n: number, seed: number, size: number, ch: ChapterId 
   let copy: [number, number, number, number, number, number] | null = null;
   k.rooms.forEach((r, i) => {
     const from = [k.props.length, k.solids.length, k.lights.length] as const;
-    if (k.wild) { furnishWild(k, r, slots[i]); return; }
+    if (k.wild) { furnishWild(k, r, slots[i], plan.furnish); return; }
     furnish(k, r, slots[i], size);
     const theme = plan.themes[i];
     if (!theme) return;
