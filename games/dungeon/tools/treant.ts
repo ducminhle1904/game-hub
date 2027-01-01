@@ -12,7 +12,7 @@ import { setupRun } from './run.ts';
 
 const arg = (name: string, def: string) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? def : process.argv[i + 1]; };
 const runs = Number(arg('runs', '40')), level = Number(arg('level', '1')) as 0 | 1 | 2, [lo, hi = lo] = arg('size', '1..4').split('..').map(Number);
-const LIMIT = 420;
+/** giây thì coi là kẹt: một người còn sống đánh trùm mang máu 4 người ở mức Khó cần hơn 420 giây */ const LIMIT = 600;
 
 interface BossRun { size: number; cls: ClassId; won: boolean; stuck: boolean; sec: number; phases: number[]; opens: number[]; open: number; waves: number; staked: number; lost: number; downs: number }
 function one(size: number, k: number): BossRun {
