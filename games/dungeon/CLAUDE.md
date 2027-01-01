@@ -113,7 +113,7 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - Góc nghiêng (`lean` ở `render/stage-fell.ts`) là hàm của giờ server, đừng cộng dồn theo khung. Tán che quái thì đổi sang `MAT.thin` đã mồi sẵn.
 - Cọp (`server/tiger.ts`, số ở `TIGER`) đổi chỗ chỉ bằng chạy bộ hoặc cú `leap` đã báo. Hết máu thì quỵ (`EF.FELLED`) chứ không chết. Ma Trành (`server/tranh.ts`) là quái thường, không có cọp vẫn chạy.
 - Chân cọp ghim xuống đất bằng `client/src/render/plant.ts` (`plant` ở `rigs.ts`). Đo trượt chân phải đo trong trận thật: lúc né cây nó xoay 3 đến 5 rad/giây, trang thử đi vòng tròn đều không lộ.
-- **Số phận con cọp** (`Game.fate`, bỏ phiếu ở `server/fate.ts`): phần thưởng suy từ `fate` (`fangOf`, `heartOf`), không lưu riêng, nên qua tầng, vào lại, dựng lại phòng đều còn. Thêm hậu quả mới thì đọc `fate`, đừng thêm trường. Lời kết ở `ends` của `shared/chapters.ts`, mọi màn hình lấy qua `endOf`. Hồ sơ nhớ lần chọn gần nhất: `lastFate()` ở `hub/progress.ts`, để dành cho chương sau.
+- **Số phận con cọp** (`Game.fate`, bỏ phiếu ở `server/fate.ts`): phần thưởng suy từ `fate` (`fangOf`, `heartOf`), không lưu riêng, nên qua tầng, vào lại, dựng lại phòng đều còn. Thêm hậu quả mới thì đọc `fate`, đừng thêm trường. Lời kết ở `ends` của `shared/chapters.ts`, mọi màn hình lấy qua `endOf`. Hồ sơ nhớ lần chọn gần nhất: `lastFate()` ở `hub/progress.ts`, chương 4 đọc.
 
 ### Bè trên sông (tầng `river`)
 - Bè đứng yên, cảnh trôi: luật là ba số `sim.raft` ở `server/raft.ts`; va chạm, tìm đường, vùng báo không biết có sông. Lịch đá, hàng trôi, ba ngã suy từ hạt trong `shared/raft.ts` nên không gửi qua mạng. Vật ở x của sông thì nằm ở `x - off` so với tâm bè.
@@ -143,8 +143,16 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - Con cọp trả nợ hay đòi nợ ở `server/treant-tiger.ts`, tách rời: trùm chỉ gọi `start`, `tick`, `end`, `clear`. Nó mang `ward`, `immune`, `air` (đạn bay xuyên) nên không phải trùm, không hiện thanh máu; `EF.UNDER` trên loài `tiger` là hồn cọp.
 - Đổi số thì chạy `npx tsx tools/treant.ts --runs 42 --level 0|1|2 --fate saved|slain --seed <số mới>`, chỉnh trên một bộ hạt rồi lấy số cuối trên bộ khác, và `--tactic trunk` để so với nhóm chỉ đánh thân. Hai số phận phải lệch nhau dưới 15% thời gian: chỉnh bằng `TIGER.fang`.
 
+## Chương 4: Núi Cáo (còn ẩn)
+Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`, hiện là phòng đá tạm. Mã đã giữ chỗ hết ở `types.ts`, số ở `BALL`, `KIEU`, `SMOKE`, `FOX`; chỗ ghi TẠM là số hay hình mượn.
+- **Số phận con cọp đi vào chương này** (`debtOf` ở `server/fate.ts`), chốt lúc bắt đầu lượt: đi tiếp từ chương 3 thì theo lượt vừa xong, không thì theo số đông `Player.tiger`. Hồ sơ đi kèm tin `cls` lúc vừa vào phòng. Không ai từng gặp cọp thì `fate` để trống: đó là một nhánh riêng, đừng coi là `saved`.
+- `sim.savers` là tên những người từng cứu cọp, có cả trong tin `floor`; không có ai thì tin không mang trường này.
+- Phần thưởng tách theo chương: `fangOf`, `heartOf` nhận thêm chương, số của chương 4 ở `FOX.debt`. Chương 4 không ghi `tigerLast`.
+- Màn chung: dùng hồ sơ trên điện thoại nếu có (`padCard` ở `hub/progress.ts`), không thì hồ sơ của máy làm màn hình.
+- `EF.HEN` là bit cuối cùng của `EF`: trạng thái mới của quái phải đi bằng sự kiện.
+
 ## Thử
-- `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3 thêm được số phận con cọp: `?thu=c3:3:slain`. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.
+- `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3, 4 thêm được số phận con cọp: `?thu=c3:3:slain`, `?thu=c4:1:none` (chưa từng gặp); chương 4 không ghi gì thì là đã cứu. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.
 - Nhóm thử mỗi người một máy: `DUNGEON_THU=c3:1 pnpm dev` (hay `pnpm start`), mọi phòng của server đó vào thẳng tầng ấy. Bản Cloudflare không có đường này.
 - `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại. Không cờ thì chỉ xoay bốn tướng đợt 1 (để so mốc cũ); `--all` xoay đủ tướng và in tỉ lệ thắng một mình của từng tướng. Chỉnh trên một bộ hạt, chốt bằng `--seed` chưa dùng. `--vote saved|slain` ép số phận con cọp. `--with <id>`: đội nào cũng có tướng đó; so với bốn tướng cũ đo cùng cờ này (một mình 30 đến 100%, ba người 85 đến 100%), đừng so với đội xoay vòng. Tướng thắng ít thì xem bot chơi đúng chưa trước khi tăng số.
 - `/dungeon/?thu=<blind|coffin|mimic|illusion|senses|veil|realms>` rồi chơi một mình: ép một trò. Quan tài và kẻ giả dạng cần từ 2 người. `thu=<relics|whisper|win|lose>`: xuống tầng 1 hai giây rồi nhảy tới màn đó.

@@ -5,9 +5,10 @@ import type { Pad, PadHost } from '@hub/core/pad/screen.ts';
 import { makeDungeon } from '../../../server/def.ts';
 import type { GameOpts } from '../../../server/game.ts';
 import { CLASS_IDS, DEFAULTS, DT, INTERP, MAX_PLAYERS } from '../../../shared/config.ts';
-import { BTN, EF, PF } from '../../../shared/types.ts';
+import { BTN, EF, PF, isFate } from '../../../shared/types.ts';
+import { lastFate } from '../../../hub/progress.ts';
 import { endOf, fallOf, nextChapter } from '../../../shared/chapters.ts';
-import type { ClassId, ClientMsg, ObjDef, RoomInfo, RoomSettings, SelfState, ServerMsg, V2 } from '../../../shared/types.ts';
+import type { ClassId, ClientMsg, Fate, ObjDef, RoomInfo, RoomSettings, SelfState, ServerMsg, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import { findUse } from '../use.ts';
 import type { Use } from '../use.ts';
@@ -32,6 +33,7 @@ export interface Seat {
   link: Link | null; /** id người chơi trong phòng, 0 = chưa vào */ id: number;
   inbox: string[]; /** snapshot mới nhất chưa đọc: ghế không nuôi màn hình chỉ cần `me` */ raw: string;
   self: SelfState | null; draft: Draft | null; /** ô an toàn riêng của ghế này */ seer: Extract<ServerMsg, { t: 'seer' }> | null; chosen: boolean;
+  /** lần gần nhất gặp cọp theo hồ sơ trên chính điện thoại này; thiếu thì dùng hồ sơ của máy làm màn hình */ fate?: Fate;
   drive: Drive; ring: DriveOut['ring']; q: number; lost: number; hurtAt: number; use: Use | null;
   /** lúc đánh thường gần nhất, để đánh dấu con đang bị ngắm */ struck: number;
   /** đang gục, hồn ma hay bị nhốt; hết thì chỉ chỗ */ hidden: boolean;
@@ -120,6 +122,7 @@ export class CouchNet {
       const s: Seat = { pad: p.id, seat: [0, 1, 2, 3].find((i) => !used.has(i))!, name: p.name, skin: p.skin, token: `couch-${p.id}-`.padEnd(20, '0'), link: null, id: 0, inbox: [], raw: '', self: null, draft: null, seer: null, chosen: false, drive: new Drive(), ring: null, q: 0, lost: 0, hurtAt: -9, use: null, struck: -9, hidden: true, blocked: false, blockedAt: -9, idle: true };
       this.seats.set(p.id, s);
       this.connect(s);
+      p.send({ t: 'card?', ...{ game: 'dungeon' } });
     }
   }
   /** màu ghế theo id người chơi trong phòng */
@@ -135,7 +138,12 @@ export class CouchNet {
   get draftEnds(): number { for (const s of this.seats.values()) if (s.draft) return s.draft.ends; return 0; }
   picked(id: number): boolean { for (const s of this.seats.values()) if (s.id === id) return !!s.draft?.done.includes(id); return false; }
 
-  private enter(s: Seat): void { this.to(s, this.info ? { t: 'join', code: this.info.code } : { t: 'create', settings: this.settings }); }
+  private enter(s: Seat): void { this.to(s, this.info ? { t: 'join', code: this.info.code } : { t: 'create', settings: this.settings }); this.owe(s); }
+  /** báo số phận con cọp của người này cho phòng, giữ nguyên tướng */
+  private owe(s: Seat): void {
+    const c = this.info?.players.find((p) => p.id === s.id)?.cls, fate = s.fate ?? lastFate();
+    if (c && fate) this.to(s, { t: 'cls', c, fate });
+  }
   private drain(s: Seat): void {
     while (s.inbox.length) this.receive(s, JSON.parse(s.inbox.shift()!) as ServerMsg);
   }
@@ -176,8 +184,9 @@ export class CouchNet {
     this.sentSafe = key;
     this.onMsg({ t: 'seer', room, safe: list.length ? list : null });
   }
-  private padMsg(pad: number, m: { t: string; id?: unknown }): void {
+  private padMsg(pad: number, m: { t: string; id?: unknown; card?: unknown }): void {
     const s = this.seats.get(pad);
+    if (s && m.t === 'card') { const fate = (m.card as { fate?: unknown } | null | undefined)?.fate; if (isFate(fate)) { s.fate = fate; this.owe(s); } return; }
     if (!s || m.t !== 'pick' || typeof m.id !== 'string') return;
     if (this.info?.phase === 'lobby') {
       if (!CLASS_IDS.includes(m.id as ClassId)) return;

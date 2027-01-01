@@ -94,7 +94,7 @@ export class Stage implements StageApi {
     if (f.wild && !f.raft) { this.forest = new Forest(f); g.add(this.forest.root); }
     this.batch(floor, false);
     this.batch(props, true);
-    this.objBatch = new ObjBatch(g, LOOKS[f.look].wild, kit);
+    this.objBatch = new ObjBatch(g, f.wild && LOOKS[f.look].wild, kit);
     if (f.raft) { this.raft = new RaftView(f, (o) => this.objBatch!.add(o)); this.raft.onCamp = (id, lit) => this.lights.setObj(id, lit, false); g.add(this.raft.root); }
     this.debris = new Debris(solids);
     g.add(this.debris.mesh);

@@ -20,7 +20,7 @@ import type { GoodsKind } from '../../shared/raft.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../../shared/types.ts';
 import type { ClassId, ClientMsg, Elem, EnemyKind, Fate, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, RoomSettings, SelfState, ServerMsg, Slot, SnapEnemy, SnapPet, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
 import { World, bash, newMove, step } from '../../shared/world.ts';
-import { recordRun } from '../../hub/progress.ts';
+import { lastFate, recordRun } from '../../hub/progress.ts';
 import { bedOf } from './audio/bed.ts';
 import { createAudio } from './audio/index.ts';
 import type { CampView, FxCtx, HudMate, HudSkill, HudState, Tag, Track, TrickView, ViewPlayer } from './contracts.ts';
@@ -103,7 +103,7 @@ const ui = createUI({
   solo: (level, chapter) => { net = local; goal = ''; local.open(); pending = { level, chapter }; },
   create: () => { pending = ui.chosen(); enter(null); }, couch: () => openCouch(), join: (code) => enter(code), leave: () => { net.send({ t: 'leave' }); toMenu(); }, refreshRooms: () => void refreshRooms(),
   demo: (s) => { if (camping && room) camp.demo(s); },
-  cls: (c) => { save('dungeon.cls', c); net.send({ t: 'cls', c }); }, peek: (c) => camp.preload(c), settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
+  cls: (c) => { save('dungeon.cls', c); sendCls(c); }, peek: (c) => camp.preload(c), settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
   start: () => net.send({ t: 'start' }), kick: (id) => net.send({ t: 'kick', id }), chat: (text) => net.send({ t: 'chat', text }),
   pick: (i) => { picked = i; net.send({ t: 'pick', i }); audio.play('pick'); camp.take(i); showDraft(); }, hover: (i) => camp.hover(i), emote: (n) => net.send({ t: 'emote', n }), again: () => net.send({ t: 'again' }), next: () => net.send({ t: 'next' }), resume: () => { local.paused = false; },
   sound: (k) => audio.play(({ hover: 'uiHover', click: 'uiClick', back: 'uiBack', open: 'uiOpen', error: 'uiError' } as const)[k]),
@@ -127,6 +127,8 @@ for (const ev of ['pointerdown', 'keydown'] as const) addEventListener(ev, () =>
 function save(k: string, v: string): void { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } }
 function load(k: string): string | null { try { return localStorage.getItem(k); } catch { return null; } }
 
+/** chọn tướng, kèm lần gần nhất mình gặp cọp: chương 4 chốt số phận từ đó */
+const sendCls = (c: ClassId) => net.send({ t: 'cls', c, fate: lastFate() });
 const info = (id: number) => room?.players.find((p) => p.id === id);
 const nameOf = (id: number) => info(id)?.name ?? 'Đồng đội';
 const clsOf = (id: number): ClassId => mates.latest.get(id)?.cls ?? info(id)?.cls ?? 'warrior';
@@ -147,7 +149,7 @@ async function showFloor(f: FloorData, kinds: EnemyKind[], onP: (p: number) => v
   next.onLand((kind, x, z, hard) => { fx.thud(x, z, hard); if (!hard || kind === 'crate') audio.play('carry', { x, z }, { vol: hard ? 1 : 0.6 }); if (hard && kind === 'crate') juice.fire('heavy', { at: { x, z } }); });
   next.now = ctx.now; next.onTimber((what, o) => fx.timber(what, o));
   await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4), roomCast(room?.players ?? [])), loadProps()]);
-  if (f.wild) await actors.fangs();
+  if (CHAPTERS[f.ch].ends) await actors.fangs();
   await out();
   if (stageKey !== want) { next.dispose(); return false; }
   // trại ẩn trước khi mồi shader: hai cảnh cùng hiện là thừa đèn, ra sai biến thể
@@ -319,8 +321,8 @@ function onMsg(m: ServerMsg): void {
       net.follow(room.code);
       if (!was) {
         const c = load('dungeon.cls') as ClassId | null, mine = info(me);
-        // phòng gán tạm một tướng: hiện luôn tướng đã chọn, khỏi tải model của tướng tạm
-        if (c && CLASS_IDS.includes(c) && mine && mine.cls !== c && room.phase === 'lobby') { net.send({ t: 'cls', c }); mine.cls = c; }
+        // phòng gán tạm một tướng: hiện luôn tướng đã chọn, khỏi tải model của tướng tạm. Không đổi tướng cũng gửi, vì tin này mang theo số phận con cọp trong hồ sơ
+        if (mine) { if (c && CLASS_IDS.includes(c) && room.phase === 'lobby') mine.cls = c; sendCls(mine.cls); }
       }
       if (net === online) history.replaceState(null, '', `?room=${room.code}`);
       ui.room(room, me, net === local);
@@ -486,7 +488,7 @@ function onRoom(e: Extract<GameEvent, { k: 'room' }>, silent: boolean): void {
   if (e.what === 'hint' && !silent) ui.toast(r.puzzle?.kind === 'fork' && e.n === 2 ? 'Cây trôi đã bịt hai cửa sai, nước đưa bè vào cửa đúng.' : r.puzzle?.kind === 'shadow' && e.n === 2 ? 'Ổ thứ ba đã mở, chỉ cần đặt đèn cho gần đúng.' : HINTS[r.puzzle?.kind ?? 'plates'], 'info');
 }
 const TRACKS: Partial<Record<FloorRoom['kind'], Track>> = { fight: 'fight', puzzle: 'puzzle', boss: 'boss', camp: 'camp', secret: 'explore' };
-const HINTS: Record<PuzzleKind, string> = { ford: 'Đốn cây cho thân nằm gác lên khấc đá thành cầu.', fork: 'Đàn hạc bay về cửa nào thì lái bè sang cửa đó.', guide: 'Vệt vàng là đường hồn sắp bay. Gõ ống tre khi đường đó không dẫn tới miếu, hoặc đứng chắn cho hồn quay đầu.', shadow: 'Đặt đèn vào vòng tròn: bóng hai tượng sẽ chỉ đúng ổ khoá.', plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', sluice: 'Chỉ van sang bên phiến còn trống trước khi thùng trôi tới.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.', lure: 'Gây tiếng ở song, ngay trước phiến sáng, rồi nép sang bên. Bắn hay ném qua song cũng được.' };
+const HINTS: Record<PuzzleKind, string> = { putt: 'Đánh cho quả cầu lăn vào hố.', turntable: 'Xoay mâm đá cho đường nối liền.', burrow: 'Hoá gà thì chui lọt lỗ nhỏ.', ford: 'Đốn cây cho thân nằm gác lên khấc đá thành cầu.', fork: 'Đàn hạc bay về cửa nào thì lái bè sang cửa đó.', guide: 'Vệt vàng là đường hồn sắp bay. Gõ ống tre khi đường đó không dẫn tới miếu, hoặc đứng chắn cho hồn quay đầu.', shadow: 'Đặt đèn vào vòng tròn: bóng hai tượng sẽ chỉ đúng ổ khoá.', plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', sluice: 'Chỉ van sang bên phiến còn trống trước khi thùng trôi tới.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.', lure: 'Gây tiếng ở song, ngay trước phiến sáng, rồi nép sang bên. Bắn hay ném qua song cũng được.' };
 /** đã báo Tướng Ngủ gọi lính ở tầng này */ let raged = false;
 /** nhạc lúc không giao tranh */
 const calm = (): Track => (floor?.look === 'sleep' ? 'sleep' : 'explore');

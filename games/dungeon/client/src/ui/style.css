@@ -67,6 +67,8 @@ html, body { background: #1b1230; }
 .dg .btn.chap .pic { width: 2.3em; height: 2.3em; }
 .dg .btn.chap span:not(.pic) { display: flex; flex-direction: column; }
 .dg .btn.chap small { font: 400 .75em 'Be Vietnam Pro'; }
+.dg .chaps .segs.rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dg .segs.rows .btn.chap { padding-block: .1em; }
 .dg .chap-blurb { font: 400 .72em/1.3 'Be Vietnam Pro'; text-align: center; }
 .dg .lobby-chap { position: absolute; left: 1.2em; top: 5em; width: 24em; padding: .5em .6em; }
 .dg .over-note { background: #1b1230d9; border-radius: .6em; padding: 0 .8em; margin-top: .3em; font-size: .9em; }
@@ -452,6 +454,11 @@ html, body { background: #1b1230; }
 }
 
 .dg.calm *, .dg.calm *::before, .dg.calm *::after { animation: none !important; transition: none !important; }
+/* điện thoại dọc: cột menu rộng cả màn, đứng từ trên xuống để chừa đáy cho bảng phòng */
+@media (max-width: 600px) and (orientation: portrait) {
+  .dg .menu-left { left: 1.2em; top: 4em; width: auto; right: 1.2em; justify-content: flex-start; }
+  .dg .rooms-card { max-height: 20%; }
+}
 /* điện thoại nằm ngang: cột menu có thêm hàng chọn chương nên bỏ lời phụ, thu khoảng cách cho khỏi đè nhau */
 @media (max-height: 520px) {
   .dg .over-end .pic { width: 4em; height: 4em; }
@@ -462,6 +469,8 @@ html, body { background: #1b1230; }
   .dg .menu-left > .btn { min-height: 2.2em; }
   .dg .menu-left .btn.big { font-size: 1.2em; }
   .dg .menu-left .btn.chap .pic { width: 1.8em; height: 1.8em; }
+  .dg .menu-left .segs.rows .btn.chap small { display: none; }
+  .dg .menu-left .segs.rows .btn.chap { min-height: 3.5em; }
   /* sảnh: phối hợp và khung chat đứng hẳn trên bảng (hai bên) để bảng được trọn dải dưới; hai nút đi nằm một hàng cao 40px; chiêu chỉ còn hình và tên */
   .dg .combos { position: absolute; left: .8em; bottom: calc(100% - .4em); flex-direction: column; align-items: flex-start; gap: .25em; }
   .dg .how { left: calc(100% + .5em); bottom: 0; translate: none; }

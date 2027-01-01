@@ -2,7 +2,7 @@
 import { Player as BasePlayer } from '@hub/core/server/player.ts';
 import { CLASSES } from '../shared/config.ts';
 import { newMove } from '../shared/world.ts';
-import type { ClassId, Elem, Input, Mind, MoveState, RunPlayer, RunStats, Slot } from '../shared/types.ts';
+import type { ClassId, Elem, Fate, Input, Mind, MoveState, RunPlayer, RunStats, Slot } from '../shared/types.ts';
 
 export type Life = 'up' | 'down' | 'ghost' | 'shade';
 /** bóng đi theo Orpheus `by`: sống lại lúc `until`, bị ngoảnh nhìn thì về `back` (gục còn `left` giây) */
@@ -15,6 +15,7 @@ export class Player extends BasePlayer {
   /** đã chọn class hoặc được gán: không gán lại */ picked = false;
   boons: string[] = [];
   stats: Stats = newStats();
+  /** lần gần nhất người này gặp cọp: hồ sơ trên máy họ gửi lên, hết lượt chương 3 thì theo lượt đó */ tiger?: Fate;
 
   m: MoveState = newMove({ x: 0, z: 0 });
   queue: Input[] = [];

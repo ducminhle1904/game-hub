@@ -4,6 +4,7 @@ import { openChapters } from '../shared/chapters.ts';
 import { int, isObj, num, parseCommon } from '@hub/core/server/validate.ts';
 import type { Obj } from '@hub/core/server/validate.ts';
 import { CLASS_IDS, DEFAULTS, EMOTES } from '../shared/config.ts';
+import { isFate } from '../shared/types.ts';
 import type { ClientMsg, Input, RoomSettings } from '../shared/types.ts';
 
 const coord = (v: unknown): number => (num(v) ? clamp(v, -1000, 1000) : 0);
@@ -25,7 +26,7 @@ export function sanitizeSettings(s: unknown, base: RoomSettings = DEFAULTS): Roo
 export function parseGame(m: Obj): ClientMsg | null {
   switch (m.t) {
     case 'in': return Array.isArray(m.i) ? { t: 'in', i: m.i.slice(0, 32).map(input).filter((x): x is Input => !!x) } : null;
-    case 'cls': { const c = CLASS_IDS.find((x) => x === m.c); return c ? { t: 'cls', c } : null; }
+    case 'cls': { const c = CLASS_IDS.find((x) => x === m.c); return c ? { t: 'cls', c, ...(isFate(m.fate) && { fate: m.fate }) } : null; }
     case 'pick': { const i = int(m.i, 0, 3); return i === null ? null : { t: 'pick', i }; }
     case 'mark': return num(m.x) && num(m.z) ? { t: 'mark', x: coord(m.x), z: coord(m.z), e: int(m.e, 0, 1e9) ?? 0 } : null;
     case 'emote': { const n = int(m.n, 0, EMOTES.length - 1); return n === null ? null : { t: 'emote', n }; }

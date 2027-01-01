@@ -92,6 +92,14 @@ export const FOES: Record<EnemyKind, Def> = {
   drummer: foe('foe_bones', 0.9, 0xffc060, [chop], { rim: 0xc08a45, head: 2.5, dress: dressDrummer }),
   root: foe('treant', 1, 0xc0e080, [], { skinned: false, head: 1.6, blob: 0.1, rim: 0x709040, make: treantCore }),
   treant: foe('treant', 1, 0xc0e080, [], { skinned: false, head: 6.2, blob: 2.4, rim: 0x709040, make: treantCore }),
+  // Chương 4. TẠM: mượn dáng của con gần nhất, PR của từng tầng thay
+  wrestler: foe('foe_bones', 1.15, 0xffb040, [sweep], { rim: 0xc08a45, head: 2.9 }),
+  masker: foe('foe_bones', 0.94, 0xff7a5a, [chop], { rim: 0xc06040 }),
+  snatcher: foe('foe_bones', 0.94, 0xff5a7a, [slash], { rim: 0xc04060 }),
+  roller: foe('foe_bones', 1.05, 0xc8d0e0, [{ clip: 'Throw', hit: 0.55 }], { rim: 0x8090b0 }),
+  vixen: beast('tiger', 0.55, 0xffe0b0, [{ clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }], { head: 1.5, blob: 0.75, rim: 0xe8e0c0, call: 'roar', plant: true }),
+  singer: foe('foe_bones', 0.94, 0xe0f0ff, [{ clip: 'Spellcast_Raise', hit: 1.1 }], { rim: 0xa0b8e0, fade: 0.4 }),
+  fox: beast('tiger', 1.2, 0xfff0d0, [{ clip: 'swipe', hit: 0.5 }, { clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }, { clip: 'roar', hit: 0.55, rest: 1.1 }], { head: 3.1, blob: 1.6, rim: 0xf0f0ff, call: 'roar', large: true, plant: true }),
 };
 
 const url = (f: string) => `/models/dungeon/${f}.glb`;

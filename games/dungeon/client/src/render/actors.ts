@@ -414,7 +414,7 @@ export class Actors implements ActorsApi {
     this.strides();
     for (const k of kinds) { const d = FOES[k]; if (d.beast) for (const c of [d.walk, d.run, d.dash ?? d.run, `${d.file}/stalk`]) if (clipLength(c)) this.stride.set(c, strideSpeed(d.file, c, 0.006)); }
     // tạo sẵn bể theo số quái có thể cùng sống, lúc đánh không phải dựng thêm
-    const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1, watch: 4, lull: 4, general: 1, shade: 1, moth: 8, blower: 4, longarm: 1, keeper: 8, boar: 4, tranh: 3, tiger: 1, frog: 4, poler: 4, drummer: 3, root: 4, treant: 1 };
+    const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1, watch: 4, lull: 4, general: 1, shade: 1, moth: 8, blower: 4, longarm: 1, keeper: 8, boar: 4, tranh: 3, tiger: 1, frog: 4, poler: 4, drummer: 3, root: 4, treant: 1, wrestler: 2, masker: 4, snatcher: 6, roller: 3, vixen: 4, singer: 4, fox: 1 };
     for (const c of Object.keys(HEROES) as ClassId[]) if (ready(HEROES[c])) this.fill(c, HEROES[c], 1, true);
     for (const k of kinds) this.fill(k, FOES[k], count[k], k === 'lurker' || k === 'tiger');
     // hiện mỗi loại vài khung ở dưới sàn để shader và bộ đệm lên GPU trước

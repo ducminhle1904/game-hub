@@ -8,17 +8,20 @@ const KEY = 'dungeon.stats';
 /** Trường của bản cũ giữ nguyên nghĩa: `wins` là số lần hạ Vua Xương và Kẻ Dắt Hồn, `wins2` riêng Kẻ Dắt Hồn. Bản cũ đọc `wins - wins2` ra huy hiệu Vua Xương nên trùm mới không cộng vào `wins`. */
 const OLD = ['runs', 'wins', 'wins2', /** tầng sâu nhất của chương 1 */ 'deepest', /** của chương 2 */ 'deepest2', 'combos', 'kills', 'revives'] as const;
 /** Trường thêm sau, bản cũ không biết: máy giữ hộ khi bản cũ ghi lên cloud, và chỉ vào chữ ký khi khác 0. */
-const ADDED = [/** số lần hạ Mộc Tinh, tầng sâu nhất trên đường tới nó */ 'treant', 'treantDeep', /** số lần thắng sau khi cứu, sau khi giết cọp */ 'tigerSaved', 'tigerSlain', /** lần gần nhất gặp cọp, thắng hay thua: 0 chưa chọn, 1 đã cứu, 2 đã giết */ 'tigerLast'] as const;
+const ADDED = [/** số lần hạ Mộc Tinh, tầng sâu nhất trên đường tới nó */ 'treant', 'treantDeep', /** số lần thắng sau khi cứu, sau khi giết cọp */ 'tigerSaved', 'tigerSlain', /** lần gần nhất gặp cọp ở chương 3, thắng hay thua: 0 chưa chọn, 1 đã cứu, 2 đã giết */ 'tigerLast',
+  /** số lần hạ Hồ Tinh, tầng sâu nhất trên đường tới nó; số lần hạ khi cọp đã được cứu, khi cọp đã bị giết */ 'fox', 'foxDeep', 'foxSaved', 'foxSlain'] as const;
 const COUNTS = [...OLD, ...ADDED] as const;
-/** trùm cuối chương → trường ghi tầng sâu nhất trên đường tới nó và các trường cộng khi hạ nó */
-const BOSSES: Partial<Record<EnemyKind, { deep: (typeof COUNTS)[number]; won: (typeof COUNTS)[number][] }>> = {
-  king: { deep: 'deepest', won: ['wins'] }, keeper: { deep: 'deepest2', won: ['wins', 'wins2'] }, treant: { deep: 'treantDeep', won: ['treant'] },
+type Count = (typeof COUNTS)[number];
+/** trùm cuối chương → trường ghi tầng sâu nhất trên đường tới nó, các trường cộng khi hạ nó, và trường cộng thêm theo số phận con cọp */
+const BOSSES: Partial<Record<EnemyKind, { deep: Count; won: Count[]; fate?: Record<Fate, Count> }>> = {
+  king: { deep: 'deepest', won: ['wins'] }, keeper: { deep: 'deepest2', won: ['wins', 'wins2'] }, treant: { deep: 'treantDeep', won: ['treant'], fate: { saved: 'tigerSaved', slain: 'tigerSlain' } },
+  fox: { deep: 'foxDeep', won: ['fox'], fate: { saved: 'foxSaved', slain: 'foxSlain' } },
 };
 const bossOf = (ch: ChapterId) => { const b = CHAPTERS[ch]?.boss; return b && BOSSES[b]; };
-type Stats = Record<(typeof COUNTS)[number], number> & { /** lượt đã cộng gần nhất */ last: string };
+type Stats = Record<Count, number> & { /** lượt đã cộng gần nhất */ last: string };
 
 function load(raw?: string): Stats {
-  const s: Stats = { runs: 0, wins: 0, wins2: 0, deepest: 0, deepest2: 0, combos: 0, kills: 0, revives: 0, treant: 0, treantDeep: 0, tigerSaved: 0, tigerSlain: 0, tigerLast: 0, last: '' };
+  const s: Stats = { runs: 0, wins: 0, wins2: 0, deepest: 0, deepest2: 0, combos: 0, kills: 0, revives: 0, treant: 0, treantDeep: 0, tigerSaved: 0, tigerSlain: 0, tigerLast: 0, fox: 0, foxDeep: 0, foxSaved: 0, foxSlain: 0, last: '' };
   try {
     const o = JSON.parse(raw ?? localStorage.getItem(KEY) ?? 'null');
     for (const k of COUNTS) if (o?.[k] > 0) s[k] = Math.floor(o[k]);
@@ -52,7 +55,7 @@ export const cloudSave: CloudSave = {
 // trang game: lấy bản mới lúc mở (hub tự lo phần của hub)
 if (typeof location !== 'undefined' && location.pathname.startsWith('/dungeon')) void createSync(cloudSave).open();
 
-const won = (s: Stats): number => s.wins + s.treant;
+const won = (s: Stats): number => s.wins + s.treant + s.fox;
 
 /** Cộng một lần cho mỗi lượt: nối lại thì server gửi lại đúng bản tổng kết cũ. */
 export function recordRun(over: { chapter?: number; win: boolean; floor: number; time: number; stats: readonly RunStats[]; fate?: Fate; trial?: true }, me: number): void {
@@ -64,16 +67,19 @@ export function recordRun(over: { chapter?: number; win: boolean; floor: number;
   s.last = run; s.runs++;
   if (boss) {
     s[boss.deep] = Math.max(s[boss.deep], over.floor);
-    if (over.win) for (const k of boss.won) s[k]++;
+    if (over.win) for (const k of [...boss.won, ...(over.fate && boss.fate ? [boss.fate[over.fate]] : [])]) s[k]++;
   }
-  if (over.win && over.fate) s[over.fate === 'saved' ? 'tigerSaved' : 'tigerSlain']++;
-  if (over.fate) s.tigerLast = over.fate === 'saved' ? 1 : 2;
+  // chương 4 chỉ mang theo lựa chọn cũ, không phải lần gặp mới
+  if (over.fate && ch === 3) s.tigerLast = over.fate === 'saved' ? 1 : 2;
   s.combos += p.combos; s.kills += p.kills; s.revives += p.revives;
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* chế độ riêng tư */ }
 }
 
 /** Lần gần nhất người chơi này gặp cọp thì nó được cứu hay bị giết; chưa chọn lần nào thì undefined. */
 export const lastFate = (): Fate | undefined => ([undefined, 'saved', 'slain'] as const)[load().tigerLast];
+
+/** Thẻ nhỏ gửi lên màn hình chung khi máy này làm tay cầm: màn hình hỏi thì trang /pad/ gọi. Chỉ để thứ cho người khác thấy được. */
+export const padCard = (): { fate?: Fate } => ({ fate: lastFate() });
 
 /** lượt gần nhất thuộc chương nào, tới đâu */
 function lastRun(last: string): string {
@@ -106,6 +112,12 @@ export function progress(): Progress | null {
         { name: 'Hạ Mộc Tinh', hint: 'Thắng chương 3', got: s.treant >= 1, image: 'docs/images/treant.webp' },
         { name: 'Con hổ có nghĩa', hint: 'Cứu cọp rồi thắng chương 3', got: s.tigerSaved >= 1, image: 'docs/images/tiger-bow.webp' },
         { name: 'Nợ của rừng', hint: 'Giết cọp rồi thắng chương 3', got: s.tigerSlain >= 1, image: 'docs/images/tiger-fang.webp' },
+      ] : []),
+      // ảnh TẠM, chờ cảnh của chương 4
+      ...(open.includes(4) ? [
+        { name: 'Hạ Hồ Tinh', hint: 'Thắng chương 4', got: s.fox >= 1, image: 'docs/images/river.webp' },
+        { name: 'Ơn đền nghĩa trả', hint: 'Cứu cọp rồi thắng chương 4', got: s.foxSaved >= 1, image: 'docs/images/tiger-bow.webp' },
+        { name: 'Trả nợ cho rừng', hint: 'Giết cọp rồi thắng chương 4', got: s.foxSlain >= 1, image: 'docs/images/tiger-fang.webp' },
       ] : []),
       { name: 'Ăn ý', hint: 'Phối hợp 50 lần', got: s.combos >= 50, image: 'docs/images/crypt.webp' },
       { name: 'Không bỏ bạn', hint: 'Cứu đồng đội 10 lần', got: s.revives >= 10, image: 'docs/images/crypt.webp' },

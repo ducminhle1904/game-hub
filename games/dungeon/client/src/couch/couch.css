@@ -48,3 +48,9 @@ body.couch .dg .numbers .n-crit, body.couch .dg .numbers .n-react { font-size: 1
 .dg .carrow span { position: absolute; font-weight: 800; white-space: nowrap; top: 100%; color: var(--cream); text-shadow: 0 0 4px #000, 0 0 4px #000; }
 body.couch .dg .tagx .act { font-size: 20px; font-weight: 800; white-space: nowrap; padding: 0 .5em; border-radius: 1em; background: var(--cream); color: var(--ink); border: 2px solid var(--ink); }
 body.couch .dg .tagx .act.busy { background: linear-gradient(90deg, var(--sun) var(--p), var(--cream) 0); }
+/* màn dọc hẹp: mã QR, ô chọn, danh sách ghế xếp chồng, không thì hai bên bị cắt */
+@media (max-width: 600px) and (orientation: portrait) {
+  .dg .clobby { flex-direction: column; width: calc(100vw - 1.6em); white-space: normal; text-align: center; }
+  .dg .cinfo { width: 100%; }
+  .dg .cinfo .chaps { width: 100%; }
+}

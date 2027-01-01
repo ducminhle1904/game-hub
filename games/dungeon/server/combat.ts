@@ -39,7 +39,7 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   let dmg = h.dmg, stagger = h.heavy ? h.stagger ?? HEAVY_STAGGER : 0;
   if (by?.has('might')) dmg *= 1.15;
   if (by?.has(WHISPER.boon)) dmg *= WHISPER.dmg;
-  if (by) dmg *= fangOf(g.fate);
+  if (by) dmg *= fangOf(g.fate, g.chapter);
   if (h.heavy && by?.has('breaker')) { dmg *= 1.35; stagger *= 1.35; }
   // đánh kẻ đang ngủ
   if (f.ai.sleep) dmg *= SLEEP.mul;

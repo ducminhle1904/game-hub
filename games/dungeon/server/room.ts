@@ -3,7 +3,7 @@ import { Room as BaseRoom } from '@hub/core/server/room.ts';
 import { CHAPTER_IDS, lastFloor, nextChapter, openChapters, testEntry } from '../shared/chapters.ts';
 import type { ChapterId, TestEntry } from '../shared/chapters.ts';
 import { AWAY_GRACE, AWAY_GRACE_LOBBY, CLASS_IDS, MAX_PLAYERS, TICK, soulsOf } from '../shared/config.ts';
-import { PF } from '../shared/types.ts';
+import { PF, isFate } from '../shared/types.ts';
 import type { ClientMsg, Fate, RoomInfo, RoomListing, RoomSettings, RunStats } from '../shared/types.ts';
 import { Game } from './game.ts';
 import type { FloorBuilder, GameOpts, Host } from './game.ts';
@@ -12,8 +12,8 @@ import type { Player } from './player.ts';
 import { sanitizeSettings } from './protocol.ts';
 
 interface Saved {
-  host: number; settings: RoomSettings; classes: [number, string, string[]][];
-  run?: { chapter?: ChapterId; floor: number; seed: number; souls: number; draft: boolean; stats: [number, object][]; time?: number; chests?: number[]; /** chương 3: số phận con cọp, thiếu = chưa chọn */ fate?: Fate };
+  host: number; settings: RoomSettings; classes: [id: number, cls: string, boons: string[], tiger?: Fate][];
+  run?: { chapter?: ChapterId; floor: number; seed: number; souls: number; draft: boolean; stats: [number, object][]; time?: number; chests?: number[]; /** chương 3, 4: số phận con cọp, thiếu = chưa chọn */ fate?: Fate; /** chương 4: tên những người từng cứu cọp */ savers?: string[] };
 }
 
 export class Room extends BaseRoom<Player> implements Host {
@@ -40,8 +40,8 @@ export class Room extends BaseRoom<Player> implements Host {
   }
   save(): unknown {
     const g = this.game;
-    const v: Saved = { ...(super.save() as { host: number }), settings: this.settings, classes: [...this.players.values()].map((p) => [p.id, p.cls, p.boons]) };
-    if (g.running) v.run = { chapter: g.chapter, floor: g.n, seed: g.seed, souls: g.souls, draft: g.phase === 'draft', stats: [...this.players.values()].map((p) => [p.id, p.stats]), time: g.elapsed, chests: g.openChests(), fate: g.fate };
+    const v: Saved = { ...(super.save() as { host: number }), settings: this.settings, classes: [...this.players.values()].map((p) => [p.id, p.cls, p.boons, p.tiger]) };
+    if (g.running) v.run = { chapter: g.chapter, floor: g.n, seed: g.seed, souls: g.souls, draft: g.phase === 'draft', stats: [...this.players.values()].map((p) => [p.id, p.stats]), time: g.elapsed, chests: g.openChests(), fate: g.fate, savers: g.savers };
     return v;
   }
   /** Lượt đang chơi dựng lại từ đầu tầng. */
@@ -49,10 +49,10 @@ export class Room extends BaseRoom<Player> implements Host {
     super.restore(v);
     const s = (v ?? {}) as Partial<Saved>;
     this.applySettings(s.settings ?? {});
-    for (const [id, cls, boons] of Array.isArray(s.classes) ? s.classes : []) {
+    for (const [id, cls, boons, tiger] of Array.isArray(s.classes) ? s.classes : []) {
       const p = this.players.get(id), c = CLASS_IDS.find((x) => x === cls);
       if (!p || !c) continue;
-      p.cls = c; p.picked = true;
+      p.cls = c; p.picked = true; p.tiger = isFate(tiger) ? tiger : undefined;
       p.boons = Array.isArray(boons) ? boons.filter(Game.knownBoon) : [];
     }
     const run = s.run;
@@ -64,9 +64,9 @@ export class Room extends BaseRoom<Player> implements Host {
       if (p) p.stats = { ...newStats(), ...stats };
     }
     const full = soulsOf(chapter, this.settings.level), souls = Number.isInteger(run.souls) && run.souls > 0 && run.souls <= full ? run.souls : full;
-    const fate = run.fate === 'saved' || run.fate === 'slain' ? run.fate : undefined;
+    const fate = isFate(run.fate) ? run.fate : undefined, savers = Array.isArray(run.savers) ? run.savers.filter((v) => typeof v === 'string') : [];
     const time = Number.isFinite(run.time) && run.time! > 0 ? run.time! : 0;
-    this.game.resumeRun(run.floor, Number(run.seed) >>> 0, souls, run.draft === true, chapter, time, Array.isArray(run.chests) ? run.chests : [], fate);
+    this.game.resumeRun(run.floor, Number(run.seed) >>> 0, souls, run.draft === true, chapter, time, Array.isArray(run.chests) ? run.chests : [], fate, savers);
   }
 
   protected entering(p: Player): void {
@@ -81,12 +81,12 @@ export class Room extends BaseRoom<Player> implements Host {
   resume(p: Player): void { this.game.resend(p); }
   protected applySettings(settings: unknown): void { this.settings = this.tested(sanitizeSettings(settings, this.settings)); }
   private tested(s: RoomSettings): RoomSettings { return this.test ? { ...s, chapter: this.test.chapter } : s; }
-  /** Thắng một chương: chủ phòng đưa cả nhóm sang chương sau, cùng phòng, cùng class và mức khó, thành một lượt mới. */
+  /** Thắng một chương: chủ phòng đưa cả nhóm sang chương sau, cùng phòng, cùng class và mức khó, thành một lượt mới; số phận con cọp của lượt vừa xong đi theo. */
   private onward(): void {
     const next = this.game.won ? nextChapter(this.game.chapter) : undefined;
     if (!next) return;
     this.settings = { ...this.settings, chapter: next };
-    this.game.start();
+    this.game.start(this.game.fate);
   }
 
   /** Chơi một mình cũng được: chủ phòng bấm là vào. */
@@ -99,6 +99,8 @@ export class Room extends BaseRoom<Player> implements Host {
       // người đang câm không chat được
       case 'chat': if (!(p.fx & PF.MUTE)) super.handle(p, m); break;
       case 'cls':
+        // đang giữa lượt thì chỉ nhớ cho lượt sau
+        p.tiger = m.fate ?? p.tiger;
         if (this.game.phase === 'lobby') { p.cls = m.c; p.picked = true; this.changed(); }
         break;
       case 'again': if (p.id === this.hostId && this.game.phase === 'over') this.game.stop(); break;

@@ -4,7 +4,7 @@ import { CHAPTERS, lastFloor, openChapters, type ChapterId } from '../../../shar
 import { pic } from './pics.ts';
 
 /** mặt trùm của chương */
-const FACE: Record<ChapterId, string> = { 1: 'king', 2: 'keeper', 3: 'treant' };
+const FACE: Record<ChapterId, string> = { 1: 'king', 2: 'keeper', 3: 'treant', /** TẠM, chờ ô icon của Hồ Tinh */ 4: 'tiger' };
 export function chapterPick(make: (cls: string, fn: () => void, ...kids: Node[]) => HTMLButtonElement, onPick: (ch: ChapterId) => void) {
   const open = openChapters(), list = open.map((ch) => {
     const b = make('seg chap', () => onPick(ch), pic(FACE[ch]), el('span', '', el('b', '', CHAPTERS[ch].name), el('small', '', `${lastFloor(ch)} tầng`)));
@@ -13,7 +13,8 @@ export function chapterPick(make: (cls: string, fn: () => void, ...kids: Node[])
   });
   const blurb = el('small', 'chap-blurb');
   return {
-    box: el('div', 'chaps', el('div', 'segs', ...list), blurb),
+    // từ bốn chương thì xếp hai hàng: một hàng là tên bị cắt
+    box: el('div', 'chaps', el('div', open.length > 3 ? 'segs rows' : 'segs', ...list), blurb),
     /** locked = chỉ xem, người không phải chủ phòng */
     set(ch: ChapterId, locked = false) {
       list.forEach((b, i) => { const on = open[i] === ch; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = locked; });

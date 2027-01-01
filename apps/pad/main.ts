@@ -10,6 +10,8 @@ import { loadProfile, saveProfile } from '@hub/core/profile.ts';
 import { el, text } from '@hub/core/ui/dom.ts';
 
 const BUZZ: readonly string[] = ['tick', 'tap', 'hit', 'heavy', 'ready'] satisfies Buzz[];
+/** thẻ nhỏ mà game cho phép máy này gửi lên màn hình chung: `padCard` ở hub/progress.ts của game đó, chỉ tải khi màn hình hỏi */
+const cards = import.meta.glob<(() => object) | undefined>('../../games/*/hub/progress.ts', { import: 'padCard' });
 const code = (new URLSearchParams(location.search).get('room') ?? '').toUpperCase();
 const hasCode = /^[A-Z]{4}$/.test(code);
 const feel = createFeel();
@@ -68,6 +70,8 @@ function play(): void {
   const tell = (force = false) => { if (force || link.pressed !== told) link.send({ t: 'count', ...{ n: (told = link.pressed) } }); };
   setInterval(tell, 250);
 
+  const card = async (game: unknown) => { const make = await cards[`../../games/${game}/hub/progress.ts`]?.(); if (make) link.send({ t: 'card', ...{ card: make() } }); };
+
   const on = (p: PadPhase) => {
     const playing = p === 'direct' || p === 'relay';
     view.live(playing); phone!.playing(playing);
@@ -83,6 +87,7 @@ function play(): void {
   link.onPhase = on;
   link.onMsg = (m) => {
     if (m.t === 'count?') return tell(true);
+    if (m.t === 'card?') return void card((m as { game?: unknown }).game);
     const kind = (m as { kind?: unknown }).kind;
     if (m.t !== 'buzz' || typeof kind !== 'string' || !BUZZ.includes(kind)) return;
     if (!feel.buzz(kind as Buzz)) { flash.classList.remove('on'); void flash.offsetWidth; flash.classList.add('on'); }
