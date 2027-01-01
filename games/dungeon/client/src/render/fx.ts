@@ -8,7 +8,7 @@ import type { FxApi, FxCtx, SoundKey, TimberFx } from '../contracts.ts';
 import { MOMENTS, type MomentName } from '../feel.ts';
 import { Particles, SH, Sprites } from '@hub/core/render/particles.ts';
 import { Blast } from './blast.ts';
-import { Decals, DE } from './fx-decals.ts';
+import { AIM_INK, Decals, DE } from './fx-decals.ts';
 import { Chariots } from './helios.ts';
 import { Snakes } from './snake.ts';
 import { Ribbons, Slashes, hash } from './trails.ts';
@@ -1115,13 +1115,13 @@ export class Fx implements FxApi {
     const am = this.aimAt;
     if (am?.line) {
       // đường ngắm chiêu chạy thẳng: hai mép dải và một đầu nhọn
-      const { x, z, line } = am, dx = Math.sin(line.yaw), dz = Math.cos(line.yaw), h = line.w / 2, color = am.ok ? 0x70d8ff : 0xff4040;
+      const { x, z, line } = am, dx = Math.sin(line.yaw), dz = Math.cos(line.yaw), h = line.w / 2, color = am.ok ? AIM_INK.ok : AIM_INK.wait;
       for (const [side, tip] of [[-h, 0], [h, 0], [-h, h], [h, h]]) {
         for (let i = 0; i < N; i++) {
           const u = i / (N - 1), along = tip ? line.l - tip + tip * u : line.l * u, off = tip ? side * (1 - u) : side;
           P[i * 3] = x + dx * along + dz * off; P[i * 3 + 1] = 0.1; P[i * 3 + 2] = z + dz * along - dx * off;
         }
-        R.add(0.09, color, 0.8, 0, true);
+        R.add(0.09, color, am.ok ? 0.8 : 0.55, 0, true);
       }
     }
     const bm = this.beamPts;
@@ -1227,7 +1227,7 @@ export class Fx implements FxApi {
     }
     this.serpents(dt);
     const am = this.aimAt;
-    if (am && !am.line) this.over.push(am.x, 0.08, am.z, am.r, DE.AIM, am.ok ? 0x70d8ff : 0xff4040, 0.9, 0, t * 0.6);
+    if (am && !am.line) this.over.push(am.x, 0.08, am.z, am.r, DE.AIM, am.ok ? AIM_INK.ok : AIM_INK.wait, am.ok ? 0.9 : 0.6, 0, am.ok ? t * 0.6 : 0);
 
     for (const p of this.projs) {
       if (!p.on) continue;

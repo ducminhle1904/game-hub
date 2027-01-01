@@ -2,6 +2,8 @@
 // Một lô instanced cho lớp trộn thường, một cho lớp cộng sáng.
 import * as THREE from 'three';
 
+/** vòng và dải ngắm của chính mình: sẵn sàng thì lam, đang hồi thì xám và đứng yên. Không đỏ, không cam: hai màu đó là vùng nguy hiểm */
+export const AIM_INK = { ok: 0x70d8ff, wait: 0x9aa4b4 };
 export const DE = { SCORCH: 0, CRACK: 1, RUNE: 2, OIL: 3, FIRE: 4, WATER: 5, FROST: 6, SHOCK: 7, AIM: 8, RAYS: 9, BLOB: 10, RING: 11, RAIN: 12, CONE: 13, MIST: 14 } as const;
 
 const VERT = /* glsl */ `

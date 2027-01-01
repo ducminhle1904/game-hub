@@ -69,6 +69,26 @@ describe('phần hình', () => {
     for (; now < sec; now += 1 / 60) fx.update(1 / 60, now, cam, 1);
     return log;
   };
+  it('vòng và dải ngắm đang hồi: xám, không đỏ, cách sọc cam của vùng báo từ 30 ΔE ở cả ba kiểu nhìn', () => {
+    const inks = (ok: boolean) => {
+      const fx = new Fx(), own = fx as unknown as { over: { push(...a: number[]): void }; rib: { add(...a: number[]): void } }, out: number[] = [];
+      vi.spyOn(own.over, 'push').mockImplementation((...a) => void out.push(a[5])); vi.spyOn(own.rib, 'add').mockImplementation((...a) => void out.push(a[1]));
+      for (const line of [undefined, { yaw: 0, l: 8, w: 1 }]) { fx.aim({ x: 0, z: 0, r: 3, ok, line }); fx.update(1 / 60, 1, new THREE.PerspectiveCamera(), 1); }
+      return [...new Set(out)];
+    };
+    // Viénot 1999, tính trên màu tuyến tính
+    const SEE = { thường: [1, 0, 0, 0, 1, 0, 0, 0, 1], 'mù đỏ': [0.11238, 0.88762, 0, 0.11238, 0.88762, 0, 0.00401, -0.00401, 1], 'mù lục': [0.29275, 0.70725, 0, 0.29275, 0.70725, 0, -0.02234, 0.02234, 1] };
+    const lab = (c: THREE.Color, m: number[]) => {
+      const [r, g, b] = [0, 3, 6].map((i) => Math.min(1, Math.max(0, m[i] * c.r + m[i + 1] * c.g + m[i + 2] * c.b))), f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+      const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+      return new THREE.Vector3(116 * y - 16, 500 * (x - y), 200 * (y - z));
+    };
+    const stripe = new THREE.Color(1, 0.2, 0.02), wait = inks(false), ready = inks(true);
+    expect([wait.length, ready.length]).toEqual([1, 1]); expect(wait).not.toEqual(ready);
+    const c = new THREE.Color(wait[0]);
+    expect(c.r).toBeLessThanOrEqual(Math.min(c.g, c.b));
+    for (const [eye, m] of Object.entries(SEE)) expect(lab(c, m).distanceTo(lab(stripe, m)), eye).toBeGreaterThanOrEqual(30);
+  });
   it('mọi lớp lửa, khói, băng, tia đều biết chỗ đang báo đòn để nhường', () => {
     const fx = new Fx(), own = fx as unknown as Record<string, { mesh?: THREE.Object3D; root?: THREE.Object3D }>, blind: string[] = [];
     for (const k of ['under', 'over', 'parts', 'rib', 'slash', 'blast', 'chariots']) (own[k].mesh ?? own[k].root)!.traverse((o) => {
