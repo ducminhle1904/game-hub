@@ -13,7 +13,7 @@ export interface Prefs { name: string; quality: Quality; master: number; music: 
 export interface GfxApi {
   readonly renderer: THREE.WebGLRenderer; readonly scene: THREE.Scene; readonly camera: THREE.PerspectiveCamera;
   /** số điểm ảnh của bộ đệm trên một điểm CSS */ readonly pixelRatio: number;
-  /** 'camp' = trại trước cổng hầm */ setBiome(f: FloorData | 'camp'): void; setQuality(q: Quality): void; resize(): void; adapt(): void;
+  /** 'camp' = trại trước cổng hầm, 'win' 'lose' = màn kết ngoài rừng */ setBiome(f: FloorData | CampSky): void; setQuality(q: Quality): void; resize(): void; adapt(): void;
   /** 0..1, boss đoạn 2 làm phòng tối đi; chuyển mượt */ darkness(k: number): void;
   /** chỉ còn thấy trong vòng bán kính r quanh nhân vật, 0 = bình thường; black = ngoài vòng đen hẳn (đang bị dắt đi). Gọi mỗi khung, tự chuyển mượt */ sight(r: number, black: boolean): void;
   /** tông màu phủ: cõi âm, đang đeo khăn, Mắt Đêm */ shade(k: 'none' | 'twin' | 'veil' | 'eye'): void;
@@ -97,8 +97,11 @@ export interface FxApi {
 /**
  * Trại trước cổng hầm: cảnh nền của mọi màn ngoài trận, chuyển màn là camera bay sang góc khác (snap thì nhảy, đã có màn đen của giao diện che).
  * relics: chọn phép · descend: cả nhóm cầm đuốc xuống cầu thang · win: ăn mừng bên rương vàng · lose: cả nhóm nằm, Vua Xương cười.
+ * Chương 3 (`outdoors`): win là sớm hửng nắng ở bìa rừng, lose là đêm mưa dưới gốc chiên đàn.
  */
 export type CampView = 'menu' | 'lobby' | 'relics' | 'descend' | 'win' | 'lose';
+/** trời của cảnh: trong trại và hầm, hay hai màn kết ngoài rừng */
+export type CampSky = 'camp' | 'win' | 'lose';
 export interface CampSeat { id: number; cls: ClassId; ready: boolean; me: boolean; away: boolean }
 /** chỗ treo biển tên ở sảnh, px trên màn hình: (x, y) chân bệ phía trước, (hx, hy) đỉnh đầu; id 0 = bệ trống */
 export interface SeatMark { id: number; x: number; y: number; hx: number; hy: number; /** model còn đang tải */ wait?: boolean }
@@ -116,6 +119,8 @@ export interface CampApi {
   /** relics: đang trỏ thẻ này, null = thôi */ hover(i: number | null): void;
   /** relics: nhân vật của mình bước tới cầm di vật này */ take(i: number): void;
   relicMarks(): readonly RelicMark[];
+  /** gọi trước khi sang win, lose: màn kết ở ngoài rừng kèm số phận con cọp, null = trong hầm */ outdoors(e: { fate?: Fate } | null): void;
+  /** tải sẵn model của màn kết ngoài rừng */ loadEnds(): Promise<void>;
   /** người trong phòng, dùng cho mọi góc; relics: ready = đã chọn xong */ seats(list: CampSeat[], solo: boolean): void;
   /** nhân vật của mình diễn chiêu lên bù nhìn; null = thôi */ demo(s: Slot | null): void;
   /** sảnh: chỗ treo biển tên. win, lose: chân và đỉnh đầu từng người, id 0 không có */ marks(): readonly SeatMark[];

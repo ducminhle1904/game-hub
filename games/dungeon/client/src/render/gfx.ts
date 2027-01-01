@@ -5,7 +5,7 @@ import { createEnvMap, type EnvMap } from '@hub/core/render/env.ts';
 import { CLOUD } from '@hub/core/render/shadow.ts';
 import { damp } from '@hub/core/math.ts';
 import type { FloorData, V2 } from '../../../shared/types.ts';
-import type { GfxApi, Quality, RigApi } from '../contracts.ts';
+import type { CampSky, GfxApi, Quality, RigApi } from '../contracts.ts';
 import { BASE, LOOKS, type Look } from './looks.ts';
 import { VOID } from './stage-env.ts';
 import { DETAIL, U } from './cutaway.ts';
@@ -20,6 +20,12 @@ const PRESETS: Record<Quality, Preset> = {
 };
 /** trại đêm trước cổng hầm: trăng lạnh sau lưng cổng, lửa trại ấm phía trước */
 const CAMP: Look = { sky: 0x6f8cff, ground: 0x33203a, moon: 0xa4bcff, shade: [0.025, 0.035, 0.095], tint: [1.06, 1.0, 0.95], fog: [0x151b3d, 24, 62], sun: [-0.45, 0.8, -0.35], hemi: 0.7, key: 1.6, mist: [0.09, 0.14, 0.27, 0.9, -0.25, 1.1] };
+/** trời của trại và của hai màn kết ngoài rừng: trời làng lúc đã tạnh (nắng sớm từ bên trái) và lúc đang mưa */
+const SKIES: Record<CampSky, Look> = {
+  camp: CAMP,
+  win: { ...LOOKS.village, ...LOOKS.village.after, sun: [-0.55, 0.62, 0.45], fog: [0xe8cfa6, 24, 62], hemi: 1.5, key: 3 },
+  lose: { ...LOOKS.village, fog: [0x262b30, 24, 58], sun: [0.3, 1, 0.35] },
+};
 
 /** vòng sóng âm của tiếng dẫn đường, vẽ trong lớp chỉnh màu nên trong bóng tối đen vẫn thấy. fx.ts ghi: ring = (x, z, bán kính, độ rõ) */
 export const CUE = { ring: new THREE.Uniform(new THREE.Vector4(0, 0, 0, 0)), color: new THREE.Uniform(new THREE.Color()) };
@@ -126,9 +132,9 @@ export class Gfx implements GfxApi {
     this.scene.add(this.moon, this.moon.target, this.hemi);
     this.setQuality('high');
   }
-  setBiome(f: Pick<FloorData, 'look'> | 'camp'): void {
-    this.look = f === 'camp' ? CAMP : LOOKS[f.look];
-    this.after = f === 'camp' ? undefined : LOOKS[f.look].after;
+  setBiome(f: Pick<FloorData, 'look'> | CampSky): void {
+    this.look = typeof f === 'string' ? SKIES[f] : LOOKS[f.look];
+    this.after = typeof f === 'string' ? undefined : LOOKS[f.look].after;
     this.turn = this.turnTo = this.airy = this.airyTo = 0;
     this.sunDir.fromArray(this.look.sun ?? [0.45, 1, 0.2]).normalize();
     this.envMap?.dispose();

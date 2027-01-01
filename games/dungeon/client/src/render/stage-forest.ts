@@ -14,7 +14,8 @@ import { cells } from './stage-tide.ts';
 /** đất chạy ra ngoài mép phòng (m), cỡ mảng đất để loại phần ngoài khung, khoảng tán phải lùi khỏi mép phòng */
 const OUT = 24, CHUNK = 24, SETBACK = 1.5, /** cây gần mép hơn mức này mới đổ bóng */ CAST = 6.5;
 const RIM = surface({ vertexColors: true, roughness: 0.9 }, 'rim'), LOW = surface({ vertexColors: true, roughness: 0.9 });
-const DRY = surface({ vertexColors: true, roughness: 0.96 }), WET = shiny(surface({ vertexColors: true, roughness: 0.72 }), { amount: 0.8, rim: 1.2, blur: 0, far: 0, wet: 0.55 });
+const DRY = surface({ vertexColors: true, roughness: 0.96 });
+export const WET = shiny(surface({ vertexColors: true, roughness: 0.72 }), { amount: 0.8, rim: 1.2, blur: 0, far: 0, wet: 0.55 });
 
 /** Khoảng cách ra ngoài mép phòng hay lối đi (0 = đang ở trong) và hướng ra ngoài, trên lưới 1 m. */
 export class Rim {

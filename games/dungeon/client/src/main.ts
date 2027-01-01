@@ -104,6 +104,7 @@ couch.ctx = () => ({ world, camYaw: rig.yaw, aspect: innerWidth / innerHeight, o
 couch.onMsg = onMsg;
 function couchGrid() { const r = floor?.rooms.find((q) => q.puzzle?.kind === 'seer'), z = r?.puzzle; return r && z?.kind === 'seer' ? { room: r.id, nx: z.nx, nz: z.nz } : null; }
 couch.onWhere = (id) => actors.beacon(id);
+camp.sky = (k) => gfx.setBiome(k);
 camp.tint = (id) => (couch.on ? couch.colorOf(id) : undefined);
 /** chơi chung: quái vừa trúng đòn lúc nào, để chỉ khi đó mới hiện máu */
 const struck = new Map<number, number>();
@@ -237,6 +238,7 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
   loading = null; playing = true; lift = 2;
   // di vật tải ngầm sau khi tầng đã hiện, để kịp màn chọn phép
   void camp.wantRelics(); void actors.wantRelics();
+  if (CHAPTERS[f.ch].ends) void camp.loadEnds(); // vào trận rồi mới tải, để màn kết hiện ngay
   ui.screen('game'); ui.announce(`Tầng ${m.n}`, f.name, 'floor'); audio.track(calm());
   // tin tới trong lúc tải: áp trạng thái món đồ, bỏ phần trình diễn đã qua
   const late = held; held = [];
@@ -326,7 +328,7 @@ function onMsg(m: ServerMsg): void {
     }
     case 'seer': stage?.safe(m.room, m.safe); break;
     case 'mind': mind = m.m; break;
-    case 'over': halt(); draft = null; clearView(); seats(); toCamp(m.win ? 'win' : 'lose'); if (couch.on && room) ui.room(room, room.host, false); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); if (!couch.on && !CHAPTERS[m.chapter].hidden) recordRun(m, me); break; // chương còn ẩn chỉ để thử, không ghi vào thành tích
+    case 'over': halt(); draft = null; clearView(); seats(); camp.outdoors(CHAPTERS[m.chapter].ends ? { fate: m.fate } : null); toCamp(m.win ? 'win' : 'lose'); if (couch.on && room) ui.room(room, room.host, false); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); if (!couch.on && !CHAPTERS[m.chapter].hidden) recordRun(m, me); break; // chương còn ẩn chỉ để thử, không ghi vào thành tích
     case 'chat': ui.chat(m.name, m.text, m.id === me); audio.play('chat'); break;
     case 'error': ui.toast(m.msg, 'bad'); audio.play('uiError'); if (!room) { history.replaceState(null, '', location.pathname); toMenu(); } break;
   }

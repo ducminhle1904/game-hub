@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { damp } from '@hub/core/math.ts';
 import { CLASSES, HELIOS } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
-import type { ClassId, Elem, GameEvent, Shape, Slot, ZoneKind } from '../../../shared/types.ts';
-import type { CampApi, CampSeat, CampView, FxApi, FxCtx, RelicMark, SeatMark, StageApi, ViewPlayer } from '../contracts.ts';
+import type { ClassId, Elem, Fate, GameEvent, Shape, Slot, ZoneKind } from '../../../shared/types.ts';
+import type { CampApi, CampSeat, CampSky, CampView, FxApi, FxCtx, RelicMark, SeatMark, StageApi, ViewPlayer } from '../contracts.ts';
 import type { Juice } from '@hub/core/juice.ts';
 import type { MomentName } from '../feel.ts';
 import { Actor, Actors } from './actors.ts';
@@ -84,6 +84,7 @@ export class Camp implements CampApi {
   /** đồ ngoài trời, ẩn khi đang ở trong hầm */ private out = new THREE.Group();
   private rooms: CampRooms;
   private outLights: { pos: THREE.Vector3; color: number; power: number; dist: number }[];
+  /** bầu trời hợp với cảnh đang xem, main.ts nối sang gfx */ sky: (k: CampSky) => void = () => {}; private air: CampSky = 'camp';
   /** giây trong cú che màn đen, âm = không che; pending: góc sẽ chuyển tới giữa cú che */ private cover = -1; private pending: CampView | null = null;
 
   constructor(fx: FxApi, juice: Juice<MomentName>) {
@@ -198,6 +199,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     this.demo(null);
     this.settle();
     if (!on) return;
+    this.air = 'camp';
     U.field.value = this.field; U.fieldBox.value.set(0, 0, 1, 1); U.me.value.set(1e4, 0, 1e4); for (const h of U.heroes.value) h.set(1e4, 0, 1e4); for (const h of U.heroView.value) h.set(0, 0, 1e6); U.rev.value = 0;
     this.ui ??= document.querySelector('#ui');
   }
@@ -225,6 +227,8 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     this.pending = null;
     this.kind = v;
     this.out.visible = !isRoom(v);
+    const air = this.rooms.outside(v) ? v : 'camp';
+    if (air !== this.air) { this.air = air; this.sky(air); }
     if (isRoom(v)) this.rooms.show(v);
     else {
       this.rooms.leave();
@@ -302,7 +306,9 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     if (this.trims) this.trims.instanceMatrix.needsUpdate = true;
   }
 
-  // ── chọn phép, chuyển tầng ──
+  // ── chọn phép, chuyển tầng, màn kết ──
+  outdoors(e: { fate?: Fate } | null): void { this.rooms.outdoors(e); }
+  loadEnds(): Promise<void> { return this.rooms.loadEnds(); }
   depth(p: number): void { this.rooms.depth(p); }
   offer(list: readonly string[], whisper: string | null): void { this.rooms.offer(list, whisper); }
   hover(i: number | null): void { this.rooms.hover(i); }
@@ -503,7 +509,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
 
   update(dt: number, _t: number, cam: THREE.PerspectiveCamera): void {
     // sương chỉ ở ngoài trời: trong các khu hầm nó làm bạc cửa xa và bậc thang
-    MIST.density = this.out.visible ? 0.9 : 0;
+    MIST.density = this.out.visible ? 0.9 : this.air === 'camp' ? 0 : 0.4;
     if (!this.root.visible) return;
     this.t += dt;
     const t = this.t, calm = !!this.ui?.classList.contains('calm');
@@ -522,6 +528,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
       this.black.visible = k > 0; this.black.material.uniforms.k.value = k;
       if (this.cover >= COVER) this.cover = -1;
     }
+    if (this.rooms.waiting) { this.cover = COVER / 2; this.black.visible = true; this.black.material.uniforms.k.value = 1; }
     this.camera(dt, cam, calm);
     this.relayout();
     this.updateDemo(dt);

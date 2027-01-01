@@ -4,10 +4,11 @@ import type { MomentName } from '../feel.ts';
 import * as THREE from 'three';
 import { damp } from '@hub/core/math.ts';
 import { BOONS, CLASSES } from '../../../shared/config.ts';
-import type { ClassId } from '../../../shared/types.ts';
+import type { ClassId, Fate } from '../../../shared/types.ts';
 import type { CampSeat, CampView, RelicMark, SeatMark, ViewPlayer } from '../contracts.ts';
 import { waitGem } from './assets.ts';
 import { Actor, Actors } from './actors.ts';
+import { ForestEnd } from './camp-forest.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { shiny } from './materials.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
@@ -75,6 +76,7 @@ export class CampRooms {
   private walk = 0; private pace = 2; private progress = 0; private deep = 0;
   private king: Actor | null = null; private kingAct = 0; private kingNext = 0;
   private confetti: THREE.InstancedMesh | null = null; private coins: THREE.InstancedMesh | null = null;
+  private ends = new ForestEnd(); /** thắng, thua diễn ra ngoài rừng (chương 3) */ private wild = false;
   private v = new THREE.Vector3(); private w = new THREE.Vector3();
   private col = new THREE.Color(); private col2 = new THREE.Color();
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private sc = new THREE.Vector3();
@@ -82,6 +84,7 @@ export class CampRooms {
   constructor(actors: Actors, lights: THREE.PointLight[], juice: Juice<MomentName>) {
     this.actors = actors; this.lights = lights; this.juice = juice;
     for (const k of Object.keys(AT) as Room[]) { const g = this.zones[k]; g.position.x = AT[k]; g.visible = false; this.root.add(g); }
+    for (const k of ['win', 'lose'] as const) { const g = this.ends[k]; g.position.x = AT[k]; g.visible = false; this.root.add(g); }
     this.root.visible = false;
   }
 
@@ -129,9 +132,15 @@ export class CampRooms {
 
   show(kind: Room | null): void {
     this.root.visible = !!kind;
-    for (const k of Object.keys(AT) as Room[]) this.zones[k].visible = k === kind;
+    for (const k of Object.keys(AT) as Room[]) this.zones[k].visible = k === kind && !this.outside(k);
+    for (const k of ['win', 'lose'] as const) this.ends[k].visible = k === kind && this.wild;
     if (kind) { if (kind !== this.kind) this.age = 0; this.kind = kind; }
   }
+  /** màn kết sắp tới ở ngoài rừng, kèm số phận con cọp; null = trong hầm */
+  outdoors(e: { fate?: Fate } | null): void { this.wild = !!e; this.ends.fate = e?.fate; if (e) void this.ends.load(); }
+  loadEnds(): Promise<void> { return this.ends.load(); }
+  outside(k: CampView): k is 'win' | 'lose' { return this.wild && (k === 'win' || k === 'lose'); }
+  /** đang xem cảnh mà model chưa về */ get waiting(): boolean { return this.outside(this.kind) && !this.ends.ready; }
   /** xếp người vào chỗ của khu đang xem, mình đứng chỗ đầu; trả về danh sách cho Actors */
   sit(list: CampSeat[]): ViewPlayer[] {
     const old = this.seats, x0 = AT[this.kind];
@@ -201,11 +210,12 @@ export class CampRooms {
       const k = Math.max(1, 1.5 / aspect), dive = entering >= 0 ? ease(0, 0.6, entering) : 0;
       g.to.set(x, -1.4 - dive * 2.4, -4 - dive * 5); g.pos.set(x + drift, -1.4 + 7.4 * k - dive * 1.6, -4 + 12.2 * k - dive * 4);
     } else {
-      const win = this.kind === 'win';
+      const win = this.kind === 'win', wild = this.outside(this.kind);
       g.fov = 32; g.oy = win ? 0.13 : 0.11;
       // vào khung: camera trôi nhẹ tới
       const d = back(win ? 17 : 17.5, 6.2) * (1 + (1 - ease(0, 1.6, this.age)) * 0.12 * sway);
-      g.to.set(x, win ? 1.7 : 2.5, -1.8); g.pos.set(x + drift, (win ? 1.7 : 2.5) + d * 0.26, -1.8 + d * 0.966);
+      const y = win ? 1.7 : 2.5, up = wild ? 0.15 : 0.26;
+      g.to.set(x, y, -1.8); g.pos.set(x + drift, y + d * up, -1.8 + d * 0.966);
     }
   }
 
@@ -220,7 +230,7 @@ export class CampRooms {
     this.t = t; this.age += dt;
     if (this.kind === 'relics') this.updateRelics(dt, t, P, rings);
     else if (this.kind === 'descend') this.updateStairs(dt, t, entering, P);
-    else if (this.kind === 'win') this.updateWin(t, P);
+    else if (this.kind === 'win') this.updateWin(dt, t, P);
     else this.updateLose(dt, t, P);
   }
 
@@ -359,7 +369,7 @@ export class CampRooms {
     this.lamp(7, 0, 5, 4, 0xffd8b0, 14, 14).color.lerp(this.col2.setHex(0x90b8ff), d);
   }
 
-  private updateWin(t: number, P: Sprites): void {
+  private updateWin(dt: number, t: number, P: Sprites): void {
     const x0 = AT.win;
     this.seats.forEach((s, i) => { s.p.y = Math.abs(Math.sin(t * 4.2 + i * 1.9)) * PARTY[s.p.cls].hop; });
     for (const s of this.seats) {
@@ -367,6 +377,7 @@ export class CampRooms {
       P.push(s.p.x, 0.15, s.p.z, SH.GLOW, 3, 1.2, c.r, c.g, c.b, 0.3);
       if (s.p.cls === 'mage') for (let n = 0; n < 8; n++) { const u = (t * 0.7 + n / 8) % 1, a = n * 2.4 + t * 2; P.push(s.p.x + Math.cos(a) * u, 2.6 + Math.sin(u * Math.PI) * 0.8, s.p.z + Math.sin(a) * u, SH.STAR, 0.24, 0.24, c.r, c.g, c.b, 1 - u); }
     }
+    if (this.wild) { this.dawn(dt, t, P); return; }
     const C = this.confetti!, G = this.coins!;
     for (let i = 0; i < C.count; i++) {
       const u = (t * (0.1 + rand(i) * 0.09) + rand(i + 7)) % 1;
@@ -403,6 +414,7 @@ export class CampRooms {
   }
 
   private updateLose(dt: number, t: number, P: Sprites): void {
+    if (this.wild) { this.night(dt, t, P); return; }
     const x0 = AT.lose, k = this.king!;
     if (t >= this.kingNext) {
       const clip = ['Taunt', 'Taunt_Longer', 'Idle_Combat'][this.kingAct++ % 3];
@@ -431,6 +443,21 @@ export class CampRooms {
     this.lamp(5, 3.4, 2, -3, 0x6090ff, 6, 6);
     this.lamp(6, 0, 1.5, 2.4, 0x50e8c8, 5, 7);
     this.lamp(7, 0, 5, 4, 0x9ab0ff, 16, 14);
+  }
+
+  // ── ngoài rừng: nắng và trời do gfx lo, đèn điểm chỉ soi thêm mặt người; đèn không có thân đèn nên chỉ dùng hai đèn không quầng (1 và 7)
+  private dark(): void { for (let i = 0; i < 8; i++) this.lights[i].intensity = 0; }
+  private dawn(dt: number, t: number, P: Sprites): void {
+    this.dark();
+    if (!this.ends.ready) return;
+    this.ends.updateWin(dt, t, AT.win, P);
+    this.lamp(7, 0, 4, 5, 0xffe2b0, 16, 15); this.lamp(1, 4.5, 3, -3, 0xffd080, 10, 9);
+  }
+  private night(dt: number, t: number, P: Sprites): void {
+    this.dark();
+    if (!this.ends.ready) return;
+    this.ends.updateLose(dt, t, AT.lose, P);
+    this.lamp(7, 0, 5, 4.5, 0xa8c0d8, 18, 15); this.lamp(1, 0, 4.4, -4.6, 0xffc050, 12 + Math.sin(t * 1.4) * 3, 7);
   }
 
   private project(x: number, y: number, z: number, cam: THREE.Camera): THREE.Vector3 {
