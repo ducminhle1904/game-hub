@@ -4,6 +4,8 @@ import type { Juice } from '@hub/core/juice.ts';
 import type { MomentName } from './feel.ts';
 import type * as THREE from 'three';
 import type { ClassId, Elem, EnemyKind, Fate, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
+import type { FateView } from './ui/fate.ts';
+import type { Sign } from './ui/signs.ts';
 import type { World } from '../../shared/world.ts';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
@@ -122,7 +124,7 @@ export interface CampApi {
   relicMarks(): readonly RelicMark[];
   /** gọi trước khi sang win, lose: màn kết ở ngoài rừng kèm số phận con cọp, null = trong hầm */ outdoors(e: { fate?: Fate } | null): void;
   /** camera đang lùi xa thêm bao nhiêu mét, để đẩy sương ra theo */ readonly far: number;
-  /** tải sẵn model của màn kết ngoài rừng */ loadEnds(): Promise<void>;
+  /** tải sẵn model của màn kết ngoài rừng */ loadEnds(floor: number): Promise<void>;
   /** người trong phòng, dùng cho mọi góc; relics: ready = đã chọn xong */ seats(list: CampSeat[], solo: boolean): void;
   /** nhân vật của mình diễn chiêu lên bù nhìn; null = thôi */ demo(s: Slot | null): void;
   /** sảnh: chỗ treo biển tên. win, lose: chân và đỉnh đầu từng người, id 0 không có */ marks(): readonly SeatMark[];
@@ -141,6 +143,8 @@ export interface HudState {
   skills: HudSkill[]; mates: HudMate[];
   boss: { kind: EnemyKind; name: string; hp: number; stagger: number; phase: number; immune: boolean } | null;
   /** gợi ý phím E cạnh món đồ; hold = 0..1 tiến độ giữ */ prompt: { key: string; text: string; hold: number } | null;
+  /** đang chọn số phận con cọp */ fate: FateView | null;
+  /** biển chỉ chỗ của câu đố đang giải */ signs: readonly Sign[];
   /** nhắc việc của phòng, ví dụ "Đè đủ 2 phiến đá: 1/2" */ goal: string | null;
   ping: number; fps: number;
 }
@@ -178,7 +182,7 @@ export interface UIApi {
   tags(list: Tag[]): void;
   /** số sát thương, hồi máu bay lên ở điểm màn hình */ number(x: number, y: number, text: string, kind: 'dmg' | 'crit' | 'mine' | 'heal' | 'block' | 'react'): void;
   toast(text: string, kind?: 'info' | 'good' | 'bad'): void;
-  /** chữ lớn giữa màn hình: tên tầng, boss, phòng xong */ announce(title: string, sub: string, kind: 'floor' | 'boss' | 'good' | 'bad', /** tên ô icon; thiếu thì đoán theo tin */ art?: string): void;
+  /** chữ lớn giữa màn hình: tên tầng, boss, phòng xong */ announce(title: string, sub: string, kind: 'floor' | 'boss' | 'good' | 'bad', /** tên ô icon; thiếu thì đoán theo tin */ art?: string, /** nằm ở dải dưới, chữ nhỏ hơn: lúc giữa màn hình có thứ phải nhìn */ low?: boolean): void;
   /** viền đỏ khi trúng đòn; angle trên màn hình, 0 = lên */ hurt(k: number, angle: number | null): void;
   chat(name: string, text: string, mine: boolean): void;
   draft(list: string[], ends: number, now: () => number, picked: number | null, done: string[], whisper?: { boon: string; cost: number }): void;

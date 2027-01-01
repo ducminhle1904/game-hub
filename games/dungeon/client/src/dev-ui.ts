@@ -32,6 +32,7 @@ function hudState(kind: string): HudState {
     ],
     boss: kind === 'boss' ? { kind: 'king', name: 'Vua Xương', hp: 0.54, stagger: 0.7, phase: 2, immune: false } : null,
     prompt: kind === 'down' ? null : { key: 'E', text: 'Giữ để cứu Bảo', hold: 0.6 },
+    fate: null, signs: [],
     goal: kind === 'boss' ? 'Thắp đủ chậu than: 1/3' : 'Đè đủ 2 phiến đá: 1/2',
     ping: 28, fps: 60,
   };

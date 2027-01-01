@@ -6,6 +6,8 @@ import { CLASSES, LEVEL } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
 import type { EnemyKind, RoomSettings, SnapPlayer } from '../../../shared/types.ts';
 import { LEVEL_NAME } from '../ui/text.ts';
+import { createFate, type FateView } from '../ui/fate.ts';
+import { createSigns, type Sign } from '../ui/signs.ts';
 import { chapterPick } from '../ui/chapter-pick.ts';
 import { pic, setPic } from '../ui/pics.ts';
 import { TRICK_TEXT } from '../ui/tricks.ts';
@@ -14,7 +16,7 @@ import { SEAT_COLORS } from './pads.ts';
 
 /** người ở ngoài khung: mũi tên ở mép màn, góc theo chiều kim đồng hồ từ hướng sang phải */
 export interface Arrow { x: number; y: number; angle: number; color: string; name: string }
-export interface CouchHud { arrows: readonly Arrow[]; /** giờ phòng */ now: number; floor: string; souls: number; /** lửa hồn lúc đầu lượt */ soulsMax: number; goal: string | null; boss: { kind: EnemyKind; name: string; hp: number } | null; players: readonly SnapPlayer[] }
+export interface CouchHud { arrows: readonly Arrow[]; /** giờ phòng */ now: number; floor: string; souls: number; /** lửa hồn lúc đầu lượt */ soulsMax: number; goal: string | null; fate: FateView | null; signs: readonly Sign[]; boss: { kind: EnemyKind; name: string; hp: number } | null; players: readonly SnapPlayer[] }
 
 export function createCouchScreen(net: CouchNet, on: { leave(): void; settings(s: Partial<RoomSettings>): void; resume(): void; stop(): void }) {
   const qr = el('div', 'cq'), code = el('strong', 'ccode'), url = el('small'), list = el('div', 'clist'), hint = el('p', '', 'Quét mã bằng điện thoại để vào chơi (tối đa 4 người).');
@@ -29,8 +31,8 @@ export function createCouchScreen(net: CouchNet, on: { leave(): void; settings(s
     return { box, face, ult, name, cls, bar };
   });
   const boxed = el('div', 'cboxed card'), arrows = Array.from({ length: 4 }, () => { const tip = el('b', '', '➤'), who = el('span'), a = el('div', 'carrow', tip, who); return { a, tip, who }; });
-  const top = el('div', 'ctop', el('div', 'cwhere card', where, souls), boss, goal);
-  const hud = el('div', 'chud', boxed, ...arrows.map((x) => x.a), top, el('div', 'cmates', ...cards.map((c) => c.box)));
+  const fate = createFate(false), top = el('div', 'ctop', el('div', 'cwhere card', where, souls), boss, goal, fate.root);
+  const signs = createSigns(), hud = el('div', 'chud', signs.root, boxed, ...arrows.map((x) => x.a), top, el('div', 'cmates', ...cards.map((c) => c.box)));
   const pause = el('div', 'cpause card', el('h2', '', 'Tạm dừng'), button('primary', on.resume, 'Chơi tiếp'), button('back', on.stop, 'Về sảnh'));
   const root = el('div', 'couch-ui', lobby, draft, hud, pause);
   root.hidden = true;
@@ -82,6 +84,7 @@ export function createCouchScreen(net: CouchNet, on: { leave(): void; settings(s
       });
       text(where, h.floor); text(souls, `Lửa hồn ${h.souls}/${h.soulsMax}`);
       goal.hidden = !h.goal; if (h.goal) text(goal, h.goal);
+      fate.set(h.fate); signs.set(h.signs);
       top.classList.toggle('aside', h.boss?.kind === 'treant');
       boss.hidden = !h.boss; if (h.boss) { text(bossName, h.boss.name); bossBar.style.width = `${Math.round(h.boss.hp * 100)}%`; }
       cards.forEach((c, seat) => {

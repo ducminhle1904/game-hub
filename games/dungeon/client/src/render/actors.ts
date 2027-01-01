@@ -15,6 +15,7 @@ import { BONE_MAT, boneHand } from './keeper.ts';
 import { actorMaterial, makeUniforms, type ActorUniforms } from './actor-material.ts';
 import { Holding } from './holding.ts';
 import { Plant } from './plant.ts';
+import { StandIns } from './stand-in.ts';
 import { jump, FOES, HEROES, Layer, clipLength, instance, loadRigs, ready, strideSpeed, type Def } from './rigs.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
@@ -368,6 +369,7 @@ export class Actors implements ActorsApi {
   private leapPos: LeapPos = { x: 0, z: 0, y: 0, k: 0 };
   private stamp = 0; private t = 0; private warm = 3;
   private dummies = new THREE.Group();
+  /** quái mà model chưa về */ private blank = new StandIns();
   /** loại đã có hình mồi: dựng lại mỗi tầng thì mỗi hình thêm một texture xương, không ai trả */ private primed = new Set<string>();
   private blobs = new Decals(64, false, 2);
   private rings = new Decals(40, true, 3);
@@ -383,7 +385,7 @@ export class Actors implements ActorsApi {
   /** bàn tay xương nắm tay mình khi đang bị dắt đi */ private guide = new THREE.Mesh(boneHand(), BONE_MAT);
 
   constructor() {
-    this.root.add(this.blobs.mesh, this.rings.mesh, this.glow.mesh, this.dummies, this.guide, this.orbit.root, this.hecate.mesh, this.heroes2.root, this.heroes3.root);
+    this.root.add(this.blobs.mesh, this.rings.mesh, this.glow.mesh, this.dummies, this.blank.mesh, this.guide, this.orbit.root, this.hecate.mesh, this.heroes2.root, this.heroes3.root);
     this.guide.visible = false; this.guide.frustumCulled = false; this.guide.scale.setScalar(1.3);
     const mats = [0, 1, 2].map(iconMaterial);
     for (let i = 0; i < 12; i++) { const s = new THREE.Sprite(mats[i % 3]); s.scale.setScalar(0.62); s.visible = false; s.renderOrder = 20; this.icons.push(s); this.root.add(s); }
@@ -448,7 +450,7 @@ export class Actors implements ActorsApi {
       a.reset(0, 0, 0); a.root.position.y = -30; if (a.band) a.band.visible = true; a.mesh.frustumCulled = false; this.dummies.add(a.root); if (key in HEROES) this.mock.push(a);
       if (key in HEROES && !this.primed.has('ghost')) { this.primed.add('ghost'); const g = new Actor(a.def, true); g.reset(0, 0, 0); g.setLook(1); g.root.position.y = -30; g.mesh.frustumCulled = false; this.dummies.add(g.root); }
     }
-    this.dummies.visible = true;
+    this.dummies.visible = true; this.blank.prime();
     for (const c of Object.keys(HEROES)) for (const a of this.pool.get(c) ?? []) a.veiled();
     // bản mồi của tướng cũng mang lớp viền, hiện vài khung dưới sàn
     for (const a of this.mock) for (const m of a.veiled() ?? []) m.visible = true;
@@ -492,11 +494,12 @@ export class Actors implements ActorsApi {
   }
   foes(list: SnapEnemy[]): void {
     const stamp = ++this.stamp;
+    this.blank.begin();
     for (const s of list) {
       let a = this.fs.get(s[0]);
       if (!a) {
         const kind = ENEMY_KINDS[s[1]];
-        if (!ready(FOES[kind])) continue; // model còn đang tải ngầm: hiện ra ngay khi về
+        if (!ready(FOES[kind])) { this.blank.show(s, FOES[kind]); continue; } // model còn đang tải ngầm: hình tạm, đổi sang hình thật ngay khi về
         a = this.take(kind, FOES[kind], kind === 'lurker' || kind === 'tiger'); a.id = s[0]; a.reset(s[2], s[3], s[4]); a.both(a.def.idle, 0.01, 1, false, false, idlePhase(a));
         if (this.spawned.delete(s[0]) || s[6] & EF.SPAWN) this.appear(a);
         this.fs.set(s[0], a);
@@ -504,6 +507,7 @@ export class Actors implements ActorsApi {
       a.stamp = stamp;
       this.snapF.set(s[0], s);
     }
+    this.blank.end();
     for (const [id, a] of this.fs) if (a.stamp !== stamp) {
       this.fs.delete(id); this.snapF.delete(id);
       if (a.exit === 'mist') { this.free(a); continue; }
@@ -735,6 +739,7 @@ export class Actors implements ActorsApi {
     for (const [id, a] of this.ps) dome = this.player(a, this.snapP.get(id)!, dt, dome);
     this.heroes2.team(this.ps.values(), this.glow);
     for (const [id, a] of this.fs) dome = this.foe(a, this.snapF.get(id)!, dt, dome);
+    this.blank.update(dt, this.t, this.warm > 0);
     for (let i = this.dead.length - 1; i >= 0; i--) {
       const a = this.dead[i];
       a.dying += dt;
@@ -1110,7 +1115,7 @@ export class Actors implements ActorsApi {
     for (const a of this.ps.values()) this.free(a);
     for (const a of this.fs.values()) this.free(a);
     for (const a of this.dead) this.free(a);
-    this.orbit.end(); this.ps.clear(); this.fs.clear(); this.snapP.clear(); this.snapF.clear(); this.dead.length = 0; this.spawned.clear();
+    this.blank.clear(); this.orbit.end(); this.ps.clear(); this.fs.clear(); this.snapP.clear(); this.snapF.clear(); this.dead.length = 0; this.spawned.clear();
     for (const d of this.domes) d.visible = false;
     this.guide.visible = false; for (const s of this.icons) s.visible = false;
     this.blobs.begin(); this.blobs.end(); this.rings.begin(); this.rings.end(); this.glow.begin(); this.glow.end(); this.hecate.begin(); this.hecate.end();

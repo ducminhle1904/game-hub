@@ -7,6 +7,7 @@ export interface PadButton {
   /** số nút trong gói, 0..11 */ i: number;
   /** main: nút lớn · a b c d: bốn nút quanh ngón cái, a gần nhất · act: nút dài phía trên, chỉ khai khi có việc để làm */ slot: 'main' | 'a' | 'b' | 'c' | 'd' | 'act';
   label: string; pic?: PadPic;
+  /** dòng nhỏ ở mép dưới nút, nói bấm thì được gì (tối đa 20 chữ) */ note?: string;
   /** kéo trên nút để ngắm */ aim?: boolean;
   /** đang hồi: ms còn lại và tổng; điện thoại tự đếm */ cd?: { left: number; total: number };
   /** không dùng được lúc này: mờ, vẫn bấm được */ off?: boolean;
@@ -47,6 +48,7 @@ function button(v: unknown): PadButton | null {
   if (i === null || !SLOTS.includes(v.slot as string) || !label) return null;
   const b: PadButton = { i, slot: v.slot as PadButton['slot'], label };
   const p = pic(v.pic); if (p) b.pic = p;
+  const note = str(v.note, 20); if (note) b.note = note;
   if (v.aim === true) b.aim = true;
   if (v.off === true) b.off = true;
   if (isObj(v.cd)) {

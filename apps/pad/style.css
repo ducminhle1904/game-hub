@@ -48,6 +48,9 @@ body { background: var(--bg); color: var(--cream); font: 800 16px/1.2 'Baloo 2',
 .face .pic { width: calc(var(--pic) * var(--k) * var(--u)); height: calc(var(--pic) * var(--k) * var(--u)); }
 .pictured .face { font-size: max(12px, calc(13 * var(--u))); }
 .touch-btn.key.off > .face { opacity: .4; }
+/* nằm đè mép dưới nút, không chạm nút bên dưới; không theo co chữ của nút */
+.face .note { position: absolute; left: 50%; bottom: calc(-4 * var(--u)); translate: -50%; padding: 2px 8px; border: 2px solid var(--ink); border-radius: 20px; background: var(--sun); white-space: nowrap; font-size: max(12px, calc(14 * var(--u))); font-weight: 700; line-height: 1.15; }
+.face:has(.note) > span { translate: 0 -40%; }
 .cd { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; padding-top: 4px; color: #fff; font-size: calc(34 * var(--u)); background: radial-gradient(#2a1f3dd9 0 60%, #0000 61%), conic-gradient(var(--sun) 0 var(--p), #5a4b78 var(--p)); }
 
 .slot-main { --s: 138; --r: 26; --b: 26; --pic: 84; }

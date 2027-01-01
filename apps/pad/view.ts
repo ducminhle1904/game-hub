@@ -131,10 +131,10 @@ export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, n
       let k = keys.get(id);
       if (!k) keys.set(id, (k = create(slot as PadButton['slot'], Number(i), aims === 'true')));
       const node = k.b.el, label = b?.label ?? 'Tạm dừng';
-      node.setAttribute('aria-label', label);
+      node.setAttribute('aria-label', b?.note ? `${label}: ${b.note}` : label);
       node.classList.toggle('off', !!b?.off);
       node.classList.toggle('pictured', !!b?.pic);
-      swap(k.face, JSON.stringify([b?.pic, label]), () => (b ? [b.pic && picture(b.pic), el('span', '', label)] : [el('i', 'pause')]));
+      swap(k.face, JSON.stringify([b?.pic, label, b?.note]), () => (b ? [b.pic && picture(b.pic), el('span', '', label), b.note && el('small', 'note', b.note)] : [el('i', 'pause')]));
       if (k.ring) {
         k.ring.style.display = b?.gauge ? '' : 'none';
         if (b?.gauge) {

@@ -7,6 +7,8 @@ import { icon, svg, type IconName } from './icons.ts';
 import { pic, setPic, skillPic, type Mood } from './pics.ts';
 import { ELEM_NAME, SLOTS, SLOT_KEY } from './text.ts';
 import { BOSS_UI } from './bosses.ts';
+import { createFate } from './fate.ts';
+import { createSigns } from './signs.ts';
 import type { EnemyKind } from '../../../shared/types.ts';
 
 /** nhớ giá trị đã ghi để khung sau khỏi đụng DOM */
@@ -72,7 +74,7 @@ export function createHud() {
   miles = mileAt();
   const bossFace = pic('king', 'boss-face');
   const boss = el('div', 'boss', bossFace, el('div', 'boss-body', el('div', 'boss-head', bossName, bossNote), bossHp.box, bossSt.box)) as Cached;
-  const top = el('div', 'hud-top', boss, goal);
+  const fate = createFate(true), top = el('div', 'hud-top', boss, goal, fate.root);
 
   // ── đồng đội ──
   const mates = Array.from({ length: 3 }, () => {
@@ -110,7 +112,7 @@ export function createHud() {
   const pingText = el('span') as Cached, fpsText = el('span', 'fps') as Cached;
   const perf = el('div', 'perf', icon('wifi'), pingText, fpsText);
 
-  const root = el('div', 'hud', where, top, el('div', 'mates', ...mates.map((m) => m.card)), ...mates.map((m) => m.arrow), vitals, skillRow, down, prompt, perf);
+  const signs = createSigns(), root = el('div', 'hud', signs.root, where, top, el('div', 'mates', ...mates.map((m) => m.card)), ...mates.map((m) => m.arrow), vitals, skillRow, down, prompt, perf);
   down.hidden = prompt.hidden = boss.hidden = goal.hidden = sense.hidden = true;
 
   let boonKey = 0, boonLast = '';
@@ -157,6 +159,7 @@ export function createHud() {
     }
     show(goal, !!h.goal);
     if (h.goal) text(goalText, h.goal);
+    fate.set(h.fate); signs.set(h.signs);
 
     for (let i = 0; i < mates.length; i++) {
       const v = mates[i], m = h.mates[i];
