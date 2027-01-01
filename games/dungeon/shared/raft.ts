@@ -2,7 +2,7 @@
 // Toạ độ sông: dist = bè đã trôi được bao nhiêu mét, off = tâm bè lệch khỏi giữa dòng (dương là về phía x lớn). Vật ở x của sông thì nằm ở x - off so với tâm bè.
 import { rng } from '@hub/core/math.ts';
 import { RAFT, SCALE } from './config.ts';
-import type { FloorData, FloorRoom, RaftState, V2 } from './types.ts';
+import type { FloorData, FloorRoom, ObjDef, RaftState, V2 } from './types.ts';
 
 export interface Rock { /** dist lúc đá quét qua */ at: number; /** chỗ trên sông */ x: number }
 export type GoodsKind = 'heart' | 'oil' | 'barrel';
@@ -17,6 +17,12 @@ export const middle = (r: FloorRoom): V2 => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + 
 /** x của ba cửa ở mỗi ngã, so với giữa dòng của đoạn đó */
 export const GATES = [-RAFT.fork.gate, 0, RAFT.fork.gate];
 
+/** Rương chưa mở nằm trên bãi ngay trước chặng `room`: bè đi rồi thì không quay lại lấy được nữa. */
+export function leftBehind(f: FloorData, objs: Iterable<ObjDef>, room: number): ObjDef | undefined {
+  const { rooms, dir } = f.raft!, z = (id: number) => middle(f.rooms[id]).z * dir, prev = rooms[rooms.indexOf(room) - 1], from = prev === undefined ? -Infinity : z(prev);
+  for (const o of objs) if (o.kind === 'chest' && o.st === 0 && o.z * dir > from && o.z * dir < z(room)) return o;
+  return undefined;
+}
 /** hai đống hàng che đạn trên bè, so với tâm bè lúc chưa lật tầng (lật rồi vẫn là hai góc đối nhau) */
 export const CARGO = [[-2.8, 4], [2.8, -4]] as const;
 
@@ -60,9 +66,11 @@ export const forkAt = (c: Course, dist: number): number => c.forks.filter((k) =>
 export const midOf = (c: Course, dist: number): number => c.forks[forkAt(c, dist)]?.mid ?? c.end;
 /** cửa gần nhất khi bè lệch `off` so với giữa dòng */
 export const gateOf = (off: number): number => GATES.reduce((b, x, i) => (Math.abs(x - off) < Math.abs(GATES[b] - off) ? i : b), 0);
-/** Cửa bè sẽ vào nếu cả nhóm cứ đứng như bây giờ. v, vx: m/giây; không ai lái thì bè chỉ trôi về giữa dòng chứ không vượt qua. */
-export function aimOf(k: Fork, s: Pick<RaftState, 'dist' | 'off'>, v: number, vx: number): number {
-  const rel = s.off - k.mid, left = Math.max(0, k.at - RAFT.fork.pull - s.dist), to = rel + (v > 0.2 ? (vx * left) / v : 0);
+/** Ở ngã ba, nước còn chảy nhanh bao nhiêu mét nữa: từ lúc qua cửa trước tới khi cửa này sắp hiện. Ngã đầu thì chậm suốt, để tập lái. */
+export const rushLeft = (c: Course, dist: number): number => { const i = forkAt(c, dist), k = c.forks[i]; return i && k ? Math.max(0, k.at - RAFT.fork.see - dist) : 0; };
+/** Cửa bè sẽ vào nếu cả nhóm cứ đứng như bây giờ. v, vx: m/giây; không ai lái thì bè chỉ trôi về giữa dòng chứ không vượt qua. fast: còn chảy nhanh mấy mét nữa (rushLeft). */
+export function aimOf(k: Fork, s: Pick<RaftState, 'dist' | 'off'>, v: number, vx: number, fast = 0): number {
+  const rel = s.off - k.mid, left = Math.max(0, k.at - RAFT.fork.pull - s.dist), to = rel + (v > 0.2 ? vx * (fast / v + (left - fast) / Math.min(v, RAFT.speed * RAFT.fork.slow)) : 0);
   return gateOf(Math.abs(vx) <= RAFT.back + 0.05 && to * rel < 0 ? 0 : to);
 }
 /** đang đứng trên ván lái bên nào: -1, 1, 0 = khoảng giữa */

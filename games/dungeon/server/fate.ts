@@ -18,7 +18,7 @@ export const heartOf = (fate: Fate | undefined, n: number, objs: Iterable<ObjDef
 };
 
 export interface Verdict { fate: Fate; /** người ra tay: bỏ phiếu sau cùng cho bên thắng; không ai chọn thì null */ by: Player | null }
-/** Một cuộc bỏ phiếu. Chỉ người còn nối và còn đứng mới có phiếu; cả nhóm rớt mạng thì đồng hồ đứng chờ. */
+/** Một cuộc bỏ phiếu. Chỉ người còn nối và còn đứng mới có phiếu; người vừa rớt được chờ như chưa bỏ phiếu; cả nhóm rớt mạng thì đồng hồ đứng chờ. */
 export class Ballot {
   /** theo thứ tự bỏ phiếu, đổi phiếu thì xuống cuối */ private votes = new Map<number, Fate>();
   private held = new Map<number, { fate: Fate; t: number }>();
@@ -31,14 +31,14 @@ export class Ballot {
     if (!here.length) return null;
     // ngã cùng lúc với cọp thì cả nhóm được đỡ dậy, không tính là gục hết
     if (here.every((p) => p.life !== 'up')) for (const p of here) s.standUp(p, DOWN.clearHp, null);
-    const voters = s.alive();
+    const voters = s.alive(), lost = s.all().some((p) => p.life === 'up' && p.awaySince && s.now - p.awaySince < V.seat);
     let cast = false;
     for (const p of s.party()) cast = this.hold(p, dt) || cast;
     this.show();
     if (cast && !this.begun) { this.begun = true; this.left = Math.min(this.left, V.first); }
     if (cast) this.announce();
     this.left -= dt;
-    if (this.left > 0 && !(voters.length && voters.every((p) => this.votes.has(p.id)))) return null;
+    if (this.left > 0 && (lost || !(voters.length && voters.every((p) => this.votes.has(p.id))))) return null;
     return this.count(voters);
   }
   /** Giữ E cạnh một món; đủ lâu thì thành phiếu. Trả true khi phiếu vừa đổi. */

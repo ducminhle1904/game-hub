@@ -125,12 +125,28 @@ describe('bỏ phiếu', () => {
     t.fell(); t.run(V.idle - 1.5); expect(t.g.fate).toBeUndefined();
     t.run(2); expect(t.g.fate).toBe('saved');
   });
-  it('người rớt mạng giữa chừng không giữ chân ai, phiếu đã bỏ của họ không tính', () => {
+  it('người vừa rớt mạng được giữ chỗ 10 giây như chưa bỏ phiếu; quá thì bỏ qua, phiếu cũ của họ không tính', () => {
     const t = den(3);
     t.fell(); t.cast(t.players[2], 'slain'); t.cast(t.players[0], 'saved');
-    t.players[2].awaySince = t.clock.now; t.cast(t.players[1], 'slain');
+    const at = t.clock.now; t.players[2].awaySince = at; t.cast(t.players[1], 'slain');
+    t.run(at + V.seat - 0.1 - t.clock.now); expect(t.g.fate).toBeUndefined();
+    t.run(0.3);
     // còn 1 cứu, 1 giết: hoà thành cứu, chứ không phải 2 giết
     expect(t.g.fate).toBe('saved');
+  });
+  it('rớt chưa tới một giây rồi vào lại thì vẫn được chọn, và phiếu đã bỏ trước đó còn nguyên', () => {
+    const t = den(2);
+    t.fell(); t.players[1].awaySince = t.clock.now; t.cast(t.players[0], 'saved'); t.run(0.5);
+    expect(t.g.fate).toBeUndefined();
+    t.players[1].awaySince = 0; t.cast(t.players[1], 'slain'); expect(t.g.fate).toBe('saved');
+    const u = den(3);
+    u.fell(); u.cast(u.players[2], 'slain'); u.players[2].awaySince = u.clock.now; u.cast(u.players[1], 'slain'); u.run(1);
+    u.players[2].awaySince = 0; u.cast(u.players[0], 'saved'); expect(u.g.fate).toBe('slain');
+  });
+  it('giữ chỗ không làm đồng hồ đứng lại: hết giờ thì chốt dù có người vừa rớt', () => {
+    const t = den(2);
+    t.fell(); t.run(V.idle - 3); expect(t.g.fate).toBeUndefined();
+    t.players[1].awaySince = t.clock.now; t.run(3.2); expect(t.g.fate).toBe('saved');
   });
   it('người rời hẳn phòng thì phiếu đi theo', () => {
     const t = den(2);

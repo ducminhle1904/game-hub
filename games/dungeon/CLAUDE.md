@@ -119,7 +119,8 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - Bè đứng yên, cảnh trôi: luật là ba số `sim.raft` ở `server/raft.ts`; va chạm, tìm đường, vùng báo không biết có sông. Lịch đá, hàng trôi, ba ngã suy từ hạt trong `shared/raft.ts` nên không gửi qua mạng. Vật ở x của sông thì nằm ở `x - off` so với tâm bè.
 - Quái chỉ lên bè bằng sự kiện `leap` từ bờ (có test). Đợt quái theo mét sông (`Encounters.pace`), sạch quái thì bến mới trôi tới.
 - Việc lái phải có lợi: đổi số ở `RAFT` thì chạy `npx tsx tools/raft.ts --runs 280 --level 1`, so từng cặp cùng hạt giữa nhóm biết lái và không lái; 80 lượt là quá ít. Giỏ thuốc cho cả nhóm giáp là phần lợi chính (`wards` ở `main.ts`).
-- Ngã Ba Hạc phải thấy cửa rồi mới bị hút (`render/raft-cam.ts`, `aimOf` ở `shared/raft.ts`). Đổi `RAFT.fork` hay góc nhìn thì đo lại: hai cù lao của cửa đang nhắm phải vào khung ít nhất 4 giây trước lúc hút, kể cả khi đứng sát đuôi bè và trên TV.
+- Ngã Ba Hạc phải thấy cửa rồi mới bị hút (`render/raft-cam.ts`, `aimOf` ở `shared/raft.ts`). Nước chỉ chảy nhanh (`rush`) lúc đã bị hút thẳng cửa và lúc vừa qua cửa. Đổi `RAFT.fork` hay góc nhìn thì đo lại: hai cù lao của cửa đang nhắm phải vào khung ít nhất 4,7 giây trước lúc hút, kể cả khi đứng sát đuôi bè, phải băng sang cửa đối diện, và trên TV.
+- Cửa về bến cũ khoá hẳn nên trên tầng bè đừng đưa ai về `floor.spawn`: dùng `landing` (`server/raft.ts`), bến của chặng vừa xong. Còn rương trên bãi thì bè chờ một lần (`Encounters.hold`).
 - Hình ở `render/stage-raft.ts`, đồ vật gắn vào nhóm của chỗ nó nằm (`home`). Ván lái không sáng quá 0,75, sáng nữa là ăn mất sọc cam của vùng báo. Xem riêng: `dev-stage.html?ch=3&n=2&raft=0..2&dist=<m>&off=<m>`.
 
 ### Luỹ tre (tầng `village`)

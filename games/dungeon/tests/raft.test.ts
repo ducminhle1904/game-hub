@@ -24,6 +24,7 @@ function raft(name: Leg, classes: ClassId[] = ['warrior'], seed = 3, level: 0 | 
   room.handle(players[0], { t: 'start' });
   const g = room.game, r = g.floor.rooms.find((q) => q.name === name)!, c = middle(r), plan = course(g.floor, r.id);
   for (const q of g.floor.rooms) if (q.id < r.id) g.done.add(q.id);
+  for (const o of g.objs.values()) if (o.kind === 'chest' && o.room < r.id) g.setObj(o, 1);
   const place = (p: Player, dx: number, dz = 0) => { p.m = newMove({ x: c.x + dx, z: c.z + dz }); };
   const gather = (dx = 0) => players.forEach((p, i) => place(p, dx, i * 1.5 - 2));
   const run = (sec: number, each?: () => void) => { for (let i = 0; i < Math.ceil(sec / DT); i++) { each?.(); clock.now += DT; room.tick(); } };
@@ -233,6 +234,24 @@ describe('Ngã Ba Hạc', () => {
       expect(t.g.done.has(t.r.id)).toBe(true); expect(t.events.some((e) => e.k === 'room' && e.what === 'hint')).toBe(false);
     }
   });
+  it('đi đúng hết thì cả câu đố 45 đến 52 giây; cửa nào cũng thấy được ít nhất 4,7 giây trước lúc nước hút, kể cả khi phải băng từ mạn này sang mạn kia', () => {
+    for (const classes of [['healer'], ALL] as ClassId[][]) for (const seed of [1, 2, 3, 4]) {
+      const t = raft('Ngã Ba Hạc', classes, seed), go = aim(t, (k) => k.gate), from = t.clock.now, seen: number[] = [], sucked: number[] = [];
+      // chạy ngang mặt bè tới ván mất 3 giây nên 3 giây đầu mỗi ngã chưa lái được
+      let at = from, n0 = 0;
+      const steer = () => { const n = whats(t.events).filter((w) => w === 'pass').length; if (n !== n0) { n0 = n; at = t.clock.now; } if (t.clock.now - at > 3) go(); else t.gather(); };
+      // cù lao hai bên cửa lọt vào khung khi cửa còn 10,2 m và bè đã sang nửa sông của cửa đó: đo lúc đứng sát đuôi bè
+      for (let i = 0; i < 90 / DT && !t.g.done.has(t.r.id); i++) {
+        t.run(DT, steer);
+        const q = t.g.raft; if (!q) break;
+        t.plan.forks.forEach((k, n) => { if (q.dist >= k.at - 10.2 && Math.abs(q.off - k.mid - GATES[k.gate]) <= 13) seen[n] ??= t.clock.now; if (q.dist >= k.at - RAFT.fork.pull) sucked[n] ??= t.clock.now; });
+      }
+      const sec = t.clock.now - from;
+      expect(t.g.done.has(t.r.id)).toBe(true);
+      expect(sec, `${classes.length} người, hạt ${seed}`).toBeGreaterThanOrEqual(45); expect(sec).toBeLessThanOrEqual(52);
+      for (let n = 0; n < 3; n++) expect(sucked[n] - seen[n], `ngã ${n}`).toBeGreaterThanOrEqual(4.7);
+    }
+  });
   it('bốn trạng thái: ở ngã nào vào sai thì cũng quay lại đúng đầu ngã đó, không mất máu', () => {
     for (const at of [0, 1, 2]) for (const miss of [1, 2]) {
       const t = raft('Ngã Ba Hạc', ALL);
@@ -287,5 +306,120 @@ describe('gục, vào lại, gói tin', () => {
     t.run(10, () => { t.calm(); t.hold(() => -PLANK)(); });
     const bytes = t.got.reduce((n, s) => n + (/,"raft":\[[^\]]*\]/.exec(s)?.[0].length ?? 0), 0) / 10;
     expect(bytes).toBeGreaterThan(100); expect(bytes).toBeLessThan(1000);
+  });
+});
+
+describe('đứng dậy, vào lại ở chỗ còn đi tiếp được', () => {
+  const LEGS = 3;
+  /** bot chơi tầng 2 tới khi xong `done` chặng và không còn trận nào; quái lên bè là chết ngay cho nhanh */
+  function past(done: number, size: number, seed: number) {
+    const t = setupRun(ALL.slice(0, size), seed, 1, 'c3:2', false, 3), g = t.g, legs = g.floor.raft!.rooms;
+    const count = () => legs.filter((id) => g.done.has(id)).length;
+    const go = (sec: number, ok: () => boolean) => {
+      for (let i = 0; i < sec / DT && !ok(); i++) { t.tick(); t.events.length = 0; for (const f of g.foes.values()) if (!f.dead && f.spawn <= g.now) g.hurtFoe(f, { by: null, dmg: 1e6 }); }
+      return ok();
+    };
+    expect(go(400, () => count() === done && !g.active), `tới được lúc xong ${done} chặng`).toBe(true);
+    /** đi tiếp được: vào chặng kế, hoặc hết chặng thì xuống được cầu thang */
+    const onward = () => go(60, () => (done < LEGS ? g.active?.id === legs[done] : g.phase !== 'floor' || g.n !== 2));
+    return { ...t, go, onward };
+  }
+  it('cả nhóm gục lúc không có trận: xong mấy chặng thì cũng đi tới được phòng kế', () => {
+    for (const size of [1, 4]) for (let seed = 1; seed <= 6; seed++) for (let done = 0; done <= LEGS; done++) {
+      const t = past(done, size, seed), souls = t.g.souls;
+      // nửa số lượt gục ngay khi bè khớp bến, nửa kia đi thêm một quãng rồi mới gục
+      if (seed % 2) t.go(3, () => !!t.g.active);
+      if (t.g.active || t.g.phase !== 'floor') continue;
+      for (const p of t.g.players()) { p.hp = 0; p.life = 'down'; p.downUntil = 1e9; }
+      expect(t.go(8, () => t.g.souls < souls)).toBe(true);
+      expect(t.onward(), `${size} người, hạt ${seed}, xong ${done} chặng`).toBe(true);
+    }
+  }, 120_000);
+  it('gục giữa chặng thì đứng ở bến ngay trước chặng đó và lên lại được', () => {
+    for (let leg = 0; leg < LEGS; leg++) for (const seed of [1, 2]) {
+      const t = past(leg, 2, seed), souls = t.g.souls;
+      expect(t.onward()).toBe(true); t.go(1, () => false);
+      for (const p of t.g.players()) { p.hp = 0; p.life = 'down'; p.downUntil = 1e9; }
+      expect(t.go(8, () => t.g.souls < souls)).toBe(true); expect(t.g.active).toBeNull();
+      expect(t.onward(), `hạt ${seed}, chặng ${leg}`).toBe(true);
+    }
+  }, 60_000);
+  it('rớt mạng ở bến cũ rồi nối lại sau khi bè đã đi: vẫn ở cùng bờ với đồng đội', () => {
+    for (let leg = 0; leg < LEGS; leg++) {
+      const t = past(leg, 2, 1), [, b] = t.g.players(), at = { ...b.m };
+      b.awaySince = t.g.now; b.m.x = at.x; b.m.z = at.z;
+      expect(t.onward()).toBe(true); expect(t.go(200, () => !t.g.active)).toBe(true);
+      b.awaySince = 0;
+      // cửa về bến cũ đã khoá hẳn: cả hai phải ở phía bên này của nó
+      const g = t.g, { dir, rooms } = g.floor.raft!, r = g.floor.rooms[rooms[leg]], old = r.doors.map((id) => g.obj(id)).find((d) => (d.z - middle(r).z) * dir < 0)!;
+      expect(old.st).toBe(1);
+      for (const p of g.players()) expect((p.m.z - old.z) * dir, `chặng ${leg}`).toBeGreaterThan(0);
+    }
+  }, 60_000);
+  it('vào muộn khi phòng không còn ai khác: đứng ở bến mới nhất, không đứng ở bến đầu', () => {
+    for (let done = 0; done <= LEGS; done++) {
+      const t = past(done, 1, 2), g = t.g, [old] = g.players();
+      t.room.remove(old.id);
+      const p = new Player(9, 'Muộn', 0, false, () => {});
+      t.room.join(p);
+      const last = g.floor.raft!.rooms[done - 1], dir = g.floor.raft!.dir;
+      if (last !== undefined) expect((p.m.z - middle(g.floor.rooms[last]).z) * dir, `xong ${done} chặng`).toBeGreaterThan(RAFT.d / 2);
+      else expect(p.m.z).toBe(g.floor.spawn[0].z);
+      expect(g.world.free(p.m.x, p.m.z, 0.3)).toBe(true);
+    }
+  }, 60_000);
+  it('server khởi động lại giữa tầng: dựng lại từ bến đầu với cửa mở, đi tiếp được', () => {
+    for (let done = 1; done <= LEGS; done++) {
+      const t = past(done, 2, 3), g = t.g;
+      g.resumeRun(2, 3, g.souls, false, 3, g.elapsed, g.openChests());
+      expect(t.go(60, () => g.active?.id === g.floor.raft!.rooms[0]), `lưu lúc xong ${done} chặng`).toBe(true);
+    }
+  }, 60_000);
+  it('tầng không có bè: gục ngoài trận thì vẫn về đầu tầng như cũ', () => {
+    for (const [chapter, floor] of [[1, 1], [2, 1], [3, 1], [3, 3]] as const) {
+      const t = setupRun(['warrior'], 3, 1, `c${chapter}:${floor}`, false, chapter), g = t.g, [p] = g.players(), souls = g.souls;
+      for (const r of g.floor.rooms) if (r.kind !== 'exit') g.done.add(r.id);
+      const far = g.floor.rooms.at(-1)!; p.m = newMove(middle(far)); p.hp = 0; p.life = 'down'; p.downUntil = 1e9;
+      for (let i = 0; i < 8 / DT && g.souls === souls; i++) t.tick();
+      expect(g.souls).toBe(souls - 1); expect(Math.hypot(p.m.x - g.floor.spawn[0].x, p.m.z - g.floor.spawn[0].z), `chương ${chapter} tầng ${floor}`).toBeLessThan(1);
+    }
+  });
+});
+
+describe('rương bỏ lại trên bãi', () => {
+  /** xong hai chặng đầu, rương bãi cát chưa mở; `on` đặt từng người lên bè hay về bãi */
+  function beach(classes: ClassId[]) {
+    const t = raft('Khúc Xiết', classes), chest = [...t.g.objs.values()].find((o) => o.kind === 'chest' && t.g.room(o.room).kind === 'camp')!, dir = t.g.floor.raft!.dir;
+    for (const f of t.g.foes.values()) f.dead = true;
+    for (const p of t.players) { p.hp = 0; p.life = 'down'; p.downUntil = 1e9; }
+    t.run(6); expect(t.g.active).toBeNull(); t.g.setObj(chest, 0); t.events.length = 0;
+    const on = (list: boolean[]) => list.forEach((up, i) => { if (up) t.place(t.players[i], i * 1.5 - 2); else t.players[i].m = newMove({ x: chest.x + i - 1, z: chest.z + dir * 1.5 }); });
+    return { ...t, chest, on, nags: () => whats(t.events).filter((w) => w === 'chest').length };
+  }
+  it('lần đầu bước lên thì nhắc và bè chưa đi; bước xuống rồi lên lại thì đi, không nhắc nữa', () => {
+    const t = beach(['warrior']);
+    t.on([true]); t.run(12); expect([t.g.active, t.nags()]).toEqual([null, 1]);
+    t.on([false]); t.run(0.5); expect(t.g.active).toBeNull();
+    t.on([true]); t.run(0.5); expect([t.g.active?.id, t.nags()]).toEqual([t.r.id, 1]);
+    // gục rồi lên lại chặng đó: đã nhắc rồi thì thôi
+    t.players[0].hp = 0; t.players[0].life = 'down'; t.players[0].downUntil = 1e9; t.run(6);
+    t.on([true]); t.run(0.5); expect([t.g.active?.id, t.nags()]).toEqual([t.r.id, 1]);
+  });
+  it('rương mở rồi thì đi ngay: mở từ trước, hoặc đồng đội mở trong lúc đang chờ', () => {
+    const t = beach(['warrior']); t.g.setObj(t.chest, 1);
+    t.on([true]); t.run(0.2); expect([t.g.active?.id, t.nags()]).toEqual([t.r.id, 0]);
+    const u = beach(['warrior', 'mage']);
+    u.on([true, false]); u.run(6); expect([u.g.active, u.nags()]).toEqual([null, 1]);
+    u.g.setObj(u.chest, 1); u.run(4.3); expect(u.g.active?.id).toBe(u.r.id);
+  });
+  it('nhóm đông: người lên muộn không tính là lên lại, một người trong số đã được nhắc bước xuống rồi lên là đi', () => {
+    const t = beach(ALL);
+    t.on([true, true, true, false]); t.run(5); expect([t.g.active, t.nags()]).toEqual([null, 1]);
+    t.on([true, true, true, true]); t.run(6); expect(t.g.active).toBeNull();
+    t.on([true, false, true, true]); t.run(0.3); t.on([true, true, true, true]); t.run(0.3);
+    expect([t.g.active?.id, t.nags()]).toEqual([t.r.id, 1]);
+  });
+  it('chặng không có rương sau lưng thì không nhắc', () => {
+    for (const name of ['Ngã Ba Hạc', 'Khúc Lặng'] as const) { const t = raft(name); expect(t.g.active?.id).toBe(t.r.id); expect(whats(t.events)).not.toContain('chest'); }
   });
 });

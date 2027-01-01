@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { clamp, damp, rng } from '@hub/core/math.ts';
 import { box, cyl, merge, place } from '@hub/core/render/geometry.ts';
 import { RAFT } from '../../../shared/config.ts';
-import { aimOf, course, forkAt, GATES, laneAt, middle, type Course, type GoodsKind } from '../../../shared/raft.ts';
+import { aimOf, course, forkAt, GATES, laneAt, middle, rushLeft, type Course, type GoodsKind } from '../../../shared/raft.ts';
 import type { FloorData, FloorRoom, V2 } from '../../../shared/types.ts';
 import { U } from './cutaway.ts';
 import { OVER, TREES, wood } from './forest-shapes.ts';
@@ -283,12 +283,12 @@ class Leg {
 // ── Đàn hạc, đèn giả, cây trôi bịt cửa, dấu hai bên mạn của Ngã Ba Hạc ──
 const BIRDS = 5;
 /** giây một lượt bay, m/giây, m trước mũi bè lúc cất cánh, m vòng lượn khi đã tới cửa */
-const FLY = { sec: 7, v: 2.4, from: 1, ring: 1.7 };
+const FLY = { sec: 7, v: 2.4, from: 1, ring: 1.7, /** cửa còn ngần này mét thì thôi cất cánh lượt mới, đàn đang bay lượn ở cửa tới khi bè qua: lượt mới sẽ bị cắt ngang */ last: 7.5 };
 class Cranes {
   readonly root = new THREE.Group();
   /** gợi ý đã nghe: 1 là hạc bay cả ở ngã ba và in bóng, 2 là cây trôi bịt cửa sai */ hint = 0;
   private flock: Heap; private ids: number[] = []; private logs: number[] = []; private lamps: THREE.Group[] = []; private signs: THREE.Mesh[] = []; private heap: Heap;
-  private fork = -1; private since = 0;
+  private fork = -1; private since = 0; private stay = false;
   constructor(private leg: Leg, owned: { dispose(): void }[]) {
     const b = river('crane_body'), w = river('crane_wing'), m = river('crane_wing').clone().scale(-1, 1, 1);
     // lật gương thì đổi chiều tam giác
@@ -307,13 +307,16 @@ class Cranes {
     }
     this.root.add(this.flock.mesh, this.heap.mesh); owned.push(this.flock.mesh, this.heap.mesh);
   }
+  /** chỗ các đèn giả đang hiện */ hung: V2[] = [];
   update(t: number, on: boolean, people: readonly V2[]): void {
     const { leg } = this, { plan, dist, off, c, dir } = leg, n = forkAt(plan, dist), k = plan.forks[n], X = (x: number) => c.x + x - off, Z = (d: number) => c.z + dir * (HALF + d - dist);
     const fly = on && !!k && (n < 2 || this.hint > 0);
     // sang ngã mới thì bay lượt mới; ngã đầu chờ camera xoay xong
-    if (!on) this.fork = -1; else if (n !== this.fork) { this.fork = n; this.since = t + (n ? 0.3 : 1.2); }
+    if (!on) this.fork = -1; else if (n !== this.fork) { this.fork = n; this.since = t + (n ? 0.3 : 1.2); this.stay = false; }
+    const close = !!k && k.at - dist < FLY.last, full = FLY.sec - 0.46;
+    if (close && t - this.since < full) this.stay = true; else if (!close) { this.stay = false; if (t - this.since >= FLY.sec) this.since = t; }
     for (let i = 0; i < BIRDS; i++) {
-      const show = fly, age = t < this.since ? 0 : (t - this.since) % FLY.sec, lane = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.5;
+      const show = fly, age = Math.min(Math.max(0, t - this.since), this.stay ? full : FLY.sec), lane = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.5;
       if (show) {
         // cất cánh ngay trước mũi bè, bay thẳng về cửa đúng; cửa đã gần thì lượn vòng trên đó chờ bè tới
         const gx = X(k.mid + GATES[k.gate]), gz = Z(k.at + 5), sx = c.x, sz = Z(dist + FLY.from), dx = gx - sx, dz = gz - sz, l = Math.hypot(dx, dz) || 1, go = Math.max(0, age * FLY.v - Math.abs(lane) * 0.8), near = smooth(l - 3, l + 2, go), m = Math.min(go, l), head = Math.atan2(dx, dz), w = t * 1.5 + (i * 6.283) / BIRDS;
@@ -324,9 +327,11 @@ class Cranes {
     }
     // ngã hai: đèn lồng có mắt treo hai bên cửa sai, lắc như gọi
     const f = plan.forks[1], sway = Math.sin(t * 2.2) * 0.07;
+    this.hung = [];
     this.lamps.forEach((g, i) => {
       const side = i ? 1 : -1, x = f.mid + GATES[f.fake] + (side * RAFT.fork.gate) / 2, d = f.at + 2.6, under = leg.bars.find((b) => b.x === x && b.at === f.at + 7)?.under ?? 0;
       g.visible = on && under < 0.9 && Math.abs(d - dist) < 34;
+      if (g.visible) this.hung.push({ x: X(x) - side * 0.6, z: Z(d) });
       const m = at(X(x) - side * 0.6, g.visible ? WATER + 0.3 - under * 5 : -50, Z(d), (dir === 1 ? Math.PI : 0) - side * 0.5, 1.35, 0, sway);
       this.heap.move(g.userData.id as number, m); g.children[0].matrixAutoUpdate = false; g.children[0].matrix.copy(m); g.children[0].matrixWorldNeedsUpdate = true;
     });
@@ -471,8 +476,8 @@ export class RaftView {
   /** vớt được món thứ n: trả chỗ nó đang nổi để món trên bè bay từ đó vào */
   take(n: number): GoodsKind | null { const g = this.legs[this.active]?.goods[n]; if (g) g.gone = true; return g?.g.kind ?? null; }
   float(n: number): V2 | null { const l = this.legs[this.active], g = l?.goods[n]?.g; return g ? { x: l.c.x + g.side * (RAFT.w / 2 + 2.4), z: l.c.z } : null; }
-  /** fork: đang ở ngã mấy, null = chặng đánh */
-  get leg(): { /** tâm bè */ x: number; off: number; dist: number; docking: boolean; fork: number | null } | null { const l = this.legs[this.active]; return l ? { x: l.c.x, off: l.off, dist: l.dist, docking: this.now.end > 0, fork: l.fork ? forkAt(l.plan, l.dist) : null } : null; }
+  /** fork: đang ở ngã mấy, null = chặng đánh; lamps: chỗ các đèn giả đang treo */
+  get leg(): { /** tâm bè */ x: number; off: number; dist: number; docking: boolean; fork: number | null; lamps: V2[] } | null { const l = this.legs[this.active]; return l ? { x: l.c.x, off: l.off, dist: l.dist, docking: this.now.end > 0, fork: l.fork ? forkAt(l.plan, l.dist) : null, lamps: this.cranes.hung } : null; }
 
   /** Ở ngã ba: chỗ camera nên nhìn để thấy cả người đứng sau cùng lẫn cửa sông sắp tới, mũi bè hướng lên. ahead: tâm nhìn cách người sau cùng mấy mét; đứng lùi về đuôi thì nhích thêm `more` phần quãng lùi. null = camera như thường. */
   scout(people: readonly V2[], ahead: number, more = 0): Scout | null {
@@ -525,7 +530,7 @@ export class RaftView {
       const k = a === 0 && !this.now.end && this.now.v > 0.1 ? legs[0].plan.forks[forkAt(legs[0].plan, this.now.dist)] : undefined;
       this.cranes.update(t, a === 0, crew.people);
       // gợi ý hai: cửa sai đã bị bịt, nước đưa vào cửa đúng
-      this.lanes.update(dt, t, !k ? -1 : this.cranes.hint > 1 ? k.gate : aimOf(k, this.now, this.now.v, this.now.vx));
+      this.lanes.update(dt, t, !k ? -1 : this.cranes.hint > 1 ? k.gate : aimOf(k, this.now, this.now.v, this.now.vx, rushLeft(legs[0].plan, this.now.dist)));
     }
     this.uni.uSpeed.value += (speed - this.uni.uSpeed.value) * damp(4, dt); this.uni.uSide.value += ((cur ? this.now.vx / RAFT.steer : 0) - this.uni.uSide.value) * damp(6, dt);
     this.water.position.x = Math.round(focus.x / 10) * 10; this.water.position.z = Math.round(focus.z / 10) * 10;

@@ -15,6 +15,7 @@ import { buildFloor } from '../../shared/floors/index.ts';
 import { stepOpts } from '../../shared/pace.ts';
 import { inWater } from '../../shared/tide.ts';
 import type { PaceIn } from '../../shared/pace.ts';
+import { leftBehind } from '../../shared/raft.ts';
 import type { GoodsKind } from '../../shared/raft.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../../shared/types.ts';
 import type { ClassId, ClientMsg, Elem, EnemyKind, Fate, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, RoomSettings, SelfState, ServerMsg, Slot, SnapEnemy, SnapPet, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
@@ -408,7 +409,7 @@ function onEvent(e: GameEvent): void {
     case 'zap': stage?.tide?.zap(e.obj, e.ids, e.dur); break;
     case 'drift': stage?.drift(e.obj, e.path, e.dur); break;
     case 'fell': stage?.fell(e); break;
-    case 'raft': if (onRaft(e) === 'heart') wards(); if (e.what === 'stuck') ui.toast('Bè vướng bãi bồi, đánh nốt rồi cập bến.', 'info'); if (e.what === 'whirl') ui.toast('Nhầm cửa, nước cuốn bè quay lại.', 'bad'); break;
+    case 'raft': if (onRaft(e) === 'heart') wards(); if (e.what === 'stuck') ui.toast('Bè vướng bãi bồi, đánh nốt rồi cập bến.', 'info'); if (e.what === 'whirl') ui.toast('Nhầm cửa, nước cuốn bè quay lại.', 'bad'); if (e.what === 'chest') ui.toast('Còn rương chưa mở. Bè đi rồi là không quay lại.', 'info'); break;
     case 'room': onRoom(e, false); break;
     case 'throw': stage?.fly(e.obj, { x: e.fx, z: e.fz }, e, e.dur, actors.heave(e.id, true)); break;
     case 'spike': stage?.spike(e.i); break;
@@ -650,6 +651,8 @@ function goalText(): string | null {
   // phòng đầu dạy bằng một con lính đứng đúng tầm cây đổ
   if (floor!.fell?.dummy && here === 0 && !active && foesLeft && [...objs.values()].some((o) => o.kind === 'tree' && o.room === 0 && o.st === 0)) return 'Đánh vào cây cho đổ trúng nó';
   const r = active;
+  // bè chờ: lời nhắc nổi tắt rồi thì dòng này vẫn nói phải làm gì
+  if (!r && floor?.raft?.rooms.includes(here) && floor.rooms[here].doors.every((d) => !objs.get(d)!.st) && leftBehind(floor, objs.values(), here)) return 'Còn rương chưa mở · bỏ lại thì bước xuống rồi lên lại';
   // phòng dạy chưa tính là trận: nhắc tới lúc tên lính mẫu đã chết
   if (!r) return floor?.bamboo?.dummy && here === floor.bamboo.dummy.room && foesLeft ? `Lính đang đứng trên luống tre: ${couch.on ? 'lại gần ống tre rồi bấm nút Gõ' : 'bấm E ở ống tre'} để kẹp nó` : null;
   if (vote && !vote.fate) return `Cứu hay giết Ông Ba Mươi? Còn ${Math.max(0, Math.ceil(vote.ends - net.time))} giây`;
@@ -680,9 +683,11 @@ function goalText(): string | null {
   if (pylon && foesLeft) return `Dụ quái xuống rãnh chờ nước lên · còn ${foesLeft}`;
   return foesLeft ? `Còn ${foesLeft} quái` : null;
 }
+/** đèn giả ở ngã hai đã lên màn hình chưa: chưa thấy mà đã nhắc thì người chơi đi tìm mãi không ra */ let lampSeen = false;
 function raftGoal(l: NonNullable<NonNullable<Stage['raft']>['leg']>): string {
   if (l.docking) return 'Bè đang cập bến';
-  if (l.fork !== null) return ['Đứng lên ván sát mạn để lái bè · theo đàn hạc', 'Đèn có mắt là đèn giả · theo đàn hạc', 'Hai mạn bè có dấu: mỗi bên gạch một cửa sai'][l.fork] ?? 'Bè đang cập bến';
+  lampSeen = l.fork === 1 && (lampSeen || l.lamps.some((p) => screen(p.x, 1.4, p.z)?.in));
+  if (l.fork !== null) return ['Đứng lên ván sát mạn để lái bè · theo đàn hạc', lampSeen ? 'Đèn có mắt là đèn giả · theo đàn hạc' : 'Theo đàn hạc tới cửa kế tiếp', 'Hai mạn bè có dấu: mỗi bên gạch một cửa sai'][l.fork] ?? 'Bè đang cập bến';
   return foesLeft ? `Lái bè né đá, lùa quái vào đá · còn ${foesLeft} quái` : 'Bè đang trôi, quái sắp nhảy lên';
 }
 function goneList(s: SnapPlayer): TrickView['gone'] {

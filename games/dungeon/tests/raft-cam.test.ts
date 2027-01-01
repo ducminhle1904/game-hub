@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RaftCam } from '../client/src/render/raft-cam.ts';
 import { RAFT } from '../shared/config.ts';
-import { GATES, aimOf, gateOf, type Fork } from '../shared/raft.ts';
+import { GATES, aimOf, gateOf, rushLeft, type Fork } from '../shared/raft.ts';
 
 describe('camera Ngã Ba Hạc', () => {
   const run = (cam: RaftCam, rig: { yawTo: number }, to: { x: number; z: number; yaw: number } | null, sec: number, fps = 60) => {
@@ -44,6 +44,12 @@ describe('cửa đang nhắm', () => {
       const end = Math.max(-26, Math.min(26, off + (vx * (k.at - RAFT.fork.pull - dist)) / v));
       expect(aimOf(k, { dist, off: k.mid + off }, v, vx)).toBe(gateOf(end));
     }
+  });
+  it('nước đang chảy nhanh rồi mới chậm lại: tính đủ cả hai đoạn, không báo thiếu quãng lái ngang', () => {
+    const fast = RAFT.speed * RAFT.fork.rush, c = { rocks: [], goods: [], end: 0, forks: [{ ...k, at: 24 }, { ...k, at: 48 }] }, dist = 25, left = rushLeft(c, dist);
+    expect(left).toBeCloseTo(48 - RAFT.fork.see - dist, 6); expect(rushLeft(c, 1)).toBe(0); expect(rushLeft(c, 48 - RAFT.fork.see)).toBe(0);
+    // lái hết cỡ thì đủ giờ sang cửa bên; cứ chia cho tốc độ đang chảy thì tưởng là không kịp
+    expect(aimOf(c.forks[1], { dist, off: k.mid }, fast, 2, left)).toBe(2); expect(aimOf(c.forks[1], { dist, off: k.mid }, fast, 0.5, left)).toBe(1);
   });
   it('không ai lái thì bè về giữa dòng chứ không vượt sang cửa bên kia; đã bị hút thì là cửa gần nhất', () => {
     expect(aimOf(k, { dist: 1, off: k.mid + 10 }, v, -RAFT.back)).toBe(1);
