@@ -1,7 +1,8 @@
 // Dải sáng (tia sét, dây sáng, đuôi đạn, tia câu đố) gộp chung một lưới, và vệt chém cong.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-const PTS = 20, MAX = 64;
+const PTS = 20, MAX = 192;
 export class Ribbons {
   readonly mesh: THREE.Mesh;
   /** đường đang dựng: ghi x,y,z rồi gọi add */ readonly path = new Float32Array(PTS * 3);
@@ -23,7 +24,7 @@ export class Ribbons {
     this.mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: 'attribute float side; attribute vec4 color; varying vec4 vC; varying float s; void main(){ vC = color; s = side; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-      fragmentShader: 'varying vec4 vC; varying float s; void main(){ float k = 1. - abs(s); float core = smoothstep(.55, .95, k); vec3 c = mix(vC.rgb, vec3(1.), core*.75); gl_FragColor = vec4(c, vC.a * (k*k*.7 + core)); }',
+      fragmentShader: 'varying vec4 vC; varying float s; void main(){ float k = 1. - abs(s); if (vC.a < 0.) { gl_FragColor = vec4(vC.rgb, -vC.a * k * k); return; } float core = smoothstep(.55, .95, k); vec3 c = mix(vC.rgb, vec3(1.), core*.75); gl_FragColor = vec4(c, vC.a * (k*k*.7 + core)); }',
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 13;
   }
@@ -51,6 +52,18 @@ export class Ribbons {
     this.geo.setDrawRange(0, this.n * (PTS - 1) * 6);
     for (const a of [this.pos, this.col]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * PTS * 2 * a.itemSize); a.needsUpdate = true; }
   }
+  /** tia sét: chia đôi liên tiếp, mỗi lần lệch bớt đi, vào `path` */
+  fractal(ax: number, ay: number, az: number, bx: number, by: number, bz: number, jag: number, seed: number): void {
+    const p = this.path, e = (PTS - 1) * 3;
+    p[0] = ax; p[1] = ay; p[2] = az; p[e] = bx; p[e + 1] = by; p[e + 2] = bz;
+    this.split(0, PTS - 1, jag, seed);
+  }
+  private split(a: number, b: number, amp: number, seed: number): void {
+    if (b - a < 2) return;
+    const m = (a + b) >> 1, u = (m - a) / (b - a), p = this.path;
+    for (let k = 0; k < 3; k++) p[m * 3 + k] = p[a * 3 + k] + (p[b * 3 + k] - p[a * 3 + k]) * u + (hash(seed + m * 3.17 + k * 11.3) - 0.5) * amp * (k === 1 ? 0.5 : 1.3);
+    this.split(a, m, amp * 0.55, seed); this.split(m, b, amp * 0.55, seed);
+  }
   /** tia gãy khúc từ a tới b vào `path` */
   zigzag(ax: number, ay: number, az: number, bx: number, by: number, bz: number, jag: number, seed: number): void {
     const p = this.path;
@@ -67,73 +80,136 @@ export class Ribbons {
 export const hash = (n: number): number => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
 
 // ── Vệt chém ──
+/** luồng đâm: position = (dọc 0..1, góc hoặc mép ±1, pha); kind 0 lõi, 1 vỏ khí, 2 dải xoáy */
+function lance(): THREE.BufferGeometry {
+  const pos: number[] = [], kind: number[] = [], idx: number[] = [];
+  const sheet = (k: number, rows: number, cols: number, at: (u: number, v: number) => number[]) => {
+    const base = kind.length;
+    for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { pos.push(...at(i / rows, j / cols)); kind.push(k); }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = base + i * (cols + 1) + j, b = a + cols + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  };
+  for (const k of [0, 1]) sheet(k, 14, 10, (u, v) => [u, v * 6.28319, 0]);
+  for (const phase of [0, Math.PI]) sheet(2, 40, 1, (u, v) => [u, v * 2 - 1, phase]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 1)); g.setIndex(idx);
+  return g;
+}
+const LANCE_VERT = /* glsl */ `
+attribute float kind; uniform float k, wide; varying float vU, vKind, vFace;
+void main(){
+  float u = position.x; vU = u; vKind = kind;
+  // mũi lao hết tầm trong 1/4 đầu, đuôi đuổi theo
+  float tip = 1. - pow(1. - min(1., k * 4.), 3.), from = smoothstep(.25, 1., k) * .75;
+  float z = mix(from, tip, u), r, a;
+  vec3 n = vec3(0.);
+  if (kind < 1.5) {
+    a = position.y; n = vec3(cos(a), sin(a), 0.);
+    r = wide * (kind < .5 ? .11 : .27) * smoothstep(0., .6, u) * clamp((1. - u) / (kind < .5 ? .2 : .34), 0., 1.) * (1. - .6 * k);
+  } else {
+    a = u * 9. + position.z - k * 9.;
+    r = wide * (.16 + .26 * sin(u * 3.14159) + .25 * k);
+    z += position.y * .028 * sin(u * 3.14159);
+  }
+  vec4 mv = modelViewMatrix * vec4(cos(a) * r, sin(a) * r, z, 1.);
+  vFace = kind < 1.5 ? abs(dot(normalize(normalMatrix * n), normalize(-mv.xyz))) : 1.;
+  gl_Position = projectionMatrix * mv;
+}`;
+const LANCE_FRAG = /* glsl */ `
+uniform float k; uniform vec3 color; varying float vU, vKind, vFace;
+void main(){
+  float fade = 1. - smoothstep(.4, 1., k), a; vec3 c;
+  if (vKind < .5) { c = mix(color, vec3(1.35), smoothstep(.15, .7, vU)); a = smoothstep(0., .45, vU) * .95; }
+  else if (vKind < 1.5) { c = color; a = (.12 + .5 * pow(1. - vFace, 2.)) * smoothstep(0., .6, vU); }
+  else { c = mix(color, vec3(1.), .3 + .4 * vU); a = .75 * sin(vU * 3.14159); }
+  gl_FragColor = vec4(c, a * fade);
+}`;
+
 interface Arc { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; t: number; dur: number }
-/** Cung quạt phẳng quanh người chém: uv.x chạy theo góc, uv.y từ trong ra ngoài. */
+/** hai mặt trên, dưới của lưỡi vệt; `face` = ±1 để shader phồng chúng ra thành bề dày */
+function blade(): THREE.BufferGeometry {
+  return mergeGeometries([1, -1].map((face) => {
+    const g = new THREE.RingGeometry(0.42, 1, 40, 6, 0, 1), p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i);
+      uv.setXY(i, Math.min(1, Math.max(0, Math.atan2(y, x))), (Math.hypot(x, y) - 0.42) / 0.58);
+    }
+    g.setAttribute('face', new THREE.BufferAttribute(new Float32Array(p.count).fill(face), 1));
+    return g.rotateX(Math.PI / 2);
+  }));
+}
+/** Lưỡi liềm quanh người chém: uv.x chạy theo góc, uv.y từ trong ra ngoài. */
 export class Slashes {
   readonly root = new THREE.Group();
   private list: Arc[] = []; private next = 0;
   /** vài khung đầu vẽ thử (trong suốt) để shader biên dịch trước nhát chém đầu tiên */ private warm = 3;
   constructor(n = 14) {
-    const g = new THREE.RingGeometry(0.42, 1, 40, 1, 0, 1);
-    const p = g.attributes.position, uv = g.attributes.uv;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i);
-      uv.setXY(i, Math.min(1, Math.max(0, Math.atan2(y, x))), (Math.hypot(x, y) - 0.42) / 0.58);
+    const g = blade(), spear = lance();
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(spear, new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        uniforms: { k: { value: 0 }, wide: { value: 0.4 }, color: { value: new THREE.Color() } }, vertexShader: LANCE_VERT, fragmentShader: LANCE_FRAG,
+      }));
+      m.visible = i === 0; m.frustumCulled = false; m.renderOrder = 14;
+      this.root.add(m); this.lances.push({ mesh: m, t: 1, dur: 1 });
     }
-    g.rotateX(Math.PI / 2);
     for (let i = 0; i < n; i++) {
       const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-        uniforms: { k: { value: 0 }, color: { value: new THREE.Color() }, arc: { value: 2 }, flip: { value: 1 }, line: { value: 0 } },
-        vertexShader: `uniform float arc, flip, line; varying vec2 v; void main(){ v = uv;
+        uniforms: { k: { value: 0 }, color: { value: new THREE.Color() }, arc: { value: 2 }, flip: { value: 1 } },
+        vertexShader: `attribute float face; uniform float arc, flip; varying vec2 v; void main(){ v = uv;
   float r = length(position.xz), a = (uv.x - .5) * arc * flip;
-  // line: đâm thẳng, arc là bề rộng (theo cỡ đã thu bằng chiều dài)
-  vec3 q = line > .5 ? vec3((uv.x - .5) * arc, position.y, uv.y) : vec3(sin(a)*r, position.y, cos(a)*r);
+  vec3 q = vec3(sin(a)*r, position.y, cos(a)*r);
+  q.y += face * .075 * smoothstep(0., .8, uv.y) * (1. - smoothstep(.82, 1., uv.y)) * sin(uv.x * 3.14159);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.); }`,
-        fragmentShader: `uniform float k, line; uniform vec3 color; varying vec2 v; void main(){
-  if (line > .5) {
-    // mũi phóng hết tầm trong 1/4 đầu rồi rút về
-    float tip = k < .25 ? 1. - pow(1. - k*4., 3.) : 1. - smoothstep(.5, 1., k)*.65;
-    float from = smoothstep(.3, 1., k) * .7, y = v.y, x = abs(v.x - .5) * 2.;
-    if (y > tip || y < from) discard;
-    float barb = tip - y, half_ = barb < .3 ? barb / .3 : .22;
-    float body = smoothstep(half_, half_ * .5, x), core = smoothstep(half_ * .45, 0., x);
-    float glow = (1. - x) * .16;
-    float al = (body * .9 + glow) * smoothstep(from, from + .35, y) * (1. - smoothstep(.7, 1., k));
-    gl_FragColor = vec4(mix(color, vec3(1.), core*.85), al); return;
-  }
+        fragmentShader: `uniform float k; uniform vec3 color; varying vec2 v;
+float h2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
+void main(){
   float head = min(1., k*2.2), tail = max(0., k*1.7 - .7);
-  float u = v.x; if (u > head || u < tail) discard;
+  float u = v.x, y = v.y; if (u > head || u < tail) discard;
   float s = (u - tail) / max(.001, head - tail);
-  float edge = smoothstep(0., .75, v.y) * smoothstep(1., .9, v.y);
-  float core = smoothstep(.6, .88, v.y) * smoothstep(1., .9, v.y) * pow(s, 3.);
-  float a = (pow(s, 1.1) * edge * 1.3 + core) * (1. - smoothstep(.75, 1., k));
-  gl_FragColor = vec4(mix(color, vec3(1.), core*.85 + pow(s, 8.)*.4), a); }`,
+  // sợi chạy theo chiều vung: đuôi và mép trong rách trước
+  float fibre = ns(vec2(y * 17., u * 4.)) * .7 + ns(vec2(y * 41., u * 9.)) * .3;
+  float gone = clamp((1. - s) * .75 + (1. - y) * .25 + smoothstep(.45, 1., k) * .45 - .1, 0., 1.);
+  float strand = smoothstep(gone - .05, gone + .05, fibre);
+  float body = smoothstep(0., .7, y) * smoothstep(1., .96, y) * pow(s, .8);
+  float rim = smoothstep(.84, .91, y) * smoothstep(1., .97, y) * pow(s, 1.5);
+  float front = smoothstep(.9, .98, s) * smoothstep(.2, .6, y) * smoothstep(1., .96, y) * (1. - smoothstep(.5, .75, k));
+  float white = clamp(rim * 1.2 + front + pow(s, 6.) * y * .5 - k * .9, 0., 1.);
+  float al = (body * strand * .75 + rim * .8 + front * .7) * (1. - smoothstep(.72, 1., k));
+  gl_FragColor = vec4(mix(color * mix(1.15, .6, k), vec3(1.25), white), al); }`,
       }));
       m.visible = i === 0; m.frustumCulled = false; m.renderOrder = 14;
       this.root.add(m); this.list.push({ mesh: m, t: 1, dur: 1 });
     }
   }
+  private lances: Arc[] = []; private nextLance = 0;
   play(x: number, y: number, z: number, yaw: number, o: { r: number; arc: number; color: number; dur: number; roll?: number; pitch?: number; flip?: 1 | -1 }): void {
     const a = this.list[this.next++ % this.list.length], m = a.mesh;
     m.position.set(x, y, z); m.rotation.set(o.pitch ?? 0, yaw, o.roll ?? 0, 'YXZ'); m.scale.setScalar(o.r);
-    const u = m.material.uniforms; u.color.value.setHex(o.color); u.line.value = 0; u.arc.value = o.arc; u.flip.value = o.flip ?? 1; u.k.value = 0;
+    const u = m.material.uniforms; u.color.value.setHex(o.color); u.arc.value = o.arc; u.flip.value = o.flip ?? 1; u.k.value = 0;
     a.t = 0; a.dur = o.dur; m.visible = true;
   }
-  /** vệt đâm thẳng dài `l`, rộng `w`, cùng bể và shader với vệt chém */
+  /** luồng đâm thẳng dài `l`, rộng `w` */
   thrust(x: number, y: number, z: number, yaw: number, o: { l: number; w: number; color: number; dur: number }): void {
-    const a = this.list[this.next++ % this.list.length], m = a.mesh;
+    const a = this.lances[this.nextLance++ % this.lances.length], m = a.mesh;
     m.position.set(x, y, z); m.rotation.set(0, yaw, 0, 'YXZ'); m.scale.setScalar(o.l);
-    const u = m.material.uniforms; u.color.value.setHex(o.color); u.line.value = 1; u.arc.value = o.w / o.l; u.k.value = 0;
+    const u = m.material.uniforms; u.color.value.setHex(o.color); u.wide.value = o.w / o.l; u.k.value = 0;
     a.t = 0; a.dur = o.dur; m.visible = true;
   }
   update(dt: number): void {
-    if (this.warm > 0) { if (--this.warm === 0 && this.next === 0) this.list[0].mesh.visible = false; return; }
-    for (const a of this.list) {
+    if (this.warm > 0) {
+      if (--this.warm === 0) { if (this.next === 0) this.list[0].mesh.visible = false; if (this.nextLance === 0) this.lances[0].mesh.visible = false; }
+      return;
+    }
+    this.run(this.list, dt); this.run(this.lances, dt);
+  }
+  private run(list: Arc[], dt: number): void {
+    for (const a of list) {
       if (!a.mesh.visible) continue;
       a.t += dt; const k = a.t / a.dur;
       if (k >= 1) a.mesh.visible = false; else a.mesh.material.uniforms.k.value = k;
     }
   }
-  clear(): void { for (const a of this.list) a.mesh.visible = false; }
+  clear(): void { for (const a of [...this.list, ...this.lances]) a.mesh.visible = false; }
 }
