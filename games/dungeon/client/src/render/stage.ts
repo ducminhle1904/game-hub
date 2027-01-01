@@ -1,5 +1,6 @@
 // Dựng cảnh một tầng: gộp model tĩnh bằng BatchedMesh, món đồ cử động riêng, lưới câu đố, mảnh vỡ, đèn lửa và không khí.
 import * as THREE from 'three';
+import { cullShadow } from './shadow-cull.ts';
 import { wetFloor } from './materials.ts';
 import { rng } from '@hub/core/math.ts';
 import { crushZone, fellYaw, trunkLen } from '../../../shared/fell.ts';
@@ -134,7 +135,7 @@ export class Stage implements StageApi {
       let v = 0, ix = 0;
       for (const { geo } of items) if (!ids.has(geo)) { ids.set(geo, -1); v += geo.attributes.position.count; ix += geo.index!.count; }
       const bm = new THREE.BatchedMesh(items.length, v, ix, mat);
-      bm.castShadow = shadows; bm.receiveShadow = true; bm.sortObjects = false;
+      bm.castShadow = shadows; cullShadow(bm); bm.receiveShadow = true; bm.sortObjects = false;
       for (const geo of ids.keys()) ids.set(geo, bm.addGeometry(geo));
       for (const { p, geo } of items) {
         const id = bm.addInstance(ids.get(geo)!), s = p.s ?? 1;

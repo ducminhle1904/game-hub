@@ -1,5 +1,5 @@
 // Cầu lửa có khối: mỗi cụm là một quả cầu nhiễu, mặt ngoài nguội dần từ lõi trắng sang cam, đỏ rồi thành khói, và bị ăn mòn từng mảng tới khi hết.
-// Vẽ đặc (không trong suốt) nên các cụm đè nhau đúng thứ tự, mọi vụ nổ chung một lệnh vẽ. Trống thì không vẽ.
+// Vẽ đặc (không trong suốt) nên các cụm đè nhau đúng thứ tự, mọi vụ nổ chung hai lệnh vẽ (cụm to, cụm nhỏ). Trống thì không vẽ.
 import * as THREE from 'three';
 import { inkOver } from './tele.ts';
 
@@ -61,19 +61,33 @@ export function covered(x: number, z: number): boolean {
   return false;
 }
 
+/** các cụm cùng một độ mịn: một lệnh vẽ */
+class Puffs {
+  readonly geo = new THREE.InstancedBufferGeometry(); n = 0;
+  readonly at = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4).setUsage(THREE.DynamicDrawUsage);
+  readonly look = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4).setUsage(THREE.DynamicDrawUsage);
+  readonly away = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4).setUsage(THREE.DynamicDrawUsage);
+  constructor(detail: number) {
+    this.geo.setAttribute('position', new THREE.IcosahedronGeometry(1, detail).attributes.position);
+    this.geo.setAttribute('iAt', this.at); this.geo.setAttribute('iLook', this.look); this.geo.setAttribute('iAway', this.away); this.geo.instanceCount = 0;
+  }
+  end(): void {
+    this.geo.instanceCount = this.n;
+    if (this.n) for (const a of [this.at, this.look, this.away]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; }
+  }
+}
+/** cụm nở to hơn ngần này mét mới cần lưới mịn; tàn lửa, cụm nhỏ chiếm quá nửa số cụm mà chỉ vài chục điểm ảnh */
+const FINE = 0.7;
+
 export class Blast {
   readonly mesh: THREE.Mesh;
-  private geo = new THREE.InstancedBufferGeometry();
-  private at = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4).setUsage(THREE.DynamicDrawUsage);
-  private look = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4).setUsage(THREE.DynamicDrawUsage);
-  private away = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4).setUsage(THREE.DynamicDrawUsage);
+  private big = new Puffs(5); private small = new Puffs(3);
   private list: Lump[] = Array.from({ length: CAP }, () => ({ ax: 0, ay: 1, az: 0, long: 0, t: 1, wait: 0, life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, drag: 0, r0: 0, r1: 0, heat: 1, melt: 0.5, seed: 0 }));
   private head = 0;
   constructor() {
-    this.geo.setAttribute('position', new THREE.IcosahedronGeometry(1, 6).attributes.position);
-    this.geo.setAttribute('iAt', this.at); this.geo.setAttribute('iLook', this.look); this.geo.setAttribute('iAway', this.away); this.geo.instanceCount = 0;
-    this.mesh = new THREE.Mesh(this.geo, inkOver(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG }), 'w.xyz'));
-    this.mesh.frustumCulled = false;
+    const mat = inkOver(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG }), 'w.xyz'), small = new THREE.Mesh(this.small.geo, mat);
+    this.mesh = new THREE.Mesh(this.big.geo, mat); this.mesh.add(small);
+    this.mesh.frustumCulled = small.frustumCulled = false;
   }
   private lump(x: number, y: number, z: number, r0: number, r1: number, life: number, o: { vx?: number; vy?: number; vz?: number; drag?: number; heat?: number; melt?: number; wait?: number; long?: number } = {}): void {
     const l = this.list[this.head]; this.head = (this.head + 1) % CAP;
@@ -102,11 +116,10 @@ export class Blast {
       for (let k = 0; k < 5; k++) { const t = 0.05 + k * 0.055, d = v * t * 1.5; this.lump(x + Math.cos(a) * d, r * 0.15 + up * t - r * 2.3 * t * t, z + Math.sin(a) * d, r * 0.1 * (1 - k * 0.13), r * 0.075 * (1 - k * 0.1), 0.34, { wait: t, heat: 1.05, melt: 0.2, vy: 0.4 }); }
     }
   }
-  clear(): void { for (const l of this.list) l.life = 0; for (const c of COVER) c.t = 9; this.geo.instanceCount = 0; }
+  clear(): void { for (const l of this.list) l.life = 0; for (const c of COVER) c.t = 9; this.big.geo.instanceCount = this.small.geo.instanceCount = 0; }
   update(dt: number): void {
     for (const c of COVER) c.t += dt;
-    let n = 0;
-    const A = this.at.array, L = this.look.array, W = this.away.array;
+    this.big.n = this.small.n = 0;
     for (const l of this.list) {
       if (l.life <= 0) continue;
       if (l.wait > 0) { l.wait -= dt; continue; }
@@ -115,12 +128,11 @@ export class Blast {
       if (k >= 1) { l.life = 0; continue; }
       const f = Math.exp(-l.drag * dt), go = l.drag > 0 ? (1 - f) / l.drag : dt;
       l.x += l.vx * go; l.y += l.vy * go; l.z += l.vz * go; l.vx *= f; l.vy *= f; l.vz *= f;
-      const i = n++ * 4, grow = 1 - (1 - k) ** 3, melt = Math.max(0, (k - l.melt) / (1 - l.melt));
+      const p = l.r1 >= FINE ? this.big : this.small, A = p.at.array, L = p.look.array, W = p.away.array;
+      const i = p.n++ * 4, grow = 1 - (1 - k) ** 3, melt = Math.max(0, (k - l.melt) / (1 - l.melt));
       A[i] = l.x; A[i + 1] = l.y; A[i + 2] = l.z; A[i + 3] = l.r0 + (l.r1 - l.r0) * grow;
       L[i] = l.heat * Math.max(0, 1 - k * 1.38) ** 0.8; L[i + 1] = melt ** 1.2; L[i + 2] = l.seed; L[i + 3] = l.t; W[i] = l.ax; W[i + 1] = l.ay; W[i + 2] = l.az; W[i + 3] = l.long * (1 - k);
     }
-    this.geo.instanceCount = n;
-    if (!n) return;
-    for (const a of [this.at, this.look, this.away]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
+    this.big.end(); this.small.end();
   }
 }

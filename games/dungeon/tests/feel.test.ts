@@ -1,12 +1,13 @@
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { Actors } from '../client/src/render/actors.ts';
+import { Actor, Actors } from '../client/src/render/actors.ts';
 import { Fx } from '../client/src/render/fx.ts';
 import { createJuice } from '@hub/core/juice.ts';
 import { Flare } from '@hub/core/render/flare.ts';
 import { Shaker } from '@hub/core/render/shake.ts';
 import { MOMENTS } from '../client/src/feel.ts';
-import { contactSpeed } from '../client/src/render/rigs.ts';
+import { contactSpeed, HEROES, loadRigs } from '../client/src/render/rigs.ts';
 import { SeerGrid } from '../client/src/render/stage-grid.ts';
 import { curtains } from '../client/src/render/stage-sleep.ts';
 import { buildFloor } from '../shared/floors/index.ts';
@@ -88,6 +89,26 @@ describe('phần hình', () => {
     const c = new THREE.Color(wait[0]);
     expect(c.r).toBeLessThanOrEqual(Math.min(c.g, c.b));
     for (const [eye, m] of Object.entries(SEE)) expect(lab(c, m).distanceTo(lab(stripe, m)), eye).toBeGreaterThanOrEqual(30);
+  });
+  it('bóng và viền của tướng vẽ bằng lưới nhẹ, lượt vẽ hình vẫn đủ tam giác', async () => {
+    vi.stubGlobal('fetch', async (r: Request | string) => new Response(readFileSync(new URL(`../../../packages/assets/public${new URL(typeof r === 'string' ? r : r.url, 'http://x').pathname}`, import.meta.url))));
+    vi.stubGlobal('self', globalThis); vi.stubGlobal('ProgressEvent', class {}); vi.stubGlobal('Request', class { url: string; constructor(u: string) { this.url = u; } });
+    try {
+      await loadRigs([HEROES.warrior]);
+      const a = new Actor(HEROES.warrior, true), g = a.mesh.geometry, drawn = (o: THREE.BufferGeometry) => Math.min(o.drawRange.count, o.index!.count - o.drawRange.start) / 3, full = drawn(g);
+      const hook = [null, null, null, null, g, null, null] as unknown as Parameters<THREE.Mesh['onBeforeShadow']>;
+      a.mesh.onBeforeShadow(...hook); const shadow = drawn(g); a.mesh.onAfterShadow(...hook);
+      expect(full).toBeGreaterThan(11_000); expect(drawn(g)).toBe(full);
+      // bóng và hai lớp hiện xuyên lửa của bốn người
+      expect(shadow).toBeGreaterThan(1000); expect(4 * (shadow + a.veiled()!.reduce((n, m) => n + drawn(m.geometry), 0))).toBeLessThan(45_000);
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('một vụ nổ bán kính 3 m không quá 30 nghìn tam giác', () => {
+    const fx = new Fx(), blast = (fx as unknown as { blast: { mesh: THREE.Object3D; burst(x: number, z: number, r: number): void; update(dt: number): void } }).blast;
+    let most = 0;
+    blast.burst(0, 0, 3);
+    for (let i = 0; i < 60; i++) { let n = 0; blast.update(1 / 60); blast.mesh.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry; n += (g.attributes.position.count / 3) * g.instanceCount; }); most = Math.max(most, n); }
+    expect(most).toBeGreaterThan(5000); expect(most).toBeLessThan(30_000);
   });
   it('mọi lớp lửa, khói, băng, tia đều biết chỗ đang báo đòn để nhường', () => {
     const fx = new Fx(), own = fx as unknown as Record<string, { mesh?: THREE.Object3D; root?: THREE.Object3D }>, blind: string[] = [];

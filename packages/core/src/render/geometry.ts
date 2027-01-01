@@ -15,6 +15,13 @@ export function lod(src: THREE.BufferGeometry, keep: number, flat = true, error 
   return res;
 }
 
+/** danh sách tam giác rút gọn trên đúng các đỉnh cũ, xương và màu còn nguyên. `error`: lệch tối đa so với bề ngang model */
+export function thin(g: THREE.BufferGeometry, keep: number, error: number): Uint32Array {
+  const p = g.attributes.position, pos = new Float32Array(p.count * 3), idx = Uint32Array.from(g.index!.array);
+  for (let i = 0; i < p.count; i++) { pos[i * 3] = p.getX(i); pos[i * 3 + 1] = p.getY(i); pos[i * 3 + 2] = p.getZ(i); }
+  return MeshoptSimplifier.simplify(idx, pos, 3, Math.floor((idx.length * keep) / 3) * 3, error, ['Prune'])[0];
+}
+
 const col = new THREE.Color(), mat = new THREE.Matrix4(), quat = new THREE.Quaternion(), eul = new THREE.Euler(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
 /** đặt hình vào vị trí (sửa trực tiếp) */
 export function place(g: THREE.BufferGeometry, x: number, y: number, z: number, ry = 0, s: number | [number, number, number] = 1, rx = 0, rz = 0): THREE.BufferGeometry {
