@@ -95,6 +95,13 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Màu của tầng nằm hết ở `LOOKS` (`render/looks.ts`), kể cả viền, mặt cắt, luồng sáng, bóng lá, mưa. Đổi trời giữa tầng bằng `after` và `gfx.clearUp()`: chỉ đổi số, không dịch lại shader.
 - Hình lấy qua `wood('<tên>')` ở `render/forest-shapes.ts`. Model cao hơn 1 m trong `forest.glb` được cắt đôi lúc nạp (`part`), nửa trên co mất khi hạ. Chỉ cây cách mép dưới 6,5 m đổ bóng: bóng của cả rừng tốn hơn 80 nghìn tam giác. Sàn phải giữ tối và ngả lam: vòng báo cần ΔE từ 30 với cả mắt mù đỏ.
 
+## Sông Bạch Hạc (chương 3)
+- Bè đứng yên, cảnh trôi: luật chỉ là ba số `sim.raft` (đã trôi, lệch ngang, mét cập bến) ở `server/raft.ts`; va chạm, tìm đường, vùng báo không biết có sông. Lịch đá, hàng trôi, ba ngã suy từ hạt trong `shared/raft.ts` nên không gửi qua mạng.
+- Vật ở x của sông thì nằm ở `x - off` so với tâm bè. Thứ tự đợt quái theo mét sông (`Encounters.pace`), sạch quái thì bến trôi tới rồi mới mở cửa.
+- Quái chỉ lên bè bằng sự kiện `leap` từ bờ, không được đặt thẳng lên bè (có test). Kẻ Chống Sào tính như một người khi chia sức lái.
+- Việc lái phải có lợi: đổi số ở `RAFT` thì chạy `npx tsx tools/raft.ts --runs 80 --level 1`, so nhóm biết lái với nhóm không lái.
+- Hình ở `render/stage-raft.ts`: mỗi bến là một nhóm trôi được, đồ vật gắn vào nhóm của chỗ nó nằm (`home`). Ván lái không sáng quá 0,75, sáng nữa là ăn mất sọc cam của vùng báo. Xem riêng: `dev-stage.html?ch=3&n=2&raft=0..2&dist=<m>&off=<m>`.
+
 ## Thử
 - `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3 thêm được số phận con cọp: `?thu=c3:3:slain`. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.
 - Nhóm thử mỗi người một máy: `DUNGEON_THU=c3:1 pnpm dev` (hay `pnpm start`), mọi phòng của server đó vào thẳng tầng ấy. Bản Cloudflare không có đường này.

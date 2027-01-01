@@ -184,7 +184,7 @@ function openCouch(): void {
 function couchLobby(): void {
   playing = false; loading = null; draft = null; self = null; clearView(); ui.screen('dive'); audio.track('menu'); camp.seats([], false); toCamp('lobby');
 }
-const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó vỡ vụn.', 'Achilles giơ khiên che được cả người đứng ngay phía sau, nhưng gót chân sau lưng thì hở.', 'Vũng dầu gặp lửa thì bốc cháy lan.', 'Gục thì đừng thoát: đồng đội giữ E để cứu, qua phòng là sống lại.', 'Tường nứt gặp thùng nổ thì sao nhỉ?', 'Thanh vàng dưới máu boss đầy thì nó choáng, dồn đòn lúc đó.', 'Nước lên thì Trụ Sấm nạp điện: đánh vào là giật mọi quái đang ướt.', 'Cá Xương mắc cạn khi nước rút, đánh lúc đó đau gấp rưỡi.', 'Quái đang ngủ: đi bộ thì êm, đánh và tung chiêu thì ồn.', 'Tránh vùng sáng trước mặt Mõ Canh, hoặc húc choáng nó trước khi mõ vang.', 'Đường Rước Đèn: quái ngoài ánh đèn không mất máu, đặt đèn xuống rồi hãy đánh.', 'Đèn treo lên cột thì sáng rộng nhất, và cả nhóm đều rảnh tay.'];
+const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó vỡ vụn.', 'Achilles giơ khiên che được cả người đứng ngay phía sau, nhưng gót chân sau lưng thì hở.', 'Vũng dầu gặp lửa thì bốc cháy lan.', 'Gục thì đừng thoát: đồng đội giữ E để cứu, qua phòng là sống lại.', 'Tường nứt gặp thùng nổ thì sao nhỉ?', 'Thanh vàng dưới máu boss đầy thì nó choáng, dồn đòn lúc đó.', 'Nước lên thì Trụ Sấm nạp điện: đánh vào là giật mọi quái đang ướt.', 'Cá Xương mắc cạn khi nước rút, đánh lúc đó đau gấp rưỡi.', 'Quái đang ngủ: đi bộ thì êm, đánh và tung chiêu thì ồn.', 'Tránh vùng sáng trước mặt Mõ Canh, hoặc húc choáng nó trước khi mõ vang.', 'Đường Rước Đèn: quái ngoài ánh đèn không mất máu, đặt đèn xuống rồi hãy đánh.', 'Đèn treo lên cột thì sáng rộng nhất, và cả nhóm đều rảnh tay.', 'Trên bè, nửa nhóm đứng cùng một mạn là bè sang hết cỡ. Lùa quái vào vệt đá ngầm rồi hãy né.', 'Hàng trôi sông chỉ vớt được khi bè đã lệch sang bên đó.'];
 /** cảnh xuống cầu thang chạy ít nhất chừng này (ms), kẻo tải nhanh thì chỉ loé qua */
 const STAIRS = 1700;
 async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> {
@@ -636,7 +636,7 @@ function raftCrew(r: NonNullable<Stage['raft']>): void {
   crew.people.length = crew.foes.length = 0; crew.calm = ui.prefs.calm || lessMotion.matches;
   for (const q of view) if (!(q.st & (PF.DOWN | PF.GHOST | PF.AWAY)) && !q.ho) crew.people.push(q);
   for (const e of foeView) if (ENEMY_KINDS[e[1]] === 'poler' && !(e[6] & (EF.SPAWN | EF.STUN | EF.FROZEN | EF.GROGGY))) crew.foes.push({ x: e[2], z: e[3] });
-  r.crew = crew; r.view = net.view; actors.deck = r.leg?.x ?? null; actors.bank = r.shift;
+  r.crew = crew; r.view = net.view - INTERP; actors.deck = r.leg?.x ?? null; actors.bank = r.shift;
 }
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function ties(): void {

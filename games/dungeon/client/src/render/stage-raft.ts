@@ -5,10 +5,11 @@ import { clamp, damp, rng } from '@hub/core/math.ts';
 import { box, cyl, merge, place } from '@hub/core/render/geometry.ts';
 import { RAFT } from '../../../shared/config.ts';
 import { course, forkAt, GATES, laneAt, middle, type Course, type GoodsKind } from '../../../shared/raft.ts';
-import type { FloorData, FloorRoom, RaftState, V2 } from '../../../shared/types.ts';
+import type { FloorData, FloorRoom, V2 } from '../../../shared/types.ts';
 import { U } from './cutaway.ts';
 import { OVER, TREES, wood } from './forest-shapes.ts';
 import { LOOKS } from './looks.ts';
+import { RaftTrack } from './raft-track.ts';
 import { river } from './river.ts';
 import { MAT, surface } from './materials.ts';
 import { Env } from './stage-env.ts';
@@ -205,6 +206,10 @@ class Leg {
     const { c, dir, dist, off, scroll } = this;
     this.shore.position.set(c.x - off, 0, c.z - dir * scroll);
     this.stream.position.set(c.x - off, 0, c.z + dir * (HALF - dist));
+    // lịch đá dài hơn đoạn sông đi thật: thứ nằm trước bến thì bỏ, không thì nó đè lên bến và bè sau
+    const wet = (at: number) => { const s = HALF + at - dist; return s > back + 1.5 && s < front - 1.5; };
+    for (const r of this.reefs) this.things.show(r.id, wet(r.at));
+    this.goods.forEach((o, i) => { o.raft.visible = !o.gone && wet(o.g.at - HALF) && Math.abs(o.g.at - dist) < 30; this.things.show(this.floats[i], o.raft.visible); });
     const base = Math.round(scroll / PIECE) - (SLOTS >> 1), lag = dist - scroll;
     for (const s of this.slots) {
       const k = base + ((((s.i - base) % SLOTS) + SLOTS) % SLOTS), here = k * PIECE - scroll, on = here > back - 3 && here < front + 3;
@@ -241,8 +246,7 @@ class Leg {
     let next: Goods | null = null;
     this.goods.forEach((o, i) => {
       // món tới ngang giữa bè đúng lúc xét vớt; bè lấn tới thì nó dạt ra theo mạn
-      const s = o.g.at - dist, near = Math.abs(s) < 30 && !o.gone, x = Math.max(RAFT.w / 2 + 3.4 - o.g.side * off, Math.abs(s) < 10 ? RAFT.w / 2 + 1.9 : -99) * o.g.side;
-      o.raft.visible = near;
+      const s = o.g.at - dist, near = o.raft.visible, x = Math.max(RAFT.w / 2 + 3.4 - o.g.side * off, Math.abs(s) < 10 ? RAFT.w / 2 + 1.9 : -99) * o.g.side;
       const y = WATER + 0.12 + Math.sin(t * 2.1 + i) * 0.06;
       if (near) {
         o.raft.position.set(x + off, y, dir * (o.g.at - HALF)); o.raft.rotation.set(Math.sin(t * 1.7 + i) * 0.06, Math.sin(t * 0.6 + i * 2) * 0.25, Math.cos(t * 1.9 + i) * 0.06);
@@ -250,7 +254,6 @@ class Leg {
         this.things.move(this.floats[i], at(x + off, y, dir * (o.g.at - HALF), o.raft.rotation.y));
         if (!next && s > -0.5 && s < RAFT.goods.see) { next = o; this.ring.position.set(c.x + x, WATER + 0.06, c.z + dir * s); }
       }
-      this.things.show(this.floats[i], near);
     });
     const m = this.ring.material as THREE.MeshBasicMaterial, g = next as Goods | null;
     this.ring.visible = !!g;
@@ -261,7 +264,8 @@ class Leg {
     for (const i of [0, 1]) {
       // hình L nằm mạn x âm của bè; bè quay đầu thì thành mạn kia
       const h = hold[this.dir === 1 ? 1 - i : i], k = (this.heat[i] += ((h ? 1 : 0) - this.heat[i]) * damp(9, dt));
-      (this.glow[i].material as THREE.MeshBasicMaterial).color.set(h < 0 ? 0xff3a24 : 0x8fe6ff).multiplyScalar(0.24 + k * (1.25 + 0.2 * Math.sin(t * 6)));
+      // không sáng hơn 0,75: sáng nữa là mũi tên xuyên qua sọc cam của vùng báo nằm đè lên ván
+      (this.glow[i].material as THREE.MeshBasicMaterial).color.set(h < 0 ? 0xff3a24 : 0x58c8f0).multiplyScalar(0.3 + k * (0.38 + 0.07 * Math.sin(t * 6)));
     }
     this.prow.position.y = -2.2 * smooth(7, 3, gap);
   }
@@ -340,7 +344,6 @@ function sign(bad: number): THREE.CanvasTexture {
 
 /** Ai đang ở đâu trên bè: để ván sáng, để hiện nửa dấu */
 interface Crew { people: readonly V2[]; foes: readonly V2[]; calm: boolean }
-interface Snap { t: number; dist: number; off: number; end: number }
 
 export class RaftView {
   readonly root = new THREE.Group();
@@ -348,7 +351,7 @@ export class RaftView {
   private legs: Leg[]; private lands: { root: THREE.Group; forest: Forest; env: Env; camp: number | null }[] = [];
   private cranes: Cranes; private water: THREE.Mesh; private wake: THREE.Mesh;
   private owned: { dispose(): void }[] = [];
-  private snaps: Snap[] = []; private now: RaftState & { vx: number; v: number } = { dist: 0, off: 0, end: 0, vx: 0, v: 0 };
+  private track = new RaftTrack(); private now = this.track.now;
   private flow = new THREE.Vector2(); private rooms: number[]; readonly dir: 1 | -1;
   private reef = Array.from({ length: 6 }, () => new THREE.Vector3());
   private uni: Record<string, THREE.IUniform>;
@@ -412,14 +415,13 @@ export class RaftView {
   push(t: number, room: number | null, r: readonly [number, number, number] | null): void {
     const k = room === null ? -1 : this.rooms.indexOf(room);
     if (!r || k < 0) { if (this.active >= 0) this.leave(); return; }
-    if (this.active !== k) { this.snaps.length = 0; this.active = k; if (k > this.done) this.done = k; const l = this.legs[k]; l.scroll = l.dist = r[0]; for (const g of l.goods) g.gone = false; this.cranes.hint = 0; }
-    this.snaps.push({ t, dist: r[0], off: r[1], end: r[2] });
-    if (this.snaps.length > 12) this.snaps.shift();
+    if (this.active !== k) { this.track.clear(); this.active = k; if (k > this.done) this.done = k; const l = this.legs[k]; l.scroll = l.dist = r[0]; for (const g of l.goods) g.gone = false; this.cranes.hint = 0; }
+    this.track.push(t, r);
   }
   /** chặng này đã cập bến */
-  arrive(room: number): void { const k = this.rooms.indexOf(room); if (k < 0) return; this.done = Math.max(this.done, k + 1); const l = this.legs[k]; l.off = l.plan.end; if (!l.dist) l.dist = l.scroll = (l.plan.forks.at(-1)?.at ?? 40) + RAFT.dock.len; /* vào lại khi chặng đã xong */ if (this.active === k) { l.dist = this.snaps.at(-1)?.dist ?? l.dist; this.active = -1; this.snaps.length = 0; } }
+  arrive(room: number): void { const k = this.rooms.indexOf(room); if (k < 0) return; this.done = Math.max(this.done, k + 1); const l = this.legs[k]; l.off = l.plan.end; if (!l.dist) l.dist = l.scroll = (l.plan.forks.at(-1)?.at ?? 40) + RAFT.dock.len; /* vào lại khi chặng đã xong */ if (this.active === k) { l.dist = this.track.last ?? l.dist; this.active = -1; this.track.clear(); } }
   /** cả nhóm gục: bè về lại bến cũ */
-  private leave(): void { const l = this.legs[this.active]; if (this.done <= this.active) { l.dist = l.off = l.scroll = 0; } this.active = -1; this.snaps.length = 0; }
+  private leave(): void { const l = this.legs[this.active]; if (this.done <= this.active) { l.dist = l.off = l.scroll = 0; } this.active = -1; this.track.clear(); }
   hint(n: number): void { this.cranes.hint = n; }
   /** vớt được món thứ n: trả chỗ nó đang nổi để món trên bè bay từ đó vào */
   take(n: number): void { const g = this.legs[this.active]?.goods[n]; if (g) g.gone = true; }
@@ -427,23 +429,12 @@ export class RaftView {
   /** fork: đang ở ngã mấy, null = chặng đánh */
   get leg(): { /** tâm bè */ x: number; off: number; dist: number; docking: boolean; fork: number | null } | null { const l = this.legs[this.active]; return l ? { x: l.c.x, off: l.off, dist: l.dist, docking: this.now.end > 0, fork: l.fork ? forkAt(l.plan, l.dist) : null } : null; }
 
-  /** Ba số ở giờ `t`: nội suy giữa hai gói, hụt gói thì đi tiếp theo đà tối đa 0,2 giây. Chỉ phụ thuộc giờ server nên mọi máy ra cùng một chỗ. */
-  private read(t: number): void {
-    const s = this.snaps, n = this.now;
-    if (!s.length) return;
-    let i = s.length - 1;
-    while (i > 0 && s[i - 1].t > t) i--;
-    const b = s[i], a = s[i - 1] ?? b, span = b.t - a.t, k = span > 0 ? Math.min((t - a.t) / span, 1 + 0.2 / span) : 1, mix = (x: number, y: number) => x + (y - x) * Math.max(0, k);
-    n.dist = mix(a.dist, b.dist); n.off = mix(a.off, b.off); n.end = b.end;
-    if (n.end) n.dist = Math.min(n.dist, n.end);
-    n.vx = span > 0 ? (b.off - a.off) / span : 0; n.v = span > 0 ? (b.dist - a.dist) / span : 0;
-  }
   update(dt: number, t: number, focus: V2): void {
     const { crew, view } = this, { dir, legs, lands } = this, a = this.active, cur = legs[a] as Leg | undefined, slow = crew.calm ? 0.5 : 1;
     let gap = 99;
     this.shift.x = this.shift.z = 0;
     if (cur) {
-      this.read(view);
+      this.track.read(view);
       const step = this.now.dist - cur.dist, turn = this.now.off - cur.off;
       cur.dist = this.now.dist; cur.off = this.now.off; cur.scroll += step * slow;
       this.shift.x = -turn; this.shift.z = -dir * step * slow;
