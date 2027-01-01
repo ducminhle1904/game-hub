@@ -1,6 +1,6 @@
 // Đo riêng tầng bè của chương 3: nhóm biết lái so với nhóm không lái, cùng hạt, cùng đội hình.
 // npx tsx tools/raft.ts --runs 280 --size 1..4 --level 1 [--steer 1|0] [--seed 1000] [--jobs 2] [--out số thô.jsonl]
-// ± sau dấu → là sai số chuẩn của hiệu từng cặp cùng hạt. 280 lượt = mỗi tướng đứng đầu đội 40 lần; ít hơn thì số nhảy quá lớn để so.
+// ± sau dấu → là sai số chuẩn của hiệu từng cặp cùng hạt. Số lượt nên là bội của số tướng; ít hơn 280 thì số nhảy quá lớn để so.
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
