@@ -47,6 +47,7 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 | `camp.glb` | `camp` | Đồ của các khu trại |
 | `river.glb`, `village.glb`, `treant.glb` | `river`, `village`, `treant` | Chương 3: sông và bè, làng và tre, Mộc Tinh. Tên node, gốc xoay, chỗ gắn ở đầu từng file dựng; chỉ nạp ở đúng tầng. Xem bằng `dev-actors.html?scene=models` |
 | `forest.glb` | `forest` | Chương 3: cây, cổng, cửa rễ, lán, bếp, hang cọp, đồ câu đố và chọn cứu hay giết. `edge1..3` và mọi `*_top` tô trắng xám để nhân màu vỏ cây, màu lá của tầng; `*_glow` vẽ tự sáng. Xem bằng `dev-actors.html?scene=solids&f=forest&only=<node,...>` |
+| `fair.glb`, `pass.glb`, `den.glb` | `fair`, `pass`, `den` | Chương 4: hội đêm, đèo và kiệu hoa, hang cáo, cùng đồ đeo của năm quái (đo theo thân `foe_bones`; màu chỉ có ba kênh, gắn lên quái thì thêm kênh thứ tư = `MATTER`). Tên node, gốc xoay, chỗ gắn ở đầu từng file dựng; chỉ nạp ở đúng tầng. Xem bằng `dev-actors.html?scene=models4&set=fair\|pass\|den\|gear` hoặc `?scene=solids&f=<file>` |
 | `tiger.glb`, `boar.glb` | `beasts` | Thú bốn chân: lưới, xương và clip nằm chung một file, nên không dùng `anim_fight.glb`. Hình ở `beasts/<tên>.py`, clip ở `beasts/clips-<tên>.mjs`; đổi bảng `HIT` ở đó thì đổi `hit` trong `rigs.ts`. Xem bằng `dev-actors.html?scene=beast&k=tiger&clip=roar` |
 
 - Icon chiêu, chân dung, biểu cảm nằm trong một tấm `/icons/dungeon.webp`, chụp từ model thật. Danh sách ô ở `client/src/ui/pics.ts`; đổi model hay danh sách thì chụp lại bằng `node tools/pics.mjs <địa chỉ Vite>`.

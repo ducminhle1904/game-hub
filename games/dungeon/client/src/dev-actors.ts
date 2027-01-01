@@ -1,6 +1,6 @@
 // Trang thử nhân vật và hiệu ứng: sàn trống, đèn kiểu hầm mộ, mỗi cảnh một kịch bản theo giờ.
 // ?scene=heroes|foes|king|skills|elements|reacts|tele|crowd  ?shot&at=giây: chạy tới đúng lúc đó rồi đứng yên.
-// ?scene=models: model chương 3, tham số ở dev-models.ts.
+// ?scene=models: model chương 3, tham số ở dev-models.ts. ?scene=models4: model chương 4, tham số ở dev-models4.ts.
 import * as THREE from 'three';
 import { ENEMY_KINDS, ACT, EF, PF } from '../../shared/types.ts';
 import { CLASSES, CLASS_IDS, INTERP, LEAP } from '../../shared/config.ts';
@@ -36,7 +36,8 @@ const gfx = new Gfx(document.getElementById('c') as HTMLCanvasElement);
 gfx.setBiome({ look: (q.get('look') ?? 'crypt') as FloorData['look'] });
 addEventListener('resize', () => gfx.resize());
 const scene = gfx.scene, camera = gfx.camera;
-if (scene3 !== 'models') for (const [x, z] of [[-10, -7], [10, -7]]) { const l = new THREE.PointLight(0xff8a3a, 40, 20, 1.6); l.position.set(x, 3, z); scene.add(l); }
+const bareStage = scene3 === 'models' || scene3 === 'models4';
+if (!bareStage) for (const [x, z] of [[-10, -7], [10, -7]]) { const l = new THREE.PointLight(0xff8a3a, 40, 20, 1.6); l.position.set(x, 3, z); scene.add(l); }
 { // sàn đá: ô vuông lệch màu nhẹ
   const geo = new THREE.BoxGeometry(1.96, 0.3, 1.96), mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   const floor = new THREE.InstancedMesh(geo, mat, 24 * 20), m = new THREE.Matrix4(), c = new THREE.Color();
@@ -44,7 +45,7 @@ if (scene3 !== 'models') for (const [x, z] of [[-10, -7], [10, -7]]) { const l =
     const x = (i % 24) * 2 - 23, z = Math.floor(i / 24) * 2 - 19, h = Math.abs(Math.sin(i * 12.9898) * 43758.5) % 1;
     floor.setMatrixAt(i, m.makeTranslation(x, -0.15 - h * 0.03, z)); floor.setColorAt(i, c.setHex(0x4b4458).multiplyScalar(0.8 + h * 0.35));
   }
-  floor.receiveShadow = true; if (scene3 !== 'models') scene.add(floor);
+  floor.receiveShadow = true; if (!bareStage) scene.add(floor);
 }
 const focus = new THREE.Vector3(0, 0.8, 0);
 const juice = createJuice({ pipe: gfx, camera, moments: MOMENTS, ear: () => focus, amount: () => 1, calm: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
@@ -139,7 +140,9 @@ const scenes: Record<string, () => void> = {
         const g = new THREE.Group();
         for (const part of [n, `${n.replace(/_trunk$/, '')}_top`]) { const geo = all.get(part); if (geo) { const m = new THREE.InstancedMesh(geo, MAT.solid, 1); m.setMatrixAt(0, new THREE.Matrix4()); m.setColorAt(0, new THREE.Color(part.endsWith('_top') ? hex('leaf', 0x7f9a8c) : /^edge/.test(n) ? hex('bark', 0x6a625c) : 0xffffff)); m.castShadow = m.receiveShadow = true; g.add(m); } }
         const lit = all.get(`${n}_glow`); if (lit) g.add(new THREE.Mesh(lit, glow(+(q.get('glow') ?? 0xffb050), 1.8)));
-        g.position.set(((i % cols) - (cols - 1) / 2) * step, 0, (Math.floor(i / cols) - (Math.ceil(names.length / cols) - 1) / 2) * step);
+        // gốc ở giữa (quả cầu) hay ở móc treo (đèn, cờ): nâng lên cho khỏi chìm dưới sàn
+        const low = all.get(n)!; low.computeBoundingBox();
+        g.position.set(((i % cols) - (cols - 1) / 2) * step, low.boundingBox!.min.y < -0.25 ? -low.boundingBox!.min.y : 0, (Math.floor(i / cols) - (Math.ceil(names.length / cols) - 1) / 2) * step);
         scene.add(g);
       });
     });
@@ -524,6 +527,11 @@ if (scene3 === 'models') {
   scene.add(root);
   ({ yaw, dist, pitch } = await showModels({ q, gfx, focus, root, hero, foe, tele }));
   if (q.get('set') === 'gear') on(0.1, () => void dressModels(actors.root));
+} else if (scene3 === 'models4') {
+  const { showModels4, dressModels4 } = await import('./dev-models4.ts'), root = new THREE.Group();
+  scene.add(root);
+  ({ yaw, dist, pitch } = await showModels4({ q, gfx, focus, root, hero, foe }));
+  if (q.get('set') === 'gear') on(0.1, () => void dressModels4(actors.root, q.get('mask')));
 } else (scenes[scene3] ?? scenes.heroes)();
 (window as any).dev = {
   actors, fx, juice, emit, leap, tele, scene, gfx, focus, renderer: gfx.renderer,

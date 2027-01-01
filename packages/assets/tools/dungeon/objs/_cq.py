@@ -1,7 +1,8 @@
 """Đồ nghề của nhóm cơ quan. Toạ độ Blender: Z lên, mặt trước -Y (z trong game = -y ở đây)."""
 import math, random, sys
 from pathlib import Path
-for d in (Path(__file__).parent.parent / 'models', Path(__file__).resolve().parents[2] / 'heroes'):
+# models đứng trước heroes trong sys.path: cả hai đều có _kit.py, ở đây cần bản của models
+for d in (Path(__file__).resolve().parents[2] / 'heroes', Path(__file__).parent.parent / 'models'):
     sys.path.insert(0, str(d))
 from _lib import box, circle, lathe, mesh, move, tube
 from _kit import BONE, DARK, GOLD, IRON, STONE, STONE_D, STONE_L, WOOD, WOOD_D, named, prism
