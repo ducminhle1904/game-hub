@@ -15,6 +15,8 @@ import { ObjBatch } from './stage-batch.ts';
 import { Env } from './stage-env.ts';
 import { Forest } from './stage-forest.ts';
 import { loadWood } from './forest-shapes.ts';
+import { RaftView } from './stage-raft.ts';
+import { loadRiver } from './river.ts';
 import { curtains } from './stage-sleep.ts';
 import { Field } from './stage-field.ts';
 import { SeerGrid, VeilGrid } from './stage-grid.ts';
@@ -44,6 +46,8 @@ export class Stage implements StageApi {
   private debris: Debris | null = null;
   private critters: Critters | null = null;
   /** Giếng Ngập: rãnh, nước */ tide: TideView | null = null;
+  get flow(): -1 | 0 | 1 { return this.raft?.dir ?? 0; }
+  /** Sông Bạch Hạc: nước, bè, hai bờ, các bến */ raft: RaftView | null = null;
   private lamp: LampStage | null = null;
   private marker: THREE.Mesh;
   private marked: number | null = null;
@@ -60,7 +64,7 @@ export class Stage implements StageApi {
   async build(f: FloorData, _w: World, onProgress?: (p: number) => void): Promise<void> {
     this.dispose();
     const token = ++this.token;
-    const [, , solids] = await Promise.all([loadModels(onProgress), loadObjs(), Debris.load(), f.wild && loadWood()]);
+    const [, , solids] = await Promise.all([loadModels(onProgress), loadObjs(), Debris.load(), f.wild && loadWood(), f.raft && loadRiver()]);
     if (token !== this.token) return;
     const g = (this.floor = new THREE.Group());
     this.root.add(g);
@@ -68,12 +72,12 @@ export class Stage implements StageApi {
     const pits = f.rooms.flatMap((r) => (r.puzzle?.kind === 'veil' ? [r.puzzle] : []));
     const floor = pits.length ? f.floor.filter((p) => !pits.some((z) => p.x > z.x0 && p.x < z.x0 + z.nx * z.size && p.z > z.z0 && p.z < z.z0 + z.nz * z.size)) : f.floor;
     this.field = new Field(f);
-    this.env = new Env(floor === f.floor ? f : { ...f, floor });
-    g.add(this.env.root);
-    if (f.wild) { this.forest = new Forest(f); g.add(this.forest.root); }
+    if (!f.raft) { this.env = new Env(floor === f.floor ? f : { ...f, floor }); g.add(this.env.root); }
+    if (f.wild && !f.raft) { this.forest = new Forest(f); g.add(this.forest.root); }
     this.batch(floor, false);
     this.batch(f.props, true);
     this.objBatch = new ObjBatch(g, !!f.wild);
+    if (f.raft) { this.raft = new RaftView(f, (o) => this.objBatch!.add(o)); this.raft.onCamp = (id, lit) => this.lights.setObj(id, lit, false); g.add(this.raft.root); }
     this.debris = new Debris(solids);
     g.add(this.debris.mesh);
     this.critters = new Critters(f, solids);
@@ -126,9 +130,9 @@ export class Stage implements StageApi {
 
   addObj(o: ObjDef): void {
     if (this.objs.has(o.id) || !this.floor) return;
-    const v = createObj({ ...o }, !!this.forest);
+    const v = createObj({ ...o }, !!this.forest || !!this.raft);
     this.objs.set(o.id, v);
-    this.floor.add(v.root);
+    (this.raft?.home(o.z) ?? this.floor).add(v.root);
     this.objBatch?.add(v.root);
   }
   setObj([id, st, val, x, z]: ObjState, snap = false): void {
@@ -137,6 +141,7 @@ export class Stage implements StageApi {
     const kind = v.def.kind, was = v.st;
     if (st !== 1) this.tide?.stop(id);
     v.set(st, val, snap);
+    if (this.raft) (st === 1 && (kind === 'crate' || kind === 'oil' || kind === 'barrel') ? this.floor! : this.raft.home(z)).add(v.root);
     if (!this.moves.set(v, st, x, z, snap, gone(kind, st))) v.root.position.set(x, 0, z);
     if (!snap && was !== st && gone(kind, st)) this.debris?.burst(kind, x, z);
     if (kind === 'brazier') this.lights.setObj(id, st === 1, snap);
@@ -164,7 +169,7 @@ export class Stage implements StageApi {
     U.camDir.value.set(-DIR.x / l, -DIR.z / l);
     setHeroes([me], cam);
     this.field?.update(dt);
-    this.env?.update(me); this.forest?.update(dt, me);
+    this.env?.update(me); this.forest?.update(dt, me); this.raft?.update(dt, t, me);
     this.lights.update(dt, t, FOCUS.set(me.x, 0, me.z));
     for (const v of this.objs.values()) v.update?.(dt, this.t);
     this.moves.update(dt); this.moves.centres(me, U.hold.value);
@@ -193,7 +198,7 @@ export class Stage implements StageApi {
     this.critters?.dispose(); this.critters = null;
     this.lamp?.dispose(); this.lamp = null;
     this.env?.dispose(); this.field?.dispose(); this.lights.clear();
-    this.forest?.dispose(); this.forest = null;
+    this.forest?.dispose(); this.forest = null; this.raft?.dispose(); this.raft = null;
     this.env = null; this.field = null; this.marked = null; this.marker.visible = false;
     this.floor?.removeFromParent(); this.floor = null;
   }
