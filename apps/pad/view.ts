@@ -134,7 +134,7 @@ export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, n
       node.setAttribute('aria-label', b?.note ? `${label}: ${b.note}` : label);
       node.classList.toggle('off', !!b?.off);
       node.classList.toggle('pictured', !!b?.pic);
-      swap(k.face, JSON.stringify([b?.pic, label, b?.note]), () => (b ? [b.pic && picture(b.pic), el('span', '', label), b.note && el('small', 'note', b.note)] : [el('i', 'pause')]));
+      swap(k.face, JSON.stringify([b?.pic, label, b?.note]), () => (b ? [b.pic && picture(b.pic), el('span', '', label), b.note ? el('small', 'note', b.note) : undefined] : [el('i', 'pause')]));
       if (k.ring) {
         k.ring.style.display = b?.gauge ? '' : 'none';
         if (b?.gauge) {
