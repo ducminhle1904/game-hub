@@ -14,6 +14,8 @@ import { cells } from './stage-tide.ts';
 
 /** đất chạy ra ngoài mép phòng (m), cỡ mảng đất để loại phần ngoài khung, khoảng tán phải lùi khỏi mép phòng */
 const OUT = 24, CHUNK = 24, SETBACK = 1.5, /** cây gần mép hơn mức này mới đổ bóng */ CAST = 6.5;
+/** quanh sân Mộc Tinh: cây, bụi sâu hơn chừng này m thì không trồng, cỏ thưa còn chừng này phần */
+const THIN = { tree: 9, low: 3.5, grass: 0.4 };
 const RIM = surface({ vertexColors: true, roughness: 0.9 }, 'rim'), LOW = surface({ vertexColors: true, roughness: 0.9 });
 const DRY = surface({ vertexColors: true, roughness: 0.96 });
 export const WET = shiny(surface({ vertexColors: true, roughness: 0.72 }), { amount: 0.8, rim: 1.2, blur: 0, far: 0, wet: 0.55 });
@@ -81,19 +83,19 @@ export class Forest {
     this.root.add(this.land);
     const wild = f.wild!, look = LOOKS[f.look].wild!, seed = f.seed * 77 + f.n * 13, rim = new Rim(wild, f.bounds), hall = f.bamboo?.hall, rand = rng(seed), n1 = noise(seed % 91);
     const high = (x: number, z: number) => { const d = rim.at(x, z); return d <= 0.5 ? 0 : smooth(0.5, 5, d) * (n1(x * 0.35, z * 0.35) * 0.55 + d * 0.035); };
-    this.soil(rim, look, high, n1, seed);
+    this.soil(rim, look, high, n1, seed, this.yardNear(f));
     const tint = (hex: number, k = 0.12) => { const c = new THREE.Color(hex), v = 1 + (rand() - 0.5) * k * 2; return c.multiplyScalar(v); };
 
     // cây đứng sâu thì bóng không tới sân, mà bóng của cả rừng nặng hơn phần nhìn thấy
     const close: Item[] = [], deep: Item[] = [];
-    // sân Mộc Tinh camera lùi xa, thấy nhiều cây nhất: ở đó chỉ cây có bóng chạm tới sân mới đổ bóng
-    const yard = yardOf(f)?.room, sun = LOOKS[f.look].sun ?? [0, 1, 0], idle = (x: number, z: number, T: (typeof TREES)[number], s: number) => {
-      if (!yard || x < yard.x0 - 14 || x > yard.x1 + 14 || z < yard.z0 - 14 || z > yard.z1 + 14) return false;
-      const k = (T.y * s) / sun[1]; return rim.at(x - sun[0] * k, z - sun[2] * k) > T.r * s + 0.8;
+    // sân Mộc Tinh camera lùi xa nhất, thấy nhiều cây nhất: ở đó chỉ cây có bóng chạm tới sân mới đổ bóng, cây và bụi khuất sâu sau hàng đầu thì bỏ
+    const sun = LOOKS[f.look].sun ?? [0, 1, 0], around = this.yardNear(f), idle = (x: number, z: number, T: (typeof TREES)[number], s: number) => {
+      const k = (T.y * s) / sun[1]; return around(x, z) && rim.at(x - sun[0] * k, z - sun[2] * k) > T.r * s + 0.8;
     };
     for (const t of plantRim(wild, rim, seed + 1, f.bamboo ? 0.6 : 0)) {
       if (t.z < band[0] + 1.2 || t.z > band[1] - 1.2) continue;
       if (hall && Math.hypot(t.x - hall.x, t.z - hall.z) < 5.5) continue;
+      if (around(t.x, t.z) && rim.at(t.x, t.z) > THIN.tree) continue;
       const T = TREES[t.kind], trees = rim.at(t.x, t.z) < CAST && !idle(t.x, t.z, T, t.s) ? close : deep, y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
       if (!T.trunk) { trees.push({ g: T.crown, x: t.x, y: y + T.y, z: t.z, r: t.yaw, s, c: tint(0xc8d0c8, 0.14) }); continue; }
       const bark = tint(look.bark);
@@ -106,6 +108,7 @@ export class Forest {
     for (let j = 0; j * G < rim.h - 1; j++) for (let i = 0; i * G < rim.w - 1; i++) {
       const x = rim.x0 + (i + rand()) * G, z = rim.z0 + (j + rand()) * G, a = rand(), b = rand(), s = 0.75 + rand() * 0.6, r = rand() * 6.283, d = rim.at(x, z);
       if (d < 0.55 || d > 11 || z < band[0] + 0.4 || z > band[1] - 0.4 || a > 0.92 - d * 0.06 || wild.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 1)) continue;
+      if (d > THIN.low && around(x, z)) continue;
       const g = b < 0.44 ? 'shrub' : b < 0.8 ? 'fern' : b < 0.93 ? 'pebble' : 'shroom', k = g === 'shrub' && d < 1.1 ? 0.75 : 1;
       low.push({ g, x, y: high(x, z), z, r, s: [s * k, s * k, s * k], c: g === 'pebble' ? tint(look.stone) : g === 'shroom' ? tint(0xe8dccb) : tint(b < 0.2 ? look.leaf[Math.floor(rand() * 3)] : look.low, 0.16) });
     }
@@ -136,8 +139,13 @@ export class Forest {
 
     if (LOOKS[f.look].rain) { this.rain = new Rain(); this.root.add(this.rain.mesh); }
   }
+  /** chỗ này có nằm quanh sân Mộc Tinh không */
+  private yardNear(f: FloorData): (x: number, z: number) => boolean {
+    const r = yardOf(f)?.room, m = 22;
+    return (x, z) => !!r && x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m;
+  }
   /** Đất một lưới 1 m có màu đỉnh, chia mảng; cỏ mọc trên chính lưới đó, mỗi mảng một lượt vẽ. */
-  private soil(rim: Rim, look: WildLook, high: (x: number, z: number) => number, n1: (x: number, z: number) => number, seed: number): void {
+  private soil(rim: Rim, look: WildLook, high: (x: number, z: number) => number, n1: (x: number, z: number) => number, seed: number, around: (x: number, z: number) => boolean): void {
     const earth = new THREE.Color(look.earth), moss = new THREE.Color(look.moss), far = new THREE.Color(look.far), low = new THREE.Color(look.low), c = new THREE.Color(), mat = look.wet ? WET : DRY, rand = rng(seed + 2);
     for (let cj = 0; cj < rim.h - 1; cj += CHUNK) for (let ci = 0; ci < rim.w - 1; ci += CHUNK) {
       const w = Math.min(CHUNK, rim.w - 1 - ci), h = Math.min(CHUNK, rim.h - 1 - cj), pos: number[] = [], col: number[] = [], ix: number[] = [];
@@ -157,7 +165,7 @@ export class Forest {
       const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'đất'; this.ground.push(g); this.land.add(m);
       if (near > 7) continue;
       const grass = buildGrass({
-        on: g, density: 9, height: 0.34, width: 0.06, seed: Math.floor(rand() * 1e6), vivid: 1.3,
+        on: g, density: around(rim.x0 + ci + w / 2, rim.z0 + cj + h / 2) ? 9 * THIN.grass : 9, height: 0.34, width: 0.06, seed: Math.floor(rand() * 1e6), vivid: 1.3,
         grow: (p, color) => { const d = rim.at(p.x, p.z), k = d <= 0 ? (n1(p.x * 0.45, p.z * 0.45) > 0.72 ? 0.16 : 0) : smooth(0, 1, d) * (1 - smooth(4.5, 7, d)); color.lerp(low, 0.35 * smooth(0, 1.5, d)); return k; },
       });
       // mỗi mảng tự loại khi ngoài khung, và chỉ vẽ một lượt thay vì mặt sau rồi mặt trước

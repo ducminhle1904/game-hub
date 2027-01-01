@@ -18,6 +18,8 @@ body.couch .dg .hud { display: none; }
 .dg .cbanner { left: 50%; top: 1em; translate: -50%; padding: .6em 1.4em; font-size: 1.5em; font-weight: 800; white-space: nowrap; }
 .dg .ctop { position: absolute; top: .7em; left: 50%; translate: -50%; display: flex; flex-direction: column; align-items: center; gap: .5em; width: 34em; }
 .dg .couch-ui .ctop .card { position: static; padding: .25em .9em; }
+/* Mộc Tinh luôn đứng giữa mép trên: cụm này né sang trái cho thấy mặt và tim nó */
+.dg .ctop.aside { left: .7em; translate: none; align-items: flex-start; width: 21em; }
 .dg .cwhere { display: flex; gap: 1.2em; font-weight: 800; }
 .dg .cboss { align-self: stretch; text-align: center; }
 .dg .cgoal { font-weight: 700; }
