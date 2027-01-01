@@ -10,6 +10,7 @@ import { BASE, LOOKS, type Look } from './looks.ts';
 import { VOID } from './stage-env.ts';
 import { DETAIL, U } from './cutaway.ts';
 import { LAMP } from './stage-lantern.ts';
+import { warned } from './tele.ts';
 
 type Preset = BasePreset & { shadow: number };
 const PRESETS: Record<Quality, Preset> = {
@@ -112,7 +113,7 @@ export class Gfx implements GfxApi {
   private w = 1; private h = 1;
   private sightR = 4; private sightOn = 0; private sightBlack = 0; private sightTo = 0; private blackTo = 0;
   private shadeTo: (typeof SHADES)[number] = 'none';
-  private tone = [0, 0, 0]; private clock = 0;
+  private tone = [0, 0, 0]; /** độ mạnh thật của ba chớp */ private bolt = [0, 0, 0]; private clock = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.pipe = createPipeline({
@@ -223,7 +224,12 @@ export class Gfx implements GfxApi {
     this.moon.position.copy(this.moon.target.position).addScaledVector(this.sunDir, 40);
     this.moon.target.updateMatrixWorld();
     this.fade(dt);
+    // chớp rọi sáng kẽ của vùng báo làm mất sọc: sóng ép thì bẻ cong sọc. Nổ ngay cạnh vùng báo thì cả hai dịu đi, chỉ trong khung này
+    const { lights, ring } = this.pipe.flare, k = ring.k;
+    lights.forEach((l, i) => { this.bolt[i] = l.power; l.power *= 1 - warned(l.at.x, l.at.z); });
+    ring.k *= 1 - warned(ring.at.x, ring.at.z);
     this.pipe.render(dt);
+    lights.forEach((l, i) => { l.power = this.bolt[i]; }); ring.k = k;
   }
 }
 /** giây trời chuyển */ const CLEAR_UP = 5;

@@ -19,44 +19,46 @@ void main(){
   float c = cos(iA.z), s = sin(iA.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(iA.x + q.x*c + q.y*s, .07 + iA.w, iA.y - q.x*s + q.y*c, 1.);
 }`;
-// vB: tham số hình (r | r,a | l,w | r0,r1); vC: x hình, y loại, z độ đầy, w hiện
-const FRAG = /* glsl */ `
-uniform float uTime;
-varying vec2 p; varying vec4 vB, vC;
-void main(){
-  int shape = int(vC.x + .5), kind = int(vC.y + .5); float k = vC.z;
-  float d, f, along; float r = length(p);
-  if (shape == 0) { d = r - vB.x; f = r / vB.x; along = r; }
-  else if (shape == 1) { float half_ = vB.y*.5, an = abs(atan(p.x, p.y)); float side = r * sin(clamp(an - half_, -1.5708, 1.5708));
-    d = max(r - vB.x, side); f = r / vB.x; along = r; }
-  else if (shape == 2) { d = max(abs(p.x) - vB.y*.5, max(-p.y, p.y - vB.x)); f = p.y / vB.x; along = p.y; }
-  else { d = max(vB.x - r, r - vB.y); f = (r - vB.x) / max(.001, vB.y - vB.x); along = r; }
-  float aa = fwidth(d) * 1.2 + .001;
-  float inside = smoothstep(aa, -aa, d);
-  float border = smoothstep(aa, -aa, abs(d + .06) - .07);
-  float shadow = smoothstep(aa, -aa, abs(d - .07) - .07);
-  if (inside + shadow < .01) discard;
-  vec3 c = kind == 0 ? vec3(1., .2, .02) : kind == 1 ? vec3(1., .72, .02) : kind == 2 ? vec3(.55, .12, 1.) : kind == 3 ? vec3(.05, .55, 1.) : vec3(1., .66, .06);
+// B: tham số hình (r | r,a | l,w | r0,r1); C: x hình, y loại, z độ đầy, w hiện. Dùng chung cho tấm trên sàn và cho lửa, băng nằm đè lên nó.
+const INK = /* glsl */ `
+vec3 teleEdge(vec2 p, vec4 B, int shape){ // (cách mép: âm là trong, phần đường từ gốc, quãng từ gốc)
+  float r = length(p);
+  if (shape == 0) return vec3(r - B.x, r / B.x, r);
+  if (shape == 1) { float half_ = B.y*.5, an = abs(atan(p.x, p.y)), side = r * sin(clamp(an - half_, -1.5708, 1.5708)); return vec3(max(r - B.x, side), r / B.x, r); }
+  if (shape == 2) return vec3(max(abs(p.x) - B.y*.5, max(-p.y, p.y - B.x)), p.y / B.x, p.y);
+  return vec3(max(B.x - r, r - B.y), (r - B.x) / max(.001, B.y - B.x), r); }
+float telePat(vec2 p, vec3 e, vec4 B, vec4 C, float t){ // 1 = trên sọc, 0 = kẽ
+  int shape = int(C.x + .5), kind = int(C.y + .5); float along = e.z, r = length(p);
   float pat = 0.;
-  if (kind == 0) pat = step(.55, fract((p.x + p.y) * 1.15 - uTime*.6));
-  else if (kind == 3) pat = step(.86, fract(along*1.4 - uTime));
+  if (kind == 0) pat = step(.55, fract((p.x + p.y) * 1.15 - t*.6));
+  else if (kind == 3) pat = step(.86, fract(along*1.4 - t));
   else if (kind == 4) pat = step(.68, fract(p.x*2.2)) * .3 + step(.8, fract((along - abs(p.x))*.6)) * .6;
   else {
     // mũi tên chữ V chạy vào tâm (stack) hoặc ra ngoài (spread)
     float an = atan(p.x, p.y), seg = 6.2832 / 6.;
-    float t = (mod(an + seg*.5, seg) - seg*.5) * max(r, .001);
+    float side = (mod(an + seg*.5, seg) - seg*.5) * max(r, .001);
     float dir = kind == 1 ? -1. : 1.;
-    float v = fract((r*dir + abs(t)*.9*1.) * 1.25 - uTime*1.6);
-    float R = shape == 2 ? vB.x : (shape == 3 ? vB.y : vB.x);
-    pat = step(.62, v) * step(abs(t), .42) * smoothstep(.3, .55, r) * step(r, R - .2);
+    float v = fract((r*dir + abs(side)*.9*1.) * 1.25 - t*1.6);
+    float R = shape == 2 ? B.x : (shape == 3 ? B.y : B.x);
+    pat = step(.62, v) * step(abs(side), .42) * smoothstep(.3, .55, r) * step(r, R - .2);
   }
+  return pat;
+}
+vec4 teleInk(vec2 p, vec3 e, vec4 B, vec4 C, float aa, float t){
+  int shape = int(C.x + .5), kind = int(C.y + .5); float k = C.z, d = e.x, f = e.y;
+  float inside = smoothstep(aa, -aa, d);
+  float border = smoothstep(aa, -aa, abs(d + .06) - .07);
+  float shadow = smoothstep(aa, -aa, abs(d - .07) - .07);
+  if (inside + shadow < .01) return vec4(0.);
+  vec3 c = kind == 0 ? vec3(1., .2, .02) : kind == 1 ? vec3(1., .72, .02) : kind == 2 ? vec3(.55, .12, 1.) : kind == 3 ? vec3(.05, .55, 1.) : vec3(1., .66, .06);
+  float pat = telePat(p, e, B, C, t);
   float filled = smoothstep(.012, -.012, f - k);
   float front = smoothstep(.07, 0., abs(f - k)) * step(.02, k);
   float rim = smoothstep(.45, 0., -d);
   float a = inside * (.13 + .22*filled + .3*pat + .22*rim + .5*front);
   vec3 col = c * (.85 + .6*front + .35*pat);
   // dải vàng của xe rồng dài và sáng: không nhấp nháy lúc đầy, cú xuất phát đã là chớp
-  float flash = kind == 4 ? 0. : step(.92, k) * (.5 + .5*sin(uTime*30.));
+  float flash = kind == 4 ? 0. : step(.92, k) * (.5 + .5*sin(t*30.));
   col = mix(col, vec3(1.), flash*.35*filled);
   a = max(a, border);
   col = mix(col, mix(c, vec3(1.), .45), border);
@@ -66,9 +68,78 @@ void main(){
   // không có mép đầy quét qua: nó đổi sáng tối thêm một lượt trên cả dải
   if (kind == 4) a = inside * (.16 + .16*filled + .3*pat + .2*rim);
   if (kind == 4) a = max(a, border * .8);
-  a = max(a, sh) * vC.w;
-  gl_FragColor = vec4(col, a);
+  return vec4(col, max(a, sh) * C.w);
 }`;
+const FRAG = /* glsl */ `
+uniform float uTime;
+varying vec2 p; varying vec4 vB, vC;
+${INK}
+void main(){
+  vec3 e = teleEdge(p, vB, int(vC.x + .5));
+  vec4 o = teleInk(p, e, vB, vC, fwidth(e.x) * 1.2 + .001, uTime);
+  if (o.a <= 0.) discard;
+  gl_FragColor = o;
+}`;
+
+// ── Hiệu ứng nhường chỗ cho vùng báo ──
+// Quái chỉ báo trước nửa giây nên không gì được che vùng sắp bị đánh. Mỗi điểm ảnh của lửa, khói, chớp dò xuống sàn: rơi trên vùng báo thì mờ đi (hạt, tia) hoặc tối lại và mang luôn sọc của vùng đó (khối đặc).
+// Không có vùng báo thì hiệu ứng y nguyên. Vùng của phe mình không tính: nó là chỗ nên nhìn hiệu ứng.
+const NEAR = 12;
+const four = () => Array.from({ length: NEAR }, () => new THREE.Vector4());
+/** vùng đang báo, `Teles.update` ghi: A = (x, z, cos, sin), B và C như trên */
+export const ZONES = { uTeleT: { value: 0 }, uTeleN: { value: 0 }, uTeleA: { value: four() }, uTeleB: { value: four() }, uTeleC: { value: four() } };
+const YIELD = /* glsl */ `
+uniform float uTeleT; uniform int uTeleN; uniform vec4 uTeleA[${NEAR}], uTeleB[${NEAR}], uTeleC[${NEAR}];
+varying vec4 vTeleW;
+${INK}
+vec2 teleFloor(){ vec3 d = vTeleW.xyz - cameraPosition; return cameraPosition.xz + d.xz * ((.07 - cameraPosition.y) / min(d.y, -1e-3)); }
+vec2 teleAt(vec2 g, vec4 A){ g -= A.xy; return vec2(g.x * A.z - g.y * A.w, g.x * A.w + g.y * A.z); }
+// mờ dần từ ngoài mép 2,6 m: chói sát mép thì quầng của nó tràn vào kẽ sọc
+float teleHole(){ float k = 0.; vec2 g = teleFloor();
+  for (int i = 0; i < ${NEAR}; i++) { if (i >= uTeleN) break; k = max(k, smoothstep(2.6, .02, teleEdge(teleAt(g, uTeleA[i]), uTeleB[i], int(uTeleC[i].x + .5)).x) * uTeleC[i].w); }
+  return k; }
+vec3 teleOver(vec3 c){ vec2 g = teleFloor(), w = fwidth(g); float aa = max(w.x, w.y) * 1.2 + .001; c /= max(1., max(c.r, max(c.g, c.b)) * .8);
+  for (int i = 0; i < ${NEAR}; i++) { if (i >= uTeleN) break;
+    vec2 p = teleAt(g, uTeleA[i]); vec3 e = teleEdge(p, uTeleB[i], int(uTeleC[i].x + .5)); vec4 o = teleInk(p, e, uTeleB[i], uTeleC[i], aa, uTeleT);
+    // kẽ tối hẳn, sọc giữ màu lửa pha màu vùng báo: lửa vẫn ra khối, chỉ bị cắt thành sọc
+    float in_ = smoothstep(.02, -.02, e.x);
+    c = mix(c, mix(c * .08 + vec3(.01, .011, .05), c * .4 + o.rgb * .85, telePat(p, e, uTeleB[i], uTeleC[i], uTeleT)), in_ * uTeleC[i].w);
+    c = mix(c, o.rgb, (1. - in_ + step(-.13, e.x) * in_) * o.a); }
+  return c; }`;
+/** Cho một vật liệu hiệu ứng nhường vùng báo. `world`: toạ độ thế giới của đỉnh, `k`: 0..1 nhường bao nhiêu, đều viết bằng biến của chính vertex shader đó. */
+function give<M extends THREE.ShaderMaterial>(m: M, world: string, k: string, out: string): M {
+  m.vertexShader = `varying vec4 vTeleW;\n${m.vertexShader.trimEnd().slice(0, -1)} vTeleW = vec4(${world}, ${k}); }`;
+  m.fragmentShader = `${YIELD}\n${m.fragmentShader.replace('void main()', 'void fxMain()')}\nvoid main(){ fxMain(); if (uTeleN > 0) ${out} }`;
+  Object.assign(m.uniforms, ZONES);
+  return m;
+}
+/** hạt, tia, vệt: mờ hẳn đi */
+export const fadeOver = <M extends THREE.ShaderMaterial>(m: M, world: string, k = '1.'): M => give(m, world, k, 'gl_FragColor.a *= 1. - vTeleW.w * teleHole();');
+/** khối đặc: tối lại, mang sọc của vùng báo */
+export const inkOver = <M extends THREE.ShaderMaterial>(m: M, world: string): M => give(m, world, '1.', 'gl_FragColor.rgb = teleOver(gl_FragColor.rgb);');
+/** như `inkOver`, cho mảnh vụn dùng vật liệu có sẵn của three */
+export function inkStd(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, ZONES);
+    s.vertexShader = `varying vec4 vTeleW;\n${s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\nvTeleW = vec4(${fromView('mvPosition')}, 1.);`)}`;
+    s.fragmentShader = `${YIELD}\n${s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif (uTeleN > 0) gl_FragColor.rgb = teleOver(gl_FragColor.rgb);')}`;
+  };
+  m.customProgramCacheKey = () => 'tele-ink';
+  return m;
+}
+/** toạ độ thế giới từ `mvPosition` hay biến cùng nghĩa */
+export const fromView = (mv: string): string => `cameraPosition + ${mv}.xyz * mat3(viewMatrix)`;
+
+/** 0..1: (x, z) gần một vùng đang báo tới đâu; từ 7 m trở ra là 0. Ánh chớp đọc để dịu lại. */
+export function warned(x: number, z: number): number {
+  let k = 0;
+  for (let i = 0; i < ZONES.uTeleN.value; i++) {
+    const A = ZONES.uTeleA.value[i], B = ZONES.uTeleB.value[i], C = ZONES.uTeleC.value[i], dx = x - A.x, dz = z - A.y, px = dx * A.z - dz * A.w, py = dx * A.w + dz * A.z;
+    const d = C.x === 2 ? Math.hypot(Math.max(0, Math.abs(px) - B.y / 2), Math.max(0, -py, py - B.x)) : Math.max(0, Math.hypot(px, py) - (C.x === 3 ? B.y : B.x));
+    k = Math.max(k, C.w * Math.min(1, Math.max(0, (7 - d) / 4)));
+  }
+  return k;
+}
 
 interface Item { e: Tele | null; x: number; z: number; out: number; hit: boolean; /** độ đầy, đứng lại khi đòn bị huỷ */ k: number }
 
@@ -104,8 +175,8 @@ export class Teles {
   }
   /** follow: vị trí người bị bám theo, trả false nếu không thấy */
   update(dt: number, now: number, follow: (id: number, it: { x: number; z: number }) => void): void {
-    this.time.value = now % 1000;
-    let n = 0;
+    this.time.value = ZONES.uTeleT.value = now % 1000;
+    let n = 0, near = 0;
     for (const it of this.items) {
       const e = it.e;
       if (!e) continue;
@@ -128,8 +199,11 @@ export class Teles {
       if (!it.out) it.k = Math.min(1, Math.max(0, (now - e.t0) / Math.max(0.05, e.t1 - e.t0)));
       C[k + 2] = it.out > 0 ? (it.hit ? 1 : Math.min(0.9, it.k)) : it.k;
       C[k + 3] = Math.min(1, Math.max(0, (now - e.t0) / 0.1 + 0.2)) * Math.max(0, 1 - it.out / fade) ** (it.hit ? 1 : 2);
+      // đã đánh xuống thì thôi nhường ngay: cú trúng phải sáng hết cỡ
+      if (e.kind === 'ally' || (it.out && it.hit) || near >= NEAR) continue;
+      ZONES.uTeleA.value[near].set(it.x, it.z, Math.cos(e.yaw), Math.sin(e.yaw)); ZONES.uTeleB.value[near].fromArray(B, k); ZONES.uTeleC.value[near++].fromArray(C, k);
     }
-    this.geo.instanceCount = n;
+    this.geo.instanceCount = n; ZONES.uTeleN.value = near;
     upload(this.a, n); upload(this.b, n); upload(this.c, n);
   }
   /** Vùng đang báo, mỗi cái gói thành một đoạn thẳng có bề dày: lớp chỉnh màu không làm tối phần này (xem `HOT` ở gfx.ts). */
@@ -145,5 +219,5 @@ export class Teles {
       rad.elements[n] = cone ? 0.15 : wide; rad.elements[8 + n++] = wide;
     }
   }
-  clear(): void { for (const i of this.items) i.e = null; this.geo.instanceCount = 0; }
+  clear(): void { for (const i of this.items) i.e = null; this.geo.instanceCount = ZONES.uTeleN.value = 0; }
 }

@@ -1,6 +1,7 @@
 // Cầu lửa có khối: mỗi cụm là một quả cầu nhiễu, mặt ngoài nguội dần từ lõi trắng sang cam, đỏ rồi thành khói, và bị ăn mòn từng mảng tới khi hết.
 // Vẽ đặc (không trong suốt) nên các cụm đè nhau đúng thứ tự, mọi vụ nổ chung một lệnh vẽ. Trống thì không vẽ.
 import * as THREE from 'three';
+import { inkOver } from './tele.ts';
 
 const NOISE = /* glsl */ `
 float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -71,7 +72,7 @@ export class Blast {
   constructor() {
     this.geo.setAttribute('position', new THREE.IcosahedronGeometry(1, 6).attributes.position);
     this.geo.setAttribute('iAt', this.at); this.geo.setAttribute('iLook', this.look); this.geo.setAttribute('iAway', this.away); this.geo.instanceCount = 0;
-    this.mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG }));
+    this.mesh = new THREE.Mesh(this.geo, inkOver(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG }), 'w.xyz'));
     this.mesh.frustumCulled = false;
   }
   private lump(x: number, y: number, z: number, r0: number, r1: number, life: number, o: { vx?: number; vy?: number; vz?: number; drag?: number; heat?: number; melt?: number; wait?: number; long?: number } = {}): void {

@@ -1,5 +1,6 @@
 // Dải sáng (tia sét, dây sáng, đuôi đạn, tia câu đố) gộp chung một lưới, và vệt chém cong.
 import * as THREE from 'three';
+import { fadeOver, fromView } from './tele.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const PTS = 20, MAX = 192;
@@ -21,16 +22,17 @@ export class Ribbons {
     this.pos.setUsage(THREE.DynamicDrawUsage); this.col.setUsage(THREE.DynamicDrawUsage);
     this.geo.setAttribute('position', this.pos).setAttribute('color', this.col).setAttribute('side', new THREE.BufferAttribute(uv, 1)).setIndex(idx);
     this.geo.setDrawRange(0, 0);
-    this.mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({
+    this.mesh = new THREE.Mesh(this.geo, fadeOver(new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      vertexShader: 'attribute float side; attribute vec4 color; varying vec4 vC; varying float s; void main(){ vC = color; s = side; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
+      vertexShader: 'attribute float side; attribute vec4 color; varying vec4 vC; varying float s; void main(){ float keep = step(2., color.a); vC = vec4(color.rgb, color.a - keep * 4.); s = side; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
       fragmentShader: 'varying vec4 vC; varying float s; void main(){ float k = 1. - abs(s); if (vC.a < 0.) { gl_FragColor = vec4(vC.rgb, -vC.a * k * k); return; } float core = smoothstep(.55, .95, k); vec3 c = mix(vC.rgb, vec3(1.), core*.75); gl_FragColor = vec4(c, vC.a * (k*k*.7 + core)); }',
-    }));
+    }), 'position', '1. - keep'));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 13;
   }
   begin(cam: THREE.Camera): void { this.n = 0; this.eye.setFromMatrixPosition(cam.matrixWorld); }
-  /** taper: 1 = thon hai đầu, 2 = thon về đầu danh sách (đuôi đạn), 0 = đều */
-  add(width: number, color: number, alpha: number, taper: 0 | 1 | 2 = 1, path = this.path): void {
+  /** taper: 1 = thon hai đầu, 2 = thon về đầu danh sách (đuôi đạn), 0 = đều. keep: thứ phải thấy (đạn, đường ngắm, dây nối) nên không mờ đi trên vùng báo */
+  add(width: number, color: number, alpha: number, taper: 0 | 1 | 2 = 1, keep = false): void {
+    const path = this.path;
     if (this.n >= MAX) return;
     const base = this.n++ * PTS * 2, P = this.pos.array, C = this.col.array, e = this.eye;
     this.tmp.setHex(color);
@@ -44,7 +46,7 @@ export class Ribbons {
       const v = (base + i * 2) * 3;
       P[v] = path[k] + sx; P[v + 1] = path[k + 1] + sy; P[v + 2] = path[k + 2] + sz;
       P[v + 3] = path[k] - sx; P[v + 4] = path[k + 1] - sy; P[v + 5] = path[k + 2] - sz;
-      const al = alpha * (taper === 2 ? u : 1), c = (base + i * 2) * 4;
+      const al = alpha * (taper === 2 ? u : 1) + (keep ? 4 : 0), c = (base + i * 2) * 4;
       for (let j = 0; j < 8; j += 4) { C[c + j] = this.tmp.r; C[c + j + 1] = this.tmp.g; C[c + j + 2] = this.tmp.b; C[c + j + 3] = al; }
     }
   }
@@ -145,15 +147,15 @@ export class Slashes {
   constructor(n = 14) {
     const g = blade(), spear = lance();
     for (let i = 0; i < 6; i++) {
-      const m = new THREE.Mesh(spear, new THREE.ShaderMaterial({
+      const m = new THREE.Mesh(spear, fadeOver(new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
         uniforms: { k: { value: 0 }, wide: { value: 0.4 }, color: { value: new THREE.Color() } }, vertexShader: LANCE_VERT, fragmentShader: LANCE_FRAG,
-      }));
+      }), fromView('mv')));
       m.visible = i === 0; m.frustumCulled = false; m.renderOrder = 14;
       this.root.add(m); this.lances.push({ mesh: m, t: 1, dur: 1 });
     }
     for (let i = 0; i < n; i++) {
-      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      const m = new THREE.Mesh(g, fadeOver(new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
         uniforms: { k: { value: 0 }, color: { value: new THREE.Color() }, arc: { value: 2 }, flip: { value: 1 } },
         vertexShader: `attribute float face; uniform float arc, flip; varying vec2 v; void main(){ v = uv;
@@ -178,7 +180,7 @@ void main(){
   float white = clamp(rim * 1.2 + front + pow(s, 6.) * y * .5 - k * .9, 0., 1.);
   float al = (body * strand * .75 + rim * .8 + front * .7) * (1. - smoothstep(.72, 1., k));
   gl_FragColor = vec4(mix(color * mix(1.15, .6, k), vec3(1.25), white), al); }`,
-      }));
+      }), '(modelMatrix * vec4(q, 1.)).xyz'));
       m.visible = i === 0; m.frustumCulled = false; m.renderOrder = 14;
       this.root.add(m); this.list.push({ mesh: m, t: 1, dur: 1 });
     }

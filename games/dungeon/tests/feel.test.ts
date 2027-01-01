@@ -69,6 +69,15 @@ describe('phần hình', () => {
     for (; now < sec; now += 1 / 60) fx.update(1 / 60, now, cam, 1);
     return log;
   };
+  it('mọi lớp lửa, khói, băng, tia đều biết chỗ đang báo đòn để nhường', () => {
+    const fx = new Fx(), own = fx as unknown as Record<string, { mesh?: THREE.Object3D; root?: THREE.Object3D }>, blind: string[] = [];
+    for (const k of ['under', 'over', 'parts', 'rib', 'slash', 'blast', 'chariots']) (own[k].mesh ?? own[k].root)!.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined, s = { uniforms: { ...m?.uniforms }, vertexShader: '', fragmentShader: '' };
+      if (m && !m.uniforms) m.onBeforeCompile(s as never, null as never);
+      if (m && !('uTeleN' in s.uniforms)) blind.push(k);
+    });
+    expect(blind).toEqual([]);
+  });
   it('cú nổ tới sau thì tiếng, rung và chớp ra cùng một khung', () => {
     const skill = { k: 'skill', id: 1, n: 0, q: 0, x: 0, z: 0, ax: 0, az: 5 } as const, boss = { k: 'boss', id: 9, n: 1 } as const;
     const cases: [Partial<GameEvent> & { k: string }, string, string, number][] = [
