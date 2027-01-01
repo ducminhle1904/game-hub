@@ -645,7 +645,7 @@ function goalText(): string | null {
   if (floor!.fell?.dummy && here === 0 && !active && foesLeft && [...objs.values()].some((o) => o.kind === 'tree' && o.room === 0 && o.st === 0)) return 'Đánh vào cây cho đổ trúng nó';
   const r = active;
   // bè chờ: lời nhắc nổi tắt rồi thì dòng này vẫn nói phải làm gì
-  if (!r && floor?.raft?.rooms.includes(here) && floor.rooms[here].doors.every((d) => !objs.get(d)!.st) && leftBehind(floor, objs.values(), here)) return 'Còn rương chưa mở · xuống lấy, hoặc bước xuống rồi lên lại để đi';
+  if (!r && floor?.raft?.rooms.includes(here) && floor.rooms[here].doors.every((d) => !objs.get(d)!.st) && leftBehind(floor, objs.values(), here)) return 'Còn rương chưa mở · bỏ lại thì bước xuống rồi lên lại';
   // phòng dạy chưa tính là trận: nhắc tới lúc tên lính mẫu đã chết
   if (!r) return floor?.bamboo?.dummy && here === floor.bamboo.dummy.room && foesLeft ? `Lính đang đứng trên luống tre: ${couch.on ? 'lại gần gốc tre rồi bấm nút Gõ' : 'bấm E ở gốc tre'} để kẹp nó` : null;
   if (vote && !vote.fate) { const n = (f: string) => vote!.votes.filter(([, v]) => v === f).length; return `${couch.on ? 'Giữ nút Cứu hoặc Giết' : 'Cứu hay giết?'} · Cứu ${n('saved')} · Giết ${n('slain')} · còn ${Math.max(0, Math.ceil(vote.ends - net.time))} giây`; }
