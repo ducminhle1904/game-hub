@@ -136,3 +136,11 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 
 ## Ngân sách
 60 FPS ở 1600x900 mức `high` với 4 người và 24 quái. Dưới 160 draw call, dưới 350 nghìn tam giác tính cả bóng. Quái dưới 2.500 tam giác, anh hùng dưới 12.000, đồ tương tác dưới 1.800, di vật dưới 900. GLB tải từ menu tới tầng 1 dưới 4 MB.
+
+## Mộc Tinh (trùm cuối chương 3)
+- Luật ở `server/treant.ts`, số ở `TREANT`, hình học của sân ở `shared/treant.ts` (`yardOf`, `spot`). Tầng lật được: mọi chỗ tính theo hướng mặt thân, không viết cứng bắc nam. Bot ở `server/botplay/treant.ts`, test ở `tests/treant.test.ts`.
+- Mỗi đoạn một việc và một sân: cây đè rễ cái (`Fell.host`), tre dội quả gỗ (`Bamboo.arm`), lái mũi cọc (`pullOf` ở `shared/raft.ts`). Làm đúng thì gọi `bare(BY...)`: chỗ duy nhất mở tim, tự giữ luật khép 6 giây. Quả gỗ, rễ cái và con nước chờ tới lúc tim hở lại được, nên làm đúng luôn có thưởng.
+- Rễ trồi, rễ quất chỉ là vùng báo cộng hình vẽ, không phải quái. Loài `root` chỉ là rễ cái, nằm trùng chỗ thân.
+- Đoạn cuối: sân và người đứng yên, `off` dời trùm trong snapshot, client suy cả bờ, cây, nước từ đó (`render/stage-flood.ts`). Đừng xê dịch hay nghiêng sân. Camera lúc này dùng chung `raft-cam.ts` qua `FloodView.scout`.
+- Con cọp trả nợ hay đòi nợ ở `server/treant-tiger.ts`, tách rời: trùm chỉ gọi `start`, `tick`, `end`, `clear`. Nó mang `ward`, `immune`, `air` (đạn bay xuyên) nên không phải trùm, không hiện thanh máu; `EF.UNDER` trên loài `tiger` là hồn cọp.
+- Đổi số thì chạy `npx tsx tools/treant.ts --runs 42 --level 0|1|2 --fate saved|slain`, và `--tactic trunk` để so với nhóm chỉ đánh thân. Hai số phận phải lệch nhau dưới 15% thời gian: chỉnh bằng `TIGER.fang`.
