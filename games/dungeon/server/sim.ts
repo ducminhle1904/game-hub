@@ -23,11 +23,14 @@ export interface Foe {
   /** hệ số sát thương ăn thêm (Cá Xương mắc cạn) */ frail?: number; /** mai chắn mọi đòn trong nửa góc này phía trước (rad) */ shell?: number;
   /** hệ số sát thương của đòn đánh từ sau lưng (Kẻ Dắt Hồn đang quay đi) */ back?: number;
   /** hệ số tốc độ do luật của tầng (ngoài ánh đèn) */ pace?: number;
+  /** id người đang nhấc con này, 0 = không */ held?: number; /** giờ hết ngủ vì khúc ru, và ai ru */ lull?: number; lullBy?: number;
+  /** giờ hết nọc, ai cắn */ venom?: number; venomBy?: number; /** giờ hết hoá đá (đi cùng `frozen`), giây đã bị nhìn */ stone?: number; gaze?: number;
 }
 export interface Hit {
   by: Player | null; dmg: number; heavy?: boolean; elem?: Elem; stun?: number;
   /** hướng hất đơn vị và lực (m/giây), chia cho mass */ push?: { x: number; z: number; v: number };
   /** nơi đòn xuất phát, để xét khiên chắn phía trước */ from?: V2;
+  /** thanh choáng cộng thay cho mức đòn nặng thường */ stagger?: number;
   /** đòn lan từ phản ứng hay vùng: không kích phản ứng tiếp */ chained?: boolean;
 }
 export interface TeleOpts {

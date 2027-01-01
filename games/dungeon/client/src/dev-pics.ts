@@ -1,6 +1,6 @@
 // Trang chụp tấm ảnh giao diện từ model thật: ?only=<tiền tố tên>&cream. tools/pics.mjs mở trang này rồi ghi /icons/dungeon.webp.
 import * as THREE from 'three';
-import { CLASSES } from '../../shared/config.ts';
+import { CLASSES, CLASS_IDS } from '../../shared/config.ts';
 import type { ClassId, Elem, Slot } from '../../shared/types.ts';
 import { Actor } from './render/actors.ts';
 import { loadSolids } from './render/assets.ts';
@@ -124,6 +124,20 @@ function flask(at: V3, s = 1): THREE.Object3D[] {
   return [g];
 }
 
+/** chùy gỗ gai từ cán tới đầu */
+function club(a: V3, b: V3): THREE.Object3D[] {
+  const va = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(va), side = new THREE.Vector3(-d.y, d.x, 0).normalize();
+  const p = (k: number, s = 0): V3 => [a[0] + d.x * k + side.x * s, a[1] + d.y * k + side.y * s, a[2] + 0.02];
+  return [stick(a, p(0.45), 0.11, 0.1, 0x7a4a2c), stick(p(0.45), b, 0.12, 0.38, 0xb0743f), ball(0.38, 0xb0743f, b), ball(0.14, 0x5a3420, a),
+    ...[[0.72, 1], [0.72, -1], [0.95, 1], [0.95, -1]].map(([k, s]) => stick(p(k, s * 0.2), p(k + 0.05, s * 0.62), 0.11, 0.005, 0xf0dcb0)), stick(p(1.08), p(1.38), 0.13, 0.005, 0xf0dcb0)];
+}
+function lyre(): THREE.Object3D[] {
+  const gold = 0xf2bc45;
+  return [add(new THREE.CylinderGeometry(0.36, 0.36, 0.22, 20), mat(0xc87838), [0, -0.52, 0], [Math.PI / 2, 0, 0]), torus(0.36, 0.06, gold, [0, -0.52, 0.1]),
+    ...[-1, 1].flatMap((s) => [stick([s * 0.28, -0.36, 0], [s * 0.52, 0.12, 0], 0.08, 0.075, gold), stick([s * 0.52, 0.12, 0], [s * 0.34, 0.55, 0], 0.075, 0.065, gold), stick([s * 0.34, 0.55, 0], [s * 0.52, 0.82, 0], 0.065, 0.055, gold), ball(0.09, 0xffe68a, [s * 0.52, 0.82, 0])]),
+    stick([-0.5, 0.56, 0], [0.5, 0.56, 0], 0.055, 0.055, gold), ...[-0.18, -0.06, 0.06, 0.18].map((x) => stick([x, -0.38, 0.16], [x, 0.56, 0.06], 0.018, 0.018, 0xfff6d8, true))];
+}
+
 // ---------- chiêu và đồ lặt vặt ----------
 const ELEMS: Elem[] = ['fire', 'ice', 'shock'];
 const ICONS: Record<string, () => THREE.Object3D[]> = {
@@ -140,6 +154,67 @@ const ICONS: Record<string, () => THREE.Object3D[]> = {
       ...[0.75, 0.1, -0.55].map((a) => stick([0.72 + Math.cos(a) * 0.12, 0.02 + Math.sin(a) * 0.55, 0.35], [0.72 + Math.cos(a) * 0.5, 0.02 + Math.sin(a) * 0.95, 0.35], 0.09, 0.01, 0xffd040, true))];
   },
   skill_warrior_r: () => [],
+  // Heracles: chùy gỗ gai, hai tay nhấc bộ xương, chùy nện đất nứt, đầu sư tử
+  skill_heracles_a: () => club([-0.95, -0.95, 0], [0.75, 0.75, 0]),
+  skill_heracles_b: () => {
+    const bone = 0xf3ead6, skull: V3 = [0, 0.74, 0];
+    return [ball(0.3, bone, skull, false, 2), ...[-1, 1].map((s) => ball(0.08, 0x2a1a30, [s * 0.11, 0.74, 0.28])),
+      stick([0, 0.46, 0], [0, -0.06, 0], 0.07, 0.07, bone), ...[0.34, 0.18, 0.02].flatMap((y) => [-1, 1].map((s) => stick([0, y, 0], [s * 0.34, y - 0.08, 0.1], 0.055, 0.045, bone))),
+      ...[-1, 1].flatMap((s) => [stick([0, -0.06, 0], [s * 0.42, -0.2, 0], 0.07, 0.07, bone), stick([s * 0.8, -1.0, 0.1], [s * 0.4, -0.12, 0.2], 0.17, 0.13, 0xf3b48c), ball(0.21, 0xf3b48c, [s * 0.36, -0.06, 0.24]), cyl(0.19, 0.19, 0.18, 0x7a4a30, [s * 0.62, -0.6, 0.15], [0, 0, s * 0.43])])];
+  },
+  skill_heracles_q: () => [
+    ...club([0.85, 0.95, 0], [-0.05, -0.28, 0]),
+    torus(0.82, 0.09, 0xffb030, [0, -0.62, 0], [1.25, 0, 0], true),
+    ...Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2 + 0.3; return stick([0, -0.62, 0.1], [Math.cos(a) * 1.15, -0.62 + Math.sin(a) * 0.36, 0.1], 0.08, 0.005, 0xffe680, true); }),
+    ...[[-0.72, -0.15], [-0.4, 0.12], [0.75, -0.2]].map(([x, y]) => gem(0.14, 1.2, 0x9a90a8, [x, y, 0.2], [0, 0, x])),
+  ],
+  skill_heracles_r: () => [
+    ...Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return stick([Math.cos(a) * 0.55, Math.sin(a) * 0.55, -0.2], [Math.cos(a) * 1.08, Math.sin(a) * 1.08, -0.25], 0.22, 0.01, i % 2 ? 0xd8701c : 0xf29a2a); }),
+    ball(0.72, 0xf2b854, [0, 0, 0], false, 2), ball(0.3, 0xffdc9c, [0, -0.25, 0.62], false, 2), ball(0.12, 0x3a1f1a, [0, -0.1, 0.9]),
+    ...[-1, 1].flatMap((s) => [ball(0.2, 0xe09a3c, [s * 0.52, 0.6, 0.2]), ball(0.11, 0xfff070, [s * 0.27, 0.16, 0.68], true), cube(0.34, 0.09, 0.1, 0x8a4a1b, [s * 0.28, 0.34, 0.7], [0, 0, s * 0.4]), stick([s * 0.16, -0.38, 0.8], [s * 0.14, -0.7, 0.8], 0.07, 0.005, 0xffffff)]),
+  ],
+  // Orpheus: nốt nhạc, đàn lia có sóng, trăng và chữ z, bóng người xanh đi sau lưng
+  skill_orpheus_a: () => [
+    ...[[-0.5, -0.55], [0.48, -0.32]].flatMap(([x, y]) => [add(new THREE.SphereGeometry(0.3, 16, 12), mat(0xff86c8, true), [x, y, 0], [0, 0, 0.4], [1.15, 0.85, 0.7]), stick([x + 0.27, y, 0], [x + 0.27, y + 1.05, 0], 0.07, 0.07, 0xff86c8, true)]),
+    stick([-0.25, 0.48, 0], [0.75, 0.72, 0], 0.12, 0.12, 0xffd0ec, true),
+  ],
+  skill_orpheus_b: () => [...lyre(), ...[-1, 1].flatMap((s) => [0.78, 1.05].map((r, i) => crescent(r, 0.12, s > 0 ? -0.55 : Math.PI - 0.55, s > 0 ? 0.55 : Math.PI + 0.55, i ? 0xff86c8 : 0xffc8e8, [0, 0, 0])))],
+  skill_orpheus_q: () => {
+    const z = (x: number, y: number, s: number) => slab([[-1, 1], [1, 1], [1, 0.55], [-0.2, -0.55], [1, -0.55], [1, -1], [-1, -1], [-1, -0.55], [0.2, 0.55], [-1, 0.55]].map(([a, b]) => [a * s, b * s] as [number, number]), 0.06, 0xffffff, [x, y, 0.2], true, 0.01);
+    return [crescent(0.82, 0.62, Math.PI * 0.4, Math.PI * 1.75, 0xffe27a, [-0.15, -0.1, 0]), z(0.42, 0.18, 0.3), z(0.85, 0.72, 0.19)];
+  },
+  skill_orpheus_r: () => [
+    ball(0.28, 0x6fffb0, [-0.3, 0.46, 0], true, 2), stick([-0.3, -0.95, 0], [-0.3, 0.12, 0], 0.5, 0.16, 0x4fe89a, true),
+    slab([[0.5, 0.95], [1.0, 0.35], [0.68, 0.35], [0.68, -0.75], [0.32, -0.75], [0.32, 0.35], [0, 0.35]], 0.12, 0xfff070, [0, 0, 0.2], true),
+  ],
+  // Medusa: đầu rắn há miệng, con mắt có tia nhìn, ổ rắn trong vũng xanh, băng bịt mắt bung ra
+  skill_medusa_a: () => {
+    const g = 0x62c84a;
+    return [stick([-1.05, -0.95, 0], [-0.25, -0.1, 0], 0.16, 0.3, g), ball(0.42, g, [-0.15, 0.05, 0], false, 2),
+      slab([[-0.3, 0.1], [0.25, 0.62], [0.95, 0.78], [1.05, 0.52], [0.1, 0.02]], 0.4, g), slab([[-0.2, -0.22], [0.2, -0.08], [0.98, -0.18], [0.88, -0.44], [0.15, -0.52]], 0.36, 0x4a9a38),
+      ...[[0.8, 0.52, 0.8, 0.18], [0.62, -0.17, 0.66, 0.14]].map(([x0, y0, x1, y1]) => stick([x0, y0, 0.22], [x1, y1, 0.22], 0.075, 0.005, 0xffffff)),
+      ball(0.12, 0xffe03a, [0.1, 0.4, 0.34], true), stick([0.1, -0.02, 0.1], [0.75, 0.1, 0.1], 0.06, 0.04, 0xff4a60, true),
+      ...[-0.18, 0.18].map((y) => stick([0.72, 0.1, 0.1], [1.05, 0.1 + y, 0.1], 0.04, 0.005, 0xff4a60, true))];
+  },
+  skill_medusa_b: () => {
+    const lens = (w: number, h: number, hex: number, z: number) => slab(Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2; return [Math.cos(a) * w, Math.sin(a) ** 3 * h * 0.4 + Math.sin(a) * h * 0.6] as [number, number]; }), 0.06, hex, [0, -0.05, z], true, 0.01);
+    return [lens(0.92, 0.56, 0x62c84a, 0), lens(0.75, 0.42, 0xf4ffd8, 0.1), ball(0.3, 0xffd020, [0, -0.05, 0.16], true, 2), cube(0.1, 0.46, 0.06, 0x241630, [0, -0.05, 0.48]),
+      ...[-0.9, -0.45, 0, 0.45, 0.9].map((a) => stick([Math.sin(a) * 0.7, Math.cos(a) * 0.62, 0], [Math.sin(a) * 1.15, Math.cos(a) * 1.05, 0], 0.09, 0.01, 0xd8ff70, true))];
+  },
+  skill_medusa_q: () => [
+    add(new THREE.SphereGeometry(1, 20, 10), mat(0x52d830, true), [0, -0.6, 0], undefined, [1.1, 0.26, 0.6]),
+    ...[[-0.58, 0.2, -0.3], [0.02, 0.6, 0], [0.6, 0.15, 0.3]].flatMap(([x, y, tilt]) => [
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(x, -0.6, 0.3), new THREE.Vector3(x - 0.18, (y - 0.6) / 2, 0.3), new THREE.Vector3(x + 0.12, y - 0.2, 0.3), new THREE.Vector3(x + tilt * 0.3, y, 0.3)]), 24, 0.11, 7), mat(0x2f8a3a)),
+      ball(0.18, 0x3fa848, [x + tilt * 0.4, y + 0.04, 0.34]), ...[-0.07, 0.07].map((o) => ball(0.045, 0xffe03a, [x + tilt * 0.4 + o, y + 0.09, 0.51], true))]),
+  ],
+  skill_medusa_r: () => [
+    ...[-1, 1].flatMap((s) => [
+      slab([[0.18, 0.2], [1.05, 0.46], [1.0, 0.06], [0.22, -0.18], [0.34, 0.0]].map(([x, y]) => [x * s, y] as [number, number]), 0.14, 0xa8345c),
+      stick([s * 0.95, 0.26, 0], [s * 1.08, -0.5, 0], 0.1, 0.02, 0x8a2c50),
+      add(new THREE.SphereGeometry(0.22, 16, 10), mat(0xeaff60, true), [s * 0.38, -0.48, 0.2], undefined, [1.25, 0.75, 0.6]), cube(0.07, 0.22, 0.05, 0x241630, [s * 0.38, -0.48, 0.36]),
+    ]),
+    ...[-0.5, 0, 0.5].map((a) => stick([Math.sin(a) * 0.3, 0.38, 0], [Math.sin(a) * 0.9, 0.98, 0], 0.07, 0.01, 0xfff070, true)),
+  ],
   skill_mage_b: () => [
     ...orb.fire([0, 0.58, 0], 0.27), ...orb.ice([-0.55, -0.34, 0], 0.3), ...orb.shock([0.55, -0.34, 0], 0.32),
     ...[0, 1, 2].map((i) => torus(0.64, 0.075, 0xb080ff, [0, -0.03, -0.2], [0, 0, i * ((Math.PI * 2) / 3) + 2.05], true, 1.15)),
@@ -329,7 +404,7 @@ function face(c: ClassId, mood: Mood): Shot {
   if (mood === 'hurt') { a.body.rotation.set(-0.12, 0, 0.2); head.rotateX(-0.3); }
   if (mood === 'weak') { head.rotateZ(-0.17); a.body.rotation.z = -0.08; }
   // vầng trăng của Medea và chùm lông mũ Achilles cao hơn đầu nên lùi khung
-  const size = c === 'mage' || c === 'warrior' ? (mood === 'weak' ? 2.35 : 2.2) : 1.95;
+  const size = c === 'heracles' || c === 'medusa' ? (mood === 'weak' ? 2.55 : 2.4) : c === 'mage' || c === 'warrior' || c === 'orpheus' ? (mood === 'weak' ? 2.35 : 2.2) : 1.95;
   a.stow(true);
   /** điểm trên mặt, theo xương đầu (mắt ở khoảng y 0.3, trước 0.45) */
   const on = (x: number, y: number, z = 0.5) => { scene.updateMatrixWorld(true); return head.localToWorld(new THREE.Vector3(x, y, z)); };
@@ -410,6 +485,7 @@ function shot(name: string): Shot {
     return headShot(a, 3.7);
   }
   if (name === 'turtle') return { objs: [actor(FOES.turtle, 'Idle', 0.01).root], dir: [0.5, 0.3, 0.8] };
+  if (name === 'tiger') return { objs: [actor(FOES.tiger, 'tiger/idle', 0.01).root], cut: 1.2, dir: [0.14, 0.05, 1] };
   if (name === 'keeper') {
     // đúng hình trong game: thân, hai tay, mắt, đèn; không lấy bàn tay trồi quanh nạn nhân
     const body = new Keeper().root.children[0];
@@ -426,8 +502,50 @@ function shot(name: string): Shot {
   return { objs: make() };
 }
 
+/** chân dung mọi tướng xếp ngang, 200×160 một ô, từ cổ trở lên, thứ tự CLASS_IDS: /icons/dungeon-faces.webp */
+async function portraits(): Promise<HTMLCanvasElement> {
+  const W = 200, H = 160, sheet = document.createElement('canvas'), x = sheet.getContext('2d')!;
+  sheet.width = W * CLASS_IDS.length; sheet.height = H;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setSize(W, H, false); r.setClearColor(0x000000, 0);
+  const s = new THREE.Scene(), pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.5, 40);
+  const pkey = new THREE.DirectionalLight(0xfff0e0, 2.2), prim = new THREE.DirectionalLight(0xffffff, 4);
+  pkey.position.set(1.5, 2, 3); prim.position.set(-2.5, 1.5, -2);
+  s.add(pkey, prim, new THREE.HemisphereLight(0xaab8ff, 0x403050, 1.3));
+  // hơi nhìn từ dưới lên: đồ đội cao (trăng, rắn) bớt chiếm khung so với mặt
+  pcam.position.set(3.7, -0.9, 9.3); pcam.lookAt(0, 0, 0); pcam.updateMatrixWorld();
+  const v = new THREE.Vector3(), seen = (p: THREE.Vector3) => p.applyMatrix4(pcam.matrixWorldInverse);
+  /** mép dưới tính từ cằm: râu thì chừa thêm, còn lại chỉ ló chút cổ áo */
+  const BELOW: Partial<Record<ClassId, number>> = { healer: 0.3, heracles: 0.14 };
+  const busts = CLASS_IDS.map((c) => {
+    const a = new Actor(HEROES[c], false);
+    a.reset(0, 0, 0); a.both('Idle', 0.01); a.animate(0.02); a.u.uRim.value.set(CLASSES[c].color);
+    a.root.updateMatrixWorld(true);
+    const m = a.mesh as THREE.SkinnedMesh, bone = a.root.getObjectByName('head')!;
+    // trên xương đầu: cằm ở y 0, mặt trước 0.45
+    const chin = seen(bone.localToWorld(new THREE.Vector3(0, 0, 0.45)));
+    const head = m.skeleton.bones.findIndex((b) => b.name === 'head'), { position, skinIndex } = m.geometry.attributes;
+    let top = -Infinity;
+    for (let k = 0; k < position.count; k++) if (skinIndex.getX(k) === head) top = Math.max(top, seen(m.getVertexPosition(k, v).applyMatrix4(m.matrixWorld)).y);
+    const bottom = chin.y - (BELOW[c] ?? 0.04);
+    return { c, a, x: chin.x, bottom, tall: (top - bottom) / 0.97 };
+  });
+  /** mỗi người phóng cho đầy khung theo đồ đội của mình, nhưng đầu to nhất không quá 1,4 lần đầu nhỏ nhất */
+  const least = Math.max(...busts.map((b) => b.tall)) / 1.4;
+  for (const [i, { c, a, x: mid, bottom, tall: own }] of busts.entries()) {
+    const tall = Math.max(own, least), half = (tall * W) / H / 2;
+    pcam.left = mid - half; pcam.right = mid + half; pcam.bottom = bottom; pcam.top = bottom + tall; pcam.updateProjectionMatrix();
+    prim.color.set(CLASSES[c].color); s.add(a.root);
+    r.render(s, pcam);
+    x.drawImage(r.domElement, i * W, 0);
+    s.remove(a.root);
+  }
+  r.dispose();
+  return sheet;
+}
+
 async function run(): Promise<void> {
-  [relics, campSet, objSet] = await Promise.all([loadSolids('relics'), loadSolids('camp'), loadSolids('objs'), loadRigs([...Object.values(HEROES), FOES.king, FOES.turtle])]).then((r) => [r[0], r[1], r[2]] as const);
+  [relics, campSet, objSet] = await Promise.all([loadSolids('relics'), loadSolids('camp'), loadSolids('objs'), loadRigs([...Object.values(HEROES), FOES.king, FOES.turtle, FOES.tiger])]).then((r) => [r[0], r[1], r[2]] as const);
   const only = q.get('only'), list = only ? PICS.filter((n) => n.startsWith(only)) : PICS;
   const sheet = document.createElement('canvas');
   sheet.width = COLS * CELL; sheet.height = (only ? Math.ceil(list.length / COLS) : ROWS) * CELL;
@@ -439,6 +557,6 @@ async function run(): Promise<void> {
     out.restore();
   });
   document.body.append(sheet);
-  Object.assign(window, { __pics: sheet });
+  Object.assign(window, { __faces: await portraits(), __pics: sheet });
 }
 void run();

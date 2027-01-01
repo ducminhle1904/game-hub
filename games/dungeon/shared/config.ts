@@ -30,14 +30,16 @@ export interface SkillDef {
 export interface ClassDef {
   name: string; role: string; /** việc riêng khi giải đố */ verb: string; hp: number; color: number; skills: Record<Slot, SkillDef>;
   /** đánh gần */ melee?: boolean; /** chuột phải giơ khiên */ guard?: boolean; /** chuột phải nối dây với đồng đội */ tie?: boolean;
-  /** cầm nguyên tố, đổi bằng chuột phải */ elem?: boolean; /** gót chân: đòn từ sau lưng đau gấp ngần này */ heel?: number; /** đánh thường ba nhịp */ combo?: boolean;
-  /** hình viên đạn đánh thường */ shot?: 'arrow' | 'light' | 'elem'; /** bắn cần gạt từ xa */ pull?: boolean; /** soi ô an toàn quanh mình */ glimpse?: boolean;
+  /** cầm nguyên tố, đổi bằng chuột phải */ elem?: boolean; /** gót chân: đòn từ sau lưng đau gấp ngần này */ heel?: number; /** số nhịp đánh thường, thiếu = một */ combo?: number; /** nhịp cuối là đòn nặng, sát thương nhân `finish`; `sweep` = vùng riêng của nhịp đó */ finish?: number; sweep?: Shape;
+  /** giữ chuột phải: đàn giữ nhịp, hay nhìn hoá đá */ beat?: boolean; gaze?: boolean;
+  /** hình viên đạn đánh thường */ shot?: 'arrow' | 'light' | 'elem' | 'note'; /** bắn cần gạt từ xa */ pull?: boolean; /** soi ô an toàn quanh mình */ glimpse?: boolean;
+  /** khiêng không chậm, ném đồ xa gấp ngần này */ porter?: number; /** phiến đá vừa rời vẫn lún thêm ngần này giây */ linger?: number; /** thấy mờ cầu ô tàng hình */ seePath?: boolean;
 }
-export const CLASS_IDS = ['warrior', 'mage', 'healer', 'archer'] as const satisfies readonly ClassId[];
+export const CLASS_IDS = ['warrior', 'mage', 'healer', 'archer', 'heracles', 'orpheus', 'medusa'] as const satisfies readonly ClassId[];
 export const CLASSES: Record<ClassId, ClassDef> = {
   warrior: {
     name: 'Achilles', role: 'Đỡ đòn', verb: 'Giơ khiên chặn chông và tên cho người đi sau', hp: 140, color: 0x4f8fe0,
-    melee: true, guard: true, combo: true, heel: 1.25,
+    melee: true, guard: true, combo: 3, finish: 1.7, sweep: { k: 'cone', r: 3.1, a: 2.6 }, heel: 1.25,
     skills: {
       a: { name: 'Giáo ba nhịp', desc: 'Hai nhịp đâm thẳng, nhịp ba quét rộng và là đòn nặng, làm vỡ quái đóng băng.', cd: 0.42, dmg: 17, shape: { k: 'line', l: 3.4, w: 1.2 } },
       b: { name: 'Khiên Hephaestus', desc: 'Giữ để chặn đòn phía trước cho mình và người đứng sau, chặn đủ nhiều thì cú Húc khiên kế tiếp choáng lâu hơn.', cd: 0, dmg: 0 },
@@ -75,13 +77,49 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       r: { name: 'Mưa tên Artemis', desc: 'Trút tên xuống một vùng trong ba giây.', cd: 24, dmg: 14, range: 16, dur: 3, shape: { k: 'circle', r: 4.2 } },
     },
   },
+  heracles: {
+    name: 'Heracles', role: 'Đấu sĩ nặng', verb: 'Khiêng đồ không chậm, ném xa hơn', hp: 160, color: 0xc9512f,
+    melee: true, combo: 2, finish: 1.6, porter: 1.5,
+    skills: {
+      a: { name: 'Chùy gỗ ô liu', desc: 'Hai nhịp chùy quét rộng, nhịp hai là đòn nặng.', cd: 0.7, dmg: 26, shape: { k: 'cone', r: 2.8, a: 2.2 } },
+      b: { name: 'Vật', desc: 'Nhấc một quái nhỏ lên đầu rồi ném vào chỗ ngắm; gặp quái lớn thì đấm một cú nặng.', cd: 5, dmg: 40, range: 9, dur: 3, heavy: true, shape: { k: 'circle', r: 1.2 } },
+      q: { name: 'Bổ chùy', desc: 'Đập đất quanh mình bằng đòn nặng, làm quái lớn choáng nhanh gấp đôi.', cd: 7, dmg: 34, heavy: true, shape: { k: 'circle', r: 3.2 } },
+      r: { name: 'Da sư tử Nemea', desc: 'Sáu giây chỉ nhận bốn phần mười sát thương, không bị choáng hay đẩy, đòn nào cũng nặng.', cd: 30, dmg: 0, dur: 6 },
+    },
+  },
+  orpheus: {
+    name: 'Orpheus', role: 'Hỗ trợ', verb: 'Phiến đá vừa bước khỏi vẫn còn lún thêm một lúc', hp: 105, color: 0xf08bb4,
+    shot: 'note', beat: true, linger: 5,
+    skills: {
+      a: { name: 'Nốt nhạc', desc: 'Nốt nhạc trúng quái rồi nảy sang một con khác.', cd: 0.45, dmg: 21, speed: 20, range: 15 },
+      b: { name: 'Giữ nhịp', desc: 'Giữ để đàn: đồng đội đứng gần hồi chiêu nhanh hơn.', cd: 0, dmg: 0, range: 7 },
+      q: { name: 'Khúc ru Cerberus', desc: 'Ru ngủ quái phía trước; đòn nặng đánh thức thì chí mạng.', cd: 8, dmg: 0, dur: 4, shape: { k: 'cone', r: 7, a: 1.4 } },
+      r: { name: 'Đừng ngoảnh lại', desc: 'Hồi máu cả nhóm và gọi người gục đi theo thành bóng; đừng ngoảnh lại nhìn họ.', cd: 28, dmg: 0, heal: 45, dur: 4, shape: { k: 'circle', r: 12 } },
+    },
+  },
+  medusa: {
+    name: 'Medusa', role: 'Khống chế', verb: 'Thấy mờ đường đi trong phòng Khăn Bịt Mắt mà không cần khăn', hp: 125, color: 0xa4c639,
+    melee: true, gaze: true, seePath: true,
+    skills: {
+      a: { name: 'Rắn cắn', desc: 'Rắn trên đầu mổ phía trước, để lại nọc độc.', cd: 0.4, dmg: 20, shape: { k: 'cone', r: 3.4, a: 1.2 } },
+      b: { name: 'Hé mắt', desc: 'Giữ để nhìn: quái bị nhìn đủ lâu thì hoá đá.', cd: 0, dmg: 0, dur: 4, shape: { k: 'cone', r: 6, a: 0.9 } },
+      q: { name: 'Ổ rắn', desc: 'Thả một ổ rắn làm quái đứng trong chậm và dính độc.', cd: 6, dmg: 0, range: 11, dur: 5, shape: { k: 'circle', r: 2.8 } },
+      r: { name: 'Tháo khăn', desc: 'Mọi quái nhìn thấy quanh mình ăn đòn và hoá đá.', cd: 14, dmg: 30, dur: 3, shape: { k: 'circle', r: 8 } },
+    },
+  },
 };
 /** nghỉ lâu hơn chừng này giữa hai nhát thì combo giáo về nhịp đầu */
 export const COMBO_GAP = 1.2;
 /** Khiên: chặn trong góc `arc` phía trước, giảm `cut` sát thương, mỗi điểm chặn tốn `cost` sức khiên, hết thì vỡ `broken` giây. `cover`: đồng đội đứng sau trong tầm này cũng được che đạn. */
 export const GUARD = { arc: 2.4, cut: 0.85, cost: 0.9, regen: 14, broken: 3, cover: 2.4, /** chặn được ngần này sát thương (trước khi giảm) thì khiên nạp đầy: cú Húc kế tiếp choáng lâu gấp `stunMul` */ charge: 60, stunMul: 1.5 };
 /** đòn lệch hướng mặt quá ngần này (rad) là đánh vào gót */ export const HEEL_ARC = (Math.PI * 2) / 3;
-/** nhịp ba của giáo: quét nón, đòn nặng, sát thương nhân `mul` */ export const SWEEP = { shape: { k: 'cone', r: 3.1, a: 2.6 } as Shape, mul: 1.7 };
+/** nhịp ba của giáo: quét nón, đòn nặng, sát thương nhân `mul` */ export const SWEEP = { shape: CLASSES.warrior.sweep!, mul: CLASSES.warrior.finish! };
+/** Heracles: `grab` tầm nhấc phía trước (nửa góc `arc`), không trúng gì thì hồi `miss`, `punch` đấm quái lớn; `lion` phần sát thương còn nhận khi khoác da sư tử; `stagger` thanh choáng của Bổ chùy; phép Búa núi: vòng rộng `maulR`, làm chậm `maulSlow` giây */
+export const HERCULES = { grab: 2.2, arc: 1.2, miss: 0.5, punch: 20, up: 2.4, lion: 0.4, stagger: 25, maulR: 1.3, maulSlow: 3 };
+/** Orpheus: nốt nhạc nảy trong `bounce` m; giữ nhịp cho hồi chiêu nhanh thêm `haste`; ru: tinh nhuệ ngủ `elite` giây, trùm cộng `boss` choáng; bóng theo sau: `grace` giây đầu chưa tính, nhìn quá `look` giây trong nửa góc `half` thì bóng trở về */
+export const ORPHEUS = { bounce: 5, haste: 0.2, elite: 1.5, boss: 15, grace: 0.6, look: 0.35, half: (35 * Math.PI) / 180 };
+/** Medusa: nọc `venom` mỗi giây trong `venomDur` giây (phép Nọc đặc nhân `venomMul`); nhìn đủ `need` giây thì hoá đá (tinh nhuệ `elite` giây), trùm cộng `bossGaze` choáng mỗi giây, Tháo khăn cộng `bossR` */
+export const MEDUSA = { venom: 8, venomDur: 3, venomMul: 1.5, need: 0.9, elite: 2.5, bossGaze: 20, bossR: 60 };
 /** Xe rồng Helios: mũi xe chạy `speed` m/giây, cứ `gap` mét để lại một vùng lửa */ export const HELIOS = { speed: 28, gap: 3.6, fireR: 1.75, fireDur: 2.5 };
 /** sét của Chọc giận Zeus */ export const ZEUS = { r: 4 };
 
@@ -99,7 +137,7 @@ export const REACTS: Record<ReactKind, ReactDef> = {
 export const DUO = 1.5, CRIT = { mul: 2, heal: 15 };
 /** đòn nặng thường cộng thanh choáng */ export const HEAVY_STAGGER = 12;
 export const ZONES: Record<ZoneKind, { tick: number; dmg: number }> = {
-  oil: { tick: 0.4, dmg: 0 }, fire: { tick: 0.4, dmg: 5 }, spring: { tick: 0.5, dmg: 0 }, rain: { tick: 0.5, dmg: 14 }, frost: { tick: 0.5, dmg: 2 },
+  oil: { tick: 0.4, dmg: 0 }, fire: { tick: 0.4, dmg: 5 }, spring: { tick: 0.5, dmg: 0 }, rain: { tick: 0.5, dmg: 14 }, frost: { tick: 0.5, dmg: 2 }, nest: { tick: 0.5, dmg: 0 },
 };
 
 // ── Quái ──
@@ -250,6 +288,9 @@ export const BOONS: Record<string, BoonDef> = {
   twin: { name: 'Song tinh', desc: 'Lửa đuốc bắn thêm một tia nhỏ.', cls: 'mage' },
   bloom: { name: 'Hoa nước', desc: 'Suối Epidaurus rộng hơn 25% và chữa mạnh hơn 30%.', cls: 'healer' },
   pierce: { name: 'Tên xuyên', desc: 'Tên xuyên qua một quái.', cls: 'archer' },
+  maul: { name: 'Búa núi', desc: 'Bổ chùy rộng hơn 30% và làm quái chậm 3 giây.', cls: 'heracles' },
+  encore: { name: 'Khúc ngân', desc: 'Nốt nhạc nảy thêm một lần.', cls: 'orpheus' },
+  venom: { name: 'Nọc đặc', desc: 'Nọc rắn mạnh gấp rưỡi.', cls: 'medusa' },
   duoStorm: { name: 'Mưa giông', desc: 'Suối Epidaurus còn giật sét quái mỗi 2 giây.', cls: 'healer', duo: 'mage' },
   duoHammer: { name: 'Búa băng', desc: 'Vỡ vụn lan rộng gấp đôi.', cls: 'warrior', duo: 'mage' },
   duoOil: { name: 'Lửa hoang', desc: 'Vũng dầu cháy lâu gấp đôi.', cls: 'mage', duo: 'archer' },
@@ -258,9 +299,10 @@ export const BOONS: Record<string, BoonDef> = {
 };
 export const EMOTES = ['Chào', 'Cảm ơn', 'Lại đây', 'Cứu tôi', 'Hay quá', 'Đợi chút'] as const;
 
-/** Vùng trúng của nhịp giáo thứ n (0..2) trong chuỗi ba nhịp: server tính trúng, client vẽ vệt theo đúng hình này. */
-export function cleave(n: number): Shape {
-  return n === 2 ? SWEEP.shape : CLASSES.warrior.skills.a.shape!;
+/** Vùng trúng của nhịp đánh gần thứ n trong chuỗi của tướng `cls`: server tính trúng, client vẽ vệt theo đúng hình này. */
+export function cleave(n: number, cls: ClassId = 'warrior'): Shape {
+  const c = CLASSES[cls];
+  return c.sweep && n === c.combo! - 1 ? c.sweep : c.skills.a.shape!;
 }
 
 /** Giếng Ngập: nhịp nước, Trụ Sấm, cần cống, quái, câu đố thùng trôi và Cụ Rùa. */
@@ -313,7 +355,25 @@ export const BAMBOO = { h: 2, cd: 4, warn: 0.8, w: 3.5, dmg: 140, pin: 3, pinEli
   /** Kẻ Gõ Tre: có đồng bọn trên luống thì đợi tối đa `wait` giây; bị ngắt thì `dazed` giây sau mới gõ lại */ drummer: { wait: 3, dazed: 2 },
   /** Dắt Hồn Về: giây hồn bay một ô, giây hồi gõ, vùng khép (m), giây đứng yên lúc đầu, tầm người chắn (m), hệ số tốc độ sau gợi ý lần hai */
   guide: { cell: 1.6, cd: 3.2, w: 1.6, wait: 2, block: 1, slow: 0.5 } } as const;
-/** Cọp: mốc máu sang đoạn 2, 3; tiếng gầm vành khăn */
-export const TIGER = { phases: [0.6, 0.25], roar: { r0: 4.2, r1: 8.5, windup: 1.4, dmg: 22 } } as const;
+/** Cọp (server/tiger.ts) và số phận của nó (server/fate.ts). Mảng bốn số là theo số người. Chỉnh độ khó bằng nhịp và hai vùng báo cùng lúc, không tăng sát thương. */
+export const TIGER = {
+  phases: [0.6, 0.25], /** nhân máu gốc, cho trận dài 60 đến 90 giây ở mọi cỡ */ hp: [1.3, 1.35, 1.2, 1.2], /** nhân giây nghỉ sau mỗi đòn: một mình thì luôn là người bị nhắm nên nghỉ lâu hơn */ rest: [2.1, 1.3, 1, 0.6], /** tâm cọp cách mép phòng ít nhất chừng này (m) */ margin: 2, /** bị cây hay người đẩy thì lách ra nhanh nhất chừng này (m/giây) */ slide: 8, /** trong hang cọp thì sương lùi ra xa thêm chừng này (m) */ airy: 11,
+  /** chạy vòng rình: cách mép phòng `rim` m, hệ số tốc độ lúc rình và lúc chạy ra mép, giây rình mỗi vòng, đoạn cuối nhân `last`; `growl` giây gầm gừ trước khi vồ */
+  stalk: { rim: 3.6, pace: 0.8, run: 1.5, sec: [3.6, 2.8, 1.6, 0.4], last: 0.4, growl: 0.5 },
+  /** vồ: báo `windup` giây, bay `speed` m/giây trong khoảng `fly` giây; `marks` = số người bị nhắm cùng lúc, cú kế chạm đất sau cú trước `gap` giây */
+  pounce: { r: 2.6, windup: 1, dmg: 30, push: 6, speed: 24, fly: [0.4, 0.7], up: 1.5, perM: 0.07, marks: [1, 1, 2, 2], gap: 0.9, rest: 0.45 },
+  /** vuốt: đuổi tối đa `chase` giây cho vào tầm rồi quật; cú đầu kèm gầm */ claw: { r: 4, a: 2.3, windup: 0.9, dmg: 26, push: 5, chase: 1.2, rest: 0.7, n: [1, 1, 2, 2] },
+  roar: { r0: 4.2, r1: 8.5, windup: 1.4, dmg: 22 },
+  /** cùng đường: hai cú vồ liền, rồi thở dốc `pant` giây, lúc đó ăn đòn gấp `mul` */ last: { windup: 0.9, pant: 2, mul: 1.5 },
+  /** vồ trúng cây: nửa bề ngang thân cọp `body` m, mõm tới trước tâm `nose` m, choáng `stun` giây, chạm cây sớm hơn lúc vòng báo nổ `early` giây */ wood: { body: 0.6, nose: 0.8, stun: 2.5, early: 0.05 },
+  /** lính gọi lúc sang đoạn 2; Ma Trành chết thì `again` giây sau có con khác */ call: { minions: 2, again: [16, 13, 10, 8] },
+  /** lựa chọn: giữ E `hold` giây trong tầm `reach`; chốt khi ai cũng chọn, hoặc `first` giây sau phiếu đầu, hoặc `idle` giây không ai chọn; hai món đặt cách cọp `side` m */
+  vote: { hold: 1, reach: 2.2, first: 20, idle: 60, side: 2.7 },
+  /** phần thưởng tới hết lượt. Cứu: rương tim hồi đầy và thêm `heart` máu tối đa. Giết: Nanh Cọp nhân `fang` sát thương */ heart: 20, fang: 1.12,
+} as const;
+/** Ma Trành (server/tranh.ts): đứng cách người `keep` mét; chỉ tay `ENEMIES.tranh.windup` giây, trúng đòn là thôi. Không có cọp thì người bị chỉ chậm `slow` giây và cả phòng dồn vào họ `taunt` giây */
+export const TRANH = { keep: [7, 11], slow: 2, taunt: 5 } as const;
+/** `v` của rương tim trong hang cọp; st 2 = hang còn bịt */
+export const HEART_CHEST = 1;
 /** Mộc Tinh: mốc máu; vỏ còn nguyên ăn `bark` sát thương; tim hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại; nghỉ sau đòn theo số người; lùi `back` m sau tâm sân */
 export const TREANT = { phases: [0.65, 0.3], bark: 0.5, heart: { open: 6, mul: 1.6, rest: 6 }, rest: [2.8, 1.5, 0.8, 0.45], back: 7 } as const;

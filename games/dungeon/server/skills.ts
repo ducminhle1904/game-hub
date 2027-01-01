@@ -1,14 +1,17 @@
 // Chiêu của bốn class. Mọi chiêu kích từ nút trong Input.
-import { CLASSES, COMBO_GAP, DOWN, GUARD, HELIOS, MOVE, SWEEP, ZEUS, cleave } from '../shared/config.ts';
+import { CLASSES, COMBO_GAP, DOWN, DT, ENEMIES, GUARD, HELIOS, HERCULES, MEDUSA, MOVE, ORPHEUS, ZEUS, cleave } from '../shared/config.ts';
 import type { SkillDef } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { bash } from '../shared/world.ts';
-import { BTN } from '../shared/types.ts';
+import { BTN, PF } from '../shared/types.ts';
 import type { Elem, Input, Shape, Slot, V2 } from '../shared/types.ts';
-import { foesIn, heal, hurtFoe } from './combat.ts';
+import type { Proj } from './combat.ts';
+import { addStagger, foesIn, heal, hurtFoe } from './combat.ts';
 import type { Game } from './game.ts';
 import { solidTarget, strike, strikeArea, throwCarry } from './items.ts';
 import type { Player } from './player.ts';
+import type { Foe } from './sim.ts';
+import { grooveAt } from '../shared/tide.ts';
 import { addZone, ignite } from './zones.ts';
 
 const ELEMS: Elem[] = ['fire', 'ice', 'shock'];
@@ -24,15 +27,16 @@ export function aimAt(g: Game, p: Player, i: Input, range: number): V2 {
 }
 
 export function useSkills(g: Game, p: Player, i: Input, pressed: number): void {
-  if (p.m.stun > 0 || p.life === 'down') return;
+  if (p.m.stun > 0 || p.life === 'down' || p.life === 'shade') return;
   if (p.life === 'ghost') { if (pressed & BTN.A && g.now >= p.cd.a) ghostBreath(g, p, i); return; }
+  if (p.held && pressed & (BTN.A | BTN.B)) { hurl(g, p, i.ax, i.az); return; }
   if (p.carry >= 0) { if (pressed & BTN.A) throwCarry(g, p, i); return; }
   const c = CLASSES[p.cls];
   if (c.tie) tether(g, p, i); else p.tie = 0;
   if (pressed & BTN.R && g.now >= p.cd.r) cast(g, p, i, 'r');
   if (pressed & BTN.Q && g.now >= p.cd.q) cast(g, p, i, 'q');
-  if (c.skills.b.cd > 0) { if (pressed & BTN.B && g.now >= p.cd.b) cast(g, p, i, 'b'); }
-  if (i.b & BTN.A && !p.blocking && g.now >= p.cd.a) cast(g, p, i, 'a');
+  if (c.skills.b.cd > 0 && !p.held) { if (pressed & BTN.B && g.now >= p.cd.b) cast(g, p, i, 'b'); }
+  if (i.b & BTN.A && !p.blocking && !p.beating && !p.gazing && !p.held && g.now >= p.cd.a) cast(g, p, i, 'a');
 }
 
 function ghostBreath(g: Game, p: Player, i: Input): void {
@@ -45,8 +49,9 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
   const def = CLASSES[p.cls].skills[s], m = p.m, yaw = m.yaw;
   p.cd[s] = g.now + def.cd * ((s === 'q' || s === 'r') && p.has('haste') ? 0.8 : 1);
   let n = 0;
-  if (CLASSES[p.cls].combo && s === 'a') {
-    n = g.now - p.comboAt > COMBO_GAP ? 0 : (p.combo + 1) % 3;
+  const beats = CLASSES[p.cls].combo;
+  if (beats && s === 'a') {
+    n = g.now - p.comboAt > COMBO_GAP ? 0 : (p.combo + 1) % beats;
     p.combo = n; p.comboAt = g.now;
   }
   const aim = aimAt(g, p, i, def.range ?? 20);
@@ -57,9 +62,7 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
   switch (p.cls) {
     case 'warrior': {
       if (s === 'a') {
-        const last = n === 2, shape: Shape = cleave(n);
-        for (const f of foesIn(g, p, shape, at.x, at.z, yaw)) hurtFoe(g, f, { by: p, dmg: def.dmg * (last ? SWEEP.mul : 1), heavy: last, from: at, push: { x: dirX, z: dirZ, v: last ? 7 : 2.5 } });
-        strikeArea(g, shape, at.x, at.z, yaw, p, undefined, { heavy: last });
+        swing(g, p, n, yaw);
       } else if (s === 'q') {
         const len = g.world.ray(at.x, at.z, dirX, dirZ, def.range!);
         const shape: Shape = { k: 'line', l: len, w: 2 };
@@ -121,6 +124,50 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
       }
       break;
     }
+    case 'heracles': {
+      if (s === 'a') swing(g, p, n, yaw);
+      else if (s === 'b') wrestle(g, p, def, yaw);
+      else if (s === 'q') {
+        const maul = p.has('maul'), r = (def.shape as { r: number }).r * (maul ? HERCULES.maulR : 1), shape: Shape = { k: 'circle', r };
+        for (const f of foesIn(g, p, shape, at.x, at.z, 0)) {
+          if (maul) f.chill = g.now + HERCULES.maulSlow;
+          hurtFoe(g, f, { by: p, dmg: def.dmg, heavy: true, stagger: HERCULES.stagger, from: at });
+        }
+        strikeArea(g, shape, at.x, at.z, 0, p, undefined, { heavy: true, from: at });
+      } else p.lionUntil = g.now + def.dur!;
+      break;
+    }
+    case 'orpheus': {
+      if (s === 'a') shot(g, p, def, 'note', undefined, yaw, def.dmg).hops = p.has('encore') ? 2 : 1;
+      else if (s === 'q') {
+        for (const f of foesIn(g, p, def.shape!, at.x, at.z, yaw)) {
+          if (f.ai.ward || f.ai.sleep || f.immune || f.held || !g.world.los(at, f)) continue;
+          if (g.foeMass(f) >= 30) { addStagger(g, f, ORPHEUS.boss); continue; }
+          f.lull = g.now + (g.foeElite(f) ? ORPHEUS.elite : def.dur!); f.lullBy = p.id;
+          g.cancel(f);
+        }
+      } else if (s === 'r') lookBack(g, p, def);
+      break;
+    }
+    case 'medusa': {
+      if (s === 'a') {
+        for (const f of foesIn(g, p, def.shape!, at.x, at.z, yaw)) {
+          f.venom = g.now + MEDUSA.venomDur; f.venomBy = p.id;
+          hurtFoe(g, f, { by: p, dmg: def.dmg, from: at });
+        }
+        strikeArea(g, def.shape!, at.x, at.z, yaw, p);
+      } else if (s === 'q') addZone(g, 'nest', aim.x, aim.z, (def.shape as { r: number }).r, def.dur!, p);
+      else if (s === 'r') {
+        for (const f of foesIn(g, p, def.shape!, at.x, at.z, 0)) {
+          if (f.ai.ward || !g.world.los(at, f)) continue;
+          hurtFoe(g, f, { by: p, dmg: def.dmg });
+          if (f.dead || f.immune) continue;
+          if (g.foeMass(f) >= 30) addStagger(g, f, MEDUSA.bossR);
+          else petrify(g, p, f, def.dur!);
+        }
+      }
+      break;
+    }
     case 'archer': {
       if (s === 'a') shot(g, p, def, 'arrow', undefined, yaw, def.dmg, 0, p.has('pierce') ? 1 : 0);
       else if (s === 'b') addZone(g, 'oil', aim.x, aim.z, (def.shape as { r: number }).r, def.dur!, p);
@@ -173,10 +220,12 @@ export function tickRides(g: Game): void {
   }
 }
 
-function shot(g: Game, p: Player, def: SkillDef, look: 'arrow' | 'light' | Elem, elem: Elem | undefined, yaw: number, dmg: number, mend = 0, pierce = 0): void {
+function shot(g: Game, p: Player, def: SkillDef, look: 'arrow' | 'light' | 'note' | Elem, elem: Elem | undefined, yaw: number, dmg: number, mend = 0, pierce = 0): Proj {
   const pid = g.nextId(), x = p.m.x, z = p.m.z;
-  g.projs.push({ pid, by: p, foe: null, x, z, dx: Math.sin(yaw), dz: Math.cos(yaw), speed: def.speed!, left: def.range!, dmg, elem, mend, pierce, hit: new Set(), from: { x, z } });
+  const q: Proj = { pid, by: p, foe: null, x, z, dx: Math.sin(yaw), dz: Math.cos(yaw), speed: def.speed!, left: def.range!, dmg, elem, mend, pierce, hit: new Set(), from: { x, z } };
+  g.projs.push(q);
   g.ev({ k: 'proj', pid, by: p.id, q: p.ack, look, x, z, yaw, speed: def.speed!, range: def.range! });
+  return q;
 }
 
 /** Giữ B: nối đồng đội gần điểm ngắm nhất. */
@@ -212,5 +261,159 @@ export function tickTethers(g: Game): void {
       hurtFoe(g, f, { by: p, dmg: def.dmg * TIE_TICK });
       f.burn = g.now + 1; f.burnBy = p.id;
     }
+  }
+}
+
+/** Một nhịp đánh gần; nhịp cuối của chuỗi là đòn nặng. */
+function swing(g: Game, p: Player, n: number, yaw: number): void {
+  const c = CLASSES[p.cls], def = c.skills.a, last = n === c.combo! - 1, shape = cleave(n, p.cls), at = { x: p.m.x, z: p.m.z };
+  for (const f of foesIn(g, p, shape, at.x, at.z, yaw)) hurtFoe(g, f, { by: p, dmg: def.dmg * (last ? c.finish! : 1), heavy: last, from: at, push: { x: Math.sin(yaw), z: Math.cos(yaw), v: last ? 7 : 2.5 } });
+  strikeArea(g, shape, at.x, at.z, yaw, p, undefined, { heavy: last });
+}
+
+// ── Heracles: vật ──
+/** Quái đủ nhỏ và đang đứng trên đất, thấy được. */
+function grabbable(g: Game, p: Player, f: Foe): boolean {
+  const d = ENEMIES[f.kind];
+  if (f.dead || d.elite || d.boss || d.mass >= 5 || f.immune || f.ai.ward || f.ai.hold || f.held || f.spawn > g.now) return false;
+  if (f.kind === 'moth' || (f.leap && g.now < f.leap.t1) || [...g.fakes.values()].includes(f)) return false;
+  return f.kind !== 'lurker' || !!(p.fx & (PF.VEIL | PF.EYE));
+}
+function wrestle(g: Game, p: Player, def: SkillDef, yaw: number): void {
+  const at = { x: p.m.x, z: p.m.z };
+  const near = [...g.foes.values()]
+    .filter((f) => !f.dead && g.realmOf(f.room) === p.realm && Math.hypot(f.x - at.x, f.z - at.z) <= HERCULES.grab + f.r && Math.abs(angDiff(yawTo(at.x, at.z, f.x, f.z), yaw)) <= HERCULES.arc && g.world.los(at, f))
+    .sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z));
+  const small = near.find((f) => grabbable(g, p, f));
+  if (small) {
+    g.cancel(small);
+    small.held = p.id; small.ai.state = 'idle'; small.ai.skull = undefined; small.ai.from = { x: small.x, z: small.z };
+    small.block = false; small.leap = undefined; small.act = 0;
+    p.held = small.id; p.heldUntil = g.now + def.dur!;
+    p.cd.b = 0; // hồi tính từ lúc ném
+    return;
+  }
+  const big = near.find((f) => !f.ai.ward && (g.foeElite(f) || g.foeMass(f) >= 5));
+  if (big) hurtFoe(g, big, { by: p, dmg: HERCULES.punch, heavy: true, from: at });
+  else p.cd.b = g.now + HERCULES.miss;
+}
+/** Chỗ đặt quái xuống: lùi từ điểm ngắm về phía người ném tới chỗ có sàn, không vực, không rãnh nước, không qua tường. */
+function landing(g: Game, p: Player, f: Foe, to: V2): V2 {
+  const from = { x: p.m.x, z: p.m.z }, r = g.room(f.room), pad = Math.min(f.r, 0.9), z = r.puzzle;
+  const ok = (x: number, y: number) => x >= r.x0 + pad && x <= r.x1 - pad && y >= r.z0 + pad && y <= r.z1 - pad && g.world.free(x, y, pad) && g.world.los(from, { x, z: y })
+    && !(g.floor.tide && grooveAt(g.floor, x, y))
+    && !(z?.kind === 'veil' && x > z.x0 && x < z.x0 + z.nx * z.size && y > z.z0 && y < z.z0 + z.nz * z.size);
+  const l = Math.hypot(to.x - from.x, to.z - from.z);
+  // không đặt trùng đúng chỗ người ném: hai thân chồng khít thì không còn hướng để tách nhau
+  for (let d = l; d >= 0.25; d -= 0.25) {
+    const x = from.x + (l ? ((to.x - from.x) * d) / l : 0), y = from.z + (l ? ((to.z - from.z) * d) / l : 0);
+    if (ok(x, y)) return { x, z: y };
+  }
+  const ahead = { x: from.x + Math.sin(p.m.yaw) * 0.3, z: from.z + Math.cos(p.m.yaw) * 0.3 };
+  if (ok(ahead.x, ahead.z)) return ahead;
+  return ok(from.x, from.z) ? { x: from.x + 0.05, z: from.z } : f.ai.from;
+}
+function unhand(g: Game, p: Player): Foe | null {
+  const f = g.foes.get(p.held);
+  p.held = 0;
+  p.cd.b = g.now + CLASSES[p.cls].skills.b.cd;
+  if (!f) return null;
+  f.held = 0;
+  return f.dead ? null : f;
+}
+/** Buông tại chỗ: gục, choáng, bị dắt đi, rời phòng, cả nhóm gục. */
+export function release(g: Game, p: Player): void {
+  if (!p.held) return;
+  const f = unhand(g, p);
+  if (!f) return;
+  const at = landing(g, p, f, { x: p.m.x, z: p.m.z });
+  f.x = at.x; f.z = at.z;
+}
+function hurl(g: Game, p: Player, ax: number, az: number): void {
+  const def = CLASSES[p.cls].skills.b, f = unhand(g, p);
+  if (!f) return;
+  const to = landing(g, p, f, aimAt(g, p, { ax, az } as Input, def.range!)), fx = p.m.x, fz = p.m.z;
+  const dur = 0.25 + (0.35 * Math.hypot(to.x - fx, to.z - fz)) / def.range!;
+  f.x = fx; f.z = fz; f.stun = g.now + dur;
+  f.leap = { fx, fz, x: to.x, z: to.z, t0: g.now, t1: g.now + dur, up: HERCULES.up };
+  g.ev({ k: 'leap', id: f.id, tid: 0, ...f.leap });
+  g.ev({ k: 'skill', id: p.id, s: 'b', n: 1, q: -1, x: fx, z: fz, ax: to.x, az: to.z });
+  p.cd.a = Math.max(p.cd.a, g.now + 0.4);
+  g.later(dur, () => {
+    const shape = def.shape!, hit = new Set(foesIn(g, p, shape, to.x, to.z, 0));
+    if (!f.dead) { f.x = to.x; f.z = to.z; f.leap = undefined; hit.add(f); }
+    for (const o of hit) hurtFoe(g, o, { by: p, dmg: def.dmg, heavy: true, from: to });
+    strikeArea(g, shape, to.x, to.z, 0, p, undefined, { heavy: true, from: to });
+  });
+}
+
+// ── Orpheus ──
+function lookBack(g: Game, p: Player, def: SkillDef): void {
+  const r = (def.shape as { r: number }).r;
+  for (const q of g.players()) {
+    if (q.awaySince || q.mind.hold || q.realm !== p.realm || Math.hypot(q.m.x - p.m.x, q.m.z - p.m.z) > r) continue;
+    if (q.life === 'up') { heal(g, q, def.heal!, p); continue; }
+    if (q.life === 'shade') continue;
+    q.shade = { by: p.id, since: g.now, until: g.now + def.dur!, back: q.life, left: Math.max(0, q.downUntil - g.now), seen: 0 };
+    q.life = 'shade'; q.revive = 0;
+  }
+}
+function fade(g: Game, q: Player): void {
+  const s = q.shade!;
+  q.shade = null; q.life = s.back; q.hp = 0;
+  if (s.back === 'down') { q.downUntil = g.now + s.left; g.ev({ k: 'down', id: q.id }); }
+  else g.ev({ k: 'ghost', id: q.id });
+}
+export function tickShades(g: Game): void {
+  for (const q of g.players()) {
+    const s = q.shade;
+    if (!s) continue;
+    const o = g.player(s.by);
+    if (!o?.active || o.realm !== q.realm || q.awaySince) { fade(g, q); continue; }
+    if (g.now >= s.until) { g.standUp(q, DOWN.reviveHp, o); continue; }
+    const looking = g.now - s.since >= ORPHEUS.grace && Math.hypot(q.m.x - o.m.x, q.m.z - o.m.z) <= (CLASSES[o.cls].skills.r.shape as { r: number }).r
+      && Math.abs(angDiff(yawTo(o.m.x, o.m.z, q.m.x, q.m.z), o.m.yaw)) <= ORPHEUS.half && g.world.los(o.m, q.m);
+    s.seen = looking ? s.seen + DT : 0;
+    if (s.seen > ORPHEUS.look) fade(g, q);
+  }
+}
+/** Đàn giữ nhịp: đồng đội trong tầm hồi chiêu nhanh hơn; hai cây đàn không cộng dồn. */
+export function tickBeats(g: Game): void {
+  const drums = g.players().filter((p) => p.beating && p.active);
+  if (!drums.length) return;
+  for (const q of g.up()) {
+    if (!drums.some((o) => o !== q && o.realm === q.realm && Math.hypot(q.m.x - o.m.x, q.m.z - o.m.z) <= CLASSES[o.cls].skills.b.range!)) continue;
+    for (const s of ['b', 'q', 'r'] as const) if (q.cd[s] > g.now) q.cd[s] -= ORPHEUS.haste * DT;
+  }
+}
+
+// ── Medusa ──
+function petrify(g: Game, p: Player, f: Foe, dur: number): void {
+  f.frozen = f.stone = g.now + (g.foeElite(f) ? MEDUSA.elite : dur); f.frozenBy = p.id; f.gaze = 0;
+  g.cancel(f);
+}
+export function tickGazes(g: Game): void {
+  const seen = new Set<Foe>();
+  for (const p of g.players()) {
+    if (!p.gazing || !p.active) continue;
+    const def = CLASSES[p.cls].skills.b;
+    for (const f of foesIn(g, p, def.shape!, p.m.x, p.m.z, p.m.yaw)) {
+      if (f.ai.ward || f.immune || f.held || (f.stone ?? 0) > g.now || !g.world.los(p.m, f)) continue;
+      if (g.foeMass(f) >= 30) { addStagger(g, f, MEDUSA.bossGaze * DT); continue; }
+      seen.add(f);
+      f.gaze = (f.gaze ?? 0) + DT;
+      if (f.gaze >= MEDUSA.need - 1e-9) petrify(g, p, f, def.dur!);
+    }
+  }
+  for (const f of g.foes.values()) if (f.gaze && !seen.has(f)) f.gaze = Math.max(0, f.gaze - DT);
+}
+export function tickHeld(g: Game): void {
+  for (const p of g.players()) {
+    if (!p.held) continue;
+    const f = g.foes.get(p.held);
+    if (!f || f.dead) unhand(g, p);
+    else if (!p.active || p.m.stun > 0 || g.realmOf(f.room) !== p.realm) release(g, p);
+    else if (g.now >= p.heldUntil) hurl(g, p, p.last?.ax ?? p.m.x, p.last?.az ?? p.m.z);
+    else { f.x = p.m.x; f.z = p.m.z; f.yaw = p.m.yaw; f.kx = f.kz = 0; }
   }
 }

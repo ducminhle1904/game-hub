@@ -1,4 +1,5 @@
 // Người chơi, quái, Vua Xương: hoà chuyển động, đòn đánh, trúng đòn, trạng thái trên thân, chết và hiện ra.
+import { Heroes2 } from './heroes2.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { damp } from '@hub/core/math.ts';
@@ -11,7 +12,7 @@ import type { ActorsApi, ViewPlayer } from '../contracts.ts';
 import { BONE_MAT, boneHand } from './keeper.ts';
 import { actorMaterial, makeUniforms, type ActorUniforms } from './actor-material.ts';
 import { Holding } from './holding.ts';
-import { jump, FOES, HEROES, Layer, clipLength, instance, loadRigs, strideSpeed, type Def } from './rigs.ts';
+import { jump, FOES, HEROES, Layer, clipLength, instance, loadRigs, ready, strideSpeed, type Def } from './rigs.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
 import { Orbit } from './orbit.ts';
@@ -23,6 +24,7 @@ import { animateKeeper, KEEPER_POSE } from './foes-keeper.ts';
 import { LAMP } from './stage-lantern.ts';
 import { animateFrog } from './foes-raft.ts';
 import { loadRiver } from './river.ts';
+import { fangGeo } from './forest-shapes.ts';
 
 interface Skill { clip: string; /** giây diễn */ dur: number; /** bỏ qua phần giơ tay đầu clip */ from?: number }
 const sk = (clip: string, dur: number, from = 0): Skill => ({ clip, dur, from });
@@ -31,6 +33,9 @@ const SKILLS: Record<ClassId, { a: Skill[]; b?: Skill; q: Skill; r: Skill }> = {
   mage: { a: [sk('Spellcast_Shoot', 0.42, 0.1)], b: sk('Use_Item', 0.3, 0.4), q: sk('Spellcast_Raise', 0.65, 0.4), r: sk('Spellcast_Long', 1.2, 0.3) },
   healer: { a: [sk('Spellcast_Shoot', 0.42, 0.1)], q: sk('Spellcast_Raise', 0.65, 0.4), r: sk('Spellcast_Long', 1.2, 0.3) },
   archer: { a: [sk('2H_Ranged_Shoot', 0.36, 0.05)], b: sk('Throw', 0.5, 0.35), q: sk('2H_Ranged_Shoot', 0.45), r: sk('Spellcast_Raise', 0.8, 0.4) },
+  heracles: { a: [sk('2H_Melee_Attack_Slice', 0.55, 0.2), sk('2H_Melee_Attack_Chop', 0.6, 0.4)], b: sk('Throw', 0.5, 0.35), q: sk('2H_Melee_Attack_Chop', 0.7, 0.4), r: sk('Cheer', 1.0, 0.15) },
+  orpheus: { a: [sk('2H_Melee_Idle', 0.42, 0.1)], q: sk('Spellcast_Raise', 0.65, 0.4), r: sk('Spellcast_Long', 1.2, 0.3) },
+  medusa: { a: [sk('Spellcast_Shoot', 0.38, 0.1)], q: sk('Spellcast_Raise', 0.65, 0.4), r: sk('Spellcast_Long', 1.2, 0.3) },
 };
 /** sáu biểu cảm theo thứ tự EMOTES, dáng như tấm ảnh emote_*: clip, bắt đầu từ giây, tốc độ, giây diễn */
 const EMOTE: [string, number, number, number][] = [['Spellcast_Raise', 0.5, 1, 1.8], ['PickUp', 0, 0.8, 1.6], ['Spellcast_Long', 0.4, 1, 1.8], ['Death_A', 0.3, 0.02, 2.2], ['Cheer', 0, 1, 1.4], ['Sit_Floor_Idle', 0, 1, 2.6]];
@@ -44,6 +49,7 @@ const CROUCH = LEAP.crouch / (LEAP.delay - LEAP.crouch);
 const glowColor = (h: number) => EYE.get(h) ?? (EYE.set(h, new THREE.Color(h)), EYE.get(h)!);
 
 const SENSE = [PF.BLIND, PF.MUTE, PF.DEAF];
+const FANG_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 });
 const BAND_MAT = new THREE.MeshStandardMaterial({ color: 0x0c0912, roughness: 0.9, emissive: 0x050308 });
 const SCRAP_MAT = new THREE.MeshStandardMaterial({ color: 0x4a2440, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x14060f });
 let band: THREE.BufferGeometry | null = null, scrap: THREE.BufferGeometry | null = null;
@@ -100,6 +106,8 @@ function seatShell(mesh: THREE.SkinnedMesh): [THREE.SkinnedMesh, THREE.SkinnedMe
 }
 
 export class Actor implements Creature {
+  /** Heracles, Orpheus, Medusa (`heroes2.ts`): mức bị nhìn 0..1, giây làm bóng, đã hoá đá, thân đang bị lật */
+  gaze = 0; shadeT = 0; stoned = false; posed = false; doze = 0; gold = false;
   wind = 0; windDur = 0; atk = 0; mem = 0;
   readonly root = new THREE.Group();
   /** nhận giật lùi, chui đất, lăn */ readonly body = new THREE.Group();
@@ -107,6 +115,7 @@ export class Actor implements Creature {
   private mat: THREE.MeshStandardMaterial; private ghostMat: THREE.MeshStandardMaterial | null = null;
   readonly mixer: THREE.AnimationMixer | null; readonly low: Layer | null; readonly up: Layer | null;
   hand: THREE.Object3D | null = null;
+  /** xương đầu của thú, tìm một lần */ head: THREE.Object3D | null = null;
   /** hai khe cầm vũ khí */ private slots: THREE.Object3D[] = [];
   private carry: { o: THREE.Object3D; turn: THREE.Quaternion; base: THREE.Quaternion }[] = []; private carried = 0;
   /** đầu gậy trong hệ toạ độ của khe cầm tay */ readonly tip = new THREE.Vector3();
@@ -129,6 +138,8 @@ export class Actor implements Creature {
   /** đồ đeo dựng bằng code, ẩn khi xác tan */ readonly parts: THREE.Object3D[] = [];
   /** dáng đang ngủ, '' = thức */ bed = '';
   /** thú: clip đi thay cho đi và chạy thường, '' = thường */ gait = '';
+  /** cọp rời trận: 'mist' tan vào sương trong `mist` giây, 'lie' nằm xuống rồi tan; xác không diễn lại dáng chết */ exit: '' | 'mist' | 'lie' = ''; mist = 0;
+  /** Nanh Cọp treo bên hông, chỉ anh hùng */ fang: THREE.Mesh | null = null;
   /** viền và bóng xuyên tường theo màu ghế; null = tắt */
   seat(color: string | null): void {
     if (!color) { if (this.shell) for (const m of this.shell) m.visible = false; return; }
@@ -162,6 +173,8 @@ export class Actor implements Creature {
       const o = i.root.getObjectByName(c.bone) ?? i.root.getObjectByName(c.bone.replace('.', ''));
       if (o) this.carry.push({ o, turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(...c.euler)), base: o.quaternion.clone() });
     }
+    // toạ độ trong GLB đã lượng tử hoá, không phải mét: tính theo khối bao của hình
+    if (def.fade) { const g = this.mesh.geometry; g.computeBoundingBox(); const { min, max } = g.boundingBox!, h = max.y - min.y; this.u.uFade.value.set(min.y + h * 0.04, min.y + h * def.fade); }
     this.u.uGlow.value.copy(glowColor(def.glow)); this.u.uRim.value.set(def.rim);
     // khăn bịt mắt trên đầu anh hùng, mảnh áo choàng của xương đội lốt: gắn theo xương
     const bone = (name: string) => i.root.getObjectByName(name);
@@ -191,14 +204,15 @@ export class Actor implements Creature {
     this.x = this.px = x; this.z = this.pz = z; this.yaw = yaw; this.vx = this.vz = this.kx = this.kz = 0;
     this.flash = this.flashWait = this.frost = this.stop = this.rise = this.busy = this.dying = this.roll = this.fuse = this.st = this.act = this.emo = 0;
     this.fling = 0; this.leap = null; this.hop = false; this.lift = this.blend = 0; this.pin = false;
-    this.bed = this.gait = ''; for (const p of this.parts) p.visible = true;
+    this.bed = this.gait = this.exit = ''; this.mist = 0; for (const p of this.parts) p.visible = true;
     this.wind = this.windDur = this.atk = this.mem = 0; this.spread = 1; this.carrying = false; this.holding?.reset();
     this.down = this.split = this.full = false; this.setLook(this.def === FOES.lurker ? 4 : 0);
     if (this.band) this.band.visible = false;
     if (this.rimGlow) this.rimGlow.visible = false;
     this.wheel = 0;
     this.root.scale.setScalar(this.def.scale);
-    const u = this.u; u.uDissolve.value = u.uFlash.value = u.uFrost.value = u.uBurn.value = u.uWet.value = u.uOil.value = u.uMark.value = u.uBlink.value = u.uShade.value = 0;
+    const u = this.u; u.uDissolve.value = u.uFlash.value = u.uFrost.value = u.uBurn.value = u.uWet.value = u.uOil.value = u.uMark.value = u.uBlink.value = u.uShade.value = u.uStone.value = 0;
+    this.gaze = this.shadeT = this.doze = 0; this.stoned = false; if (this.gold) { this.gold = false; this.u.uRim.value.set(this.def.rim); } if (this.posed) { this.posed = false; this.body.rotation.set(0, 0, 0); this.body.position.set(0, 0, 0); }
     this.low?.stop(); this.up?.stop();
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0);
     this.mesh.castShadow = this.shadow; this.root.visible = true;
@@ -259,6 +273,13 @@ const tmpQ = new THREE.Quaternion();
 const idlePhase = (a: Actor): number => ((a.id * 0.618034) % 1) * clipLength(a.def.idle);
 
 export class Actors implements ActorsApi {
+  private heroes2 = new Heroes2();
+  /** hoá đá: fx nghe để kêu và vỡ mảnh */
+  onStone(fn: (x: number, z: number) => void): void { this.heroes2.onStone = fn; }
+  glyph(x: number, y: number, z: number, size: number): void { this.heroes2.glyph(x, y, z, size); }
+  stoned(foe: number): boolean { return !!this.fs.get(foe)?.stoned; }
+  holding(player: number): boolean { return this.heroes2.holding(player); }
+  has(player: number, relic: string): boolean { return !!this.relicsOf?.(player).includes(relic); }
   readonly root = new THREE.Group();
   /** vòng màu dưới chân; trại đứng trên bệ nên tắt, bóng tròn đi theo độ cao */ floorMarks = true;
   /** dáng nghỉ riêng theo id (ngồi quanh lửa); trong trận để trống */ readonly poses = new Map<number, string>();
@@ -293,7 +314,7 @@ export class Actors implements ActorsApi {
   /** bàn tay xương nắm tay mình khi đang bị dắt đi */ private guide = new THREE.Mesh(boneHand(), BONE_MAT);
 
   constructor() {
-    this.root.add(this.blobs.mesh, this.rings.mesh, this.glow.mesh, this.dummies, this.guide, this.orbit.root, this.hecate.mesh);
+    this.root.add(this.blobs.mesh, this.rings.mesh, this.glow.mesh, this.dummies, this.guide, this.orbit.root, this.hecate.mesh, this.heroes2.root);
     this.guide.visible = false; this.guide.frustumCulled = false; this.guide.scale.setScalar(1.3);
     const mats = [0, 1, 2].map(iconMaterial);
     for (let i = 0; i < 12; i++) { const s = new THREE.Sprite(mats[i % 3]); s.scale.setScalar(0.62); s.visible = false; s.renderOrder = 20; this.icons.push(s); this.root.add(s); }
@@ -311,26 +332,51 @@ export class Actors implements ActorsApi {
     }
   }
 
-  async load(foes: Iterable<string>, onProgress?: (p: number) => void): Promise<void> {
+  /** classes: tướng phải có ngay; tướng khác tự nạp khi có người dùng (`want`) */
+  async load(foes: Iterable<string>, onProgress?: (p: number) => void, classes: readonly ClassId[] = []): Promise<void> {
     const kinds = [...new Set(foes)].filter((k): k is EnemyKind => k in FOES);
     if (kinds.includes('frog') || kinds.includes('poler')) await loadRiver();
-    await Promise.all([loadRigs([...Object.values(HEROES), ...kinds.map((k) => FOES[k])], onProgress), this.orbit.load()]);
-    for (const c of ['Running_A', 'Walking_D_Skeletons', 'Running_C', 'Running_B', 'Walking_A']) this.stride.set(c, strideSpeed(HEROES.warrior.file, c));
-    for (const k of kinds) { const d = FOES[k]; if (d.beast) for (const c of [d.walk, d.run, d.dash ?? d.run, `${d.file}/stalk`]) if (clipLength(c)) this.stride.set(c, strideSpeed(d.file, c)); }
+    await Promise.all([loadRigs([...classes.map((c) => HEROES[c]), ...kinds.map((k) => FOES[k])], onProgress), this.orbit.load()]);
+    this.strides();
+    for (const k of kinds) { const d = FOES[k]; if (d.beast) for (const c of [d.walk, d.run, d.dash ?? d.run, `${d.file}/stalk`]) if (clipLength(c)) this.stride.set(c, strideSpeed(d.file, c, 0.006)); }
     // tạo sẵn bể theo số quái có thể cùng sống, lúc đánh không phải dựng thêm
     const count: Record<EnemyKind, number> = { minion: 14, shooter: 8, guard: 6, caster: 6, skull: 8, brute: 3, king: 1, pile: 4, mimic: 1, lurker: 4, eel: 8, hooker: 4, turtle: 1, watch: 4, lull: 4, general: 1, shade: 1, moth: 8, blower: 4, longarm: 1, keeper: 8, boar: 4, tranh: 3, tiger: 1, frog: 4, poler: 4, drummer: 3, root: 4, treant: 1 };
-    for (const c of Object.keys(HEROES)) this.fill(c, HEROES[c as ClassId], 1, true);
+    for (const c of Object.keys(HEROES) as ClassId[]) if (ready(HEROES[c])) this.fill(c, HEROES[c], 1, true);
     for (const k of kinds) this.fill(k, FOES[k], count[k], k === 'lurker');
     // hiện mỗi loại vài khung ở dưới sàn để shader và bộ đệm lên GPU trước
     for (let i = 0; i < 3; i++) { const s = this.icons[i]; s.visible = true; s.position.set(0, -30, 0); s.frustumCulled = false; }
     this.guide.visible = true; this.guide.position.set(0, -30, 0);
+    this.prime();
+  }
+  /** đang nạp model tướng nào */
+  private asked = new Map<ClassId, Promise<void>>();
+  /** nạp model rồi dựng sẵn cho các tướng này; gọi trước để người hiện ra không phải chờ */
+  want(classes: readonly ClassId[]): Promise<void> {
+    return Promise.all(classes.map((c) => {
+      let p = this.asked.get(c);
+      if (!p) {
+        p = loadRigs([HEROES[c]]).then(() => { this.strides(); this.fill(c, HEROES[c], 1, true); this.prime(); });
+        // lỗi tải đã được thử lại trong loadGltf: giữ lời hứa để không gọi dồn mỗi khung
+        p.catch((e) => console.warn('Không tải được tướng', c, e));
+        this.asked.set(c, p);
+      }
+      return p;
+    })).then(() => {});
+  }
+  /** sải chân đo trên một tướng đã có: mọi tướng chung bộ xương */
+  private strides(): void {
+    const any = Object.values(HEROES).find(ready);
+    if (any) for (const c of ['Running_A', 'Walking_D_Skeletons', 'Running_C', 'Running_B', 'Walking_A']) this.stride.set(c, strideSpeed(any.file, c));
+  }
+  private prime(): void {
     for (const [key, list] of this.pool) {
       if (!list.length || this.primed.has(key)) continue;
       this.primed.add(key);
       const a = new Actor(list[0].def, key in HEROES);
       a.reset(0, 0, 0); a.root.position.y = -30; if (a.band) a.band.visible = true; a.mesh.frustumCulled = false; this.dummies.add(a.root);
-      if (key === 'warrior') { const g = new Actor(a.def, true); g.reset(0, 0, 0); g.setLook(1); g.root.position.y = -30; g.mesh.frustumCulled = false; this.dummies.add(g.root); }
+      if (key in HEROES && !this.primed.has('ghost')) { this.primed.add('ghost'); const g = new Actor(a.def, true); g.reset(0, 0, 0); g.setLook(1); g.root.position.y = -30; g.mesh.frustumCulled = false; this.dummies.add(g.root); }
     }
+    this.dummies.visible = true;
     for (const d of this.domes) { d.visible = true; d.position.y = -30; }
     // lớp màu ghế dựng và biên dịch ngay lúc nạp tầng
     if (this.seats) for (const c of Object.keys(HEROES)) for (const a of this.pool.get(c) ?? []) a.seat('#ffffff');
@@ -355,6 +401,8 @@ export class Actors implements ActorsApi {
     const stamp = ++this.stamp;
     for (const s of list) {
       let a = this.ps.get(s.id);
+      // model chưa về: giữ người cũ (hoặc để trống), tải xong thì khung sau đổi sang đúng người đang chọn
+      if (a?.cls !== s.cls && !ready(HEROES[s.cls])) { void this.want([s.cls]); if (a) a.stamp = stamp; continue; }
       if (a && a.cls !== s.cls) { this.free(a); a = undefined; }
       if (!a) {
         a = this.take(s.cls, HEROES[s.cls], true); a.id = s.id; a.cls = s.cls; a.reset(s.x, s.z, s.yaw); a.both('Idle', 0.01);
@@ -380,8 +428,9 @@ export class Actors implements ActorsApi {
     }
     for (const [id, a] of this.fs) if (a.stamp !== stamp) {
       this.fs.delete(id); this.snapF.delete(id);
-      a.dying = 0.001; a.st = 0; a.leap = null; a.u.uFrost.value = 0; a.u.uBurn.value = 0;
-      a.both('Death_C_Skeletons', 0.08, 1.7, true, true);
+      if (a.exit === 'mist') { this.free(a); continue; }
+      a.dying = 0.001; a.st = 0; if (a.posed) { a.posed = false; a.body.rotation.set(0, 0, 0); a.body.position.set(0, 0, 0); } a.gaze = a.doze = 0; a.stoned = false; a.leap = null; a.u.uFrost.value = 0; a.u.uBurn.value = 0;
+      if (!a.exit) a.both('Death_C_Skeletons', 0.08, 1.7, true, true);
       this.dead.push(a);
     }
   }
@@ -401,6 +450,7 @@ export class Actors implements ActorsApi {
     if (e.k === 'skill') {
       const a = this.ps.get(e.id);
       if (!a || a.down) return;
+      if (e.s === 'r' && a.cls === 'orpheus') this.heroes2.called(e.id, e.x, e.z);
       const set = SKILLS[a.cls], s = e.s === 'a' ? set.a[e.n % set.a.length] : set[e.s];
       if (!s) return;
       const moving = Math.hypot(a.vx, a.vz) > 1, c = s.clip;
@@ -429,6 +479,8 @@ export class Actors implements ActorsApi {
     } else if (e.k === 'keeper') {
       const a = this.fs.get(e.id);
       if (a) { a.atk = KEEPER_POSE[e.what]; a.wind = e.dur + 0.3; }
+    } else if (e.k === 'tiger') {
+      this.tiger(e);
     } else if (e.k === 'leap') {
       const a = this.fs.get(e.id);
       // nghe quá muộn (vào lại phòng) thì thôi, cứ theo vị trí trong snapshot
@@ -482,6 +534,43 @@ export class Actors implements ActorsApi {
       const [clip, at, rate, dur] = m;
       a.both(clip, 0.2, rate, clip !== 'Sit_Floor_Idle', true, at); a.busy = a.emo = dur; a.emoN = e.n; a.full = true;
     }
+  }
+  /** chiêu và cảnh kết của cọp, chỉ tay của Ma Trành */
+  private tiger(e: Extract<GameEvent, { k: 'tiger' }>): void {
+    const a = this.fs.get(e.id);
+    if (!a) return;
+    const pose = (clip: string, busy: number, fade = 0.2, once = false, rate = 1) => { a.both(clip, fade, rate, once, true); a.busy = busy; a.full = true; a.atkHit = 0; };
+    switch (e.what) {
+      case 'point': return pose('1H_Ranged_Aiming', e.dur + 0.1);
+      case 'mute': return pose('Hit_A', 0.5, 0.05, true, 1.4);
+      case 'lure': a.busy = 0; return;
+      case 'stalk': a.busy = 0; return this.gait(e.id, e.dur > 0 ? 'stalk' : undefined);
+      case 'growl': this.gait(e.id); return pose('tiger/roar', e.dur, 0.12, true, 1.5);
+      case 'call': return pose('tiger/roar', e.dur, 0.12, true, 1.5);
+      case 'pant': return pose('tiger/pant', e.dur);
+      case 'crash': this.drop(a); return pose('tiger/stun', e.dur, 0.08);
+      case 'fell': this.gait(e.id); this.drop(a); return pose('tiger/collapse', clipLength('tiger/collapse'), 0.15, true);
+      case 'bow': return pose('tiger/bow', e.dur, 0.3, true, clipLength('tiger/bow') / e.dur);
+      case 'dig': return pose('tiger/swipe', e.dur, 0.15, true, clipLength('tiger/swipe') / e.dur);
+      case 'leave': a.exit = 'mist'; a.mist = e.dur; return;
+      case 'slay': return pose('tiger/hit', 0.5, 0.05, true);
+      case 'die': a.exit = 'lie'; return pose('tiger/die', Infinity, 0.15, true);
+    }
+  }
+  /** Nanh Cọp bên hông mọi người chơi, tới hết lượt. `fangs` nạp hình trước, gọi lúc dựng tầng rừng. */
+  fangOn = false;
+  async fangs(): Promise<void> {
+    const g = await fangGeo();
+    for (const c of Object.keys(HEROES)) for (const a of this.pool.get(c) ?? []) this.fit(a, g);
+    for (const a of this.ps.values()) this.fit(a, g);
+    if (this.primed.has('fang')) return;
+    this.primed.add('fang');
+    const m = new THREE.Mesh(g, FANG_MAT); m.position.y = -30; m.frustumCulled = false; this.dummies.add(m);
+  }
+  private fit(a: Actor, g: THREE.BufferGeometry): void {
+    if (a.fang) return;
+    a.fang = new THREE.Mesh(g, FANG_MAT); a.fang.position.set(0.36, 0.02, 0.22); a.fang.rotation.y = 0.9; a.fang.visible = false;
+    a.root.getObjectByName('hips')?.add(a.fang);
   }
   protected relicsOf: ((id: number) => readonly string[]) | null = null;
   relics(of: (id: number) => readonly string[]): void { this.relicsOf = of; }
@@ -556,12 +645,14 @@ export class Actors implements ActorsApi {
     if (this.warm > 0 && --this.warm === 0) { this.dummies.visible = false; for (const d of this.domes) d.visible = false; this.guide.visible = false; for (const s of this.icons) s.visible = false; }
     this.blobs.time.value = this.rings.time.value = this.t;
     this.blobs.begin(); this.rings.begin(); this.glow.begin(); this.hecate.begin();
+    this.heroes2.begin(this.t, dt, _cam);
     CROWD.length = HERD.length = 0;
     LAMP.cast = null;
     let dome = 0;
     this.icon = 0;
     if (this.warm === 0) this.guide.visible = false;
     for (const [id, a] of this.ps) dome = this.player(a, this.snapP.get(id)!, dt, dome);
+    this.heroes2.team(this.ps.values(), this.glow);
     for (const [id, a] of this.fs) dome = this.foe(a, this.snapF.get(id)!, dt, dome);
     for (let i = this.dead.length - 1; i >= 0; i--) {
       const a = this.dead[i];
@@ -579,7 +670,7 @@ export class Actors implements ActorsApi {
     }
     if (this.warm === 0) for (let i = dome; i < this.domes.length; i++) this.domes[i].visible = false;
     if (this.warm === 0) for (let i = this.icon; i < this.icons.length; i++) this.icons[i].visible = false;
-    this.blobs.end(); this.rings.end(); this.glow.end(); this.orbit.end(); this.hecate.end();
+    this.blobs.end(); this.rings.end(); this.glow.end(); this.orbit.end(); this.hecate.end(); this.heroes2.end();
   }
 
   deck: number | null = null; bank: V2 = { x: 0, z: 0 }; onSplash: (x: number, z: number) => void = () => {};
@@ -654,11 +745,12 @@ export class Actors implements ActorsApi {
     // đang bị dắt hay trong quan tài thì người khác không thấy
     a.root.visible = !((led || s.ho === 'coffin') && !a.me);
     if (!a.root.visible) return dome;
-    a.setLook(ghost ? 1 : inGlass ? 3 : s.dim ? 2 : 0);
+    a.setLook(ghost || s.st & PF.SHADE ? 1 : inGlass ? 3 : s.dim ? 2 : 0);
     if (!a.look) a.mesh.castShadow = a.shadow && !fake;
     // trong gương: ép dẹt thành hình phản chiếu
     a.root.scale.set(a.def.scale, a.def.scale, a.def.scale * (inGlass ? 0.14 : 1));
     if (a.band) a.band.visible = !!(s.st & PF.VEIL);
+    if (a.fang) a.fang.visible = this.fangOn;
     if (led) speed = 0;
     a.root.position.y = ghost ? 0.45 + Math.sin(this.t * 2.4 + a.id) * 0.16 : s.y;
     a.busy = Math.max(0, a.busy - dt);
@@ -691,8 +783,10 @@ export class Actors implements ActorsApi {
       }
       if (stun) this.stars(a);
     }
+    this.heroes2.pose(a, s);
     a.animate(dt); hold.apply(dt, a.root, a.yaw);
-    a.stow((hold.busy && !down) || a.emo > 0 || this.stowed.has(a.id));
+    this.heroes2.player(a, s, this.glow);
+    a.stow((hold.busy && !down) || this.heroes2.holding(a.id) || a.emo > 0 || this.stowed.has(a.id));
     if (a.emo > 0) this.emoteFx(a, a.root.position.y);
     // kẻ giả dạng mang cùng id với người bị giả nên cùng di vật, cùng nhịp
     CROWD.push(a);
@@ -731,6 +825,7 @@ export class Actors implements ActorsApi {
       }
     }
     if (s.dim || inGlass) return dome;
+    if (this.heroes2.holding(a.id)) this.blobs.push(a.x, (this.floorMarks ? 0 : s.y) + 0.04, a.z, a.def.blob * 1.9, DE.BLOB, 0x000000, 0.75);
     if (!ghost && !fake) this.blobs.push(a.x, (this.floorMarks ? 0 : s.y) + 0.03, a.z, a.def.blob, DE.BLOB, 0x000000, 0.55);
     const tint = this.seats && this.floorMarks ? this.seats(a.id) ?? null : null;
     a.seat(ghost || down && !a.root.visible ? null : tint);
@@ -811,7 +906,7 @@ export class Actors implements ActorsApi {
     a.busy = Math.max(0, a.busy - dt);
     if (a.rise > 0) a.rise = Math.max(0, a.rise - dt);
     a.body.position.y = a.rise > 0 ? -a.def.head / sc * 0.85 * (a.rise / 0.9) ** 2 : 0;
-    a.frost += ((st & EF.FROZEN ? 1 : st & EF.CHILL ? 0.35 : 0) - a.frost) * damp(18, dt);
+    a.frost += ((st & EF.STONE ? 0 : st & EF.FROZEN ? 1 : st & EF.CHILL ? 0.35 : 0) - a.frost) * damp(18, dt);
     u.uTime.value = this.t; u.uFrost.value = a.frost;
     u.uDull.value = this.seats ? 0.35 : 0;
     u.uBurn.value = st & EF.BURN ? 1 : 0; u.uWet.value = st & EF.WET ? 1 : 0; u.uOil.value = st & EF.OILED ? 1 : 0; u.uMark.value = st & EF.MARKED ? 1 : 0;
@@ -848,7 +943,8 @@ export class Actors implements ActorsApi {
       if (st & EF.GROGGY) this.stars(a);
     } else if (a.low) {
       if (a.atkHit && a.low.time >= a.atkHit) { a.low.rate = 1.5; a.up!.rate = 1.5; a.atkHit = 0; }
-      if (st & EF.PINNED) a.both('Hit_B', 0.1, 1.5);
+      if (st & EF.FELLED) { if (a.busy <= 0) a.both('tiger/wait', 0.3); }
+      else if (st & EF.PINNED) a.both('Hit_B', 0.1, 1.5);
       else if (st & EF.GROGGY) { a.both('Hit_B', 0.2, a.def.beast ? 1 : 0.25, !a.def.beast); this.stars(a); }
       else if (st & EF.SLEEP) {
         // cụm ngủ: kẻ nằm kẻ ngồi, thở chậm; Tướng Ngủ luôn nằm
@@ -872,15 +968,18 @@ export class Actors implements ActorsApi {
       if (a.split && a.busy <= 0) a.root.visible = false;
     }
     if (st & EF.STUN) this.stars(a);
+    if (a.exit === 'mist') { u.uDissolve.value = Math.min(0.99, u.uDissolve.value + dt / a.mist); a.mesh.castShadow = u.uDissolve.value < 0.5; }
+    if (a.key === 'tiger' && a.gait) this.eyes(a);
     a.animate(dt);
     // tầng có đèn: cờ miễn thương nghĩa là đang đứng trong tối, vẽ thành bóng thay cho vòm khiên
     u.uShade.value += ((LAMP.on && st & EF.IMMUNE ? 1 : 0) - u.uShade.value) * damp(12, dt);
     lampFoe(a, dt, this.t, speed);
+    this.heroes2.foe(a, s, this.glow, this.now());
 
     if (a.split && a.busy <= 0) return dome;
     // bóng nằm lại trên đất, nhỏ và nhạt dần khi thân lên cao
     const high = 1 - a.lift / 7;
-    if (a.def !== FOES.lurker) this.blobs.push(a.x, 0.03, a.z, rim * (a.rise > 0 ? 1 - a.rise : 1) * high, DE.BLOB, 0x000000, (a.shadow ? 0.55 : 0.75) * high);
+    if (a.def !== FOES.lurker && !(st & EF.HELD)) this.blobs.push(a.x, 0.03, a.z, rim * (a.rise > 0 ? 1 - a.rise : 1) * high, DE.BLOB, 0x000000, (a.shadow ? 0.55 : 0.75) * high);
     if (a.def === FOES.king) {
       this.rings.push(a.x, 0.04, a.z, 2.5, DE.RUNE, 0x8a3ad8, 0.55, 1);
       const p = a.def.head * 0.5;
@@ -891,7 +990,7 @@ export class Actors implements ActorsApi {
     }
     if (st & EF.IMMUNE && !LAMP.on) dome = this.dome(dome, a.x, a.def.head * 0.45, a.z, a.def.head * 0.56, 0xa040ff, 1);
     // đóng băng: tinh thể mọc quanh chân
-    if (st & EF.FROZEN) for (let i = 0; i < 7; i++) {
+    if (st & EF.FROZEN && !(st & EF.STONE)) for (let i = 0; i < 7; i++) {
       const an = i * 0.9 + a.id, r = rim * 0.95, h = (0.45 + (i % 3) * 0.22) * sc;
       this.glow.push(a.x + Math.cos(an) * r, h * 0.45, a.z + Math.sin(an) * r, SH.SHARD, h * 0.5, h, 0.35, 0.75, 1, 0.8);
     }
@@ -904,6 +1003,14 @@ export class Actors implements ActorsApi {
       this.glow.push(a.x, a.lift + a.def.head + 0.45 + Math.sin(this.t * 5) * 0.1, a.z, SH.SHARD, 0.34, 0.6, 1, 0.7, 0.1, 1);
     }
     return dome;
+  }
+
+  /** hai đốm mắt lúc rình, thấy được cả khi cọp lẫn trong bụi */
+  private eyes(a: Actor): void {
+    a.head ??= a.root.getObjectByName('head') ?? null;
+    if (!a.head) return;
+    const p = a.head.getWorldPosition(this.tmp), sn = Math.sin(a.yaw), cs = Math.cos(a.yaw);
+    for (const s of [-0.17, 0.17]) this.glow.push(p.x + sn * 0.42 + cs * s, p.y + 0.14, p.z + cs * 0.42 - sn * s, SH.GLOW, 0.6, 0.6, 1, 0.72, 0.16, 1);
   }
 
   clear(): void {

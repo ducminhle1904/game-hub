@@ -2,7 +2,6 @@
 import { MIST } from './gfx.ts';
 import * as THREE from 'three';
 import { damp } from '@hub/core/math.ts';
-import { Stream } from '@hub/core/render/stream.ts';
 import { CLASSES, HELIOS } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
 import type { ClassId, Elem, GameEvent, Shape, Slot, ZoneKind } from '../../../shared/types.ts';
@@ -14,25 +13,27 @@ import { U } from './cutaway.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { surface } from './materials.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
-import { FOES, HEROES, loadRigs } from './rigs.ts';
+import { FOES, HEROES, loadRigs, ready } from './rigs.ts';
+import { HOME, menuCast } from './cast.ts';
 import { loadSolids } from './assets.ts';
 import { buildSitting, buildStatic } from './camp-set.ts';
 import { CampRooms, isRoom, type Pose } from './camp-rooms.ts';
 
-const CLS: ClassId[] = ['warrior', 'mage', 'healer', 'archer'];
 const FOV = 28, PLINTH = 0.43, FIRE_Z = 3, GATE_Z = -8, ENTER = 1.15, DUMMY_DOWN = -2.4;
 /** giây lao vào vầng sáng cuối cầu thang; giây màn đen che khi rời hầm về trại */
 const DIVE = 0.6, COVER = 0.25;
 const rand = (i: number) => { const v = Math.sin(i * 91.7 + 47.3) * 43758.5453; return v - Math.floor(v); };
 const ease = (a: number, b: number, v: number) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 
-/** menu: mỗi người một chỗ, một dáng, một nhịp */
-const MENU: Record<ClassId, { x: number; z: number; yaw: number; pose: string; acts: [string, number][]; every: number }> = {
-  warrior: { x: 1.55, z: 0.2, yaw: -0.2, pose: 'Idle', acts: [['Block', 1.2], ['Cheer', 1.3]], every: 7.3 },
-  mage: { x: -2.55, z: 2.7, yaw: 1.35, pose: 'Sit_Chair_Idle', acts: [['Use_Item', 1.4], ['Spellcast_Raise', 1.5]], every: 6.1 },
-  healer: { x: -1.3, z: 0.7, yaw: 0.45, pose: 'Sit_Floor_Idle', acts: [['Interact', 1.3], ['Use_Item', 1.4]], every: 8.7 },
-  archer: { x: 2.6, z: 3.3, yaw: -0.75, pose: 'Sit_Floor_Idle', acts: [['Interact', 1.3], ['2H_Ranged_Reload', 1.5]], every: 5.4 },
-};
+/** menu: bốn chỗ quanh lửa theo thứ tự HOME, mỗi chỗ một dáng, một nhịp */
+const MENU: { x: number; z: number; yaw: number; pose: string; acts: [string, number][]; every: number }[] = [
+  { x: 1.55, z: 0.2, yaw: -0.2, pose: 'Idle', acts: [['Block', 1.2], ['Cheer', 1.3]], every: 7.3 },
+  { x: -2.55, z: 2.7, yaw: 1.35, pose: 'Sit_Chair_Idle', acts: [['Use_Item', 1.4], ['Spellcast_Raise', 1.5]], every: 6.1 },
+  { x: -1.3, z: 0.7, yaw: 0.45, pose: 'Sit_Floor_Idle', acts: [['Interact', 1.3], ['Use_Item', 1.4]], every: 8.7 },
+  { x: 2.6, z: 3.3, yaw: -0.75, pose: 'Sit_Floor_Idle', acts: [['Interact', 1.3], ['2H_Ranged_Reload', 1.5]], every: 5.4 },
+];
+/** tướng chọn lần trước (main.ts ghi) */
+const lastCls = (): string | null => { try { return localStorage.getItem('dungeon.cls'); } catch { return null; } };
 /** sảnh chơi nhóm: 4 bệ vòng cung; mình ở bệ giữa trái */
 const ARC = [[-4.35, -2.9], [-1.5, -3.5], [1.5, -3.5], [4.35, -2.9]];
 const MINE = 1, FILL = [2, 0, 3];
@@ -42,12 +43,6 @@ const RELICS: [string, number, number, number][] = [['boon_swift', 6.7, -4.7, 0x
 
 interface Seat { p: ViewPlayer; at: number; x: number; z: number; ready: boolean; born: number; next: number; act: number }
 const pose = (): Pose => ({ pos: new THREE.Vector3(), to: new THREE.Vector3(), fov: FOV, ox: 0, oy: 0 });
-
-/** độ cao từng đỉnh ở dáng đang diễn */
-function heights(m: THREE.SkinnedMesh): number[] {
-  const v = new THREE.Vector3();
-  return Array.from({ length: m.geometry.attributes.position.count }, (_, i) => m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).y);
-}
 
 export class Camp implements CampApi {
   readonly root = new THREE.Group();
@@ -116,11 +111,11 @@ export class Camp implements CampApi {
     this.rooms = new CampRooms(this.actors, this.lights, juice);
     this.root.add(...this.lights, this.out, this.rooms.root, this.actors.root, this.sprites.mesh, this.mist.mesh, this.rings.mesh, this.black);
     const self = this;
-    this.ctx = { actors: this.actors, stage, juice, get me() { return self.myId; }, clsOf: (id) => self.seatsBy.get(id)?.p.cls ?? CLS[id - 1] ?? 'warrior', now: () => performance.now() / 1000, play: () => {} };
+    this.ctx = { actors: this.actors, stage, juice, get me() { return self.myId; }, clsOf: (id) => self.seatsBy.get(id)?.p.cls ?? HOME[id - 1] ?? 'warrior', now: () => performance.now() / 1000, play: () => {} };
   }
 
   async load(onProgress?: (p: number) => void): Promise<void> {
-    const [parts, boons] = await Promise.all([loadSolids('camp'), loadSolids('relics'), loadRigs([...Object.values(HEROES), FOES.king], (p) => onProgress?.(p * 0.9))]);
+    const [parts, boons] = await Promise.all([loadSolids('camp'), loadSolids('relics'), loadRigs([...menuCast(lastCls()).map((c) => HEROES[c]), FOES.king], (p) => onProgress?.(p * 0.9))]);
     await this.actors.load([]);
     const add = (g: THREE.BufferGeometry, mat: THREE.Material = this.mat, x = 0, y = 0, z = 0, parent: THREE.Object3D = this.out) => {
       const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
@@ -260,7 +255,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     }
     if (this.kind !== 'lobby') {
       this.myId = 1;
-      CLS.forEach((c, i) => { const m = MENU[c], s = make(i + 1, c, m.x, 0, m.z, m.yaw, i); this.menu.push(s); this.actors.poses.set(i + 1, m.pose); });
+      menuCast(lastCls()).forEach((c, i) => { const m = MENU[i], s = make(i + 1, c, m.x, 0, m.z, m.yaw, i); this.menu.push(s); this.actors.poses.set(i + 1, m.pose); });
     } else {
       let n = 0;
       for (const p of this.lobbyList) {
@@ -269,6 +264,8 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
         const s = make(p.id, p.cls, x, this.plinths ? PLINTH : 0, z, -x * 0.04, at);
         if (p.me) this.myId = p.id;
         if (fresh && old.size) s.born = this.t;
+        // model về trễ thì hiệu ứng hiện ra diễn lại đúng lúc người đó xuất hiện
+        if (fresh && !ready(HEROES[p.cls])) void this.actors.want([p.cls]).then(() => { if (this.seatsBy.get(p.id) === s) s.born = this.t; });
         if (p.ready && !s.ready) s.next = this.t;
         s.ready = p.ready; s.p.dim = p.away;
       }
@@ -303,7 +300,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     if (s === this.slot) return;
     const was = this.slot;
     this.slot = s; this.later.length = 0; this.hold = 0;
-    if (was) { this.fx.clear(); const me = this.seatsBy.get(this.myId); if (me) { me.p.st = 0; me.p.yaw = this.kind === 'lobby' ? -me.x * 0.04 : MENU[me.p.cls].yaw; } }
+    if (was) { this.fx.clear(); const me = this.seatsBy.get(this.myId); if (me) { me.p.st = 0; me.p.yaw = this.kind === 'lobby' ? -me.x * 0.04 : MENU[me.at].yaw; } }
     if (!s) return;
     const me = this.seatsBy.get(this.myId);
     if (!me) { this.slot = null; return; }
@@ -332,11 +329,13 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
   private cast(s: Slot, me: Seat): number {
     const cls = me.p.cls, d = this.dummyAt, def = CLASSES[cls].skills[s], far = Math.hypot(d.x - me.x, d.z - me.z), id = this.myId;
     const c = CLASSES[cls];
+    if (s === 'b' && (c.beat || c.gaze)) { this.hold = 2; me.p.st = c.beat ? PF.BEAT : PF.GAZE; return 2.5; }
     if (s === 'b' && (c.guard || c.tie)) { this.hold = 1.5; if (c.guard) me.p.st = PF.BLOCK; return 1.9; }
     if (s === 'b' && c.elem) this.el = this.el === 'fire' ? 'ice' : this.el === 'ice' ? 'shock' : 'fire';
     const el = c.elem ? this.el : undefined;
     me.p.el = el;
     this.emit({ k: 'skill', id, s, n: this.combo, q: 0, x: me.x, z: me.z, ax: d.x, az: d.z, el });
+    if (cls === 'heracles' || cls === 'orpheus' || cls === 'medusa') return this.castNew(s, me, cls);
     if (s === 'a') {
       if (c.combo) { this.combo = (this.combo + 1) % 3; this.after(0.16, () => this.strike(this.combo === 0)); return 0.75; }
       const pid = -(this.zid++), speed = def.speed!, look = c.shot === 'elem' ? this.el : c.shot!;
@@ -359,6 +358,27 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     else if (s === 'q') this.after(0.15, () => this.strike());
     else { this.zone('rain', 2.2, 1.8); for (const t of [0.35, 0.8, 1.25]) this.after(t, () => this.strike()); }
     return s === 'r' ? 2.4 : 1.6;
+  }
+  private castNew(s: Slot, me: Seat, cls: 'heracles' | 'orpheus' | 'medusa'): number {
+    const d = this.dummyAt, id = this.myId, skills = CLASSES[cls].skills, far = Math.hypot(d.x - me.x, d.z - me.z);
+    if (cls === 'heracles') {
+      if (s === 'a') { this.combo = (this.combo + 1) % 2; this.after(0.16, () => this.strike(this.combo === 0)); return 0.9; }
+      if (s === 'r') { me.p.st = PF.LION; this.hold = 2.2; return 2.6; }
+      // Vật: hình nộm không nhấc được nên diễn cú đấm
+      this.after(0.2, () => this.strike(true));
+    } else if (cls === 'orpheus') {
+      if (s === 'a') {
+        const pid = -(this.zid++), speed = skills.a.speed!;
+        this.emit({ k: 'proj', pid, by: id, q: 0, look: 'note', x: me.x, z: me.z, yaw: me.p.yaw, speed, range: far });
+        this.after(far / speed, () => { this.emit({ k: 'projEnd', pid, x: d.x, z: d.z, hit: true }); this.strike(); });
+        return 0.75;
+      }
+    } else {
+      if (s === 'a') { this.after(0.1, () => this.strike()); return 0.75; }
+      if (s === 'q') this.zone('nest', 1.8, 1.8);
+      else this.after(0.2, () => this.strike(true));
+    }
+    return s === 'r' ? 2.4 : 2;
   }
   private updateDemo(dt: number): void {
     const me = this.seatsBy.get(this.myId);
@@ -431,6 +451,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
       for (const q of this.seatsBy.values()) if (q.at === at) s = q;
       const x = this.solo ? 0 : ARC[at][0], z = this.solo ? -3.3 : ARC[at][1];
       this.v.set(x, 0, z + 1.3).project(cam);
+      m.wait = !!s && !ready(HEROES[s.p.cls]);
       m.id = s?.p.id ?? 0; m.x = (this.v.x * 0.5 + 0.5) * w; m.y = (0.5 - this.v.y * 0.5) * h;
       this.v.set(x, PLINTH + 2.6, z).project(cam);
       m.hx = (this.v.x * 0.5 + 0.5) * w; m.hy = (0.5 - this.v.y * 0.5) * h;
@@ -438,44 +459,8 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     }
   }
 
-  /** Bốn người cùng một bộ đệm, đọc về một lần và không bắt luồng chính chờ GPU. */
-  async portraits(r: THREE.WebGLRenderer): Promise<Record<ClassId, string>> {
-    const out: Record<ClassId, string> = { warrior: '', mage: '', healer: '', archer: '' }, W = 192, H = 288, N = CLS.length;
-    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, W / H, 0.5, 40);
-    const key = new THREE.DirectionalLight(0xfff0e0, 2.2), rim = new THREE.DirectionalLight(0xffffff, 4);
-    key.position.set(1.5, 2, 3); rim.position.set(-2.5, 1.5, -2);
-    scene.add(key, rim, new THREE.HemisphereLight(0xaab8ff, 0x403050, 1.3));
-    const rt = new THREE.WebGLRenderTarget(W * N, H, { samples: 4 }), stream = new Stream(r, scene, cam, rt);
-    rt.texture.colorSpace = THREE.SRGBColorSpace; rt.scissorTest = true;
-    const cast = CLS.map((c) => { const a = new Actor(HEROES[c], false); a.reset(0, 0, 0); a.both('Idle', 0.01); a.animate(0.02); a.u.uRim.value.set(CLASSES[c].color); scene.add(a.root); return a; });
-    await stream.settle();
-    const target = r.getRenderTarget(), clear = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha();
-    r.setClearColor(0x000000, 0);
-    CLS.forEach((c, i) => {
-      const a = cast[i];
-      for (const b of cast) b.root.visible = b === a;
-      rim.color.set(CLASSES[c].color);
-      a.root.updateMatrixWorld(true);
-      // đỉnh mũ sát mép trên, cắt ngang hông
-      const top = heights(a.mesh as THREE.SkinnedMesh).reduce((m, y) => Math.max(m, y), 0) + 0.04, h = Math.max(1.85, top - 0.7);
-      const d = h / 2 / Math.tan((cam.fov * Math.PI) / 360), mid = top - h / 2;
-      cam.position.set(d * 0.37, mid + d * 0.08, d * 0.93); cam.lookAt(0, mid, 0);
-      rt.viewport.set(i * W, 0, W, H); rt.scissor.copy(rt.viewport);
-      stream.draw(rt);
-    });
-    r.setRenderTarget(target); r.setClearColor(clear, alpha);
-    const buf = new Uint8Array(W * N * H * 4);
-    await r.readRenderTargetPixelsAsync(rt, 0, 0, W * N, H, buf);
-    stream.dispose(); rt.dispose();
-    await Promise.all(CLS.map(async (c, i) => {
-      const canvas = document.createElement('canvas'), x = canvas.getContext('2d')!, img = x.createImageData(W, H); canvas.width = W; canvas.height = H;
-      for (let y = 0; y < H; y++) { const from = ((H - 1 - y) * N + i) * W * 4; img.data.set(buf.subarray(from, from + W * 4), y * W * 4); }
-      x.putImageData(img, 0, 0);
-      const png = await new Promise<Blob | null>((ok) => canvas.toBlob(ok));
-      if (png) out[c] = URL.createObjectURL(png);
-    }));
-    return out;
-  }
+  /** sảnh: trỏ hay chạm vào thẻ thì tải trước */
+  preload(c: ClassId): void { void this.actors.want([c]); }
 
   update(dt: number, _t: number, cam: THREE.PerspectiveCamera): void {
     // sương chỉ ở ngoài trời: trong các khu hầm nó làm bạc cửa xa và bậc thang
@@ -517,7 +502,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     const t = this.t;
     for (const s of this.menu) {
       if (this.slot || t < s.next) continue;
-      const m = MENU[s.p.cls], [clip, dur] = m.acts[s.act++ % m.acts.length];
+      const m = MENU[s.at], [clip, dur] = m.acts[s.act++ % m.acts.length];
       this.actors.gesture(s.p.id, clip, dur);
       s.next = t + m.every;
     }

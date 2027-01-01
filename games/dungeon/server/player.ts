@@ -4,7 +4,9 @@ import { CLASSES } from '../shared/config.ts';
 import { newMove } from '../shared/world.ts';
 import type { ClassId, Elem, Input, Mind, MoveState, RunPlayer, RunStats, Slot } from '../shared/types.ts';
 
-export type Life = 'up' | 'down' | 'ghost';
+export type Life = 'up' | 'down' | 'ghost' | 'shade';
+/** bóng đi theo Orpheus `by`: sống lại lúc `until`, bị ngoảnh nhìn thì về `back` (gục còn `left` giây) */
+export interface Shade { by: number; since: number; until: number; back: 'down' | 'ghost'; left: number; seen: number }
 export type Stats = Omit<RunStats, 'id' | 'name' | 'cls'>;
 export const newStats = (): Stats => ({ dmg: 0, heal: 0, taken: 0, kills: 0, downs: 0, revives: 0, combos: 0 });
 
@@ -21,10 +23,14 @@ export class Player extends BasePlayer {
 
   life: Life = 'up';
   hp = 100; mhp = 100;
+  /** máu tối đa thêm từ rương tim, Game đặt */ heart = 0;
   sh = 0; shUntil = 0;
   guard = 100; /** sát thương đã chặn, đầy `GUARD.charge` thì nạp Húc khiên */ charge = 0; brokenUntil = 0; blocking = false; waveAt = 0;
   cd: Record<Slot, number> = { a: 0, b: 0, q: 0, r: 0 };
   combo = 0; comboAt = 0;
+  /** id quái đang nhấc trên đầu, 0 = không */ held = 0; heldUntil = 0;
+  lionUntil = 0; /** đang giữ nút đàn, đang hé mắt */ beating = false; gazing = false;
+  shade: Shade | null = null;
   el: Elem = 'fire';
   /** id đồng đội đang nối dây sáng, 0 = không */ tie = 0; tieAt = 0;
   /** id món đang khiêng, -1 = không */ carry = -1;
@@ -43,7 +49,8 @@ export class Player extends BasePlayer {
   /** Đặt lại trạng thái khi vào tầng hoặc đứng dậy sau wipe; không đụng class, phép, số liệu. */
   freshen(hpFrac = 1): void {
     this.charge = 0;
-    this.mhp = CLASSES[this.cls].hp + (this.has('vigor') ? 30 : 0);
+    this.held = this.heldUntil = this.lionUntil = 0; this.beating = this.gazing = false; this.shade = null;
+    this.mhp = CLASSES[this.cls].hp + (this.has('vigor') ? 30 : 0) + this.heart;
     this.hp = Math.round(this.mhp * hpFrac);
     this.life = 'up';
     this.sh = this.shUntil = this.brokenUntil = this.waveAt = this.combo = this.tie = this.tieAt = 0;

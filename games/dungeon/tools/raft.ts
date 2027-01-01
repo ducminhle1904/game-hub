@@ -13,7 +13,7 @@ export interface RaftRun { size: number; steer: boolean; seed: number; legs: Leg
 
 /** Một lượt từ đầu tầng bè tới lúc xuống cầu thang. Nhóm cầm sẵn ba phép như vừa qua tầng 1. */
 export function playRaft(size: number, k: number, seed: number, level: 0 | 1 | 2, steer: boolean, limit = 900): RaftRun {
-  const classes = Array.from({ length: size }, (_, i) => CLASS_IDS[(k + i) % 4]) as ClassId[];
+  const classes = Array.from({ length: size }, (_, i) => CLASS_IDS[(k + i) % CLASS_IDS.length]) as ClassId[];
   const t = setupRun(classes, seed, level, 'c3:2', false, 3), g = t.g, out: RaftRun = { size, steer, seed, legs: [], wipes: 0, downs: 0, time: 0, done: false, stuck: '' };
   for (const b of t.bots) { b.steer = steer; for (let i = 0; i < 3; i++) giveRandomBoon(g, b.p); b.p.hp = b.p.mhp; }
   let leg: Leg | null = null, room = -1, mark = '', since = 0, near = 0, ticks = 0, taken = 0, healed = 0, passed = 0;

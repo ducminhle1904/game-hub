@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { damp, wrap } from '@hub/core/math.ts';
 import { CUES } from '../../../shared/tricks.ts';
 import { merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
+import { HEART_CHEST } from '../../../shared/config.ts';
 import type { ObjDef, ObjKind } from '../../../shared/types.ts';
 import { loadSolids, modelMesh } from './assets.ts';
 import { U } from './cutaway.ts';
@@ -277,7 +278,13 @@ void main(){ float r = length(vec2(p.x, p.y - 2.75)), side = p.y > 2.75 ? r : ab
   tree: () => {}, notch: () => {}, thorn: () => {},
   // Chương 3, TẠM: PR của từng tầng thay bằng model
   // stage-bamboo.ts vẽ
-  stalk: () => {}, bamboo: () => {}, soul: () => {}, shrine: () => {}, drum: () => {}, bone: stub(0.6, 0.3, 0.3, 0xf0e8d0), blade: stub(0.3, 1.1, 0.15, 0xb0b8c0),
+  stalk: () => {}, bamboo: () => {}, soul: () => {}, shrine: () => {}, drum: () => {}, bone: stub(0.6, 0.3, 0.3, 0xf0e8d0), blade: stub(0.3, 1.1, 0.15, 0xb0b8c0), // dáng thật ở WILD, tầng có hai món này luôn là vỏ rừng
+};
+/** món chọn số phận: lơ lửng xoay chậm trên vòng sáng màu riêng, vòng đầy dần khi có người giữ E */
+const choice = (name: string, color: number): Build => (v) => {
+  const m = mesh(wood(name), MAT.solid, v.root, 0, 1.1), halo = drawn('choice.halo', () => [paint(new THREE.TorusGeometry(0.8, 0.045, 5, 30).rotateX(Math.PI / 2), 0xffffff)]);
+  const base = mesh(halo, glow(color, 1.3), v.root, 0, 0.08), fill = mesh(halo, glow(color, 2.6), v.root, 0, 0.12);
+  follow(v, 14, () => v.v / 100, (k, t) => { m.rotation.y = t * 0.9; m.position.y = 1.1 + Math.sin(t * 2) * 0.07 + k * 0.35; base.scale.setScalar(1 + 0.03 * Math.sin(t * 3)); fill.scale.setScalar(Math.max(0.01, k)); });
 };
 /** Dáng riêng của món ở vỏ rừng: cửa là hai cánh rễ co về hai gốc khi mở (khung do `Forest` vẽ), lối ra là vòm rễ bị bụi rễ bịt tới khi mở khoá. */
 const WILD: Partial<Record<ObjKind, (v: ObjView, look: WildLook, alt: boolean) => void>> = {
@@ -287,6 +294,20 @@ const WILD: Partial<Record<ObjKind, (v: ObjView, look: WildLook, alt: boolean) =
     mesh(wood('kitchen'), MAT.solid, v.root); mesh(wood('kitchen_glow'), glow(0xff7a20, 1.3), v.root); mesh(wood('offering'), MAT.solid, v.root, 0.2, 0, 2.1);
   },
   tree: buildTree, notch: buildNotch, thorn: buildThorn,
+  bone: choice('bone', 0x6cffa8), blade: choice('blade', 0xff6a4a),
+  // rương tim trong hang cọp: tảng đá bịt miệng hang tới khi cọp cào ra
+  chest: (v) => {
+    BUILD.chest(v);
+    const den = v.v === HEART_CHEST, box = [...v.root.children], rock = mesh(wood('den_rock'), MAT.solid, v.root), heart = mesh(geo('heart'), glow(0xff3a5c, 1.9), v.root);
+    heart.visible = den; rock.scale.set(1.75, 1.7, 1.1);
+    follow(v, 3.5, () => (den && v.st === 2 ? 1 : 0), (k, t) => {
+      rock.visible = k > 0.03; rock.position.set((1 - k) * 2.6, (k - 1) * 1.3, 0); rock.rotation.z = (k - 1) * 1.4;
+      for (const o of box) if (den) o.visible = k < 0.6 && (o !== box[2] || v.st === 1);
+      // mở ra thì tim bay lên rồi tan
+      const up = heart.position.y; heart.position.set(0, v.st === 1 ? up + (3 - up) * 0.03 : 1.55 + Math.sin(t * 2.2) * 0.08, 0);
+      heart.visible = den && k < 0.6 && (v.st !== 1 || up < 2.8); heart.rotation.y = t * 1.4; heart.scale.setScalar(0.9 + 0.12 * Math.max(0, Math.sin(t * 7)) ** 6);
+    });
+  },
   door: (v) => {
     const wings = [mesh(wood('roots_l'), MAT.wall, v.root, -2), mesh(wood('roots_r'), MAT.wall, v.root, 2)];
     follow(v, 7, () => (v.st === 1 ? 1 : 0), (k) => { for (const m of wings) { m.scale.x = Math.max(0.05, k); m.visible = k > 0.02; } });

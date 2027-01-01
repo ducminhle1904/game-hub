@@ -16,9 +16,9 @@ const wolf = (src, clip, t, k = 1) => {
 
 /**
  * Bước chân của Wolf đặt lại cho lùi đều `speed` m/s khi chạm đất: clip gốc có chân trước và chân sau lùi khác tốc độ nên bàn chân trượt tới 40%.
- * Giữ nguyên lúc nào chân nào chạm đất, độ nhấc và dáng thân. Trả hàm(u) → kênh bàn chân, u từ 0 tới 1 trong một chu kỳ.
+ * Giữ nguyên lúc nào chân nào chạm đất, độ nhấc và dáng thân. hind: nhân độ nhấc chân sau, chân sói dài hơn nên nhấc y nguyên thì cổ chân cọp chạm háng, gối lật. Trả hàm(u) → kênh bàn chân, u từ 0 tới 1 trong một chu kỳ.
  */
-const planted = (src, clip, speed) => {
+const planted = (src, clip, speed, hind = 1) => {
   const N = 120, dur = src.length(clip), path = Array.from({ length: N }, (_, i) => { const f = src.at(clip, (i / N) * dur); return Object.fromEntries(Object.entries(FOOT).map(([k, n]) => [k, f.shift(n)])); });
   const legs = Object.keys(FOOT).map((foot) => {
     const p = path.map((q) => q[foot]), low = Math.min(...p.map((v) => v.y)), down = p.map((v, i) => v.y < low + 0.045 && p[(i + 1) % N].z <= v.z + 1e-4);
@@ -26,7 +26,7 @@ const planted = (src, clip, speed) => {
     let best = [0, 0];
     for (let i = 0; i < N; i++) { let n = 0; while (n < N && down[(i + n) % N]) n++; if (n > best[1]) best = [i, n]; }
     const [from, n] = best, mid = p[(from + (n >> 1)) % N];
-    return { foot, from: from / N, duty: n / N, z: mid.z, x: mid.x, lift: (u) => Math.max(0, p[Math.floor((u % 1) * N)].y - low) };
+    return { foot, from: from / N, duty: n / N, z: mid.z, x: mid.x, lift: (u) => Math.max(0, p[Math.floor((u % 1) * N)].y - low) * (foot.startsWith('foot') ? hind : 1) };
   });
   return (u) => Object.assign({}, ...legs.map(({ foot, from, duty, z, x, lift }) => {
     const s = gait({ beats: { [foot]: from }, duty, stride: speed * duty * dur, lift: 0 })(u), k = (((u - from) % 1) + 1) % 1, air = k < duty ? 0 : Math.sin(Math.PI * (k - duty) / (1 - duty));
@@ -47,7 +47,7 @@ const LOWTAIL = tail(6, (i) => ({ p: [14, 10, 4, -6, -14, -8][i - 1] }));
 export const HIT = { swipe: 0.5, pounce: 0.95, land: 0.1, roar: 0.55 };
 
 export default (src) => {
-  const W = src.length('Walk'), G = src.length('Gallop'), step = planted(src, 'Walk', 2.3), bound = planted(src, 'Gallop', 5.2);
+  const W = src.length('Walk'), G = src.length('Gallop'), step = planted(src, 'Walk', 2.3), bound = planted(src, 'Gallop', 5.2, 0.45);
   return [
     { name: 'idle', dur: 4, loop: true, pose: (t) => add(breathe(t, 0.25, 1.6), sway(t, 0.25, 11, 4), { 'neck.p': 4, 'head.y': 5 * S(TAU * t / 4), 'head.p': 2, 'chest.y': 1.5 * S(TAU * t / 4), 'earL.r': -9 * Math.max(0, S(TAU * t / 2 + 1)) ** 8 }) },
     { name: 'walk', dur: W, loop: true, fps: 40, pose: (t) => add({ ...wolf(src, 'Walk', t), ...step(t / W) }, { y: -0.05, 'neck.p': 12, 'head.p': -6, 'chest.r': 3.5 * S(TAU * t / W), 'hips.r': -3 * S(TAU * t / W) }, sway(t, 1 / W, 7, 3)) },

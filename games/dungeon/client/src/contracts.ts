@@ -52,8 +52,12 @@ export interface StageApi {
 export interface ViewPlayer extends SnapPlayer { dim?: boolean }
 // ── render/actors.ts: class Actors implements ActorsApi ──
 export interface ActorsApi {
+  /** hoá đá: fx nghe để kêu */ onStone(fn: (x: number, z: number) => void): void;
+  stoned(foe: number): boolean; holding(player: number): boolean; has(player: number, relic: string): boolean;
+  /** một nốt nhạc bay ở chỗ này trong khung kế */ glyph(x: number, y: number, z: number, size: number): void;
   readonly root: THREE.Group;
-  /** nạp sẵn model, clip của các class và loài quái */ load(foes: Iterable<string>, onProgress?: (p: number) => void): Promise<void>;
+  /** nạp sẵn model, clip của quái và các class nêu tên */ load(foes: Iterable<string>, onProgress?: (p: number) => void, classes?: readonly ClassId[]): Promise<void>;
+  /** nạp thêm model class; chưa về thì `players` chưa hiện người đó */ want(classes: readonly ClassId[]): Promise<void>;
   /** vị trí đã nội suy (mình thì đã dự đoán) */ players(list: ViewPlayer[], me: number): void;
   foes(list: SnapEnemy[]): void;
   /** cùng đồng hồ với vòng báo, để cú nhảy của quái chạm đất đúng lúc đòn đánh */ now: () => number;
@@ -93,7 +97,7 @@ export interface FxApi {
 export type CampView = 'menu' | 'lobby' | 'relics' | 'descend' | 'win' | 'lose';
 export interface CampSeat { id: number; cls: ClassId; ready: boolean; me: boolean; away: boolean }
 /** chỗ treo biển tên ở sảnh, px trên màn hình: (x, y) chân bệ phía trước, (hx, hy) đỉnh đầu; id 0 = bệ trống */
-export interface SeatMark { id: number; x: number; y: number; hx: number; hy: number }
+export interface SeatMark { id: number; x: number; y: number; hx: number; hy: number; /** model còn đang tải */ wait?: boolean }
 /** chỗ đặt thẻ phép, px trên màn hình: (x, y) ngay dưới chân bệ, (tx, ty) đỉnh di vật; w = khoảng cách giữa hai bệ. i = thứ tự gửi lên server, 3 là lời thì thầm */
 export interface RelicMark { i: number; x: number; y: number; tx: number; ty: number; w: number }
 export interface CampApi {
@@ -111,7 +115,7 @@ export interface CampApi {
   /** người trong phòng, dùng cho mọi góc; relics: ready = đã chọn xong */ seats(list: CampSeat[], solo: boolean): void;
   /** nhân vật của mình diễn chiêu lên bù nhìn; null = thôi */ demo(s: Slot | null): void;
   /** sảnh: chỗ treo biển tên. win, lose: chân và đỉnh đầu từng người, id 0 không có */ marks(): readonly SeatMark[];
-  /** ảnh chân dung nền trong suốt, chụp một lần từ model; trả địa chỉ ảnh */ portraits(r: THREE.WebGLRenderer): Promise<Record<ClassId, string>>;
+  /** tải trước model một tướng */ preload(c: ClassId): void;
   /** đặt luôn camera */ update(dt: number, t: number, cam: THREE.PerspectiveCamera): void;
 }
 
@@ -143,7 +147,7 @@ export interface UIHandlers {
   /** chơi một mình, chạy ngay trong máy */ solo(level: RoomSettings['level'], chapter: ChapterId): void;
   create(): void; /** một màn hình, điện thoại làm tay cầm */ couch(): void; join(code: string): void; leave(): void; refreshRooms(): void;
   /** trỏ hoặc bấm vào một chiêu ở sảnh; null = rời ra */ demo(s: Slot | null): void;
-  cls(c: ClassId): void; settings(s: Partial<RoomSettings>): void; ready(on: boolean): void; start(): void; kick(id: number): void; chat(text: string): void;
+  cls(c: ClassId): void; /** trỏ hay chạm vào thẻ, trước khi bấm */ peek(c: ClassId): void; settings(s: Partial<RoomSettings>): void; ready(on: boolean): void; start(): void; kick(id: number): void; chat(text: string): void;
   pick(i: number): void; /** trỏ, focus vào thẻ phép; null = rời ra */ hover(i: number | null): void; emote(n: number): void; again(): void; /** chủ phòng: đi tiếp chương sau */ next(): void; resume(): void;
   sound(k: 'hover' | 'click' | 'back' | 'open' | 'error'): void;
 }
@@ -185,7 +189,8 @@ export type SoundKey =
   | 'hurt' | 'down' | 'ghost' | 'revive' | 'heal' | 'heart' | 'step'
   | 'doorLock' | 'doorOpen' | 'plate' | 'mirror' | 'crystal' | 'lever' | 'brazier' | 'spike' | 'chest' | 'chop' | 'timberCrack' | 'timberFall' | 'sprout' | 'grunt' | 'carry' | 'throw' | 'break' | 'stairs' | 'solved' | 'roomClear' | 'wipe' | 'win' | 'ping' | 'camp'
   | 'surge' | 'flood' | 'charge' | 'bell' | 'taken' | 'back' | 'cueDrip' | 'cueChain' | 'cueFire' | 'cueWind' | 'cueRat' | 'cueChoir' | 'gateOk' | 'gateBad' | 'guide' | 'knock' | 'coffinBreak' | 'snuff' | 'unmask' | 'puff' | 'swap' | 'clothOn' | 'clothOff' | 'cross' | 'grate' | 'whisper' | 'heartbeat'
-  | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'soulTurn' | 'soulHome';
+  | 'hush' | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'soulTurn' | 'soulHome'
+  /** Orpheus: một nốt (cao độ theo `rate`), một hợp âm đàn; Medusa: rắn rít, hoá đá */ | 'note' | 'lyre' | 'snake' | 'petrify';
 export type Track = 'menu' | 'explore' | 'fight' | 'puzzle' | 'boss' | 'camp' | 'dark' | 'sleep' | 'wake';
 export interface AudioApi {
   /** gọi sau cử chỉ đầu tiên */ unlock(): void;

@@ -1,6 +1,6 @@
 // Một tay cầm -> một Input mỗi tick: đi theo camera, tự ngắm khi chạm, ngắm tay khi kéo. Thuần: không DOM, không three.js.
 import type { PadView } from '@hub/core/pad/wire.ts';
-import { CLASSES, DT, THROW } from '../../../shared/config.ts';
+import { CLASSES, DT, ORPHEUS, THROW } from '../../../shared/config.ts';
 import type { SkillDef } from '../../../shared/config.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../../../shared/types.ts';
 import type { Input, ObjDef, Slot, SnapEnemy, SnapPlayer, V2 } from '../../../shared/types.ts';
@@ -19,7 +19,7 @@ const AIMS: number[] = [PAD.main, PAD.q, PAD.r];
 const SLOT_AT: Record<number, 'q' | 'r'> = { [PAD.q]: 'q', [PAD.r]: 'r' };
 const BIT = { b: BTN.B, q: BTN.Q, r: BTN.R };
 
-export interface DriveCtx { self: SnapPlayer; players: readonly SnapPlayer[]; foes: readonly SnapEnemy[]; world: Pick<World, 'los'>; camYaw: number; /** món đang muốn nhấc: quay mặt về nó */ grab?: V2 | null; /** đồ vật trong tầng, để tự ngắm phiến đá khi ném thùng và cần gạt, chậu lửa khi không có quái */ objs?: Iterable<ObjDef>; /** chiêu đã hồi xong; thiếu thì coi như luôn sẵn sàng */ ready?: (slot: Cast) => boolean }
+export interface DriveCtx { self: SnapPlayer; players: readonly SnapPlayer[]; foes: readonly SnapEnemy[]; world: Pick<World, 'los'>; camYaw: number; /** món đang muốn nhấc: quay mặt về nó */ grab?: V2 | null; /** đồ vật trong tầng, để tự ngắm phiến đá khi ném thùng và cần gạt, chậu lửa khi không có quái */ objs?: Iterable<ObjDef>; /** đang chọn số phận con cọp: hai nút chiêu thành nút bỏ phiếu */ vote?: boolean; /** chiêu đã hồi xong; thiếu thì coi như luôn sẵn sàng */ ready?: (slot: Cast) => boolean }
 export interface DriveOut { i: Omit<Input, 'q'>; /** vòng ngắm đang giữ */ ring: { x: number; z: number; r: number; slot: 'q' | 'r' } | null }
 
 /** hướng trên màn hình (x phải, y lên) -> trên sàn theo góc camera */
@@ -39,6 +39,7 @@ export class Drive {
   private armed = new Map<number, { x: number; y: number; cancel: boolean }>();
   /** chiêu bấm khi còn hồi, và chỗ đã kéo tới (0, 0 = tự ngắm) */
   private early = new Early(); private drag = { b: { x: 0, y: 0 }, q: { x: 0, y: 0 }, r: { x: 0, y: 0 } }; private t = 0;
+  /** nút phiếu bấm từ lúc đã mở cuộc chọn: đang giơ khiên khi cọp quỵ thì không thành phiếu */ private ballot = -1;
   private face = 0; private grabT = 0;
   /** quái đang bám khi giữ đánh */
   target = 0;
@@ -73,6 +74,12 @@ export class Drive {
       let fresh = 0;
       while (view.takePress(k)) fresh++;
       if (fresh && AIMS.includes(k)) this.owner = k;
+      if (c.vote && (k === PAD.b || k === PAD.q)) {
+        this.armed.delete(k);
+        if (fresh) this.ballot = k; else if (this.ballot === k && !view.held(k)) this.ballot = -1;
+        if (this.ballot === k) b |= k === PAD.b ? BTN.SAVE : BTN.SLAY;
+        continue;
+      }
       const slot = SLOT_AT[k], placed = slot && !me.carry && !(me.st & PF.GHOST) && def[slot].range !== undefined;
       if (placed) {
         let a = this.armed.get(k);
@@ -96,6 +103,7 @@ export class Drive {
         if (!was) { b |= BITS[k]; this.queued[k]--; if (k === PAD.b) pressedB = true; }
       } else if (view.held(k)) b |= BITS[k];
     }
+    if (!c.vote) this.ballot = -1;
     const free = !me.carry && !(me.st & (PF.DOWN | PF.STUN | PF.STUCK | PF.GHOST));
     const cast = this.early.take(this.t, (s) => free && !(this.last & BIT[s]) && (c.ready?.(s) ?? true));
     if (cast) b |= BIT[cast];
@@ -166,10 +174,14 @@ export class Drive {
     }
     // ném thùng: phiến đá còn trống gần hướng đang chỉ
     if (me.carry) { const p = this.mark(c, 'plate', reach, hint); if (p) return p; }
+    // Orpheus đang dẫn bóng: không tự ngắm về phía khiến mình ngoảnh lại nhìn họ
+    const shades = CLASSES[me.cls].beat ? c.players.filter((q) => q.st & PF.SHADE) : [];
     let best: SnapEnemy | null = null, bs = Infinity, keep: SnapEnemy | null = null, ks = Infinity;
     for (const e of c.foes) {
       const dist = Math.hypot(e[2] - me.x, e[3] - me.z);
       if (dist > reach + 0.6 || !c.world.los(me, { x: e[2], z: e[3] })) continue;
+      const to = Math.atan2(e[2] - me.x, e[3] - me.z);
+      if (shades.some((q) => Math.abs(turnTo(to, Math.atan2(q.x - me.x, q.z - me.z))) <= ORPHEUS.half + 0.1)) continue;
       // gần và gần hướng đang chỉ; quái còn khiên hay chưa trồi lên xong để sau cùng
       let s = dist + Math.abs(turnTo(hint, Math.atan2(e[2] - me.x, e[3] - me.z))) * 2 + (e[6] & (EF.IMMUNE | EF.SPAWN) ? 20 : 0) - (RANK[ENEMY_KINDS[e[1]]] ?? 0);
       // chiêu đặt vùng: chỗ đông quái đáng hơn chỗ gần

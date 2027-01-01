@@ -9,9 +9,9 @@ export function stepOpts(p: PaceIn, locked = false): StepOpts {
   const stuck = !!(p.st & PF.STUCK), down = !!(p.st & PF.DOWN), ghost = !!(p.st & PF.GHOST), swift = p.boons.includes('swift');
   let pace = down ? PACE.down : ghost ? PACE.ghost : 1;
   if (!down && !ghost) {
-    if (p.carry) pace *= PACE.carry;
+    if (p.carry) pace *= CLASSES[p.cls].porter ? 1 : PACE.carry;
     else if (p.b & BTN.B && CLASSES[p.cls].guard && p.guard > 0) pace *= PACE.block;
-    else if (p.b & BTN.B && CLASSES[p.cls].tie) pace *= PACE.tether;
+    else if (p.b & BTN.B && (CLASSES[p.cls].tie || CLASSES[p.cls].beat || CLASSES[p.cls].gaze)) pace *= PACE.tether;
     if (swift) pace *= 1.06;
     if (p.wet) pace *= TIDE.slow;
   }

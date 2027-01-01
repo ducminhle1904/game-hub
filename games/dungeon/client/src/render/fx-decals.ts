@@ -2,7 +2,7 @@
 // Một lô instanced cho lớp trộn thường, một cho lớp cộng sáng.
 import * as THREE from 'three';
 
-export const DE = { SCORCH: 0, CRACK: 1, RUNE: 2, OIL: 3, FIRE: 4, WATER: 5, FROST: 6, SHOCK: 7, AIM: 8, RAYS: 9, BLOB: 10, RING: 11, RAIN: 12 } as const;
+export const DE = { SCORCH: 0, CRACK: 1, RUNE: 2, OIL: 3, FIRE: 4, WATER: 5, FROST: 6, SHOCK: 7, AIM: 8, RAYS: 9, BLOB: 10, RING: 11, RAIN: 12, CONE: 13 } as const;
 
 const VERT = /* glsl */ `
 attribute vec4 iA, iB, iC;
@@ -48,6 +48,8 @@ void main(){
     a = ray * smoothstep(1., .15, r) + smoothstep(.45, 0., r)*.8 + line(r - .94, .04); }
   else if (k == 10) { a = smoothstep(1., .1, r); }
   else if (k == 11) { a = line(r - .9, .09); }
+  else if (k == 13) { float h = abs(atan(q.x, q.y)); float e = line((h - vAge)*r*vR, .16);
+    a = step(h, vAge) * (.14 + .16*smoothstep(.2, 1., r) + line(r - .93, .03) + vSeed*pow(.5 + .5*sin(r*vR*4. - t*9.), 6.)*.7) + e*step(r, .96); a *= smoothstep(.04, .16, r); }
   else { a = line(r - .96, .03)*.8 + .12*smoothstep(1., .6, r);
     vec2 g = w*1.6; vec2 id = floor(g); float ph = fract(hash(id) - t*1.7); vec2 o = fract(g) - .5 - (vec2(hash(id+3.), hash(id+7.)) - .5)*.5;
     a += line(length(o) - ph*.45, .07) * (1. - ph) * step(r, .95); }

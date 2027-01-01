@@ -129,7 +129,7 @@ export class Gfx implements GfxApi {
   setBiome(f: Pick<FloorData, 'look'> | 'camp'): void {
     this.look = f === 'camp' ? CAMP : LOOKS[f.look];
     this.after = f === 'camp' ? undefined : LOOKS[f.look].after;
-    this.turn = this.turnTo = 0;
+    this.turn = this.turnTo = this.airy = this.airyTo = 0;
     this.sunDir.fromArray(this.look.sun ?? [0.45, 1, 0.2]).normalize();
     this.envMap?.dispose();
     this.envMap = createEnvMap(this.renderer, { sky: this.look.sky, horizon: this.look.horizon ?? BASE.horizon, ground: this.look.ground, sunColor: this.look.envSun ?? BASE.envSun, sunDir: [0.4, 0.5, 0.3] });
@@ -139,12 +139,15 @@ export class Gfx implements GfxApi {
   }
   /** Trời đổi sang `after` của diện mạo (hạ trùm thì tạnh mưa, hửng nắng): chỉ đổi số, không dịch lại shader. */
   clearUp(on: boolean, snap = false): void { this.turnTo = on && this.after ? 1 : 0; if (snap) { this.turn = this.turnTo; this.applySky(); this.applyLight(); } }
+  /** Đẩy sương ra xa thêm `far` mét, từ từ: phòng trùm rộng thì camera lùi xa vẫn thấy rõ cả sân. 0 = sương của diện mạo. */
+  private airy = 0; private airyTo = 0;
+  airOut(far: number): void { this.airyTo = far; }
   /** Ghi mọi màu của diện mạo, hoà `turn` phần sang `after`. */
   private applySky(): void {
     const a = this.look, z = this.after ?? a, t = this.turn, fog = this.scene.fog as THREE.Fog;
     const num = (x: number, y = x) => x + (y - x) * t, hex = (o: THREE.Color, x: number, y = x) => o.set(x).lerp(TMP.set(y), t), vec = (o: THREE.Vector3, x: readonly number[], y: readonly number[] = x) => o.fromArray(x).lerp(TMV.fromArray(y), t);
     const fa = a.fog ?? [VOID, 38, 75], fz = z.fog ?? fa;
-    hex(this.scene.background as THREE.Color, fa[0], fz[0]); hex(fog.color, fa[0], fz[0]); fog.near = num(fa[1], fz[1]); fog.far = num(fa[2], fz[2]);
+    hex(this.scene.background as THREE.Color, fa[0], fz[0]); hex(fog.color, fa[0], fz[0]); fog.near = num(fa[1], fz[1]) + this.airy; fog.far = num(fa[2], fz[2]) + this.airy;
     const m = a.mist.map((v, i) => num(v, z.mist?.[i]));
     MIST.color.setRGB(m[0], m[1], m[2]); MIST.density = m[3]; MIST.base = m[4]; MIST.height = m[5];
     hex(this.hemi.color, a.sky, z.sky); hex(this.hemi.groundColor, a.ground, z.ground); hex(this.moon.color, a.moon, z.moon);
@@ -197,6 +200,7 @@ export class Gfx implements GfxApi {
   resize(): void { this.w = window.innerWidth; this.h = window.innerHeight; this.pipe.resize(); }
   render(dt: number, focus: THREE.Vector3, dist: number): void {
     if (this.turn !== this.turnTo) { this.turn = Math.min(1, Math.max(0, this.turn + Math.sign(this.turnTo - this.turn) * dt / CLEAR_UP)); this.applySky(); this.applyLight(); }
+    if (this.airy !== this.airyTo) { const d = this.airyTo - this.airy; this.airy = Math.abs(d) < 0.05 ? this.airyTo : this.airy + d * damp(1.5, dt); this.applySky(); }
     if (this.dark !== this.darkTo) {
       this.dark += (this.darkTo - this.dark) * damp(3, dt);
       if (Math.abs(this.dark - this.darkTo) < 0.005) this.dark = this.darkTo;

@@ -4,7 +4,7 @@ import { CLASS_IDS, SOULS } from '../shared/config.ts';
 import { EF, ENEMY_KINDS, PF } from '../shared/types.ts';
 import type { ServerMsg } from '../shared/types.ts';
 import { buildFloor } from '../shared/floors/index.ts';
-import { cloudSave, progress, recordRun } from '../hub/progress.ts';
+import { cloudSave, lastFate, progress, recordRun } from '../hub/progress.ts';
 import { makeDungeon } from '../server/def.ts';
 import { Player } from '../server/player.ts';
 import { parseRaw } from '../server/protocol.ts';
@@ -217,6 +217,15 @@ describe('đi tiếp sang chương sau', () => {
     room.handle(host, { t: 'next' });
     expect([g.phase, g.chapter]).toEqual(['floor', 2]);
   });
+  it('hết lượt ở phòng thử thì tổng kết nói rõ là thử, để máy người chơi không ghi vào thành tích; lượt thường thì không', () => {
+    const list: ServerMsg[] = [], room = makeDungeon({ force: 'c3:3:slain' }).room('TEST', { now: 0 }, {});
+    room.join(new Player(1, 'An', 0, false, (m) => list.push(JSON.parse(m))));
+    room.start();
+    (room.game as unknown as { finish(win: boolean): void }).finish(false);
+    expect(last(list, 'over')).toMatchObject({ trial: true, fate: 'slain' });
+    const { got } = ended(true);
+    expect(last(got[0], 'over')).not.toHaveProperty('trial');
+  });
   it('tin đi tiếp từ máy người chơi đọc được', () => {
     expect(parseRaw('{"t":"next"}')).toEqual({ t: 'next' });
   });
@@ -288,6 +297,42 @@ describe('thành tích theo chương', () => {
     const { treant: _a, treantDeep: _b, tigerSaved: _c, tigerSlain: _d, ...old } = now();
     expect(cloudSave.write({ ...old, runs: 4 })).toBe(true);
     expect(now()).toMatchObject({ runs: 4, treant: 1, treantDeep: 3, tigerSlain: 1 });
+  });
+  describe('nhớ lựa chọn gần nhất với con cọp', () => {
+    const now = () => JSON.parse(cloudSave.read()!);
+    /** mỗi lượt một giờ khác nhau: trùng cả giờ thì bị coi là cùng một lượt */ let time = 0;
+    const run = (win: boolean, fate?: 'saved' | 'slain', more = {}) => recordRun({ chapter: 3, win, floor: fate ? 3 : 1, time: ++time, stats, fate, ...more }, 1);
+
+    it('cứu rồi thua Mộc Tinh vẫn nhớ, nhưng không tính vào số lần thắng của huy hiệu', () => {
+      store();
+      expect(lastFate()).toBeUndefined();
+      run(false, 'saved');
+      expect([lastFate(), now().tigerSaved]).toEqual(['saved', 0]);
+    });
+    it('lượt sau ghi đè lượt trước; lượt gục trước khi chọn, lượt chương khác và lượt thử thì không đụng tới', () => {
+      store();
+      run(true, 'saved'); run(false, 'slain');
+      expect(lastFate()).toBe('slain');
+      run(false); run(true, undefined, { chapter: 1 }); run(true, 'saved', { trial: true });
+      expect([lastFate(), now().tigerSaved, now().runs]).toEqual(['slain', 1, 4]);
+    });
+    it('đồng bộ: đổi lựa chọn thì chữ ký đổi, máy khác nhận đúng, bản cũ của game ghi đè thì giữ số ở máy', () => {
+      store();
+      run(false, 'saved');
+      const saved = cloudSave.read()!, { tigerLast: _, ...old } = JSON.parse(saved);
+      run(false, 'slain');
+      const slain = cloudSave.read()!;
+      expect(cloudSave.sig(JSON.stringify({ ...JSON.parse(slain), tigerLast: 1 }))).not.toBe(cloudSave.sig(slain));
+      expect(cloudSave.sig(JSON.stringify({ ...old, tigerLast: 0 }))).toBe(cloudSave.sig(JSON.stringify(old)));
+      expect([cloudSave.write(old), lastFate()]).toEqual([true, 'slain']);
+      expect([cloudSave.write(JSON.parse(saved)), lastFate(), cloudSave.sig(cloudSave.read()!) === cloudSave.sig(saved)]).toEqual([true, 'saved', true]);
+    });
+    it('bản lưu cũ hay số lạ thì coi như chưa chọn', () => {
+      store({ runs: 5, wins: 2, last: '' });
+      expect(lastFate()).toBeUndefined();
+      store({ runs: 5, wins: 2, last: '', tigerLast: 7 });
+      expect(lastFate()).toBeUndefined();
+    });
   });
   it('mở chương 3 thì sảnh có thêm huy hiệu hạ Mộc Tinh, cứu và giết cọp', () => {
     store();

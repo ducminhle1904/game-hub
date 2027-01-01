@@ -3,10 +3,12 @@ import { DT, PUZZLE, RAFT } from '../shared/config.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { course, GATES, gateOf, middle } from '../shared/raft.ts';
 import { inShape } from '../shared/shapes.ts';
+import { BTN } from '../shared/types.ts';
 import type { ClassId, EnemyKind, GameEvent, ServerMsg } from '../shared/types.ts';
 import { newMove } from '../shared/world.ts';
 import { Player } from '../server/player.ts';
 import { Room } from '../server/room.ts';
+import { setupRun } from '../tools/run.ts';
 
 const ALL: ClassId[] = ['warrior', 'mage', 'healer', 'archer'];
 type Leg = 'Ngã Ba Hạc' | 'Khúc Lặng' | 'Khúc Xiết';
@@ -142,6 +144,50 @@ describe('quái lên bè', () => {
       expect(seen.size).toBeGreaterThan(8);
       expect([...seen.keys()].filter((id) => !flown.has(id) && t.g.foes.get(id) === undefined).length, 'con nào cũng có sự kiện nhảy').toBeLessThanOrEqual(0);
     }
+  });
+});
+
+describe('tướng mới trên bè', () => {
+  const inside = (t: ReturnType<typeof raft>, f: { x: number; z: number }) => Math.abs(f.x - t.c.x) <= RAFT.w / 2 && Math.abs(f.z - t.c.z) <= RAFT.d / 2;
+  it('Heracles ném quái ra sông thì nó rơi lại trong mép bè và vẫn đánh được', () => {
+    for (const [dx, dz] of [[PLANK, 0], [-PLANK, 0], [0, 7], [0, -7], [PLANK, 7]]) {
+      const t = raft('Khúc Lặng', ['heracles']), [h] = t.players;
+      for (const f of t.g.foes.values()) f.dead = true;
+      t.place(h, dx, dz); h.m.yaw = 0;
+      const f = t.g.spawn('minion', h.m.x - Math.sign(dx) * 1.2, h.m.z - (dx ? 0 : Math.sign(dz) * 1.2), t.r.id); f.spawn = 0; f.stun = 99;
+      const press = (b: number, ax: number, az: number) => t.room.handle(h, { t: 'in', i: [{ q: ++seq, b, mx: 0, mz: 0, yaw: Math.atan2(ax - h.m.x, az - h.m.z), ax, az }] });
+      let seq = h.ack; press(BTN.B, f.x, f.z); t.run(0.1);
+      expect(h.held, `${dx},${dz}`).toBe(f.id);
+      press(0, h.m.x, h.m.z); t.run(0.05); press(BTN.B, t.c.x + dx * 3, t.c.z + dz * 3); t.run(1);
+      expect(h.held).toBe(0); expect(f.leap).toBeUndefined(); expect(inside(t, f), `${f.x - t.c.x}, ${f.z - t.c.z}`).toBe(true); expect(f.hp).toBeLessThan(f.mhp);
+    }
+  });
+  it('hoá đá hay ru ngủ con đang khuỵu trên bờ hoặc đang bay: nó xuống bè chứ không ở lại ngoài sông', () => {
+    for (const wait of [0.05, 0.3, 0.7, 1.1]) for (const how of ['stone', 'lull'] as const) {
+      const t = raft('Khúc Lặng'), hit = new Set<number>();
+      t.run(0.05); t.run(wait, t.hold(() => 0));
+      for (const f of t.g.foes.values()) if (f.leap && t.clock.now < f.leap.t1) { hit.add(f.id); if (how === 'stone') f.frozen = f.stone = t.clock.now + 2; else f.lull = t.clock.now + 2; t.g.cancel(f); }
+      expect(hit.size, `${how} ${wait}`).toBeGreaterThan(0);
+      t.run(0.1); for (const f of t.g.foes.values()) if (hit.has(f.id)) expect(inside(t, f), `${how} ${wait} ${f.kind}`).toBe(true);
+    }
+  });
+  it('bot ba tướng mới đánh trọn hai khúc: có ném, hoá đá, ru ngủ; không con nào sống mà kẹt ngoài bè', () => {
+    const used = { held: 0, stone: 0, lull: 0 };
+    for (const seed of [1, 2, 3]) {
+      const t = setupRun(['heracles', 'orpheus', 'medusa'], seed, 1, 'c3:2', false, 3), g = t.g;
+      for (let i = 0; i < 400 / DT && g.phase === 'floor' && g.n === 2; i++) {
+        t.tick(); t.events.length = 0;
+        const r = g.active; if (!r?.waves) continue;
+        const c = middle(r);
+        for (const f of g.foes.values()) {
+          if (f.held) used.held++; if ((f.stone ?? 0) > g.now) used.stone++; if ((f.lull ?? 0) > g.now) used.lull++;
+          if (f.dead || f.held || f.room !== r.id || f.spawn > g.now || (f.leap && g.now <= f.leap.t1)) continue;
+          expect(Math.abs(f.x - c.x) <= RAFT.w / 2 && Math.abs(f.z - c.z) <= RAFT.d / 2, `hạt ${seed} ${f.kind} ở ${f.x - c.x}, ${f.z - c.z}`).toBe(true);
+        }
+      }
+      expect(g.phase === 'floor' && g.n === 2, `hạt ${seed} đi hết tầng`).toBe(false);
+    }
+    for (const [k, n] of Object.entries(used)) expect(n, k).toBeGreaterThan(0);
   });
 });
 

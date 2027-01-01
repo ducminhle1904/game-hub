@@ -1,4 +1,4 @@
-// Chụp lại tấm ảnh giao diện: mở dev-pics.html bằng Chrome rồi ghi public/icons/dungeon.webp.
+// Chụp lại tấm ảnh giao diện: mở dev-pics.html bằng Chrome rồi ghi public/icons/dungeon.webp và dungeon-faces.webp.
 // Cần Vite đang chạy. Dùng: node tools/pics.mjs [địa chỉ, mặc định http://localhost:5180]
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -12,9 +12,13 @@ try {
   page.on('pageerror', (e) => console.error(e.message));
   await page.goto(`${process.argv[2] ?? 'http://localhost:5180'}/games/dungeon/dev-pics.html`);
   await page.waitForFunction(() => window.__pics, null, { timeout: 60000 });
-  const url = await page.evaluate(() => window.__pics.toDataURL('image/png'));
-  const { size, width, height } = await sharp(Buffer.from(url.split(',')[1], 'base64')).webp({ quality: 85, alphaQuality: 90 }).toFile(file);
-  console.log(`${width}×${height}, ${(size / 1024).toFixed(0)} KB`);
+  const write = async (name, to) => {
+    const url = await page.evaluate((k) => window[k].toDataURL('image/png'), name);
+    const { size, width, height } = await sharp(Buffer.from(url.split(',')[1], 'base64')).webp({ quality: 85, alphaQuality: 90 }).toFile(to);
+    console.log(`${path.basename(to)} ${width}×${height}, ${(size / 1024).toFixed(0)} KB`);
+  };
+  await write('__pics', file);
+  await write('__faces', file.replace('.webp', '-faces.webp'));
 } finally {
   await browser.close();
 }

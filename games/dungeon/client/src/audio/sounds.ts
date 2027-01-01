@@ -18,6 +18,10 @@ const rattle = (n: number, gap: number, f: number, g = 0.35): Layer[] => Array.f
 const toll: Layer[] = ([[110, 0.3, 1], [220, 0.22, 1.3], [262, 0.14, 1.6], [330, 0.08, 2], [523, 0.05, 2.6]] as const).map(([f, g, d]) => ({ w: 'sine', f, to: f * 0.995, dur: 3, a: 0.01, d, g, vib: [3, 0.004] }));
 
 export const SOURCES: Record<SoundKey, Source> = {
+  note: { synth: [note(523, 0, 0.35, 0.22, 'tri'), note(1046, 0, 0.2, 0.07)], max: 3 },
+  lyre: { synth: chord([523, 659, 784, 1047], 0.06, 0.7, 0.14, 'tri'), max: 2 },
+  snake: { synth: [hiss(0.28, 9000, 0.3, 9, 3500, 0.04)], max: 2 },
+  petrify: { file: 'hitWorld', rate: 0.6, synth: [hiss(0.5, 600, 0.5, 6, 60, 0.02), { w: 'sine', f: 140, to: 55, dur: 0.35, d: 8, g: 0.5 }], max: 2 },
   uiHover: { file: 'uiHover', vol: 0.5, max: 2 }, uiClick: { file: 'uiClick' }, uiBack: { file: 'uiBack' }, uiOpen: { file: 'uiOpen' },
   uiError: { file: 'uiError' }, uiReady: { file: 'uiReady' }, chat: { file: 'chat' },
   pick: { file: 'pickup', synth: chord([660, 880, 1320], 0.06, 0.4) },
@@ -57,6 +61,8 @@ export const SOURCES: Record<SoundKey, Source> = {
   burstShock: { synth: [{ w: 'square', f: 1300, to: 70, dur: 0.3, d: 8, g: 0.4, vib: [65, 0.5] }, hiss(0.3, 8000, 0.45, 12, 1000), { w: 'sine', f: 130, to: 40, dur: 0.35, d: 8, g: 0.6 }] },
   chariot: { file: 'flashBoom', rate: 0.9, vol: 0.6, synth: [hiss(0.7, 2200, 0.6, 3, 200, 0.04), { w: 'saw', f: 300, to: 90, dur: 0.55, d: 4, g: 0.3, lp: 1400 }, ...rattle(7, 0.06, 420, 0.3)], max: 2 },
   thunder: { file: 'barrelBoom', rate: 0.85, vol: 0.8, synth: [{ w: 'square', f: 1600, to: 60, dur: 0.35, d: 7, g: 0.4, vib: [65, 0.5] }, hiss(0.9, 5000, 0.5, 4, 120), { w: 'sine', f: 90, to: 32, dur: 0.8, d: 4, g: 0.8 }], max: 2 },
+
+  /** Ma Trành ru lúc chỉ tay: năm nốt ngũ cung kéo dài, run nhẹ */ hush: { synth: [330, 392, 440, 392, 294].map((f, i) => ({ w: 'sine' as const, f, to: f * 0.985, at: i * 0.5, dur: 0.75, a: 0.16, d: 1.6, g: 0.24, vib: [5, 0.02] as [number, number] })), max: 2 },
 
   // Giếng Ngập: nước ào dâng (báo trước), nước ập tới, trụ ngân điện
   surge: { synth: [hiss(1.5, 1400, 0.55, 0.6, 120, 1.1), { w: 'sine', f: 70, to: 150, dur: 1.5, a: 0.8, g: 0.25 }], max: 1 },

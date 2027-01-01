@@ -6,23 +6,32 @@ import type { ClassId, Elem, EnemyKind, GameEvent, Slot, V2 } from '../../../sha
 export type Cue = [k: SoundKey, at: V2 | null, vol?: number, rate?: number];
 export interface CueCtx {
   clsOf(id: number): ClassId; at(id: number, foe: boolean): V2 | null; me: number;
-  /** loài quái theo id và vùng báo trước đang chờ, giữ giữa các sự kiện */ foes: Map<number, EnemyKind>; teles: Map<number, { x: number; z: number; big: boolean; /** cú đáp của quái nhảy bổ */ leap?: boolean }>;
+  /** đếm nốt để đi theo thang âm */ notes?: number; /** loài quái theo id và vùng báo trước đang chờ, giữ giữa các sự kiện */ foes: Map<number, EnemyKind>; teles: Map<number, { x: number; z: number; big: boolean; /** cú đáp của quái nhảy bổ */ leap?: boolean }>;
 }
 
 const CAST: Record<Elem, SoundKey> = { fire: 'castFire', ice: 'castIce', shock: 'castShock' };
 function skill(cls: ClassId, s: Slot, n: number, el: Elem | undefined): SoundKey {
   if (cls === 'warrior') return { a: n === 2 ? 'swingHeavy' : 'swing', b: 'shieldUp', q: 'bash', r: 'roar' }[s] as SoundKey;
   if (cls === 'mage') return s === 'b' ? 'swapElem' : s === 'r' ? 'sunCall' : CAST[el ?? 'fire'];
+  if (cls === 'heracles') return s === 'a' ? (n === 1 ? 'swingHeavy' : 'swing') : s === 'b' ? (n ? 'throw' : 'carry') : s === 'q' ? 'bossSlam' : 'roar';
+  if (cls === 'orpheus') return ({ a: 'note', b: 'lyre', q: 'lyre', r: 'dawn' } as const)[s];
+  if (cls === 'medusa') return ({ a: 'snake', b: 'snake', q: 'snake', r: 'petrify' } as const)[s];
   if (cls === 'healer') return ({ a: 'light', b: 'tether', q: 'spring', r: 'dawn' } as const)[s];
   return ({ a: 'bow', b: 'oil', q: 'mark', r: 'rain' } as const)[s];
 }
 
+const SCALE = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 3 / 2, 5 / 4, 9 / 8];
 const CUE_KEY: Record<(typeof CUES)[number]['id'], SoundKey> = { drip: 'cueDrip', chain: 'cueChain', fire: 'cueFire', wind: 'cueWind', rat: 'cueRat', choir: 'cueChoir' };
 
 export function cues(e: GameEvent, c: CueCtx): Cue[] {
   const xz = (x: number, z: number): V2 => ({ x, z });
   switch (e.k) {
-    case 'skill': return [[skill(c.clsOf(e.id), e.s, e.n, e.el), xz(e.x, e.z)]];
+    case 'skill': {
+      const k = skill(c.clsOf(e.id), e.s, e.n, e.el);
+      // nốt nhạc lên rồi xuống theo thang ngũ cung; khúc ru trầm hơn
+      const rate = k === 'note' ? SCALE[(c.notes = (c.notes ?? -1) + 1) % SCALE.length] : k === 'lyre' && e.s === 'q' ? 0.75 : 1;
+      return [[k, xz(e.x, e.z), k === 'note' ? 0.7 : 1, rate]];
+    }
     case 'dash': return [['dash', c.at(e.id, false)]];
     // đạn của người chơi đã có tiếng chiêu
     case 'proj': return e.by < 0 ? [['foeShoot', xz(e.x, e.z)]] : [];
@@ -56,6 +65,7 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
       const kind = c.foes.get(e.id), p = c.at(e.id, true);
       // Kẻ Gõ Tre: giơ dùi thì mõ dồn, bị ngắt thì tịt
       if (kind === 'drummer' && e.n) return e.n === 1 ? [['muyu', p, 0.9, 1.15]] : [['hitBlock', p, 0.6]];
+      if (kind === 'tiger') return e.n === 2 ? [['bossRoar', p, 1, 1.15]] : e.n === 1 ? [['foeSwing', p, 1, 0.7]] : [['swingHeavy', p, 0.8, 0.85]];
       return [[kind === 'boar' ? 'grunt' : kind === 'skull' ? 'skullFuse' : kind === 'caster' ? 'foeCast' : 'foeSwing', p]];
     }
     case 'stagger': return [['stagger', c.at(e.id, true)]];
@@ -83,6 +93,7 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'emote': return [['chat', c.at(e.id, false)]];
     case 'bell': return [['bell', xz(e.x, e.z)]];
     case 'keeper': return [[({ ring: 'bell', hand: 'boneRise', split: 'taken', burst: 'skullFuse', found: 'stagger', grab: 'foeSwing', turn: 'ping', bend: 'cueChain', got: 'snuff', call: 'bell' } as const)[e.what], xz(e.x, e.z)]];
+    case 'tiger': { const k = ({ growl: ['roar', 0.9, 0.75], call: ['roar', 1, 0.6], point: ['hush', 1, 1], mute: ['hitBlock', 0.8, 1.3], lure: ['ping', 1, 0.7], crash: ['timberFall', 1, 1.15], fell: ['bossSlam', 0.5, 0.8], free: ['knock', 0.7, 1.3], bow: ['solved', 0.5, 0.8], dig: ['break', 0.8, 0.7], leave: ['puff', 0.8, 0.7], slay: ['swingHeavy', 1, 0.8], die: ['bossDie', 0.35, 0.7] } as Partial<Record<typeof e.what, [SoundKey, number, number]>>)[e.what]; return k ? [[k[0], xz(e.x, e.z), k[1], k[2]]] : []; }
     case 'taken': return [['taken', e.id === c.me ? null : xz(e.x, e.z)]];
     case 'back': return [['back', e.id === c.me ? null : xz(e.x, e.z)]];
     case 'cue': return [[CUE_KEY[CUES[e.n].id], e.led ? null : xz(e.x, e.z)]];

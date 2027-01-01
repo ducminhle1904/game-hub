@@ -8,7 +8,7 @@ const KEY = 'dungeon.stats';
 /** Trường của bản cũ giữ nguyên nghĩa: `wins` là số lần hạ Vua Xương và Kẻ Dắt Hồn, `wins2` riêng Kẻ Dắt Hồn. Bản cũ đọc `wins - wins2` ra huy hiệu Vua Xương nên trùm mới không cộng vào `wins`. */
 const OLD = ['runs', 'wins', 'wins2', /** tầng sâu nhất của chương 1 */ 'deepest', /** của chương 2 */ 'deepest2', 'combos', 'kills', 'revives'] as const;
 /** Trường thêm sau, bản cũ không biết: máy giữ hộ khi bản cũ ghi lên cloud, và chỉ vào chữ ký khi khác 0. */
-const ADDED = [/** số lần hạ Mộc Tinh, tầng sâu nhất trên đường tới nó */ 'treant', 'treantDeep', /** số lần thắng sau khi cứu, sau khi giết cọp */ 'tigerSaved', 'tigerSlain'] as const;
+const ADDED = [/** số lần hạ Mộc Tinh, tầng sâu nhất trên đường tới nó */ 'treant', 'treantDeep', /** số lần thắng sau khi cứu, sau khi giết cọp */ 'tigerSaved', 'tigerSlain', /** lần gần nhất gặp cọp, thắng hay thua: 0 chưa chọn, 1 đã cứu, 2 đã giết */ 'tigerLast'] as const;
 const COUNTS = [...OLD, ...ADDED] as const;
 /** trùm cuối chương → trường ghi tầng sâu nhất trên đường tới nó và các trường cộng khi hạ nó */
 const BOSSES: Partial<Record<EnemyKind, { deep: (typeof COUNTS)[number]; won: (typeof COUNTS)[number][] }>> = {
@@ -18,7 +18,7 @@ const bossOf = (ch: ChapterId) => { const b = CHAPTERS[ch]?.boss; return b && BO
 type Stats = Record<(typeof COUNTS)[number], number> & { /** lượt đã cộng gần nhất */ last: string };
 
 function load(raw?: string): Stats {
-  const s: Stats = { runs: 0, wins: 0, wins2: 0, deepest: 0, deepest2: 0, combos: 0, kills: 0, revives: 0, treant: 0, treantDeep: 0, tigerSaved: 0, tigerSlain: 0, last: '' };
+  const s: Stats = { runs: 0, wins: 0, wins2: 0, deepest: 0, deepest2: 0, combos: 0, kills: 0, revives: 0, treant: 0, treantDeep: 0, tigerSaved: 0, tigerSlain: 0, tigerLast: 0, last: '' };
   try {
     const o = JSON.parse(raw ?? localStorage.getItem(KEY) ?? 'null');
     for (const k of COUNTS) if (o?.[k] > 0) s[k] = Math.floor(o[k]);
@@ -55,21 +55,25 @@ if (typeof location !== 'undefined' && location.pathname.startsWith('/dungeon'))
 const won = (s: Stats): number => s.wins + s.treant;
 
 /** Cộng một lần cho mỗi lượt: nối lại thì server gửi lại đúng bản tổng kết cũ. */
-export function recordRun(over: { chapter?: number; win: boolean; floor: number; time: number; stats: readonly RunStats[]; fate?: Fate }, me: number): void {
+export function recordRun(over: { chapter?: number; win: boolean; floor: number; time: number; stats: readonly RunStats[]; fate?: Fate; trial?: true }, me: number): void {
   // server cũ chưa gửi chương là chương 1
   const ch = (over.chapter ?? 1) as ChapterId, boss = bossOf(ch);
   // chương 1 giữ nguyên khoá như bản cũ; chương khác ghi thêm ở cuối
   const s = load(), p = over.stats.find((q) => q.id === me), run = JSON.stringify([over.win, over.floor, over.time, over.stats, ...(ch === 1 ? [] : [ch])]);
-  if (!p || s.last === run) return;
+  if (!p || over.trial || s.last === run) return;
   s.last = run; s.runs++;
   if (boss) {
     s[boss.deep] = Math.max(s[boss.deep], over.floor);
     if (over.win) for (const k of boss.won) s[k]++;
   }
   if (over.win && over.fate) s[over.fate === 'saved' ? 'tigerSaved' : 'tigerSlain']++;
+  if (over.fate) s.tigerLast = over.fate === 'saved' ? 1 : 2;
   s.combos += p.combos; s.kills += p.kills; s.revives += p.revives;
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* chế độ riêng tư */ }
 }
+
+/** Lần gần nhất người chơi này gặp cọp thì nó được cứu hay bị giết; chưa chọn lần nào thì undefined. */
+export const lastFate = (): Fate | undefined => ([undefined, 'saved', 'slain'] as const)[load().tigerLast];
 
 /** lượt gần nhất thuộc chương nào, tới đâu */
 function lastRun(last: string): string {

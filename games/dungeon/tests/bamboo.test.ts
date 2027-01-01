@@ -155,6 +155,14 @@ describe('kẹp quái', () => {
     const boss = pinch('turtle', 0).f;
     expect([boss.hp, boss.ai.hold]).toEqual([boss.mhp, undefined]);
   });
+  it('quái đang bị Heracles nâng trên đầu không dính tre mọc dưới chân', () => {
+    const t = setup(['heracles']), r = t.open('Sân Đình'), p = t.players[0], w = wallOf(t, 'Sân Đình', 0), f = t.dummy('minion', w.x, w.z, r.id);
+    t.place(p, w.x, w.z);
+    p.held = f.id; p.heldUntil = t.g.now + 60; f.held = p.id;
+    t.rule.knock(r.id, null);
+    t.run(BAMBOO.warn + 2 * DT);
+    expect([f.held, f.hp, !!f.ai.hold]).toEqual([p.id, f.mhp, false]);
+  });
   it('người đứng trên luống bị gạt ra, không mất máu', () => {
     const t = setup(), r = t.open('Sân Đình'), p = t.players[0], w = wallOf(t, 'Sân Đình', 0);
     t.place(p, w.x, w.z + 0.1);

@@ -4,11 +4,11 @@ import * as THREE from 'three';
 
 export interface ActorUniforms {
   uTime: { value: number }; uFlash: { value: number }; uFrost: { value: number }; uBurn: { value: number }; uWet: { value: number }; uOil: { value: number };
-  uMark: { value: number }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uRim: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number }; uDull: { value: number }; /** đứng ngoài ánh đèn: chỉ còn bóng đen và đôi mắt */ uShade: { value: number };
+  uMark: { value: number }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uRim: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number }; uDull: { value: number }; /** đứng ngoài ánh đèn: chỉ còn bóng đen và đôi mắt */ uShade: { value: number }; /** hoá đá tới độ cao này (toạ độ xương), 0 = không */ uStone: { value: number }; /** thưa dần giữa hai mức cao này của hình gốc (x = mất hẳn, y = đặc) */ uFade: { value: THREE.Vector2 };
 }
 export const makeUniforms = (): ActorUniforms => ({
   uTime: { value: 0 }, uFlash: { value: 0 }, uFrost: { value: 0 }, uBurn: { value: 0 }, uWet: { value: 0 }, uOil: { value: 0 },
-  uMark: { value: 0 }, uDissolve: { value: 0 }, uGlow: { value: new THREE.Color(0xffffff) }, uRim: { value: new THREE.Color(0x5566aa) }, uGhost: { value: 0 }, uBlink: { value: 0 }, uDull: { value: 0 }, uShade: { value: 0 },
+  uMark: { value: 0 }, uDissolve: { value: 0 }, uGlow: { value: new THREE.Color(0xffffff) }, uRim: { value: new THREE.Color(0x5566aa) }, uGhost: { value: 0 }, uBlink: { value: 0 }, uDull: { value: 0 }, uShade: { value: 0 }, uStone: { value: 0 }, uFade: { value: new THREE.Vector2(-1e6, -1e5) },
 });
 
 export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStandardMaterial {
@@ -21,7 +21,8 @@ export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStanda
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vBind;
-uniform float uTime, uFlash, uFrost, uBurn, uWet, uOil, uMark, uDissolve, uGhost, uBlink, uDull, uShade;
+uniform float uTime, uFlash, uFrost, uBurn, uWet, uOil, uMark, uDissolve, uGhost, uBlink, uDull, uShade, uStone;
+uniform vec2 uFade;
 uniform vec3 uGlow, uRim;
 float h3(vec3 p){ return fract(sin(dot(p, vec3(17.1, 113.5, 61.7))) * 43758.5); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -30,17 +31,20 @@ float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
       // alpha của màu đỉnh là độ phát sáng, không phải độ trong
       .replace('#include <color_fragment>', `diffuseColor.rgb *= vColor.rgb;
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), uDull) * (1. - uDull * .6);
+if (vBind.y < uFade.y && h3(vec3(floor(gl_FragCoord.xy), 1.)) > smoothstep(uFade.x, uFade.y, vBind.y)) discard;
 float cut = 0.;
 if (uDissolve > 0.) { cut = n3(vBind*7.)*.7 + n3(vBind*19.)*.3; if (cut < uDissolve) discard; }
 if (uOil > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02, .014, .03), uOil * smoothstep(.35, .6, n3(vBind*4.5)));
 if (uWet > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.45, .65, 1.), uWet);
-if (uFrost > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .66, .9) + .3*step(.72, n3(vBind*11.)), uFrost * .82);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .16, max(max(uWet, uOil), uFrost));')
+if (uFrost > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .66, .9) + .3*step(.72, n3(vBind*11.)), uFrost * .82);
+float stoneK = uStone > 0. ? 1. - smoothstep(uStone - .12, uStone + .02, vBind.y) : 0.;
+if (stoneK > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.4, .39, .34) * (.8 + .4*n3(vBind*9.)) * (1. - .45*step(.9, n3(vBind*17.))), stoneK);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .16, max(max(uWet, uOil), uFrost));\nif (stoneK > 0.) roughnessFactor = mix(roughnessFactor, .95, stoneK);')
       .replace('#include <opaque_fragment>', `
 float fres = pow(1. - saturate(dot(normalize(normal), normalize(vViewPosition))), 2.6);
 outgoingLight += uRim * fres * .55;
 outgoingLight = mix(outgoingLight, outgoingLight * .07 + vec3(.006, .003, .016) + uRim * fres * .16, uShade);
-outgoingLight += vColor.rgb * vColor.a * uGlow * (2.6 + uShade * 2.);
+outgoingLight += vColor.rgb * vColor.a * uGlow * (2.6 + uShade * 2.) * (1. - stoneK);
 outgoingLight += uFrost * (vec3(.35, .75, 1.) * fres * 1.5 + vec3(1.) * step(.965, n3(vBind*23. + floor(uTime*3.))) * .9);
 outgoingLight += uWet * vec3(.25, .55, 1.) * fres * 1.2;
 if (uBurn > 0.) { float f = n3(vBind*5. - vec3(0., uTime*6., 0.)); outgoingLight += uBurn * vec3(1., .32, .03) * (smoothstep(.55, .8, f)*1.7 + fres*1.6); }
