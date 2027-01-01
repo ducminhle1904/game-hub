@@ -13,6 +13,7 @@ import { Lights, type Flame } from './lights.ts';
 import { LampStage } from './stage-lantern.ts';
 import { ObjBatch } from './stage-batch.ts';
 import { Env } from './stage-env.ts';
+import { Forest } from './stage-forest.ts';
 import { curtains } from './stage-sleep.ts';
 import { Field } from './stage-field.ts';
 import { SeerGrid, VeilGrid } from './stage-grid.ts';
@@ -32,6 +33,7 @@ export class Stage implements StageApi {
   private floor: THREE.Group | null = null;
   private field: Field | null = null;
   private env: Env | null = null;
+  /** vỏ rừng */ private forest: Forest | null = null;
   private objBatch: ObjBatch | null = null;
   private grids = new Map<number, SeerGrid>();
   private veils = new Map<number, VeilGrid>();
@@ -67,9 +69,10 @@ export class Stage implements StageApi {
     this.field = new Field(f);
     this.env = new Env(floor === f.floor ? f : { ...f, floor });
     g.add(this.env.root);
+    if (f.wild) { this.forest = new Forest(f); g.add(this.forest.root); }
     this.batch(floor, false);
     this.batch(f.props, true);
-    this.objBatch = new ObjBatch(g);
+    this.objBatch = new ObjBatch(g, !!f.wild);
     this.debris = new Debris(solids);
     g.add(this.debris.mesh);
     this.critters = new Critters(f, solids);
@@ -122,7 +125,7 @@ export class Stage implements StageApi {
 
   addObj(o: ObjDef): void {
     if (this.objs.has(o.id) || !this.floor) return;
-    const v = createObj({ ...o });
+    const v = createObj({ ...o }, !!this.forest);
     this.objs.set(o.id, v);
     this.floor.add(v.root);
     this.objBatch?.add(v.root);
@@ -160,7 +163,7 @@ export class Stage implements StageApi {
     U.camDir.value.set(-DIR.x / l, -DIR.z / l);
     setHeroes([me], cam);
     this.field?.update(dt);
-    this.env?.update(me);
+    this.env?.update(me); this.forest?.update(dt, me);
     this.lights.update(dt, t, FOCUS.set(me.x, 0, me.z));
     for (const v of this.objs.values()) v.update?.(dt, this.t);
     this.moves.update(dt); this.moves.centres(me, U.hold.value);
@@ -189,6 +192,7 @@ export class Stage implements StageApi {
     this.critters?.dispose(); this.critters = null;
     this.lamp?.dispose(); this.lamp = null;
     this.env?.dispose(); this.field?.dispose(); this.lights.clear();
+    this.forest?.dispose(); this.forest = null;
     this.env = null; this.field = null; this.marked = null; this.marker.visible = false;
     this.floor?.removeFromParent(); this.floor = null;
   }

@@ -1,5 +1,6 @@
 // Tường che nhân vật: tường và đồ treo nằm về phía camera thì hạ thấp (chỉ ở lượt vẽ màu, bóng vẫn đổ đủ), phần còn lọt vào giữa camera và người thì khoét chấm.
 import * as THREE from 'three';
+import { BASE } from './looks.ts';
 
 /** Uniform dùng chung cho mọi vật liệu của cảnh, Stage cập nhật mỗi khung. */
 export const U = {
@@ -13,7 +14,13 @@ export const U = {
   /** hướng ngang từ tiêu điểm về camera */ camDir: { value: new THREE.Vector2(0.707, 0.707) },
   /** r = độ sáng phòng, g = tối chân tường */ field: { value: null as THREE.Texture | null },
   fieldBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+  /** màu theo diện mạo của tầng (`Look`), gfx.ts ghi */
+  rim: { value: new THREE.Vector3(...BASE.rim) }, cap: { value: new THREE.Vector3(...BASE.cap) }, unseen: { value: new THREE.Vector3(...BASE.unseen) },
+  ray: { value: new THREE.Vector3(...BASE.shaft.ray) }, pool: { value: new THREE.Vector3(...BASE.shaft.pool) }, spark: { value: new THREE.Vector3(...BASE.shaft.spark) }, dust: { value: new THREE.Vector3(...BASE.shaft.dust) }, bars: { value: 1 },
+  /** lượng mưa 0..1 */ rain: { value: 0 },
 };
+/** phần cỏ được vẽ theo mức đồ hoạ, gfx.ts ghi */
+export const DETAIL = { grass: 1 };
 export const LOW_WALL = 1.05;
 export function setHeroes(list: readonly { x: number; z: number }[], cam: THREE.Camera): void {
   for (let i = 0; i < 4; i++) {
@@ -30,8 +37,8 @@ float lowerK(vec3 o){ float k = 0.;
   for (int i = 0; i < 4; i++) { vec2 d = o.xz - uHeroes[i].xz; float fwd = dot(d, uCamDir), lat = abs(d.x * uCamDir.y - d.y * uCamDir.x);
     k = max(k, smoothstep(-.9, 1.1, fwd) * (1. - smoothstep(19., 25., lat))); }
   return k; }`;
-/** Thay project_vertex: hạ theo gốc của từng món nên cả đoạn tường đổi cùng nhau. */
-export const LOWER_VERT = /* glsl */ `
+/** Thay project_vertex: hạ theo gốc của từng món nên cả đoạn tường đổi cùng nhau. rim: cây rìa quay trục z ra ngoài phòng; cạnh nào quay về camera thì cây của nó luôn hạ, dù người đứng đâu. */
+export const lowerVert = (rim = false): string => /* glsl */ `
 mat4 cutM = modelMatrix;
 #ifdef USE_BATCHING
 cutM = modelMatrix * batchingMatrix;
@@ -39,6 +46,8 @@ cutM = modelMatrix * batchingMatrix;
 vec3 cutO = cutM[3].xyz;
 vec4 cutW = cutM * vec4(transformed, 1.0);
 float cutK = lowerK(cutO);
+${rim ? `cutK = max(cutK, smoothstep(-.12, .2, dot(normalize(cutM[2].xz), uCamDir)));
+if (cutO.y > .5) cutW.xz += vec2(sin(uTime * .9 + cutO.x), cos(uTime * .7 + cutO.z)) * .05 * (cutW.y - cutO.y + 1.);` : ''}
 if (cutO.y < .5) { vCap = cutK * step(${LOW_WALL}, cutW.y); cutW.y = mix(cutW.y, min(cutW.y, ${LOW_WALL}), cutK); }
 else { cutW.xyz = mix(cutW.xyz, cutO, cutK); }
 vWp = cutW.xyz;

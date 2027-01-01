@@ -6,6 +6,7 @@ import { merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts
 import type { ObjDef, ObjKind } from '../../../shared/types.ts';
 import { loadSolids, modelMesh } from './assets.ts';
 import { U } from './cutaway.ts';
+import { wood } from './forest-shapes.ts';
 import { glow, MAT } from './materials.ts';
 import { buildPylon, buildValve } from './stage-tide.ts';
 import { buildKey, buildLurePlate, buildStand } from './stage-sleep.ts';
@@ -274,6 +275,25 @@ void main(){ float r = length(vec2(p.x, p.y - 2.75)), side = p.y > 2.75 ? r : ab
   tree: stub(0.8, 5, 0.8, 0x5a4630), notch: stub(1.2, 0.5, 0.8, 0x6a7078), thorn: stub(1.6, 1, 1, 0x3c5a34), stalk: stub(0.5, 1, 0.5, 0x8a9a50), bamboo: stub(2, 2, 0.4, 0xd8cfa0),
   soul: stub(0.5, 1.2, 0.5, 0xb8e0e8), shrine: stub(1.6, 1.8, 1.2, 0x8a4038), drum: stub(1, 1.2, 1, 0xa03828), bone: stub(0.6, 0.3, 0.3, 0xf0e8d0), blade: stub(0.3, 1.1, 0.15, 0xb0b8c0),
 };
+/** Dáng riêng của món ở vỏ rừng: cửa là hàng rễ nhọn chìm xuống đất khi mở, lối ra là vòm rễ có dây leo che tới khi mở khoá. */
+const WILD: Partial<Record<ObjKind, Build>> = {
+  door: (v) => {
+    const m = mesh(wood('roots'), MAT.wall, v.root);
+    follow(v, 7, () => (v.st === 1 ? 1 : 0), (k) => { m.position.y = -3.3 * (1 - k); m.visible = k > 0.02; });
+  },
+  stairs: (v) => {
+    mesh(wood('arch'), MAT.wall, v.root);
+    const vines = mesh(wood('vines'), MAT.solid, v.root);
+    const pit = drawn('arch.pit', () => [place(paint(new THREE.CircleGeometry(1.45, 20), 0xffffff), 0, 0.05, 0, 0, 1, -Math.PI / 2)]);
+    const dark = mesh(pit, glow(0x0a1210, 1), v.root), lamp = mesh(pit, glow(0xffe2a0, 1.3), v.root);
+    const light = new THREE.Mesh(drawn('stairs.light', () => [paint(new THREE.CylinderGeometry(1.5, 1.2, 5, 24, 1, true), 0xffffff)]), RAY);
+    light.position.y = 2.6; v.root.add(light);
+    follow(v, 4, () => (v.st === 1 ? 1 : 0), (k, t) => {
+      vines.position.y = -2.4 * k; vines.visible = k < 0.97;
+      lamp.visible = light.visible = k > 0.2; dark.visible = !lamp.visible; light.scale.set(1, k * (1 + 0.04 * Math.sin(t * 3)), 1);
+    });
+  },
+};
 const GATE_VEIL = new THREE.PlaneGeometry(2.4, 3.95).translate(0, 1.975, 0);
 /** cột sáng dưới hầm bốc lên, mờ dần theo độ cao */
 const RAY = new THREE.ShaderMaterial({
@@ -286,7 +306,8 @@ const RAY = new THREE.ShaderMaterial({
 const GONE: Partial<Record<ObjKind, number>> = { crate: 2, oil: 2, barrel: 2, heart: 2, crack: 1, coffin: 2, glass: 2, cloth: 2, tree: 2, thorn: 2, soul: 2, bone: 2, blade: 2 };
 export const gone = (kind: ObjKind, st: number): boolean => GONE[kind] === st;
 
-export function createObj(def: ObjDef): ObjView {
+/** wild: tầng vỏ rừng */
+export function createObj(def: ObjDef, wild = false): ObjView {
   const root = new THREE.Group();
   root.position.set(def.x, 0, def.z);
   root.rotation.y = def.kind === 'mirror' || def.kind === 'beam' ? 0 : (def.r * Math.PI) / 180;
@@ -295,7 +316,7 @@ export function createObj(def: ObjDef): ObjView {
     set(st, val) { this.st = st; this.v = val; root.visible = !gone(def.kind, st); },
   };
   OBJ_AT.set(def.id, root.position);
-  BUILD[def.kind](v);
+  ((wild && WILD[def.kind]) || BUILD[def.kind])(v);
   root.visible = !gone(def.kind, def.st);
   return v;
 }
