@@ -9,7 +9,7 @@ const dist = (a: V2, b: V2) => Math.hypot(a.x - b.x, a.z - b.z);
 export function play(b: Bot): boolean {
   const g = b.g, p = b.p, lamp = g.lamp;
   // có người gục thì trả về cho phần cứu thường
-  if (!lamp || p.life !== 'up' || g.all().some((q) => q.life === 'down' && !q.awaySince)) return false;
+  if (!lamp || p.life !== 'up' || b.fallen()) return false;
   const o = [...g.objs.values()].find((q) => q.kind === 'lantern')!, team = b.team(), carrying = p.carry === o.id;
   const room = g.active, gate = g.floor.rooms[0];
   if (b.dodge()) return true;

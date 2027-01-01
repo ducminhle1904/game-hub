@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { rng } from '@hub/core/math.ts';
 import { lastFloor } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
 import { CLASS_IDS } from '../shared/config.ts';
@@ -19,8 +20,11 @@ const arg = (name: string, def: string) => { const i = process.argv.indexOf(`--$
 /** `--with <id>`: đội nào cũng có tướng đó; chỗ còn lại xoay trong bốn tướng đợt 1, để không cờ thì so được với mốc cũ */
 const FIRST = CLASS_IDS.slice(0, 4);
 const WITH = arg('with', '') as ClassId | '';
-/** bước nhảy đổi sau mỗi vòng để một tướng gặp nhiều bạn khác nhau; bước 5 làm trùng tướng nên bỏ */
-const mixed = (size: number, k: number): ClassId[] => Array.from({ length: size }, (_, i) => CLASS_IDS[(k + i * (1 + Math.floor(k / CLASS_IDS.length) % 4)) % CLASS_IDS.length]);
+/** ghế đầu xoay đều, bạn đi cùng bốc theo số thứ tự lượt: cặp tướng nào cũng có lúc đi chung (xoay theo bước nhảy thì hai tướng cách nhau năm ô, như Asclepius và Perseus, không bao giờ gặp) */
+const mixed = (size: number, k: number): ClassId[] => {
+  const at = k % CLASS_IDS.length, rest = CLASS_IDS.filter((_, i) => i !== at), rand = rng((k + 1) * 2654435761);
+  return [CLASS_IDS[at], ...Array.from({ length: size - 1 }, () => rest.splice(Math.floor(rand() * rest.length), 1)[0])];
+};
 const team = (size: number, k: number): ClassId[] => process.argv.includes('--all') ? mixed(size, k) : WITH
   ? [WITH, ...Array.from({ length: size - 1 }, (_, i) => FIRST.filter((c) => c !== WITH)[(k + i) % (FIRST.includes(WITH) ? 3 : 4)])]
   : Array.from({ length: size }, (_, i) => FIRST[(k + i) % 4]);

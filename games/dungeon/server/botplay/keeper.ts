@@ -9,7 +9,7 @@ const dist = (a: V2, b: V2) => Math.hypot(a.x - b.x, a.z - b.z);
 /** đang soi tới hình thứ mấy */ const turn = new WeakMap<Bot, number>();
 export function play(b: Bot): boolean {
   const g = b.g, p = b.p, lamp = g.lamp;
-  if (!lamp || p.life !== 'up' || !g.active || g.all().some((q) => q.life === 'down' && !q.awaySince)) return false;
+  if (!lamp || p.life !== 'up' || !g.active || b.fallen()) return false;
   const figures = [...g.foes.values()].filter((f) => f.kind === 'keeper' && !f.dead && f.spawn <= g.now);
   if (!figures.length) return false;
   if (b.dodge()) return true;
