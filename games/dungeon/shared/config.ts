@@ -293,8 +293,11 @@ export const FELL = { trees: 9, hits: 3, len: 8, w: 3, warn: 1.2, dmg: 140, stun
 export const BOAR = { len: 9, w: 1.8, fly: 0.4, stun: 2.5, near: 2.5, push: 9 } as const;
 /** Bè: cảnh trôi `speed` m/giây, lòng bè w x d (m), số chặng, giây tối đa mỗi chặng */
 export const RAFT = { speed: 2, w: 19, d: 15, legs: 3, limit: 90 } as const;
-/** Tre: cao `h`, gõ hồi `cd` giây, báo `warn` giây, vùng khép dày `w`; kẹp mất dmg nhân `SCALE.hp`, dính `pin` giây (tinh nhuệ `pinElite`) và ăn đòn gấp `mul`, `rest` giây sau mới dính lại */
-export const BAMBOO = { h: 2, cd: 4, warn: 0.8, w: 3.5, dmg: 140, pin: 3, pinElite: 1.5, mul: 1.6, rest: 6 } as const;
+/** Tre: cao `h`, gõ hồi `cd` giây, báo `warn` giây, vùng khép dày `w`; kẹp mất dmg nhân `SCALE.hp`, dính `pin` giây (tinh nhuệ `pinElite`) và ăn đòn gấp `mul`, `rest` giây sau mới dính lại; thick = bề dày vách chắn chân (m); far = phần quái hiện ở phía xa nhóm */
+export const BAMBOO = { h: 2, cd: 4, warn: 0.8, w: 3.5, dmg: 140, pin: 3, pinElite: 1.5, mul: 1.6, rest: 6, thick: 0.7, far: 0.65, /** gạt người khỏi chân vách từ bao nhiêu giây trước tới bao nhiêu giây sau lúc mọc */ ease: [0.35, 0.3],
+  /** Kẻ Gõ Tre: có đồng bọn trên luống thì đợi tối đa `wait` giây; bị ngắt thì `dazed` giây sau mới gõ lại */ drummer: { wait: 3, dazed: 2 },
+  /** Dắt Hồn Về: giây hồn bay một ô, giây hồi gõ, vùng khép (m), giây đứng yên lúc đầu, tầm người chắn (m), hệ số tốc độ sau gợi ý lần hai */
+  guide: { cell: 1.6, cd: 3.2, w: 1.6, wait: 2, block: 1, slow: 0.5 } } as const;
 /** Cọp: mốc máu sang đoạn 2, 3; tiếng gầm vành khăn */
 export const TIGER = { phases: [0.6, 0.25], roar: { r0: 4.2, r1: 8.5, windup: 1.4, dmg: 22 } } as const;
 /** Mộc Tinh: mốc máu; vỏ còn nguyên ăn `bark` sát thương; tim hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại; nghỉ sau đòn theo số người; lùi `back` m sau tâm sân */

@@ -101,14 +101,23 @@ function part(name: string, over: boolean): THREE.BufferGeometry {
 /** tô sáng quá 1 để tự phát sáng trong vật liệu thường */
 function lamp(g: THREE.BufferGeometry): THREE.BufferGeometry { const c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 2.4, c.getY(i) * 2.4, c.getZ(i) * 2.4); return g; }
 const made = new Map<string, THREE.BufferGeometry>();
+/** Cho mượn hình của một file model riêng của tầng. `_tall` đặt gốc ở 0,6 m để cả bụi biến mất khi hạ. */
+export function lend(name: string, g: THREE.BufferGeometry): void {
+  if (made.has(name)) return;
+  const own = g.toNonIndexed(); if (name.includes('_tall')) own.translate(0, -TALL_Y, 0);
+  made.set(name, own);
+}
 /** Hình theo tên, dựng một lần rồi dùng chung mọi tầng. */
 export function wood(name: string): THREE.BufferGeometry {
   let g = made.get(name);
   if (!g) { const f = SHAPES[name]; if (!f) throw new Error(`Không có hình rừng ${name}`); made.set(name, (g = f())); g.deleteAttribute('uv'); }
   return g;
 }
+/** gốc của bụi tre đặt cao chừng này (m) để cả bụi co mất khi hạ */ export const TALL_Y = 0.6;
 /** cây rìa: thân, tán, tâm tán so với gốc, bán kính tán (m), hệ số cỡ. Số đo từ forest.glb; đổi model thì đo lại */
 export const TREES = [
   { trunk: 'edge1', crown: 'edge1_top', x: -0.09, y: 5, z: -0.08, r: 2.32, k: 1 }, { trunk: 'edge2', crown: 'edge2_top', x: -0.14, y: 5, z: -0.11, r: 3.42, k: 1 },
   { trunk: 'edge3', crown: 'edge3_top', x: 0.3, y: 5, z: 0.01, r: 3.7, k: 1 }, /** cây non */ { trunk: 'edge1', crown: 'edge1_top', x: -0.09, y: 5, z: -0.08, r: 2.32, k: 0.42 },
+  // bụi tre của tầng làng: một khối, không thân riêng
+  { trunk: '', crown: 'bamboo_tall_a', x: 0, y: TALL_Y, z: 0, r: 2.45, k: 1 }, { trunk: '', crown: 'bamboo_tall_b', x: 0, y: TALL_Y, z: 0, r: 2.25, k: 1 },
 ] as const;

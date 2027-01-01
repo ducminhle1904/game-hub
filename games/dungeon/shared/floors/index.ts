@@ -21,7 +21,7 @@ function furnish(k: Kit, r: Room, slots: Slot[], size: number): void {
   // phòng ngủ tự bày lấy (ch2-sleep.ts): không thùng nổ, không quái hiện ra
   if (r.sleep) return;
   switch (r.kind) {
-    case 'fight': if (!r.own) { arena(k, r); r.spots = spots(r); } chest(k, r, slots.filter((s) => !s.used)); break;
+    case 'fight': if (!r.own) { arena(k, r); r.spots = spots(r); } if (!k.objs.some((o) => o.kind === 'chest' && o.room === r.id)) chest(k, r, slots.filter((s) => !s.used)); break;
     case 'secret': {
       chest(k, r, slots);
       k.prop('dun/coin_stack_large', c.x - 1.6, c.z + 1.4, 30); k.prop('dun/coin_stack_medium', c.x + 1.5, c.z + 1.7, 0); k.prop('dun/coin_stack_small', c.x + 0.4, c.z - 0.3, 80);
@@ -51,7 +51,7 @@ function furnish(k: Kit, r: Room, slots: Slot[], size: number): void {
     }
     case 'boss': {
       // chỗ đầu tiên là chỗ trùm đứng
-      r.spots = [{ x: c.x, z: c.z - 4 }, ...spots(r).slice(8)];
+      r.spots ??= [{ x: c.x, z: c.z - 4 }, ...spots(r).slice(8)];
       if (r.boss === 'king') kingHall(k, r, slots);
       break;
     }

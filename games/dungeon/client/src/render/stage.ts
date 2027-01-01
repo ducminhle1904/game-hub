@@ -6,7 +6,7 @@ import { crushZone, fellYaw, trunkLen } from '../../../shared/fell.ts';
 import type { FloorData, GameEvent, ObjDef, ObjKind, ObjState, Placed, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import type { StageApi, TimberFx } from '../contracts.ts';
-import { loadModels, partsOf } from './assets.ts';
+import { loadSolids, loadModels, partsOf } from './assets.ts';
 import { Critters } from './critters.ts';
 import { U, setHeroes } from './cutaway.ts';
 import { Debris } from './debris.ts';
@@ -15,13 +15,14 @@ import { LampStage } from './stage-lantern.ts';
 import { ObjBatch } from './stage-batch.ts';
 import { Env } from './stage-env.ts';
 import { Forest } from './stage-forest.ts';
-import { LANTERN, loadWood } from './forest-shapes.ts';
+import { LANTERN, lend, loadWood } from './forest-shapes.ts';
 import { LOOKS } from './looks.ts';
 import { FellView, isTree, type TreeView } from './stage-fell.ts';
 import { curtains } from './stage-sleep.ts';
 import { Field } from './stage-field.ts';
 import { SeerGrid, VeilGrid } from './stage-grid.ts';
 import { Carry } from './stage-carry.ts';
+import { BambooView } from './stage-bamboo.ts';
 import { TideView } from './stage-tide.ts';
 import { createObj, gone, KNOCKS, loadObjs, OBJ_AT, type ObjView } from './stage-objs.ts';
 
@@ -47,6 +48,7 @@ export class Stage implements StageApi {
   private debris: Debris | null = null;
   private critters: Critters | null = null;
   /** Giếng Ngập: rãnh, nước */ tide: TideView | null = null;
+  /** Làng Trong Luỹ Tre: vách tre, gốc gõ, hồn lạc */ bamboo: BambooView | null = null;
   private lamp: LampStage | null = null;
   /** tầng có luật cây đổ */ private fellView: FellView | null = null;
   private data: FloorData | null = null;
@@ -69,7 +71,7 @@ export class Stage implements StageApi {
     const token = ++this.token;
     // tầng rừng không lát sàn đá, không tường nứt thì chẳng còn món nào lấy ở kit.glb: khỏi nạp
     const props = f.wild ? f.props.filter((p) => p.m !== LANTERN) : f.props, kit = !f.wild || !!(f.floor.length || props.length) || f.objs.some((o) => o.kind === 'crack');
-    const [, , solids] = await Promise.all([kit ? loadModels(onProgress) : onProgress?.(1), loadObjs(), Debris.load(), f.wild && loadWood()]);
+    const [, , solids, , village] = await Promise.all([kit ? loadModels(onProgress) : onProgress?.(1), loadObjs(), Debris.load(), f.wild && loadWood(), f.bamboo && loadSolids('village')]);
     if (token !== this.token) return;
     this.data = f;
     const g = (this.floor = new THREE.Group());
@@ -80,6 +82,7 @@ export class Stage implements StageApi {
     this.field = new Field(f);
     this.env = new Env(floor === f.floor ? f : { ...f, floor });
     g.add(this.env.root);
+    if (village) for (const n of ['bamboo_tall_a', 'bamboo_tall_b', 'roof', 'post']) lend(`hall_${n}`.replace('hall_bamboo', 'bamboo'), village.get(n)!);
     if (f.wild) { this.forest = new Forest(f); g.add(this.forest.root); }
     this.batch(floor, false);
     this.batch(props, true);
@@ -91,6 +94,7 @@ export class Stage implements StageApi {
     for (const o of f.objs) this.addObj(o);
     if (f.fell) { this.fellView = new FellView(f, () => this.objs.values()); g.add(this.fellView.root); }
     if (f.tide) { this.tide = new TideView(f); g.add(this.tide.root); }
+    if (village) { this.bamboo = new BambooView(f, village); g.add(this.bamboo.root); }
     if (f.look === 'sleep') { const c = curtains(f); this.batches.push(c); g.add(c); }
     if (f.objs.some((o) => o.kind === 'lantern')) { this.lamp = new LampStage(f); g.add(this.lamp.root); }
     for (const r of f.rooms) if (r.puzzle?.kind === 'seer') { const s = new SeerGrid(r.puzzle); this.grids.set(r.id, s); g.add(s.root); }
@@ -164,6 +168,7 @@ export class Stage implements StageApi {
     v.set(st, val, snap);
     if (!this.moves.set(v, st, x, z, snap, gone(kind, st))) v.root.position.set(x, 0, z);
     if (!snap && was !== st && gone(kind, st)) this.debris?.burst(kind, x, z);
+    this.bamboo?.setObj(id, st, val, x, z, snap);
     if (kind === 'brazier') this.lights.setObj(id, st === 1, snap);
     if (kind === 'camp') this.lights.setObj(id, true, snap);
   }
@@ -178,6 +183,7 @@ export class Stage implements StageApi {
   reveal(room: number, snap = false): void { this.field?.reveal(room, snap); if (!snap) this.critters?.open(room); }
   drift(obj: number, path: V2[], dur: number): void { const v = this.objs.get(obj); if (v) this.tide?.drift(v.root, obj, path, dur); }
   boom(x: number, z: number): void { this.critters?.boom(x, z); }
+  reed(x: number, z: number): boolean { return !!this.bamboo?.starts(x, z); }
   highlight(obj: number | null): void { this.marked = obj; }
 
   update(dt: number, t: number, me: V2, cam: THREE.Camera): void {
@@ -198,6 +204,7 @@ export class Stage implements StageApi {
     for (const g of this.grids.values()) g.update(dt, t);
     for (const g of this.veils.values()) g.update(dt, t);
     this.tide?.update(dt, t, (id) => this.objs.get(id)?.root.position);
+    this.bamboo?.souls(dt, t, cam);
     this.objBatch?.sync();
     this.debris?.update(dt);
     this.critters?.update(dt, t);
@@ -213,7 +220,7 @@ export class Stage implements StageApi {
     this.batches.length = 0;
     for (const g of this.grids.values()) g.dispose();
     this.grids.clear(); for (const g of this.veils.values()) g.dispose(); this.veils.clear(); OBJ_AT.clear(); KNOCKS.clear(); this.objs.clear(); this.moves.clear();
-    this.tide?.dispose(); this.tide = null;
+    this.tide?.dispose(); this.tide = null; this.bamboo?.dispose(); this.bamboo = null;
     this.objBatch?.dispose(); this.objBatch = null;
     this.debris?.dispose(); this.debris = null;
     this.critters?.dispose(); this.critters = null;

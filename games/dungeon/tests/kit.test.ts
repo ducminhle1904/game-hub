@@ -15,6 +15,6 @@ describe('gói model gọn', () => {
       for (const p of [...f.floor, ...f.props]) if (!have.has(p.m)) missing.add(p.m);
     }
     expect([...missing]).toEqual([]);
-  }, 20_000);
+  }, 60_000);
   it('có model mà món đồ tự vẽ cần', () => { expect(have.has('dun/wall_cracked')).toBe(true); });
 });

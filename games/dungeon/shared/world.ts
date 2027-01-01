@@ -44,7 +44,7 @@ export class World {
   setObj([id, st, v, x, z]: ObjState): void {
     const def = this.floor.objs.find((o) => o.id === id), kind = def?.kind;
     if (kind === 'tree') return this.setTree(def!, st, v);
-    const on = kind === 'door' || kind === 'grate' ? st === 1 : kind === 'crack' ? st === 0 : kind === 'notch' ? st !== 1 : st !== 2 && !((kind === 'crate' || kind === 'oil' || kind === 'barrel') && st === 1);
+    const on = kind === 'door' || kind === 'grate' || kind === 'bamboo' ? st === 1 : kind === 'crack' ? st === 0 : kind === 'notch' ? st !== 1 : st !== 2 && !((kind === 'crate' || kind === 'oil' || kind === 'barrel') && st === 1);
     for (const s of this.solids) if (s.obj === id) {
       s.on = on;
       if ((kind === 'crate' || kind === 'oil' || kind === 'barrel') && (s.x !== x || s.z !== z)) {
