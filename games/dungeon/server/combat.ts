@@ -1,9 +1,9 @@
 // Sát thương, hồi máu, trạng thái và phản ứng, đòn báo trước, đạn.
-import { CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, PERSEUS, CIRCE, LEVEL, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hardOf } from '../shared/config.ts';
+import { CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, PERSEUS, CIRCE, LEVEL, MEND_HARD, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hardOf } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import { fangOf } from './fate.ts';
-import type { Elem, ObjDef, ReactKind, Shape, V2 } from '../shared/types.ts';
+import type { Elem, ObjDef, ReactKind, Shape, Slot, V2 } from '../shared/types.ts';
 import type { Game } from './game.ts';
 import { footing } from './foes.ts';
 import { dropCarry, girth, solidTarget, strike } from './items.ts';
@@ -337,13 +337,15 @@ function bounce(g: Game, q: Proj, from: Foe): void {
   // q = -1: máy người bắn chưa đoán viên này nên phải vẽ
   g.ev({ k: 'proj', pid, by: q.by!.id, q: -1, look: 'note', x, z, yaw, speed: q.speed, range });
 }
+/** lượng máu một chiêu của Asclepius hồi được ở lượt này */
+export const mendOf = (g: Game, s: Slot, n: number): number => (g.level === 2 && g.size > 1 ? n * (s === 'a' ? MEND_HARD.a : MEND_HARD.rest) : n);
 function mendWeakest(g: Game, by: Player, n: number): void {
   let best: Player | null = null;
   for (const p of g.up()) {
     if (Math.hypot(p.m.x - by.m.x, p.m.z - by.m.z) > 12) continue;
     if (!best || p.hp / p.mhp < best.hp / best.mhp) best = p;
   }
-  if (best) heal(g, best, n, by);
+  if (best) heal(g, best, mendOf(g, 'a', n), by);
 }
 
 /** Quái trong vùng, xét cả vị trí lùi theo độ trễ của người đánh. */

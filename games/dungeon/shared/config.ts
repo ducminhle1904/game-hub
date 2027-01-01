@@ -50,10 +50,10 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     },
   },
   mage: {
-    name: 'Medea', role: 'Sát thương phép', verb: 'Châm lửa chậu than từ xa', hp: 85, color: 0x9a6cf0,
+    name: 'Medea', role: 'Sát thương phép', verb: 'Châm lửa chậu than từ xa', hp: 95, color: 0x9a6cf0,
     elem: true, shot: 'elem',
     skills: {
-      a: { name: 'Lửa đuốc', desc: 'Ném tia từ ngọn đuốc theo nguyên tố đang cầm.', cd: 0.5, dmg: 10, speed: 19, range: 16 },
+      a: { name: 'Lửa đuốc', desc: 'Ném tia từ ngọn đuốc theo nguyên tố đang cầm.', cd: 0.5, dmg: 18, speed: 19, range: 16 },
       b: { name: 'Ba mặt Hecate', desc: 'Đổi giữa lửa, băng và sét: quái ướt gặp băng thì đóng băng, gặp sét thì giật cả đám.', cd: 0.3, dmg: 0 },
       q: { name: 'Vòng bùa', desc: 'Nổ một vùng theo nguyên tố đang cầm.', cd: 7, dmg: 22, range: 13, delay: 0.55, shape: { k: 'circle', r: 3 } },
       r: { name: 'Xe rồng Helios', desc: 'Xe lao thẳng về phía điểm ngắm, húc mỗi quái một đòn lửa nặng và để lại vệt lửa.', cd: 26, dmg: 65, heavy: true, elem: 'fire', range: 14, delay: 0.6, shape: { k: 'line', l: 14, w: 3.5 } },
@@ -113,7 +113,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     name: 'Perseus', role: 'Sát thủ', verb: 'Lướt qua ô chông không bị đâm', hp: 125, color: 0x6cc9e6,
     melee: true, backstab: 1.5, slip: true,
     skills: {
-      a: { name: 'Lưỡi liềm harpe', desc: 'Chém nhanh, đánh từ sau lưng quái đau hơn.', cd: 0.3, dmg: 14, shape: { k: 'cone', r: 2.3, a: 1.4 } },
+      a: { name: 'Lưỡi liềm harpe', desc: 'Chém nhanh, đánh từ sau lưng quái đau hơn.', cd: 0.3, dmg: 17, shape: { k: 'cone', r: 2.3, a: 1.4 } },
       b: { name: 'Mũ Hades', desc: 'Tàng hình một lúc; đòn ra khỏi bóng tối là đòn nặng và đau gấp đôi.', cd: 5, dmg: 0, dur: 3 },
       q: { name: 'Khiên gương', desc: 'Giơ gương bật đạn về kẻ bắn, đỡ đòn gần và làm kẻ đánh choáng.', cd: 4, dmg: 0, dur: 1.5 },
       r: { name: 'Bổ từ trời', desc: 'Bay lên rồi cắm xuống chỗ ngắm bằng một đòn nặng.', cd: 14, dmg: 110, range: 11, dur: 0.9, soar: true, heavy: true, shape: { k: 'circle', r: 3 } },
@@ -146,6 +146,7 @@ export const COMBO_GAP = 1.2;
 export const GUARD = { arc: 2.4, cut: 0.85, cost: 0.9, regen: 14, broken: 3, cover: 2.4, /** chặn được ngần này sát thương (trước khi giảm) thì khiên nạp đầy: cú Húc kế tiếp choáng lâu gấp `stunMul` */ charge: 60, stunMul: 1.5 };
 /** đòn lệch hướng mặt quá ngần này (rad) là đánh vào gót */ export const HEEL_ARC = (Math.PI * 2) / 3;
 /** nhịp ba của giáo: quét nón, đòn nặng, sát thương nhân `mul` */ export const SWEEP = { shape: CLASSES.warrior.sweep!, mul: CLASSES.warrior.finish! };
+/** Asclepius ở mức Khó khi đi nhóm: phần máu còn hồi được của Tia sáng (`a`) và của ba chiêu kia. Cả nhóm chỉ mất 5 đến 10 máu mỗi giây, để nguyên thì nhóm có Asclepius gần như không thể thua, nhóm thiếu gần như không thể thắng */ export const MEND_HARD = { a: 0.15, rest: 0.5 };
 /** Heracles: `grab` tầm nhấc phía trước (nửa góc `arc`), không trúng gì thì hồi `miss`, `punch` đấm quái lớn; `lion` phần sát thương còn nhận khi khoác da sư tử; `stagger` thanh choáng của Bổ chùy; phép Búa núi: vòng rộng `maulR`, làm chậm `maulSlow` giây */
 export const HERCULES = { grab: 2.2, arc: 1.2, miss: 0.5, punch: 20, up: 2.4, lion: 0.4, stagger: 25, maulR: 1.3, maulSlow: 3 };
 /** Orpheus: nốt nhạc nảy trong `bounce` m; giữ nhịp cho hồi chiêu nhanh thêm `haste`; ru: tinh nhuệ ngủ `elite` giây, trùm cộng `boss` choáng; bóng theo sau: `grace` giây đầu chưa tính, nhìn quá `look` giây trong nửa góc `half` thì bóng trở về */
@@ -237,10 +238,10 @@ export const SOULS = { start: 3, hp: 0.6 };
 const FULL = [SOULS.start, SOULS.start, SOULS.start];
 /** Độ khó riêng của từng chương. hp, cd: máu quái và hồi chiêu nhân thêm vào `LEVEL` ở mức Khó, theo số người 1..4; mid: như vậy ở mức Vừa, thiếu = 1. souls: lửa hồn đầu lượt theo mức 0..2. Không tăng sát thương, không thêm quái. */
 export const CHAPTER_HARD: Record<ChapterId, { hp: number[]; cd: number[]; souls: number[]; mid?: { hp: number[]; cd: number[] } }> = {
-  1: { hp: [1, 1, 1, 1], cd: [1, 1, 1, 1], souls: FULL },
-  2: { hp: [1, 1.18, 1.3, 1], cd: [1, 0.75, 0.7, 1], souls: FULL },
-  3: { hp: [1, 1.1, 1.2, 1.25], cd: [1, 0.46, 0.38, 0.34], souls: FULL, mid: { hp: [1.05, 1.1, 1.2, 1.25], cd: [1.4, 0.7, 0.58, 0.42] } },
-  // TẠM: y như chương 3, đo lại khi đủ ba tầng
+  1: { hp: [1, 0.93, 0.7, 0.75], cd: [1, 1.15, 0.9, 1.6], souls: FULL },
+  2: { hp: [1.08, 1.18, 0.85, 0.83], cd: [1, 0.75, 0.6, 1.55], souls: FULL },
+  3: { hp: [1, 1.1, 1.3, 1.4], cd: [1, 0.46, 0.28, 0.28], souls: FULL, mid: { hp: [1.05, 1.1, 1.2, 1.25], cd: [1.4, 0.7, 0.58, 0.42] } },
+  // TẠM: số chương 3 trước khi cân lại cho đủ mười tướng, đo lại khi đủ ba tầng
   4: { hp: [1, 1.1, 1.2, 1.25], cd: [1, 0.46, 0.38, 0.34], souls: FULL, mid: { hp: [1.05, 1.1, 1.2, 1.25], cd: [1.4, 0.7, 0.58, 0.42] } },
 };
 /** Sát thương của một loài nhân riêng theo chương: đồ tể đánh 73,7% máu class yếu nhất, quá trần 70%; chương 1 và 2 giữ số cũ. */

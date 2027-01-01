@@ -41,6 +41,7 @@ export class Bot {
   private jam = 0; private stuckAt = 0; private last: V2 = { x: 0, z: 0 }; private sideUntil = 0; private side = 1;
   /** lối đang lách qua khe cây, đích đang muốn tới */ private way: V2[] = []; private wayUntil = 0; private aim: V2 = { x: 0, z: 0 }; /** con giơ khiên đang đánh: đứng ở đâu, bao nhiêu máu, từ lúc nào */ private wall = { x: 0, z: 0, hp: 0, at: 0 }; /** ngoài trận: cứ bước mà vẫn quanh chỗ này, từ lúc nào */ private loop = { x: 0, z: 0, at: 0 };
   /** biết lái bè; tắt để đo phần lợi của việc lái. helm = bên đang muốn lái */ steer = true; helm: -1 | 0 | 1 = 0; helmAt = 0; /** giờ thôi chờ trên bè chưa chịu đi, 0 = chưa lên */ boardAt = 0;
+  /** người yếu máu nhất theo lần liếc gần nhất */ private frail = { who: null as Player | null, k: 1, at: 0 };
   /** đang cứu ai, bắt đầu từ lúc nào; cứu mãi không xong thì tới giờ `off` mới cứu tiếp */ private aid = { id: 0, at: 0, seen: 0, off: 0 };
   /** ép phiếu cho số phận con cọp; trống = xen kẽ theo hạt */ vote?: Fate; /** biết nấp sau cây lúc cọp rình */ hide = false;
   readonly g: Game; readonly p: Player;
@@ -125,6 +126,16 @@ export class Bot {
   /** ngẫu nhiên có hạt của riêng bot này */ roll(): number { return this.rand(); }
   ready(s: Slot): boolean { return this.g.now >= this.p.cd[s]; }
   team(): Player[] { return this.g.alive(this.p.realm).sort((a, b) => a.id - b.id); }
+
+  /** Người yếu máu nhất và phần máu còn lại. Như người: chừng nửa giây mới liếc thanh máu cả nhóm một lần, không biết ngay lúc ai đó vừa mất máu. */
+  weakest(): { who: Player; k: number } {
+    const f = this.frail, now = this.g.now;
+    if (now >= f.at || !f.who?.active || f.who.realm !== this.p.realm) {
+      f.who = this.team().reduce((a, b) => (b.hp / b.mhp < a.hp / a.mhp ? b : a), this.p);
+      f.k = f.who.hp / f.who.mhp; f.at = now + 0.4 + this.rand() * 0.3;
+    }
+    return { who: f.who, k: f.k };
+  }
 
   // ── Né ──
   dodge(): boolean {
@@ -398,7 +409,7 @@ export class Bot {
     if (stack) { this.go(stack.o.follow!.m.x, stack.o.follow!.m.z, 1.5); return; }
     if (this.light(r) || chop(this, r)) return;
     const f = this.pickFoe(), team = this.team();
-    const low = team.reduce((a, b) => (b.hp / b.mhp < a.hp / a.mhp ? b : a), p), lowHp = low.hp / low.mhp;
+    const { who: low, k: lowHp } = this.weakest();
     if (p.cls === 'orpheus' && this.ready('r')) {
       const down = g.all().some((q) => (q.life === 'down' || q.life === 'ghost') && dist(q.m, m) < 11);
       if (down || team.filter((q) => q.hp < q.mhp * 0.5 && dist(q.m, m) < 11).length >= Math.min(2, team.length)) this.tap(BTN.R);
@@ -417,7 +428,7 @@ export class Bot {
         if (!down && lowHp > 0.35 && p.hp > p.mhp * 0.6 && near && dist(near, m) > ZEUS.r - 1) { this.go(near.x, near.z, ZEUS.r - 1.5); return; }
         this.tap(BTN.R);
       }
-      if (this.ready('q') && lowHp < 0.8 && dist(low.m, m) < 11) { this.tap(BTN.Q); this.face(low.m.x, low.m.z); return; }
+      if (this.ready('q') && lowHp < 0.8 && dist(low.m, m) < 11) { this.tap(BTN.Q); this.face(low.m.x + this.err.x, low.m.z + this.err.z); return; }
     }
     if (p.hp < p.mhp * 0.5) for (const h of g.objs.values()) if (h.kind === 'heart' && h.st !== 2 && dist(h, m) < 9 && this.nav.clear(m.x, m.z, h.x, h.z)) { this.go(h.x, h.z, 0.3); return; }
     // sau phần hồi máu, cứu bạn: đánh cầu không gấp bằng

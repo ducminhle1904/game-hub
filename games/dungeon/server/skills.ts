@@ -7,7 +7,7 @@ import { herd, hex, setTrap } from './heroes3.ts';
 import { BTN, PF } from '../shared/types.ts';
 import type { Elem, Input, Shape, Slot, V2 } from '../shared/types.ts';
 import type { Proj } from './combat.ts';
-import { addStagger, foesIn, heal, hurtFoe } from './combat.ts';
+import { addStagger, foesIn, heal, hurtFoe, mendOf } from './combat.ts';
 import type { Game } from './game.ts';
 import { solidTarget, strike, strikeArea, throwCarry } from './items.ts';
 import type { Player } from './player.ts';
@@ -107,12 +107,12 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
       else if (s === 'q') {
         const bloom = p.has('bloom');
         const z = addZone(g, 'spring', aim.x, aim.z, (def.shape as { r: number }).r * (bloom ? 1.25 : 1), def.dur!, p);
-        z.heal = def.heal! * (bloom ? 1.3 : 1);
+        z.heal = mendOf(g, s, def.heal! * (bloom ? 1.3 : 1));
       } else {
         for (const q of g.players()) {
           if (q.awaySince || !inShape(def.shape!, at.x, at.z, 0, q.m.x, q.m.z, MOVE.radius)) continue;
           if (q.life === 'down') g.standUp(q, DOWN.reviveHp, p);
-          heal(g, q, def.heal!, p);
+          heal(g, q, mendOf(g, s, def.heal!), p);
         }
         for (const f of foesIn(g, p, def.shape!, at.x, at.z, 0)) g.cancel(f);
         const bolt: Shape = { k: 'circle', r: ZEUS.r }, tid = g.nextId();
@@ -279,7 +279,7 @@ export function tickTethers(g: Game): void {
     if (!p.active || !q?.active || Math.hypot(q.m.x - p.m.x, q.m.z - p.m.z) > def.range!) { p.tie = 0; continue; }
     if (g.now < p.tieAt) continue;
     p.tieAt = g.now + TIE_TICK;
-    heal(g, q, def.heal! * TIE_TICK, p);
+    heal(g, q, mendOf(g, 'b', def.heal! * TIE_TICK), p);
     const l = Math.hypot(q.m.x - p.m.x, q.m.z - p.m.z), yaw = yawTo(p.m.x, p.m.z, q.m.x, q.m.z);
     for (const f of g.foes.values()) {
       if (f.dead || !inShape({ k: 'line', l, w: 0.3 }, p.m.x, p.m.z, yaw, f.x, f.z, f.r)) continue;

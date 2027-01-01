@@ -5,7 +5,7 @@ import { button, el, text } from '@hub/core/ui/dom.ts';
 import { CLASSES, LEVEL } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
 import type { EnemyKind, RoomSettings, SnapPlayer } from '../../../shared/types.ts';
-import { LEVEL_NAME } from '../ui/text.ts';
+import { LEVEL_NAME, mendNote } from '../ui/text.ts';
 import { createFate, type FateView } from '../ui/fate.ts';
 import { createSigns, type Sign } from '../ui/signs.ts';
 import { chapterPick } from '../ui/chapter-pick.ts';
@@ -19,10 +19,10 @@ export interface Arrow { x: number; y: number; angle: number; color: string; nam
 export interface CouchHud { arrows: readonly Arrow[]; /** giờ phòng */ now: number; floor: string; souls: number; /** lửa hồn lúc đầu lượt */ soulsMax: number; goal: string | null; fate: FateView | null; signs: readonly Sign[]; boss: { kind: EnemyKind; name: string; hp: number } | null; players: readonly SnapPlayer[] }
 
 export function createCouchScreen(net: CouchNet, on: { leave(): void; settings(s: Partial<RoomSettings>): void; resume(): void; stop(): void }) {
-  const qr = el('div', 'cq'), code = el('strong', 'ccode'), url = el('small'), list = el('div', 'clist'), hint = el('p', '', 'Quét mã bằng điện thoại để vào chơi (tối đa 4 người).');
+  const qr = el('div', 'cq'), code = el('strong', 'ccode'), url = el('small'), list = el('div', 'clist'), hint = el('p', '', 'Quét mã bằng điện thoại để vào chơi (tối đa 4 người).'), weak = el('small');
   const levels = LEVEL.hp.map((_, i) => button('small', () => on.settings({ level: i as RoomSettings['level'] }), LEVEL_NAME[i]));
   const chapters = chapterPick((cls, fn, ...kids) => button(cls, fn, ...kids), (chapter) => on.settings({ chapter }));
-  const lobby = el('div', 'clobby card', qr, el('div', 'cinfo', el('h2', '', 'Chơi chung một màn hình'), hint, code, url, chapters.box, el('div', 'crow', ...levels, button('small back', on.leave, 'Thoát'))), list);
+  const lobby = el('div', 'clobby card', qr, el('div', 'cinfo', el('h2', '', 'Chơi chung một màn hình'), hint, code, url, chapters.box, el('div', 'crow', ...levels, button('small back', on.leave, 'Thoát')), weak), list);
   const draft = el('div', 'cbanner card');
   const where = el('strong'), souls = el('span', 'csouls'), goal = el('div', 'cgoal card'), bossName = el('strong'), bossBar = el('i'), boss = el('div', 'cboss card', bossName, el('span', 'cmeter', bossBar));
   const cards = SEAT_COLORS.map((color) => {
@@ -57,6 +57,7 @@ export function createCouchScreen(net: CouchNet, on: { leave(): void; settings(s
           list.replaceChildren(...rows.map(([color, name, cls, note]) => { const row = el('div', 'cwho', el('b'), el('strong', '', name), el('span', '', cls), el('small', '', note)); row.style.setProperty('--c', color); return row; }));
         }
         levels.forEach((b, i) => b.classList.toggle('on', net.settings.level === i));
+        text(weak, mendNote(net.settings.level, info?.players ?? [])); weak.hidden = !weak.textContent;
         chapters.set(net.settings.chapter);
       }
       if (phase === 'draft') {

@@ -540,7 +540,8 @@ html, body { background: #1b1230; }
   .dg .lobby-chat .log p:nth-last-child(n+3) { display: none; }
   .dg .board { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 15em; gap: .5em; padding: .35em .5em; }
   .dg .go { flex-direction: row; flex-wrap: wrap; align-content: center; gap: .4em; }
-  .dg .go .lbl { display: none; }
+  .dg .go .lbl:not(.note) { display: none; }
+  .dg .go .note { width: 100%; line-height: 1.15; }
   .dg .go .segs { width: 100%; }
   .dg .go .btn.big { flex: 1; min-width: 0; min-height: 40px; font-size: 1.05em; white-space: nowrap; }
   .dg .btn.class-card { padding-block: .1em; }
