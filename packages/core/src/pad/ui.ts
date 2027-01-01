@@ -17,7 +17,7 @@ export interface PadGrid { cols: number; rows: number; on: number[]; turn: numbe
 export type PadUi =
   | { v: 'play'; theme: PadTheme; who?: { name: string; pic?: PadPic; /** thanh máu 0..1 */ bar?: number; /** chạm được: số nút */ i?: number }; /** all: mọi hướng · side: chỉ trái, phải, xuống (hiện mũi tên) · thiếu: không có cần */ stick?: 'all' | 'side'; buttons: PadButton[]; /** số nút của nút tạm dừng ở góc */ menu?: number; /** cả trang chỉ có một nút lớn: phóng to, đưa ra giữa nửa phải (vẫn hiện nút khác nếu khai) */ big?: true;
       /** lưới nhỏ chỉ người này thấy, vẽ giữa hai vùng tay. on: ô sáng (hàng * cols + cột); turn: độ xoay theo chiều kim đồng hồ cho cùng hướng với màn hình lớn */ grid?: PadGrid }
-  | { v: 'choose'; theme: PadTheme; title: string; /** 1..6 thẻ */ list: PadCard[]; /** id đang chọn */ picked?: string }
+  | { v: 'choose'; theme: PadTheme; title: string; /** 1..12 thẻ */ list: PadCard[]; /** id đang chọn */ picked?: string }
   | { v: 'note'; theme: PadTheme; title: string; text?: string; pic?: PadPic };
 
 const SLOTS = ['main', 'a', 'b', 'c', 'd', 'act'];
@@ -75,7 +75,7 @@ export function parseUi(v: unknown): PadUi | null {
   if (v.v === 'choose') {
     const list: PadCard[] = [];
     for (const c of Array.isArray(v.list) ? v.list : []) {
-      if (!isObj(c) || list.length >= 6) continue;
+      if (!isObj(c) || list.length >= 12) continue;
       const id = str(c.id, 32), label = str(c.label, 24);
       if (!id || !label || list.some((x) => x.id === id)) continue;
       const card: PadCard = { id, label }, desc = str(c.desc, 60), p = pic(c.pic);

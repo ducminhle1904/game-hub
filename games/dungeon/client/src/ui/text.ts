@@ -18,4 +18,8 @@ export const COMBOS: { need: ClassId[]; name: string; how: string }[] = [
   { need: ['archer', 'warrior'], name: 'Chí mạng', how: 'Atalanta đánh Máu đầu, Achilles húc khiên.' },
   { need: ['healer', 'warrior'], name: 'Lá chắn suối', how: 'Achilles giữ quái trong Suối Epidaurus, cả nhóm đứng sau.' },
   { need: ['healer', 'archer'], name: 'Trụ vững', how: 'Asclepius giữ Dây rắn, Atalanta trút tên.' },
+  { need: ['orpheus', 'warrior'], name: 'Đánh thức', how: 'Orpheus ru ngủ, Achilles húc khiên đánh thức: chí mạng.' },
+  { need: ['orpheus', 'heracles'], name: 'Đánh thức', how: 'Orpheus ru ngủ, Heracles bổ chùy đánh thức: chí mạng.' },
+  { need: ['medusa', 'warrior'], name: 'Đập tượng', how: 'Medusa hoá đá, Achilles đập vỡ.' },
+  { need: ['medusa', 'heracles'], name: 'Đập tượng', how: 'Medusa hoá đá, Heracles đập vỡ.' },
 ];

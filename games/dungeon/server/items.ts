@@ -1,5 +1,5 @@
 // Món đồ: nhặt, khiêng, ném, thùng nổ, tim, rương, lửa trại, và phím E.
-import { CAMP_HEAL, HEART, LEVEL, MOVE, PROPS, THROW, USE_RANGE } from '../shared/config.ts';
+import { CAMP_HEAL, CLASSES, HEART, LEVEL, MOVE, PROPS, THROW, USE_RANGE } from '../shared/config.ts';
 import { useRank } from '../shared/lantern.ts';
 import { inShape } from '../shared/shapes.ts';
 import type { Elem, Input, ObjDef, ObjKind, Shape, V2 } from '../shared/types.ts';
@@ -51,6 +51,7 @@ export function useKey(g: Game, p: Player): void {
   g.ev({ k: 'use', id: p.id, obj: o.id });
   // đèn tắt thì E là châm, đèn treo thì E là gỡ xuống: bộ phận đèn lo trước
   if (o.kind === 'lantern' && g.parts.list.some((part) => part.use?.(p, o))) return;
+  if (CARRY.has(o.kind) && p.held) return;
   if (CARRY.has(o.kind)) { p.carry = o.id; p.tie = 0; p.blocking = false; g.setObj(o, 1, p.id); }
   else if (o.kind === 'chest') {
     g.setObj(o, 1);
@@ -80,9 +81,10 @@ export function throwCarry(g: Game, p: Player, i: Input): void {
   const o = g.objs.get(p.carry);
   p.carry = -1;
   if (!o) return;
-  const to = aimAt(g, p, i, THROW.range), from = { x: p.m.x, z: p.m.z }, air = THROW.dur - THROW.windup;
+  const range = THROW.range * (CLASSES[p.cls].porter ?? 1);
+  const to = aimAt(g, p, i, range), from = { x: p.m.x, z: p.m.z }, air = THROW.dur - THROW.windup;
   // gần thì rơi nhanh, xa thì bay lâu
-  const dur = THROW.windup + air * (0.5 + (0.5 * Math.hypot(to.x - from.x, to.z - from.z)) / THROW.range);
+  const dur = THROW.windup + air * (0.5 + (0.5 * Math.hypot(to.x - from.x, to.z - from.z)) / range);
   // còn giữ chuột thì ném xong mới đánh, không chém đè lên động tác ném
   p.cd.a = Math.max(p.cd.a, g.now + THROW.rest);
   g.flights.push({ obj: o, by: p, at: g.now + dur, to, from });

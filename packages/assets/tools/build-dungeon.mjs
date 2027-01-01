@@ -164,7 +164,7 @@ async function prop(file, list, budget, made) {
   console.log(file, `${idx.length / 3} tam giác`);
 }
 
-// ── Bốn tướng Hy Lạp: đầu, tay, chân KayKit đổi màu theo ô bảng màu (8x8); thân và đồ dựng ở dungeon/greek.mjs ──
+// ── Bảy tướng Hy Lạp: đầu, tay, chân KayKit đổi màu theo ô bảng màu (8x8); thân và đồ dựng ở dungeon/greek.mjs ──
 const SKIN = 0xf3b48c;
 /** cols: ô cột của bảng màu -> màu mới, ô không khai giữ nguyên */
 const paint = (cols) => (c, [u, v]) => {
@@ -181,10 +181,10 @@ const underHood = (p) => {
   const back = p[1] < 1.5 ? -0.26 : -0.45;
   return p[2] < back ? [p[0], p[1], back + (p[2] - back) * 0.05] : p;
 };
-const hero = async (file, { head, hair, made, arm: [sleeve, cuff], leg: [boot, shin = SKIN, top = SKIN], warp }) => character(file, {
-  base: head, pack: ADV, parts: new RegExp(`^${head}_Head$`), recolor: paint({ 1: hair, 3: 0xe9b44c }), warp, made,
+const hero = async (file, { head, hair, made, skin, arm: [sleeve, cuff], leg: [boot, shin = skin ?? SKIN, top = skin ?? SKIN], warp }) => character(file, {
+  base: head, pack: ADV, parts: new RegExp(`^${head}_Head$`), recolor: paint({ 0: skin, 1: hair, 3: 0xe9b44c }), warp, made,
   more: [
-    { base: 'Mage', parts: /^Mage_Arm/, recolor: paint({ 0: sleeve, 4: cuff, 7: SKIN }) },
+    { base: 'Mage', parts: /^Mage_Arm/, recolor: paint({ 0: sleeve, 4: cuff, 7: skin ?? SKIN }) },
     { base: 'Rogue', parts: /^Rogue_Leg/, recolor: paint({ 3: boot, 0: shin, 7: top }) },
   ],
   budget: 12000,
@@ -193,6 +193,9 @@ await hero('hero_warrior.glb', { head: 'Knight', hair: 0xf0c869, made: 'achilles
 await hero('hero_mage.glb', { head: 'Mage', hair: 0x241a2e, made: 'medea', arm: [0x6b3fc4, 0xe9b44c], leg: [0x3a2358, 0x3a2358, 0x3a2358], warp: underHood });
 await hero('hero_archer.glb', { head: 'Rogue', hair: 0xc4562a, made: 'atalanta', arm: [SKIN, 0x7a4a30], leg: [0x7a4a30] });
 await hero('hero_healer.glb', { head: 'Barbarian', hair: 0xe8e2d6, made: 'asclepius', arm: [0xf6f0e0, 0xe9b44c], leg: [0x7a4a30] });
+await hero('hero_heracles.glb', { head: 'Barbarian', hair: 0x6b3a20, made: 'heracles', arm: [SKIN, 0x7a4a30], leg: [0x7a4a30] });
+await hero('hero_orpheus.glb', { head: 'Knight', hair: 0x8a5230, made: 'orpheus', arm: [0xfff4e4, 0xffc84a], leg: [0x7a4a30, SKIN, 0xc4548a], warp: underHelmet });
+await hero('hero_medusa.glb', { head: 'Mage', hair: 0x4e8440, skin: 0xb4d878, made: 'medusa', arm: [0xb4d878, 0xffc84a], leg: [0x4e7d3a, 0x4e7d3a, 0x4e7d3a], warp: underHood });
 
 const bone = /Arm|Body|Head|Jaw|Eyes|Leg|Skull/;
 

@@ -51,8 +51,10 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 
 - Icon chiêu, chân dung, biểu cảm nằm trong một tấm `/icons/dungeon.webp`, chụp từ model thật. Danh sách ô ở `client/src/ui/pics.ts`; đổi model hay danh sách thì chụp lại bằng `node tools/pics.mjs <địa chỉ Vite>`.
 - Phần tự sáng tô trắng trong Blender, game nhân màu vào.
-- Bốn tướng (Achilles `warrior`, Medea `mage`, Asclepius `healer`, Atalanta `archer`; id giữ theo dữ liệu đã lưu) là thân KayKit cộng đồ dựng ở `packages/assets/tools/dungeon/greek.mjs`. Dựng riêng: `build-dungeon.mjs --only=hero_`.
-- Năng lực của tướng (`melee`, `guard`, `tie`, `elem`...) khai trên `ClassDef`; chỉ rẽ theo id ở chỗ chạy chiêu và vẽ chiêu. Vũ khí dài dựng lên khi không đánh bằng `Def.carry` (`rigs.ts`).
+- Bảy tướng (Achilles `warrior`, Medea `mage`, Asclepius `healer`, Atalanta `archer`, id giữ theo dữ liệu đã lưu; `heracles`, `orpheus`, `medusa`) là thân KayKit cộng đồ dựng ở `packages/assets/tools/dungeon/greek.mjs`. Dựng riêng: `build-dungeon.mjs --only=hero_`.
+- Năng lực của tướng (`melee`, `guard`, `tie`, `elem`...) khai trên `ClassDef`; chỉ rẽ theo id ở chỗ chạy chiêu và vẽ chiêu. Vũ khí dài dựng lên khi không đánh bằng `Def.carry` (`rigs.ts`). Hình trạng thái của ba tướng sau (nâng quái, ru ngủ, bóng đi theo, hoá đá) ở `render/heroes2.ts`.
+- Chỉ tải GLB tướng đang dùng (`render/cast.ts`): menu bốn người, sảnh theo thẻ đang chọn, trận theo phòng. Chỗ cần model thì gọi `actors.want()`, đừng nạp cả `HEROES`.
+- Thêm tướng làm lệch chỉ số ô icon: chạy lại `tools/pics.mjs` (ra cả chân dung `/icons/dungeon-faces.webp`).
 
 - Không khí theo tầng ở bảng `LOOKS` của `client/src/render/looks.ts`, khoá là `FloorData.look` (`mist`: màu tuyến tính, độ đặc, đáy, bề dày). Đáy thấp hơn sàn để sương nằm ở vực; trong phòng đậm lên là che vòng báo đòn. Trại ngoài trời bật sương, các khu hầm tắt (`camp.ts`).
 - Vệt trăng trên sàn nằm chung mesh với luồng sáng ở `stage-env.ts` (thuộc tính `aKind`), không thêm lệnh vẽ.
@@ -113,7 +115,7 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 ## Thử
 - `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3 thêm được số phận con cọp: `?thu=c3:3:slain`. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.
 - Nhóm thử mỗi người một máy: `DUNGEON_THU=c3:1 pnpm dev` (hay `pnpm start`), mọi phòng của server đó vào thẳng tầng ấy. Bản Cloudflare không có đường này.
-- `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại.
+- `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại. `--with <id>`: đội nào cũng có tướng đó; so với bốn tướng cũ đo cùng cờ này (một mình 30 đến 100%, ba người 85 đến 100%), đừng so với đội xoay vòng. Tướng thắng ít thì xem bot chơi đúng chưa trước khi tăng số.
 - `/dungeon/?thu=<blind|coffin|mimic|illusion|senses|veil|realms>` rồi chơi một mình: ép một trò. Quan tài và kẻ giả dạng cần từ 2 người. `thu=<relics|whisper|win|lose>`: xuống tầng 1 hai giây rồi nhảy tới màn đó.
 - `/dungeon/dev-stage.html`, `dev-actors.html`, `dev-ui.html`, `dev-camp.html`: xem riêng cảnh, nhân vật và hiệu ứng, giao diện, các khu trại. `window.__game` trong trang chơi mở mọi phần cho máy thử.
 

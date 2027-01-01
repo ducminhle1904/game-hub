@@ -99,8 +99,8 @@ export class Bamboo implements Part {
     for (const p of s.party()) if (p.awaySince) s.world.push(p.m, MOVE.radius);
     const walls = this.walls(b.def.room, row);
     for (const f of [...s.foes.values()]) {
-      // đang bay trên đầu tre thì không dính, lao sát đất (Lợn Lòi) thì có; trùm không bao giờ dính
-      if (f.dead || f.room !== b.def.room || ENEMIES[f.kind].boss || s.now < (f.ai.pinRest ?? 0) || (f.leap?.up && s.now < f.leap.t1)) continue;
+      // đang bay trên đầu tre hay bị Heracles nâng thì không dính, lao sát đất (Lợn Lòi) thì có; trùm không bao giờ dính
+      if (f.dead || f.held || f.room !== b.def.room || ENEMIES[f.kind].boss || s.now < (f.ai.pinRest ?? 0) || (f.leap?.up && s.now < f.leap.t1)) continue;
       if (walls.some((w) => inBand(w, f.x, f.z, f.r))) this.pin(f, by);
     }
   }

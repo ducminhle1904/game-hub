@@ -13,7 +13,7 @@ export const BLIND = {
   /** giây bị dắt đi; ba tiếng phát đều trong lúc này */ led: 6, cues: 3,
   /** tầm nhìn lúc tới, thêm mỗi con quái chết, tầm nhìn trong mê lộ (m) */ sight: 3.6, perKill: 1.5, mazeSight: 6,
   /** giây kể từ lúc tới nơi: cổng đúng tự sáng, hết giờ được thả về không thưởng */ help: 50, limit: 75,
-  /** quái phòng giam theo class (Asclepius, Medea ít hơn): số lính mỗi đợt */ waves: { warrior: [3, 3], archer: [3, 2], mage: [2, 3], healer: [2, 2] },
+  /** quái phòng giam theo class (Asclepius, Medea ít hơn): số lính mỗi đợt */ waves: { warrior: [3, 3], archer: [3, 2], mage: [2, 3], healer: [2, 2], heracles: [3, 3], orpheus: [2, 2], medusa: [2, 2] },
   /** bước nhầm cổng */ wrongDmg: 10,
   /** đồng đội bấm G chỉ cổng: giây sáng, giây hồi mỗi người */ guide: 2.5, guideCd: 6,
   /** không bắt người dưới mức máu này */ minHp: 0.35,

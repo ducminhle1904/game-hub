@@ -72,7 +72,7 @@ export function createAudio(): AudioApi {
       out.connect(lp).connect(p).connect(sfx);
     } else out.connect(sfx);
     const v: Voice = { k, level, src: [], out, end: now };
-    const rate = (o?.rate ?? 1) * (k.startsWith('ui') || k === 'solved' || k === 'win' ? 1 : 0.93 + Math.random() * 0.14);
+    const rate = (o?.rate ?? 1) * (k.startsWith('ui') || k === 'note' || k === 'lyre' || k === 'solved' || k === 'win' ? 1 : 0.93 + Math.random() * 0.14);
     const start = (buf: AudioBuffer, r: number, g: number) => {
       const src = c.createBufferSource(), gain = c.createGain();
       src.buffer = buf; src.playbackRate.value = r; gain.gain.value = g;

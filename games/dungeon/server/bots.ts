@@ -1,7 +1,7 @@
 // Bot chơi như người: đọc những gì thấy trên màn hình, chỉ tác động qua Input, có độ trễ phản xạ và sai số ngắm.
 import { rng } from '@hub/core/math.ts';
-import { CLASSES, COMBO_GAP, DOWN, ENEMIES, MOVE, USE_RANGE, ZEUS, cleave } from '../shared/config.ts';
-import { inShape, yawTo } from '../shared/shapes.ts';
+import { CLASSES, COMBO_GAP, DOWN, ENEMIES, MEDUSA, MOVE, ORPHEUS, USE_RANGE, ZEUS, cleave } from '../shared/config.ts';
+import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { BTN } from '../shared/types.ts';
 import type { FloorData, FloorRoom, Input, ObjDef, Puzzle, Shape, Slot, V2 } from '../shared/types.ts';
 import type { Game } from './game.ts';
@@ -65,6 +65,7 @@ export class Bot {
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
     if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playLantern(this) || playFell(this) || playBamboo(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
+    else if (p.life === 'shade') this.follow();
     else if (p.life === 'up' && !this.dodge() && !this.revive()) {
       const r = g.active;
       if (!r) this.travel();
@@ -72,6 +73,7 @@ export class Bot {
       else this.fight(r);
     }
     this.unstick();
+    this.avert();
     this.prev = o.b;
     return o;
   }
@@ -169,6 +171,31 @@ export class Bot {
     if (this.go(who.m.x, who.m.z, DOWN.range - 0.5)) this.out.b |= BTN.USE;
     return true;
   }
+  /** làm bóng: nấp sau lưng người gọi mình về */
+  private follow(): void {
+    const o = this.g.player(this.p.shade!.by);
+    if (o) this.go(o.m.x - Math.sin(o.m.yaw) * 2.5, o.m.z - Math.cos(o.m.yaw) * 2.5, 0.5);
+  }
+  /** Orpheus đang dẫn bóng: không được quay mặt về phía họ */
+  private avert(): void {
+    const g = this.g, m = this.p.m, o = this.out;
+    const shades = g.all(this.p.realm).filter((q) => q.shade?.by === this.p.id);
+    if (!shades.length) return;
+    const bad = (yaw: number) => shades.some((q) => Math.abs(angDiff(yawTo(m.x, m.z, q.m.x, q.m.z), yaw)) <= ORPHEUS.half + 0.2);
+    if (!bad(o.yaw)) return;
+    for (const turn of [0.9, -0.9, 1.8, -1.8, Math.PI]) {
+      if (bad(o.yaw + turn)) continue;
+      o.yaw += turn; o.ax = m.x + Math.sin(o.yaw) * 3; o.az = m.z + Math.cos(o.yaw) * 3; o.b &= ~BTN.A;
+      return;
+    }
+  }
+  /** cú đánh tới của mình có phải đòn nặng */
+  private heavyNext(): boolean {
+    const p = this.p, c = CLASSES[p.cls];
+    return p.lionUntil > this.g.now || !!c.finish && p.combo === c.combo! - 2 && this.g.now - p.comboAt <= COMBO_GAP;
+  }
+  /** còn ai khác trong nhóm đánh nặng được để đánh thức */
+  private hammer(): boolean { return this.team().some((q) => q !== this.p && (CLASSES[q.cls].melee || q.cls === 'mage') && this.g.now >= q.cd.q - 1); }
   private ghost(): void {
     const mate = this.team()[0];
     if (!mate) return;
@@ -211,16 +238,46 @@ export class Bot {
     const m = this.p.m;
     let best: Foe | null = null, bs = Infinity;
     for (const f of this.g.foes.values()) {
-      if (f.dead || f.immune || f.spawn > this.g.now) continue;
+      if (f.dead || f.immune || f.held || f.spawn > this.g.now) continue;
       let s = dist(m, f);
       if (f.ai.state === 'revive') s -= 8;
       else if (f.kind === 'caster' || f.kind === 'shooter') s -= 3;
       else if (f.kind === 'skull') s -= 2;
       else if (f.kind === 'moth') s -= 3;
+      // đang ngủ: để dành cho người đánh nặng; đã hoá đá: ai đánh nặng được thì đập trước
+      if ((f.lull ?? 0) > this.g.now && !this.heavyNext() && this.hammer()) s += 12;
+      // tượng: Medusa luôn cắn trước cho kịp lúc còn đứng yên, người khác cần sẵn đòn nặng
+      const still = this.statue(f);
+      if (still && this.p.cls === 'medusa') s -= 6;
+      else if (still && CLASSES[this.p.cls].melee && CLASSES[this.p.cls].skills.q.heavy && this.ready('q')) s -= 4;
       if (!this.g.world.los(m, f)) s += 10;
       if (s < bs) { bs = s; best = f; }
     }
     return best;
+  }
+  /** còn đứng yên thành tượng đủ lâu để đáng đánh */
+  private statue(f: Foe): boolean { return Math.min(f.stone ?? 0, f.frozen) - this.g.now > 0.5; }
+  /** Medusa hé mắt: chỉ khi không có tượng nào trong tầm cắn; true = đang nhìn, khỏi cắn */
+  private gaze(f: Foe): boolean {
+    const g = this.g, m = this.p.m, o = this.out, shape = CLASSES.medusa.skills.b.shape!, bite = (CLASSES.medusa.skills.a.shape as { r: number }).r;
+    const live = [...g.foes.values()].filter((e) => !e.dead && !e.immune && !e.held && e.spawn <= g.now && (ENEMIES[e.kind].mass < 30 || (e.stagger > 60 && e.groggy <= g.now)) && g.world.los(m, e));
+    if (live.some((e) => this.statue(e) && dist(e, m) < bite + e.r + 1)) return false;
+    const fresh = live.filter((e) => !((e.stone ?? 0) > g.now) && dist(e, m) < (shape as { r: number }).r - 0.3);
+    // một con lẻ thì cắn luôn cho nhanh; nhìn là để khoá cả nhóm, con tinh nhuệ, hay lúc sắp gục
+    if (!fresh.length || (fresh.length < 2 && !ENEMIES[fresh[0].kind].elite && this.p.hp > this.p.mhp * 0.5)) return false;
+    // quái sát người đang gồng mà chưa kịp hoá đá thì lùi ra, không đứng nhìn
+    const danger = fresh.find((e) => e.ai.state === 'wind' && dist(e, m) < ENEMIES[e.kind].reach + 0.8 && MEDUSA.need - (e.gaze ?? 0) > e.ai.until - g.now);
+    // nhìn hướng trùm được nhiều con nhất
+    const seen = (a: Foe) => fresh.filter((e) => inShape(shape, m.x, m.z, yawTo(m.x, m.z, a.x, a.z), e.x, e.z, e.r)).length;
+    const at = fresh.includes(f) && seen(f) > 1 ? f : fresh.reduce((a, b) => (seen(b) > seen(a) || (seen(b) === seen(a) && dist(b, m) < dist(a, m)) ? b : a));
+    const d = dist(m, at), dx = (m.x - at.x) / (d || 1), dz = (m.z - at.z) / (d || 1), back = d < 3 || !!danger;
+    o.b &= ~BTN.A;
+    o.mx = back ? dx : 0; o.mz = back ? dz : 0;
+    if (back && !g.world.free(m.x + dx, m.z + dz, MOVE.radius)) { o.mx = -dz; o.mz = dx; }
+    if (danger) return true;
+    this.face(at.x, at.z);
+    o.b |= BTN.B;
+    return true;
   }
   private around(x: number, z: number, r: number): number {
     let n = 0;
@@ -230,7 +287,7 @@ export class Bot {
   /** hướng (chỉ bằng một con quái) để vùng thẳng toả từ mình trùm nhiều quái nhất */
   private lane(shape: Shape): { x: number; z: number; n: number } | null {
     const g = this.g, m = this.p.m;
-    const live = [...g.foes.values()].filter((f) => !f.dead && !f.immune && f.spawn <= g.now && g.world.los(m, f));
+    const live = [...g.foes.values()].filter((f) => !f.dead && !f.immune && !f.held && f.spawn <= g.now && g.world.los(m, f));
     let best: { x: number; z: number; n: number } | null = null;
     for (const f of live) {
       const yaw = yawTo(m.x, m.z, f.x, f.z);
@@ -259,6 +316,16 @@ export class Bot {
     if (this.light(r) || chop(this, r)) return;
     const f = this.pickFoe(), team = this.team();
     const low = team.reduce((a, b) => (b.hp / b.mhp < a.hp / a.mhp ? b : a), p), lowHp = low.hp / low.mhp;
+    if (p.cls === 'orpheus' && this.ready('r')) {
+      const down = g.all().some((q) => (q.life === 'down' || q.life === 'ghost') && dist(q.m, m) < 11);
+      if (down || team.filter((q) => q.hp < q.mhp * 0.5 && dist(q.m, m) < 11).length >= Math.min(2, team.length)) this.tap(BTN.R);
+    }
+    if (p.held) {
+      const at = this.lane({ k: 'cone', r: 9, a: 6.3 }) ?? f;
+      if (at) this.face(at.x, at.z);
+      this.tap(BTN.B);
+      return;
+    }
     if (CLASSES[p.cls].tie) {
       const hurt = team.filter((q) => q.hp < q.mhp * 0.55).length, down = g.all().some((q) => q.life === 'down' && dist(q.m, m) < 8.5);
       if (this.ready('r') && (down || hurt >= Math.min(2, team.length))) {
@@ -275,17 +342,32 @@ export class Bot {
     const lead = CLASSES[p.cls].melee ? 0 : d / (CLASSES[p.cls].skills.a.speed ?? 20);
     const ax = f.x + f.vx * lead + this.err.x, az = f.z + f.vz * lead + this.err.z;
     if (CLASSES[p.cls].melee) {
-      const reach = 2.2 + f.r * 0.6;
+      const reach = (p.cls === 'medusa' ? 2.8 : 2.2) + f.r * 0.6;
       if (d > reach) this.go(f.x, f.z, reach);
       this.face(ax, az);
       if (d <= reach + 0.5) {
         // giáo đâm thẳng: chọn hướng xiên được nhiều con nhất
-        const next = p.combo === 2 || g.now - p.comboAt > COMBO_GAP - 0.1 ? 0 : p.combo + 1;
-        const row = next < 2 ? this.lane(cleave(next)) : null;
+        const beats = CLASSES[p.cls].combo ?? 1, next = p.combo === beats - 1 || g.now - p.comboAt > COMBO_GAP - 0.1 ? 0 : p.combo + 1;
+        const row = beats > 1 && next < beats - 1 ? this.lane(cleave(next, p.cls)) : null;
         if (row && row.n > 1) this.face(row.x, row.z);
         o.b |= BTN.A;
       }
-      if (this.ready('q') && d < 5 && (d > 2 || f.ai.state === 'revive')) this.tap(BTN.Q);
+      const stone = (f.stone ?? 0) > g.now, crowd3 = this.around(m.x, m.z, 3.2);
+      // đang ngủ mà mình không đánh nặng được ngay thì chờ người khác
+      if ((f.lull ?? 0) > g.now && !this.heavyNext() && this.hammer()) o.b &= ~BTN.A;
+      if (p.cls === 'heracles') {
+        if (this.ready('q') && d < 3 && (crowd3 >= 2 || elite || stone)) this.tap(BTN.Q);
+        if (this.ready('b') && d < 2.2 + f.r) this.tap(BTN.B);
+        if (this.ready('r') && (this.around(m.x, m.z, 6) >= 3 || p.hp < p.mhp * 0.5)) this.tap(BTN.R);
+        return;
+      }
+      if (p.cls === 'medusa') {
+        if (this.ready('r') && (this.around(m.x, m.z, 7) >= 3 || (elite && d < 7) || p.hp < p.mhp * 0.4)) this.tap(BTN.R);
+        else if (this.ready('q') && (this.around(f.x, f.z, 2.8) >= 2 || elite)) this.tap(BTN.Q);
+        this.gaze(f);
+        return;
+      }
+      if (this.ready('q') && d < 5 && (d > 2 || f.ai.state === 'revive' || stone)) this.tap(BTN.Q);
       if (this.ready('r') && (this.around(m.x, m.z, 8) >= 4 || lowHp < 0.5 || elite)) this.tap(BTN.R);
       return;
     }
@@ -307,9 +389,13 @@ export class Bot {
       const n = Math.hypot(mx, mz) || 1;
       mx /= n; mz /= n;
     }
+    // không có đòn nặng: quái giơ khiên đang nhìn người khác thì vòng ra sau lưng nó
+    if (p.cls === 'orpheus' && f.block && team.length > 1 && f.ai.target !== p.id && see) {
+      this.go(f.x - Math.sin(f.yaw) * 5, f.z - Math.cos(f.yaw) * 5, 0.5); mx = o.mx; mz = o.mz;
+    }
     this.face(ax, az);
     o.mx = mx; o.mz = mz;
-    if (see) o.b |= BTN.A;
+    if (see && !((f.lull ?? 0) > g.now && this.hammer())) o.b |= BTN.A;
     const crowd = this.around(f.x, f.z, 3);
     if (p.cls === 'mage') {
       if (p.el !== 'fire') this.tap(BTN.B);
@@ -320,6 +406,10 @@ export class Bot {
       if (this.ready('r') && (crowd >= 3 || elite)) this.tap(BTN.R);
       else if (this.ready('q') && (elite || crowd >= 2 || f.block)) this.tap(BTN.Q);
       else if (this.ready('b') && crowd >= 3) this.tap(BTN.B);
+    } else if (p.cls === 'orpheus') {
+      if (this.ready('q') && see && d < 6.5 && (crowd >= 2 || elite || (close && dist(close, m) < 3))) this.tap(BTN.Q);
+      // đàn khi đồng đội đang chờ hồi chiêu, xen với đánh
+      else if (!close && Math.floor(g.now / 2) % 3 === 0 && team.some((q) => q !== p && dist(q.m, m) < 6.5 && (q.cd.q > g.now + 2 || q.cd.r > g.now + 4))) o.b = (o.b & ~BTN.A) | BTN.B;
     } else if (lowHp < 0.85 && low !== p && dist(low.m, m) < 10.5) { o.b |= BTN.B; o.ax = low.m.x; o.az = low.m.z; }
   }
 

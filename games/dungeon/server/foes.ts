@@ -12,7 +12,7 @@ import type { Foe, Part, Sim, TeleOpts } from './sim.ts';
 export const SPAWN_GRACE = 0.8;
 const MELEE_SLOTS = 3, REVIVE_TIME = 2, REVIVE_EVERY = 11, REVIVE_MAX = 3, SKULL_R = 2.4, SKULL_FOE_DMG = 40;
 
-export const helpless = (f: Foe, now: number) => f.stun > now || f.frozen > now || f.groggy > now;
+export const helpless = (f: Foe, now: number) => f.stun > now || f.frozen > now || f.groggy > now || (f.lull ?? 0) > now;
 
 /** đang trong cú nhảy, kể cả lúc khuỵu lấy đà: không ai đẩy được */
 const flying = (f: Foe, now: number) => !!f.leap && now < f.leap.t1;
@@ -79,7 +79,7 @@ export class Foes implements Part {
     for (const f of this.s.foes.values()) {
       if (f.dead || ENEMIES[f.kind].boss || f.kind === 'pile') continue;
       // đang ngủ hay do bộ phận khác lái (Điện Ngủ)
-      if (f.ai.hold) continue;
+      if (f.ai.hold || f.held) continue;
       this.think(f, dt);
       if (flying(f, this.s.now)) {
         const at = leapAt(f.leap!, this.s.now);
@@ -142,11 +142,11 @@ export class Foes implements Part {
   private separate(): void {
     const list = this.s.foes;
     for (const a of list.values()) {
-      if (a.dead || a.kind === 'pile' || a.ai.hold || a.kind === 'moth' || flying(a, this.s.now)) continue;
+      if (a.dead || a.kind === 'pile' || a.ai.hold || a.held || a.kind === 'moth' || flying(a, this.s.now)) continue;
       let moved = false;
       const ox = a.x, oz = a.z;
       for (const b of list.values()) {
-        if (a === b || b.dead || b.kind === 'moth' || flying(b, this.s.now)) continue;
+        if (a === b || b.dead || b.held || b.kind === 'moth' || flying(b, this.s.now)) continue;
         const dx = a.x - b.x, dz = a.z - b.z, min = (a.r + b.r) * 0.9, d2 = dx * dx + dz * dz;
         if (d2 >= min * min) continue;
         const d = Math.sqrt(d2), k = ((min - d) * ENEMIES[b.kind].mass) / (ENEMIES[a.kind].mass + ENEMIES[b.kind].mass) * 0.5;

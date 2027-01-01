@@ -2,6 +2,7 @@
 import type { ClassId, Slot } from '../../shared/types.ts';
 import type { CampSeat, CampView } from './contracts.ts';
 import { Camp } from './render/camp.ts';
+import { faces } from './ui/pics.ts';
 import { Fx } from './render/fx.ts';
 import { Gfx } from './render/gfx.ts';
 import type { FxCtx } from './contracts.ts';
@@ -58,7 +59,7 @@ void camp.load().then(async () => {
   camp.seats(seats, solo);
   const demo = q.get('demo') as Slot | null;
   if (demo) setTimeout(() => camp.demo(demo), 1200);
-  const faces = await camp.portraits(gfx.renderer);
-  for (const url of Object.values(faces)) { const i = new Image(); i.src = url; document.getElementById('faces')!.append(i); }
-  Object.assign(window, { __camp: { camp, gfx, faces, stats: () => ({ calls: info.render.calls, tris: info.render.triangles, ms }) } });
+  const pics = await faces();
+  for (const url of Object.values(pics)) { const i = new Image(); i.src = url; document.getElementById('faces')!.append(i); }
+  Object.assign(window, { __camp: { camp, gfx, faces: pics, stats: () => ({ calls: info.render.calls, tris: info.render.triangles, ms }) } });
 });

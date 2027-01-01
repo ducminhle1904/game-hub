@@ -182,7 +182,7 @@ export function createView(link: PadLink, feel: ReturnType<typeof createFeel>, n
         return b;
       });
       const grid = el('div', 'cards', ...cards);
-      grid.style.setProperty('--cols', String(cards.length > 4 ? 3 : cards.length));
+      grid.style.setProperty('--cols', String(cards.length > 6 ? Math.ceil(cards.length / 2) : cards.length > 4 ? 3 : cards.length));
       return [el('h1', '', ui.title), grid];
     });
     mark(ui.picked);

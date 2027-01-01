@@ -65,9 +65,13 @@ export class Puzzles implements Part {
     this.stop();
     this.s.clear(r, 'solved');
   }
+  /** id phiến → giờ hết lún */ private lingering = new Map<number, number>();
   private pressed(o: ObjDef): boolean {
     const s = this.s;
-    if (s.alive().some((p) => Math.hypot(p.m.x - o.x, p.m.z - o.z) <= PRESS)) return true;
+    const on = s.alive().filter((p) => Math.hypot(p.m.x - o.x, p.m.z - o.z) <= PRESS);
+    // Orpheus vừa bước khỏi thì phiến vẫn lún thêm một lúc
+    for (const p of on) { const t = CLASSES[p.cls].linger; if (t) this.lingering.set(o.id, s.now + t); }
+    if (on.length || (this.lingering.get(o.id) ?? 0) > s.now) return true;
     return s.floor.objs.some((d) => {
       if (d.kind !== 'crate' && d.kind !== 'barrel' && d.kind !== 'oil') return false;
       const c = s.obj(d.id);
@@ -154,5 +158,5 @@ export class Puzzles implements Part {
   }
   private pull(o: ObjDef): void { this.s.setObj(o, 1); this.solve(); }
 
-  reset(r: FloorRoom): void { if (this.room === r) this.stop(); }
+  reset(r: FloorRoom): void { this.lingering.clear(); if (this.room === r) this.stop(); }
 }
