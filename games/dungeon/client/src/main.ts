@@ -730,7 +730,8 @@ function foeTags(): HudState['boss'] {
     // đoạn của Kẻ Dắt Hồn và Mộc Tinh suy từ máu: nạp lại trang giữa trận thì không còn sự kiện chuyển đoạn
     const marks = kind === 'keeper' ? LANTERN.keeper.phases : kind === 'treant' ? TREANT.phases : null;
     if (marks) bossPhase = 1 + marks.filter((m) => e[5] / 1000 <= m).length;
-    if (kind === 'tiger') { if (vote || !e[5] || e[6] & EF.IMMUNE) continue; bossPhase = 1 + TIGER.phases.filter((m) => e[5] / 1000 <= m).length; }
+    // luật giữ cọp đã quỵ ở 1 máu: máy vừa vào lại không có tin bỏ phiếu thì nhận ra bằng số máu
+    if (kind === 'tiger') { if (vote || e[5] <= 1 || e[6] & EF.IMMUNE) continue; bossPhase = 1 + TIGER.phases.filter((m) => e[5] / 1000 <= m).length; }
     if (ENEMIES[kind].boss) { boss = { kind, name: ENEMIES[kind].name, hp: e[5] / 1000, stagger: e[8] / 100, phase: bossPhase, immune: !!(e[6] & EF.IMMUNE) && ((boss as HudState['boss'])?.immune ?? true) }; if (e[6] & EF.STUN) boss.stagger = 1; continue; }
     const h = actors.head(e[0], true, v2), sc = h && screen(h.x, h.y + 0.25, h.z);
     const elite = !!ENEMIES[kind].elite, quiet = couch.on && !elite && performance.now() - (struck.get(e[0]) ?? -1e9) > 2000;
