@@ -8,11 +8,25 @@ const SLIM = 0.45, WIDE = 0.95, STEP = 0.25;
 /** [thân nhỏ, thân to, sai số của lưới dò]: luật, và bản chặt hơn để dùng lúc đặt vật */
 const LOOSE = [SLIM, WIDE, 0.1] as const, TIGHT = [0.36, 1.12, 0] as const;
 
+const discs = new Map<string, { di: Int8Array; dj: Int8Array; far: Float32Array }>();
+/** các ô trong tầm wide + slack, gần trước xa sau */
+function disc([, wide, slack]: readonly [number, number, number], step: number): { di: Int8Array; dj: Int8Array; far: Float32Array } {
+  const key = `${wide},${slack},${step}`, had = discs.get(key);
+  if (had) return had;
+  const reach = Math.ceil((wide + slack) / step), l: [number, number, number][] = [];
+  for (let j = -reach; j <= reach; j++) for (let i = -reach; i <= reach; i++) { const d = Math.hypot(i, j) * step; if (d <= wide + slack) l.push([i, j, d]); }
+  l.sort((a, b) => a[2] - b[2]);
+  const out = { di: Int8Array.from(l, (o) => o[0]), dj: Int8Array.from(l, (o) => o[1]), far: Float32Array.from(l, (o) => o[2]) };
+  discs.set(key, out);
+  return out;
+}
+
 /** Lưới khoảng cách tới vật cản của một khung sân, thêm dần từng hộp. */
 export class Yard {
   readonly w: number; readonly h: number;
   private free: Float32Array;
   /** những ô đã hỏng sẵn từ vỏ phòng, không tính cho vật đặt thêm */ private was: { loose: Uint8Array; tight: Uint8Array; lost: Uint8Array; far: Uint8Array } | null = null;
+  private todo?: Int32Array; private tmp?: Uint8Array; private near?: Uint8Array; private back?: Float32Array;
   readonly x0: number; readonly z0: number; /** bước lưới, m */ readonly step: number;
   constructor(boxes: readonly Box[], x0: number, z0: number, x1: number, z1: number, step = STEP) {
     this.x0 = x0; this.z0 = z0; this.step = step;
@@ -34,24 +48,30 @@ export class Yard {
       if (d < this.free[k]) this.free[k] = d;
     }
   }
-  /** Những chỗ thân `slim` đứng được mà thân `wide` không tới sát được (chỉ số ô); slack = sai số của lưới dò. */
-  private narrow([i0, j0, i1, j1]: readonly number[], [slim, wide, slack]: readonly [number, number, number]): number[] {
-    const { w, h, free } = this, reach = Math.ceil((wide + slack) / this.step), out: number[] = [], disc: number[] = [];
-    for (let j = -reach; j <= reach; j++) for (let i = -reach; i <= reach; i++) if (Math.hypot(i, j) * this.step <= wide + slack) disc.push(i, j);
+  /** Những chỗ thân `slim` đứng được mà thân `wide` không tới sát được (chỉ số ô); slack = sai số của lưới dò. `old`: ô đã hỏng sẵn thì bỏ qua, gặp ô hỏng mới là dừng. */
+  private narrow([i0, j0, i1, j1]: readonly number[], rule: readonly [number, number, number], old?: Uint8Array): number[] {
+    const { w, h, free, step } = this, [slim, wide] = rule, { di, dj, far } = disc(rule, step), n = far.length, out: number[] = [];
+    let hit = 0;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const c = free[j * w + i];
-      if (c < slim || c >= wide) continue;
-      let ok = false;
-      for (let d = 0; d < disc.length && !ok; d += 2) { const a = i + disc[d], b = j + disc[d + 1]; ok = a >= 0 && b >= 0 && a < w && b < h && free[b * w + a] >= wide; }
-      if (!ok) out.push(j * w + i);
+      const k = j * w + i, c = free[k];
+      if (c < slim || c >= wide || old?.[k]) continue;
+      // ô bên cạnh vừa tìm thấy ở hướng nào thì hướng đó thường còn đúng
+      const ha = i + di[hit], hb = j + dj[hit];
+      if (ha >= 0 && hb >= 0 && ha < w && hb < h && free[hb * w + ha] >= wide) continue;
+      // khoảng cách đổi không nhanh hơn bước đi, nên chỗ đủ rộng không thể gần hơn wide - c
+      let d = 0, top = n;
+      while (d < top) { const m = (d + top) >> 1; if (far[m] < wide - c - 1e-4) d = m + 1; else top = m; }
+      for (; d < n; d++) { const a = i + di[d], b = j + dj[d]; if (a >= 0 && b >= 0 && a < w && b < h && free[b * w + a] >= wide) break; }
+      if (d < n) hit = d;
+      else { out.push(k); if (old) return out; }
     }
     return out;
   }
   /** Các khe kẹt theo luật, cả sân. */
   pinches(): V2[] { return this.narrow([0, 0, this.w - 1, this.h - 1], LOOSE).map((k) => ({ x: this.x0 + (k % this.w) * this.step, z: this.z0 + Math.floor(k / this.w) * this.step })); }
   /** 1 = thân cỡ `r` đứng được mà không đi tới được từ chỗ rộng nhất của sân */
-  private cut(r: number): Uint8Array {
-    const { w, free } = this, n = free.length, out = new Uint8Array(n), todo = new Int32Array(n);
+  private cut(r: number, out: Uint8Array = new Uint8Array(this.free.length)): Uint8Array {
+    const { w, free } = this, n = free.length, todo = (this.todo ??= new Int32Array(n));
     let top = 0, from = 0;
     for (let k = 0; k < n; k++) { out[k] = free[k] >= r ? 1 : 0; if (free[k] > free[from]) from = k; }
     if (out[from]) { out[from] = 0; todo[top++] = from; }
@@ -64,14 +84,39 @@ export class Yard {
     }
     return out;
   }
+  /** Hộp vừa đặt có tách rời chỗ nào không. Các ô sát phần vừa mất còn thông nhau ngay quanh hộp thì chắc chắn không; khác thì mới loang cả sân. */
+  private parts(r: number, old: Uint8Array, back: Float32Array, [i0, j0, i1, j1]: readonly number[]): boolean {
+    const { w, free } = this, W = i1 - i0 + 1, H = j1 - j0 + 1, mark = (this.near ??= new Uint8Array(free.length)).fill(0, 0, W * H), todo = (this.todo ??= new Int32Array(free.length));
+    let first = -1, left = 0, top = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const k = (j0 + j) * w + i0 + i;
+      if (free[k] < r) continue;
+      // sát một ô vừa mất
+      if ((i && back[k - 1] >= r && free[k - 1] < r) || (i < W - 1 && back[k + 1] >= r && free[k + 1] < r) || (j && back[k - w] >= r && free[k - w] < r) || (j < H - 1 && back[k + w] >= r && free[k + w] < r)) { mark[j * W + i] = 2; left++; if (first < 0) first = j * W + i; } else mark[j * W + i] = 1;
+    }
+    if (!left) return false;
+    todo[top++] = first; left--; mark[first] = 0;
+    while (top && left) {
+      const c = todo[--top], i = c % W;
+      for (let d = 0; d < 4; d++) {
+        const q = d === 0 ? (i ? c - 1 : -1) : d === 1 ? (i < W - 1 ? c + 1 : -1) : d === 2 ? c - W : c + W;
+        if (q >= 0 && q < W * H && mark[q]) { if (mark[q] === 2) left--; mark[q] = 0; todo[top++] = q; }
+      }
+    }
+    if (!left) return false;
+    const now = this.cut(r, (this.tmp ??= new Uint8Array(this.free.length)));
+    for (let k = 0; k < now.length; k++) if (now[k] && !old[k]) return true;
+    return false;
+  }
   /** Thêm hộp nếu nó không sinh khe kẹt, không cắt rời góc nào với cả thân nhỏ lẫn quái to (cổ chai ngắn); không được thì giữ nguyên và trả false. Xét thêm một lượt chặt hơn luật để bù bước dò. */
   add(b: Box): boolean {
     const mark = (l: number[]) => { const m = new Uint8Array(this.free.length); for (const k of l) m[k] = 1; return m; }, all = [0, 0, this.w - 1, this.h - 1];
-    const was = (this.was ??= { loose: mark(this.narrow(all, LOOSE)), tight: mark(this.narrow(all, TIGHT)), lost: this.cut(SLIM), far: this.cut(WIDE) });
-    const [i0, j0, i1, j1] = this.span(b, 1.5), rows = Array.from({ length: Math.max(0, j1 - j0 + 1) }, (_, j) => this.free.slice((j0 + j) * this.w + i0, (j0 + j) * this.w + i1 + 1)), area = this.span(b, 2.6);
+    const was = (this.was ??= { loose: mark(this.narrow(all, LOOSE)), tight: mark(this.narrow(all, TIGHT)), lost: this.cut(SLIM), far: this.cut(WIDE) }), area = this.span(b, 2.6), back = (this.back ??= new Float32Array(this.free.length));
+    const [i0, j0, i1, j1] = area, copy = (from: Float32Array, to: Float32Array) => { for (let j = j0; j <= j1; j++) for (let k = j * this.w + i0; k <= j * this.w + i1; k++) to[k] = from[k]; };
+    copy(this.free, back);
     this.lay(b);
-    if (this.narrow(area, TIGHT).every((k) => was.tight[k]) && this.narrow(area, LOOSE).every((k) => was.loose[k]) && this.cut(SLIM).every((v, k) => !v || was.lost[k]) && this.cut(WIDE).every((v, k) => !v || was.far[k])) return true;
-    rows.forEach((r, j) => this.free.set(r, (j0 + j) * this.w + i0));
+    if (!this.narrow(area, TIGHT, was.tight).length && !this.narrow(area, LOOSE, was.loose).length && !this.parts(SLIM, was.lost, back, area) && !this.parts(WIDE, was.far, back, area)) return true;
+    copy(back, this.free);
     return false;
   }
   /** chỗ này còn cách mọi vật từ r trở lên */
@@ -102,7 +147,7 @@ function coffer(k: Kit, r: Room, slots: Slot[], y: Yard): void {
   const spot = slots.flatMap((s) => [-1.2, -0.6, 0, 0.6, 1.2].map((t) => ({ s, x: s.x + s.nz * t + s.nx * 0.8, z: s.z - s.nx * t + s.nz * 0.8, r: (Math.atan2(s.nx, s.nz) * 180) / Math.PI, o: k.rand() })));
   spot.sort((a, b) => a.o - b.o);
   for (const min of [5.5, 3]) for (const p of spot) {
-    if (far(p.x, p.z) < min || !y.add({ x: p.x, z: p.z, hx: 0.85, hz: 0.65, r: p.r })) continue;
+    if (far(p.x, p.z) < min || !y.clear(p.x, p.z, 0.6) || !y.add({ x: p.x, z: p.z, hx: 0.85, hz: 0.65, r: p.r })) continue;
     p.s.used = true;
     k.obj('chest', p.x, p.z, p.r, r.id);
     return;
