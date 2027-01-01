@@ -107,10 +107,11 @@ export class Bot {
       this.jam = stuck ? this.jam + 1 : 0;
       // bị thùng vây kín thì bốc một cái lên
       if (this.jam >= 4 && this.p.carry < 0) this.tap(BTN.USE);
-      // lắc qua lại giữa hai lối thì mỗi nhịp vẫn đi được nửa mét: xét thêm cả quãng dài
+      // lắc qua lại giữa hai lối thì mỗi nhịp vẫn đi được: quẩn trong 12 m suốt 12 giây cũng là kẹt
       const l = this.loop;
-      if (g.active || Math.hypot(o.mx, o.mz) < 0.5 || dist(m, l) > 3) { l.x = m.x; l.z = m.z; l.at = g.now; }
-      if ((this.jam >= 8 || g.now - l.at > 8) && g.floor.fell) { l.at = g.now; this.jam = 0; this.way = wayOut(this, this.aim.x, this.aim.z); this.wayUntil = g.now + 8; }
+      if (g.active || Math.hypot(o.mx, o.mz) < 0.5 || dist(m, l) > 12) { l.x = m.x; l.z = m.z; l.at = g.now; }
+      const lost = g.now - l.at > 12;
+      if ((this.jam >= 8 || lost) && g.floor.fell) { l.at = g.now; this.jam = 0; this.way = wayOut(this, this.aim.x, this.aim.z, lost ? 240 : 80); this.wayUntil = g.now + (lost ? 15 : 8); if (!this.way.length) this.skip.add(this.want); }
       if (stuck) { this.sideUntil = g.now + 0.4; this.side = this.rand() < 0.5 ? 1 : -1; }
       this.stuckAt = g.now; this.last.x = m.x; this.last.z = m.z;
     }
@@ -389,10 +390,10 @@ export class Bot {
     }
     if (p.hp < p.mhp * 0.5) for (const h of g.objs.values()) if (h.kind === 'heart' && h.st !== 2 && dist(h, m) < 9 && this.nav.clear(m.x, m.z, h.x, h.z)) { this.go(h.x, h.z, 0.3); return; }
     if (!f) { this.go((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, 4); return; }
-    // lính khiên vướng thân cây không tới được: bắn mãi vào khiên thì không xong, phải lại sát cho nó ra đòn
-    const w = this.wall;
-    if (!g.floor.fell || f.kind !== 'guard' || f.hp !== w.hp || dist(f, w) > 2) { w.x = f.x; w.z = f.z; w.hp = f.hp; w.at = g.now; }
-    else if (g.now - w.at > 5 && dist(m, f) > 1.8) {
+    // con vướng sau thân cây, hay lính khiên đỡ hết: đứng bắn mãi thì không xong, phải vòng tới tận nơi
+    const w = this.wall, hid = !g.world.los(m, f);
+    if (!g.floor.fell || (f.kind !== 'guard' && !hid) || f.hp !== w.hp || dist(f, w) > 2) { w.x = f.x; w.z = f.z; w.hp = f.hp; w.at = g.now; }
+    else if (g.now - w.at > 5 && dist(m, f) > (hid ? 1.8 : 2.4)) {
       // lắc qua lại giữa hai lối thì bộ đếm kẹt không đầy: quá 10 giây thì tự dò đường vòng
       if (g.now - w.at > 10 && !this.way.length) { this.way = wayOut(this, f.x, f.z); this.wayUntil = g.now + 8; }
       this.go(f.x, f.z, 1.6); return;

@@ -169,7 +169,7 @@ describe('mã dùng chung', () => {
 
 describe('đi tiếp sang chương sau', () => {
   /** phòng hai người, thắng hoặc thua ở cuối chương `ch`; lượt đã tiêu phép, lửa hồn và thời gian */
-  const ended = (win: boolean, ch: 1 | 2 = 1) => {
+  const ended = (win: boolean, ch: 1 | 2 | 3 = 1) => {
     const clock = { now: 0 }, room = makeDungeon().room('TEST', clock, { level: 2, chapter: ch });
     const got: ServerMsg[][] = [[], []];
     const [host, guest] = got.map((list, i) => new Player(i + 1, `P${i + 1}`, 0, false, (s) => list.push(JSON.parse(s))));
@@ -214,10 +214,10 @@ describe('đi tiếp sang chương sau', () => {
     room.handle(host, { t: 'next' });
     expect([room.game.phase, room.settings.chapter]).toEqual(['over', 1]);
   });
-  it('thắng chương 2 là hết, không đi tiếp được', () => {
-    const { room, g, host } = ended(true, 2);
+  it('thắng chương cuối là hết, không đi tiếp được', () => {
+    const { room, g, host } = ended(true, 3);
     room.handle(host, { t: 'next' });
-    expect([g.phase, g.chapter]).toEqual(['over', 2]);
+    expect([g.phase, g.chapter]).toEqual(['over', 3]);
   });
   it('nối lại ở màn kết vẫn nhận tổng kết thắng chương 1 và đi tiếp được', () => {
     const { room, g, host, got } = ended(true);
@@ -321,7 +321,7 @@ describe('thành tích theo chương', () => {
     check();
     expect(cloudSave.write(JSON.parse(save))).toBe(true);
     check();
-    expect(progress()!.badges).toHaveLength(5);
+    expect(progress()!.badges).toHaveLength(8);
   });
   it('huy hiệu chương 3 chỉ hiện ở sảnh khi chương đã mở, dù đã thắng ở chương ẩn', () => {
     store();

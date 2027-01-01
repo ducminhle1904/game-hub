@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rng } from '@hub/core/math.ts';
 import { Predictor } from '@hub/core/net/predict.ts';
 import { CHAPTERS } from '../shared/chapters.ts';
-import { BAMBOO, BOAR, DT, INPUT_BATCH, MOVE, PUZZLE, SCALE } from '../shared/config.ts';
+import { BAMBOO, BOAR, DT, INPUT_BATCH, MOVE, PUZZLE, SCALE, hardOf } from '../shared/config.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { advance, clone, glide, newSoul, nodeAt, solve, turnBack } from '../shared/guide.ts';
 import type { GuideState } from '../shared/guide.ts';
@@ -125,12 +125,12 @@ describe('kẹp quái', () => {
   it('mất 140 nhân SCALE.hp, dính 3 giây có bit PINNED, ăn đòn gấp 1,6, không bị chen đi, rồi được thả', () => {
     for (const size of [1, 4]) {
       const { t, r, f } = pinch('brute', 0.9, size), lost = f.mhp - f.hp;
-      expect(lost).toBeCloseTo(BAMBOO.dmg * SCALE.hp[size - 1], 3);
+      expect(lost).toBeCloseTo((BAMBOO.dmg * SCALE.hp[size - 1]) / hardOf('hp', 3, t.g.level, size), 3);
       const at = { x: f.x, z: f.z }, hp = f.hp;
       // con khác chen vào không đẩy được
       const g = t.dummy('guard', f.x + 0.3, f.z + 0.3, r.id);
       t.g.hurtFoe(f, { by: null, dmg: 10 });
-      expect(hp - f.hp).toBeCloseTo(10 * BAMBOO.mul, 5);
+      expect(hp - f.hp).toBeCloseTo((10 * BAMBOO.mul) / hardOf('hp', 3, t.g.level, size), 5);
       t.run(0.5);
       expect([f.x, f.z]).toEqual([at.x, at.z]);
       expect(g.x !== at.x).toBe(true);

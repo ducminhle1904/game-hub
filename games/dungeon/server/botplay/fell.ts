@@ -42,21 +42,23 @@ export function play(b: Bot): boolean {
   return true;
 }
 /** Mấy mét đầu của lối tới (gx, gz), dò sát theo hộp chắn. Ở khe hẹp giữa hai thân cây, lưới tìm đường 1 m cứ bảo tới rồi lùi nên bot quay qua quay lại mãi; người thật thì lách qua được. */
-export function wayOut(b: Bot, gx: number, gz: number): V2[] {
-  const S = 0.2, MAX = 80, w = b.g.world, m = b.p.m, from = new Map<string, string>([['0,0', '']]), q: [number, number][] = [[0, 0]];
+export function wayOut(b: Bot, gx: number, gz: number, steps = 80): V2[] {
+  const S = 0.2, w = b.g.world, m = b.p.m, from = new Map<string, string>([['0,0', '']]), q: [number, number][] = [[0, 0]];
   const far = (x: number, z: number) => Math.hypot(m.x + x * S - gx, m.z + z * S - gz);
   let best = '0,0', bd = far(0, 0);
-  for (let i = 0; i < q.length && i < 60_000 && bd > 0.5; i++) {
+  for (let i = 0; i < q.length && i < 400_000 && bd > 0.5; i++) {
     const [x, z] = q[i], k = `${x},${z}`, d = far(x, z);
     if (d < bd) { bd = d; best = k; }
     for (const [nx, nz] of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]] as const) {
       const n = `${nx},${nz}`;
-      if (!from.has(n) && w.free(m.x + nx * S, m.z + nz * S, MOVE.radius)) { from.set(n, k); q.push([nx, nz]); }
+      if (!from.has(n) && w.free(m.x + nx * S, m.z + nz * S, MOVE.radius - 0.05)) { from.set(n, k); q.push([nx, nz]); }
     }
   }
+  // đi đường dài mà dò hết vẫn không tới: đích ở sau cửa còn khoá
+  if (steps > 80 && bd > 3) return [];
   const way: V2[] = [];
   for (let k = best; k && k !== '0,0'; k = from.get(k)!) { const [x, z] = k.split(',').map(Number); way.unshift({ x: m.x + x * S, z: m.z + z * S }); }
-  return way.slice(0, MAX);
+  return way.slice(0, steps);
 }
 /** Tới đứng ở phía `side` của cây rồi đánh vào gốc. */
 export function swing(b: Bot, o: ObjDef, side: V2): void {
