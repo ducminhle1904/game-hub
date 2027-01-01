@@ -128,7 +128,10 @@ export interface TideState { st: TideStep; until: number; sunk?: boolean }
 
 /** Giữ chỗ: PR của từng tầng khai thêm trường vào kiểu của mình. rooms = id phòng có luật đó. */
 export interface FellDef { rooms: number[] }
-export interface RaftDef { rooms: number[] }
+/** dir: bè trôi về phía z lớn (1) hay z nhỏ (-1); slow: chặng êm, đá thưa */
+export interface RaftDef { rooms: number[]; dir: 1 | -1; slow: number }
+/** Bè của chặng đang chạy. dist, off: xem shared/raft.ts; end = dist lúc cập bến, 0 = chưa biết */
+export interface RaftState { dist: number; off: number; end: number }
 export interface BambooDef { rooms: number[] }
 /** số phận con cọp ở cuối tầng 1 chương 3: được rút xương tha, hay bị kết liễu */
 export type Fate = 'saved' | 'slain';
@@ -276,9 +279,9 @@ export type GameEvent =
   | { k: 'fell'; obj: number; yaw: number; dur: number }
   /** dãy tre `row` (0 ngà, 1 lam) mọc lên sau dur giây */
   | { k: 'bamboo'; row: 0 | 1; dur: number }
-  /** bè của phòng rời bến, cập bến */
-  | { k: 'raft'; room: number; what: 'go' | 'dock' }
-  /** đá ngầm quét qua (x,z) sau dur giây */
+  /** bè của phòng rời bến, vướng bãi bồi, bến đã hiện, cập bến; vớt được hàng; vào đúng hay sai cửa sông (n = ngã 0..2) */
+  | { k: 'raft'; room: number; what: 'go' | 'stuck' | 'dock' | 'end' | 'catch' | 'pass' | 'whirl'; n: number }
+  /** vệt đá đã chốt: dur giây nữa quét vùng rộng RAFT.rock.w dọc bè, tâm ở x; z là mũi bè */
   | { k: 'rock'; x: number; z: number; dur: number }
   /** chiêu của cọp và của Mộc Tinh: con `id` ở (x,z) diễn `what` trong dur giây */
   | { k: 'tiger'; what: string; id: number; x: number; z: number; dur: number }
@@ -312,7 +315,7 @@ export type ServerMsg =
   | CommonServerMsg<RoomInfo, RoomListing>
   /** vào tầng (hoặc nối lại giữa tầng): client tự buildFloor(n, seed, size, ch) rồi đặt trạng thái objs */
   | { t: 'floor'; ch: ChapterId; n: number; seed: number; size: number; objs: ObjState[]; /** đồ sinh thêm ngoài FloorData.objs */ extra: ObjDef[]; /** phòng đã xong */ done: number[]; /** phòng đang diễn, cho người vào lại giữa chừng */ active?: number; zones: Extract<GameEvent, { k: 'zone' }>[]; now: number }
-  | { t: 's'; now: number; ack: number; me: SelfState; p: SnapPlayer[]; e: SnapEnemy[]; /** đèn rước [x, z, bán kính sáng], bán kính 0 = tắt; chỉ có ở tầng có đèn */ lamp?: [number, number, number]; /** bè [đã trôi, lệch ngang], mét; chỉ có ở tầng bè */ raft?: [number, number]; /** chỉ những món vừa đổi */ o?: ObjState[]; ev?: GameEvent[] }
+  | { t: 's'; now: number; ack: number; me: SelfState; p: SnapPlayer[]; e: SnapEnemy[]; /** đèn rước [x, z, bán kính sáng], bán kính 0 = tắt; chỉ có ở tầng có đèn */ lamp?: [number, number, number]; /** bè [đã trôi, lệch ngang, mét cập bến (0 = chưa biết)]; chỉ có khi một chặng đang chạy */ raft?: [number, number, number]; /** chỉ những món vừa đổi */ o?: ObjState[]; ev?: GameEvent[] }
   | { t: 'draft'; list: string[]; ends: number; /** id người đã chọn xong */ done: number[]; /** lời mời riêng, chỉ người được mời nhận */ whisper?: { boon: string; /** lửa hồn cả nhóm mất */ cost: number } }
   | { t: 'mind'; m: Mind }
   /** ô an toàn, chỉ gửi cho người đang được thấy; null = thôi thấy */

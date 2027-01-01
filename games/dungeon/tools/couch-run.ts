@@ -9,7 +9,7 @@ import type { Game } from '../server/game.ts';
 import type { Player } from '../server/player.ts';
 import { CHAPTERS } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
-import { CLASSES, DT } from '../shared/config.ts';
+import { CLASSES, DT, RAFT } from '../shared/config.ts';
 import { BTN } from '../shared/types.ts';
 import type { ClassId, Input, ObjDef, ServerMsg } from '../shared/types.ts';
 import type { World } from '../shared/world.ts';
@@ -110,7 +110,7 @@ export function playCouch(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1
     if (g.n !== floor || !g.running) { res.floors.push(now - floorAt); floor = g.n; floorAt = now; }
     let hp = 0;
     if (g.active && !g.active.puzzle) for (const f of g.foes.values()) hp += Math.ceil(f.hp / 20);
-    const key = `${g.n}/${g.done.size}/${g.active?.id}/${hp}/${g.souls}`;
+    const key = `${g.n}/${g.done.size}/${g.active?.id}/${hp}/${g.souls}/${g.active?.puzzle && g.raft ? Math.floor(g.raft.dist / RAFT.fork.len) : ''}`;
     if (key !== mark) { mark = key; progress = now; } else if (!stall && now - progress > STUCK) stall = where();
   }
   if (g.running) res.stuck = stall || where();

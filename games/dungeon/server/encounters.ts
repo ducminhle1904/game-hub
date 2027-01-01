@@ -18,12 +18,16 @@ export function waveList(wave: Partial<Record<EnemyKind, number>>, size: number,
   });
 }
 
+/** Nhịp đợt do bộ phận của tầng giữ: đợt thứ n (từ 0) đã tới lúc chưa, thả một con, và sạch quái rồi thì phòng đã xong hẳn chưa. */
+export interface Pace { due(n: number): boolean; put(kind: EnemyKind, r: FloorRoom): void; done(): boolean }
+
 export class Encounters implements Part {
   private first = new Map<number, number>();
   private wave = -1; private size = 0; private queue: EnemyKind[] = [];
   /** giờ được thả đợt sau, 0 = chưa tới lúc chờ */ private restAt = 0;
   private s: Sim; private foes: Foes;
   /** loài có chỗ hiện riêng (Cá Xương trong rãnh) */ readonly home: Partial<Record<EnemyKind, (r: FloorRoom) => V2>> = {};
+  /** phòng có nhịp riêng (bè): theo id phòng */ readonly pace = new Map<number, Pace>();
   private started: (r: FloorRoom) => void;
   /** số chỗ phải chừa cho trò đang chờ thả quái */
   private owed: () => number;
@@ -77,12 +81,12 @@ export class Encounters implements Part {
     return s.world.free(x, z, 0.6) ? { x, z } : a;
   }
   private waves(r: FloorRoom): void {
-    const s = this.s, waves = r.waves!;
+    const s = this.s, waves = r.waves!, pace = this.pace.get(r.id);
     let n = 0;
     for (const f of s.foes.values()) if (!f.dead && f.room === r.id) n++;
     // mức Dễ luôn giữ nhịp thường để không bị dồn đông
     const rush = (s.level > 0 && r.early?.[s.level - 1]) || 0.25;
-    const due = !this.queue.length && this.wave < waves.length - 1 && (this.wave < 0 || n < this.size * rush);
+    const due = !this.queue.length && this.wave < waves.length - 1 && (this.wave < 0 || n < this.size * rush) && (pace?.due(this.wave + 1) ?? true);
     if (due && !this.restAt) this.restAt = s.now + (this.wave < 0 ? 0 : LEVEL.rest[s.level]);
     if (due && s.now >= this.restAt) {
       this.restAt = 0; this.wave++;
@@ -91,11 +95,12 @@ export class Encounters implements Part {
       s.ev({ k: 'room', id: r.id, what: 'wave', n: this.wave + 1 });
     }
     while (this.queue.length && n < LEVEL.alive[s.level][s.size - 1] && s.foes.size + this.owed() < MAX_FOES) {
-      const kind = this.queue.shift()!, a = this.home[kind]?.(r) ?? this.spot(r);
-      this.foes.spawn(kind, a.x, a.z, r.id);
+      const kind = this.queue.shift()!;
+      if (pace) pace.put(kind, r);
+      else { const a = this.home[kind]?.(r) ?? this.spot(r); this.foes.spawn(kind, a.x, a.z, r.id); }
       n++;
     }
-    if (!n && !this.queue.length && this.wave >= waves.length - 1) s.clear(r, 'clear');
+    if (!n && !this.queue.length && this.wave >= waves.length - 1 && (pace?.done() ?? true)) s.clear(r, 'clear');
   }
 
   reset(r: FloorRoom): void {

@@ -1,6 +1,7 @@
 // Cá tính sáu loài quái. Mọi đòn đều báo trước bằng tele nên né được.
 import { ENEMIES, LEAP, LEVEL, MAX_FOES, MOVE, SCALE, STATUS, hardOf } from '../shared/config.ts';
 import { leapAt } from '../shared/leap.ts';
+import { onRaft } from '../shared/raft.ts';
 import { angDiff, yawTo } from '../shared/shapes.ts';
 import { ACT } from '../shared/types.ts';
 import type { EnemyKind, GameEvent, V2 } from '../shared/types.ts';
@@ -66,7 +67,8 @@ export class Foes implements Part {
     const f = this.s.foes.get(e.id);
     if (!f) return;
     if (e.by) f.ai.lastBy = e.by;
-    if (e.kill && !f.ai.revived && (f.kind === 'minion' || f.kind === 'shooter' || f.kind === 'guard')) this.corpses.push({ room: f.room, x: f.x, z: f.z });
+    // trên bè thì xác trôi mất: không con nào đứng dậy giữa bè
+    if (e.kill && !f.ai.revived && !onRaft(this.s.floor, f.room) && (f.kind === 'minion' || f.kind === 'shooter' || f.kind === 'guard')) this.corpses.push({ room: f.room, x: f.x, z: f.z });
     if (e.heavy && !e.blocked && f.ai.state === 'revive') { this.s.cancel(f); f.ai.state = 'idle'; f.act = ACT.IDLE; }
   }
   clearRoom(room: number): void {

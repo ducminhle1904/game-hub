@@ -8,6 +8,7 @@ import { Foes } from './foes.ts';
 import { Lantern } from './lantern.ts';
 import { Nav } from './nav.ts';
 import { Puzzles } from './puzzles.ts';
+import { Raft } from './raft.ts';
 import { Sleep } from './sleep.ts';
 import { RealmsPuzzle } from './puzzle-realms.ts';
 import { VeilPuzzle } from './puzzle-veil.ts';
@@ -49,6 +50,7 @@ export function createParts(s: Sim): Parts {
     if (k === 'veil') veil.start(r); else if (k === 'realms') realms.start(r); else if (k) puzzles.start(r);
   }, () => capture.owed());
   encounters.home.eel = (r) => tide.spot(r);
+  const raft = s.floor.raft ? new Raft(s, foes, encounters) : undefined;
   // combat không có đường báo cho Part nên nghe ké sự kiện trúng đòn
   const emit = base.get(s) ?? s.ev.bind(s);
   base.set(s, emit);
@@ -58,5 +60,5 @@ export function createParts(s: Sim): Parts {
   s.ev = (e) => { heard(e); sleep.hear(e); };
   sleep.open();
   // đèn đứng cuối: quái vừa thả trong tick này được xét sáng tối ngay
-  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(lantern ? [lantern] : [])] };
+  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(lantern ? [lantern] : []), ...(raft ? [raft] : [])] };
 }

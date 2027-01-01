@@ -1,13 +1,13 @@
 // Phần chung của mọi bộ dựng tầng: chỗ đứng, chỗ quái hiện, phòng giao tranh, rương, cầu thang và cụm phòng tách riêng.
 import { CELL } from '../config.ts';
-import type { EnemyKind, FloorData, V2 } from '../types.ts';
+import type { EnemyKind, FloorData, RaftDef, V2 } from '../types.ts';
 import { World } from '../world.ts';
 import type { dress } from './decor.ts';
 import { CANDLE } from './kit.ts';
 import type { Kit, Room, Shell, Slot } from './kit.ts';
 
 export type Theme = Parameters<typeof dress>[3];
-export interface Plan { name: string; spawn: V2[]; themes: (Theme | null)[]; /** quái hiện ra ngoài các đợt của phòng */ extra?: EnemyKind[]; /** kiểu vỏ, bỏ trống = đá. Vỏ rừng không đọc `themes` */ shell?: Shell }
+export interface Plan { name: string; spawn: V2[]; themes: (Theme | null)[]; /** quái hiện ra ngoài các đợt của phòng */ extra?: EnemyKind[]; /** kiểu vỏ, bỏ trống = đá. Vỏ rừng không đọc `themes` */ shell?: Shell; /** các chặng bè */ raft?: Omit<RaftDef, 'dir'> }
 /** alt: hạt chọn câu đố thay thế */
 export type Builder = (k: Kit, alt: boolean) => Plan;
 
