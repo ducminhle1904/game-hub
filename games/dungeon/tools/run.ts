@@ -3,7 +3,7 @@ import { DT, RAFT } from '../shared/config.ts';
 import { CHAPTERS } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
 import { buildFloor } from '../shared/floors/index.ts';
-import type { ClassId, GameEvent, RunStats } from '../shared/types.ts';
+import type { ClassId, Fate, GameEvent, RunStats } from '../shared/types.ts';
 import { Bot } from '../server/bots.ts';
 import { Player } from '../server/player.ts';
 import { Room } from '../server/room.ts';
@@ -11,6 +11,7 @@ import { Room } from '../server/room.ts';
 export interface RunResult {
   size: number; seed: number; win: boolean; time: number; floors: number[]; boss: number; wipes: number;
   /** mô tả chỗ kẹt, rỗng = không kẹt */ stuck: string; deaths: string[]; stats: RunStats[];
+  /** tầng lúc hết lượt, số phận con cọp */ at: number; fate?: Fate;
 }
 /** không tiến triển quá ngần này giây thì coi là kẹt */
 export const STUCK = 60;
@@ -43,9 +44,10 @@ export function setupRun(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1,
   return { room, g, clock, bots, events, tick };
 }
 
-export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 30 * 60, couch = false, chapter: ChapterId = 1): RunResult {
+export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 30 * 60, couch = false, chapter: ChapterId = 1, vote?: Fate): RunResult {
   const t = setupRun(classes, seed, level, undefined, couch, chapter), { g, clock, events } = t;
-  const res: RunResult = { size: classes.length, seed, win: false, time: 0, floors: [], boss: 0, wipes: 0, stuck: '', deaths: [], stats: [] };
+  const res: RunResult = { size: classes.length, seed, win: false, time: 0, floors: [], boss: 0, wipes: 0, stuck: '', deaths: [], stats: [], at: 1 };
+  for (const b of t.bots) b.vote = vote;
   let floor = 1, floorAt = 0, progress = 0, mark = '', bossAt = 0;
   while (g.running && clock.now < limit) {
     t.tick();
@@ -68,7 +70,7 @@ export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, lim
     }
   }
   if (!g.running && !res.floors.length) res.floors.push(clock.now);
-  res.win = g.won;
+  res.win = g.won; res.at = g.n; res.fate = g.fate;
   res.time = clock.now;
   res.stats = t.bots.map((b) => ({ id: b.p.id, name: b.p.name, cls: b.p.cls, ...b.p.stats }));
   return res;

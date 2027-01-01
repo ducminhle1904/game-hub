@@ -7,7 +7,7 @@ import type { Fate, FloorData, FloorRoom, Input, ObjDef, Puzzle, Shape, Slot, V2
 import type { Game } from './game.ts';
 import { Nav } from './nav.ts';
 import type { Player } from './player.ts';
-import { chop, play as playFell } from './botplay/fell.ts';
+import { chop, play as playFell, wayOut } from './botplay/fell.ts';
 import { play as playBamboo } from './botplay/bamboo.ts';
 import { play as playLantern } from './botplay/lantern.ts';
 import { play as playRaft } from './botplay/raft.ts';
@@ -38,6 +38,7 @@ export class Bot {
   private seen = new Set<number>(); private seenRoom = -1;
   private want = -1; private wantAt = 0; private skip = new Set<number>();
   private jam = 0; private stuckAt = 0; private last: V2 = { x: 0, z: 0 }; private sideUntil = 0; private side = 1;
+  /** lối đang lách qua khe cây, đích đang muốn tới */ private way: V2[] = []; private wayUntil = 0; private aim: V2 = { x: 0, z: 0 };
   /** biết lái bè; tắt để đo phần lợi của việc lái. helm = bên đang muốn lái */ steer = true; helm: -1 | 0 | 1 = 0; helmAt = 0;
   /** ép phiếu cho số phận con cọp; trống = xen kẽ theo hạt */ vote?: Fate; /** biết nấp sau cây lúc cọp rình */ hide = false;
   readonly g: Game; readonly p: Player;
@@ -91,6 +92,7 @@ export class Bot {
   go(x: number, z: number, stop = 0.3): boolean {
     const m = this.p.m, d = Math.hypot(x - m.x, z - m.z);
     if (d <= stop) return true;
+    this.aim.x = x; this.aim.z = z;
     const v = this.nav.dir(m.x, m.z, x, z, this.dirv), k = Math.min(1, Math.max(0.35, (d - stop) / 0.8));
     this.out.mx = v.x * k; this.out.mz = v.z * k;
     this.face(m.x + v.x * 3, m.z + v.z * 3);
@@ -98,11 +100,14 @@ export class Bot {
   }
   private unstick(): void {
     const g = this.g, m = this.p.m, o = this.out;
+    while (this.way.length && (g.now > this.wayUntil || dist(m, this.way[0]) < 0.12)) this.way.shift();
+    if (this.way.length) { const t = this.way[0], d = dist(m, t); o.mx = (t.x - m.x) / d; o.mz = (t.z - m.z) / d; return; }
     if (g.now - this.stuckAt >= 0.7) {
       const stuck = Math.hypot(o.mx, o.mz) > 0.5 && dist(m, this.last) < 0.5;
       this.jam = stuck ? this.jam + 1 : 0;
       // bị thùng vây kín thì bốc một cái lên
       if (this.jam >= 4 && this.p.carry < 0) this.tap(BTN.USE);
+      if (this.jam >= 8 && g.floor.fell) { this.jam = 0; this.way = wayOut(this, this.aim.x, this.aim.z); this.wayUntil = g.now + 5; }
       if (stuck) { this.sideUntil = g.now + 0.4; this.side = this.rand() < 0.5 ? 1 : -1; }
       this.stuckAt = g.now; this.last.x = m.x; this.last.z = m.z;
     }
