@@ -319,7 +319,7 @@ export type GameEvent =
   /** vệt đá đã chốt: dur giây nữa quét vùng rộng RAFT.rock.w dọc bè, tâm ở x; z là mũi bè */
   | { k: 'rock'; x: number; z: number; dur: number }
   /** chiêu và cảnh kết của cọp (con `id`), chỉ tay của Ma Trành; (x,z) là nơi nó nhắm tới hoặc đang đứng. */
-  | { k: 'tiger'; what: TigerAct; id: number; x: number; z: number; dur: number; /** người bị chỉ, người rút xương, người ra nhát kết liễu */ pid?: number }
+  | { k: 'tiger'; what: TigerAct; id: number; x: number; z: number; dur: number; /** người bị chỉ, người rút xương, người ra nhát kết liễu */ pid?: number; /** chỉ có khi gửi lại cho người vừa vào lại: giờ server lúc bắt đầu */ t?: number }
   /** chiêu và cảnh của Mộc Tinh, bắt đầu lúc t (giờ server), kéo dài dur giây; (x,z) = chỗ rễ trồi, đầu dải quất, chỗ quả gỗ; n = số phụ của từng việc */
   | { k: 'treant'; what: TreantAct; id: number; x: number; z: number; t: number; dur: number; n: number }
   /** hồn lạc `obj` quay đầu vì người `id` đứng chắn, 0 = đã về tới miếu */

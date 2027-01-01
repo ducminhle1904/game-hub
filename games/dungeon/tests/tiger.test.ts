@@ -185,6 +185,17 @@ describe('bỏ phiếu', () => {
 });
 
 describe('cảnh kết và phần thưởng', () => {
+  it('vào lại giữa cảnh kết: nhận đúng việc cọp đang làm kèm giờ bắt đầu', () => {
+    for (const [fate, what, wait] of [['saved', 'bow', 1.3], ['slain', 'die', 1]] as const) {
+      const t = den(2);
+      t.fell(); t.cast(t.players[0], fate); t.cast(t.players[1], fate);
+      const t0 = t.g.now; t.run(wait + 1);
+      t.inbox.get(2)!.length = 0; t.room.resume(t.players[1]); t.run(0.2);
+      const seen = t.inbox.get(2)!.flatMap((m) => (m.t === 's' ? m.ev ?? [] : [])).filter((e): e is Ev<'tiger'> => e.k === 'tiger');
+      expect(seen.map((e) => e.what)).toEqual([what]);
+      expect(seen[0].t! - t0).toBeCloseTo(wait, 0);
+    }
+  });
   it('cứu: cọp đi tới hang, mở rương tim rồi đi mất; rương hồi đầy và thêm máu tối đa cho cả nhóm, một lần', () => {
     const t = den(2);
     t.fell(); t.cast(t.players[0], 'saved'); t.cast(t.players[1], 'saved');

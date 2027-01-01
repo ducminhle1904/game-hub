@@ -9,8 +9,12 @@ import { LOW_WALL } from './cutaway.ts';
 const W = 0xffffff;
 /** độ cao đặt các phần `*_over`: trên mức cắt 1 m thì chỗ cắt đứng yên khi cây đung đưa (`lowerVert`) */
 export const OVER = LOW_WALL + 1;
+/** riêng hang cọp: gốc phần trên nằm trong lòng phần dưới, nên lúc đang hạ dở nó lún vào đá chứ không lơ lửng */
+export const DEN_OVER = 0.6;
 /** đèn lồng trên cọc: lấy hình ở camp.glb (trang nào cũng đã nạp) để tầng rừng khỏi cần kit.glb */
 export const LANTERN = 'hall/lantern_standing', LANTERN_NODE = 'hall_lantern_standing';
+/** chỏm đá khi hang hạ: màu, và mức cắt thấp nhất */
+const CRAG = { tone: new THREE.Color(0x9aa2ab), cut: 0.55 };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** sáng dần từ mặt dưới lên mặt trên, cho khối lá ra khối dù nắng phẳng */
 function lit(g: THREE.BufferGeometry, lo: number, hi: number): THREE.BufferGeometry {
@@ -51,9 +55,9 @@ const SHAPES: Record<string, () => THREE.BufferGeometry> = {
   roots_frame: () => part('roots_frame', false), roots_frame_over: () => part('roots_frame', true),
   exit: () => part('exit', false), exit_over: () => part('exit', true),
   /** đá bịt hang, màu sẵn vì không đi qua bảng màu của tầng */ den_rock: () => { const g = wood('boulder').clone(), c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 0.36, c.getY(i) * 0.42, c.getZ(i) * 0.42); return g; },
-  ...Object.fromEntries(['hut', 'den'].flatMap((k) => [[k, () => part(k, false)], [`${k}_over`, () => part(k, true)]])),
+  hut: () => part('hut', false), hut_over: () => part('hut', true),
   // miệng hang có mắt sáng
-  den_over: () => merge([part('den', true), lamp(model('den_glow')).translate(0, -OVER, 0)]),
+  den: () => merge([crag('den', false), ...mounds('den')]), den_over: () => merge([crag('den', true), lamp(model('den_glow')).translate(0, -DEN_OVER, 0)]),
   // mâm cúng trước bếp: lá chuối, tảng thịt, bát cơm, ba nén nhang
   offering: () => merge([place(cyl(0.62, 0.66, 0.1, 9, 0x6a4a30, 0.12), 0, 0.05, 0), place(cyl(0.5, 0.52, 0.03, 8, 0x5c8a4a, 0.1), 0, 0.115, 0), place(blob(0.3, 1, 0xa8503c, rng(61), 0.14, 0.1), -0.1, 0.24, 0.04, 0.4, [1.15, 0.62, 0.8]), place(cyl(0.035, 0.035, 0.42, 5, 0xf0e6d0), 0.26, 0.28, 0.06, 0, [1, 1, 1], 0, 1.1), place(cyl(0.15, 0.09, 0.13, 8, 0xe8e2d4), 0.2, 0.19, -0.26), place(blob(0.13, 1, 0xffffff, rng(62), 0.06), 0.2, 0.27, -0.26, 0, [1, 0.6, 1]), ...[-0.08, 0, 0.08].map((x) => place(cyl(0.012, 0.012, 0.5, 4, 0xb03828), -0.3 + x, 0.36, -0.3, 0, [1, 1, 1], 0, x * 1.4))]),
   ...Object.fromEntries(['bone', 'blade', 'kitchen', 'kitchen_glow', 'roots_l', 'roots_r', 'exit_block', 'exit_glow', 'tree_stump', 'tree_trunk', 'tree_top', 'tree_crack', 'notch', 'notch_glow', 'thorn', LANTERN_NODE].map((k) => [k, () => model(k)])),
@@ -100,6 +104,64 @@ function part(name: string, over: boolean): THREE.BufferGeometry {
   const out = new THREE.BufferGeometry();
   ['position', 'normal', 'color'].forEach((k, c) => out.setAttribute(k, new THREE.Float32BufferAttribute(rows.flatMap((v) => v.slice(c * 3, c * 3 + 3)), 3)));
   return over ? out.translate(0, -OVER, 0) : out;
+}
+/** Hang cọp là nhiều tảng đá chồng nhau, một mặt phẳng cắt ngang cả cụm thì hở ruột (`part` chỉ bịt được từng chân rời). Ở đây cắt từng tảng ở dưới mức hạ một chút rồi khép bằng chỏm đá thấp: hạ xuống còn một cụm đá đặc, chưa hạ thì chỏm nằm khuất trong tảng. */
+function crag(name: string, over: boolean): THREE.BufferGeometry {
+  const g = model(name), data = [g.attributes.position, g.attributes.normal, g.attributes.color], rows: number[][] = [];
+  const verts = Array.from({ length: data[0].count }, (_, i) => data.flatMap((a) => [a.getX(i), a.getY(i), a.getZ(i)])), up = new Map<string, string>();
+  const root = (k: string): string => { let r = k; while (up.get(r)! !== r) r = up.get(r)!; up.set(k, r); return r; }, keys = verts.map((v) => v.slice(0, 3).map((c) => Math.round(c * 500)).join());
+  for (const k of keys) up.set(k, k);
+  for (let i = 0; i < keys.length; i += 3) { up.set(root(keys[i]), root(keys[i + 1])); up.set(root(keys[i + 1]), root(keys[i + 2])); }
+  const rocks = new Map<string, number[][][]>();
+  for (let i = 0; i < keys.length; i += 3) { const k = root(keys[i]), list = rocks.get(k) ?? []; list.push([verts[i], verts[i + 1], verts[i + 2]]); rocks.set(k, list); }
+  let seed = 70;
+  for (const tris of rocks.values()) {
+    // mỗi tảng một hạt riêng: hai lần gọi cho phần dưới và phần trên phải ra cùng mức cắt
+    const rand = rng(++seed), whole = tris.flat(), span = (c: number) => Math.max(...whole.map((v) => v[c])) - Math.min(...whole.map((v) => v[c])), peak = Math.max(...whole.map((v) => v[1]));
+    // hòn thấp hơn mức hạ thì để nguyên; vết cào, răng đá, cỏ rủ quá mảnh và khối tối của miệng hang thì đi hẳn theo phần trên
+    if (peak < LOW_WALL || Math.max(span(0), span(2)) < 1 || whole.every((v) => v[6] + v[7] + v[8] < 0.1)) { if (over === peak >= LOW_WALL) rows.push(...whole); continue; }
+    const H = CRAG.cut + rand() * 0.15, ring: number[][] = [];
+    // phần trên chờm xuống 2 cm để mép chỏm không lộ thành đường kẻ
+    const sign = over ? 1 : -1, at = over ? H - 0.02 : H;
+    for (const tri of tris) {
+      const poly: number[][] = [];
+      tri.forEach((a, k) => {
+        const b = tri[(k + 1) % 3], da = (a[1] - at) * sign, db = (b[1] - at) * sign;
+        if (da >= 0) poly.push(a);
+        if (da * db < 0) { const m = a.map((v, c) => v + ((b[c] - v) * da) / (da - db)); poly.push(m); ring.push(m); }
+      });
+      for (let k = 2; k < poly.length; k++) rows.push(poly[0], poly[k - 1], poly[k]);
+    }
+    if (over) continue;
+    const mx = ring.reduce((t, v) => t + v[0], 0) / ring.length, mz = ring.reduce((t, v) => t + v[2], 0) / ring.length, turn = (v: number[]) => Math.atan2(v[2] - mz, v[0] - mx);
+    ring.sort((a, b) => turn(b) - turn(a));
+    const rim = ring.filter((v, i) => i === 0 || Math.hypot(v[0] - ring[i - 1][0], v[2] - ring[i - 1][2]) > 0.005), n = Math.min(7, rim.length), top = LOW_WALL - 0.02 - rand() * 0.06, tip = [mx + (rand() - 0.5) * 0.2, top, mz + (rand() - 0.5) * 0.2];
+    const inner = Array.from({ length: n }, (_, i) => { const v = rim[Math.floor(((i + 0.5) * rim.length) / n)], k = 0.6; return [mx + (v[0] - mx) * k, H + (top - H) * (0.7 + rand() * 0.22), mz + (v[2] - mz) * k]; });
+    const face = (...p: number[][]) => {
+      const [a, b, c] = p.map((v) => V(v[0], v[1], v[2])), up = b.clone().sub(a).cross(c.clone().sub(a)).normalize(), k = 0.9 + rand() * 0.2;
+      for (const v of p) rows.push([v[0], v[1], v[2], up.x, up.y, up.z, CRAG.tone.r * k, CRAG.tone.g * k, CRAG.tone.b * k]);
+    };
+    rim.forEach((a, i) => {
+      const j = (i + 1) % rim.length, s = Math.floor((i * n) / rim.length), t = Math.floor((j * n) / rim.length);
+      face(a, rim[j], inner[s]);
+      if (s !== t) { face(rim[j], inner[t], inner[s]); face(inner[s], inner[t], tip); }
+    });
+  }
+  const out = new THREE.BufferGeometry();
+  ['position', 'normal', 'color'].forEach((k, c) => out.setAttribute(k, new THREE.Float32BufferAttribute(rows.flatMap((v) => v.slice(c * 3, c * 3 + 3)), 3)));
+  return over ? out.translate(0, -DEN_OVER, 0) : out;
+}
+/** Ụ đá phủ rêu lấp miệng hang khi hang hạ, màu lấy ở nóc để vẫn đọc ra cái hang đó. Chưa hạ thì cả ba ụ nằm khuất trong miệng hang và tảng sau. */
+function mounds(name: string): THREE.BufferGeometry[] {
+  const g = model(name), p = g.attributes.position, c = g.attributes.color, rand = rng(83);
+  let top = 0;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > p.getY(top)) top = i;
+  const moss = new THREE.Color(c.getX(top), c.getY(top), c.getZ(top)), tone = new THREE.Color();
+  return ([[0, 0.28, -0.12, 1.55, 0.68, 0.84], [-1.15, 0.72, -1.15, 0.75, 0.27, 0.6], [1.2, 0.7, -1.2, 0.65, 0.27, 0.55]] as const).map(([x, y, z, rx, ry, rz]) => {
+    const m = place(blob(1, 1, W, rand, 0.1, 0), x, y, z, 0, [rx, ry, rz]), n = m.attributes.normal, d = m.attributes.color;
+    for (let i = 0; i < d.count; i += 3) { tone.copy(n.getY(i) > 0.55 ? moss : CRAG.tone).multiplyScalar((n.getY(i) > 0.55 ? 1.35 : 1) * (0.88 + rand() * 0.24)); for (let k = i; k < i + 3; k++) d.setXYZ(k, tone.r, tone.g, tone.b); }
+    return m;
+  });
 }
 /** tô sáng quá 1 để tự phát sáng trong vật liệu thường */
 function lamp(g: THREE.BufferGeometry): THREE.BufferGeometry { const c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 2.4, c.getY(i) * 2.4, c.getZ(i) * 2.4); return g; }

@@ -90,6 +90,7 @@ export class Stage implements StageApi {
     this.field = new Field(f);
     if (!f.raft) { this.env = new Env(floor === f.floor ? f : { ...f, floor }); g.add(this.env.root); }
     if (village) for (const n of ['bamboo_tall_a', 'bamboo_tall_b', 'roof', 'post']) lend(`hall_${n}`.replace('hall_bamboo', 'bamboo'), village.get(n)!);
+    const den = f.wild?.sets.find((o) => o.kind === 'den'); U.solid.value.set(den?.x ?? 0, den?.z ?? 0, den ? 3.7 : 0);
     if (f.wild && !f.raft) { this.forest = new Forest(f); g.add(this.forest.root); }
     this.batch(floor, false);
     this.batch(props, true);

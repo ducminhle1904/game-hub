@@ -362,7 +362,7 @@ function snapshot(m: Extract<ServerMsg, { t: 's' }>, silent = false): void {
   if (couch.on) { /* không dự đoán: luật chạy ngay trong trang */ } else if (first) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world!, pace(mine()));
   // trùm ra mắt, quái vừa hiện đã nhảy lên bè: cùng gói tin với sự kiện của nó; dựng hình trước, không thì dáng gầm, ánh chớp và sóng ép không có chỗ đặt nên mất hết
   if (!silent && m.ev?.some((e) => (e.k === 'boss' && e.what === 'intro') || e.k === 'leap')) sync(couch.on ? null : mine());
-  for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); else if (e.k === 'tide') onTide(e); else if (e.k === 'fate') onFate(e, true); else if (e.k === 'drift') stage?.drift(e.obj, e.path, e.dur); else if (e.k === 'fell') stage?.fell(e); else if (e.k === 'raft') onRaft(e); else if (e.k === 'bamboo') stage?.bamboo?.warn(e, m.now); else if (e.k === 'treant') stage?.treant?.event(e, ctx.now()); else if (e.k === 'tele' && e.t1 > net.time) fx.event(e, ctx); } else { if (e.k === 'bamboo') stage?.bamboo?.warn(e, m.now); onEvent(e); } }
+  for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); else if (e.k === 'tide') onTide(e); else if (e.k === 'fate') onFate(e, true); else if (e.k === 'drift') stage?.drift(e.obj, e.path, e.dur); else if (e.k === 'fell') stage?.fell(e); else if (e.k === 'raft') onRaft(e); else if (e.k === 'bamboo') stage?.bamboo?.warn(e, m.now); else if (e.k === 'treant') stage?.treant?.event(e, ctx.now()); else if (e.k === 'tiger') actors.event({ ...e, t: e.t ?? m.now }); else if (e.k === 'tele' && e.t1 > net.time) fx.event(e, ctx); } else { if (e.k === 'bamboo') stage?.bamboo?.warn(e, m.now); onEvent(e); } }
   // sau khi xử lý sự kiện: vừa bước vào phòng là đếm theo phòng đó ngay
   foesLeft = active ? leftIn(active, floor!.rooms, m.e) : m.e.length;
   stage?.raft?.push(m.now, active?.id ?? null, m.raft ?? null);
@@ -375,6 +375,8 @@ const alias = new Map<number, number>();
 fx.crateAt = (id) => objs.get(id);
 function show(e: GameEvent): void { sleepFx.event(e); tigerFx.event(e); actors.event(e); stage?.treant?.event(e, ctx.now()); fx.event(e, ctx); audio.event(e, clsOf, at, me); ui.event(e, { me, nameOf }); }
 function onEvent(e: GameEvent): void {
+  // gửi lại cho người vừa vào lại: chỉ dựng lại dáng, tiếng và chữ đã qua rồi
+  if (e.k === 'tiger' && e.t !== undefined) return actors.event(e);
   if ((e.k === 'skill' || e.k === 'dash') && e.id === me && predicted.has(e.q)) return;
   if (e.k === 'proj' && e.by === me && predicted.has(e.q)) { if (!alias.has(-e.q)) { alias.set(e.pid, -e.q); alias.set(-e.q, e.pid); return; } }
   if (e.k === 'projEnd' && alias.has(e.pid)) { const p = alias.get(e.pid)!; alias.delete(e.pid); alias.delete(p); return show({ ...e, pid: p }); }

@@ -68,10 +68,11 @@ def blade():
 
 
 def fang():
-    out = [taper('tooth', [(0.20, 0, 0.0), (0.13, 0, 0.16), (-0.02, 0, 0.38), (-0.08, 0, 0.62)], [0.0301, 0.085, 0.145, 0.165], 8, 0xfff4d8, angle=60)]
-    out.append(named('cap', lathe([(0.17, 0), (0.195, 0.04), (0.19, 0.15), (0.12, 0.22)], 9, GOLD, at=(-0.085, 0, 0.56), bottom=True, angle=40)))
-    out.append(named('loop', tube([(-0.085 + 0.09 * math.cos(a), 0, 0.83 + 0.09 * math.sin(a)) for a in [2 * math.pi * i / 8 for i in range(8)]], 0.028, 5, GOLD, closed=True)))
-    glow = [named('gem', lathe([(0.0001, -0.07), (0.07, 0), (0.0001, 0.07)], 6, 0xffb040, at=(-0.085, -0.17, 0.645), top=False, angle=15))]
+    """Nanh Cọp đeo bên hông: phần ngà dài và cong, chụp vàng nhỏ, vì từ camera phải đọc ra chiếc nanh chứ không phải cái chuông."""
+    out = [taper('tooth', *bend([(0.34, 0, 0.0), (0.19, 0, 0.15), (0.03, 0, 0.40), (-0.05, 0, 0.72)], [0.0301, 0.095, 0.15, 0.165]), 8, 0xfff4d8, angle=60)]
+    out.append(named('cap', lathe([(0.17, 0), (0.18, 0.03), (0.165, 0.09), (0.09, 0.13)], 9, GOLD, at=(-0.05, 0, 0.67), bottom=True, angle=40)))
+    out.append(named('loop', tube([(-0.05 + 0.065 * math.cos(a), 0, 0.84 + 0.065 * math.sin(a)) for a in [2 * math.pi * i / 8 for i in range(8)]], 0.024, 5, GOLD, closed=True)))
+    glow = [named('gem', lathe([(0.0001, -0.05), (0.05, 0), (0.0001, 0.05)], 6, 0xffb040, at=(-0.05, -0.165, 0.72), top=False, angle=15))]
     return out, glow
 
 

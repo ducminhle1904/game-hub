@@ -3,7 +3,7 @@
 import { DT, LEVEL, MAX_FOES, TIGER, hardOf } from '../shared/config.ts';
 import { leapAt } from '../shared/leap.ts';
 import { ACT, EF } from '../shared/types.ts';
-import type { FloorRoom, ObjDef, TigerAct, V2 } from '../shared/types.ts';
+import type { FloorRoom, GameEvent, ObjDef, TigerAct, V2 } from '../shared/types.ts';
 import { Ballot } from './fate.ts';
 import { footing, helpless, visible } from './foes.ts';
 import type { Fell } from './fell.ts';
@@ -41,7 +41,11 @@ export class Tiger implements BossPart {
   constructor(s: Sim, foes: Foes, tranh: Tranh, fell: Fell) { this.s = s; this.foes = foes; this.tranh = tranh; this.trees = fell; }
 
   private item(kind: ObjDef['kind'], room: number): ObjDef { return this.s.obj(this.s.floor.objs.find((o) => o.kind === kind && o.room === room)!.id); }
-  private ev(what: TigerAct, dur: number, at: V2 = this.king!, pid?: number): void { this.s.ev({ k: 'tiger', what, id: this.king!.id, x: at.x, z: at.z, dur, pid }); }
+  private ev(what: TigerAct, dur: number, at: V2 = this.king!, pid?: number): void {
+    const e = { k: 'tiger', what, id: this.king!.id, x: at.x, z: at.z, dur, pid } as const;
+    this.s.ev(e); this.acted = { ...e, t: this.s.now };
+  }
+  /** việc cọp làm gần nhất, để người vào lại giữa cảnh kết thấy đúng dáng */ private acted: Extract<GameEvent, { k: 'tiger' }> | null = null;
 
   start(r: FloorRoom): void {
     const s = this.s, at = r.spots![0], k = this.foes.spawn('tiger', at.x, at.z, r.id);
@@ -358,5 +362,8 @@ export class Tiger implements BossPart {
     for (const kind of ['bone', 'blade'] as const) this.s.setObj(this.item(kind, r.id), 2, 0);
   }
   left(p: Player): void { this.vote?.drop(p); }
-  resync(p: Player): void { if (this.vote) this.s.evTo(p, this.vote.event()); }
+  resync(p: Player): void {
+    if (this.vote) this.s.evTo(p, this.vote.event());
+    else if (this.acted && (this.scene.length || this.walk)) this.s.evTo(p, this.acted);
+  }
 }
