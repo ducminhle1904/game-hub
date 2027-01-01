@@ -79,11 +79,12 @@ export function buildTree(o: ObjView, look: WildLook, hide: boolean): void {
     // nhát trúng: gốc giật rồi tắt dần; đã nứt thì còn rùng mình nhẹ
     const jolt = st === 0 ? Math.sin(hit * 46) * Math.exp(-hit * 8) * 0.06 * (1 + v.v * 0.35) : 0, worry = st === 0 && v.v >= 2 ? Math.sin(t * 21) * 0.006 + 0.02 : 0;
     if (st === 0 && (v.v || hit < 1)) { aim.rotation.y = sly - spin; a = jolt + worry; }
-    tilt.rotation.x = a; aim.position.y = PIVOT - low * 0.62;
+    // cầu nằm phẳng, lưng nhô khỏi mặt nước một gang: thấp hơn thì chìm mất, cao hơn thì che chân người đi trên đó
+    tilt.rotation.x = a - low * (REST - Math.PI / 2); aim.position.y = PIVOT - low * 0.45;
     bole.rotation.y = -aim.rotation.y;
     // gãy ngọn ở chỗ vướng: rút ngắn trong phần tư cuối của cú đổ; thân làm cầu thì bè ra
     const near = Math.min(1, Math.max(0, u * 4 - 3)), long = 1 + (span / FELL.len - 1) * (falling || lying ? near : 0);
-    tilt.scale.set(1 + low * 0.9, long, 1 - low * 0.25);
+    tilt.scale.set(1 + low * 1.3, long, 1 - low * 0.6);
     const grown = st === 0 ? ease(Math.min(1, age / 0.7)) : 1;
     aim.visible = (st !== 2 || !!(fall && !fall.down)) && grown > 0.01; aim.scale.setScalar(Math.max(0.01, grown));
     top.visible = !down && !v.thin; sheer.visible = !down && v.thin;
