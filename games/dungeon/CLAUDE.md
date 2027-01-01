@@ -95,6 +95,12 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Màu của tầng nằm hết ở `LOOKS` (`render/looks.ts`), kể cả viền, mặt cắt, luồng sáng, bóng lá, mưa. Đổi trời giữa tầng bằng `after` và `gfx.clearUp()`: chỉ đổi số, không dịch lại shader.
 - Hình lấy qua `wood('<tên>')` ở `render/forest-shapes.ts`. Model cao hơn 1 m trong `forest.glb` được cắt đôi lúc nạp (`part`), nửa trên co mất khi hạ. Chỉ cây cách mép dưới 6,5 m đổ bóng: bóng của cả rừng tốn hơn 80 nghìn tam giác. Sàn phải giữ tối và ngả lam: vòng báo cần ΔE từ 30 với cả mắt mù đỏ.
 
+## Cây đổ (tầng Rừng Cọp)
+- Số ở `FELL`, hình học ở `shared/fell.ts`: server, bot và client cùng gọi `trunkLen`, `trunkBox`, `crushZone`, nên vùng báo, chỗ thân nằm và va chạm luôn là một. Hướng là một trong 24 nấc (`v` của `ObjDef`).
+- `server/fell.ts` mỗi nhịp dò một hướng bằng `Nav.probe`, chốt xong mới báo. Dò trên lưới riêng chỉ nhận lối rộng từ 1,2 m. Thân nằm phải chừa 1,5 m trước rương, lửa trại, cầu thang. Không hướng nào được thì thân vỡ.
+- Cây chắn phòng giấu (`fell.hide`) luôn vỡ khi chạm đất; cây ở câu đố `ford` không dò lối, sai khấc thì 8 giây sau mọc lại. `tests/fell.test.ts` duyệt hết trạng thái câu đố.
+- Góc nghiêng (`lean` ở `render/stage-fell.ts`) là hàm của giờ server, đừng cộng dồn theo khung. Tán che quái thì đổi sang `MAT.thin` đã mồi sẵn.
+
 ## Thử
 - `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3 thêm được số phận con cọp: `?thu=c3:3:slain`. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.
 - Nhóm thử mỗi người một máy: `DUNGEON_THU=c3:1 pnpm dev` (hay `pnpm start`), mọi phòng của server đó vào thẳng tầng ấy. Bản Cloudflare không có đường này.
