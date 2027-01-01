@@ -567,7 +567,8 @@ function shot(name: string): Shot {
   if (name === 'king') {
     const a = actor(FOES.king, 'Idle', 0.01);
     a.u.uGlow.value.set(0x8a20ff);
-    return headShot(a, 3.7);
+    a.stow(true);
+    return headShot(a, 3.4);
   }
   if (name === 'turtle') return { objs: [actor(FOES.turtle, 'Idle', 0.01).root], dir: [0.5, 0.3, 0.8] };
   if (name === 'tiger') return { objs: [actor(FOES.tiger, 'tiger/idle', 0.01).root], cut: 1.2, dir: [0.14, 0.05, 1] };

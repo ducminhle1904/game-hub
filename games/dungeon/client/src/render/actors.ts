@@ -1,4 +1,5 @@
 // Người chơi, quái, Vua Xương: hoà chuyển động, đòn đánh, trúng đòn, trạng thái trên thân, chết và hiện ra.
+import { covered } from './blast.ts';
 import { Heroes2 } from './heroes2.ts';
 import { Heroes3, type Moment3, type PetView, type PropKind } from './heroes3.ts';
 import * as THREE from 'three';
@@ -56,25 +57,13 @@ const glowColor = (h: number) => EYE.get(h) ?? (EYE.set(h, new THREE.Color(h)), 
 const SENSE = [PF.BLIND, PF.MUTE, PF.DEAF];
 const FANG_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 });
 const BAND_MAT = new THREE.MeshStandardMaterial({ color: 0x0c0912, roughness: 0.9, emissive: 0x050308 });
-const SCRAP_MAT = new THREE.MeshStandardMaterial({ color: 0x4a2440, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x14060f });
-let band: THREE.BufferGeometry | null = null, scrap: THREE.BufferGeometry | null = null;
+let band: THREE.BufferGeometry | null = null;
 /** dải khăn quấn quanh đầu to của KayKit, hai đuôi buông sau gáy */
 function bandGeo(): THREE.BufferGeometry {
   if (band) return band;
   const ring = new THREE.CylinderGeometry(0.6, 0.6, 0.2, 18, 1, true).toNonIndexed();
   const tail = (x: number) => new THREE.PlaneGeometry(0.13, 0.55).rotateX(0.35).rotateZ(x).translate(x * 0.7, -0.26, -0.66).toNonIndexed();
   return (band = mergeGeometries([ring, tail(0.25), tail(-0.25)]));
-}
-/** mảnh áo choàng rách vắt sau lưng */
-function scrapGeo(): THREE.BufferGeometry {
-  if (scrap) return scrap;
-  const g = new THREE.PlaneGeometry(1.0, 1.1, 6, 3), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i);
-    p.setXYZ(i, x * (1.25 - y * 0.4), y - 0.35 + (y < -0.5 ? Math.abs(Math.sin(x * 17)) * 0.35 : 0), -0.18 + x * x * 0.7 + (y - 0.5) * 0.22);
-  }
-  g.computeVertexNormals();
-  return (scrap = g);
 }
 /** biểu tượng gạch chéo: 0 mắt, 1 miệng, 2 tai */
 function iconMaterial(kind: number): THREE.SpriteMaterial {
@@ -92,8 +81,9 @@ function iconMaterial(kind: number): THREE.SpriteMaterial {
   return new THREE.SpriteMaterial({ map, depthTest: false, depthWrite: false });
 }
 
-/** chơi chung: hai lớp màu ghế của một người. Viền phình theo pháp tuyến; bóng chỉ vẽ phần bị cảnh hay quái che. */
+/** chơi chung: hai lớp màu ghế của một người. Viền phình ra ngoài thân; bóng chỉ vẽ phần bị cảnh hay quái che. */
 function seatShell(mesh: THREE.SkinnedMesh): [THREE.SkinnedMesh, THREE.SkinnedMesh] {
+  swell(mesh.geometry);
   const make = (mat: THREE.MeshBasicMaterial, order: number) => {
     const m = new THREE.SkinnedMesh(mesh.geometry, mat);
     m.bind(mesh.skeleton, mesh.bindMatrix);
@@ -102,12 +92,45 @@ function seatShell(mesh: THREE.SkinnedMesh): [THREE.SkinnedMesh, THREE.SkinnedMe
     mesh.parent!.add(m);
     return m;
   };
-  const rim = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, toneMapped: false });
-  rim.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * .055;'); };
+  // không ghi độ sâu: thân vẽ sau đè lên, chỉ còn đường bao ngoài. Ghi thì mép của từng lớp tóc, áo, giáp đều lòi viền vào trong
+  const rim = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false });
+  rim.onBeforeCompile = (s) => { s.vertexShader = 'attribute vec3 aOut;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += aOut * .055;'); };
   rim.customProgramCacheKey = () => 'seat-rim';
   // vẽ trước chính người đó (renderOrder thấp hơn) nên tự che mình không tính
   const hidden = new THREE.MeshBasicMaterial({ fog: false, toneMapped: false, depthFunc: THREE.GreaterDepth, depthWrite: false });
   return [make(rim, 2), make(hidden, 1)];
+}
+
+const WHITE = new THREE.Color(1, 1, 1);
+/** Hướng phồng của viền: pháp tuyến gộp theo vị trí. Dùng thẳng pháp tuyến thì ở mép gấp mỗi mặt phồng một ngả, viền nứt ra. */
+function swell(geo: THREE.BufferGeometry): void {
+  if (geo.getAttribute('aOut')) return;
+  const p = geo.attributes.position, n = geo.attributes.normal, sum = new Map<string, THREE.Vector3>(), keys: string[] = [], v = new THREE.Vector3(), out = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const k = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`, o = sum.get(k);
+    keys.push(k); v.fromBufferAttribute(n, i);
+    if (o) o.add(v); else sum.set(k, v.clone());
+  }
+  for (const o of sum.values()) o.normalize();
+  keys.forEach((k, i) => sum.get(k)!.toArray(out, i * 3));
+  geo.setAttribute('aOut', new THREE.BufferAttribute(out, 3));
+}
+/** Hiện xuyên lửa: [viền, lớp khoét]. Lớp khoét không tô màu, chỉ đẩy độ sâu chỗ bị lửa che về đúng thân mình, nên lượt vẽ thường sau đó hiện đủ màu thật. Viền vẽ trước thân, đè lên lửa. */
+function coverShell(mesh: THREE.SkinnedMesh, k: { value: number }): [THREE.SkinnedMesh, THREE.SkinnedMesh] {
+  const pair = seatShell(mesh), fade = 'if (fract(dot(gl_FragCoord.xy, vec2(.7548776, .5698403))) >= uK) discard;';
+  const rim = pair[0].material as THREE.MeshBasicMaterial, hole = pair[1].material as THREE.MeshBasicMaterial;
+  pair[0].renderOrder = 1.5; pair[1].renderOrder = 1.4;
+  rim.depthFunc = THREE.AlwaysDepth;
+  rim.onBeforeCompile = (s) => {
+    s.uniforms.uK = k;
+    s.vertexShader = 'attribute vec3 aOut;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += aOut * .05;');
+    s.fragmentShader = 'uniform float uK;\n' + s.fragmentShader.replace('void main() {', `void main() { ${fade}`);
+  };
+  rim.customProgramCacheKey = () => 'cover-rim';
+  hole.colorWrite = false; hole.depthWrite = true;
+  hole.onBeforeCompile = (s) => { s.uniforms.uK = k; s.fragmentShader = 'uniform float uK;\n' + s.fragmentShader.replace('void main() {', `void main() { ${fade}`); };
+  hole.customProgramCacheKey = () => 'cover-hole';
+  return pair;
 }
 
 export class Actor implements Creature {
@@ -141,23 +164,44 @@ export class Actor implements Creature {
   /** cú nhảy đang vẽ và vòng báo của nó; lift = độ cao thân, o* = phần lệch còn phải trả về vị trí nội suy */
   leap: Leap | null = null; /** nhảy mà không đánh (từ bờ lên bè): mượn nửa đầu clip nhảy chém */ hop = false; tid = 0; lift = 0; ox = 0; oy = 0; oz = 0; blend = 0; pin = false; near = Infinity;
   dying = 0; split = false; down = false; sh = 0; cls: ClassId = 'warrior'; me = false;
-  private shell: [THREE.SkinnedMesh, THREE.SkinnedMesh] | null = null;
+  private shell: [THREE.SkinnedMesh, THREE.SkinnedMesh] | null = null; /** thân và đồ đeo, vẽ ngay sau viền ghế */ private worn: THREE.Object3D[] = [];
+  private veil: [THREE.SkinnedMesh, THREE.SkinnedMesh] | null = null; private veilK = { value: 0 };
+  /** dựng sẵn hai lớp viền (ẩn) để shader biên dịch lúc nạp */
+  veiled(): [THREE.SkinnedMesh, THREE.SkinnedMesh] | null {
+    if (!this.veil && (this.mesh as THREE.SkinnedMesh).isSkinnedMesh) {
+      this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.renderOrder === 0) o.renderOrder = 2; });
+      this.veil = coverShell(this.mesh as THREE.SkinnedMesh, this.veilK);
+    }
+    return this.veil;
+  }
+  /** bật ngay, tắt mờ dần trong 0,1 giây */
+  cover(color: number, on: boolean, dt: number): void {
+    const k = this.veilK.value = on ? Math.min(1, this.veilK.value + dt / 0.05) : Math.max(0, this.veilK.value - dt / 0.1);
+    if (!k && !this.veil?.[0].visible) return;
+    const v = this.veiled();
+    if (!v) return;
+    v[0].visible = v[1].visible = k > 0;
+    // màu tướng pha trắng: màu thuần của tướng đỏ, cam chìm vào lửa
+    (v[0].material as THREE.MeshBasicMaterial).color.set(color).lerp(WHITE, 0.55).multiplyScalar(1.6);
+  }
   /** đồ đeo dựng bằng code, ẩn khi xác tan */ readonly parts: THREE.Object3D[] = [];
   /** dáng đang ngủ, '' = thức */ bed = '';
   /** thú: clip đi thay cho đi và chạy thường, '' = thường */ gait = '';
   /** giữ bàn chân đứng yên trên đất lúc đi, chỉ loài có `Def.plant` */ private plant: Plant | null = null;
   /** cọp rời trận: 'mist' tan vào sương trong `mist` giây, 'lie' nằm xuống rồi tan; xác không diễn lại dáng chết */ exit: '' | 'mist' | 'lie' = ''; mist = 0;
   /** Nanh Cọp treo bên hông, chỉ anh hùng */ fang: THREE.Mesh | null = null;
-  /** viền và bóng xuyên tường theo màu ghế; null = tắt */
-  seat(color: string | null): void {
+  /** viền và bóng xuyên tường theo màu ghế; null = tắt. far: cách máy quay bao xa, người gần vẽ sau để viền đè lên người ở xa */
+  seat(color: string | null, far = 0): void {
     if (!color) { if (this.shell) for (const m of this.shell) m.visible = false; return; }
     if (!this.shell) {
       if (!(this.mesh as THREE.SkinnedMesh).isSkinnedMesh) return;
-      this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.renderOrder = 2; });
+      this.root.traverse((o) => { if ((o as THREE.Mesh).isMesh && !this.veil?.includes(o as THREE.SkinnedMesh)) this.worn.push(o); });
       this.shell = seatShell(this.mesh as THREE.SkinnedMesh);
     }
     const [rim, hidden] = this.shell;
     rim.visible = hidden.visible = true;
+    rim.renderOrder = 2.9 - Math.min(far, 150) * 0.005;
+    for (const o of this.worn) o.renderOrder = rim.renderOrder + 1e-5;
     (rim.material as THREE.MeshBasicMaterial).color.set(color);
     (hidden.material as THREE.MeshBasicMaterial).color.set(color).multiplyScalar(0.75);
   }
@@ -207,7 +251,6 @@ export class Actor implements Creature {
         if (o instanceof THREE.Mesh && o.userData.skin) o.material = this.mat;
       });
     }
-    if (def === FOES.mimic) { const c = new THREE.Mesh(scrapGeo(), SCRAP_MAT); c.position.set(0, 0.1, -0.3); c.castShadow = false; bone('chest')?.add(c); }
   }
   reset(x: number, z: number, yaw: number): void {
     this.x = this.px = x; this.z = this.pz = z; this.yaw = yaw; this.vx = this.vz = this.kx = this.kz = 0;
@@ -310,7 +353,7 @@ export class Actors implements ActorsApi {
   /** dáng nghỉ riêng theo id (ngồi quanh lửa); trong trận để trống */ readonly poses = new Map<number, string>();
   /** trại: người đang cầm đuốc thì cất vũ khí */ readonly stowed = new Set<number>();
   /** chơi chung một màn hình: màu ghế theo id người chơi; null = không phải chơi chung */
-  seats: ((id: number) => string | undefined) | null = null;
+  seats: ((id: number) => string | undefined) | null = null; private readonly eye = new THREE.Vector3();
   /** ai đang được chỉ chỗ: id -> còn mấy giây */
   private beacons = new Map<number, number>();
   beacon(id: number): void { this.beacons.set(id, 1.5); }
@@ -336,6 +379,7 @@ export class Actors implements ActorsApi {
   private stride = new Map<string, number>();
   /** biểu tượng mù, câm, điếc trên đầu đồng đội: 4 người × 3 */ private icons: THREE.Sprite[] = [];
   private icon = 0;
+  /** tướng mồi shader */ private mock: Actor[] = [];
   /** bàn tay xương nắm tay mình khi đang bị dắt đi */ private guide = new THREE.Mesh(boneHand(), BONE_MAT);
 
   constructor() {
@@ -401,10 +445,13 @@ export class Actors implements ActorsApi {
       if (!list.length || this.primed.has(key)) continue;
       this.primed.add(key);
       const a = new Actor(list[0].def, key in HEROES);
-      a.reset(0, 0, 0); a.root.position.y = -30; if (a.band) a.band.visible = true; a.mesh.frustumCulled = false; this.dummies.add(a.root);
+      a.reset(0, 0, 0); a.root.position.y = -30; if (a.band) a.band.visible = true; a.mesh.frustumCulled = false; this.dummies.add(a.root); if (key in HEROES) this.mock.push(a);
       if (key in HEROES && !this.primed.has('ghost')) { this.primed.add('ghost'); const g = new Actor(a.def, true); g.reset(0, 0, 0); g.setLook(1); g.root.position.y = -30; g.mesh.frustumCulled = false; this.dummies.add(g.root); }
     }
     this.dummies.visible = true;
+    for (const c of Object.keys(HEROES)) for (const a of this.pool.get(c) ?? []) a.veiled();
+    // bản mồi của tướng cũng mang lớp viền, hiện vài khung dưới sàn
+    for (const a of this.mock) for (const m of a.veiled() ?? []) m.visible = true;
     for (const d of this.domes) { d.visible = true; d.position.y = -30; }
     // lớp màu ghế dựng và biên dịch ngay lúc nạp tầng
     if (this.seats) for (const c of Object.keys(HEROES)) for (const a of this.pool.get(c) ?? []) a.seat('#ffffff');
@@ -671,13 +718,14 @@ export class Actors implements ActorsApi {
     return best;
   }
 
-  update(dt: number, t: number, _cam: THREE.Camera): void {
+  update(dt: number, t: number, cam: THREE.Camera): void {
+    this.eye.setFromMatrixPosition(cam.matrixWorld);
     if (dt <= 0) return;
     this.t = t % 1000;
     if (this.warm > 0 && --this.warm === 0) { this.dummies.visible = false; for (const d of this.domes) d.visible = false; this.guide.visible = false; for (const s of this.icons) s.visible = false; }
     this.blobs.time.value = this.rings.time.value = this.t;
     this.blobs.begin(); this.rings.begin(); this.glow.begin(); this.hecate.begin();
-    this.heroes2.begin(this.t, dt, _cam);
+    this.heroes2.begin(this.t, dt, cam);
     this.heroes3.begin(this.t, dt);
     CROWD.length = HERD.length = 0;
     LAMP.cast = null;
@@ -833,6 +881,7 @@ export class Actors implements ActorsApi {
       this.orbit.ring(this.relicsOf(a.id), a.x, a.root.position.y, a.z, this.t, a.id, a.spread, inGlass || s.dim || s.st & (PF.VEIL | PF.BLIND) ? 0.35 : 1);
     }
     const color = CLASSES[a.cls].color, sn = Math.sin(a.yaw), cs = Math.cos(a.yaw);
+    a.cover(color, !a.look && !down && covered(a.x, a.z), dt);
     if (led) {
       this.guide.visible = true;
       this.guide.position.set(a.x + sn * 1.15 + cs * 0.5, 1.15 + Math.sin(this.t * 4.7) * 0.05, a.z + cs * 1.15 - sn * 0.5);
@@ -865,7 +914,7 @@ export class Actors implements ActorsApi {
     if (this.heroes2.holding(a.id)) this.blobs.push(a.x, (this.floorMarks ? 0 : s.y) + 0.04, a.z, a.def.blob * 1.9, DE.BLOB, 0x000000, 0.75);
     if (!ghost && !fake) this.blobs.push(a.x, (this.floorMarks ? 0 : s.y) + 0.03, a.z, a.def.blob, DE.BLOB, 0x000000, 0.55);
     const tint = this.seats && this.floorMarks ? this.seats(a.id) ?? null : null;
-    a.seat(ghost || down && !a.root.visible ? null : tint);
+    a.seat(ghost || down && !a.root.visible ? null : tint, tint ? a.root.position.distanceTo(this.eye) : 0);
     let lit = this.beacons.get(a.id) ?? 0;
     if (tint && lit > 0) {
       this.beacons.set(a.id, (lit -= dt));

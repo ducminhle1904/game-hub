@@ -1,31 +1,45 @@
 // Hang Cọp phía hình: đồ đeo của Ma Trành, dải sáng lúc nó chỉ tay, dấu phiếu trên đầu từng người.
 import * as THREE from 'three';
-import { rng } from '@hub/core/math.ts';
-import { merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
+import { hoop, lerp, limb, mold, piece, ss, surf, tint } from './mold.ts';
 import type { Fate, GameEvent, SnapEnemy } from '../../../shared/types.ts';
 import type { ActorsApi, ViewPlayer } from '../contracts.ts';
 
 // ── Đồ đeo ──
-const rand = rng(67), CLOTH = 0x6f8f84, DARK = 0x36524c, SCARF = 0x8a3a34;
-const PART = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: 0x0c1f1a, side: THREE.DoubleSide });
-/** vành vải loe, gấu rách thành dải nhọn dài ngắn */
-function rag(r0: number, r1: number, y0: number, y1: number, seg: number, hex: number, tear: number): THREE.BufferGeometry {
-  const g = new THREE.CylinderGeometry(r0, r1, y0 - y1, seg, 2, true).translate(0, (y0 + y1) / 2, 0), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) if (p.getY(i) < y1 + 0.01) p.setY(i, y1 - (i % 2 ? tear : tear * 0.15) * (0.6 + ((i * 7) % 5) * 0.16));
-  g.computeVertexNormals();
-  return paint(g, hex, 0.1, rand);
+const INDIGO = 0x2c4a78, RED = 0xc23a34, LEAF = 0xb0905a;
+let robe: THREE.BufferGeometry | null = null, hat: THREE.BufferGeometry | null = null;
+/** nón mê rách vành, dải đỏ bay sau gáy (theo xương đầu: đỉnh sọ 0,98) */
+function tornHat(): THREE.BufferGeometry {
+  const torn = [1, 1, 0.9, 1.04, 1, 0.72, 0.94, 1.02, 1, 0.86, 0.98, 1.05, 0.8, 1, 0.95, 0.68, 0.92, 1.03, 1, 0.88, 1.02, 0.94];
+  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.18, 0, 0.1)).setPosition(0, 0.84, -0.03);
+  const out = [
+    piece(surf(22, 4, (u, v) => { const a = (u - 0.5) * Math.PI * 2, r = 0.7 * v * (v > 0.9 ? torn[Math.round(u * 22) % 22] : 1); return [Math.sin(a) * r, 0.38 * (1 - v ** 1.3) - (v > 0.9 ? (1 - torn[(Math.round(u * 22) + 7) % 22]) * 0.35 : 0), Math.cos(a) * r]; }, { wrap: true, deg: 50 }),
+      (p) => tint(LEAF, [1.1, 0.75, 0.98, 0.68, 0.9][Math.min(4, Math.round(Math.hypot(p.x, p.z) / 0.7 * 4))]), 0, { two: tint(LEAF, 0.4) }),
+    piece(hoop(0.34, 0.035, 'y', 16, 4), RED, 0.1, { at: [0, 0.24, 0] }),
+  ];
+  for (const g of out) g.applyMatrix4(m);
+  for (const [x, y, k] of [[-0.14, 0.72, 0.5], [0.2, 0.5, 0.85]]) {
+    const end = y - 0.12; // xuống đều, chỉ lượn ngang nhẹ
+    out.push(piece(limb([[x * 0.6, 1.07, -0.38], [x * 1.05, 1.02 - (1.07 - end) * 0.2, -0.68], [x * 1.5, 1.02 - (1.07 - end) * 0.55, -0.94], [x * 1.65, end, -1.14 - k * 0.2]], (t) => 0.085 * (1 - t) ** 0.8 + 0.006, { n: 12, k: 5, flat: [0.22, 1] }), RED, 0.1));
+  }
+  return mold(out, { belly: 0 });
 }
-let shirt: THREE.BufferGeometry | null = null, scarf: THREE.BufferGeometry | null = null;
-/** Ma Trành: khăn vấn hở đỉnh sọ, hai đuôi khăn bay sau gáy; áo nâu rách tới hông, để lộ tay chỉ và đôi chân mờ */
+/** áo chàm tả tơi: thân hở ngực, hai lớp vạt rách dần xuống dưới (theo xương ngực) */
+function rags(): THREE.BufferGeometry {
+  const drape = (r0: number, r1: number, y0: number, y1: number, open: number, tear: number, k: number) => piece(surf(18, 3, (u, v) => {
+    const a = Math.PI * 2 * lerp(open, 1 - open, u), i = Math.round(u * 18), cut = [0, 1, 0.25, 0.7, 0.1, 0.9, 0.35, 0.55][i % 8] * tear, r = lerp(r0, r1, v ** 0.7) * (1 + 0.07 * Math.sin(i * 2.1) * v);
+    return [Math.sin(a) * r, lerp(y0, y1 - cut, v), Math.cos(a) * r * 0.84];
+  }, { deg: 55 }), (p) => tint(INDIGO, k * (0.55 + 0.75 * ss(y1 - tear, y0, p.y))), 0, { two: tint(INDIGO, 0.35) });
+  return mold([
+    drape(0.22, 0.4, 0.22, -0.34, 0.07, 0.14, 1.15), drape(0.34, 0.46, -0.24, -0.66, 0.1, 0.34, 0.85),
+    piece(hoop(0.315, 0.04, 'y', 16, 4), 0x8a3a34, 0, { at: [0, -0.28, 0], size: [1, 1, 0.86] }),
+    piece(limb([[0.17, 0.19, 0.17], [0.03, -0.06, 0.31], [-0.14, -0.28, 0.29]], 0.035, { n: 6, k: 5 }), tint(INDIGO, 1.7), 0),
+  ], { belly: 0, foot: 0.85 });
+}
 export function dressTranh(bone: (name: string) => THREE.Object3D | undefined): void {
-  shirt ??= merge([rag(0.3, 0.44, 0.24, -0.3, 14, CLOTH, 0.05), rag(0.4, 0.5, -0.22, -0.48, 14, DARK, 0.3)]);
-  scarf ??= smoothByAngle(merge([
-    place(paint(new THREE.TorusGeometry(0.53, 0.085, 6, 18), SCARF, 0.08, rand), 0, 0.6, -0.02, 0, 1, Math.PI / 2 - 0.16),
-    ...[-0.16, 0.18].map((x, i) => place(paint(new THREE.ConeGeometry(0.15, 1 + i * 0.3, 4).rotateX(-1.95), SCARF, 0.1, rand), x, 0.4 - i * 0.06, -1, 0, [1, 0.45, 1], 0, x)),
-  ]), 45);
-  for (const [name, g] of [['chest', shirt], ['head', scarf]] as const) {
-    const m = new THREE.Mesh(g, PART);
-    m.name = 'dress'; bone(name)?.add(m);
+  robe ??= rags(); hat ??= tornHat();
+  for (const [name, g] of [['chest', robe], ['head', hat]] as const) {
+    const m = new THREE.Mesh(g);
+    m.name = 'dress'; m.userData.skin = true; bone(name)?.add(m);
   }
 }
 

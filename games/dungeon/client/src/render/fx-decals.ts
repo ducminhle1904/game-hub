@@ -2,7 +2,7 @@
 // Một lô instanced cho lớp trộn thường, một cho lớp cộng sáng.
 import * as THREE from 'three';
 
-export const DE = { SCORCH: 0, CRACK: 1, RUNE: 2, OIL: 3, FIRE: 4, WATER: 5, FROST: 6, SHOCK: 7, AIM: 8, RAYS: 9, BLOB: 10, RING: 11, RAIN: 12, CONE: 13 } as const;
+export const DE = { SCORCH: 0, CRACK: 1, RUNE: 2, OIL: 3, FIRE: 4, WATER: 5, FROST: 6, SHOCK: 7, AIM: 8, RAYS: 9, BLOB: 10, RING: 11, RAIN: 12, CONE: 13, MIST: 14 } as const;
 
 const VERT = /* glsl */ `
 attribute vec4 iA, iB, iC;
@@ -40,7 +40,7 @@ void main(){
     a = smoothstep(1., .9, edge) * (.34 + .3*pow(rip, 6.) + .14*max(0., rip2)) + line(r - .96 - (n-.5)*.05, .03);
     c += vec3(.5)*pow(rip, 8.) + .25*smoothstep(.72, .9, noise(w*3. + t*.8)); }
   else if (k == 6) { float v = abs(noise(w*1.7 + vSeed*5.) - noise(w*1.7 + 19.));
-    a = smoothstep(1.05, .55, edge) * (.42 + .5*smoothstep(.07, 0., v) + .5*step(.82, noise(w*9.))); c += .35*smoothstep(.07, 0., v); }
+    a = smoothstep(1.05, .55, edge) * (.42 + .5*smoothstep(.07, 0., v) + .22*smoothstep(.65, .95, noise(mat2(.8, -.6, .6, .8)*w*9.))); c += .35*smoothstep(.07, 0., v); }
   else if (k == 7) { a = smoothstep(.3, 0., abs(r - .84)) * smoothstep(.5, .86, r) + line(r - .86, .05); a *= smoothstep(1., .93, r); c += .4*line(r - .86, .03); }
   else if (k == 8) { a = line(r - .96, .035) + step(.5, fract(an*3.8197 + t*.6)) * line(r - .84, .02) + .1*step(r, .96);
     a += line(min(abs(q.x), abs(q.y)), .025) * step(.62, r) * step(r, 1.); }
@@ -48,6 +48,8 @@ void main(){
     a = ray * smoothstep(1., .15, r) + smoothstep(.45, 0., r)*.8 + line(r - .94, .04); }
   else if (k == 10) { a = smoothstep(1., .1, r); }
   else if (k == 11) { a = line(r - .9, .09); }
+  else if (k == 14) { float m = noise(w*1.3 + vSeed*23. - q*vAge*1.5)*.65 + noise(w*3.1 + vec2(uTime*.4, 0.))*.35;
+    a = smoothstep(1., .2, edge) * smoothstep(.22, .8, m); }
   else if (k == 13) { float h = abs(atan(q.x, q.y)); float e = line((h - vAge)*r*vR, .16);
     a = step(h, vAge) * (.14 + .16*smoothstep(.2, 1., r) + line(r - .93, .03) + vSeed*pow(.5 + .5*sin(r*vR*4. - t*9.), 6.)*.7) + e*step(r, .96); a *= smoothstep(.04, .16, r); }
   else { a = line(r - .96, .03)*.8 + .12*smoothstep(1., .6, r);
