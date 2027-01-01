@@ -1,10 +1,19 @@
 // Tìm đường trên lưới 1 m: mỗi đích một trường khoảng cách, cả bầy quái và bot dùng chung.
-import type { V2 } from '../shared/types.ts';
+import type { Box, FloorRoom, V2 } from '../shared/types.ts';
+import { extent, touches } from '../shared/world.ts';
+import type { Solid } from '../shared/world.ts';
 import type { Sim } from './sim.ts';
 
 const BODY = 0.45, TRY = [0, -0.3, 0.3], REFRESH = 0.25, MAX_FIELDS = 24, DIRECT = 14, FAR = 0x7fffffff;
 const NX = [1, -1, 0, 0, 1, 1, -1, -1], NZ = [0, 0, 1, -1, 1, -1, 1, -1];
 
+/** nửa bề rộng lối qua cửa và bề sâu phải trống trước cửa, m */
+const MOUTH = 1.3, MOUTH_D = 1;
+
+/** khung ô [i0, j0, i1, j1], kể cả hai đầu */
+type Frame = [number, number, number, number];
+/** Lối đi của một phòng nếu đặt thêm vật: mọi cửa (và tường nứt) còn tới được nhau, số ô bị cắt rời thêm, trước cửa nào cũng còn trống 1 m. */
+export interface Passage { ok: boolean; linked: boolean; sealed: number; mouths: boolean }
 interface Field { dist: Int32Array; goal: number; at: number; ver: number }
 
 export class Nav {
@@ -13,8 +22,11 @@ export class Nav {
   /** điểm đứng được trong mỗi ô (không nhất thiết là tâm, để lọt khe hẹp) và các hướng đi tiếp được */
   private px!: Float64Array; private pz!: Float64Array; private edge!: Uint8Array;
   private fields = new Map<number, Field>();
-  private movable: number[] = [];
-  private sig = NaN; private ver = 0; private checked = -1;
+  /** hộp của mọi món tương tác, đúng như lúc lưới được dựng */
+  private seen = new Map<Solid, Solid>();
+  /** Trụ Sấm: hộp chỉ tắt 0,8 giây lúc phóng, nên tự nó không làm dựng lại lưới, chỉ được cập nhật cùng món khác */
+  private brief: Set<number>;
+  private ver = 0; private checked = -1;
   private buckets: number[][] = Array.from({ length: 64 }, () => []);
   private s: Sim;
   constructor(s: Sim) {
@@ -22,34 +34,110 @@ export class Nav {
     const b = s.floor.bounds;
     this.x0 = b.x0; this.z0 = b.z0;
     this.w = Math.ceil(b.x1 - b.x0); this.h = Math.ceil(b.z1 - b.z0);
-    for (const o of s.floor.objs) if (['door', 'crack', 'crate', 'oil', 'barrel'].includes(o.kind)) this.movable.push(o.id);
+    this.brief = new Set(s.floor.objs.filter((o) => o.kind === 'pylon').map((o) => o.id));
   }
-  /** Cửa mở đóng, thùng bị dời thì dựng lại lưới. */
+  /** Hộp của món nào đổi (cửa mở đóng, thùng bị dời, cây nằm xuống) thì dựng lại lưới quanh hộp cũ và hộp mới của nó. */
   private refresh(): void {
-    if (this.s.now - this.checked < 0.2 && this.sig === this.sig) return;
+    if (this.open && this.s.now - this.checked < 0.2) return;
     this.checked = this.s.now;
-    let sig = 0;
-    for (const id of this.movable) { const o = this.s.obj(id); sig = (sig * 31 + o.st * 7 + Math.round(o.x * 2) * 3 + Math.round(o.z * 2) + id) % 1000000007; }
-    if (sig === this.sig) return;
-    this.sig = sig; this.ver++;
-    const n = this.w * this.h;
-    if (!this.open) { this.open = new Uint8Array(n); this.edge = new Uint8Array(n); this.px = new Float64Array(n); this.pz = new Float64Array(n); }
-    for (let c = 0; c < n; c++) {
-      const x = this.x0 + (c % this.w) + 0.5, z = this.z0 + Math.floor(c / this.w) + 0.5;
-      this.open[c] = 0;
-      for (let i = 0; i < 9 && !this.open[c]; i++) {
-        const ax = x + TRY[i % 3], az = z + TRY[Math.floor(i / 3)];
-        if (this.s.world.free(ax, az, BODY)) { this.open[c] = 1; this.px[c] = ax; this.pz[c] = az; }
-      }
+    this.sync();
+  }
+  private sync(): void {
+    const first = !this.open, dirty: Frame[] = [], brief: Solid[] = [];
+    let moved = first;
+    if (first) {
+      const n = this.w * this.h;
+      this.open = new Uint8Array(n); this.edge = new Uint8Array(n); this.px = new Float64Array(n); this.pz = new Float64Array(n);
+      dirty.push([0, 0, this.w - 1, this.h - 1]);
     }
-    for (let c = 0; c < n; c++) {
-      this.edge[c] = 0;
-      if (!this.open[c]) continue;
-      for (let k = 0; k < 8; k++) {
-        const m = this.near(c, k);
-        if (m >= 0 && this.open[m] && this.clear(this.px[c], this.pz[c], this.px[m], this.pz[m])) this.edge[c] |= 1 << k;
-      }
+    const note = (o: Solid, was = this.seen.get(o)) => {
+      if (!first) { if (was?.on) dirty.push(this.frame(was)); if (o.on) dirty.push(this.frame(o)); }
+      this.seen.set(o, { ...o });
+    };
+    for (const o of this.s.world.solids) {
+      if (o.obj < 0) continue;
+      const was = this.seen.get(o);
+      if (was && was.on === o.on && was.x === o.x && was.z === o.z && was.hx === o.hx && was.hz === o.hz && was.c === o.c && was.s === o.s) continue;
+      if (this.brief.has(o.obj)) { brief.push(o); continue; }
+      note(o);
+      moved = true;
     }
+    if (!moved) return;
+    for (const o of brief) note(o);
+    // món đang được khiêng hay trôi mà dời chỗ thì lưới không đổi, nhưng đường đi vẫn tính lại theo chỗ mới của đích
+    this.ver++;
+    this.scan(dirty);
+  }
+  private frame(o: Solid): Frame {
+    const e = extent(o);
+    return [Math.floor(o.x - e.x - this.x0), Math.floor(o.z - e.z - this.z0), Math.floor(o.x + e.x - this.x0), Math.floor(o.z + e.z - this.z0)];
+  }
+  /** Hộp đổi chỗ đứng của ô cách nó 1 ô, và đường nối của ô cách nó 3 ô. */
+  private scan(frames: Frame[]): void {
+    for (const f of frames) this.each(f, 1, (c) => this.spot(c));
+    for (const f of frames) this.each(f, 3, (c) => this.link(c));
+  }
+  private each([i0, j0, i1, j1]: Frame, grow: number, fn: (c: number) => void): void {
+    for (let j = Math.max(0, j0 - grow); j <= Math.min(this.h - 1, j1 + grow); j++)
+      for (let i = Math.max(0, i0 - grow); i <= Math.min(this.w - 1, i1 + grow); i++) fn(j * this.w + i);
+  }
+  private spot(c: number): void {
+    const x = this.x0 + (c % this.w) + 0.5, z = this.z0 + Math.floor(c / this.w) + 0.5;
+    this.open[c] = 0;
+    for (let i = 0; i < 9 && !this.open[c]; i++) {
+      const ax = x + TRY[i % 3], az = z + TRY[Math.floor(i / 3)];
+      if (this.s.world.free(ax, az, BODY)) { this.open[c] = 1; this.px[c] = ax; this.pz[c] = az; }
+    }
+  }
+  private link(c: number): void {
+    this.edge[c] = 0;
+    if (!this.open[c]) return;
+    for (let k = 0; k < 8; k++) {
+      const m = this.near(c, k);
+      if (m >= 0 && this.open[m] && this.clear(this.px[c], this.pz[c], this.px[m], this.pz[m])) this.edge[c] |= 1 << k;
+    }
+  }
+  /**
+   * Thử đúng một phương án: nếu đặt thêm `boxes` vào phòng và cất hộp của món `without` (cây đang đứng) thì lối đi ra sao.
+   * Không đổi gì trong lưới hay va chạm. Mất khoảng 1 ms nên mỗi nhịp chỉ nên thử một phương án.
+   */
+  probe(room: FloorRoom, boxes: readonly Box[], without = -1): Passage {
+    this.sync();
+    const gates = this.s.floor.objs.filter((o) => room.doors.includes(o.id) || (o.kind === 'crack' && o.room === room.id)).map((o) => {
+      // (x,z) giữa cửa ở mép trong của phòng, (nx,nz) hướng vào phòng
+      const x = Math.min(room.x1, Math.max(room.x0, o.x)), z = Math.min(room.z1, Math.max(room.z0, o.z)), l = Math.hypot(x - o.x, z - o.z) || 1;
+      return { x, z, nx: (x - o.x) / l, nz: (z - o.z) / l };
+    });
+    const starts = gates.map((g) => [-1.5, -0.5, 0.5, 1.5].map((t) => this.cell(g.x + g.nx * 0.9 + g.nz * t, g.z + g.nz * 0.9 - g.nx * t)));
+    const before = this.reach(room, starts.flat());
+    const kept = [this.open.slice(), this.edge.slice(), this.px.slice(), this.pz.slice()] as const;
+    const out = this.s.world.suppose(boxes, without, (added) => {
+      this.scan([...added, ...this.s.world.solids.filter((o) => without >= 0 && o.obj === without)].map((o) => this.frame(o)));
+      const first = this.reach(room, starts[0] ?? []), after = this.reach(room, starts.flat());
+      let sealed = 0;
+      // ô vốn đã bị cắt rời từ trước thì không tính
+      this.each(this.inside(room), 0, (c) => { if (this.open[c] && !after.has(c) && !(kept[0][c] && !before.has(c))) sealed++; });
+      const linked = starts.every((l) => l.some((c) => first.has(c)));
+      const mouths = gates.every((g) => {
+        for (let t = -MOUTH; t <= MOUTH + 0.01; t += 0.2) for (let d = 0; d <= MOUTH_D; d += 0.2)
+          if (added.some((o) => touches(o, g.x + g.nx * d + g.nz * t, g.z + g.nz * d - g.nx * t, 0.1))) return false;
+        return true;
+      });
+      return { ok: linked && !sealed && mouths, linked, sealed, mouths };
+    });
+    [this.open, this.edge, this.px, this.pz] = kept;
+    return out;
+  }
+  private inside(r: FloorRoom): Frame { return [Math.floor(r.x0 - this.x0), Math.floor(r.z0 - this.z0), Math.floor(r.x1 - this.x0), Math.floor(r.z1 - this.z0)]; }
+  /** Các ô đi bộ tới được từ `from` mà không ra khỏi phòng. */
+  private reach(room: FloorRoom, from: number[]): Set<number> {
+    const [i0, j0, i1, j1] = this.inside(room), seen = new Set(from.filter((c) => this.open[c]));
+    for (const c of seen) for (let k = 0; k < 8; k++) {
+      if (!(this.edge[c] & (1 << k))) continue;
+      const m = this.near(c, k), i = m % this.w, j = Math.floor(m / this.w);
+      if (i >= i0 && i <= i1 && j >= j0 && j <= j1) seen.add(m);
+    }
+    return seen;
   }
   private near(c: number, k: number): number {
     const x = (c % this.w) + NX[k], z = Math.floor(c / this.w) + NZ[k];
