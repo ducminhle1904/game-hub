@@ -1,4 +1,4 @@
-// Đo riêng trận Mộc Tinh: npx tsx tools/treant.ts --runs 40 --level 1 --size 1..4 --tactic play|trunk [--cls warrior] [--procs 2]
+// Đo riêng trận Mộc Tinh: npx tsx tools/treant.ts --runs 40 --level 1 --size 1..4 --tactic play|trunk [--fate saved|slain] [--cls warrior] [--procs 2]
 // In tỉ lệ thắng ngay lần đầu, số giây hạ, giây từng đoạn, phần lượt mỗi đoạn có tim hở, phần thời gian tim hở, máu mất. Bot cầm 7 phép, gần bằng lúc tới phòng đó.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -16,8 +16,9 @@ const LIMIT = 420;
 interface BossRun { size: number; cls: ClassId; won: boolean; stuck: boolean; sec: number; phases: number[]; opens: number[]; open: number; lost: number; downs: number }
 function one(size: number, k: number): BossRun {
   TACTIC.mode = arg('tactic', 'play') as typeof TACTIC.mode;
-  const first = arg('cls', '') as ClassId | '', lead = first ? CLASS_IDS.indexOf(first) : k % 4;
-  const t = setupRun(Array.from({ length: size }, (_, i) => CLASS_IDS[(lead + i) % 4]), 1000 + k, level, undefined, false, 3), g = t.g;
+  const first = arg('cls', '') as ClassId | '', N = CLASS_IDS.length, lead = first ? CLASS_IDS.indexOf(first) : k % N;
+  const t = setupRun(Array.from({ length: size }, (_, i) => CLASS_IDS[(lead + i) % N]), 1000 + k, level, undefined, false, 3), g = t.g;
+  g.fate = arg('fate', 'saved') as 'saved' | 'slain';
   g.enterFloor(3);
   const y = yardOf(g.floor)!, r = y.room;
   for (const q of g.floor.rooms) if (q.id < r.id) g.done.add(q.id);
@@ -54,7 +55,7 @@ if (process.argv.includes('--worker')) {
     c.on('close', (code) => (code ? fail(new Error(`lỗi ${code}`)) : done(out.trim().split('\n').map((l) => JSON.parse(l)))));
   })))).flat();
   const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length), pct = (a: number) => `${Math.round(a * 100)}%`;
-  console.log(`mức ${level}, ${arg('tactic', 'play')}, ${runs} lượt\ncỡ  thắng  giây (sai số)  từng đoạn  dài nhất  có hở tim  hở/thời gian  mất máu  gục  kẹt`);
+  console.log(`mức ${level}, ${arg('tactic', 'play')}, ${arg('fate', 'saved')}, ${runs} lượt\ncỡ  thắng  giây (sai số)  từng đoạn  dài nhất  có hở tim  hở/thời gian  mất máu  gục  kẹt`);
   for (let s = lo; s <= hi; s++) {
     const g = all.filter((r) => r.size === s), won = g.filter((r) => r.won), m = avg(won.map((r) => r.sec));
     console.log([s, pct(won.length / g.length), `${m.toFixed(1)} (${Math.sqrt(avg(won.map((r) => (r.sec - m) ** 2)) / Math.max(1, won.length)).toFixed(1)})`, [0, 1, 2].map((i) => avg(won.map((r) => r.phases[i])).toFixed(0)).join('/'),
