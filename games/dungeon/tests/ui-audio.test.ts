@@ -132,7 +132,8 @@ function fakeDom() {
     get lastChild() { return this.children.at(-1); }
     querySelector(sel: string): El | null { for (const c of this.children) if (typeof c !== 'string') { if (`.${c.className}` === sel) return c; const d = c.querySelector(sel); if (d) return d; } return null; }
     setAttribute(k: string, v: string) { this.attrs[k] = v; }
-    addEventListener() {} remove() {} focus() {} blur() {} getBoundingClientRect() {} scrollTop = 0; scrollHeight = 0;
+    onclick: () => void = () => {};
+    addEventListener(t: string, f: () => void) { if (t === 'click') this.onclick = f; } remove() {} focus() {} blur() {} getBoundingClientRect() {} scrollTop = 0; scrollHeight = 0;
   }
   const body = new El('body');
   (body as any).appendChild = (c: any) => { body.append(c); return c; };
@@ -156,6 +157,19 @@ describe('giao diện', () => {
     expect(body.textContent).toContain(evil);
     expect(html.length).toBeGreaterThan(0);
     expect(html.some((h) => h.includes('onerror'))).toBe(false);
+  });
+
+  it('menu nhớ chương và độ khó đã bấm, phòng mới dùng đúng hai thứ đó; giá trị hỏng thì về Chương 1, Vừa', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    const open = () => { const { body } = fakeDom(); return { body, ui: createUI(new Proxy({}, { get: () => () => {} }) as UIHandlers) }; };
+    const first = open();
+    expect(first.ui.chosen()).toEqual({ chapter: 1, level: 1 });
+    const press = (label: string) => { const find = (e: any): any => (e.tag === 'button' && e.textContent.startsWith(label) ? e : e.children?.map((c: any) => (typeof c === 'string' ? null : find(c))).find(Boolean)); find(first.body).onclick(); };
+    press('Dễ'); press('Đường Xuống Âm');
+    expect([first.ui.chosen(), open().ui.chosen()]).toEqual([{ chapter: 2, level: 0 }, { chapter: 2, level: 0 }]);
+    store.set('dungeon.level', '7'); store.set('dungeon.chapter', 'x');
+    expect(open().ui.chosen()).toEqual({ chapter: 1, level: 1 });
   });
 
   it('biển tên theo bệ: chủ phòng mời ra được, chơi một mình không có biển trống', () => {

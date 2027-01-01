@@ -141,6 +141,7 @@ export interface UIHandlers {
 export interface UIApi {
   readonly prefs: Prefs;
   screen(s: Screen): void;
+  /** chương và độ khó đang chọn ở menu: phòng mới và chơi chung bắt đầu bằng hai thứ này */ chosen(): RoomSettings;
   connected(on: boolean): void; joining(what: 'create' | 'join' | null): void;
   rooms(list: RoomListing[]): void; lan(urls: string[]): void;
   room(r: RoomInfo, me: number, solo: boolean): void;
