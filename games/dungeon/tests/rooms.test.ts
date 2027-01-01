@@ -132,6 +132,11 @@ describe('hai cõi', () => {
       expect(t.events.filter((e) => e.k === 'cross').length).toBeLessThanOrEqual(Math.floor(size / 2));
     }
   });
+  it('bot lỡ ôm bình dầu vào phòng thì bỏ ra rồi vẫn gạt được cần', () => {
+    const t = atRoom('realms', ['heracles', 'medusa'], 1), [b] = t.bots, o = t.g.addObj({ kind: 'oil', x: b.p.m.x, z: b.p.m.z, r: 0, st: 1, v: b.p.id, room: t.r.id });
+    b.p.carry = o.id;
+    expect(t.until(PUZZLE.hint[0])).toBe(true);
+  });
   it('chạm gương hai lần liền tay chỉ qua một lần', () => {
     const t = atRoom('realms', ['warrior'], 2), { g } = t, z = t.r.puzzle as Extract<Puzzle, { kind: 'realms' }>, [{ p }] = t.bots;
     t.tick();

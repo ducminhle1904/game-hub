@@ -68,16 +68,22 @@ function boss(b: Bot, r: FloorRoom, k: Foe): void {
   }
   const d = dist(m, k), stunned = k.stun > g.now || k.groggy > g.now, wet = stepAt(g.tides.get(r.id), g.now) === 'flood';
   const behind = Math.abs(angDiff(yawTo(k.x, k.z, m.x, m.z), k.yaw)) > TIDE.turtle.shell;
+  const low = team.reduce((a, q) => (q.hp / q.mhp < a.hp / a.mhp ? q : a), p), frail = low.hp / low.mhp;
+  // chiêu không gây sát thương thẳng nên vòng chọn chiêu bên dưới bỏ sót: thú đi cắn, giáp cả nhóm, da sư tử, khúc hồi máu
+  const back = () => {
+    if (!b.ready('r')) return;
+    if (p.cls === 'circe' || (p.cls === 'warrior' && (d < 5 || frail < 0.6)) || (p.cls === 'heracles' && d < 5) || (p.cls === 'orpheus' && frail < 0.55)) b.tap(BTN.R);
+  };
   const swing = () => {
+    back();
     if (!behind || d > (melee ? 2.4 + k.r : 14)) return;
     b.face(k.x, k.z); b.tap(BTN.A);
     if (CLASSES[p.cls].elem && p.el !== 'fire') b.tap(BTN.B);
     for (const s of ['r', 'q'] as const) if (b.ready(s) && CLASSES[p.cls].skills[s].dmg > 0 && !CLASSES[p.cls].tie) { b.tap(s === 'r' ? BTN.R : BTN.Q); break; }
   };
   if (CLASSES[p.cls].tie) {
-    const low = team.reduce((a, q) => (q.hp / q.mhp < a.hp / a.mhp ? q : a), p);
-    if (b.ready('r') && low.hp < low.mhp * 0.45) b.tap(BTN.R);
-    if (b.ready('q') && low.hp < low.mhp * 0.8 && dist(low.m, m) < 11) { b.tap(BTN.Q); b.face(low.m.x, low.m.z); return; }
+    if (b.ready('r') && frail < 0.45) b.tap(BTN.R);
+    if (b.ready('q') && frail < 0.8 && dist(low.m, m) < 11) { b.tap(BTN.Q); b.face(low.m.x, low.m.z); return; }
   }
   if (b.dodge()) return;
   // nước ngập: người gần cụ nhất đứng nép sau cột cho cụ húc vào

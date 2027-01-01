@@ -40,6 +40,7 @@ export class Bot {
   private jam = 0; private stuckAt = 0; private last: V2 = { x: 0, z: 0 }; private sideUntil = 0; private side = 1;
   /** lối đang lách qua khe cây, đích đang muốn tới */ private way: V2[] = []; private wayUntil = 0; private aim: V2 = { x: 0, z: 0 }; /** con giơ khiên đang đánh: đứng ở đâu, bao nhiêu máu, từ lúc nào */ private wall = { x: 0, z: 0, hp: 0, at: 0 }; /** ngoài trận: cứ bước mà vẫn quanh chỗ này, từ lúc nào */ private loop = { x: 0, z: 0, at: 0 };
   /** biết lái bè; tắt để đo phần lợi của việc lái. helm = bên đang muốn lái */ steer = true; helm: -1 | 0 | 1 = 0; helmAt = 0; /** giờ thôi chờ trên bè chưa chịu đi, 0 = chưa lên */ boardAt = 0;
+  /** đang cứu ai, bắt đầu từ lúc nào; cứu mãi không xong thì tới giờ `off` mới cứu tiếp */ private aid = { id: 0, at: 0, seen: 0, off: 0 };
   /** ép phiếu cho số phận con cọp; trống = xen kẽ theo hạt */ vote?: Fate; /** biết nấp sau cây lúc cọp rình */ hide = false;
   readonly g: Game; readonly p: Player;
   constructor(g: Game, p: Player, seed = p.id) { this.g = g; this.p = p; this.rand = rng(seed * 2654435761); }
@@ -156,18 +157,23 @@ export class Bot {
         if (!safe(x, z) || !this.nav.clear(m.x, m.z, x, z) || !g.world.free(x, z, MOVE.radius)) continue;
         this.out.mx = Math.sin(a); this.out.mz = Math.cos(a);
         const late = d / MOVE.speed > soon - now - 0.08;
+        if (late && this.brace(from)) return true;
         if (late && CLASSES[this.p.cls].guard && from && d > 2) { this.out.mx = this.out.mz = 0; this.face(from.x, from.z); this.out.b |= BTN.B; return true; }
         this.face(x, z);
         if (late) this.tap(BTN.DASH);
         return true;
       }
     }
+    if (this.brace(from)) return true;
     this.tap(BTN.DASH);
     return false;
   }
 
+  /** có người gục phải cứu trước mọi việc khác */
+  fallen(): boolean { return this.g.now >= this.aid.off && this.g.all().some((q) => q.life === 'down' && !q.awaySince); }
   private revive(): boolean {
-    const m = this.p.m;
+    const m = this.p.m, now = this.g.now, aid = this.aid;
+    if (now < aid.off) return false;
     let who: Player | null = null;
     for (const q of this.g.all()) if (q !== this.p && q.life === 'down' && !q.awaySince && (!who || dist(m, q.m) < dist(m, who.m))) who = q;
     if (!who) return false;
@@ -182,6 +188,10 @@ export class Bot {
     }
     // chỉ người gần nhất đi cứu
     if (this.team().some((q) => q !== this.p && dist(q.m, who!.m) < dist(m, who!.m) - 0.5)) return false;
+    if (aid.id !== who.id || now - aid.seen > 3) { aid.id = who.id; aid.at = now; }
+    aid.seen = now;
+    // cứu dở mãi vì bị bắn liên tục: dẹp bớt quái đã rồi quay lại
+    if (now - aid.at > 15) { aid.off = now + 8; return false; }
     if (this.go(who.m.x, who.m.z, DOWN.range - 0.5)) this.out.b |= BTN.USE;
     return true;
   }
@@ -215,6 +225,14 @@ export class Bot {
     if ([...g.foes.values()].some((e) => !e.dead && dist(e, m) < 2 + e.r)) this.out.b |= BTN.A;
     return true;
   }
+  /** Perseus không kịp bước ra mà cũng chưa lướt được: quay gương đỡ đòn gần */
+  private brace(from?: Foe): boolean {
+    const p = this.p, now = this.g.now;
+    if (p.cls !== 'perseus' || !from || p.m.dashCd <= 0 || dist(from, p.m) > PERSEUS.reach + from.r || (p.mirrorUntil <= now && !this.ready('q'))) return false;
+    this.face(from.x, from.z); this.out.mx = this.out.mz = 0;
+    if (p.mirrorUntil <= now) this.tap(BTN.Q);
+    return true;
+  }
   /** cú đánh tới của mình có phải đòn nặng */
   private heavyNext(): boolean {
     const p = this.p, c = CLASSES[p.cls];
@@ -230,11 +248,17 @@ export class Bot {
   }
 
   // ── Đi giữa các phòng ──
+  /** lỡ nhặt thùng thì ném đi cho khỏi tự vây mình; true = đang ném */
+  toss(): boolean {
+    const m = this.p.m;
+    if (this.p.carry < 0) return false;
+    this.face(m.x * 0.5, m.z + (m.z > 0 ? -7 : 7)); this.tap(BTN.A);
+    return true;
+  }
   private travel(): void {
     const g = this.g, m = this.p.m, hp = this.p.hp / this.p.mhp;
     let goal: ObjDef | null = null;
-    // lỡ nhặt thùng thì ném đi cho khỏi tự vây mình
-    if (this.p.carry >= 0) { this.face(m.x * 0.5, m.z + (m.z > 0 ? -7 : 7)); return this.tap(BTN.A); }
+    if (this.toss()) return;
     for (const o of g.objs.values()) {
       if (this.skip.has(o.id)) continue;
       if (o.kind === 'heart' && o.st !== 2 && hp < 0.8 && dist(o, m) < 8 && this.nav.clear(m.x, m.z, o.x, o.z)) { this.go(o.x, o.z, 0.3); return; }
@@ -311,14 +335,18 @@ export class Bot {
   /** Perseus: tàng hình, vòng ra sau lưng rồi mới chém; đám đông thì bổ xuống */
   private stalk(f: Foe, d: number, elite: boolean): void {
     const g = this.g, m = this.p.m, o = this.out, hidden = this.p.hiddenUntil > g.now;
-    if (this.ready('r') && (this.around(f.x, f.z, 3) >= 3 || elite) && d < 11) return this.put(BTN.R, f);
+    // bổ từ trời: đội mũ trước thì đau gấp đôi; đòn nặng nên phá được khiên
+    if (this.ready('r') && d < 11 && this.g.world.los(m, f) && (hidden || elite || f.block || this.around(f.x, f.z, 3) >= 2)) {
+      if (!hidden && this.ready('b') && d < 5) { this.tap(BTN.B); o.b &= ~BTN.A; return; }
+      return this.put(BTN.R, f);
+    }
     // chém hụt là lộ mình oan: chỉ vung khi lưỡi liềm tới được
     if (d > (CLASSES.perseus.skills.a.shape as { r: number }).r + f.r - 0.1) o.b &= ~BTN.A;
     // có đồng đội thì tàng hình là đẩy quái sang họ: chỉ đội mũ khi mình đang yếu
     const crowded = this.team().length > 1 ? this.p.hp < this.p.mhp * 0.6 : this.around(m.x, m.z, 5) >= 2 || this.p.hp < this.p.mhp * 0.6 || elite;
     if (this.ready('b') && !hidden && d < 5 && crowded) { this.tap(BTN.B); o.b &= ~BTN.A; return; }
-    // yếu máu thì lùi ra chờ chiêu, đừng đứng đổi đòn
-    if (this.p.hp < this.p.mhp * 0.3 && (hidden || (!this.ready('b') && f.ai.target === this.p.id)) && d < 4) {
+    // yếu máu thì lùi ra chờ mũ hay gương hồi lại, đừng đứng đổi đòn; đang tàng hình thì cứ chém
+    if (this.p.hp < this.p.mhp * 0.3 && !hidden && this.p.mirrorUntil <= g.now && Math.min(this.p.cd.b, this.p.cd.q) > g.now && f.ai.target === this.p.id && d < 4) {
       const away = { x: m.x + (m.x - f.x), z: m.z + (m.z - f.z) };
       if (g.world.free(away.x, away.z, MOVE.radius)) { this.go(away.x, away.z, 0.2); o.b &= ~BTN.A; return; }
     }
@@ -326,8 +354,8 @@ export class Bot {
     const back = Math.abs(angDiff(yawTo(f.x, f.z, m.x, m.z), f.yaw)) > PERSEUS.front;
     if (!back && d < 5 && (hidden || f.ai.target !== this.p.id) && g.world.free(behind.x, behind.z, MOVE.radius)) {
       this.go(behind.x, behind.z, 0.2);
-      // còn tàng hình thì đừng phí đòn đầu vào mặt nó
-      if (hidden && this.p.hiddenUntil - g.now > 0.6) o.b &= ~BTN.A;
+      // vừa đội mũ thì vòng ra sau đã, quá một giây chưa tới thì chém luôn: đòn đầu trúng mặt vẫn đau gấp đôi
+      if (hidden && this.p.hiddenUntil - g.now > 2) o.b &= ~BTN.A;
       this.face(f.x, f.z);
     }
   }

@@ -15,6 +15,8 @@ export function play(b: Bot): boolean {
   const r = g.active ?? g.floor.rooms.find((x) => (x.kind === 'fight' || x.kind === 'puzzle' || x.kind === 'boss') && !g.done.has(x.id));
   const z = r?.puzzle;
   if (!r || (z?.kind !== 'veil' && z?.kind !== 'realms')) return false;
+  // còn ôm thùng thì bấm E chỉ thả xuống rồi nhặt lên, không gạt được cần
+  if (b.toss()) return true;
   if (!g.active) {
     // đứng ở khoang đầu, đừng đi vào giữa: ngoài đó là vực hay song sắt
     const x = (r.x0 + r.x1) / 2 + (p.id % 2 ? 1 : -1);
