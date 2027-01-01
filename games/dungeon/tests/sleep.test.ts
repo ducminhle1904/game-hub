@@ -354,19 +354,31 @@ describe('Tướng Ngủ gọi lính', () => {
         const now = called();
         for (const f of now) seen.set(f.id, f.kind);
         most = Math.max(most, now.length);
-        if (i % 3 === 2 && now[0]) t.g.foes.delete(now[0].id);
+        if (i % 8 === 7 && now[0]) t.g.foes.delete(now[0].id);
       }
     };
     t.run(SLEEP.rise);
-    drain(8);
+    drain(10);
     expect([...seen.values()].sort()).toEqual(wave(0));
     general.hp = general.mhp * 0.4;
-    drain(8);
+    drain(16);
     expect([...seen.values()].sort()).toEqual([...wave(0), ...wave(1)].sort());
     expect(most).toBe(SLEEP.rage.alive[0]);
     const spawned = t.events.flatMap((e) => (e.k === 'spawn' ? [e] : []));
     expect(spawned.every((e) => gap(e, t.players[0].m) >= SLEEP.rage.far && t.g.world.free(e.x, e.z, 0.5))).toBe(true);
     expect(t.events.filter((e) => e.k === 'rage').length).toBe(2);
+  });
+  it.each([[1, 2], [2, 3], [3, 4], [4, 5]])('%i người, phòng vắng: mỗi lượt ra nhiều nhất %i lính, lượt sau cách ít nhất 1,2 giây', (size, batch) => {
+    const { t } = woken(1, CLASSES_ALL.slice(0, size)), turns: { at: number; n: number }[] = [];
+    for (let i = 0; i < 6 / DT; i++) {
+      t.events.length = 0; t.run(DT);
+      const n = t.events.filter((e) => e.k === 'spawn').length;
+      if (n) turns.push({ at: t.clock.now, n });
+    }
+    expect(turns[0].n).toBe(batch);
+    expect(Math.max(...turns.map((q) => q.n))).toBe(batch);
+    expect(turns.length).toBeGreaterThan(1);
+    for (let i = 1; i < turns.length; i++) expect(turns[i].at - turns[i - 1].at).toBeGreaterThanOrEqual(1.2 - 1e-6);
   });
   it('quái đang đánh đã chạm trần của mức khó thì lính gọi phải chờ', () => {
     const { t, r, general, called } = woken(0);
@@ -376,7 +388,7 @@ describe('Tướng Ngủ gọi lính', () => {
     t.run(2);
     expect(called().length).toBe(5);
     for (const f of dummies) t.g.foes.delete(f.id);
-    t.run(1);
+    t.run(3);
     expect(called().length).toBe(5);
     expect(called().length).toBeLessThan(wave(0, 1, 0).length + wave(1, 1, 0).length + 4);
   });

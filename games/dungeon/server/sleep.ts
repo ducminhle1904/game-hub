@@ -25,7 +25,7 @@ export class Sleep implements Part {
   private noises = 0;
   private thief = 0; private stolen = 0;
   private hint = 0;
-  /** lính Tướng Ngủ đã gọi mà chưa có chỗ hiện */ private queue: EnemyKind[] = [];
+  /** lính Tướng Ngủ đã gọi mà chưa có chỗ hiện */ private queue: EnemyKind[] = []; /** giờ lượt lính sau được ra */ private nextCall = 0;
   private s: Sim; private foes: Foes;
   constructor(s: Sim, foes: Foes) { this.s = s; this.foes = foes; this.nav = new Nav(s); }
 
@@ -249,7 +249,8 @@ export class Sleep implements Part {
     if (!this.queue.length) return;
     const room = this.inRoom(r.id);
     if (!room.some((f) => f.kind === 'general')) { this.queue.length = 0; return; }
-    // lính ra nhỏ giọt: hạ bớt mới có con khác vào thế chỗ, không vây kín người chơi
+    if (s.now < this.nextCall) return;
+    // lính ra nhỏ giọt: mỗi lượt vài con, chạm trần thì hạ bớt mới có con khác vào thế chỗ, không vây kín người chơi
     const most = Math.min(LEVEL.alive[s.level][s.size - 1], SLEEP.rage.alive[s.size - 1]);
     let n = room.filter((f) => !f.ai.hold).length;
     if (n >= most || s.foes.size >= MAX_FOES) return;
@@ -258,7 +259,8 @@ export class Sleep implements Part {
     const corners = [r.x0 + 1.5, r.x1 - 1.5].flatMap((x) => [r.z0 + 1.5, r.z1 - 1.5].map((z) => ({ x, z })));
     const up = s.alive(), spots = [...doors, ...corners].filter((a) => s.world.free(a.x, a.z, 0.8) && up.every((p) => dist(p.m, a) >= SLEEP.rage.far));
     // không có chỗ đủ xa thì chờ
-    while (spots.length && this.queue.length && n < most && s.foes.size < MAX_FOES) {
+    if (spots.length) this.nextCall = s.now + SLEEP.rage.gap;
+    for (let k = SLEEP.rage.batch[s.size - 1]; k > 0 && spots.length && this.queue.length && n < most && s.foes.size < MAX_FOES; k--) {
       const a = spots[Math.floor(s.rand() * spots.length)], x = a.x + s.rand() - 0.5, z = a.z + s.rand() - 0.5;
       const at = s.world.free(x, z, 0.6) && up.every((p) => Math.hypot(p.m.x - x, p.m.z - z) >= SLEEP.rage.far) ? { x, z } : a;
       this.foes.spawn(this.queue.shift()!, at.x, at.z, r.id);
