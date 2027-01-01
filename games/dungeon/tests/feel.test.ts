@@ -8,6 +8,8 @@ import { Shaker } from '@hub/core/render/shake.ts';
 import { MOMENTS } from '../client/src/feel.ts';
 import { contactSpeed } from '../client/src/render/rigs.ts';
 import { SeerGrid } from '../client/src/render/stage-grid.ts';
+import { curtains } from '../client/src/render/stage-sleep.ts';
+import { buildFloor } from '../shared/floors/index.ts';
 import { cleave } from '../shared/config.ts';
 import type { ClassId, GameEvent } from '../shared/types.ts';
 import type { FxCtx } from '../client/src/contracts.ts';
@@ -18,6 +20,13 @@ import { Ribbons } from '../client/src/render/trails.ts';
 vi.hoisted(() => { const g = globalThis as Record<string, unknown>; g.addEventListener ??= () => {}; g.screen ??= {}; g.document ??= { addEventListener: () => {} }; });
 
 describe('phần hình', () => {
+  it('màn trướng của Điện Ngủ: vào lại tầng không dựng thêm hình và vật liệu', () => {
+    // `dispose()` của InstancedMesh không bỏ hai thứ này: mỗi tầng một bộ mới là bộ nhớ tăng mãi
+    const first = curtains(buildFloor(2, 1, 1, 2)); first.dispose();
+    const again = curtains(buildFloor(2, 9, 4, 2));
+    expect([again.geometry === first.geometry, again.material === first.material]).toEqual([true, true]);
+    expect(again.count).toBeGreaterThan(0);
+  });
   it('sải chân chỉ đo lúc bàn chân sát đất, khung đang nhấc không kéo số xuống', () => {
     // 10 khung chạm đất lùi 3 m/s, 30 khung nhấc chân lùi chậm 0,5 m/s
     const foot: { y: number; z: number }[] = [];
