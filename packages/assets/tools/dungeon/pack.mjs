@@ -86,8 +86,8 @@ export async function picked(packs, scale = {}, src = RAW) {
   return list;
 }
 
-/** Ghi [tên, khối] thành một GLB: mỗi model một node, màu ở đỉnh, một vật liệu `solid`. */
-export async function save(models, file, scene0) {
+/** Ghi [tên, khối] thành một GLB: mỗi model một node, màu ở đỉnh, một vật liệu `solid`. tight: cách nén đè lên mặc định. */
+export async function save(models, file, scene0, tight = {}) {
   const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN)), buf = doc.createBuffer(), scene = doc.createScene(scene0);
   const mat = doc.createMaterial('solid').setRoughnessFactor(0.7).setMetallicFactor(0);
   const acc = (type, arr, normalized = false) => doc.createAccessor().setType(type).setArray(arr).setNormalized(normalized).setBuffer(buf);
@@ -103,7 +103,7 @@ export async function save(models, file, scene0) {
     console.log(name.padEnd(26), g.idx.length / 3);
     total += g.idx.length / 3;
   }
-  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14 }));
+  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, ...tight }));
   fs.mkdirSync(out, { recursive: true });
   await io.write(path.join(out, file), doc);
   console.log(file, models.length, 'node', total, 'tam giác', (fs.statSync(path.join(out, file)).size / 1024).toFixed(0), 'KB');

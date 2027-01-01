@@ -45,6 +45,7 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 | `objs.glb` | `objs` | Đồ tương tác trong tầng. `geo('mirror.frame')` lấy node `mirror_frame`, gốc và trục xoay do `stage-objs.ts` quyết định |
 | `relics.glb` | `relics` | Di vật của phép: `boon_<id>` và phần tự sáng `boon_<id>Glow`. Phép mới phải có di vật |
 | `camp.glb` | `camp` | Đồ của các khu trại |
+| `river.glb`, `village.glb`, `treant.glb` | `river`, `village`, `treant` | Chương 3: sông và bè, làng và tre, Mộc Tinh. Tên node, gốc xoay, chỗ gắn ở đầu từng file dựng; chỉ nạp ở đúng tầng. Xem bằng `dev-actors.html?scene=models` |
 
 - Icon chiêu, chân dung, biểu cảm nằm trong một tấm `/icons/dungeon.webp`, chụp từ model thật. Danh sách ô ở `client/src/ui/pics.ts`; đổi model hay danh sách thì chụp lại bằng `node tools/pics.mjs <địa chỉ Vite>`.
 - Phần tự sáng tô trắng trong Blender, game nhân màu vào.
