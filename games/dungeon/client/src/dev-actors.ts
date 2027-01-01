@@ -1,5 +1,6 @@
 // Trang thử nhân vật và hiệu ứng: sàn trống, đèn kiểu hầm mộ, mỗi cảnh một kịch bản theo giờ.
 // ?scene=heroes|foes|king|skills|elements|reacts|tele|crowd  ?shot&at=giây: chạy tới đúng lúc đó rồi đứng yên.
+// ?scene=models: model chương 3, tham số ở dev-models.ts.
 import * as THREE from 'three';
 import { ENEMY_KINDS, ACT, EF, PF } from '../../shared/types.ts';
 import { INTERP, LEAP } from '../../shared/config.ts';
@@ -19,7 +20,7 @@ const q = new URLSearchParams(location.search);
 const scene3 = q.get('scene') ?? 'heroes', shot = q.has('shot'), at = +(q.get('at') ?? 1);
 if (shot) document.body.classList.add('shot');
 const nav = document.getElementById('nav')!, stats = document.getElementById('stats')!;
-for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=b', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye']) {
+for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=b', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye', 'models&set=river', 'models&set=village', 'models&set=treant', 'models&set=gear']) {
   const a = document.createElement('a'); a.href = `?scene=${s}`; a.textContent = s.replace('&', ' '); nav.append(a);
 }
 
@@ -28,7 +29,7 @@ const gfx = new Gfx(document.getElementById('c') as HTMLCanvasElement);
 gfx.setBiome({ look: 'crypt' });
 addEventListener('resize', () => gfx.resize());
 const scene = gfx.scene, camera = gfx.camera;
-for (const [x, z] of [[-10, -7], [10, -7]]) { const l = new THREE.PointLight(0xff8a3a, 40, 20, 1.6); l.position.set(x, 3, z); scene.add(l); }
+if (scene3 !== 'models') for (const [x, z] of [[-10, -7], [10, -7]]) { const l = new THREE.PointLight(0xff8a3a, 40, 20, 1.6); l.position.set(x, 3, z); scene.add(l); }
 { // sàn đá: ô vuông lệch màu nhẹ
   const geo = new THREE.BoxGeometry(1.96, 0.3, 1.96), mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   const floor = new THREE.InstancedMesh(geo, mat, 24 * 20), m = new THREE.Matrix4(), c = new THREE.Color();
@@ -36,7 +37,7 @@ for (const [x, z] of [[-10, -7], [10, -7]]) { const l = new THREE.PointLight(0xf
     const x = (i % 24) * 2 - 23, z = Math.floor(i / 24) * 2 - 19, h = Math.abs(Math.sin(i * 12.9898) * 43758.5) % 1;
     floor.setMatrixAt(i, m.makeTranslation(x, -0.15 - h * 0.03, z)); floor.setColorAt(i, c.setHex(0x4b4458).multiplyScalar(0.8 + h * 0.35));
   }
-  floor.receiveShadow = true; scene.add(floor);
+  floor.receiveShadow = true; if (scene3 !== 'models') scene.add(floor);
 }
 const focus = new THREE.Vector3(0, 0.8, 0);
 const juice = createJuice({ pipe: gfx, camera, moments: MOMENTS, ear: () => focus, amount: () => 1, calm: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
@@ -55,7 +56,7 @@ const players: SnapPlayer[] = [], foes: SnapEnemy[] = [];
 const timeline: [number, () => void][] = [];
 let tick: (dt: number) => void = () => {};
 const on = (t: number, fn: () => void) => timeline.push([t, fn]);
-let dist = 26, pitch = 0.9;
+let dist = 26, pitch = 0.9, yaw = 0;
 function hero(cls: ClassId, x: number, z: number, yaw: number, o: Partial<SnapPlayer> = {}): SnapPlayer {
   const p: SnapPlayer = { id: players.length + 1, cls, x, y: 0, z, yaw, hp: 100, mhp: 100, sh: 0, st: 0, ...o };
   classes.set(p.id, cls); players.push(p);
@@ -286,7 +287,7 @@ function step(dt: number): void {
   tick(dt);
   actors.players(players, 1); actors.foes(foes);
   U.me.value.set(players[0]?.x ?? 0, 1, players[0]?.z ?? 0);
-  camera.position.set(focus.x, focus.y + Math.sin(pitch) * dist, focus.z + Math.cos(pitch) * dist);
+  camera.position.set(focus.x + Math.sin(yaw) * Math.cos(pitch) * dist, focus.y + Math.sin(pitch) * dist, focus.z + Math.cos(yaw) * Math.cos(pitch) * dist);
   camera.lookAt(focus);
   camera.updateMatrixWorld();
   actors.update(dt, T, camera);
@@ -308,9 +309,14 @@ function loop(now: number): void {
 }
 
 await actors.load(ENEMY_KINDS);
-(scenes[scene3] ?? scenes.heroes)();
+if (scene3 === 'models') {
+  const { showModels, dressModels } = await import('./dev-models.ts'), root = new THREE.Group();
+  scene.add(root);
+  ({ yaw, dist, pitch } = await showModels({ q, gfx, focus, root, hero, foe, tele }));
+  if (q.get('set') === 'gear') on(0.1, () => void dressModels(actors.root));
+} else (scenes[scene3] ?? scenes.heroes)();
 (window as any).dev = {
-  actors, fx, juice, emit, leap, tele, scene, gfx, renderer: gfx.renderer,
+  actors, fx, juice, emit, leap, tele, scene, gfx, focus, renderer: gfx.renderer,
   info: () => ({ ...gfx.renderer.info.render, programs: gfx.renderer.info.programs?.length }),
   times,
   /** chạy n khung liền, mỗi khung chờ GPU xong: trả thời gian thật từng khung */
