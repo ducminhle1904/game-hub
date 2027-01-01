@@ -1,7 +1,7 @@
 // Bot chơi Sông Bạch Hạc: lái tới cửa đúng ở câu đố; trong trận thì lùa đá vào quái, né đá, sang vớt hàng, ném thùng nổ. Trả true là đã lo xong lượt này.
 import { BTN } from '../../shared/types.ts';
 import { ENEMIES, LEVEL, MOVE, RAFT, THROW } from '../../shared/config.ts';
-import { GATES, course, forkAt, lockDist, middle } from '../../shared/raft.ts';
+import { GATES, course, forkAt, lockDist, middle, rockDmg } from '../../shared/raft.ts';
 import type { FloorRoom, V2 } from '../../shared/types.ts';
 import type { Bot } from '../bots.ts';
 import type { Foe } from '../sim.ts';
@@ -38,7 +38,7 @@ export function play(b: Bot): boolean {
 function choose(b: Bot, r: FloorRoom, c: V2): Side {
   // một mình thì Kẻ Chống Sào kéo huỷ hết: lo hạ nó đã
   if (b.g.alive().length === 1 && [...b.g.foes.values()].some((f) => f.kind === 'poler' && !f.dead)) return 0;
-  const g = b.g, q = g.raft!, plan = course(g.floor, r.id), warn = lockDist(RAFT.rock.warn * LEVEL.windup[g.level]);
+  const g = b.g, q = g.raft!, foe = rockDmg(g.size), plan = course(g.floor, r.id), warn = lockDist(RAFT.rock.warn * LEVEL.windup[g.level]);
   const rock = plan.rocks.find((k) => q.dist < k.at - warn), left = rock ? (rock.at - warn - q.dist) / RAFT.speed : 99;
   if (rock && left < RAFT.rock.wake) {
     let best: Side = 0, top = -Infinity;
@@ -52,9 +52,10 @@ function choose(b: Bot, r: FloorRoom, c: V2): Side {
         const near = team.reduce((a, p) => (dist(p.m, f) < dist(a.m, f) ? p : a), team[0]), to = side ? c.x + side * PLANK : near.m.x;
         // quái đánh gần thì chạy theo người
         const melee = ENEMIES[f.kind].reach < 5, step = melee ? Math.min(Math.abs(to - f.x), ENEMIES[f.kind].speed * (left + 0.5)) : 0, x = f.x + Math.sign(to - f.x) * step;
-        if (Math.abs(x - lane) < RAFT.rock.w / 2 + f.r) score += f.hp <= RAFT.rock.foe ? 1 : 0.6;
+        if (Math.abs(x - lane) < RAFT.rock.w / 2 + f.r) score += f.hp <= foe ? 1 : 0.6;
       }
-      for (const p of g.alive()) if (Math.abs((side && team.includes(p) ? c.x + side * PLANK : p.m.x) - lane) < RAFT.rock.w / 2 + 0.5) score -= 0.25;
+      // kéo đá qua chỗ đồng đội đứng thì có người không kịp né
+      for (const p of g.alive()) if (Math.abs((side && team.includes(p) ? c.x + side * PLANK : p.m.x) - lane) < RAFT.rock.w / 2 + 0.5) score -= 0.5;
       if (score > top) { top = score; best = side; }
     }
     return best;

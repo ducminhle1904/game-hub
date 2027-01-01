@@ -164,6 +164,11 @@ export class Fx implements FxApi {
     this.puff(SH.SMOKE, x, 0.1, z, Math.round(9 * k), 0.5 * k, 0xf0fbff, 0x7fb8c0, 0.6 * k, 0.6, { up: 3.2 * k, out: 1.6 * k, add: false, a: 0.7 });
     this.chips(x, 0.1, z, Math.round(8 * k), 3 * k, 0xd8f2f6, 0.08);
   }
+  /** Vớt được giỏ thuốc: vòng vàng mở dưới chân rồi quầng ấm dâng quanh người, báo là vừa có giáp. */
+  ward(x: number, z: number): void {
+    this.mark(DE.SHOCK, x, z, 0.3, 1.7, 0.5, 0xffe09a, 0.9);
+    this.puff(SH.GLOW, x, 0.3, z, 9, 0.7, 0xfff2c0, 0xffb030, 0.62, 0.9, { up: 3.2, drag: 1.2 });
+  }
   /** Đá ngầm quét dọc bè: cột nước xuyên khe ván chạy từ mũi về đuôi, ván vụn bắn sang hai bên. */
   private reef(x: number, z: number): void {
     const N = 9, dir = this.ctx?.stage.flow ?? 1, half = RAFT.rock.w / 2;
