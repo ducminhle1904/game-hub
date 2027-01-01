@@ -1,0 +1,19 @@
+{
+  "name": "@hub/city",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@hub/assets": "workspace:*",
+    "@hub/core": "workspace:*",
+    "three": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/three": "catalog:",
+    "playwright-core": "catalog:",
+    "typescript": "catalog:"
+  }
+}

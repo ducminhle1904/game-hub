@@ -1,0 +1,19 @@
+// Nhịp khung của bản ghép khi chạy thật (không dừng đồng hồ): node live-nhip.mjs [--base http://127.0.0.1:5411] [--secs 7] [--q high] [--phone]
+// Đo khoảng cách hai khung (mắt thấy) và phần luồng vẽ phải làm mỗi khung (CPU), ở Dừng, 1×, 4×, 16×, xen với cảnh mốc dungeon/3 để biết máy đang bận cỡ nào. Đứng yên và đang lia, đang zoom.
+import { createRequire } from 'node:module'; const R = new URL('../../../', import.meta.url).pathname, { chromium } = createRequire(R + 'package.json')('playwright-core');
+const a = process.argv.slice(2), opt = (k, d) => (a.includes(k) ? a[a.indexOf(k) + 1] : d), base = opt('--base', 'http://127.0.0.1:5411'), secs = +opt('--secs', 7), Q = opt('--q', 'high'), phone = a.includes('--phone');
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), c = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 720 } }), errs = [];
+const open = async (u, ok) => { const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); await p.goto(base + u); await p.waitForFunction(ok, null, { timeout: 60000 }); return p; };
+const watch = (p, secs, live, setup = '') => p.evaluate(async ({ secs, live, setup }) => {
+  const d = window.dev; if (setup) new Function('d', setup)(d); await new Promise((f) => { setTimeout(f, 900); }); const gaps = [], cpu = [], long = [], obs = new PerformanceObserver((l) => { for (const e of l.getEntries()) long.push(Math.round(e.duration)); }); try { obs.observe({ entryTypes: ['longtask'] }); } catch { /* không có thì thôi */ }
+  const late0 = live ? d.late : 0; let last = 0, moves = 0; await new Promise((done) => { const t0 = performance.now(), f = (t) => { if (last) gaps.push(t - last); last = t; if (live) { const k = d.cost; cpu.push(k.play + k.town + k.folk + k.cars + k.draw + k.ui); } if (performance.now() - t0 > secs * 1000) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }); obs.disconnect();
+  const s = (l) => { const q = [...l].sort((x, y) => x - y); return q.length ? { giua: +q[q.length >> 1].toFixed(1), p99: +q[Math.floor(q.length * 0.99)].toFixed(1), max: +q[q.length - 1].toFixed(1) } : null; };
+  return { khung: gaps.length, nhip: s(gaps), qua33: gaps.filter((g) => g > 33.5).length, cpu: s(cpu), viecDai: long.length, daiNhat: Math.max(0, ...long), loiCham: live ? d.late - late0 : 0, moves };
+}, { secs, live, setup });
+const line = (n, r) => { console.log(n.padEnd(22), 'nhịp giữa', r.nhip.giua, 'p99', r.nhip.p99, 'max', r.nhip.max, '| >33ms', `${r.qua33}/${r.khung}`, r.cpu ? `| luồng vẽ giữa ${r.cpu.giua} p99 ${r.cpu.p99} max ${r.cpu.max} | việc >50ms ${r.viecDai} dài nhất ${r.daiNhat} | lõi chưa kịp ${r.loiCham}` : ''); };
+const moc = async () => { const p = await open('/dungeon/dev-stage.html?n=3&seed=7&size=4&q=high', () => document.title === 'ready' || !!document.querySelector('canvas')); await p.waitForTimeout(2500); line('mốc dungeon/3', await watch(p, 5, false)); await p.close(); };
+await moc(); const p = await open(`/games/city/dev-live.html?q=${Q}&t=2289600&z=0.55`, () => document.title === 'ready');
+console.log('mở trang', Math.round(await p.evaluate(() => window.dev.load)), 'ms');
+for (const [n, k] of [['đứng yên, Dừng', 0], ['1×', 1], ['4×', 4], ['16×', 16]]) line(n, await watch(p, secs, true, `d.speed = ${k}`));
+line('1×, zoom ra vào', await watch(p, secs, true, 'd.speed = 1; let u = 0; clearInterval(window.iv); window.iv = setInterval(() => { u += 0.05; d.eye.zoom(0.45 + 0.42 * Math.sin(u)); }, 50)')); line('16×, zoom ra vào', await watch(p, secs, true, 'd.speed = 16'));
+await p.close(); await moc(); console.log('lỗi', errs.length, errs.slice(0, 3)); await b.close();

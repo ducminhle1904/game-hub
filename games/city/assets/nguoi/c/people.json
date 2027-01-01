@@ -1,0 +1,132 @@
+{
+ "width": 69,
+ "height": 794,
+ "mood": {
+  "attr": [
+   "_VUI",
+   "_BUON"
+  ],
+  "metres": 0.02,
+  "tier": "c"
+ },
+ "bones": [
+  "pelvis",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "clav-l",
+  "uarm-l",
+  "farm-l",
+  "hand-l",
+  "fing-l",
+  "clav-r",
+  "uarm-r",
+  "farm-r",
+  "hand-r",
+  "fing-r",
+  "thigh-l",
+  "calf-l",
+  "foot-l",
+  "toe-l",
+  "thigh-r",
+  "calf-r",
+  "foot-r",
+  "toe-r"
+ ],
+ "clips": {
+  "idle": {
+   "row": 0,
+   "frames": 56,
+   "sec": 2.8,
+   "stride": 0,
+   "loop": true
+  },
+  "walk": {
+   "row": 57,
+   "frames": 24,
+   "sec": 1.2,
+   "stride": 0.98,
+   "loop": true
+  },
+  "talk": {
+   "row": 82,
+   "frames": 90,
+   "sec": 4.5,
+   "stride": 0,
+   "loop": true
+  },
+  "sit": {
+   "row": 173,
+   "frames": 52,
+   "sec": 2.6,
+   "stride": 0,
+   "loop": true
+  },
+  "lie": {
+   "row": 226,
+   "frames": 80,
+   "sec": 4,
+   "stride": 0,
+   "loop": true
+  },
+  "hug": {
+   "row": 307,
+   "frames": 64,
+   "sec": 3.2,
+   "stride": 0,
+   "loop": true
+  },
+  "carry": {
+   "row": 372,
+   "frames": 24,
+   "sec": 1.2,
+   "stride": 0.98,
+   "loop": true
+  }
+ },
+ "props": {
+  "tool-baby": {
+   "bone": "chest",
+   "for": "f",
+   "note": "em bé quấn khăn, đi với động tác carry"
+  }
+ },
+ "looks": {
+  "m": {
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "f": {
+   "rows": 397,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.667
+   }
+  }
+ },
+ "zones": [
+  "giữ nguyên",
+  "da",
+  "tóc",
+  "áo",
+  "quần",
+  "giày",
+  "áo trong",
+  "điểm nhấn"
+ ],
+ "tris": {
+  "m~0": 1155,
+  "m~1": 443,
+  "m~2": 138,
+  "m~c": 5007,
+  "f~0": 1695,
+  "f~1": 447,
+  "f~2": 138,
+  "f~c": 5708,
+  "tool-baby~0": 236
+ }
+}

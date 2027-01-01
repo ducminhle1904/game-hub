@@ -1,0 +1,26 @@
+// Trích từ games/city-nha/client/src/build/street.ts của skyline: các hàm dựng món nhỏ mà cây và đồ vỉa hè cần.
+import { K, Mesh, lin, mul, type V3 } from './luoi.ts';
+
+export const IRON = lin(0x2b2d32), STEEL = lin(0x9aa1a6); const PHI = (1 + Math.sqrt(5)) / 2, LEN = Math.hypot(1, PHI);
+const ICO: V3[] = ([[-1, PHI, 0], [1, PHI, 0], [-1, -PHI, 0], [1, -PHI, 0], [0, -1, PHI], [0, 1, PHI], [0, -1, -PHI], [0, 1, -PHI], [PHI, 0, -1], [PHI, 0, 1], [-PHI, 0, -1], [-PHI, 0, 1]] as V3[]).map((p) => [p[0] / LEN, p[1] / LEN, p[2] / LEN]), FACE = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+/** quả tròn 20 tam giác, sáng ở đỉnh */
+export function ball(g: Mesh, x: number, y: number, z: number, rx: number, ry: number, rz: number, c: V3): void { const k = g.p.length / 3; for (const p of ICO) g.vert([x + p[0] * rx, y + p[1] * ry, z + p[2] * rz], p, mul(c, 0.78 + 0.26 * (p[1] * 0.5 + 0.5)), 0, 0, K.plain); for (const f of FACE) g.i.push(k + f[0], k + f[1], k + f[2]); }
+/** thanh tròn từ a tới b */
+export function rod(g: Mesh, a: V3, b: V3, r0: number, r1: number, n: number, c: V3, kind: number = K.plain): void {
+  const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, D: V3 = [d[0] / l, d[1] / l, d[2] / l], h: V3 = Math.abs(D[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], ux = h[1] * D[2] - h[2] * D[1], uy = h[2] * D[0] - h[0] * D[2], uz = h[0] * D[1] - h[1] * D[0], m = Math.hypot(ux, uy, uz), u: V3 = [ux / m, uy / m, uz / m], v: V3 = [D[1] * u[2] - D[2] * u[1], D[2] * u[0] - D[0] * u[2], D[0] * u[1] - D[1] * u[0]], k = g.p.length / 3;
+  for (let q = 0; q <= n; q++) { const w = (q / n) * Math.PI * 2, C = Math.cos(w), S = Math.sin(w), e: V3 = [u[0] * C + v[0] * S, u[1] * C + v[1] * S, u[2] * C + v[2] * S]; g.vert([a[0] + e[0] * r0, a[1] + e[1] * r0, a[2] + e[2] * r0], e, c, 0, 0, kind); g.vert([b[0] + e[0] * r1, b[1] + e[1] * r1, b[2] + e[2] * r1], e, c, 0, 0, kind); }
+  for (let q = 0; q < n; q++) { const e = k + q * 2; g.i.push(e, e + 2, e + 3, e, e + 3, e + 1); }
+}
+const unit = (v: V3): V3 => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+/** cục lá méo: pháp tuyến nghiêng về phía tâm tán nên cả tán đọc thành một khối */
+export function clump(g: Mesh, at: V3, r: V3, fine: boolean, col: V3, k: () => number, heart: V3, tag = 0): void {
+  const L = Math.hypot(1, PHI), pts: V3[] = ICO.map((p) => [p[0] / L, p[1] / L, p[2] / L]), faces: number[][] = []; const mid = new Map<string, number>(), half = (a: number, b: number) => { const key = a < b ? `${a},${b}` : `${b},${a}`; let i = mid.get(key); if (i === undefined) { const p: V3 = [pts[a][0] + pts[b][0], pts[a][1] + pts[b][1], pts[a][2] + pts[b][2]], l = Math.hypot(...p); mid.set(key, (i = pts.push([p[0] / l, p[1] / l, p[2] / l]) - 1)); } return i; };
+  for (const [a, b, c] of FACE) if (fine) { const x = half(a, b), y = half(b, c), z = half(c, a); faces.push([a, x, z], [b, y, x], [c, z, y], [x, y, z]); } else faces.push([a, b, c]);
+  const id = pts.map((p) => { const j = 0.84 + k() * 0.3, q: V3 = [at[0] + p[0] * r[0] * j, at[1] + p[1] * r[1] * j, at[2] + p[2] * r[2] * j], n: V3 = [p[0] * 0.6 + (q[0] - heart[0]) * 0.25, p[1] * 0.6 + (q[1] - heart[1]) * 0.25, p[2] * 0.6 + (q[2] - heart[2]) * 0.25], l = Math.hypot(...n) || 1; return g.vert(q, [n[0] / l, n[1] / l, n[2] / l], mul(col, (0.72 + 0.34 * (p[1] * 0.5 + 0.5)) * (0.94 + k() * 0.12)), 0, 0, 0, tag); });
+  for (const f of faces) g.i.push(id[f[0]], id[f[1]], id[f[2]]);
+}
+/** bụi nhỏ trong chậu: lõi sẫm và lá thoi quanh nó */
+export function tuft(g: Mesh, at: V3, r: number, n: number, big: number, C: V3, k: () => number): void {
+  clump(g, at, [r * 0.72, r * 0.72, r * 0.72], false, mul(C, 0.45), k, at); for (let i = 0; i < n; i++) { const y = k() * 1.7 - 0.7, a = k() * 6.2832, s = Math.sqrt(Math.max(0, 1 - y * y)), d: V3 = [Math.cos(a) * s, y, Math.sin(a) * s], e = r * (0.74 + k() * 0.4), q: V3 = [at[0] + d[0] * e, at[1] + d[1] * e, at[2] + d[2] * e], w = a + (k() - 0.5) * 1.6, L: V3 = [Math.cos(w) * big, big * (0.2 + k() * 0.7), Math.sin(w) * big], R: V3 = [-Math.sin(w) * big * 0.42, 0, Math.cos(w) * big * 0.42], c = mul(C, 0.7 + 0.35 * (y * 0.5 + 0.5) + k() * 0.3), v = (u: number, f: number) => g.vert([q[0] + L[0] * u + R[0] * f, q[1] + L[1] * u, q[2] + L[2] * u + R[2] * f], unit([d[0], d[1] + 0.35, d[2]]), c, 0, 0, 0), A = v(0, 0), B = v(0.5, 1), D = v(1.1, 0), E = v(0.5, -1); g.i.push(A, E, D, A, D, B, A, D, E, A, B, D); }
+}
+export function bench(g: Mesh, x: number, z: number): void { const C = lin(0x8a6440); for (const u of [-0.7, 0.7]) { g.box(x + u - 0.03, x + u + 0.03, 0, 0.44, z - 0.16, z - 0.1, IRON, 'xXZz'); g.box(x + u - 0.03, x + u + 0.03, 0, 0.44, z + 0.16, z + 0.22, IRON, 'xXZz'); g.box(x + u - 0.03, x + u + 0.03, 0.4, 0.9, z - 0.22, z - 0.17, IRON, 'xXZz'); } for (let i = 0; i < 4; i++) g.box(x - 0.85, x + 0.85, 0.44, 0.475, z - 0.15 + i * 0.1, z - 0.07 + i * 0.1, C, 'xXYyZ'); for (let i = 0; i < 3; i++) g.box(x - 0.85, x + 0.85, 0.56 + i * 0.12, 0.65 + i * 0.12, z - 0.17, z - 0.14, C, 'xXYyZz'); }

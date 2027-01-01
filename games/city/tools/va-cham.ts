@@ -1,0 +1,19 @@
+// Đếm người và xe xuyên nhau trong bộ giả lập. Dùng: node --import <hook @hub/core> games/city/tools/va-cham.ts [giây] -> so bản cũ với `looks`
+import { generate } from '../client/src/map/gen.ts';
+import { history } from '../client/src/map/history.ts';
+import { SPECS } from '../client/src/drive.ts';
+import { along, createSim, PLACED, WALKING } from '../client/src/sim.ts';
+
+const T = Number(process.argv[2] ?? 120), out = new Float64Array(5);
+for (const [name, map, n, m] of [['hiện đại', generate('modern', 1, 1000), 1000, 150], ['lịch sử', history(8, 4, 2500), 2500, 400]] as const) for (const real of [false, true]) {
+  const t0 = performance.now(), sim = createSim(map, n, m, 9, 0.5, 0, [0, 0], real); sim.run(40); const hit = new Set<string>(), bump = new Set<string>(), still = new Map<number, number>(), near = new Set<string>(); let v = 0, k = 0, stuck = 0, cpu = 0, pile = 0, outdoors = 0, looksAt = 0;
+  const box = (c: (typeof sim.fleet)[number]) => (real ? [SPECS[c.kind].len / 2, SPECS[c.kind].wide / 2] : [2.3, 0.9]);
+  for (let t = 40; t < 40 + T; t += 0.2) {
+    const a = performance.now(); sim.run(t); cpu += performance.now() - a; const grid = new Map<string, number[]>(), F = sim.fleet, key = (x: number, z: number) => `${Math.floor(x / 12)}:${Math.floor(z / 12)}`; F.forEach((c, i) => { const q = key(c.x, c.z); grid.set(q, [...(grid.get(q) ?? []), i]); });
+    const around = (x: number, z: number) => { const L: number[] = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) L.push(...(grid.get(key(x + i * 12, z + j * 12)) ?? [])); return L; };
+    { /* người chồng người: tâm cách nhau dưới 35 cm */ const at: [number, number][] = [], G = new Map<string, number[]>(); for (const p of sim.folk) { if (p.state === WALKING) { along(p, t, out); at.push([out[0], out[1]]); } else if (p.state === PLACED) at.push([p.x, p.z]); } at.forEach(([x, z], i) => { const a = Math.floor(x), b = Math.floor(z); for (let c = -1; c < 2; c++) for (let d = -1; d < 2; d++) for (const j of G.get(`${a + c}:${b + d}`) ?? []) if (Math.hypot(at[j][0] - x, at[j][1] - z) < 0.35) pile++; const q = `${a}:${b}`; G.set(q, [...(G.get(q) ?? []), i]); }); outdoors += at.length; looksAt++; }
+    for (const p of sim.folk) { let x = p.x, z = p.z; if (p.state === WALKING) { along(p, t, out); x = out[0]; z = out[1]; } else if (p.state !== PLACED) continue; for (const i of around(x, z)) { const c = F[i], [L, W] = box(c), dx = x - c.x, dz = z - c.z, f = dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw), s = dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw); if (Math.abs(f) < L + 0.15 && Math.abs(s) < W + 0.15) (c.v < 0.3 ? near : hit).add(`${p.id}:${c.id}`); } }
+    F.forEach((c, i) => { v += c.v; k++; const q = c.v < 0.05 ? (still.get(c.id) ?? 0) + 0.2 : 0; still.set(c.id, q); if (q > 60 && q < 60.21) stuck++; for (const j of around(c.x, c.z)) if (j > i) { const d = F[j], [L, W] = box(c), [M, V] = box(d); let apart = false; for (const y of [c.yaw, c.yaw + Math.PI / 2, d.yaw, d.yaw + Math.PI / 2]) { const ux = Math.sin(y), uz = Math.cos(y), r = (o: typeof c, l: number, w: number) => l * Math.abs(Math.sin(o.yaw) * ux + Math.cos(o.yaw) * uz) + w * Math.abs(Math.cos(o.yaw) * ux - Math.sin(o.yaw) * uz); if (Math.abs((d.x - c.x) * ux + (d.z - c.z) * uz) > r(c, L, W) + r(d, M, V) - 0.1) apart = true; } if (!apart) bump.add(`${c.id}:${d.id}`); } });
+  }
+  console.log(`${name} ${n} người ${sim.fleet.length} xe, ${real ? 'looks' : 'cũ   '}: người bị xe đang chạy xuyên ${hit.size}, đi xuyên xe đang đứng ${near.size}, cặp xe chồng nhau ${bump.size}, cặp người chồng nhau mỗi lúc ${(pile / looksAt).toFixed(1)} trên ${(outdoors / looksAt).toFixed(0)} người ngoài phố, tốc độ giữa ${(v / k).toFixed(2)} m/s, lượt kẹt quá 60 giây ${stuck}, CPU ${(cpu / (T / 0.2)).toFixed(3)} ms mỗi bước, tổng ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+}

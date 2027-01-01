@@ -1,0 +1,13 @@
+// Ghép một ảnh: bản cũ, B, C, cùng góc, ở vỉa hè, con phố, cả thành phố, ngày và đêm. Dùng (ở gốc repo, vite mở sẵn): BASE=http://127.0.0.1:5411 node games/city/tools/ba-muc.mjs <ra.png> [x,z0,yaw]
+import { createRequire } from 'node:module';
+import path from 'node:path';
+const ROOT = path.resolve(import.meta.dirname, '../../..'), { chromium } = createRequire(path.join(ROOT, 'package.json'))('playwright-core'), sharp = createRequire(path.join(ROOT, 'packages/assets/package.json'))('sharp'), [OUT, AT = '-24,14,0.35'] = process.argv.slice(2), [X, Z, YAW] = AT.split(','), BASE = process.env.BASE ?? 'http://127.0.0.1:5411';
+const COLS = [['Bản cũ', ''], ['B: màu đỉnh', '&looks=b'], ['C: thêm ảnh dán', '&looks=c']], ROWS = [['vỉa hè, ngày', 1, 15], ['vỉa hè, đêm', 1, 21], ['con phố, ngày', 0.72, 15], ['con phố, đêm', 0.72, 21], ['cả thành phố, ngày', 0, 15], ['cả thành phố, đêm', 0, 21]], W = 960, H = 540, cells = [], bad = [];
+const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+// mỗi cột một trang chạy song song; cùng hạt giống nên cùng phố, cùng giờ. Một lần tải chụp cả ba mức zoom
+await Promise.all(COLS.map(async ([name, q], x) => { for (const hour of [15, 21]) { const p = await (await b.newContext({ viewport: { width: W, height: H } })).newPage(); p.on('pageerror', (e) => bad.push(`${name}: ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) bad.push(`${name}: ${m.text().slice(0, 200)}`); });
+  await p.goto(`${BASE}/games/city/dev-city.html?map=modern&n=2500&m=400&hud=0&q=high&verts=1200&index=3200&speed=0&x=${X}&z0=${Z}&yaw=${YAW}&z=1&h=${hour}${q}`); await p.waitForFunction(() => document.title === 'ready', null, { timeout: 45000 });
+  for (const [y, [row, z, h]] of ROWS.entries()) { if (h !== hour) continue; await p.evaluate(async ([z, x, z0]) => { const d = window.dev; d.set({ z, x, z0, snap: true }); for (let i = 0; i < 3; i++) { d.frame(1 / 60); await d.calm(); } }, [z, +X, +Z]); await p.waitForTimeout(500);
+    const t = `${name}, ${row}`, tag = `<svg width="${W}" height="32"><rect width="${t.length * 9.6 + 22}" height="32" fill="#000b"/><text x="10" y="22" font-size="18" fill="#fff" font-family="Arial">${t}</text></svg>`; cells.push({ input: await sharp(await p.screenshot()).composite([{ input: Buffer.from(tag), top: 0, left: 0 }]).png().toBuffer(), left: x * W, top: y * H }); }
+  await p.context().close(); } }));
+await b.close(); await sharp({ create: { width: W * COLS.length, height: H * ROWS.length, channels: 3, background: '#222' } }).composite(cells).png().toFile(OUT); console.log('lỗi', bad.length, [...new Set(bad)].slice(0, 4));

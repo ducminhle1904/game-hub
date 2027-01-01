@@ -1,0 +1,255 @@
+{
+ "width": 69,
+ "height": 1660,
+ "mood": {
+  "attr": [
+   "_VUI",
+   "_BUON"
+  ],
+  "metres": 0.02,
+  "tier": "c"
+ },
+ "bones": [
+  "pelvis",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "clav-l",
+  "uarm-l",
+  "farm-l",
+  "hand-l",
+  "fing-l",
+  "clav-r",
+  "uarm-r",
+  "farm-r",
+  "hand-r",
+  "fing-r",
+  "thigh-l",
+  "calf-l",
+  "foot-l",
+  "toe-l",
+  "thigh-r",
+  "calf-r",
+  "foot-r",
+  "toe-r"
+ ],
+ "clips": {
+  "idle": {
+   "row": 0,
+   "frames": 56,
+   "sec": 2.8,
+   "stride": 0,
+   "loop": true
+  },
+  "walk": {
+   "row": 57,
+   "frames": 33,
+   "sec": 1.2,
+   "stride": 0.98,
+   "loop": true
+  },
+  "talk": {
+   "row": 91,
+   "frames": 90,
+   "sec": 4.5,
+   "stride": 0,
+   "loop": true
+  },
+  "sit": {
+   "row": 182,
+   "frames": 52,
+   "sec": 2.6,
+   "stride": 0,
+   "loop": true
+  },
+  "lie": {
+   "row": 235,
+   "frames": 80,
+   "sec": 4,
+   "stride": 0,
+   "loop": true
+  },
+  "hug": {
+   "row": 316,
+   "frames": 64,
+   "sec": 3.2,
+   "stride": 0,
+   "loop": true
+  },
+  "carry": {
+   "row": 381,
+   "frames": 33,
+   "sec": 1.2,
+   "stride": 0.98,
+   "loop": true
+  }
+ },
+ "props": {
+  "hat-tricorn": {
+   "bone": "head",
+   "for": "settler",
+   "note": "mũ ba góc, thuộc địa 1700"
+  },
+  "hat-mobcap": {
+   "bone": "head",
+   "for": "goodwife",
+   "note": "mũ vải trùm tóc, thuộc địa 1700"
+  },
+  "hair-queue": {
+   "bone": "head",
+   "for": "settler",
+   "note": "tóc buộc đuôi, đi kèm mũ ba góc"
+  },
+  "tool-basket": {
+   "bone": "hand-r",
+   "for": "goodwife",
+   "note": "giỏ mây đựng rau, xách tay phải"
+  },
+  "tool-cane": {
+   "bone": "hand-r",
+   "for": "elder",
+   "note": "gậy chống, tay phải"
+  },
+  "tool-glasses": {
+   "bone": "head",
+   "for": "elder",
+   "note": "kính lão"
+  },
+  "tool-clipboard": {
+   "bone": "hand-l",
+   "for": "nurse",
+   "note": "bìa kẹp hồ sơ, tay trái"
+  },
+  "tool-baby": {
+   "bone": "chest",
+   "for": "f",
+   "note": "em bé quấn khăn, đi với động tác carry"
+  },
+  "hat-visor": {
+   "bone": "head",
+   "for": "future",
+   "note": "kính dải phát sáng"
+  },
+  "tool-slate": {
+   "bone": "hand-l",
+   "for": "future",
+   "note": "tấm màn mỏng cầm tay"
+  }
+ },
+ "looks": {
+  "m": {
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "f": {
+   "rows": 415,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.667
+   }
+  },
+  "child": {
+   "rows": 830,
+   "stride": 0.688,
+   "sec": 1,
+   "secOf": {}
+  },
+  "elder": {
+   "rows": 1245,
+   "stride": 0.438,
+   "sec": 1.375,
+   "secOf": {
+    "walk": 1.375,
+    "carry": 1.375
+   }
+  },
+  "nurse": {
+   "rows": 415,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.667
+   }
+  },
+  "future": {
+   "rows": 415,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.667
+   }
+  },
+  "settler": {
+   "rows": 0,
+   "stride": 1,
+   "sec": 1,
+   "secOf": {}
+  },
+  "goodwife": {
+   "rows": 415,
+   "stride": 1.161,
+   "sec": 1,
+   "secOf": {
+    "talk": 0.667
+   }
+  }
+ },
+ "zones": [
+  "giữ nguyên",
+  "da",
+  "tóc",
+  "áo",
+  "quần",
+  "giày",
+  "áo trong",
+  "điểm nhấn"
+ ],
+ "tris": {
+  "m~0": 1292,
+  "m~1": 427,
+  "m~2": 138,
+  "m~c": 5349,
+  "f~0": 1246,
+  "f~1": 454,
+  "f~2": 138,
+  "f~c": 5291,
+  "child~0": 1229,
+  "child~1": 452,
+  "child~2": 138,
+  "child~c": 5165,
+  "elder~0": 1248,
+  "elder~1": 443,
+  "elder~2": 138,
+  "elder~c": 5219,
+  "nurse~0": 1368,
+  "nurse~1": 556,
+  "nurse~2": 138,
+  "nurse~c": 5328,
+  "future~0": 1374,
+  "future~1": 670,
+  "future~2": 138,
+  "future~c": 5260,
+  "settler~0": 1813,
+  "settler~1": 641,
+  "settler~2": 138,
+  "settler~c": 5295,
+  "goodwife~0": 1586,
+  "goodwife~1": 589,
+  "goodwife~2": 102,
+  "goodwife~c": 5190,
+  "hat-tricorn~0": 360,
+  "hat-mobcap~0": 432,
+  "hair-queue~0": 84,
+  "tool-basket~0": 426,
+  "tool-cane~0": 108,
+  "tool-glasses~0": 152,
+  "tool-clipboard~0": 36,
+  "tool-baby~0": 236,
+  "hat-visor~0": 72,
+  "tool-slate~0": 24
+ }
+}

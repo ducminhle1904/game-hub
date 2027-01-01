@@ -1,0 +1,338 @@
+{
+ "width": 21,
+ "height": 1227,
+ "bones": [
+  "root",
+  "torso",
+  "head",
+  "arm-left",
+  "arm-right",
+  "leg-left",
+  "leg-right"
+ ],
+ "clips": {
+  "idle": {
+   "row": 0,
+   "frames": 27,
+   "sec": 1.333,
+   "stride": 0,
+   "loop": true
+  },
+  "walk": {
+   "row": 28,
+   "frames": 13,
+   "sec": 0.667,
+   "stride": 2.223,
+   "loop": true
+  },
+  "stroll": {
+   "row": 28,
+   "frames": 13,
+   "sec": 0.667,
+   "stride": 2.223,
+   "loop": true
+  },
+  "run": {
+   "row": 42,
+   "frames": 10,
+   "sec": 0.5,
+   "stride": 3.86,
+   "loop": true
+  },
+  "sit": {
+   "row": 53,
+   "frames": 8,
+   "sec": 0.4,
+   "stride": 0,
+   "loop": true
+  },
+  "pick": {
+   "row": 62,
+   "frames": 8,
+   "sec": 0.4,
+   "stride": 0,
+   "loop": false
+  },
+  "work": {
+   "row": 71,
+   "frames": 13,
+   "sec": 0.667,
+   "stride": 0,
+   "loop": true
+  },
+  "hammer": {
+   "row": 85,
+   "frames": 8,
+   "sec": 0.417,
+   "stride": 0,
+   "loop": true
+  },
+  "drive": {
+   "row": 94,
+   "frames": 8,
+   "sec": 0.4,
+   "stride": 0,
+   "loop": true
+  },
+  "nod": {
+   "row": 103,
+   "frames": 13,
+   "sec": 0.667,
+   "stride": 0,
+   "loop": true
+  },
+  "refuse": {
+   "row": 117,
+   "frames": 13,
+   "sec": 0.667,
+   "stride": 0,
+   "loop": true
+  },
+  "wheelchair": {
+   "row": 131,
+   "frames": 8,
+   "sec": 0.4,
+   "stride": 0,
+   "loop": true
+  },
+  "lie": {
+   "row": 140,
+   "frames": 80,
+   "sec": 4,
+   "stride": 0,
+   "loop": true
+  },
+  "sleep": {
+   "row": 221,
+   "frames": 88,
+   "sec": 4.4,
+   "stride": 0,
+   "loop": true
+  },
+  "down": {
+   "row": 310,
+   "frames": 72,
+   "sec": 3.6,
+   "stride": 0,
+   "loop": true
+  },
+  "fall": {
+   "row": 383,
+   "frames": 20,
+   "sec": 1,
+   "stride": 0,
+   "loop": false
+  },
+  "hug": {
+   "row": 404,
+   "frames": 64,
+   "sec": 3.2,
+   "stride": 0,
+   "loop": true
+  },
+  "carry": {
+   "row": 469,
+   "frames": 13,
+   "sec": 0.667,
+   "stride": 2.223,
+   "loop": true
+  },
+  "carryIdle": {
+   "row": 483,
+   "frames": 48,
+   "sec": 2.4,
+   "stride": 0,
+   "loop": true
+  },
+  "carried": {
+   "row": 532,
+   "frames": 48,
+   "sec": 2.4,
+   "stride": 0,
+   "loop": true
+  },
+  "stagger": {
+   "row": 581,
+   "frames": 38,
+   "sec": 1.9,
+   "stride": 0.359,
+   "loop": true
+  },
+  "cry": {
+   "row": 620,
+   "frames": 40,
+   "sec": 2,
+   "stride": 0,
+   "loop": true
+  },
+  "slump": {
+   "row": 661,
+   "frames": 80,
+   "sec": 4,
+   "stride": 0,
+   "loop": true
+  },
+  "slumpCry": {
+   "row": 742,
+   "frames": 40,
+   "sec": 2,
+   "stride": 0,
+   "loop": true
+  },
+  "mourn": {
+   "row": 783,
+   "frames": 84,
+   "sec": 4.2,
+   "stride": 0,
+   "loop": true
+  },
+  "kneel": {
+   "row": 868,
+   "frames": 60,
+   "sec": 3,
+   "stride": 0,
+   "loop": true
+  },
+  "treat": {
+   "row": 929,
+   "frames": 22,
+   "sec": 1.1,
+   "stride": 0,
+   "loop": true
+  },
+  "talk": {
+   "row": 952,
+   "frames": 48,
+   "sec": 2.4,
+   "stride": 0,
+   "loop": true
+  },
+  "argue": {
+   "row": 1001,
+   "frames": 30,
+   "sec": 1.5,
+   "stride": 0,
+   "loop": true
+  },
+  "cheer": {
+   "row": 1032,
+   "frames": 18,
+   "sec": 0.9,
+   "stride": 0,
+   "loop": true
+  },
+  "wave": {
+   "row": 1051,
+   "frames": 24,
+   "sec": 1.2,
+   "stride": 0,
+   "loop": true
+  },
+  "dance": {
+   "row": 1076,
+   "frames": 32,
+   "sec": 1.6,
+   "stride": 0,
+   "loop": true
+  },
+  "pray": {
+   "row": 1109,
+   "frames": 72,
+   "sec": 3.6,
+   "stride": 0,
+   "loop": true
+  },
+  "eat": {
+   "row": 1182,
+   "frames": 44,
+   "sec": 2.2,
+   "stride": 0,
+   "loop": true
+  },
+  "stand": {
+   "row": 0,
+   "frames": 27,
+   "sec": 1.333,
+   "stride": 0,
+   "loop": true
+  }
+ },
+ "pairs": {
+  "hug": {
+   "with": "hug",
+   "at": [
+    0,
+    0,
+    0.56
+   ],
+   "yaw": 180
+  },
+  "carry": {
+   "with": "carried",
+   "at": [
+    0,
+    0.4,
+    0.4
+   ],
+   "yaw": 180,
+   "scale": 0.5
+  },
+  "carryIdle": {
+   "with": "carried",
+   "at": [
+    0,
+    0.4,
+    0.4
+   ],
+   "yaw": 180,
+   "scale": 0.5
+  },
+  "treat": {
+   "with": "lie",
+   "at": [
+    0,
+    0,
+    0.62
+   ],
+   "yaw": 90
+  }
+ },
+ "zones": [
+  "giữ nguyên",
+  "da",
+  "tóc",
+  "áo",
+  "quần",
+  "giày"
+ ],
+ "hats": {
+  "hat-police": "trị an, hiện đại",
+  "hat-fire": "cứu hoả, hiện đại",
+  "hat-nurse": "y tế, hiện đại",
+  "hat-worker": "thợ xây, thợ máy",
+  "hat-straw": "nông dân, trung cổ",
+  "hat-hood": "khăn trùm, trung cổ",
+  "hat-visor": "kính phát sáng, tương lai"
+ },
+ "tris": {
+  "m1~0": 749,
+  "m1~1": 501,
+  "m1~2": 108,
+  "f1~0": 790,
+  "f1~1": 464,
+  "f1~2": 108,
+  "m2~0": 771,
+  "m2~1": 512,
+  "m2~2": 108,
+  "f2~0": 780,
+  "f2~1": 459,
+  "f2~2": 108,
+  "hat-police~0": 94,
+  "hat-fire~0": 82,
+  "hat-nurse~0": 74,
+  "hat-worker~0": 82,
+  "hat-straw~0": 70,
+  "hat-hood~0": 84,
+  "hat-visor~0": 72
+ }
+}
