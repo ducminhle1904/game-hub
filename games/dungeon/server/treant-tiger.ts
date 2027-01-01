@@ -52,7 +52,8 @@ export class Debt {
   private gone(): void { if (this.cat) { this.s.cancel(this.cat); this.s.foes.delete(this.cat.id); } this.cat = null; }
   /** chạy thẳng tới đó, vừa kịp trong `sec` giây */
   private run(to: V2, sec: number): void { const c = this.cat!; this.dash = { ...to, v: Math.hypot(to.x - c.x, to.z - c.z) / sec }; }
-  private hop(to: V2, sec: number): void { const c = this.cat!; this.dash = null; c.yaw = yawTo(c.x, c.z, to.x, to.z); springTo(this.s, c, to, 0, sec); }
+  /** nhảy không kèm vòng báo; tid 0 đã là dấu của quái bị Heracles ném nên dùng -1 */
+  private hop(to: V2, sec: number): void { const c = this.cat!; this.dash = null; c.yaw = yawTo(c.x, c.z, to.x, to.z); this.s.ev({ k: 'eatk', id: c.id, n: 1, dur: sec }); springTo(this.s, c, to, -1, sec); }
 
   // ── Trả nợ ──
   private repay(k: Foe, t: number, rest: number): number {
