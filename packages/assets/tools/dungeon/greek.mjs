@@ -1,4 +1,4 @@
-// Bảy tướng Hy Lạp: đồ đeo và vũ khí dựng bằng code, khối three.js, mỗi mảnh gắn vào một khớp KayKit.
+// Mười tướng Hy Lạp: đồ đeo và vũ khí dựng bằng code, khối three.js, mỗi mảnh gắn vào một khớp KayKit.
 // Đồ trên thân dùng toạ độ dáng nghỉ. Vũ khí dùng toạ độ khe cầm: +Y dọc cán (giáo, trượng), khiên nằm trong mặt XY quay mặt +Z, cung dọc trục Z với bụng hướng -Y.
 import * as THREE from 'three';
 import { color } from './extras.mjs';
@@ -7,18 +7,18 @@ const V = (p) => new THREE.Vector3(...p);
 const GOLD = 0xe9b44c, GOLD_HI = 0xffd978, GOLD_LO = 0xb9822c, LE = 0x7a4a30;
 
 // ── Khối ──
-const lathe = (pts, n = 12, a = Math.PI * 2, s = 0) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n, s, a);
-const ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
-const gem = (r) => new THREE.OctahedronGeometry(r, 0);
-const cyl = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n);
-const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-const ring = (r, t, n = 20, k = 6) => new THREE.TorusGeometry(r, t, k, n);
-const slab = (pts, d, bev = 0.012) => {
+export const lathe = (pts, n = 12, a = Math.PI * 2, s = 0) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n, s, a);
+export const ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
+export const gem = (r) => new THREE.OctahedronGeometry(r, 0);
+export const cyl = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n);
+export const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+export const ring = (r, t, n = 20, k = 6) => new THREE.TorusGeometry(r, t, k, n);
+export const slab = (pts, d, bev = 0.012) => {
   const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((p) => new THREE.Vector2(...p))), { depth: d, bevelEnabled: bev > 0, bevelSize: bev, bevelThickness: bev, bevelSegments: 1 });
   return g.translate(0, 0, -d / 2);
 };
 /** ống theo đường cong, bán kính r(t) */
-function tube(pts, r, n = 16, k = 6) {
+export function tube(pts, r, n = 16, k = 6) {
   const c = new THREE.CatmullRomCurve3(pts.map(V)), g = new THREE.TubeGeometry(c, n, 1, k), P = g.attributes.position;
   const R = typeof r === 'function' ? r : () => r;
   for (let i = 0; i <= n; i++) {
@@ -35,7 +35,7 @@ function trs(p = [0, 0, 0], rot = [0, 0, 0], s = 1) {
 }
 
 /** Gom mảnh: add(khớp, khối, màu, vị trí, xoay, tỉ lệ, tuỳ chọn). `two` = màu mặt trong của tấm mỏng; `bind(p)` = [khớp2, trọng số]; `m` = ma trận đặt sau cùng. */
-function kit() {
+export function kit() {
   const out = [];
   function add(joint, geo, col, p, rot, s, { two, bind, m, smooth } = {}) {
     const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, M = trs(p, rot, s);
@@ -521,7 +521,150 @@ const medusa = (add) => {
   straps(add, G);
 };
 
-const HEROES = { achilles, medea, asclepius, atalanta, heracles, orpheus, medusa };
+// ── Đợt 3 ──
+/** cánh trắng: năm lông xoè quạt trong mặt XY, mọc từ `at` sang phía s */
+function wing(add, joint, at, s, len, yaw) {
+  const q = trs(at, [0, -s * yaw, 0]);
+  for (let i = 0; i < 5; i++) {
+    const a = 1.25 - i * 0.24, l = len * (1 - i * 0.11), w = len * 0.13, c = Math.cos(a), n = Math.sin(a);
+    const P = [[0, -w * 0.55], [l * 0.55, -w], [l, 0], [l * 0.6, w * 0.7], [0, w * 0.55]].map(([x, y]) => [s * (x * c - y * n), x * n + y * c]);
+    if (s < 0) P.reverse();
+    add(joint, slab(P, len * 0.06, len * 0.012), i % 2 ? 0xeef3fb : 0xffffff, [0, 0, -i * len * 0.018], undefined, 1, { m: q });
+  }
+  add(joint, ball(len * 0.13, 0), 0xffc84a, [0, 0, 0], undefined, [1, 1, 0.7], { m: q });
+}
+
+const perseus = (add, hand) => {
+  const W = 0xf6f1e4, W_LO = 0xd8d0bc, BLUE = 0x36b0e0, SKY = 0x62ccee, SKY_LO = 0x3b9cc4, G = 0xffc84a, SILVER = 0xd6e2ee;
+  torso(add, W);
+  skirt(add, 0.37, 0.62, 0.47, 0.28, W, W_LO, { n: 14, hem: G });
+  belt(add, BLUE);
+  add('chest', tube([[-0.27, 1.21, 0.12], [-0.05, 1.03, 0.355], [0.28, 0.69, 0.28]], 0.04, 14, 6), 0x7a4a30);
+  add('chest', ring(0.18, 0.028, 22, 5), BLUE, [0, 1.22, 0], [Math.PI / 2, 0, 0]);
+  add('chest', ball(0.07, 1), G, [0.25, 1.18, 0.22]);
+  cape(add, 0.72, 1.22, 0.26, SKY, SKY_LO, { flare: 0.35 });
+  // mũ bạc: chóp tròn, vành vàng, núm vàng
+  add('head', lathe([[0.562, -0.02], [0.552, 0.1], [0.48, 0.29], [0.31, 0.43], [0.01, 0.49]], 20), SILVER, [0, 1.9, -0.02]);
+  add('head', lathe([[0.5, 0.01], [0.665, -0.05], [0.67, -0.015], [0.54, 0.055]], 24), G, [0, 1.92, -0.02]);
+  add('head', cyl(0.05, 0.07, 0.06, 8), G, [0, 2.4, -0.02]);
+  add('head', ball(0.075, 1), GOLD_HI, [0, 2.47, -0.02]);
+  add('head', lathe([[0.4, -0.35], [0.525, -0.12], [0.535, 0.12]], 14, Math.PI, Math.PI / 2), 0x3a2a22, [0, 1.78, 0], undefined, 1, { two: 0x3a2a22 });
+  for (const s of [1, -1]) {
+    wing(add, 'head', [s * 0.53, 2.04, -0.06], s, 0.82, 0.3);
+    wing(add, `foot.${s > 0 ? 'l' : 'r'}`, [s * 0.28, 0.17, -0.04], s, 0.3, 0.75);
+  }
+  straps(add, G);
+  // liềm harpe: cán da, chắn tay, lưỡi thẳng rồi móc
+  const h = hand('r'), w = { m: h.m.clone().multiply(new THREE.Matrix4().makeRotationY(-0.5)) };
+  add(h.j, cyl(0.036, 0.04, 0.34, 8), 0x7a4a30, [0, 0, 0], undefined, 1, w);
+  add(h.j, ball(0.052, 0), G, [0, -0.19, 0], undefined, 1, w);
+  add(h.j, box(0.24, 0.055, 0.085), G, [0, 0.185, 0], undefined, 1, w);
+  add(h.j, slab([[-0.05, 0], [0.05, 0], [0.055, 0.5], [0.16, 0.68], [0.34, 0.72], [0.46, 0.62], [0.43, 0.84], [0.25, 0.96], [0.07, 0.93], [-0.045, 0.76]], 0.04, 0.012), 0xeaf3ff, [0, 0.21, 0], undefined, 1, w);
+  add(h.j, box(0.022, 0.52, 0.062), 0xb8c8da, [0, 0.47, 0], undefined, 1, w);
+  // khiên gương tròn viền vàng
+  const l = hand('l'), at = { m: l.m }, C = (z) => [0, 0.04, z];
+  const disc = (pts, col, z) => add(l.j, lathe(pts, 28), col, C(z), [Math.PI / 2, 0, 0], 1, at);
+  disc([[0.01, 0.02], [0.41, -0.035], [0.43, 0]], GOLD_LO, 0.1);
+  disc([[0.42, 0], [0.35, 0.04], [0.2, 0.07], [0.01, 0.085]], 0xbfd6ea, 0.1);
+  add(l.j, ring(0.42, 0.036, 32, 6), G, C(0.11), undefined, 1, at);
+  add(l.j, ring(0.31, 0.012, 28, 4), 0xf2f8fd, C(0.15), undefined, 1, at);
+  add(l.j, slab([[-0.2, 0.06], [-0.06, 0.22], [-0.02, 0.2], [-0.17, 0.02]], 0.012, 0.002), 0xffffff, C(0.188), undefined, 1, at);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; add(l.j, gem(0.028), GOLD_HI, [Math.sin(a) * 0.42, 0.04 + Math.cos(a) * 0.42, 0.14], undefined, 1, at); }
+};
+
+const odysseus = (add, hand) => {
+  const TE = 0x24b4ae, TE_LO = 0x167a78, CREAM = 0xf2e6c8, CREAM_LO = 0xcfc0a0, HAIR = 0x8a5230, HAIR_LO = 0x6b3c20, LE2 = 0x7a4a30;
+  torso(add, CREAM);
+  skirt(add, 0.37, 0.62, 0.47, 0.3, CREAM, CREAM_LO, { n: 14, hem: 0xb0704a });
+  belt(add, LE2);
+  shoulders(add, CREAM, LE2, 0.14);
+  cape(add, 0.86, 1.25, 0.18, TE, TE_LO, { flare: 0.4 });
+  add('chest', tube([[0.3, 1.24, -0.05], [0.2, 1.14, 0.25], [-0.02, 1.11, 0.35], [-0.22, 1.16, 0.23], [-0.3, 1.24, -0.05]], 0.08, 16, 7), TE);
+  add('chest', ring(0.18, 0.06, 20, 6), TE, [0, 1.22, -0.02], [Math.PI / 2, 0, 0]);
+  add('chest', ball(0.07, 1), 0xffc84a, [-0.17, 1.12, 0.36]);
+  // tóc quăn: lớp lót và các búi khối lún vào nhau
+  add('head', lathe([[0.4, -0.36], [0.515, -0.18], [0.527, 0.06]], 12, Math.PI, Math.PI / 2), HAIR, [0, 1.76, -0.02], undefined, 1, { two: HAIR });
+  for (let i = 0, n = 48; i < n; i++) {
+    const y = 0.75 - ((i + 0.5) / n) * 1.15, a = i * 2.39996, q = Math.sqrt(Math.max(0, 1 - y * y)), z = Math.cos(a) * q;
+    if (z > 0.12 && y < 0.5) continue;
+    add('head', ball(0.15 * (0.9 + ((i * 7) % 5) * 0.06), 0), i % 3 ? HAIR : HAIR_LO, [Math.sin(a) * q * 0.48, 1.74 + y * 0.42, z * 0.48], [i, i * 2, 0]);
+  }
+  // râu quai nón một khối che kín miệng, tóc mai nối xuống, ria đè lên mép trên
+  for (const s of [1, -1]) {
+    add('head', tube([[s * 0.49, 1.76, 0.08], [s * 0.47, 1.56, 0.16], [s * 0.41, 1.44, 0.28], [s * 0.3, 1.38, 0.38]], (t) => 0.06 + 0.025 * t, 10, 7), HAIR);
+    add('head', tube([[s * 0.01, 1.485, 0.6], [s * 0.13, 1.47, 0.595], [s * 0.26, 1.39, 0.545]], (t) => 0.052 * (1 - t * 0.7), 8, 6), HAIR_LO);
+  }
+  const beard = slab([[-0.36, 1.47], [-0.2, 1.445], [0, 1.44], [0.2, 1.445], [0.36, 1.47], [0.3, 1.24], [0.15, 1.1], [0, 1.04], [-0.15, 1.1], [-0.3, 1.24]], 0.11, 0.035).toNonIndexed();
+  const B = beard.attributes.position;
+  for (let i = 0; i < B.count; i++) B.setZ(i, B.getZ(i) + 0.49 - B.getX(i) ** 2 * 0.9 - Math.max(0, 1.38 - B.getY(i)) * 0.25);
+  add('head', beard, HAIR);
+  // mũ nỉ pilos: chóp cao màu kem, viền ngọc
+  const tilt = { m: trs([0, 2.02, -0.04], [-0.1, 0, 0]) };
+  add('head', lathe([[0.575, -0.05], [0.56, 0.03], [0.49, 0.22], [0.37, 0.43], [0.18, 0.62], [0.01, 0.69]], 16), CREAM, [0, 0, 0], undefined, 1, tilt);
+  add('head', ring(0.57, 0.04, 28, 5), TE, [0, 0, 0], [Math.PI / 2, 0, 0], 1, tilt);
+  add('head', ring(0.535, 0.012, 28, 4), TE_LO, [0, 0.11, 0], [Math.PI / 2, 0, 0], 1, tilt);
+  straps(add, LE2);
+  // cuộn dây và vò dầu bên hông
+  for (const [r, t, x, y] of [[0.13, 0.034, -0.41, 0.48], [0.095, 0.03, -0.44, 0.48]]) add('hips', ring(r, t, 16, 5), 0xe0bc7c, [x, y, 0.14], [0, -1.1, 0]);
+  add('hips', box(0.05, 0.1, 0.09), LE2, [-0.4, 0.6, 0.13]);
+  add('hips', lathe([[0.01, -0.12], [0.07, -0.11], [0.115, 0], [0.05, 0.1], [0.045, 0.15], [0.07, 0.17], [0.01, 0.17]], 10), 0xd0603a, [0.41, 0.46, 0.16]);
+  add('hips', ring(0.117, 0.012, 14, 4), 0xf2c890, [0.41, 0.46, 0.16], [Math.PI / 2, 0, 0]);
+  // cung lớn, cao quá đầu
+  const bw = hand('l'), w = { m: bw.m.clone().multiply(new THREE.Matrix4().makeScale(1, 1, 1.22)) };
+  const limb = [[0, 0.2, -0.86], [0, 0.23, -0.72], [0, 0.04, -0.52], [0, -0.16, -0.26], [0, -0.07, 0], [0, -0.16, 0.26], [0, 0.04, 0.52], [0, 0.23, 0.72], [0, 0.2, 0.86]];
+  add(bw.j, tube(limb, (t) => 1.5 * (0.056 - 0.07 * Math.abs(t - 0.5)), 40, 7), 0x8a4e2c, [0, 0.07, 0], undefined, 1, w);
+  add(bw.j, cyl(0.09, 0.09, 0.24, 9), 0xffc84a, [0, 0, 0], [Math.PI / 2, 0, 0], 1, w);
+  for (const s of [1, -1]) {
+    for (const [z, y, r] of [[0.16, -0.03, 0.084], [0.55, 0.13, 0.056]]) add(bw.j, ring(r, 0.015, 10, 4), 0xffc84a, [0, y, s * z], undefined, 1, w);
+    add(bw.j, gem(0.036), GOLD_HI, [0, 0.27, s * 0.87], undefined, 1, w);
+  }
+  add(bw.j, cyl(0.007, 0.007, 1.7, 4), 0xffffff, [0, 0.28, 0], [Math.PI / 2, 0, 0], 1, w);
+};
+
+const circe = (add, hand) => {
+  const WI = 0xd23c60, WI_LO = 0x8a2240, HAIR = 0xf08c2c, HAIR_HI = 0xffa844, G = 0xffd05a, CAPE = 0xffcc4c, CAPE_LO = 0xd89a28;
+  torso(add, WI);
+  skirt(add, 0.38, 0.64, 0.56, 0.09, WI, WI_LO, { n: 15, hem: G });
+  belt(add, G, { buckle: 0xff7ac0 });
+  cape(add, 0.72, 1.23, 0.18, CAPE, CAPE_LO, { flare: 0.32 });
+  add('chest', ring(0.18, 0.028, 22, 5), G, [0, 1.22, 0], [Math.PI / 2, 0, 0]);
+  for (let i = 0; i < 7; i++) add('chest', ball(0.036, 0), G, [(i - 3) * 0.07, 1.14 - 0.03 * (3 - Math.abs(i - 3)), 0.3 - Math.abs(i - 3) * 0.012]);
+  // tóc cam: chỏm kín, mái rẽ ngôi, búi trên đỉnh, hai lọn dài
+  add('head', lathe([[0.548, 0.14], [0.5, 0.31], [0.37, 0.45], [0.19, 0.53], [0.01, 0.55]], 22), HAIR, [0, 1.7, -0.01]);
+  add('head', lathe([[0.4, -0.42], [0.53, -0.2], [0.555, 0.15]], 16, Math.PI * 1.25, Math.PI * 0.375), HAIR, [0, 1.7, -0.01], undefined, 1, { two: HAIR });
+  const on = (az, y, R = 0.558) => { const h = y - 1.68, q = Math.sqrt(Math.max(0.02, R * R - h * h)); return [Math.sin(az) * q, y, Math.cos(az) * q]; };
+  for (const s of [1, -1]) {
+    for (let k = 0; k < 3; k++) add('head', tube([on(s * 0.05, 2.22, 0.55), on(s * (0.4 + k * 0.17), 2.1 - k * 0.05, 0.565), on(s * (0.85 + k * 0.2), 1.9 - k * 0.07, 0.55), on(s * (1.15 + k * 0.2), 1.66 - k * 0.06, 0.53)], (t) => 0.085 * (1 - Math.abs(t - 0.4) * 1.1), 12, 5), k % 2 ? HAIR_HI : HAIR);
+    add('head', tube([[s * 0.46, 1.8, -0.18], [s * 0.54, 1.52, -0.14], [s * 0.47, 1.26, -0.12], [s * 0.53, 1.02, -0.02]], (t) => 0.125 * (1 - t * 0.68), 16, 7), HAIR);
+    add('head', ring(0.092, 0.018, 12, 4), G, [s * 0.5, 1.36, -0.125], [Math.PI / 2, s * 0.25, 0]);
+    add('head', gem(0.045), 0xff7ac0, [s * 0.545, 1.5, 0.09], undefined, [0.7, 1.4, 0.7]);
+  }
+  add('head', ball(0.24, 1), HAIR_HI, [0, 2.37, -0.24], undefined, [1, 0.92, 1]);
+  add('head', ring(0.17, 0.042, 16, 5), G, [0, 2.23, -0.2], [Math.PI / 2 - 0.5, 0, 0]);
+  add('head', tube([[-0.2, 2.37, -0.2], [0, 2.52, -0.12], [0.2, 2.37, -0.28]], 0.06, 10, 5), HAIR);
+  // vương miện tia nắng
+  add('head', ring(0.535, 0.036, 32, 6), G, [0, 2.02, 0.0], [Math.PI / 2 - 0.1, 0, 0]);
+  for (let i = 0; i < 11; i++) {
+    const a = (i - 5) * 0.27, len = i % 2 ? 0.22 : 0.4 - Math.abs(i - 5) * 0.012;
+    add('head', slab([[-0.052, 0], [0.052, 0], [0, len]], 0.03, 0.008), i % 2 ? 0xffe27a : G, [Math.sin(a) * 0.535, 2.03 + Math.cos(a) * 0.052, Math.cos(a) * 0.535], [-0.16, a, 0, 'YXZ']);
+  }
+  add('head', gem(0.055), 0xff7ac0, [0, 2.07, 0.575]);
+  for (const s of [1, -1]) add(`lowerarm.${s > 0 ? 'l' : 'r'}`, ring(0.12, 0.028, 14, 5), G, [s * 0.66, 1.105, 0], [0, Math.PI / 2, 0]);
+  // đũa ngọc hồng
+  const r = hand('r'), w = { m: r.m };
+  add(r.j, cyl(0.026, 0.036, 0.96, 8), 0x8a5230, [0, 0.24, 0], undefined, 1, w);
+  add(r.j, cyl(0.05, 0.03, 0.09, 8), G, [0, 0.74, 0], undefined, 1, w);
+  add(r.j, gem(0.115), 0xff78c8, [0, 0.89, 0], undefined, [0.85, 1.15, 0.85], w);
+  add(r.j, ring(0.125, 0.02, 16, 5), G, [0, 0.89, 0], undefined, 1, w);
+  // chén vàng rượu tím
+  const c = hand('l'), at = { m: c.m };
+  add(c.j, lathe([[0.01, -0.16], [0.11, -0.16], [0.035, -0.11], [0.035, 0], [0.13, 0.06], [0.175, 0.2], [0.155, 0.21], [0.11, 0.09], [0.01, 0.07]], 16), G, [0, 0, 0], undefined, 1, at);
+  add(c.j, cyl(0.148, 0.148, 0.022, 16), 0xa03ce8, [0, 0.175, 0], undefined, 1, at);
+  add(c.j, ring(0.17, 0.016, 18, 4), GOLD_HI, [0, 0.2, 0], [Math.PI / 2, 0, 0], 1, at);
+  for (const [x, y, z, q] of [[0.03, 0.26, 0.02, 0.035], [-0.06, 0.31, -0.03, 0.026]]) add(c.j, ball(q, 0), 0xc87cff, [x, y, z], undefined, 1, at);
+};
+
+const HEROES = { achilles, medea, asclepius, atalanta, heracles, orpheus, medusa, perseus, odysseus, circe };
 
 /** `world(tên khớp)` = ma trận dáng nghỉ của khớp (cột trước). */
 export const greek = Object.fromEntries(Object.entries(HEROES).map(([name, fn]) => [name, (world) => {

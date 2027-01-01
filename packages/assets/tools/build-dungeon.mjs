@@ -12,6 +12,7 @@ import { coarser } from './lod.mjs';
 import { sampler, mulPoint, mulDir, mul } from './dungeon/bake.mjs';
 import { extras, color as hex, GLOW } from './dungeon/extras.mjs';
 import { greek } from './dungeon/greek.mjs';
+import { CIRCE, ODYSSEUS } from './dungeon/chieu.mjs';
 
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '';
 const src = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? path.join(os.homedir(), 'git/game-assets-raw/kaykit');
@@ -98,8 +99,8 @@ function emit(doc, g, idx, skinned) {
   return doc.createMesh('body').addPrimitive(prim);
 }
 
-async function write(doc, file) {
-  await doc.transform(prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+async function write(doc, file, level = 'medium') {
+  await doc.transform(prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level }));
   await io.write(path.join(out, file), doc);
 }
 
@@ -164,7 +165,7 @@ async function prop(file, list, budget, made) {
   console.log(file, `${idx.length / 3} tam giác`);
 }
 
-// ── Bảy tướng Hy Lạp: đầu, tay, chân KayKit đổi màu theo ô bảng màu (8x8); thân và đồ dựng ở dungeon/greek.mjs ──
+// ── Mười tướng Hy Lạp: đầu, tay, chân KayKit đổi màu theo ô bảng màu (8x8); thân và đồ dựng ở dungeon/greek.mjs ──
 const SKIN = 0xf3b48c;
 /** cols: ô cột của bảng màu -> màu mới, ô không khai giữ nguyên */
 const paint = (cols) => (c, [u, v]) => {
@@ -196,6 +197,29 @@ await hero('hero_healer.glb', { head: 'Barbarian', hair: 0xe8e2d6, made: 'asclep
 await hero('hero_heracles.glb', { head: 'Barbarian', hair: 0x6b3a20, made: 'heracles', arm: [SKIN, 0x7a4a30], leg: [0x7a4a30] });
 await hero('hero_orpheus.glb', { head: 'Knight', hair: 0x8a5230, made: 'orpheus', arm: [0xfff4e4, 0xffc84a], leg: [0x7a4a30, SKIN, 0xc4548a], warp: underHelmet });
 await hero('hero_medusa.glb', { head: 'Mage', hair: 0x4e8440, skin: 0xb4d878, made: 'medusa', arm: [0xb4d878, 0xffc84a], leg: [0x4e7d3a, 0x4e7d3a, 0x4e7d3a], warp: underHood });
+
+await hero('hero_perseus.glb', { head: 'Knight', hair: 0x3a2a22, made: 'perseus', arm: [SKIN, 0xdfe6ee], leg: [0x7a4a30], warp: underHelmet });
+await hero('hero_odysseus.glb', { head: 'Barbarian', hair: 0x6b4022, made: 'odysseus', arm: [SKIN, 0x7a4a30], leg: [0x7a4a30] });
+await hero('hero_circe.glb', { head: 'Mage', hair: 0xf08c2c, made: 'circe', arm: [SKIN, 0xffc84a], leg: [0x8a2240, 0x8a2240, 0x8a2240], warp: underHood });
+
+/** Đồ tĩnh nhiều node trong một file; node có gốc riêng (chân thú), game tự đặt chỗ. */
+async function nodes(file, list) {
+  if (!file.startsWith(only)) return;
+  const doc = new Document();
+  doc.createBuffer();
+  const scene = doc.createScene('s');
+  for (const { name, pieces, extras } of list) {
+    const g = bag();
+    for (const e of pieces) { const map = e.pos.map((p, i) => g.vert(p, e.nrm[i], e.col, e.glow, [0, 0, 0, 0], [0, 0, 0, 0])); for (const i of e.idx) g.idx.push(map[i]); }
+    const node = doc.createNode(name).setMesh(emit(doc, g, g.idx, false).setName(name));
+    if (extras) node.setExtras(extras);
+    scene.addChild(node);
+    console.log(file, name, `${g.idx.length / 3} tam giác`);
+  }
+  await write(doc, file, 'high');
+}
+await nodes('odysseus_props.glb', ODYSSEUS);
+await nodes('circe_beasts.glb', CIRCE);
 
 const bone = /Arm|Body|Head|Jaw|Eyes|Leg|Skull/;
 

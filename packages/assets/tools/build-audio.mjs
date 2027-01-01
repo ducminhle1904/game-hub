@@ -1,13 +1,15 @@
 // Dựng âm thanh: mẫu CC0 của Kenney + vài tiếng tự tổng hợp -> public/sfx/*.mp3 (mono) + manifest.json
 // Chạy: node tools/build-audio.mjs <thư mục zip đã giải nén> <thư mục opengameart>
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 
-const [KEN, OGA] = process.argv.slice(2).map((p) => resolve(p));
-if (!KEN || !OGA || !existsSync(KEN) || !existsSync(OGA)) throw new Error('Cách dùng: node tools/build-audio.mjs <kenneyDir> <opengameartDir>');
+// `--only=weapons <kenneyDir>`: chỉ dựng tiếng vũ khí, không cần opengameart, không đụng file cũ
+const ONLY = process.argv.includes('--only=weapons');
+const [KEN, OGA] = process.argv.slice(2).filter((a) => !a.startsWith('--')).map((p) => resolve(p));
+if (!KEN || !existsSync(KEN) || (!ONLY && (!OGA || !existsSync(OGA)))) throw new Error('Cách dùng: node tools/build-audio.mjs <kenneyDir> <opengameartDir>');
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../public/sfx');
 const SR = 44100;
 
@@ -19,7 +21,7 @@ const index = new Map();
     else if (/\.(ogg|wav|mp3)$/i.test(e.name) && !index.has(e.name.replace(/\.\w+$/, ''))) index.set(e.name.replace(/\.\w+$/, ''), p);
   }
 })(KEN);
-(function walk(d) {
+if (!ONLY) (function walk(d) {
   for (const e of readdirSync(d, { withFileTypes: true })) {
     const p = join(d, e.name);
     if (e.isDirectory()) { if (e.name !== 'previews') walk(p); }
@@ -162,12 +164,19 @@ function wav(buf) {
   return h;
 }
 
-rmSync(OUT, { recursive: true, force: true });
+// mẫu vũ khí của mười tướng (Kenney CC0)
+const WEAPON = {
+  wDraw: ['drawKnife1', 'drawKnife2', 'drawKnife3'].map((s) => [s, 0.3]), wSlice: ['knifeSlice', 'knifeSlice2'].map((s) => [s, 0.25]), wChop: [['chop', 0.3]],
+  wCreak: ['creak1', 'creak2'].map((s) => [s, 0.16]), wPlank: n3('impactPlank_medium', [0, 1]).map((s) => [s, 0.18]), wWood: n3('impactWood_heavy', [0, 1]).map((s) => [s, 0.35]),
+  wMetal: n3('impactMetal_light', [0, 1]).map((s) => [s, 0.25]), wSoft: n3('impactSoft_medium', [0, 1]).map((s) => [s, 0.22]),
+  wCloth: ['cloth1', 'cloth3'].map((s) => [s, 0.25]), wGlass: n3('impactGlass_light', [0, 1]).map((s) => [s, 0.25]),
+};
+if (!ONLY) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const tmp = join(tmpdir(), `ph-audio-${process.pid}.wav`);
-const manifest = {};
+const manifest = ONLY ? JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8')) : {};
 const missing = [];
-for (const [key, list] of Object.entries(MAP)) {
+for (const [key, list] of Object.entries(ONLY ? WEAPON : { ...MAP, ...WEAPON })) {
   manifest[key] = [];
   list.forEach((item, i) => {
     const [src, max] = Array.isArray(item) ? item : [item];
