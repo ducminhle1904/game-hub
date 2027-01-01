@@ -104,7 +104,7 @@ describe('nới tay khi một đoạn kéo dài', () => {
     busy.drop(TREANT.phases[0]);
     expect(hit(busy)).toBeCloseTo(50);
   });
-  it('nhóm chỉ còn một người đứng thì trùm nghỉ dài hơn hẳn, để còn kịp cứu', () => {
+  it('nhóm chỉ còn một người đứng thì trùm nghỉ dài hơn, để còn kịp cứu', () => {
     const gap = (down: boolean) => {
       const t = yard(['warrior', 'mage'], { wild: true });
       for (const p of t.players) { p.invulnUntil = 1e9; t.place(p, 0, 8); }
@@ -113,7 +113,9 @@ describe('nới tay khi một đoạn kéo dài', () => {
       const at = t.events.flatMap((e) => (e.k === 'treant' && ((e.what === 'rise' && !e.n) || e.what === 'lash') ? [e.t] : []));
       return (at.at(-1)! - at[0]) / (at.length - 1);
     };
-    expect(gap(true) - gap(false)).toBeCloseTo((TREANT.alone - TREANT.rest[1]) * CHAPTER_HARD[3].mid!.cd[1], 0);
+    const more = gap(true) - gap(false);
+    expect(more).toBeGreaterThan(0.2);
+    expect(more).toBeCloseTo((TREANT.alone - TREANT.rest[1]) * CHAPTER_HARD[3].mid!.cd[1], 1);
   });
 });
 
