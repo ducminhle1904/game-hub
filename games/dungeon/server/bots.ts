@@ -38,7 +38,7 @@ export class Bot {
   private seen = new Set<number>(); private seenRoom = -1;
   private want = -1; private wantAt = 0; private skip = new Set<number>();
   private jam = 0; private stuckAt = 0; private last: V2 = { x: 0, z: 0 }; private sideUntil = 0; private side = 1;
-  /** lối đang lách qua khe cây, đích đang muốn tới */ private way: V2[] = []; private wayUntil = 0; private aim: V2 = { x: 0, z: 0 }; /** con giơ khiên đang đánh: đứng ở đâu, bao nhiêu máu, từ lúc nào */ private wall = { x: 0, z: 0, hp: 0, at: 0 };
+  /** lối đang lách qua khe cây, đích đang muốn tới */ private way: V2[] = []; private wayUntil = 0; private aim: V2 = { x: 0, z: 0 }; /** con giơ khiên đang đánh: đứng ở đâu, bao nhiêu máu, từ lúc nào */ private wall = { x: 0, z: 0, hp: 0, at: 0 }; /** ngoài trận: cứ bước mà vẫn quanh chỗ này, từ lúc nào */ private loop = { x: 0, z: 0, at: 0 };
   /** biết lái bè; tắt để đo phần lợi của việc lái. helm = bên đang muốn lái */ steer = true; helm: -1 | 0 | 1 = 0; helmAt = 0;
   /** ép phiếu cho số phận con cọp; trống = xen kẽ theo hạt */ vote?: Fate; /** biết nấp sau cây lúc cọp rình */ hide = false;
   readonly g: Game; readonly p: Player;
@@ -107,7 +107,10 @@ export class Bot {
       this.jam = stuck ? this.jam + 1 : 0;
       // bị thùng vây kín thì bốc một cái lên
       if (this.jam >= 4 && this.p.carry < 0) this.tap(BTN.USE);
-      if (this.jam >= 8 && g.floor.fell) { this.jam = 0; this.way = wayOut(this, this.aim.x, this.aim.z); this.wayUntil = g.now + 8; }
+      // lắc qua lại giữa hai lối thì mỗi nhịp vẫn đi được nửa mét: xét thêm cả quãng dài
+      const l = this.loop;
+      if (g.active || Math.hypot(o.mx, o.mz) < 0.5 || dist(m, l) > 3) { l.x = m.x; l.z = m.z; l.at = g.now; }
+      if ((this.jam >= 8 || g.now - l.at > 8) && g.floor.fell) { l.at = g.now; this.jam = 0; this.way = wayOut(this, this.aim.x, this.aim.z); this.wayUntil = g.now + 8; }
       if (stuck) { this.sideUntil = g.now + 0.4; this.side = this.rand() < 0.5 ? 1 : -1; }
       this.stuckAt = g.now; this.last.x = m.x; this.last.z = m.z;
     }
@@ -389,7 +392,11 @@ export class Bot {
     // lính khiên vướng thân cây không tới được: bắn mãi vào khiên thì không xong, phải lại sát cho nó ra đòn
     const w = this.wall;
     if (!g.floor.fell || f.kind !== 'guard' || f.hp !== w.hp || dist(f, w) > 2) { w.x = f.x; w.z = f.z; w.hp = f.hp; w.at = g.now; }
-    else if (g.now - w.at > 5 && dist(m, f) > 1.8) { this.go(f.x, f.z, 1.6); return; }
+    else if (g.now - w.at > 5 && dist(m, f) > 1.8) {
+      // lắc qua lại giữa hai lối thì bộ đếm kẹt không đầy: quá 10 giây thì tự dò đường vòng
+      if (g.now - w.at > 10 && !this.way.length) { this.way = wayOut(this, f.x, f.z); this.wayUntil = g.now + 8; }
+      this.go(f.x, f.z, 1.6); return;
+    }
     const d = dist(m, f), see = g.world.los(m, f), elite = f.mhp >= 250;
     const lead = CLASSES[p.cls].melee ? 0 : d / (CLASSES[p.cls].skills.a.speed ?? 20);
     const ax = f.x + f.vx * lead + this.err.x, az = f.z + f.vz * lead + this.err.z;
