@@ -190,7 +190,7 @@ class Leg {
       if (open) put('crane_stand', at(x - e * 0.2, WATER + 0.75, z(6), dir === 1 ? 0 : Math.PI, 1.25), true);
     }
     for (const g of plan.goods) {
-      const view = createObj({ id: -1, kind: g.kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: room.id }, true), raft = new THREE.Group();
+      const view = createObj({ id: -1, kind: g.kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: room.id }, look), raft = new THREE.Group();
       view.root.position.set(0, 0.22, 0); raft.add(view.root); this.stream.add(raft); batch(view.root);
       this.goods.push({ view, raft, g, gone: false });
     }
@@ -390,7 +390,7 @@ export class RaftView {
       const a = k ? this.legs[k - 1].c.z + dir * EDGE : -dir * 1e4, b = this.legs[k] ? this.legs[k].c.z - dir * EDGE : dir * 1e4, lo = Math.min(a, b), hi = Math.max(a, b), mine = (z: number) => z > lo - 0.1 && z < hi + 0.1;
       const cells = wild.cells.filter((c) => mine(c.z)), g = new THREE.Group(), xs = cells.flatMap((c) => [c.x - c.h, c.x + c.h]), zs = cells.flatMap((c) => [c.z - c.h, c.z + c.h]);
       const rooms = f.rooms.filter((r) => !def.rooms.includes(r.id) && mine((r.z0 + r.z1) / 2)), bounds = { x0: Math.min(...xs) - 1, x1: Math.max(...xs) + 1, z0: Math.min(...zs) - 1, z1: Math.max(...zs) + 1 };
-      const sub: FloorData = { ...f, seed: f.seed * 7 + k, bounds, rooms, objs: f.objs.filter((o) => mine(o.z)), wild: { cells, clumps: wild.clumps.filter((c) => mine(c.z)), posts: wild.posts.filter((p) => mine(p.z)), gates: wild.gates.filter((p) => mine(p.z)) } };
+      const sub: FloorData = { ...f, seed: f.seed * 7 + k, bounds, rooms, objs: f.objs.filter((o) => mine(o.z)), props: f.props.filter((o) => mine(o.z)), wild: { cells, clumps: wild.clumps.filter((c) => mine(c.z)), posts: wild.posts.filter((p) => mine(p.z)), gates: wild.gates.filter((p) => mine(p.z)), sets: wild.sets.filter((p) => mine(p.z)) } };
       const forest = new Forest(sub, [lo, hi]), env = new Env(sub), rows = new Heap(MAT.solid, [...edge, river('dock')], 20, false, 'mép bến');
       g.add(forest.root, env.root, rows.mesh); this.owned.push(rows.mesh);
       // mép nước quay ra bè, chừa lối có bến ván

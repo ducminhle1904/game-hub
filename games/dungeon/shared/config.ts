@@ -157,6 +157,8 @@ export const CHAPTER_HARD: Record<ChapterId, { hp: number[]; cd: number[]; souls
   2: { hp: [1, 1.18, 1.3, 1], cd: [1, 0.75, 0.7, 1], souls: FULL },
   3: { hp: [1.1, 1, 1.1, 1.25], cd: [0.6, 0.8, 0.7, 0.4], souls: [SOULS.start, SOULS.start, 2] },
 };
+/** Sát thương của một loài nhân riêng theo chương: đồ tể đánh 73,7% máu class yếu nhất, quá trần 70%; chương 1 và 2 giữ số cũ. */
+export const CHAPTER_DMG: Partial<Record<ChapterId, Partial<Record<EnemyKind, number>>>> = { 3: { brute: 0.94 } };
 /** hệ số mức Khó của lượt này, 1 ở mức khác */
 export const hardOf = (k: 'hp' | 'cd', chapter: ChapterId, level: number, size: number): number => (level === 2 ? CHAPTER_HARD[chapter][k][size - 1] : 1);
 /** lửa hồn đầu lượt */
@@ -284,8 +286,11 @@ export const TIDE = {
 } as const;
 
 // ── Chương 3: số đã chốt trong kế hoạch. PR của từng tầng nối thêm vào bảng của mình ──
-/** Cây đổ: số cây mỗi phòng đánh, số nhát (đòn nặng tính 2), dài và bề rộng vùng đè (m), giây báo; dmg nhân `SCALE.hp` lên quái, choáng `stun` giây, hurt = máu người trúng mất */
-export const FELL = { trees: 9, hits: 3, len: 8, w: 3, warn: 1.2, dmg: 140, stun: 1, hurt: 30 } as const;
+/** Cây đổ: số cây mỗi phòng đánh, số nhát (đòn nặng tính 2), dài và bề rộng vùng đè (m), giây báo; dmg nhân `SCALE.hp` lên quái, choáng `stun` giây, hurt = máu người trúng mất.
+ * half: nửa bề dày thân; min: thân nằm ngắn hơn chừng này thì không đổ hướng đó; hết cây giữa trận thì `regrow` giây sau cây con mọc lại; thân sai khấc của câu đố mục sau `rot` giây; thân mục trước khi cây con lớn `sprout` giây */
+export const FELL = { trees: 9, hits: 3, len: 8, w: 3, warn: 1.2, dmg: 140, stun: 1, hurt: 30, half: 0.42, min: 3.5, regrow: 20, rot: 8, sprout: 1.5 } as const;
+/** Lợn Lòi: cào đất `ENEMIES.boar.windup` giây rồi lao `fly` giây, dài `len` m, vùng húc rộng `w`; húc trúng cây thì choáng `stun` giây; gần hơn `near` m thì lùi lấy đà */
+export const BOAR = { len: 9, w: 1.8, fly: 0.4, stun: 2.5, near: 2.5, push: 9 } as const;
 /** Bè: cảnh trôi `speed` m/giây, lòng bè w x d (m), số chặng, giây tối đa mỗi chặng */
 export const RAFT = {
   speed: 2, w: 19, d: 15, legs: 3, limit: 90,

@@ -95,6 +95,12 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Màu của tầng nằm hết ở `LOOKS` (`render/looks.ts`), kể cả viền, mặt cắt, luồng sáng, bóng lá, mưa. Đổi trời giữa tầng bằng `after` và `gfx.clearUp()`: chỉ đổi số, không dịch lại shader.
 - Hình lấy qua `wood('<tên>')` ở `render/forest-shapes.ts`. Model cao hơn 1 m trong `forest.glb` được cắt đôi lúc nạp (`part`), nửa trên co mất khi hạ. Chỉ cây cách mép dưới 6,5 m đổ bóng: bóng của cả rừng tốn hơn 80 nghìn tam giác. Sàn phải giữ tối và ngả lam: vòng báo cần ΔE từ 30 với cả mắt mù đỏ.
 
+## Cây đổ (tầng Rừng Cọp)
+- Số ở `FELL`, hình học ở `shared/fell.ts`: server, bot và client cùng gọi `trunkLen`, `trunkBox`, `crushZone`, nên vùng báo, chỗ thân nằm và va chạm luôn là một. Hướng là một trong 24 nấc (`v` của `ObjDef`).
+- `server/fell.ts` mỗi nhịp dò một hướng bằng `Nav.probe`, chốt xong mới báo. Dò trên lưới riêng chỉ nhận lối rộng từ 1,2 m. Thân nằm phải chừa 1,5 m trước rương, lửa trại, cầu thang. Không hướng nào được thì thân vỡ.
+- Cây chắn phòng giấu (`fell.hide`) luôn vỡ khi chạm đất; cây ở câu đố `ford` không dò lối, sai khấc thì 8 giây sau mọc lại. `tests/fell.test.ts` duyệt hết trạng thái câu đố.
+- Góc nghiêng (`lean` ở `render/stage-fell.ts`) là hàm của giờ server, đừng cộng dồn theo khung. Tán che quái thì đổi sang `MAT.thin` đã mồi sẵn.
+
 ## Sông Bạch Hạc (chương 3)
 - Bè đứng yên, cảnh trôi: luật chỉ là ba số `sim.raft` (đã trôi, lệch ngang, mét cập bến) ở `server/raft.ts`; va chạm, tìm đường, vùng báo không biết có sông. Lịch đá, hàng trôi, ba ngã suy từ hạt trong `shared/raft.ts` nên không gửi qua mạng.
 - Vật ở x của sông thì nằm ở `x - off` so với tâm bè. Thứ tự đợt quái theo mét sông (`Encounters.pace`), sạch quái thì bến trôi tới rồi mới mở cửa.

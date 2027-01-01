@@ -16,7 +16,7 @@ import { Decals, DE } from './fx-decals.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
 import { Orbit } from './orbit.ts';
 import { Hecate } from './hecate.ts';
-import { CROWD } from './critters.ts';
+import { CROWD, HERD } from './critters.ts';
 import { animateTide, type Creature } from './foes-tide.ts';
 import { animate as lampFoe } from './foes-lantern.ts';
 import { animateKeeper, KEEPER_POSE } from './foes-keeper.ts';
@@ -554,7 +554,7 @@ export class Actors implements ActorsApi {
     if (this.warm > 0 && --this.warm === 0) { this.dummies.visible = false; for (const d of this.domes) d.visible = false; this.guide.visible = false; for (const s of this.icons) s.visible = false; }
     this.blobs.time.value = this.rings.time.value = this.t;
     this.blobs.begin(); this.rings.begin(); this.glow.begin(); this.hecate.begin();
-    CROWD.length = 0;
+    CROWD.length = HERD.length = 0;
     LAMP.cast = null;
     let dome = 0;
     this.icon = 0;
@@ -805,6 +805,7 @@ export class Actors implements ActorsApi {
     const speed = a.move(dt, at.x, at.z, yaw), u = a.u, sc = a.def.scale, rim = a.def.blob;
     a.st = st; a.act = act;
     a.lift = at.y; a.root.position.y = at.y;
+    HERD.push(a);
     a.busy = Math.max(0, a.busy - dt);
     if (a.rise > 0) a.rise = Math.max(0, a.rise - dt);
     a.body.position.y = a.rise > 0 ? -a.def.head / sc * 0.85 * (a.rise / 0.9) ** 2 : 0;

@@ -329,7 +329,7 @@ export class CouchNet {
     const d = s.draft;
     pad.show(padUi({
       seat: s.seat, zoom: this.zoom, name: s.name, phase: info.phase, host: s.id === info.host, paused: this.paused, chosen: s.chosen, cls: p?.cls ?? 'warrior', ready: !!p?.ready,
-      s: me, self: s.self, now: this.time, hurt: this.time - s.hurtAt < 0.45, use: s.use, win: this.win, next: this.next, grid, title: this.given.get(s.id),
+      s: me, self: s.self, now: this.time, hurt: this.time - s.hurtAt < 0.45, use: s.use, chop: s.drive.chop, win: this.win, next: this.next, grid, title: this.given.get(s.id),
       draft: d && { list: d.list, whisper: d.whisper, done: d.done.includes(s.id) },
     }));
   }

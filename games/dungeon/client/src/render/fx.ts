@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { CLASSES, ENEMIES, cleave, RAFT } from '../../../shared/config.ts';
 import type { Elem, GameEvent, ReactKind, V2, ZoneKind } from '../../../shared/types.ts';
-import type { FxApi, FxCtx, SoundKey } from '../contracts.ts';
+import type { FxApi, FxCtx, SoundKey, TimberFx } from '../contracts.ts';
 import { MOMENTS, type MomentName } from '../feel.ts';
 import { Particles, SH, type Sprites } from '@hub/core/render/particles.ts';
 import { Decals, DE } from './fx-decals.ts';
@@ -137,6 +137,31 @@ export class Fx implements FxApi {
       if (i % 2) this.mark(DE.SHOCK, x, pz, 0.6, half * 1.1, 0.35, 0xbfefff, 0.55);
     });
   }
+  timber(what: 'land' | 'grow', o: TimberFx): void {
+    const dx = Math.sin(o.yaw), dz = Math.cos(o.yaw), n = Math.max(3, Math.round(o.len));
+    if (what === 'grow') { this.leaves(o.x, 1.2, o.z, 10, 0.5, o.leaf, 2.4); this.puff(SH.SMOKE, o.x, 0.15, o.z, 5, 0.4, 0xa89a88, 0x4a4038, 0.5, 0.5, { out: 1.4, add: false, a: 0.3 }); return; }
+    // bụi hất sang hai bên thân, lá tung ở nửa ngọn
+    for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+      const d = ((i + 0.6) / n) * o.len, p = this.parts.spec(SH.SMOKE, 0xb0a494, 0x564c42), v = rnd(2.2, 4.2) * (0.6 + (0.6 * i) / n);
+      p.x = o.x + dx * d + dz * s * 0.45; p.y = 0.25; p.z = o.z + dz * d - dx * s * 0.45; p.vx = dz * s * v + dx * rnd(-0.4, 0.8); p.vz = -dx * s * v + dz * rnd(-0.4, 0.8); p.vy = rnd(0.3, 1);
+      p.drag = 3.6; p.life = rnd(0.45, 0.75); p.s0 = 0.55; p.s1 = 1.25; p.add = false; p.a = 0.42;
+      this.parts.emit();
+    }
+    // tán vỡ: đám xanh che đúng chỗ tán vừa biến mất rồi tan thành lá
+    for (let i = 0; i < 4; i++) { const d = o.len * (0.55 + i * 0.13); this.puff(SH.SMOKE, o.x + dx * d, 0.8, o.z + dz * d, 3, 0.6, o.leaf, o.leaf, 1, 0.4, { out: 2.2, up: 0.8, add: false, a: 0.75 }); this.leaves(o.x + dx * d, 0.9, o.z + dz * d, this.soft ? 10 : 18, 0.8, o.leaf, 4.6); }
+    this.chips(o.x, 0.6, o.z, 8, 5, 0xd8b070, 0.11);
+    this.fire('slam', o.x + dx * o.len * 0.55, o.z + dz * o.len * 0.55, undefined, 0.85);
+    this.ctx?.play('timberFall', { x: o.x + dx * o.len * 0.5, z: o.z + dz * o.len * 0.5 });
+  }
+  /** lá rời: bung ra rồi chao xuống */
+  private leaves(x: number, y: number, z: number, n: number, spread: number, color: number, out: number): void {
+    for (let i = 0; i < n; i++) {
+      const p = this.parts.spec(SH.SHARD, color, color), a = rnd(0, 6.283), v = rnd(0.3, 1) * out;
+      p.x = x + Math.cos(a) * spread * Math.random(); p.y = y + rnd(-0.3, 0.5); p.z = z + Math.sin(a) * spread * Math.random();
+      p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = rnd(0.8, 3.4); p.grav = 5; p.drag = 2.4; p.life = rnd(0.7, 1.3); p.s0 = rnd(0.2, 0.34); p.s1 = 0.12; p.add = false; p.a = 0.95;
+      this.parts.emit();
+    }
+  }
   private chips(x: number, y: number, z: number, n: number, speed: number, color: number, size: number): void {
     for (let i = 0; i < n; i++) {
       const b = this.solid.shards.spawn(x, y, z, rnd(0.6, 1.2), color), a = rnd(0, 6.283), v = rnd(0.35, 1) * speed;
@@ -161,6 +186,7 @@ export class Fx implements FxApi {
   }
   /** vòng báo của những cú nhảy chưa chạm đất */
   private leaps = new Set<number>();
+  /** gốc của những cây đang đổ */ private logs: V2[] = [];
   private after(sec: number, fn: () => void): void { this.later.push({ t: this.t + sec, fn }); }
 
   // ── nguyên tố ──
@@ -364,6 +390,7 @@ export class Fx implements FxApi {
   event(e: GameEvent, c: FxCtx): void {
     this.ctx = c;
     switch (e.k) {
+      case 'fell': { const o = OBJ_AT.get(e.obj); if (o) { this.logs.push({ x: o.x, z: o.z }); this.chips(o.x, 0.6, o.z, 12, 6, 0xe0b870, 0.12); this.puff(SH.SMOKE, o.x, 0.5, o.z, 5, 0.4, 0xc8b08c, 0x5a4a38, 0.45, 0.5, { out: 1.6, add: false, a: 0.35 }); c.play('timberCrack', o); } break; }
       case 'skill': this.skill(e, c); break;
       case 'dash': {
         const p = c.actors.head(e.id, false, this.v);
@@ -404,6 +431,9 @@ export class Fx implements FxApi {
         // vòng, bụi, vết nứt và cú rung có sẵn ở dưới; cú đáp chỉ thêm bụi toả ra
         if (this.leaps.delete(e.tid) && t?.hit) this.thud(t.x, t.z, true);
         if (!t || !t.hit) return;
+        // thân cây chạm đất có bụi, lá, cú rung riêng (`timber`)
+        const log = this.logs.findIndex((q) => Math.hypot(q.x - t.x, q.z - t.z) < 0.2);
+        if (log >= 0) { this.logs.splice(log, 1); return; }
         if (t.kind === 'ally' && t.el === 'fire' && t.shape.k === 'line') return this.ride(t.x, t.z, t.yaw, t.shape.l);
         if (t.kind === 'ally' && t.el === 'shock' && t.shape.k === 'circle') return this.zeus(t.x, t.z, t.shape.r);
         const s = t.shape, r = s.k === 'line' ? s.l / 2 : s.k === 'ring' ? s.r1 : s.r, x = t.x + (s.k === 'line' ? Math.sin(t.yaw) * r : 0), z = t.z + (s.k === 'line' ? Math.cos(t.yaw) * r : 0);
@@ -530,6 +560,8 @@ export class Fx implements FxApi {
         break;
       }
       case 'obj':
+        if (e.o.kind === 'tree' && e.o.st === 0 && e.o.v > 0) { this.chips(e.o.x, 0.65, e.o.z, 5 + e.o.v * 2, 4.5, 0xe0b870, 0.1); this.leaves(e.o.x, 5, e.o.z, 3 + e.o.v * 2, 0.9, 0x8aa694, 0.8); }
+        if (e.o.kind === 'thorn' && e.o.st === 2) this.leaves(e.o.x, 0.6, e.o.z, 26, 1.7, 0x5c7a50, 3.2);
         if (e.o.kind === 'brazier' && e.o.st === 1) { this.puff(SH.FLAME, e.o.x, 1, e.o.z, 16, 0.4, 0xffd050, 0xd82000, 0.7, 0.7, { up: 2.5 }); this.sparks(e.o.x, 1.2, e.o.z, 12, 5, 0xffe090, 0xff5a10); }
         break;
       case 'bell': {
@@ -826,7 +858,7 @@ export class Fx implements FxApi {
     if (p) { it.x = p.x; it.z = p.z; }
   };
 
-  clear(): void {
+  clear(): void { this.logs.length = 0;
     for (const l of [this.marks, this.projs, this.bolts]) for (const x of l) x.on = false;
     this.zones.clear(); this.tethers.clear(); this.later.length = 0; this.beamPts = null; this.aimAt = null;
     this.parts.clear(); this.slash.clear(); this.tele.clear(); this.keeper.clear(); this.grips.clear(); this.chariots.clear(); this.snakes.clear(); CUE.ring.value.w = 0; this.cueT = 9;

@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { wetFloor } from './materials.ts';
 import { rng } from '@hub/core/math.ts';
-import type { FloorData, ObjDef, ObjKind, ObjState, Placed, V2 } from '../../../shared/types.ts';
+import { crushZone, fellYaw, trunkLen } from '../../../shared/fell.ts';
+import type { FloorData, GameEvent, ObjDef, ObjKind, ObjState, Placed, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
-import type { StageApi } from '../contracts.ts';
+import type { StageApi, TimberFx } from '../contracts.ts';
 import { loadModels, partsOf } from './assets.ts';
 import { Critters } from './critters.ts';
 import { U, setHeroes } from './cutaway.ts';
@@ -14,7 +15,9 @@ import { LampStage } from './stage-lantern.ts';
 import { ObjBatch } from './stage-batch.ts';
 import { Env } from './stage-env.ts';
 import { Forest } from './stage-forest.ts';
-import { loadWood } from './forest-shapes.ts';
+import { LANTERN, loadWood } from './forest-shapes.ts';
+import { LOOKS } from './looks.ts';
+import { FellView, isTree, type TreeView } from './stage-fell.ts';
 import { RaftView } from './stage-raft.ts';
 import { loadRiver } from './river.ts';
 import { curtains } from './stage-sleep.ts';
@@ -49,6 +52,10 @@ export class Stage implements StageApi {
   get flow(): -1 | 0 | 1 { return this.raft?.dir ?? 0; }
   /** Sông Bạch Hạc: nước, bè, hai bờ, các bến */ raft: RaftView | null = null;
   private lamp: LampStage | null = null;
+  /** tầng có luật cây đổ */ private fellView: FellView | null = null;
+  private data: FloorData | null = null;
+  /** giờ server để vẽ cây đổ, cùng đồng hồ với vòng báo */ now: () => number = () => this.t;
+  private timber: ((what: 'land' | 'grow', o: TimberFx) => void) | null = null;
   private marker: THREE.Mesh;
   private marked: number | null = null;
   private t = 0;
@@ -64,8 +71,11 @@ export class Stage implements StageApi {
   async build(f: FloorData, _w: World, onProgress?: (p: number) => void): Promise<void> {
     this.dispose();
     const token = ++this.token;
-    const [, , solids] = await Promise.all([loadModels(onProgress), loadObjs(), Debris.load(), f.wild && loadWood(), f.raft && loadRiver()]);
+    // tầng rừng không lát sàn đá, không tường nứt thì chẳng còn món nào lấy ở kit.glb: khỏi nạp
+    const props = f.wild ? f.props.filter((p) => p.m !== LANTERN) : f.props, kit = !f.wild || !!(f.floor.length || props.length) || f.objs.some((o) => o.kind === 'crack');
+    const [, , solids] = await Promise.all([kit ? loadModels(onProgress) : onProgress?.(1), loadObjs(), Debris.load(), f.wild && loadWood(), f.raft && loadRiver()]);
     if (token !== this.token) return;
+    this.data = f;
     const g = (this.floor = new THREE.Group());
     this.root.add(g);
     // vực của câu đố khăn: bỏ mọi ô sàn trong lưới, Env tự dựng vách quanh mép
@@ -75,14 +85,15 @@ export class Stage implements StageApi {
     if (!f.raft) { this.env = new Env(floor === f.floor ? f : { ...f, floor }); g.add(this.env.root); }
     if (f.wild && !f.raft) { this.forest = new Forest(f); g.add(this.forest.root); }
     this.batch(floor, false);
-    this.batch(f.props, true);
-    this.objBatch = new ObjBatch(g, !!f.wild);
+    this.batch(props, true);
+    this.objBatch = new ObjBatch(g, LOOKS[f.look].wild, kit);
     if (f.raft) { this.raft = new RaftView(f, (o) => this.objBatch!.add(o)); this.raft.onCamp = (id, lit) => this.lights.setObj(id, lit, false); g.add(this.raft.root); }
     this.debris = new Debris(solids);
     g.add(this.debris.mesh);
     this.critters = new Critters(f, solids);
     g.add(this.critters.root);
     for (const o of f.objs) this.addObj(o);
+    if (f.fell) { this.fellView = new FellView(f, () => this.objs.values()); g.add(this.fellView.root); }
     if (f.tide) { this.tide = new TideView(f); g.add(this.tide.root); }
     if (f.look === 'sleep') { const c = curtains(f); this.batches.push(c); g.add(c); }
     if (f.objs.some((o) => o.kind === 'lantern')) { this.lamp = new LampStage(f); g.add(this.lamp.root); }
@@ -130,11 +141,25 @@ export class Stage implements StageApi {
 
   addObj(o: ObjDef): void {
     if (this.objs.has(o.id) || !this.floor) return;
-    const v = createObj({ ...o }, !!this.forest || !!this.raft);
+    const f = this.data!, v = createObj({ ...o }, this.forest || this.raft ? LOOKS[f.look].wild : undefined, !!f.fell && (o.kind === 'camp' || f.fell.hide.includes(o.id)));
+    if (isTree(v)) this.plant(v, f);
     this.objs.set(o.id, v);
     (this.raft?.home(o.z) ?? this.floor).add(v.root);
     this.objBatch?.add(v.root);
   }
+  private plant(v: TreeView, f: FloorData): void {
+    const links = f.rooms.flatMap((r) => (r.puzzle?.kind === 'ford' ? r.puzzle.links : [])), leaf = new THREE.Color(LOOKS[f.look].wild!.leaf[2]).multiplyScalar(0.62).getHex();
+    v.now = () => this.now();
+    v.span = (dir) => trunkLen(f, v.def, dir);
+    v.bridge = (dir) => links.some((l) => l.tree === v.def.id && l.v === dir);
+    v.on = (what, dir, broken) => {
+      const yaw = fellYaw(dir), { x, z } = v.def, zone = crushZone(f, v.def, dir), len = zone.k === 'line' ? zone.l : 0;
+      if (broken) for (const d of [1, 3, 5]) if (d < len) this.debris?.burst('tree', x + Math.sin(yaw) * d, z + Math.cos(yaw) * d);
+      this.timber?.(what, { x, z, yaw, len, broken, leaf });
+    };
+  }
+  fell(e: Extract<GameEvent, { k: 'fell' }>): void { const v = this.objs.get(e.obj); if (v && isTree(v)) v.fell(e); }
+  onTimber(f: (what: 'land' | 'grow', o: TimberFx) => void): void { this.timber = f; }
   setObj([id, st, val, x, z]: ObjState, snap = false): void {
     const v = this.objs.get(id);
     if (!v) return;
@@ -173,6 +198,7 @@ export class Stage implements StageApi {
     this.lights.update(dt, t, FOCUS.set(me.x, 0, me.z));
     for (const v of this.objs.values()) v.update?.(dt, this.t);
     this.moves.update(dt); this.moves.centres(me, U.hold.value);
+    this.fellView?.update(dt, t, cam.position);
     this.lamp?.update(dt, t, this.at);
     for (const g of this.grids.values()) g.update(dt, t);
     for (const g of this.veils.values()) g.update(dt, t);
@@ -197,6 +223,7 @@ export class Stage implements StageApi {
     this.debris?.dispose(); this.debris = null;
     this.critters?.dispose(); this.critters = null;
     this.lamp?.dispose(); this.lamp = null;
+    this.fellView?.dispose(); this.fellView = null;
     this.env?.dispose(); this.field?.dispose(); this.lights.clear();
     this.forest?.dispose(); this.forest = null; this.raft?.dispose(); this.raft = null;
     this.env = null; this.field = null; this.marked = null; this.marker.visible = false;
