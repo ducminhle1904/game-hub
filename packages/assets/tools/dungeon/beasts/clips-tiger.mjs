@@ -1,4 +1,4 @@
-// Clip của cọp. Đi, chạy, vồ, gục chuyển từ Wolf CC0 (Quaternius); còn lại tự làm trên cùng bộ xương.
+// Clip của cọp. Đi, chạy, rình chuyển từ Wolf CC0 (Quaternius); còn lại tự làm trên cùng bộ xương.
 // Giây trong clip mà đòn chạm: xem HIT, game đọc lại ở rigs.ts.
 import { FEET, add, feet, gait, keys, tail } from './rig.mjs';
 

@@ -84,5 +84,5 @@ await beast('tiger', tigerClips(new Source(await io.read(path.join(RAW, 'wolf.gl
 await beast('boar', boarClips());
 
 const [[wolfId, wolfName, wolfBy]] = Object.values(MODELS);
-credit('tiger.glb', `lưới và xương tự dựng ở \`beasts/*.py\`, \`*.json\`; clip đi, chạy chuyển từ [${wolfName}, ${wolfBy}](https://poly.pizza/m/${wolfId}), clip khác tự làm, CC0 1.0`);
+credit('tiger.glb', `lưới và xương tự dựng ở \`beasts/*.py\`, \`*.json\`; clip đi, chạy, rình chuyển từ [${wolfName}, ${wolfBy}](https://poly.pizza/m/${wolfId}), clip khác tự làm, CC0 1.0`);
 credit('boar.glb', 'tự dựng bằng Blender ở `beasts/*.py`, clip ở `beasts/clips-boar.mjs`, CC0 1.0');
