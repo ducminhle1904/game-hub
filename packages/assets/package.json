@@ -16,7 +16,9 @@
     "river": "node tools/build-river.mjs",
     "village": "node tools/build-village.mjs",
     "treant": "node tools/build-treant.mjs",
-    "homebound": "node tools/build-homebound.mjs"
+    "homebound": "node tools/build-homebound.mjs",
+    "forest": "node tools/build-forest.mjs",
+    "beasts": "node tools/build-beasts.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
