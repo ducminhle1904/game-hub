@@ -1,8 +1,8 @@
 // Bộ dựng tầng: phòng là hình chữ nhật trên lưới ô 4 m, tường và sàn tự sinh quanh ô, cuối cùng mới lật/xoay theo seed.
 import raw from '@hub/assets/kaykit.json' with { type: 'json' };
-import { CELL } from '../config.ts';
+import { BAMBOO, CELL } from '../config.ts';
 import { rng } from '@hub/core/math.ts';
-import type { Box, Brook, EnemyKind, FellDef, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets, Wild } from '../types.ts';
+import type { BambooDef, BambooRow, Box, Brook, EnemyKind, FellDef, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets, Wild } from '../types.ts';
 
 export const SIZES = raw as unknown as Record<string, { s: [number, number, number]; t: number }>;
 const DEG = 180 / Math.PI;
@@ -28,6 +28,7 @@ export class Kit {
   /** chỉ có ở vỏ rừng */ wild: Wild | null = null;
   /** tầng sẽ bị lật theo trục nào ở `finish`: muốn đặt vật ở phía xa camera thì phải biết trước */ sx = 1; sz = 1;
   /** luật cây đổ của tầng */ fell: FellDef | null = null;
+  /** luật tre của tầng 3 chương 3 */ bamboo?: BambooDef;
   private cells = new Map<string, number>();
   private opened = new Set<string>();
   private doorAt = new Map<string, number>();
@@ -114,6 +115,9 @@ export class Kit {
       case 'grate': box(2, 0.3, true); break;
       case 'candle': box(0.4, 0.4, true); break;
       case 'pylon': box(0.5, 0.5, true); break;
+      case 'stalk': box(0.35, 0.35, true); break;
+      case 'shrine': box(1.1, 0.95, true); break;
+      case 'drum': box(0.85, 0.85, true); break;
       case 'valve': box(0.4, 0.4, true); break;
       // World.setObj dời hộp theo món khi bị ném
       case 'crate': box(0.45, 0.45, true); break;
@@ -124,6 +128,12 @@ export class Kit {
       case 'hook': if (v === 1) box(0.55, 0.55, true); break;
     }
     return id;
+  }
+  /** Một vách tre tâm (x,z), dài `len`, dọc trục x (r = 0) hay z (r = 90); `up` = mọc sẵn lúc đầu. */
+  bambooWall(room: number, row: BambooRow, x: number, z: number, r: 0 | 90, len: number, up: boolean, w: number = BAMBOO.w): void {
+    const obj = this.obj('bamboo', x, z, r, room, up ? 1 : 0, row);
+    this.solids.push({ x, z, hx: len / 2, hz: BAMBOO.thick / 2, r, low: true, obj });
+    this.bamboo!.walls.push({ obj, room, row, x, z, r, len, w });
   }
   prop(m: string, x: number, z: number, r = 0, o: PropOpts = {}): void {
     const info = SIZES[m];
@@ -303,6 +313,7 @@ export class Kit {
       const p = r.puzzle;
       if (p?.kind === 'ford') out.puzzle = { ...p, links: p.links.map((l) => ({ ...l, v: ((Math.round(turn(l.v * 15) / 15) % 24) + 24) % 24 })) };
       if (p?.kind === 'lure') out.puzzle = { ...p, walk: p.walk.map(pos) };
+      if (p?.kind === 'guide') out.puzzle = { ...p, x0: round(p.x0 * sx), z0: round(p.z0 * sz), sx: (p.sx * sx) as 1 | -1, sz: (p.sz * sz) as 1 | -1 };
       if (p?.kind === 'realms') out.puzzle = { ...p, dx: round(p.dx * sx), dz: round(p.dz * sz) };
       if (p?.kind === 'seer' || p?.kind === 'veil') {
         const xa = p.x0 * sx, xb = (p.x0 + p.nx * p.size) * sx, za = p.z0 * sz, zb = (p.z0 + p.nz * p.size) * sz;
@@ -322,8 +333,13 @@ export class Kit {
     const flip = <T extends Brook>(g: T): T => ({ ...g, x0: round(Math.min(g.x0 * sx, g.x1 * sx)), x1: round(Math.max(g.x0 * sx, g.x1 * sx)), z0: round(Math.min(g.z0 * sz, g.z1 * sz)), z1: round(Math.max(g.z0 * sz, g.z1 * sz)) });
     const fell = this.fell && { ...this.fell, brook: this.fell.brook.map(flip), ...(this.fell.dummy && { dummy: pos(this.fell.dummy) }) };
     const tide = this.grooves.length ? { grooves: this.grooves.map((g) => ({ ...g, x0: round(Math.min(g.x0 * sx, g.x1 * sx)), x1: round(Math.max(g.x0 * sx, g.x1 * sx)), z0: round(Math.min(g.z0 * sz, g.z1 * sz)), z1: round(Math.max(g.z0 * sz, g.z1 * sz)) })) } : undefined;
+    const b = this.bamboo, bamboo: BambooDef | undefined = b && {
+      // lật trục không đổi trục dọc của vách nên r giữ nguyên
+      rooms: b.rooms, walls: b.walls.map(pos), ...(b.dummy && { dummy: pos(b.dummy) }),
+      ...(b.treant && { treant: { drum: b.treant.drum, trees: b.treant.trees.map(pos), edge: b.treant.edge.map(pos) } }),
+    };
     return {
-      ...(tide && { tide }), ...(fell && { fell }), ...(wild && { wild }),
+      ...(tide && { tide }), ...(fell && { fell }), ...(wild && { wild }), ...(bamboo && { bamboo }),
       n, seed, size, name, floor, props, solids: this.solids.map(angled), lights: this.lights.map(pos), rooms, objs,
       spawn: spawn.map(pos), pockets, bounds: { x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1 },
     };

@@ -24,6 +24,7 @@ export class Encounters implements Part {
   /** giờ được thả đợt sau, 0 = chưa tới lúc chờ */ private restAt = 0;
   private s: Sim; private foes: Foes;
   /** loài có chỗ hiện riêng (Cá Xương trong rãnh) */ readonly home: Partial<Record<EnemyKind, (r: FloorRoom) => V2>> = {};
+  /** luật của tầng chọn chỗ hiện cho mọi loài; null = chọn như thường */ place?: (r: FloorRoom) => V2 | null;
   private started: (r: FloorRoom) => void;
   /** số chỗ phải chừa cho trò đang chờ thả quái */
   private owed: () => number;
@@ -91,7 +92,7 @@ export class Encounters implements Part {
       s.ev({ k: 'room', id: r.id, what: 'wave', n: this.wave + 1 });
     }
     while (this.queue.length && n < LEVEL.alive[s.level][s.size - 1] && s.foes.size + this.owed() < MAX_FOES) {
-      const kind = this.queue.shift()!, a = this.home[kind]?.(r) ?? this.spot(r);
+      const kind = this.queue.shift()!, a = this.home[kind]?.(r) ?? this.place?.(r) ?? this.spot(r);
       this.foes.spawn(kind, a.x, a.z, r.id);
       n++;
     }
