@@ -107,7 +107,7 @@ export class Bot {
       this.jam = stuck ? this.jam + 1 : 0;
       // bị thùng vây kín thì bốc một cái lên
       if (this.jam >= 4 && this.p.carry < 0) this.tap(BTN.USE);
-      if (this.jam >= 8 && g.floor.fell) { this.jam = 0; this.way = wayOut(this, this.aim.x, this.aim.z); this.wayUntil = g.now + 5; }
+      if (this.jam >= 8 && g.floor.fell) { this.jam = 0; this.way = wayOut(this, this.aim.x, this.aim.z); this.wayUntil = g.now + 8; }
       if (stuck) { this.sideUntil = g.now + 0.4; this.side = this.rand() < 0.5 ? 1 : -1; }
       this.stuckAt = g.now; this.last.x = m.x; this.last.z = m.z;
     }

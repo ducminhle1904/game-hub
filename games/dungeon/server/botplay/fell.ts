@@ -43,7 +43,7 @@ export function play(b: Bot): boolean {
 }
 /** Mấy mét đầu của lối tới (gx, gz), dò sát theo hộp chắn. Ở khe hẹp giữa hai thân cây, lưới tìm đường 1 m cứ bảo tới rồi lùi nên bot quay qua quay lại mãi; người thật thì lách qua được. */
 export function wayOut(b: Bot, gx: number, gz: number): V2[] {
-  const S = 0.2, MAX = 25, w = b.g.world, m = b.p.m, from = new Map<string, string>([['0,0', '']]), q: [number, number][] = [[0, 0]];
+  const S = 0.2, MAX = 80, w = b.g.world, m = b.p.m, from = new Map<string, string>([['0,0', '']]), q: [number, number][] = [[0, 0]];
   const far = (x: number, z: number) => Math.hypot(m.x + x * S - gx, m.z + z * S - gz);
   let best = '0,0', bd = far(0, 0);
   for (let i = 0; i < q.length && i < 60_000 && bd > 0.5; i++) {
