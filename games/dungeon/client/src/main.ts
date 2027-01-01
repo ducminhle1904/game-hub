@@ -80,7 +80,7 @@ let hoverFoe = 0, fps = 60, last = performance.now(), here = -1, active: FloorRo
 const ui = createUI({
   prefs: (p) => { audio.volume(p); if (p.quality !== quality) gfx.setQuality((quality = p.quality)); if (room) net.send({ t: 'profile', name: p.name, skin: 0 }); },
   solo: (level, chapter) => { net = local; goal = ''; local.open(); pending = { level, chapter }; },
-  create: () => enter(null), couch: () => openCouch(), join: (code) => enter(code), leave: () => { net.send({ t: 'leave' }); toMenu(); }, refreshRooms: () => void refreshRooms(),
+  create: () => { pending = ui.chosen(); enter(null); }, couch: () => openCouch(), join: (code) => enter(code), leave: () => { net.send({ t: 'leave' }); toMenu(); }, refreshRooms: () => void refreshRooms(),
   demo: (s) => { if (camping && room) camp.demo(s); },
   cls: (c) => { save('dungeon.cls', c); net.send({ t: 'cls', c }); }, settings: (settings) => net.send({ t: 'settings', settings }), ready: (on) => net.send({ t: 'ready', on }),
   start: () => net.send({ t: 'start' }), kick: (id) => net.send({ t: 'kick', id }), chat: (text) => net.send({ t: 'chat', text }),
@@ -179,7 +179,7 @@ function toMenu(): void {
 /** không có "mình": me = 0, mỗi ghế là một điện thoại */
 function openCouch(): void {
   toMenu(); history.replaceState(null, '', '?chung');
-  net = couch; me = 0; actors.seats = (id) => couch.colorOf(id); fx.soft = true; couch.open(); couchUi.show(true); couchLobby();
+  net = couch; me = 0; actors.seats = (id) => couch.colorOf(id); fx.soft = true; couch.open(); couch.send({ t: 'settings', settings: ui.chosen() }); couchUi.show(true); couchLobby();
 }
 function couchLobby(): void {
   playing = false; loading = null; draft = null; self = null; clearView(); ui.screen('dive'); audio.track('menu'); camp.seats([], false); toCamp('lobby');

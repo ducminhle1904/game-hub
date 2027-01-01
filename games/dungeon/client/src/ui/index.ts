@@ -19,13 +19,13 @@ import { titles } from './titles.ts';
 export { titles };
 import { COMBOS, KEYS, LEVEL_NAME, SLOTS, SLOT_KEY } from './text.ts';
 
-const STORE = 'dungeon.prefs', CHAPTER = 'dungeon.chapter';
-/** chương đã chọn lần trước ở menu */
-function loadChapter(): ChapterId {
-  let v: string | null = null;
-  try { v = localStorage.getItem(CHAPTER); } catch { /* bị chặn thì chương 1 */ }
-  return CHAPTER_IDS.find((c) => String(c) === v) ?? 1;
+const STORE = 'dungeon.prefs', CHAPTER = 'dungeon.chapter', LEVEL = 'dungeon.level';
+/** chương và độ khó đã chọn lần trước ở menu */
+function loadChosen(): RoomSettings {
+  const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; /* bị chặn thì dùng mặc định */ } };
+  return { chapter: CHAPTER_IDS.find((c) => String(c) === get(CHAPTER)) ?? 1, level: ([0, 1, 2] as const).find((l) => String(l) === get(LEVEL)) ?? 1 };
 }
+function remember(k: string, v: number): void { try { localStorage.setItem(k, String(v)); } catch { /* chế độ riêng tư */ } }
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function loadPrefs(): Prefs {
   const d: Prefs = { name: '', quality: 'high', master: 0.8, music: 0.6, sfx: 1, shake: 1, calm: reduced(), showFps: false };
@@ -53,7 +53,7 @@ export function createUI(h: UIHandlers): UIApi {
 
   let screen: Screen = 'menu', room: RoomInfo | null = null, me = 0, solo = false;
   let lanUrls: string[] = [], overlay: 'pause' | 'settings' | 'keys' | null = null, chatOn = false, wheelOn = false;
-  let level: RoomSettings['level'] = 1;
+  const chosen = loadChosen();
 
   const btn = (cls: string, fn: () => void, ...kids: Parameters<typeof el>[2][]) => {
     const b = button(cls, () => { h.sound(cls.includes('back') ? 'back' : 'click'); fn(); }, ...(kids as (Node | string)[]));
@@ -72,11 +72,10 @@ export function createUI(h: UIHandlers): UIApi {
   nameIn.maxLength = 16; nameIn.placeholder = 'Tên của bạn'; nameIn.value = prefs.name; nameIn.spellcheck = false;
   nameIn.setAttribute('aria-label', 'Tên của bạn');
   nameIn.addEventListener('input', () => { prefs.name = nameIn.value.trim(); save(); });
-  const soloLevel = levels((l) => { level = l; soloLevel.set(l); });
-  soloLevel.set(level);
-  let soloCh = loadChapter();
-  const soloChapter = chapterPick(btn, (c) => { soloCh = c; soloChapter.set(c); try { localStorage.setItem(CHAPTER, String(c)); } catch { /* chế độ riêng tư */ } });
-  soloChapter.set(soloCh);
+  const soloLevel = levels((l) => { chosen.level = l; soloLevel.set(l); remember(LEVEL, l); });
+  soloLevel.set(chosen.level);
+  const soloChapter = chapterPick(btn, (c) => { chosen.chapter = c; soloChapter.set(c); remember(CHAPTER, c); });
+  soloChapter.set(chosen.chapter);
   const codeIn = el('input', 'field code-in');
   codeIn.maxLength = 8; codeIn.placeholder = 'Mã phòng';
   codeIn.setAttribute('aria-label', 'Mã phòng');
@@ -94,7 +93,7 @@ export function createUI(h: UIHandlers): UIApi {
       el('h1', 'logo', el('span', '', 'HẦM'), el('span', 'deep', 'NGỤC')),
       el('p', 'slogan', 'Rủ bạn xuống hầm: đánh xương, giải đố, hạ trùm qua hai chương.'),
       el('div', 'card stack name-card', el('label', 'lbl', 'Bạn tên gì?'), nameIn),
-      btn('primary big', () => h.solo(level, soloCh), icon('solo'), 'Chơi một mình'),
+      btn('primary big', () => h.solo(chosen.level, chosen.chapter), icon('solo'), 'Chơi một mình'),
       el('div', 'card stack level-card', soloChapter.box, el('div', 'row between', el('span', 'lbl', 'Độ khó'), soloLevel.box)),
       createBtn,
       btn('', () => h.couch(), 'Chơi chung một màn hình'),
@@ -500,6 +499,7 @@ export function createUI(h: UIHandlers): UIApi {
   let bannerTimer = 0;
   const api: UIApi = {
     prefs,
+    chosen: () => ({ ...chosen }),
     screen(s) {
       screen = s;
       if (s !== 'lobby') demo(null);
