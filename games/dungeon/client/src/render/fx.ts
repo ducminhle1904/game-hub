@@ -39,6 +39,9 @@ const O5 = { up: 0.8 };
 const O6 = { up: -0.4 };
 const KSMOKE = { add: false, a: 0.3 };
 const EMBER = { up: 2.2 };
+const MISTY = { add: false, a: 0.5, up: 0.5, out: 1.2 };
+const LEAF = { add: false, up: -1.5, out: 0.7, drag: 0.1 };
+const MOTE = { up: 1.5, drag: 0.2 };
 const DUST = { add: false, a: 0.35, out: 1.5 };
 export class Fx implements FxApi {
   readonly root = new THREE.Group();
@@ -95,6 +98,35 @@ export class Fx implements FxApi {
       const u = i / 14, w = Math.sin(u * Math.PI) * side, dx = q.x - ax, dz = q.z - az, l = Math.hypot(dx, dz) || 1;
       this.puff(SH.GLOW, ax + dx * u - (dz / l) * w, 1.5 + Math.abs(w) * 0.5, az + dz * u + (dx / l) * w, 3, 0.06, 0xffffff, color, 0.6, 0.45);
     });
+  }
+
+  // ── Ông Ba Mươi ──
+  /** id con cọp đang đánh */ private cat = -1;
+  private tiger(e: Extract<GameEvent, { k: 'tiger' }>, c: FxCtx): void {
+    const p = c.actors.head(e.id, true, this.v), x = p?.x ?? e.x, z = p?.z ?? e.z;
+    switch (e.what) {
+      case 'growl': this.puff(SH.SMOKE, x, 0.2, z, 8, 1.3, 0x9a8a68, 0x2c281c, 0.7, 0.6, DUST); break;
+      case 'call': this.mark(DE.SHOCK, x, z, 0.6, 7, 0.7, 0x58e09a, 0.7); break;
+      case 'mute': this.puff(SH.STAR, x, 1.9, z, 7, 0.4, 0xfff8c0, 0x60ffa0, 0.4, 0.5, { out: 3, up: 1 }); break;
+      case 'lure': this.mark(DE.AIM, e.x, e.z, 2, 0.8, 0.5, 0x70ffb0, 1); break;
+      // đâm sầm vào cây: dăm gỗ, lá rụng, sao quay trên đầu suốt lúc choáng
+      case 'crash':
+        this.chips(e.x, 1, e.z, 16, 7, 0xd8b070, 0.14); this.leaves(e.x, 3, e.z, 22, 1.8, 0x6f9a58, 3); this.puff(SH.SMOKE, e.x, 0.6, e.z, 9, 0.8, 0xb0a494, 0x564c42, 0.9, 0.6, { out: 2.4, add: false, a: 0.5 });
+        this.mark(DE.SHOCK, e.x, e.z, 0.5, 3.4, 0.4, 0xffd890, 0.9); this.fire('slam', e.x, e.z, undefined, 0.8);
+        for (let i = 0; i < 6; i++) this.after(0.25 + i * 0.38, () => { const h = c.actors.head(e.id, true, this.v); if (h) this.puff(SH.STAR, h.x, h.y + 0.5, h.z, 3, 0.6, 0xfff8c0, 0xffb020, 0.42, 0.6, { up: 0.6 }); });
+        break;
+      case 'fell': this.after(0.55, () => { this.puff(SH.SMOKE, x, 0.2, z, 16, 1.6, 0x9a8a68, 0x2c281c, 1, 1, DUST); this.mark(DE.SHOCK, x, z, 1, 4, 0.5, 0xc8b070, 0.5); this.fire('castM', x, z, 0xc8b070, 0.5); }); break;
+      // rút xương: đốm xanh bay từ họng cọp về phía người rút
+      case 'free': for (let i = 0; i < 12; i++) this.after(0.5 + i * 0.05, () => this.puff(SH.PLUS, x, 0.9, z, 1, 0.9, 0xe8fff0, 0x50d890, 0.3, 1, O0)); break;
+      case 'dig': for (const t of [0.3, 0.6, 0.9]) this.after(t, () => { this.chips(e.x, 0.7, e.z, 9, 5, 0x7a7466, 0.16); this.puff(SH.SMOKE, e.x, 0.5, e.z, 5, 0.8, 0x8a8270, 0x2a281e, 0.8, 0.8, DUST); }); break;
+      case 'leave': for (let i = 0; i < 14; i++) this.after(i * 0.09, () => this.puff(SH.SMOKE, x, 0.6, z, 3, 1.7, 0xb8ccc4, 0x3c4c48, 1.3, 1.6, MISTY)); break;
+      // một nhát, một chớp nhỏ; không máu
+      case 'slay': this.after(0.55, () => { this.bolt(x - 1.9, 2.6, z - 0.7, x + 1.9, 0.5, z + 0.7, 0.28, 0.16, 0xfff2d0, 0); this.sparks(x, 1.2, z, 12, 5, 0xffffff, 0xffd890); this.fire('castM', x, z, 0xffe8b0, 0.6); }); break;
+      case 'die':
+        // rừng im: lá rụng thưa quanh sân, đốm sáng rời thân cọp bay lên
+        for (let i = 0; i < 34; i++) this.after(0.2 + i * 0.09, () => this.puff(SH.SHARD, x, 6, z, 2, 9, i % 2 ? 0xc89a48 : 0x8a9a4a, 0x4a3a1c, 0.34, 3.6, LEAF));
+        for (let i = 0; i < 30; i++) this.after(0.9 + i * 0.1, () => this.puff(SH.GLOW, x, 0.6, z, 1, 1.5, 0xfff4c8, 0xffb840, 0.34, 2.6, MOTE));
+    }
   }
 
   // ── viên gạch ──
@@ -608,6 +640,7 @@ export class Fx implements FxApi {
         break;
       }
       case 'spawn': {
+        if (e.kind === 'tiger') this.cat = e.id;
         const k = ENEMIES[e.kind].boss ? 2.6 : e.kind === 'brute' ? 1.7 : 1;
         this.mark(DE.RUNE, e.x, e.z, 1.1 * k, 1.1 * k, 1, 0x70ffc0, 0.85, true, 0.45, 2);
         this.mark(DE.CRACK, e.x, e.z, k, k, 2.5, 0x070408, 0.9, false, 1.2);
@@ -630,7 +663,11 @@ export class Fx implements FxApi {
         const p = c.actors.head(e.id, true, this.v);
         if (!p) return;
         const x = p.x, z = p.z;
-        if (e.what === 'intro' || e.what === 'phase') {
+        if (e.id === this.cat) {
+          for (let i = 0; i < 3; i++) this.after(i * 0.2, () => { this.mark(DE.SHOCK, x, z, 1, 10, 0.8, 0xd8a850, i ? 0.25 : 0.6); });
+          this.puff(SH.SMOKE, x, 0.3, z, 20, 2, 0x9a8a68, 0x2c281c, 1.4, 1.2, { out: 5, add: false, a: 0.45 });
+          this.fire(e.what === 'intro' ? 'bossIn' : 'bossPhase', x, z, 0xd8a850);
+        } else if (e.what === 'intro' || e.what === 'phase') {
           for (let i = 0; i < 3; i++) this.after(i * 0.2, () => { this.mark(DE.SHOCK, x, z, 1, 12, 0.8, 0xa040ff, i ? 0.4 : 1); });
           this.mark(DE.CRACK, x, z, 5, 6, 3, 0x9a40ff, 0.9, true, 2);
           this.puff(SH.SMOKE, x, 1, z, 24, 2.4, 0x7a30b0, 0x14041e, 2, 1.6, { out: 5, up: 1.5, add: false, a: 0.6 });
@@ -691,6 +728,7 @@ export class Fx implements FxApi {
         else if (e.what === 'call') this.mark(DE.RUNE, e.x, e.z, 1, 3, 0.8, 0x58ffb0, 0.9, true, 0.3, 2);
         break;
       }
+      case 'tiger': this.tiger(e, c); break;
       case 'taken': this.keeper.leave(); this.shroud(e.x, e.z, true); this.mark(DE.SHOCK, e.x, e.z, 2.6, 0.3, 0.6, 0x50e0a0, 0.9); this.fire('castM', e.x, e.z, 0x50e0a0); break;
       case 'back': {
         const col = e.how === 'late' ? 0x9a90b0 : 0xffe0a0;

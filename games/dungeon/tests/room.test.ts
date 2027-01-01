@@ -110,7 +110,7 @@ describe('vòng chơi', () => {
 it('gói tin rác không làm sập', () => {
   const junk = ['', '{', 'null', '[]', '1', '{"t":"in"}', '{"t":"in","i":[null,1,{"q":"a"}]}', '{"t":"cls","c":"__proto__"}', '{"t":"pick","i":"x"}', '{"t":"mark"}', '{"t":"emote","n":{}}', '{"t":"create","settings":5}'];
   for (const raw of junk) expect(() => parseRaw(raw)).not.toThrow();
-  expect(parseGame({ t: 'in', i: [{ q: 1, mx: 99, mz: -99, yaw: 1e9, b: 1023, ax: 'x', az: 1e99 }] })).toEqual({ t: 'in', i: [{ q: 1, mx: 1, mz: -1, yaw: 0, b: 63, ax: 0, az: 1000 }] });
+  expect(parseGame({ t: 'in', i: [{ q: 1, mx: 99, mz: -99, yaw: 1e9, b: 1023, ax: 'x', az: 1e99 }] })).toEqual({ t: 'in', i: [{ q: 1, mx: 1, mz: -1, yaw: 0, b: 255, ax: 0, az: 1000 }] });
   const l = lane({ id: 'dungeon', dt: DT, parse: parseGame, player: (id, n, s, out) => new Player(id, n, s, false, out), room: (c, clock, s) => new Room(c, (n, seed, size) => fakeFloor(n, seed, size), clock, s) });
   const sock = { send() {}, close() {}, open: true, backlog: () => 0 };
   const link = l.connect(sock);

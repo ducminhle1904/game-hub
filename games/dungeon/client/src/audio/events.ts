@@ -65,6 +65,7 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
       const kind = c.foes.get(e.id), p = c.at(e.id, true);
       // Kẻ Gõ Tre: giơ dùi thì mõ dồn, bị ngắt thì tịt
       if (kind === 'drummer' && e.n) return e.n === 1 ? [['muyu', p, 0.9, 1.15]] : [['hitBlock', p, 0.6]];
+      if (kind === 'tiger') return e.n === 2 ? [['bossRoar', p, 1, 1.15]] : e.n === 1 ? [['foeSwing', p, 1, 0.7]] : [['swingHeavy', p, 0.8, 0.85]];
       return [[kind === 'boar' ? 'grunt' : kind === 'skull' ? 'skullFuse' : kind === 'caster' ? 'foeCast' : 'foeSwing', p]];
     }
     case 'stagger': return [['stagger', c.at(e.id, true)]];
@@ -92,6 +93,7 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'emote': return [['chat', c.at(e.id, false)]];
     case 'bell': return [['bell', xz(e.x, e.z)]];
     case 'keeper': return [[({ ring: 'bell', hand: 'boneRise', split: 'taken', burst: 'skullFuse', found: 'stagger', grab: 'foeSwing', turn: 'ping', bend: 'cueChain', got: 'snuff', call: 'bell' } as const)[e.what], xz(e.x, e.z)]];
+    case 'tiger': { const k = ({ growl: ['roar', 0.9, 0.75], call: ['roar', 1, 0.6], point: ['hush', 1, 1], mute: ['hitBlock', 0.8, 1.3], lure: ['ping', 1, 0.7], crash: ['timberFall', 1, 1.15], fell: ['bossSlam', 0.5, 0.8], free: ['knock', 0.7, 1.3], bow: ['solved', 0.5, 0.8], dig: ['break', 0.8, 0.7], leave: ['puff', 0.8, 0.7], slay: ['swingHeavy', 1, 0.8], die: ['bossDie', 0.35, 0.7] } as Partial<Record<typeof e.what, [SoundKey, number, number]>>)[e.what]; return k ? [[k[0], xz(e.x, e.z), k[1], k[2]]] : []; }
     case 'taken': return [['taken', e.id === c.me ? null : xz(e.x, e.z)]];
     case 'back': return [['back', e.id === c.me ? null : xz(e.x, e.z)]];
     case 'cue': return [[CUE_KEY[CUES[e.n].id], e.led ? null : xz(e.x, e.z)]];

@@ -19,7 +19,7 @@ const AIMS: number[] = [PAD.main, PAD.q, PAD.r];
 const SLOT_AT: Record<number, 'q' | 'r'> = { [PAD.q]: 'q', [PAD.r]: 'r' };
 const BIT = { b: BTN.B, q: BTN.Q, r: BTN.R };
 
-export interface DriveCtx { self: SnapPlayer; players: readonly SnapPlayer[]; foes: readonly SnapEnemy[]; world: Pick<World, 'los'>; camYaw: number; /** món đang muốn nhấc: quay mặt về nó */ grab?: V2 | null; /** đồ vật trong tầng, để tự ngắm phiến đá khi ném thùng và cần gạt, chậu lửa khi không có quái */ objs?: Iterable<ObjDef>; /** chiêu đã hồi xong; thiếu thì coi như luôn sẵn sàng */ ready?: (slot: Cast) => boolean }
+export interface DriveCtx { self: SnapPlayer; players: readonly SnapPlayer[]; foes: readonly SnapEnemy[]; world: Pick<World, 'los'>; camYaw: number; /** món đang muốn nhấc: quay mặt về nó */ grab?: V2 | null; /** đồ vật trong tầng, để tự ngắm phiến đá khi ném thùng và cần gạt, chậu lửa khi không có quái */ objs?: Iterable<ObjDef>; /** đang chọn số phận con cọp: hai nút chiêu thành nút bỏ phiếu */ vote?: boolean; /** chiêu đã hồi xong; thiếu thì coi như luôn sẵn sàng */ ready?: (slot: Cast) => boolean }
 export interface DriveOut { i: Omit<Input, 'q'>; /** vòng ngắm đang giữ */ ring: { x: number; z: number; r: number; slot: 'q' | 'r' } | null }
 
 /** hướng trên màn hình (x phải, y lên) -> trên sàn theo góc camera */
@@ -39,6 +39,7 @@ export class Drive {
   private armed = new Map<number, { x: number; y: number; cancel: boolean }>();
   /** chiêu bấm khi còn hồi, và chỗ đã kéo tới (0, 0 = tự ngắm) */
   private early = new Early(); private drag = { b: { x: 0, y: 0 }, q: { x: 0, y: 0 }, r: { x: 0, y: 0 } }; private t = 0;
+  /** nút phiếu bấm từ lúc đã mở cuộc chọn: đang giơ khiên khi cọp quỵ thì không thành phiếu */ private ballot = -1;
   private face = 0; private grabT = 0;
   /** quái đang bám khi giữ đánh */
   target = 0;
@@ -73,6 +74,12 @@ export class Drive {
       let fresh = 0;
       while (view.takePress(k)) fresh++;
       if (fresh && AIMS.includes(k)) this.owner = k;
+      if (c.vote && (k === PAD.b || k === PAD.q)) {
+        this.armed.delete(k);
+        if (fresh) this.ballot = k; else if (this.ballot === k && !view.held(k)) this.ballot = -1;
+        if (this.ballot === k) b |= k === PAD.b ? BTN.SAVE : BTN.SLAY;
+        continue;
+      }
       const slot = SLOT_AT[k], placed = slot && !me.carry && !(me.st & PF.GHOST) && def[slot].range !== undefined;
       if (placed) {
         let a = this.armed.get(k);
@@ -96,6 +103,7 @@ export class Drive {
         if (!was) { b |= BITS[k]; this.queued[k]--; if (k === PAD.b) pressedB = true; }
       } else if (view.held(k)) b |= BITS[k];
     }
+    if (!c.vote) this.ballot = -1;
     const free = !me.carry && !(me.st & (PF.DOWN | PF.STUN | PF.STUCK | PF.GHOST));
     const cast = this.early.take(this.t, (s) => free && !(this.last & BIT[s]) && (c.ready?.(s) ?? true));
     if (cast) b |= BIT[cast];

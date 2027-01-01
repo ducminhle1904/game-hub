@@ -3,7 +3,7 @@ import { rng } from '@hub/core/math.ts';
 import { CLASSES, COMBO_GAP, DOWN, ENEMIES, MEDUSA, MOVE, ORPHEUS, USE_RANGE, ZEUS, cleave } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { BTN } from '../shared/types.ts';
-import type { FloorData, FloorRoom, Input, ObjDef, Puzzle, Shape, Slot, V2 } from '../shared/types.ts';
+import type { Fate, FloorData, FloorRoom, Input, ObjDef, Puzzle, Shape, Slot, V2 } from '../shared/types.ts';
 import type { Game } from './game.ts';
 import { Nav } from './nav.ts';
 import type { Player } from './player.ts';
@@ -11,6 +11,7 @@ import { chop, play as playFell } from './botplay/fell.ts';
 import { play as playBamboo } from './botplay/bamboo.ts';
 import { play as playLantern } from './botplay/lantern.ts';
 import { play as playKeeper } from './botplay/keeper.ts';
+import { play as playTiger } from './botplay/tiger.ts';
 import { play as playCapture } from './botplay/capture.ts';
 import { play as playMind } from './botplay/mind.ts';
 import { play as playRooms } from './botplay/rooms.ts';
@@ -35,6 +36,7 @@ export class Bot {
   private seen = new Set<number>(); private seenRoom = -1;
   private want = -1; private wantAt = 0; private skip = new Set<number>();
   private jam = 0; private stuckAt = 0; private last: V2 = { x: 0, z: 0 }; private sideUntil = 0; private side = 1;
+  /** ép phiếu cho số phận con cọp; trống = xen kẽ theo hạt */ vote?: Fate; /** biết nấp sau cây lúc cọp rình */ hide = false;
   readonly g: Game; readonly p: Player;
   constructor(g: Game, p: Player, seed = p.id) { this.g = g; this.p = p; this.rand = rng(seed * 2654435761); }
 
@@ -63,7 +65,7 @@ export class Bot {
     if (!g.active) this.seen.clear();
     o.q = ++this.q; o.mx = o.mz = o.b = 0; o.yaw = p.m.yaw;
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
-    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playLantern(this) || playFell(this) || playBamboo(this))) { /* trò tách người tự lo */ }
+    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playLantern(this) || playTiger(this) || playFell(this) || playBamboo(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
     else if (p.life === 'shade') this.follow();
     else if (p.life === 'up' && !this.dodge() && !this.revive()) {

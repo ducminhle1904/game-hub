@@ -11,6 +11,7 @@ import { createJuice } from '@hub/core/juice.ts';
 import { MOMENTS } from './feel.ts';
 import { Actors } from './render/actors.ts';
 import { SleepFx } from './render/foes-sleep.ts';
+import { TigerFx } from './render/foes-tiger.ts';
 import { World } from '../../shared/world.ts';
 import { Fx } from './render/fx.ts';
 import { Gfx } from './render/gfx.ts';
@@ -54,7 +55,9 @@ let T = 0;
 const classes = new Map<number, ClassId>();
 actors.now = () => T;
 const ctx: FxCtx = { actors, stage, juice, me: 1, clsOf: (id) => classes.get(id) ?? 'warrior', now: () => T, play: () => {} };
-const emit = (e: GameEvent) => { actors.event(e); fx.event(e, ctx); };
+const tigerFx = new TigerFx();
+scene.add(tigerFx.root);
+const emit = (e: GameEvent) => { tigerFx.event(e); actors.event(e); fx.event(e, ctx); };
 
 // ── Kịch bản ──
 const players: SnapPlayer[] = [], foes: SnapEnemy[] = [];
@@ -92,8 +95,16 @@ const scenes: Record<string, () => void> = {
     tick = (dt) => sleepFx.update(dt, foes);
     (window as unknown as { sleepFx: SleepFx }).sleepFx = sleepFx;
   },
+  // cọp (101), Ma Trành (102), người (1, 2): bật từng chiêu bằng dev.emit({ k: 'tiger', what, id, x, z, dur, pid })
+  tiger() {
+    dist = +(q.get('d') ?? 20); pitch = +(q.get('pitch') ?? 0.9);
+    foe('tiger', 0, 0, 0.5, q.has('felled') ? EF.FELLED : 0); foe('tranh', 5.5, -3, -1.1);
+    hero('warrior', -3.2, 2.2, 2.2); hero('healer', 2.6, 3.4, -2.6);
+    actors.fangOn = q.has('fang'); void actors.fangs();
+    tick = (dt) => tigerFx.update(dt, foes, players, actors);
+  },
   beast() {
-    dist = +(q.get('d') ?? 18); pitch = 0.9;
+    dist = +(q.get('d') ?? 18); pitch = +(q.get('pitch') ?? 0.9);
     const k = (q.get('k') ?? 'tiger') as keyof typeof BEASTS, clip = q.get('clip') ?? 'idle', yaw = +(q.get('yaw') ?? 0.7);
     const f = foe(k, 0, 0, yaw);
     if (!q.has('alone')) { hero('warrior', -3.4, 2.4, 2.4); hero('archer', 3.6, 1.6, -2.2); }
@@ -103,7 +114,7 @@ const scenes: Record<string, () => void> = {
   },
   hunt() {
     dist = 24; pitch = 0.95;
-    const k = (q.get('k') ?? 'tiger') as EnemyKind, v = +(q.get('v') ?? 3), f = foe(k, -6, 0), r = 5.5;
+    const k = (q.get('k') ?? 'tiger') as EnemyKind, v = +(q.get('v') ?? 3), r = +(q.get('r') ?? 5.5), f = foe(k, -r, 0);
     let gait = q.get('gait') ?? '', a = 0;
     tick = (dt) => { a += (v * dt) / r; f[2] = Math.cos(a) * -r; f[3] = Math.sin(a) * r * 1; f[4] = Math.atan2(Math.sin(a), Math.cos(a)); if (gait) { actors.gait(f[0], gait); gait = ''; } };
   },

@@ -62,6 +62,8 @@ export const SOURCES: Record<SoundKey, Source> = {
   chariot: { file: 'flashBoom', rate: 0.9, vol: 0.6, synth: [hiss(0.7, 2200, 0.6, 3, 200, 0.04), { w: 'saw', f: 300, to: 90, dur: 0.55, d: 4, g: 0.3, lp: 1400 }, ...rattle(7, 0.06, 420, 0.3)], max: 2 },
   thunder: { file: 'barrelBoom', rate: 0.85, vol: 0.8, synth: [{ w: 'square', f: 1600, to: 60, dur: 0.35, d: 7, g: 0.4, vib: [65, 0.5] }, hiss(0.9, 5000, 0.5, 4, 120), { w: 'sine', f: 90, to: 32, dur: 0.8, d: 4, g: 0.8 }], max: 2 },
 
+  /** Ma Trành ru lúc chỉ tay: năm nốt ngũ cung kéo dài, run nhẹ */ hush: { synth: [330, 392, 440, 392, 294].map((f, i) => ({ w: 'sine' as const, f, to: f * 0.985, at: i * 0.5, dur: 0.75, a: 0.16, d: 1.6, g: 0.24, vib: [5, 0.02] as [number, number] })), max: 2 },
+
   // Giếng Ngập: nước ào dâng (báo trước), nước ập tới, trụ ngân điện
   surge: { synth: [hiss(1.5, 1400, 0.55, 0.6, 120, 1.1), { w: 'sine', f: 70, to: 150, dur: 1.5, a: 0.8, g: 0.25 }], max: 1 },
   flood: { synth: [hiss(1.1, 2600, 0.5, 3, 200, 0.05), { w: 'sine', f: 120, to: 45, dur: 0.5, d: 6, g: 0.4 }], max: 1 },

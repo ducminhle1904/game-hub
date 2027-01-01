@@ -2,6 +2,7 @@
 import { CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, LEVEL, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hardOf } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { WHISPER } from '../shared/tricks.ts';
+import { fangOf } from './fate.ts';
 import type { Elem, ObjDef, ReactKind, Shape, V2 } from '../shared/types.ts';
 import type { Game } from './game.ts';
 import { footing } from './foes.ts';
@@ -38,6 +39,7 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   let dmg = h.dmg, stagger = h.heavy ? h.stagger ?? HEAVY_STAGGER : 0;
   if (by?.has('might')) dmg *= 1.15;
   if (by?.has(WHISPER.boon)) dmg *= WHISPER.dmg;
+  if (by) dmg *= fangOf(g.fate);
   if (h.heavy && by?.has('breaker')) { dmg *= 1.35; stagger *= 1.35; }
   // đánh kẻ đang ngủ
   if (f.ai.sleep) dmg *= SLEEP.mul;
@@ -65,8 +67,9 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   if (f.back && h.from && Math.abs(angDiff(yawTo(f.x, f.z, h.from.x, h.from.z), f.yaw)) > Math.PI / 2) dmg *= f.back;
   // mức khó áp vào sát thương nhận để quái không cần biết mức khó
   dmg /= LEVEL.hp[g.level] * hardOf('hp', g.chapter, g.level, g.size);
+  // trùm quỵ chứ không chết (cọp): giữ lại đúng 1 máu, bộ phận của nó lo tiếp
   const lost = Math.min(f.hp, dmg);
-  f.hp -= dmg;
+  f.hp = f.ai.kneel ? Math.max(1, f.hp - dmg) : f.hp - dmg;
   if (by) by.stats.dmg += lost;
   if (h.push && !boss) { const v = h.push.v / g.foeMass(f); f.kx += h.push.x * v; f.kz += h.push.z * v; }
   if (h.stun && !boss) { f.stun = Math.max(f.stun, now + h.stun / Math.max(1, g.foeMass(f))); g.cancel(f); }

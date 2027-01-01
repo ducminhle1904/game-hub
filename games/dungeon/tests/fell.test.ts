@@ -39,6 +39,14 @@ describe('cây đổ', () => {
     s.tick(0.1);
     expect([o.st, fellYaw(o.v)]).toEqual([1, (Math.PI * 3) / 2]);
   });
+  it('smash: thân nằm vỡ thành đã mất và lối mở lại; cây đứng, cây đang đổ thì bỏ qua', () => {
+    const s = grove(), [o, other] = s.trees(s.room('fight'));
+    s.fell.smash(other); expect(other.st).toBe(0);
+    s.chop(o, { x: o.x + 2, z: o.z }); s.fell.smash(o); expect(o.st).toBe(1);
+    s.tick(FELL.warn + 0.1); expect(o.st).toBe(3);
+    const b = trunkBox(s.g.floor, o, o.v); expect(s.g.world.free(b.x, b.z, 0.3)).toBe(false);
+    s.fell.smash(o); expect([o.st, s.g.world.free(b.x, b.z, 0.3)]).toEqual([2, true]);
+  });
   it('vùng báo hiện sau khi đã chốt hướng và trùng đúng chỗ thân nằm; mọi cây của 12 hạt', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const s = grove(1, seed), rand = rng(seed);

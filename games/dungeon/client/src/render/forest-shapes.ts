@@ -50,10 +50,13 @@ const SHAPES: Record<string, () => THREE.BufferGeometry> = {
   gate: () => part('gate', false), gate_over: () => merge([part('gate', true), lamp(model('gate_glow')).translate(0, -OVER, 0)]),
   roots_frame: () => part('roots_frame', false), roots_frame_over: () => part('roots_frame', true),
   exit: () => part('exit', false), exit_over: () => part('exit', true),
+  /** đá bịt hang, màu sẵn vì không đi qua bảng màu của tầng */ den_rock: () => { const g = wood('boulder').clone(), c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 0.36, c.getY(i) * 0.42, c.getZ(i) * 0.42); return g; },
   ...Object.fromEntries(['hut', 'den'].flatMap((k) => [[k, () => part(k, false)], [`${k}_over`, () => part(k, true)]])),
+  // miệng hang có mắt sáng
+  den_over: () => merge([part('den', true), lamp(model('den_glow')).translate(0, -OVER, 0)]),
   // mâm cúng trước bếp: lá chuối, tảng thịt, bát cơm, ba nén nhang
   offering: () => merge([place(cyl(0.62, 0.66, 0.1, 9, 0x6a4a30, 0.12), 0, 0.05, 0), place(cyl(0.5, 0.52, 0.03, 8, 0x5c8a4a, 0.1), 0, 0.115, 0), place(blob(0.3, 1, 0xa8503c, rng(61), 0.14, 0.1), -0.1, 0.24, 0.04, 0.4, [1.15, 0.62, 0.8]), place(cyl(0.035, 0.035, 0.42, 5, 0xf0e6d0), 0.26, 0.28, 0.06, 0, [1, 1, 1], 0, 1.1), place(cyl(0.15, 0.09, 0.13, 8, 0xe8e2d4), 0.2, 0.19, -0.26), place(blob(0.13, 1, 0xffffff, rng(62), 0.06), 0.2, 0.27, -0.26, 0, [1, 0.6, 1]), ...[-0.08, 0, 0.08].map((x) => place(cyl(0.012, 0.012, 0.5, 4, 0xb03828), -0.3 + x, 0.36, -0.3, 0, [1, 1, 1], 0, x * 1.4))]),
-  ...Object.fromEntries(['kitchen', 'kitchen_glow', 'roots_l', 'roots_r', 'exit_block', 'exit_glow', 'tree_stump', 'tree_trunk', 'tree_top', 'tree_crack', 'notch', 'notch_glow', 'thorn', LANTERN_NODE].map((k) => [k, () => model(k)])),
+  ...Object.fromEntries(['bone', 'blade', 'kitchen', 'kitchen_glow', 'roots_l', 'roots_r', 'exit_block', 'exit_glow', 'tree_stump', 'tree_trunk', 'tree_top', 'tree_crack', 'notch', 'notch_glow', 'thorn', LANTERN_NODE].map((k) => [k, () => model(k)])),
 };
 /** lá dẹt từ a tới b */
 function leaf(a: THREE.Vector3, b: THREE.Vector3, w0: number, w1 = w0): THREE.BufferGeometry {
@@ -100,6 +103,12 @@ function part(name: string, over: boolean): THREE.BufferGeometry {
 }
 /** tô sáng quá 1 để tự phát sáng trong vật liệu thường */
 function lamp(g: THREE.BufferGeometry): THREE.BufferGeometry { const c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 2.4, c.getY(i) * 2.4, c.getZ(i) * 2.4); return g; }
+/** Nanh Cọp kèm phần tự sáng, treo trên người chơi; nạp riêng vì nhân vật dựng song song với tầng */
+let fang: THREE.BufferGeometry | null = null;
+export async function fangGeo(): Promise<THREE.BufferGeometry> {
+  await loadWood();
+  return (fang ??= merge([model('fang'), lamp(model('fang_glow'))]));
+}
 const made = new Map<string, THREE.BufferGeometry>();
 /** Cho mượn hình của một file model riêng của tầng. `_tall` đặt gốc ở 0,6 m để cả bụi biến mất khi hạ. */
 export function lend(name: string, g: THREE.BufferGeometry): void {

@@ -19,7 +19,7 @@ export const PICS: readonly string[] = [
   ...ELEMS.map((e) => `elem_${e}`),
   'soul_on', 'soul_off', 'dash', 'heart', 'king', 'carry_crate', 'carry_oil', 'carry_barrel',
   // thêm ở cuối để các ô cũ đứng nguyên
-  'turtle', 'keeper',
+  'turtle', 'keeper', 'tiger',
 ];
 export const ROWS = Math.ceil(PICS.length / COLS);
 const at = new Map(PICS.map((n, i) => [n, i]));

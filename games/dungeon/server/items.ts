@@ -1,5 +1,5 @@
 // Món đồ: nhặt, khiêng, ném, thùng nổ, tim, rương, lửa trại, và phím E.
-import { CAMP_HEAL, CLASSES, HEART, LEVEL, MOVE, PROPS, THROW, USE_RANGE } from '../shared/config.ts';
+import { CAMP_HEAL, CLASSES, HEART, HEART_CHEST, LEVEL, MOVE, PROPS, THROW, USE_RANGE } from '../shared/config.ts';
 import { useRank } from '../shared/lantern.ts';
 import { inShape } from '../shared/shapes.ts';
 import type { Elem, Input, ObjDef, ObjKind, Shape, V2 } from '../shared/types.ts';
@@ -55,6 +55,7 @@ export function useKey(g: Game, p: Player): void {
   if (CARRY.has(o.kind)) { p.carry = o.id; p.tie = 0; p.blocking = false; g.setObj(o, 1, p.id); }
   else if (o.kind === 'chest') {
     g.setObj(o, 1);
+    if (o.v === HEART_CHEST) return g.giveHeart(p);
     for (const q of g.players()) giveRandomBoon(g, q);
   } else if (o.kind === 'camp') {
     g.setObj(o, 1);

@@ -11,7 +11,7 @@ const coord = (v: unknown): number => (num(v) ? clamp(v, -1000, 1000) : 0);
 function input(v: unknown): Input | null {
   if (!isObj(v) || !num(v.q) || !num(v.mx) || !num(v.mz) || !num(v.yaw)) return null;
   return {
-    q: clamp(Math.floor(v.q), 0, Number.MAX_SAFE_INTEGER), b: num(v.b) ? v.b & 63 : 0,
+    q: clamp(Math.floor(v.q), 0, Number.MAX_SAFE_INTEGER), b: num(v.b) ? v.b & 255 : 0,
     mx: clamp(v.mx, -1, 1), mz: clamp(v.mz, -1, 1), yaw: Math.abs(v.yaw) > 1e4 ? 0 : v.yaw,
     ax: coord(v.ax), az: coord(v.az),
   };
