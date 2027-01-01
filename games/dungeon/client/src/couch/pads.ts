@@ -24,7 +24,7 @@ export interface PadCtx {
   seat: number; /** mức camera đang chọn */ zoom?: number; /** ô an toàn chỉ người này thấy */ grid?: PadGrid; /** danh hiệu lúc kết thúc */ title?: string; name: string; phase: Phase; host: boolean; paused: boolean;
   /** sảnh: đã chọn class chưa, class đang cầm, đã sẵn sàng */ chosen: boolean; cls: ClassId; ready: boolean;
   /** trong tầng */ s?: SnapPlayer | null; self?: SelfState | null; now: number; hurt: boolean;
-  /** chữ của việc làm được ở gần */ use?: string | null; /** đánh lúc này là đốn cây */ chop?: boolean;
+  /** chữ của việc làm được ở gần */ use?: string | null; /** việc đó đang chờ hồi, giây */ wait?: { left: number }; /** đánh lúc này là đốn cây */ chop?: boolean;
   draft?: { list: string[]; whisper?: { boon: string; cost: number }; done: boolean } | null;
   win?: boolean; /** thắng và còn chương sau để đi tiếp */ next?: boolean;
 }
@@ -73,7 +73,9 @@ export function padUi(c: PadCtx): PadUi {
   if (only !== undefined || down) keys = keys.map((b) => (only && b.slot === 'main' ? { i: b.i, slot: b.slot, aim: b.aim, ...only } : { ...b, cd: undefined, off: true }));
   if (c.chop && !down && only === undefined) keys[0] = { ...keys[0], label: 'Đốn' };
   const act = down ? (s.up ? 'Đang được cứu' : 'Chờ đồng đội cứu') : ghost || boxed ? null : s.carry ? 'Đặt xuống' : c.use;
-  if (act) keys.push({ i: PAD.act, slot: 'act', label: act, off: down });
+  // số đếm ghi trong nhãn: vòng hồi chiêu của nút này sẽ đè lên chữ
+  const wait = act === c.use ? c.wait : undefined;
+  if (act) keys.push({ i: PAD.act, slot: 'act', label: wait ? `${act}: ${Math.max(1, Math.ceil(wait.left))}` : act, off: down || !!wait });
   return play(keys, { who, stick: 'all', menu: PAD.menu, grid: c.grid });
 }
 

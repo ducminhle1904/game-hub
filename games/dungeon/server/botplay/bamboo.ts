@@ -4,7 +4,7 @@ import { BEAT, solve } from '../../shared/guide.ts';
 import { inShape } from '../../shared/shapes.ts';
 import { BTN } from '../../shared/types.ts';
 import type { BambooRow, EnemyKind, FloorRoom, ObjDef, V2 } from '../../shared/types.ts';
-import { bandOf } from '../bamboo.ts';
+import { bandOf } from '../../shared/bamboo.ts';
 import type { Bamboo } from '../bamboo.ts';
 import type { Bot } from '../bots.ts';
 import type { GuidePuzzle } from '../puzzle-guide.ts';

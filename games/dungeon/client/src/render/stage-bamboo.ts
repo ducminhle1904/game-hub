@@ -3,18 +3,39 @@
 import * as THREE from 'three';
 import { damp, wrap } from '@hub/core/math.ts';
 import { merge, paint, place } from '@hub/core/render/geometry.ts';
+import { bandOf } from '../../../shared/bamboo.ts';
 import { BAMBOO, ENEMIES } from '../../../shared/config.ts';
 import { nodeAt, route, soulYaw } from '../../../shared/guide.ts';
 import type { Soul } from '../../../shared/guide.ts';
 import { EF, ENEMY_KINDS } from '../../../shared/types.ts';
 import type { BambooRow, FloorData, GameEvent, GuideGrid, SnapEnemy, V2 } from '../../../shared/types.ts';
-import { MAT } from './materials.ts';
+import { HOT } from './gfx.ts';
+import { surface } from './materials.ts';
 import { Ribbons } from './trails.ts';
 
 const NAME = ['nga', 'lam'] as const, DEEP = 2.1, CAGES = 24;
 /** giây: cả dãy mọc lệch nhau, một khúc vọt lên, dãy kia rút */
 const WAVE = 0.1, RISE = 0.08, DROP = 0.2;
 const GLOW = new THREE.MeshBasicMaterial();
+/** Vách thưa thành mắt lưới đúng chỗ có vùng báo đòn nằm phía sau; vùng của chính luống đó (chân vách nằm trong) thì không tính. */
+const REED = surface({ vertexColors: true });
+{
+  const base = REED.onBeforeCompile, key = REED.customProgramCacheKey();
+  REED.onBeforeCompile = (s, r) => {
+    base.call(REED, s, r);
+    Object.assign(s.uniforms, { hotA: { value: HOT.a }, hotB: { value: HOT.b }, hotRad: { value: HOT.rad } });
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mat4 hotA, hotB, hotRad;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (vWp.y > .3 && bayer4(gl_FragCoord.xy) < .6) {
+  vec3 ray = vWp - cameraPosition; vec2 at = vWp.xz - ray.xz * (vWp.y / ray.y);
+  for (int i = 0; i < 8; i++) {
+    vec4 e = i < 4 ? hotA[i] : hotB[i - 4]; float r0 = hotRad[i / 4][i % 4], r1 = hotRad[2 + i / 4][i % 4]; vec2 ab = e.zw - e.xy; float l = max(dot(ab, ab), 1e-4);
+    float t = clamp(dot(at - e.xy, ab) / l, 0., 1.), u = clamp(dot(vWp.xz - e.xy, ab) / l, 0., 1.);
+    if (r1 > 0. && distance(at, e.xy + ab * t) < mix(r0, r1, t) && distance(vWp.xz, e.xy + ab * u) > mix(r0, r1, u)) discard;
+  }
+}`);
+  };
+  REED.customProgramCacheKey = () => `${key}|tre`;
+}
 /** màu phần tự sáng của gốc gõ: nói dãy nào sẽ mọc */
 const LIT = [new THREE.Color(0xfff0c0), new THREE.Color(0x7cd4ff)], SOUL = 0xbfe8ff, WARM = 0xffc060;
 const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler(), C = new THREE.Color();
@@ -72,7 +93,7 @@ export class BambooView {
       m.sortObjects = false; this.root.add(m);
       return m;
     };
-    this.solid = make(['bamboo_nga', 'bamboo_nga_cut', 'bamboo_lam', 'bamboo_lam_cut', 'stalk_nga', 'stalk_lam', 'shrine', 'offering', 'drum', 'drum_stick', 'soul', 'cage_nga', 'cage_lam'], 320, MAT.solid);
+    this.solid = make(['bamboo_nga', 'bamboo_nga_cut', 'bamboo_lam', 'bamboo_lam_cut', 'stalk_nga', 'stalk_lam', 'shrine', 'offering', 'drum', 'drum_stick', 'soul', 'cage_nga', 'cage_lam'], 320, REED);
     this.solid.castShadow = this.solid.receiveShadow = true; this.solid.name = 'tre';
     this.glow = make(['stalk_nga_glow', 'stalk_lam_glow', 'shrine_glow', 'offering_glow', 'soul_glow'], 40, GLOW); this.glow.name = 'tre sáng';
     for (const w of b.walls) {
@@ -86,7 +107,7 @@ export class BambooView {
       this.walls.set(w.obj, { row: w.row, room: w.room, up: f.objs[w.obj].st === 1, t: 9, from: 0, segs, still: false });
     }
     for (const o of f.objs) {
-      if (o.kind === 'stalk') { const r = f.rooms[o.room]; this.posts.set(o.id, { room: o.room, st: o.st, v: o.v as BambooRow, x: o.x, z: o.z, yaw: Math.atan2((r.x0 + r.x1) / 2 - o.x, (r.z0 + r.z1) / 2 - o.z + 0.01), body: this.add(this.solid, 'stalk_nga'), lit: this.add(this.glow, 'stalk_nga_glow'), t: 9 }); }
+      if (o.kind === 'stalk') { const r = f.rooms[o.room]; this.posts.set(o.id, { room: o.room, st: o.st, v: o.v as BambooRow, x: o.x, z: o.z, yaw: Math.atan2((r.x0 + r.x1) / 2 - o.x, (r.z0 + r.z1) / 2 - o.z + 0.01), body: this.add(this.solid, `stalk_${NAME[o.v]}`), lit: this.add(this.glow, `stalk_${NAME[o.v]}_glow`), t: 9 }); }
       if (o.kind === 'shrine') {
         const yaw = (o.r * Math.PI) / 180; let food = -1;
         this.put(this.solid, this.add(this.solid, 'shrine'), o.x, 0, o.z, yaw);
@@ -108,6 +129,8 @@ export class BambooView {
   private put(m: THREE.BatchedMesh, id: number, x: number, y: number, z: number, yaw: number, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0): void {
     m.setMatrixAt(id, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, rz, 'YXZ')), S.set(sx, sy, sz)));
   }
+  /** (x,z) có phải điểm đầu vùng khép của một vách */
+  starts(x: number, z: number): boolean { return this.f.bamboo!.walls.some((w) => { const b = bandOf(w); return Math.abs(b.x - x) < 0.02 && Math.abs(b.z - z) < 0.02; }); }
   private still(g: Ghost): void { for (let i = 0; i < g.trail.length; i += 3) { g.trail[i] = g.at.x; g.trail[i + 1] = 0.95; g.trail[i + 2] = g.at.z; } }
 
   /** Trạng thái món server gửi. snap: vào thẳng dáng cuối, không diễn. */
@@ -210,7 +233,7 @@ export class BambooView {
       const q = g.trail, n = q.length;
       for (g.acc += dt; g.acc > 0.05; g.acc -= 0.05) q.copyWithin(0, 3);
       q[n - 3] = g.at.x; q[n - 2] = y + 0.55; q[n - 1] = g.at.z;
-      this.rib.add(0.2 * s, 0x8fd0ff, 0.55, 2, q);
+      this.rib.add(0.34 * s, 0x8fd0ff, 0.6, 2, q);
       const hint = this.shrines.find((o) => this.f.objs[o.id].room === room)?.st ?? 0;
       if (hint && !home) this.path(g, room);
     }
@@ -221,10 +244,10 @@ export class BambooView {
     const up = [...this.walls.values()].find((w) => w.room === room && w.up)?.row ?? 0, pts = route(g.z2, soulFrom(g.z2, g.x, g.z, g.d), up, 5), p = this.rib.path, n = this.rib.points;
     for (let i = 0; i < n; i++) {
       // điểm đầu danh sách là chỗ xa nhất, để vệt mờ dần về phía đó
-      const u = (1 - i / (n - 1)) * (pts.length - 1), a = Math.min(pts.length - 2, Math.floor(u)), f = u - a, A = pts[Math.max(0, a)], B = pts[Math.max(0, a) + 1] ?? A;
+      const w = (1 - i / (n - 1)) * (pts.length - 1), u = Math.abs(w - Math.round(w)) < 0.14 ? Math.round(w) : w, a = Math.min(pts.length - 2, Math.floor(u)), f = u - a, A = pts[Math.max(0, a)], B = pts[Math.max(0, a) + 1] ?? A;
       p[i * 3] = A.x + (B.x - A.x) * f; p[i * 3 + 1] = 0.12; p[i * 3 + 2] = A.z + (B.z - A.z) * f;
     }
-    this.rib.add(0.16, 0xffe0a0, 0.8, 2);
+    this.rib.add(0.26, 0xffe0a0, 0.9, 2);
   }
   dispose(): void { this.solid.dispose(); this.glow.dispose(); this.rib.mesh.geometry.dispose(); (this.rib.mesh.material as THREE.Material).dispose(); this.root.removeFromParent(); }
 }

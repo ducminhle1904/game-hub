@@ -90,11 +90,6 @@ export class Forest {
       trees.push({ g: T.trunk, x: t.x, y, z: t.z, r: t.yaw, s, c: bark }, { g: `${T.trunk}_over`, x: t.x, y: y + OVER * t.s, z: t.z, r: t.yaw, s, c: bark });
       trees.push({ g: T.crown, x: t.x + (T.x * c + T.z * sn) * t.s, y: y + T.y * t.s, z: t.z + (T.z * c - T.x * sn) * t.s, r: t.yaw, s, c: tint(look.leaf[Math.floor(rand() * 3)], 0.14) });
     }
-    if (hall) {
-      const r = (hall.r * Math.PI) / 180, c = new THREE.Color(0xffffff), one: Item['s'] = [1, 1, 1];
-      close.push({ g: 'hall_roof', x: hall.x, y: 2.25, z: hall.z, r, s: one, c });
-      for (const a of [-2.8, 2.8]) for (const b of [-1.3, 1.3]) close.push({ g: 'hall_post', x: hall.x + a * Math.cos(r) + b * Math.sin(r), y: 0, z: hall.z - a * Math.sin(r) + b * Math.cos(r), r, s: one, c });
-    }
     this.batch(close, RIM, true); this.batch(deep, RIM, false);
 
     const low: Item[] = [], G = 1.05;
@@ -119,6 +114,11 @@ export class Forest {
     // cổng và khung cửa rễ có sẵn hai gốc đúng chỗ hai trụ; lối thông trống mới dùng trụ rời
     const white = new THREE.Color(0xffffff), frames = [...wild.gates.map((g) => ({ ...g, g: 'gate' })), ...f.objs.filter((o) => o.kind === 'door' && !wild.gates.some((g) => Math.hypot(g.x - o.x, g.z - o.z) < 1)).map((o) => ({ x: o.x, z: o.z, r: o.r, g: 'roots_frame' }))];
     for (const o of frames) for (const [g, y] of [[o.g, 0], [`${o.g}_over`, OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
+    if (hall) {
+      const r = (hall.r * Math.PI) / 180, c = new THREE.Color(0xffffff), one: Item['s'] = [1, 1, 1];
+      solid.push({ g: 'hall_roof', x: hall.x, y: 2.25, z: hall.z, r, s: one, c });
+      for (const a of [-2.8, 2.8]) for (const b of [-1.3, 1.3]) solid.push({ g: 'hall_post', x: hall.x + a * Math.cos(r) + b * Math.sin(r), y: 0, z: hall.z - a * Math.sin(r) + b * Math.cos(r), r, s: one, c });
+    }
     for (const p of wild.posts) if (!frames.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2.5)) solid.push({ g: 'post', x: p.x, y: 0, z: p.z, r: rand() * 6.283, s: [1, 0.9 + rand() * 0.25, 1], c: tint(look.bark) });
     for (const o of wild.sets) for (const [g, y] of [[o.kind, 0], [`${o.kind}_over`, OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
     for (const p of f.props) if (p.m === LANTERN) solid.push({ g: LANTERN_NODE, x: p.x, y: p.y ?? 0, z: p.z, r: (p.r * Math.PI) / 180, s: [p.s ?? 1, p.s ?? 1, p.s ?? 1], c: white });

@@ -23,7 +23,7 @@ import { Controls } from './controls.ts';
 import { Early, keepFor, tapsB } from './early.ts';
 import type { Cast } from './early.ts';
 import { LocalNet } from './local.ts';
-import { findUse } from './use.ts';
+import { findUse, REST } from './use.ts';
 import { BOSS_UI } from './ui/bosses.ts';
 import { createMarks } from './couch/marks.ts';
 import { CouchNet } from './couch/net.ts';
@@ -50,6 +50,7 @@ const feelOf = { pipe: gfx, camera: gfx.camera, amount: () => ui.prefs.shake, ca
 const juice = createJuice({ ...feelOf, moments: MOMENTS, ear: () => rig.focus, duck: (to, sec) => audio.duck(to, sec) });
 const camp = new Camp(fx, createJuice({ ...feelOf, moments: CAMP_MOMENTS, ear: () => rig.focus }));
 const sleepFx = new SleepFx();
+REST.of = (room) => { const k = stage?.bamboo?.knocks.get(room); return k ? { left: Math.max(0, k.ready - net.time), total: k.cd } : null; };
 const online = new Net<ClientMsg, ServerMsg>('dungeon'), local = new LocalNet();
 const couch = new CouchNet(openPads, { force: new URLSearchParams(location.search).get('thu') ?? undefined }), marks = createMarks(), groupCam = new GroupCam();
 let net: Net<ClientMsg, ServerMsg> | LocalNet | CouchNet = online;
@@ -580,7 +581,7 @@ function hud(s: SnapPlayer): void {
   for (const k of skills) { const d = c.skills[k.slot]; k.name = d.name; k.total = Math.max(0.01, d.cd); k.left = Math.max(0, Math.max(self!.cd[k.slot], localCd[k.slot]) - now); k.held = !!(k.slot === 'a' ? ctl.lmb : k.slot === 'b' ? ctl.rmb : false); }
   const use = down ? null : findUse(s, p, mates.latest.values(), objs.values(), nameOf);
   near = use?.obj ?? null;
-  const prompt: HudState['prompt'] = use && { key: 'E', text: use.text, hold: use.hold };
+  const prompt: HudState['prompt'] = use && { key: 'E', text: use.wait ? `${use.text}, chờ ${Math.max(1, Math.ceil(use.wait.left))} giây` : use.text, hold: use.wait ? 1 - use.wait.left / use.wait.total : use.hold };
   stage!.highlight(near?.id ?? null);
   tagList = []; mateList = [];
   for (const q of mates.latest.values()) {
@@ -714,7 +715,7 @@ function couchFrame(dt: number): CouchHud {
   for (const q of view) {
     const h = q.ho ? null : actors.head(q.id, false, v2), sc = h && screen(h.x, h.y + 0.3, h.z);
     const seat = seats.get(q.id), saved = q.st & PF.REVIVING ? view.find((o) => o.st & PF.DOWN && o.up && Math.hypot(o.x - q.x, o.z - q.z) < 3) : undefined;
-    const act = seat?.use?.replace(/^Giữ để /, '').replace(/^./, (c) => c.toUpperCase());
+    const act = seat?.use?.text.replace(/^Giữ để /, '').replace(/^./, (c) => c.toUpperCase());
     if (sc?.in) tagList.push({ act, prog: saved?.up ?? (loot && Math.hypot(loot.x - q.x, loot.z - q.z) <= SLEEP.steal.range ? loot.v / 100 : undefined), id: q.id, foe: false, x: sc.x, y: sc.y, name: nameOf(q.id), hp: q.hp / q.mhp, sh: q.sh / q.mhp, st: q.st, elite: false, color: parseInt((couch.colorOf(q.id) ?? '#ffffff').slice(1), 16), bare: q.hp >= q.mhp && !q.sh });
   }
   stack(tagList);

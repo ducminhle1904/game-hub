@@ -149,6 +149,8 @@ export class Fx implements FxApi {
   }
   /** dãy tre vừa vọt lên: đất và lá bắn ra hai bên chân từng khúc */
   soil(at: readonly V2[], row: 0 | 1): void {
+    const mid = at[at.length >> 1];
+    if (at.length > 2) this.ctx?.juice.fire('slam', { at: mid });
     for (const [i, p] of at.entries()) this.after(i * 0.01, () => {
       this.puff(SH.SMOKE, p.x, 0.12, p.z, 2, 0.8, 0x8a8078, 0x3a3634, 0.5, 0.5, { out: 1.8, add: false, a: 0.35 });
       this.chips(p.x, 0.15, p.z, 3, 2.6, i % 2 ? 0x5a5048 : row ? 0x7cc4ff : 0x7f9a4e, 0.09);
@@ -426,6 +428,8 @@ export class Fx implements FxApi {
         if (log >= 0) { this.logs.splice(log, 1); return; }
         if (t.kind === 'ally' && t.el === 'fire' && t.shape.k === 'line') return this.ride(t.x, t.z, t.yaw, t.shape.l);
         if (t.kind === 'ally' && t.el === 'shock' && t.shape.k === 'circle') return this.zeus(t.x, t.z, t.shape.r);
+        // luống tre khép: đất bắn dọc dãy do `soil` lo
+        if (c.stage.reed(t.x, t.z)) return;
         const s = t.shape, r = s.k === 'line' ? s.l / 2 : s.k === 'ring' ? s.r1 : s.r, x = t.x + (s.k === 'line' ? Math.sin(t.yaw) * r : 0), z = t.z + (s.k === 'line' ? Math.cos(t.yaw) * r : 0);
         const color = t.kind === 'ally' ? 0x40a0ff : t.kind === 'stack' ? 0xffc020 : t.kind === 'spread' ? 0x9a40ff : 0xff5020;
         if (s.k === 'circle') { this.mark(DE.SHOCK, x, z, r * 0.4, r * 1.1, 0.3, color, 0.8); this.puff(SH.SMOKE, x, 0.2, z, Math.min(10, Math.ceil(r * 2)), r * 0.8, 0x8a7a70, 0x2a2224, 0.8, 0.8, { up: 0.6, add: false, a: 0.45 }); if (r > 1.4) this.mark(DE.CRACK, x, z, r * 0.85, r * 0.85, 2, 0x0a0608, 0.7, false, 1.2); }

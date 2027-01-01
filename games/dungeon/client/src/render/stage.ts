@@ -183,6 +183,7 @@ export class Stage implements StageApi {
   reveal(room: number, snap = false): void { this.field?.reveal(room, snap); if (!snap) this.critters?.open(room); }
   drift(obj: number, path: V2[], dur: number): void { const v = this.objs.get(obj); if (v) this.tide?.drift(v.root, obj, path, dur); }
   boom(x: number, z: number): void { this.critters?.boom(x, z); }
+  reed(x: number, z: number): boolean { return !!this.bamboo?.starts(x, z); }
   highlight(obj: number | null): void { this.marked = obj; }
 
   update(dt: number, t: number, me: V2, cam: THREE.Camera): void {

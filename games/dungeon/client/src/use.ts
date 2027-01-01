@@ -2,13 +2,16 @@
 import { SLEEP, USE_RANGE } from '../../shared/config.ts';
 import { useRank } from '../../shared/lantern.ts';
 import { LAMP } from './render/stage-lantern.ts';
+import { ROW_NAME } from '../../shared/bamboo.ts';
 import { PF } from '../../shared/types.ts';
 import type { ObjDef, SnapPlayer, V2 } from '../../shared/types.ts';
 
-const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', brazier: 'Thắp lửa', candle: 'Dập nến', lantern: 'Khiêng đèn', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới', pylon: 'Phóng điện', valve: 'Xoay van', key: 'Giữ để trộm chìa khoá' };
-const usable = (o: ObjDef) => !!USE_TEXT[o.kind] && (o.kind === 'stairs' ? o.st === 1 : o.kind === 'mirror' ? true : o.kind === 'candle' ? o.st === 1 : o.kind === 'glass' ? o.st !== 2 : o.kind === 'pylon' ? o.st === 1 : o.kind === 'valve' ? true : o.kind === 'lantern' ? o.st !== 1 : o.st === 0);
+const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', brazier: 'Thắp lửa', candle: 'Dập nến', lantern: 'Khiêng đèn', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới', pylon: 'Phóng điện', valve: 'Xoay van', key: 'Giữ để trộm chìa khoá', stalk: 'Gõ tre' };
+const usable = (o: ObjDef) => !!USE_TEXT[o.kind] && (o.kind === 'stairs' ? o.st === 1 : o.kind === 'mirror' ? true : o.kind === 'candle' ? o.st === 1 : o.kind === 'glass' ? o.st !== 2 : o.kind === 'pylon' ? o.st === 1 : o.kind === 'stalk' ? o.st !== 0 : o.kind === 'valve' ? true : o.kind === 'lantern' ? o.st !== 1 : o.st === 0);
 
-export interface Use { text: string; /** 0..1 tiến độ giữ */ hold: number; /** món đang ở gần, để viền sáng */ obj: ObjDef | null }
+/** gốc tre đang hồi: phòng → giây còn lại và tổng giây; lớp vẽ tre giữ, main nối vào */
+export const REST: { of: (room: number) => { left: number; total: number } | null } = { of: () => null };
+export interface Use { text: string; /** đang chờ hồi, giây */ wait?: { left: number; total: number }; /** 0..1 tiến độ giữ */ hold: number; /** món đang ở gần, để viền sáng */ obj: ObjDef | null }
 export function findUse(s: SnapPlayer, p: V2, mates: Iterable<SnapPlayer>, objs: Iterable<ObjDef>, nameOf: (id: number) => string): Use | null {
   if (s.st & (PF.DOWN | PF.GHOST | PF.STUCK)) return null;
   let out: Use | null = null;
@@ -18,6 +21,7 @@ export function findUse(s: SnapPlayer, p: V2, mates: Iterable<SnapPlayer>, objs:
   if (s.carry) return { text: 'Đặt xuống, chuột trái để ném', hold: 0, obj: null };
   let near: ObjDef | null = null, bd = Infinity;
   for (const o of objs) { const d = Math.hypot(o.x - p.x, o.z - p.z), k = useRank(o.kind, d, LAMP.on); if (d < USE_RANGE && k < bd && usable(o) && (o.kind !== 'key' || d <= SLEEP.steal.range)) { bd = k; near = o; } }
+  if (near?.kind === 'stalk') { const wait = near.st === 3 ? REST.of(near.room) ?? { left: 0, total: 1 } : undefined; return { text: `Gõ tre ${ROW_NAME[near.v]}`, hold: 0, obj: near, ...(wait && { wait }) }; }
   if (near) return { text: near.kind === 'glass' && near.st === 1 ? `Giữ để kéo ${nameOf(near.v)} ra khỏi gương` : near.kind === 'lantern' && LAMP.r <= 0 ? 'Châm đèn' : USE_TEXT[near.kind]!, hold: near.kind === 'key' ? near.v / 100 : 0, obj: near };
   return s.st & PF.VEIL ? { text: 'Cởi khăn', hold: 0, obj: null } : null;
 }

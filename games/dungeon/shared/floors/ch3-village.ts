@@ -78,7 +78,7 @@ export function village(k: Kit): Plan {
   yard.waves = [{ minion: 5 }, { guard: 2, shooter: 1 }, { brute: 1, minion: 2 }, { drummer: 1, guard: 1, caster: 1 }, { guard: 1, minion: 3, shooter: 1 }];
 
   // ── Miếu Bỏ: mâm cúng ba mươi tháng Chạp còn ấm ──
-  { const p = at(camp, 0, -4.75); k.obj('shrine', p.x, p.z, 0, camp.id, 0, 1); k.light(p.x, 2, p.z + 1.6, WARM, 6, 10); }
+  { const p = at(camp, -4.2, -4.75); k.obj('shrine', p.x, p.z, 0, camp.id, 0, 1); k.light(p.x, 2, p.z + 1.6, WARM, 6, 10); }
 
   // ── Gốc Chiên Đàn: bìa rừng chắn sau lưng trùm, tre nằm yên tới đoạn 2 (PR Mộc Tinh gọi `arm`) ──
   const c = mid(root), edge = -7.7;

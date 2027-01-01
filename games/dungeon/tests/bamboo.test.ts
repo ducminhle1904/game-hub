@@ -9,9 +9,11 @@ import type { GuideState } from '../shared/guide.ts';
 import { inShape } from '../shared/shapes.ts';
 import { stepOpts } from '../shared/pace.ts';
 import { BTN, EF, ENEMY_KINDS } from '../shared/types.ts';
-import type { ClassId, FloorData, GameEvent, Input, MoveState, ObjState, Puzzle, ServerMsg, V2 } from '../shared/types.ts';
+import type { SnapPlayer, ClassId, FloorData, GameEvent, Input, MoveState, ObjState, Puzzle, ServerMsg, V2 } from '../shared/types.ts';
 import { World, newMove, step } from '../shared/world.ts';
-import { bandOf } from '../server/bamboo.ts';
+import { padUi } from '../client/src/couch/pads.ts';
+import { findUse, REST } from '../client/src/use.ts';
+import { bandOf } from '../shared/bamboo.ts';
 import type { Bamboo } from '../server/bamboo.ts';
 import type { GuidePuzzle } from '../server/puzzle-guide.ts';
 import { Player } from '../server/player.ts';
@@ -244,6 +246,25 @@ describe('vào lại và gục cả nhóm', () => {
   });
 });
 
+describe('nhãn phím E và tay cầm', () => {
+  it('gốc gõ nói đúng dãy sắp mọc; đang hồi thì nút trên điện thoại đếm ngược, hồi xong thì bấm được', () => {
+    const t = setup(), r = t.open('Sân Đình'), p = t.players[0], o = t.g.floor.objs.find((q) => q.kind === 'stalk' && q.room === r.id)!;
+    const use = () => { t.place(p, o.x, o.z + 1); return findUse({ id: p.id, st: 0 } as SnapPlayer, p.m, [], t.g.objs.values(), () => ''); };
+    const button = () => { const u = use(), ui = padUi({ seat: 0, name: '', phase: 'floor', host: true, paused: false, cls: p.cls, ready: true, s: { id: p.id, cls: p.cls, st: 0, hp: 100, mhp: 100 } as SnapPlayer, self: { cd: { a: 0, b: 0, q: 0, r: 0 }, boons: [], m: p.m } as never, now: t.g.now, hurt: false, use: u?.text, wait: u?.wait, win: false, next: false } as never); return ui.v === 'play' ? ui.buttons.find((k) => k.slot === 'act') : undefined; };
+    expect(use()?.text).toBe('Gõ tre ngà');
+    expect(button()).toMatchObject({ label: 'Gõ tre ngà', off: false });
+    t.rule.knock(r.id, p); const ready = t.g.now + BAMBOO.cd;
+    REST.of = () => ({ left: ready - t.g.now, total: BAMBOO.cd });
+    t.run(1);
+    // ngà vừa mọc thì cú gõ sau là lam
+    expect(use()?.text).toBe('Gõ tre lam');
+    expect(button()).toMatchObject({ label: 'Gõ tre lam: 3', off: true });
+    t.run(BAMBOO.cd);
+    expect(button()).toMatchObject({ label: 'Gõ tre lam', off: false });
+    REST.of = () => null;
+  });
+});
+
 describe('Kẻ Gõ Tre', () => {
   const scene = () => {
     const t = setup(), r = t.open('Sân Đình'), c = t.mid('Sân Đình'), mate = t.dummy('guard', c.x + 12, c.z + 5, r.id), d = t.g.spawn('drummer', c.x + 3, c.z, r.id);
@@ -359,11 +380,14 @@ describe('Dắt Hồn Về', () => {
     expect(t.g.active).not.toBeNull();
   });
   it('gợi ý lần hai: hồn bay chậm nửa, gốc nháy đúng lúc; gõ theo nháy là xong', () => {
-    const { t, r, guide } = play(['healer', 'mage']), p = t.players[0], post = t.rule.stalks(r.id)[1];
+    const { t, r, z, guide } = play(['healer', 'mage']), p = t.players[0], post = t.rule.stalks(r.id)[1];
     for (const q of t.players) t.place(q, post.x + 1.2, post.z);
     t.run(PUZZLE.hint[1] + 0.5);
     expect(t.events().filter((e) => e.k === 'room' && e.what === 'hint').length).toBe(2);
     expect(guide.pace).toBe(BAMBOO.guide.slow / BAMBOO.guide.cell);
+    // miếu vẫn chắn đường sau gợi ý (trạng thái 2 nghĩa là món đã mất)
+    const shrine = t.g.floor.objs[z.shrine];
+    expect(t.g.world.free(shrine.x, shrine.z, 0.4)).toBe(false);
     for (let i = 0; i < 90 / DT && !t.g.done.has(r.id); i++) { t.send(p, t.g.obj(post.id).st === 4 && i % 2 ? BTN.USE : 0); t.tick(); }
     expect(t.g.done.has(r.id)).toBe(true);
   });

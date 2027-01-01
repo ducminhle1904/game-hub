@@ -104,7 +104,7 @@ export type ObjKind =
  * Chương 3: tree: cây đốn được, st 0 đứng (v = số nhát đã ăn), 1 đang đổ, 3 đã nằm (v = hướng đổ theo nấc 15 độ), 2 đã mất, còn gốc cụt với mầm non
  * notch: khấc đá gác thân cây, st 1 đã có thân làm cầu, v = số lần đã gợi ý · thorn: bụi gai, st 2 đã nát
  * stalk: gốc gõ của luỹ tre, st 0 tre còn nằm yên, 1 gõ được, 3 chờ hồi, 4 gợi ý gõ ngay; v = dãy sẽ mọc khi gõ · bamboo: một vách tre, st 1 đã mọc, 0 đã rút; v = dãy (0 ngà, 1 lam)
- * soul: hồn lạc, st 0 đứng chờ, 1 đang bay (v = hướng trong lưới), 3 đã về miếu, 2 không có · shrine: miếu, v = 1 có mâm cúng · drum: trống hội · bone, blade: rút xương tha cọp, kết liễu cọp
+ * soul: hồn lạc, st 0 đứng chờ, 1 đang bay (v = hướng trong lưới), 3 đã về miếu, 2 không có · shrine: miếu, st 1 đang vẽ đường gợi ý, v = 1 có mâm cúng · drum: trống hội · bone, blade: rút xương tha cọp, kết liễu cọp
  */
 export interface ObjDef { id: number; kind: ObjKind; x: number; z: number; /** độ */ r: number; st: number; v: number; room: number }
 export type ObjState = [id: number, st: number, v: number, x: number, z: number];

@@ -1,9 +1,10 @@
 // Luật tre của Làng Trong Luỹ Tre: hai dãy, luôn đúng một dãy mọc, gõ gốc bằng E thì 0,8 giây sau dãy kia mọc và kẹp quái trên luống.
 // Trùm Mộc Tinh dùng lại: `arm` cho tre mọc, `disarm` cho rút hết, `knock` gõ hộ, `state` đọc dãy đang mọc.
 import { BAMBOO, ENEMIES, MOVE, SCALE, USE_RANGE } from '../shared/config.ts';
+import { bandOf } from '../shared/bamboo.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
 import { ACT, EF } from '../shared/types.ts';
-import type { BambooRoom, BambooRow, BambooWall, FloorRoom, GameEvent, ObjDef, Shape, V2 } from '../shared/types.ts';
+import type { BambooRoom, BambooRow, BambooWall, FloorRoom, GameEvent, ObjDef, V2 } from '../shared/types.ts';
 import type { Foes } from './foes.ts';
 import type { Player } from './player.ts';
 import type { Foe, Part, Sim } from './sim.ts';
@@ -13,9 +14,6 @@ export interface Stand { def: BambooRoom; up: BambooRow | -1; at: number; ready:
 
 /** tâm người cách giữa vách chừng này là không chạm */
 const CLEAR = BAMBOO.thick / 2 + MOVE.radius;
-/** vùng khép của một vách, để `inShape` và `tele` cùng đọc */
-export const bandOf = (w: BambooWall): { shape: Shape; x: number; z: number; yaw: number } =>
-  (w.r ? { shape: { k: 'line', l: w.len, w: w.w }, x: w.x, z: w.z - w.len / 2, yaw: 0 } : { shape: { k: 'line', l: w.len, w: w.w }, x: w.x - w.len / 2, z: w.z, yaw: Math.PI / 2 });
 const inBand = (w: BambooWall, x: number, z: number, pad: number) => { const b = bandOf(w); return inShape(b.shape, b.x, b.z, b.yaw, x, z, pad); };
 const other = (row: BambooRow) => (1 - row) as BambooRow;
 
@@ -35,6 +33,8 @@ export class Bamboo implements Part {
     if (!d) return;
     const f = this.foes.spawn('minion', d.x, d.z, d.room, true), at = this.s.floor.spawn[0];
     f.ai.hold = true; f.yaw = yawTo(d.x, d.z, at.x, at.z);
+    // sống qua một cú kẹp để người mới kịp thấy nó dính chân
+    f.hp = f.mhp = Math.round(BAMBOO.dmg * SCALE.hp[this.s.size - 1] * 1.3);
   }
   state(room: number): Stand | undefined { return this.stands.get(room); }
   walls(room: number, row?: BambooRow): BambooWall[] { return (this.s.floor.bamboo?.walls ?? []).filter((w) => w.room === room && (row === undefined || w.row === row)); }

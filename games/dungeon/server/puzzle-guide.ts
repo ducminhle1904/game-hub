@@ -42,7 +42,7 @@ export class GuidePuzzle implements Part {
     const s = this.s, r = this.room, z = this.z;
     if (!r || s.active !== r) return;
     const t = s.now - this.since;
-    if (this.hint < 2 && t >= PUZZLE.hint[this.hint]) { this.hint++; s.ev({ k: 'room', id: r.id, what: 'hint', n: this.hint }); s.setObj(s.obj(z.shrine), this.hint); }
+    if (this.hint < 2 && t >= PUZZLE.hint[this.hint]) { this.hint++; s.ev({ k: 'room', id: r.id, what: 'hint', n: this.hint }); s.setObj(s.obj(z.shrine), 1); }
     // chỉ còn một người thì chỉ còn một hồn
     if (this.souls.size > 1 && this.here() < 2) for (const [id, q] of this.souls) if (!q.home && this.souls.size > 1) { this.souls.delete(id); s.setObj(s.obj(id), 2); }
     if (t < G.wait) return;
