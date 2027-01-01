@@ -8,6 +8,7 @@ import type { Game } from './game.ts';
 import { Nav } from './nav.ts';
 import type { Player } from './player.ts';
 import { chop, play as playFell } from './botplay/fell.ts';
+import { play as playBamboo } from './botplay/bamboo.ts';
 import { play as playLantern } from './botplay/lantern.ts';
 import { play as playRaft } from './botplay/raft.ts';
 import { play as playKeeper } from './botplay/keeper.ts';
@@ -64,7 +65,7 @@ export class Bot {
     if (!g.active) this.seen.clear();
     o.q = ++this.q; o.mx = o.mz = o.b = 0; o.yaw = p.m.yaw;
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
-    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playLantern(this) || playFell(this) || playRaft(this))) { /* trò tách người tự lo */ }
+    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playLantern(this) || playFell(this) || playRaft(this) || playBamboo(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
     else if (p.life === 'up' && !this.dodge() && !this.revive()) {
       const r = g.active;
@@ -116,7 +117,7 @@ export class Bot {
     const hot: { x: number; z: number; shape: Parameters<typeof inShape>[0]; yaw: number }[] = [];
     for (const t of g.teles) {
       const q = t.o;
-      if (q.kind === 'ally' || q.kind === 'stack' || (q.dmg <= 0 && q.shape.k !== 'line')) continue;
+      if (q.kind === 'ally' || q.kind === 'stack' || (q.dmg <= 0 && (q.shape.k !== 'line' || !q.foe))) continue;
       let at = this.react.get(t.tid);
       // như người: phản xạ một phần tư giây, thỉnh thoảng mải đánh mà không thấy
       if (at === undefined) this.react.set(t.tid, (at = this.rand() < LAPSE ? Infinity : t.t1 - q.delay + 0.25 + this.rand() * 0.25));

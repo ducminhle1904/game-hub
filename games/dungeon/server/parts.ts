@@ -1,6 +1,7 @@
 // Quái, đợt đánh, câu đố, boss và các trò tách người của một tầng.
 import type { BossPart, Foe, Part, Sim } from './sim.ts';
 import type { EnemyKind } from '../shared/types.ts';
+import { Bamboo } from './bamboo.ts';
 import { Boss } from './boss.ts';
 import { IdleBoss } from './boss-idle.ts';
 import { Encounters } from './encounters.ts';
@@ -12,6 +13,7 @@ import { Fell } from './fell.ts';
 import { Ford } from './puzzle-ford.ts';
 import { Puzzles } from './puzzles.ts';
 import { Raft } from './raft.ts';
+import { GuidePuzzle } from './puzzle-guide.ts';
 import { Sleep } from './sleep.ts';
 import { RealmsPuzzle } from './puzzle-realms.ts';
 import { VeilPuzzle } from './puzzle-veil.ts';
@@ -45,16 +47,19 @@ export function createParts(s: Sim): Parts {
   // tạo trước trùm vì Kẻ Dắt Hồn cần nó; vẫn đứng cuối danh sách
   const lantern = s.floor.objs.some((o) => o.kind === 'lantern') ? new Lantern(s, foes) : undefined;
   const boss = BOSSES[kind]?.(s, foes, s.couch ? null : crypt, tide, lantern) ?? new IdleBoss(s, foes, kind); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
-  new Boar(s, foes, fell);
+  const bamboo = s.floor.bamboo && new Bamboo(s, foes), guide = bamboo && new GuidePuzzle(s, bamboo);
+  new Boar(s, foes, fell, bamboo);
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;
     if (k === 'lure' || k === 'shadow') return; // Sleep và Lantern tự lo
-    if (k === 'ford' || k === 'fork' || k === 'guide') return; // chương 3: bộ phận của từng tầng tự lo
+    if (k === 'guide') return guide?.start(r);
+    if (k === 'ford' || k === 'fork') return; // chương 3: bộ phận của từng tầng tự lo
     if (k === 'veil') veil.start(r); else if (k === 'realms') realms.start(r); else if (k) puzzles.start(r);
   }, () => capture.owed());
   encounters.home.eel = (r) => tide.spot(r);
   const raft = s.floor.raft ? new Raft(s, foes, encounters) : undefined;
+  if (bamboo) encounters.place = (r) => bamboo.spot(r);
   // combat không có đường báo cho Part nên nghe ké sự kiện trúng đòn
   const emit = base.get(s) ?? s.ev.bind(s);
   base.set(s, emit);
@@ -63,6 +68,7 @@ export function createParts(s: Sim): Parts {
   const heard = s.ev, sleep = new Sleep(s, foes);
   s.ev = (e) => { heard(e); sleep.hear(e); };
   sleep.open();
+  bamboo?.open();
   // đèn đứng cuối: quái vừa thả trong tick này được xét sáng tối ngay
-  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : [])] };
+  return { spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : []), ...(bamboo ? [bamboo, guide!] : [])] };
 }

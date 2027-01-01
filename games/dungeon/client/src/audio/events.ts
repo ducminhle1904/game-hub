@@ -54,6 +54,8 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'spawn': c.foes.set(e.id, e.kind); return [['boneRise', xz(e.x, e.z), 0.7]];
     case 'eatk': {
       const kind = c.foes.get(e.id), p = c.at(e.id, true);
+      // Kẻ Gõ Tre: giơ dùi thì mõ dồn, bị ngắt thì tịt
+      if (kind === 'drummer' && e.n) return e.n === 1 ? [['muyu', p, 0.9, 1.15]] : [['hitBlock', p, 0.6]];
       return [[kind === 'boar' ? 'grunt' : kind === 'skull' ? 'skullFuse' : kind === 'caster' ? 'foeCast' : 'foeSwing', p]];
     }
     case 'stagger': return [['stagger', c.at(e.id, true)]];
@@ -104,6 +106,9 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'zap': return [['charge', null, 1], ['castShock', null, 0.6]];
     case 'drift': return [['spring', e.path[0], 0.5, 0.6]];
     case 'trick': return e.on && e.id === c.me && (e.what === 'blind' || e.what === 'coffin' || e.what === 'crypt' || e.what === 'mimic') ? [['heartbeat', null]] : [];
+    // gõ, tre cựa mình rồi vọt lên: một tiếng dài đúng nhịp báo trước
+    case 'bamboo': return [['bamboo', null]];
+    case 'soul': return e.id ? [['soulTurn', c.at(e.id, false)]] : [['soulHome', null]];
     case 'stir': return [['stir', xz(e.x, e.z)]];
     case 'wake': return [['wake', xz(e.x, e.z), 0.8]];
     case 'alarm': return e.dur > 0 ? [['muyu', xz(e.x, e.z)]] : e.ok ? [['bossRoar', xz(e.x, e.z), 0.5, 1.6]] : [['hitBlock', xz(e.x, e.z)]];

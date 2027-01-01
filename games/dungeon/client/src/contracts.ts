@@ -43,6 +43,7 @@ export interface StageApi {
   /** bè trôi về phía z nào, 0 = tầng không có bè */ readonly flow: -1 | 0 | 1;
   /** phòng đã vào: bỏ lớp tối che phòng */ reveal(room: number, snap?: boolean): void;
   /** vụ nổ ở (x, z): dơi bay, mạng nhện rung */ boom(x: number, z: number): void;
+  /** (x,z) là điểm đầu vùng khép của một luống tre */ reed(x: number, z: number): boolean;
   /** món đồ đang trỏ tới hoặc gần để bấm E: viền sáng, null = tắt */ highlight(obj: number | null): void;
   /** me: để tường che nhân vật mờ đi */ update(dt: number, t: number, me: V2, cam: THREE.Camera): void;
   dispose(): void;
@@ -184,7 +185,7 @@ export type SoundKey =
   | 'hurt' | 'down' | 'ghost' | 'revive' | 'heal' | 'heart' | 'step'
   | 'doorLock' | 'doorOpen' | 'plate' | 'mirror' | 'crystal' | 'lever' | 'brazier' | 'spike' | 'chest' | 'chop' | 'timberCrack' | 'timberFall' | 'sprout' | 'grunt' | 'carry' | 'throw' | 'break' | 'stairs' | 'solved' | 'roomClear' | 'wipe' | 'win' | 'ping' | 'camp'
   | 'surge' | 'flood' | 'charge' | 'bell' | 'taken' | 'back' | 'cueDrip' | 'cueChain' | 'cueFire' | 'cueWind' | 'cueRat' | 'cueChoir' | 'gateOk' | 'gateBad' | 'guide' | 'knock' | 'coffinBreak' | 'snuff' | 'unmask' | 'puff' | 'swap' | 'clothOn' | 'clothOff' | 'cross' | 'grate' | 'whisper' | 'heartbeat'
-  | 'muyu' | 'wake' | 'stir' | 'drum';
+  | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'soulTurn' | 'soulHome';
 export type Track = 'menu' | 'explore' | 'fight' | 'puzzle' | 'boss' | 'camp' | 'dark' | 'sleep' | 'wake';
 export interface AudioApi {
   /** gọi sau cử chỉ đầu tiên */ unlock(): void;

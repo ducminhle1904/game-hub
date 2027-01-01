@@ -28,6 +28,7 @@ export class Encounters implements Part {
   private s: Sim; private foes: Foes;
   /** loài có chỗ hiện riêng (Cá Xương trong rãnh) */ readonly home: Partial<Record<EnemyKind, (r: FloorRoom) => V2>> = {};
   /** phòng có nhịp riêng (bè): theo id phòng */ readonly pace = new Map<number, Pace>();
+  /** luật của tầng chọn chỗ hiện cho mọi loài; null = chọn như thường */ place?: (r: FloorRoom) => V2 | null;
   private started: (r: FloorRoom) => void;
   /** số chỗ phải chừa cho trò đang chờ thả quái */
   private owed: () => number;
@@ -97,7 +98,7 @@ export class Encounters implements Part {
     while (this.queue.length && n < LEVEL.alive[s.level][s.size - 1] && s.foes.size + this.owed() < MAX_FOES) {
       const kind = this.queue.shift()!;
       if (pace) pace.put(kind, r);
-      else { const a = this.home[kind]?.(r) ?? this.spot(r); this.foes.spawn(kind, a.x, a.z, r.id); }
+      else { const a = this.home[kind]?.(r) ?? this.place?.(r) ?? this.spot(r); this.foes.spawn(kind, a.x, a.z, r.id); }
       n++;
     }
     if (!n && !this.queue.length && this.wave >= waves.length - 1 && (pace?.done() ?? true)) s.clear(r, 'clear');

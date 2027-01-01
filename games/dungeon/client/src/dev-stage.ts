@@ -5,16 +5,17 @@ import * as THREE from 'three';
 import { CHAPTER_IDS } from '../../shared/chapters.ts';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { newMove, step, World } from '../../shared/world.ts';
-import { DT, FELL } from '../../shared/config.ts';
+import { BAMBOO, DT, FELL } from '../../shared/config.ts';
+import { bandOf } from '../../shared/bamboo.ts';
 import { crushZone, fellYaw } from '../../shared/fell.ts';
-import { BTN, type ObjKind, type ObjState, type GameEvent, type FloorData } from '../../shared/types.ts';
+import { BTN, type ObjKind, type ObjState, type GameEvent, type FloorData, type SnapEnemy } from '../../shared/types.ts';
 import { Fx } from './render/fx.ts';
 import type { FxCtx } from './contracts.ts';
 import { createJuice } from '@hub/core/juice.ts';
 import { MOMENTS } from './feel.ts';
 import { trace } from '../../shared/beam.ts';
 import { course, midOf } from '../../shared/raft.ts';
-import { Gfx, IsoRig } from './render/gfx.ts';
+import { Gfx, HOT, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
 import { setHeroes } from './render/cutaway.ts';
 import type { Quality } from './contracts.ts';
@@ -42,6 +43,7 @@ async function load(n = floor.n, seed = floor.seed, size = floor.size): Promise<
   seen.clear();
   gfx.setBiome(floor);
   await stage.build(floor, world);
+  if (stage.bamboo) stage.bamboo.onRise = (at, row) => fx.soil(at, row);
   reveal(0, true);
   rig.snap(move);
 }
@@ -130,6 +132,8 @@ function raftFrame(dt: number): void {
   r.view = t; r.crew = { people: [move], foes: q.has('red') ? [{ x: move.x + 8, z: move.z }] : [], calm: q.has('calm') };
 }
 
+/** quái giả đang bị kẹp, để xem tre chụm */
+const pinned: SnapEnemy[] = [];
 let last = performance.now(), acc = 0, fps = 60, seq = 0, t = 0, ms = 0;
 const stats = { calls: 0, triangles: 0, fps: 0, ms: 0 };
 function frame(stamp: number): void {
@@ -147,7 +151,7 @@ function frame(stamp: number): void {
   rig.update(gfx.camera, move, dt);
   now += dt; settle();
   setHeroes([move], gfx.camera); stage.update(dt, t, move, gfx.camera);
-  fx.update(dt, now, gfx.camera, gfx.pixelRatio);
+  stage.bamboo?.update(dt, now, now, pinned); fx.update(dt, now, gfx.camera, gfx.pixelRatio);
   gfx.render(dt, rig.focus, rig.dist);
   ms += (performance.now() - start - ms) * 0.05;
   fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
@@ -157,12 +161,21 @@ function frame(stamp: number): void {
   requestAnimationFrame(frame);
 }
 
+/** gõ tre của một phòng như server: báo trước, rồi đổi cả hai dãy trong một nhịp */
+function knock(room: number): void {
+  const walls = floor.bamboo!.walls.filter((w) => w.room === room), up = walls.find((w) => state.get(w.obj)![1] === 1)?.row ?? 1, row = (1 - up) as 0 | 1, posts = floor.objs.filter((o) => o.kind === 'stalk' && o.room === room);
+  stage.bamboo!.warn({ k: 'bamboo', room, row, dur: BAMBOO.warn, cd: BAMBOO.cd, id: 1 }, now);
+  for (const w of walls) if (w.row === row) fx.event({ k: 'tele', tid: 5000 + w.obj, kind: 'danger', ...bandOf(w), t0: now, t1: now + BAMBOO.warn }, ctx);
+  for (const o of posts) set(o.id, 3, row);
+  setTimeout(() => { for (const w of walls) { set(w.obj, w.row === row ? 1 : 0); fx.event({ k: 'teleEnd', tid: 5000 + w.obj, hit: true }, ctx); } for (const o of posts) set(o.id, 3, up); }, BAMBOO.warn * 1000);
+  setTimeout(() => { for (const o of posts) set(o.id, 1, up); }, BAMBOO.cd * 1000);
+}
 /** đặt người tại (x,z), xoay camera, mở sáng phòng quanh đó */
 function go(x: number, z: number, yaw = rig.yawTo, dist = rig.distTo): void {
   move = newMove({ x, z }, move.yaw); rig.yawTo = yaw; rig.distTo = dist; rig.snap(move);
 }
 function beam() { const p = floor.rooms.find((r) => r.puzzle?.kind === 'mirrors')?.puzzle; return p?.kind === 'mirrors' ? trace(world, floor.objs[p.src], p.mirrors.map((i) => floor.objs[i]), floor.objs[p.crystal]) : null; }
-Object.assign(window, { dev: { ride, get now() { return now; }, get move() { return move; }, get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, beam, body, fx, fell, hit, emit: (e: GameEvent) => fx.event(e, ctx) } });
+Object.assign(window, { dev: { ride, get now() { return now; }, get move() { return move; }, get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, knock, pinned, hot: HOT, beam, body, fx, fell, hit, emit: (e: GameEvent) => fx.event(e, ctx) } });
 
 await load();
 if (q.has('trick')) await trick(q.get('trick')!);

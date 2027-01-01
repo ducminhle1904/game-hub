@@ -70,8 +70,16 @@ export type Puzzle =
   | { kind: 'shadow'; statues: [number, number]; locks: [number, number, number] }
   /** Dựng Lối: thân cây nằm đúng khấc đá thành cầu (links: cây nào, khấc nào, hướng nào theo nấc 15 độ), đủ mọi khấc là xong; thorn = bụi gai chắn chỗ đứng đốn cây thứ hai (luật ở shared/fell.ts) */
   | { kind: 'ford'; trees: number[]; links: { tree: number; notch: number; v: number }[]; thorn: number }
-  /** chương 3, giữ chỗ: Ngã Ba Hạc, Dắt Hồn Về. PR của từng tầng khai thêm trường */
-  | { kind: 'fork' } | { kind: 'guide' };
+  /** chương 3, giữ chỗ: Ngã Ba Hạc. PR của tầng đó khai thêm trường */
+  | { kind: 'fork' }
+  /** Dắt Hồn Về: hồn bay theo lưới điểm, gõ tre đổi đường cho chúng vào miếu (luật ở shared/guide.ts) */
+  | ({ kind: 'guide'; /** món `soul`, hồn thứ hai chỉ có từ hai người */ souls: number[]; shrine: number } & GuideGrid);
+
+/**
+ * Lưới nx x nz điểm cách nhau `size` mét, điểm 0 ở (x0, z0), cột chạy về phía sx, hàng về phía sz (tầng lật thì sx, sz đổi dấu).
+ * Hướng 0..3 tính trong lưới: cột tăng, hàng tăng, cột giảm, hàng giảm. starts = [điểm, hướng] của từng hồn, home = điểm trước miếu, walls = [điểm a, điểm b, dãy tre chắn giữa].
+ */
+export interface GuideGrid { x0: number; z0: number; sx: 1 | -1; sz: 1 | -1; nx: number; nz: number; size: number; starts: [number, number][]; home: number; walls: [a: number, b: number, row: BambooRow][] }
 
 export type ObjKind =
   | 'door' | 'plate' | 'crate' | 'oil' | 'barrel' | 'mirror' | 'beam' | 'crystal' | 'altar' | 'lever' | 'brazier'
@@ -95,7 +103,8 @@ export type ObjKind =
  * pylon: st 0 tối, 1 đã nạp điện, 2 đang phóng · valve: v 0 gạt về phía x nhỏ, 1 về phía x lớn
  * Chương 3: tree: cây đốn được, st 0 đứng (v = số nhát đã ăn), 1 đang đổ, 3 đã nằm (v = hướng đổ theo nấc 15 độ), 2 đã mất, còn gốc cụt với mầm non
  * notch: khấc đá gác thân cây, st 1 đã có thân làm cầu, v = số lần đã gợi ý · thorn: bụi gai, st 2 đã nát
- * stalk: gốc gõ của luỹ tre · bamboo: một đoạn vách tre · soul: hồn lạc · shrine: miếu · drum: trống hội · bone, blade: rút xương tha cọp, kết liễu cọp
+ * stalk: gốc gõ của luỹ tre, st 0 tre còn nằm yên, 1 gõ được, 3 chờ hồi, 4 gợi ý gõ ngay; v = dãy sẽ mọc khi gõ · bamboo: một vách tre, st 1 đã mọc, 0 đã rút; v = dãy (0 ngà, 1 lam)
+ * soul: hồn lạc, st 0 đứng chờ, 1 đang bay (v = hướng trong lưới), 3 đã về miếu, 2 không có · shrine: miếu, st 1 đang vẽ đường gợi ý, v = 1 có mâm cúng · drum: trống hội · bone, blade: rút xương tha cọp, kết liễu cọp
  */
 export interface ObjDef { id: number; kind: ObjKind; x: number; z: number; /** độ */ r: number; st: number; v: number; room: number }
 export type ObjState = [id: number, st: number, v: number, x: number, z: number];
@@ -138,7 +147,18 @@ export interface Brook { x0: number; z0: number; x1: number; z1: number }
 export interface RaftDef { rooms: number[]; dir: 1 | -1; slow: number }
 /** Bè của chặng đang chạy. dist, off: xem shared/raft.ts; end = dist lúc cập bến, 0 = chưa biết */
 export interface RaftState { dist: number; off: number; end: number }
-export interface BambooDef { rooms: number[] }
+/** dãy tre: 0 ngà, 1 lam */
+export type BambooRow = 0 | 1;
+/** Vách tre: món `obj` nằm giữa vách, dài `len` m dọc trục x (r = 0) hay z (r = 90), vùng khép dày `w` m. */
+export interface BambooWall { obj: number; room: number; row: BambooRow; x: number; z: number; r: number; len: number; w: number }
+/** Phòng có luật tre: dãy mọc lúc đầu, giây hồi sau mỗi cú gõ. asleep: cả hai dãy nằm yên tới khi có bộ phận gọi `arm` (phòng trùm). */
+export interface BambooRoom { room: number; first: BambooRow; cd: number; asleep?: true }
+export interface BambooDef {
+  rooms: BambooRoom[]; walls: BambooWall[];
+  /** lính đứng yên trên luống tre ở Cổng Làng */ dummy?: V2 & { room: number };
+  /** mái đình cạnh sân, chỉ để nhìn; r = hướng ra ngoài sân, độ */ hall?: V2 & { r: number };
+  /** chỗ đặt của trận Mộc Tinh: bốn gốc cây đốn được, trống hội, mép bìa rừng sau lưng trùm */ treant?: { trees: V2[]; drum: number; edge: V2[] };
+}
 /** số phận con cọp ở cuối tầng 1 chương 3: được rút xương tha, hay bị kết liễu */
 export type Fate = 'saved' | 'slain';
 
@@ -283,8 +303,8 @@ export type GameEvent =
   // ── Chương 3, giữ chỗ: PR dùng tin nào thì chốt trường của tin đó ──
   /** cây `obj` nghiêng từ t0, chạm đất lúc t1 (giờ server), về hướng v (nấc 15 độ); broken = chạm đất là nát, không nằm lại */
   | { k: 'fell'; obj: number; v: number; t0: number; t1: number; broken?: boolean }
-  /** dãy tre `row` (0 ngà, 1 lam) mọc lên sau dur giây */
-  | { k: 'bamboo'; row: 0 | 1; dur: number }
+  /** phòng `room`: dãy tre `row` mọc lên sau dur giây, dãy kia rút cùng nhịp; cd giây nữa mới gõ lại được. id = người gõ, số âm = quái, 0 = không ai */
+  | { k: 'bamboo'; room: number; row: BambooRow; dur: number; cd: number; id: number }
   /** bè của phòng rời bến, vướng bãi bồi, bến đã hiện, cập bến; vớt được hàng; vào đúng hay sai cửa sông (n = ngã 0..2) */
   | { k: 'raft'; room: number; what: 'go' | 'stuck' | 'dock' | 'end' | 'catch' | 'pass' | 'whirl'; n: number }
   /** vệt đá đã chốt: dur giây nữa quét vùng rộng RAFT.rock.w dọc bè, tâm ở x; z là mũi bè */
@@ -292,7 +312,7 @@ export type GameEvent =
   /** chiêu của cọp và của Mộc Tinh: con `id` ở (x,z) diễn `what` trong dur giây */
   | { k: 'tiger'; what: string; id: number; x: number; z: number; dur: number }
   | { k: 'treant'; what: string; id: number; x: number; z: number; dur: number }
-  /** hồn lạc `obj` theo người `id`, 0 = đã về tới miếu */
+  /** hồn lạc `obj` quay đầu vì người `id` đứng chắn, 0 = đã về tới miếu */
   | { k: 'soul'; obj: number; id: number }
   /** nhóm đã chốt số phận con cọp */
   | { k: 'fate'; fate: Fate };

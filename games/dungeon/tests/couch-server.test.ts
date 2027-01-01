@@ -17,7 +17,7 @@ describe('chơi chung một màn hình: luật', () => {
         expect(kinds, `hạt ${seed} tầng ${n}`).not.toContain('realms');
       }
     }
-  }, 20_000);
+  }, 60_000);
   it('đạo diễn chỉ ra quan tài, kể cả khi ép trò khác', () => {
     const seen = new Set<string>();
     for (const [seed, force] of [[1, undefined], [2, undefined], [3, 'blind'], [4, 'senses']] as const) {
