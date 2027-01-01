@@ -67,8 +67,9 @@ export function buildLurePlate(v: ObjView): void {
   };
 }
 
-/** Màn trướng treo dọc hai tường bên và tường trong của mỗi phòng, khẽ đung đưa. Một lệnh vẽ cho cả tầng; tấm nào chắn giữa camera và người thì bỏ. */
-export function curtains(f: FloorData): THREE.InstancedMesh {
+/** Một tấm màn trướng. Mọi tầng dùng chung: `dispose()` của lưới bản sao không bỏ hình và vật liệu, dựng theo tầng là rò. */
+let drape: { cloth: THREE.PlaneGeometry; mat: THREE.MeshStandardMaterial } | null = null;
+function makeDrape() {
   const W = 1.5, H = 2.6, cloth = new THREE.PlaneGeometry(W, H, 9, 6), p = cloth.attributes.position, col: number[] = [];
   const wine = new THREE.Color(0x7a1e3c), violet = new THREE.Color(0x46246e), gold = new THREE.Color(0xc99a4a), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
@@ -93,6 +94,11 @@ vHide = step(1.2, dot(root.xz - uMe.xz, uCam));`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHide;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vHide > .5) discard;');
   };
   mat.customProgramCacheKey = () => 'dg-curtain';
+  return { cloth, mat };
+}
+/** Màn trướng treo dọc hai tường bên và tường trong của mỗi phòng, khẽ đung đưa. Một lệnh vẽ cho cả tầng; tấm nào chắn giữa camera và người thì bỏ. */
+export function curtains(f: FloorData): THREE.InstancedMesh {
+  const { cloth, mat } = (drape ??= makeDrape());
   const spots: [x: number, z: number, yaw: number][] = [];
   for (const r of f.rooms) {
     for (let z = r.z0 + 2.5; z < r.z1 - 1; z += 4) { spots.push([r.x0 + 0.3, z, Math.PI / 2]); spots.push([r.x1 - 0.3, z, -Math.PI / 2]); }
