@@ -1,7 +1,7 @@
 // Hợp đồng bên trong server: game.ts (người chơi, chiêu, vùng, món đồ) cài Sim; foes.ts, boss.ts, puzzles.ts, encounters.ts chỉ nói chuyện qua Sim.
 // Không dùng API riêng của Node: code này chạy ở Node, Cloudflare và ngay trong trình duyệt.
 import type { ChapterId } from '../shared/chapters.ts';
-import type { Elem, EnemyKind, FloorData, FloorRoom, GameEvent, TideState, Input, Mind, ObjDef, ReactKind, Shape, TeleKind, V2, ZoneKind } from '../shared/types.ts';
+import type { Elem, EnemyKind, Fate, FloorData, FloorRoom, GameEvent, TideState, Input, Mind, ObjDef, ReactKind, Shape, TeleKind, V2, ZoneKind } from '../shared/types.ts';
 import type { World } from '../shared/world.ts';
 import type { Leap } from '../shared/leap.ts';
 import type { Player } from './player.ts';
@@ -86,6 +86,7 @@ export interface Sim {
   /** nhớ qua các tầng của một lượt */ readonly memo: { seen: TrickId[]; /** người vừa bị bắt */ last: number; /** số lần mỗi người bị bắt */ taken: Map<number, number>; /** lời thì thầm chưa lộ */ pact: { id: number; boon: string } | null };
   /** ép một trò hay câu đố khi thử, '' = bốc thường */ readonly force: string;
   /** chương của lượt */ readonly chapter: ChapterId;
+  /** chương 3: số phận con cọp, theo cả lượt và cả bản lưu; undefined = chưa chọn */ fate?: Fate;
   /** chung một màn hình */ readonly couch: boolean;
   readonly n: number; readonly level: 0 | 1 | 2;
   /** đèn rước của tầng, bán kính 0 = tắt; null = tầng không có đèn */ lamp: { x: number; z: number; r: number } | null;

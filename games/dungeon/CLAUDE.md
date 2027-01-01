@@ -18,7 +18,7 @@ Co-op 1 đến 4 người đi từng tầng hầm: đánh quái, giải đố, �
 - **Một hàm cho hai phía.** Luật mà client có vẽ hay đoán trước (vùng đánh, tốc độ, tia sáng) nằm ở `shared/`.
 - **Chiêu đi trong `Input`** (nút và điểm ngắm), không thêm tin riêng: hạn mức Cloudflare tính theo tin gửi lên.
 - **Đòn của quái phải báo trước ít nhất 0,5 giây** bằng `tele`, có hình và có tiếng.
-- **Độ khó:** hệ số theo mức ở `LEVEL` (`shared/config.ts`), riêng chương 2 mức Khó nhân thêm `HARD2` theo số người. Đợt quái viết cho 1 người ở mức Vừa, mỗi đợt tối đa 6 con; game tự nhân cho cỡ và mức khác.
+- **Độ khó:** hệ số theo mức ở `LEVEL` (`shared/config.ts`), bảng riêng của từng chương ở `CHAPTER_HARD`: máu và hồi chiêu ở mức Khó theo số người, lửa hồn đầu lượt theo mức (`soulsOf`). Đợt quái viết cho 1 người ở mức Vừa, mỗi đợt tối đa 6 con; game tự nhân cho cỡ và mức khác.
 - **Không ai kẹt:** đường chính không cần class nào, mọi câu đố giải được với 1 người, luôn có đường lui khi có người rớt mạng.
 - **Cõi (`realm`):** 0 là cõi chung. `sim.alive()`, `sim.all()` chỉ trả người ở cõi chung; `party()`, `up()` trả mọi cõi. Sự kiện riêng gửi bằng `evTo`, `evRealm`. Trò nào cũng phải tự dọn khi cả nhóm gục (`wiped`), có người rời (`left`), sang tầng.
 - **Kẻ giả dạng không được lộ qua đường phụ:** đồng đội không nhận thẻ, nhãn, sự kiện hay cú khựng hình nào trước `unmask`.
@@ -55,9 +55,12 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Vệt trăng trên sàn nằm chung mesh với luồng sáng ở `stage-env.ts` (thuộc tính `aKind`), không thêm lệnh vẽ.
 
 ## Thêm vào một chương
+- **Chương đang làm dở:** `hidden: true` ở `CHAPTERS`. Chỗ nào cho người chơi thấy hay chọn chương thì đọc `openChapters()`, không đọc `CHAPTER_IDS`. Bỏ cờ là mọi chỗ tự mở. Chương ẩn không ghi thành tích.
+- **Thành tích** ghi theo trùm cuối chương (`BOSSES` ở `hub/progress.ts`). Trường mới thêm vào `ADDED`, không đổi nghĩa trường cũ: bản cũ của game còn đọc và ghi chúng.
+- **Trần sát thương** (70% máu class yếu nhất ở Vừa, 50% ở Dễ) có `tests/ceiling.test.ts` tự đi qua mọi loài của mọi tầng.
 - **Tầng:** viết bộ dựng trong `shared/floors/ch<n>.ts` và ghi tên vào bảng xuất của file đó; thêm `{ look, build }` vào `CHAPTERS[n].floors`. Câu đố và trùm khai ở tham số cuối của `k.room(..., { puzzle, boss })`, không theo tên phòng. Diện mạo mới: thêm vào `LookId` và `LOOKS`. Trò tách người của tầng: `DECK[n]` trong `shared/tricks.ts`. Model mới trong `kit.glb`: chạy lại `kit`.
 - **Quái:** thêm vào cuối `ENEMY_KINDS`, `ENEMIES`, `FOES` (`rigs.ts`) và số dựng sẵn ở `actors.ts`. Client tự nạp quái có trong `waves` và `boss`; con xuất hiện ngoài đợt thì ghi vào `extra` mà bộ dựng trả về.
-- **Trùm:** là quái có `boss: true`; lớp điều khiển theo `BossPart`, đăng ký ở `BOSSES` (`server/parts.ts`); lời và vạch máu ở `BOSS_UI` (`client/src/ui/bosses.ts`); đồ bày riêng của phòng ở `furnish` (`shared/floors/index.ts`, mẫu `kingHall`); đặt `boss`, `node` trong `CHAPTERS`. Mỗi tầng nhiều nhất một phòng trùm.
+- **Trùm:** là quái có `boss: true`; lớp điều khiển theo `BossPart`, đăng ký ở `BOSSES` (`server/parts.ts`), chưa có thì nó đứng yên (`boss-idle.ts`); lời và vạch máu ở `BOSS_UI` (`client/src/ui/bosses.ts`); đồ bày riêng của phòng ở `furnish` (`shared/floors/index.ts`, mẫu `kingHall`); đặt `boss`, `node` trong `CHAPTERS`. Mỗi tầng nhiều nhất một phòng trùm.
 
 ## Giếng Ngập (tầng `tide`, chương 2)
 - Nước (`FloorData.tide`, `shared/tide.ts`) do server giữ, đổi bằng sự kiện `tide`; người đi chậm trong nước qua `PaceIn` ở cả hai phía. Nước không gây sát thương.
@@ -82,7 +85,8 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Khó hơn cho nhóm đông nằm ở `keeper.group` (thêm tay xương, nghỉ ngắn hơn), không tăng sát thương hay máu; chơi một mình không đổi.
 
 ## Thử
-- `?thu=c2:<tầng>` vào thẳng tầng đó của chương 2; chỉ ở chơi một mình và chung màn hình. `dev-stage.html?ch=2&n=1`, `tools/balance.ts --chapter 2`.
+- `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3 thêm được số phận con cọp: `?thu=c3:3:slain`. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.
+- Nhóm thử mỗi người một máy: `DUNGEON_THU=c3:1 pnpm dev` (hay `pnpm start`), mọi phòng của server đó vào thẳng tầng ấy. Bản Cloudflare không có đường này.
 - `npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1`: bot chơi cả lượt, in tỉ lệ thắng, thời gian, đóng góp từng class. Đổi số trong `config.ts` thì chạy lại.
 - `/dungeon/?thu=<blind|coffin|mimic|illusion|senses|veil|realms>` rồi chơi một mình: ép một trò. Quan tài và kẻ giả dạng cần từ 2 người. `thu=<relics|whisper|win|lose>`: xuống tầng 1 hai giây rồi nhảy tới màn đó.
 - `/dungeon/dev-stage.html`, `dev-actors.html`, `dev-ui.html`, `dev-camp.html`: xem riêng cảnh, nhân vật và hiệu ứng, giao diện, các khu trại. `window.__game` trong trang chơi mở mọi phần cho máy thử.

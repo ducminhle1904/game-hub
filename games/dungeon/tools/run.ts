@@ -1,5 +1,6 @@
 // Một lượt của một chương do bot chơi, không qua mạng. balance.ts và test dùng chung.
 import { DT } from '../shared/config.ts';
+import { CHAPTERS } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import type { ClassId, GameEvent, RunStats } from '../shared/types.ts';
@@ -16,6 +17,8 @@ export const STUCK = 60;
 
 export function setupRun(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, force?: string, couch = false, chapter: ChapterId = 1) {
   const clock = { now: 0 };
+  // chương còn ẩn chỉ vào được bằng phòng thử
+  if (CHAPTERS[chapter].hidden) force ??= `c${chapter}`;
   const room = new Room('BOTS', buildFloor, clock, { level, chapter }, { seed: () => seed, force, couch });
   const bots: Bot[] = [];
   classes.forEach((cls, i) => {

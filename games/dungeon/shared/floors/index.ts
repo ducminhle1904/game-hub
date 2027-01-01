@@ -1,4 +1,4 @@
-// Dựng một tầng của một chương: bộ dựng nằm ở ch1.ts, ch2.ts, phần chung ở rooms.ts; seed quyết định lật kiểu nào và đồ bày ra sao.
+// Dựng một tầng của một chương: bộ dựng nằm ở ch1.ts, ch2.ts, ch3.ts, phần chung ở rooms.ts; seed quyết định lật kiểu nào và đồ bày ra sao.
 // Chỉ lật theo trục nên lưới câu đố nhìn hộ vẫn nằm dọc z.
 import { CHAPTERS, lastFloor } from '../chapters.ts';
 import type { ChapterId } from '../chapters.ts';
@@ -6,6 +6,7 @@ import { inRect } from '../tide.ts';
 import type { FloorData } from '../types.ts';
 import { CH1 } from './ch1.ts';
 import { CH2 } from './ch2.ts';
+import { CH3 } from './ch3.ts';
 import { dress, gloom } from './decor.ts';
 import { CANDLE, FIRE, Kit } from './kit.ts';
 import type { Room, Slot } from './kit.ts';
@@ -147,7 +148,7 @@ function realmsPuzzle(k: Kit, r: Room): void {
   for (const s of [0, 1]) k.light(c.x + s * dx, 3.5, c.z + s * dz, 0x8a78ff, 4, 14);
 }
 
-const PLANS: Record<string, Builder> = { ...CH1, ...CH2 };
+const PLANS: Record<string, Builder> = { ...CH1, ...CH2, ...CH3 };
 
 export function buildFloor(n: number, seed: number, size: number, ch: ChapterId = 1): FloorData {
   const def = CHAPTERS[ch].floors[Math.min(lastFloor(ch), Math.max(1, n)) - 1];

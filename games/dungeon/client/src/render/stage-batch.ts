@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createObj, loadObjs } from './stage-objs.ts';
 import type { ObjKind } from '../../../shared/types.ts';
 
-const KINDS: ObjKind[] = ['door', 'plate', 'crate', 'oil', 'barrel', 'mirror', 'beam', 'crystal', 'altar', 'lever', 'brazier', 'chest', 'camp', 'stairs', 'crack', 'heart', 'gate', 'coffin', 'candle', 'glass', 'cloth', 'grate', 'pylon', 'valve', 'key', 'stand', 'lureplate', 'lantern', 'hook', 'statue', 'lock'];
+const KINDS: ObjKind[] = ['door', 'plate', 'crate', 'oil', 'barrel', 'mirror', 'beam', 'crystal', 'altar', 'lever', 'brazier', 'chest', 'camp', 'stairs', 'crack', 'heart', 'gate', 'coffin', 'candle', 'glass', 'cloth', 'grate', 'pylon', 'valve', 'key', 'stand', 'lureplate', 'lantern', 'hook', 'statue', 'lock', 'tree', 'notch', 'thorn', 'stalk', 'bamboo', 'soul', 'shrine', 'drum', 'bone', 'blade'];
 const CAPACITY = 700, OFF_LAYER = 31;
 
 /** mọi món phát sáng chung một vật liệu, màu đặt theo từng món */

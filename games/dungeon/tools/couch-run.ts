@@ -7,6 +7,7 @@ import { CouchNet } from '../client/src/couch/net.ts';
 import { Bot } from '../server/bots.ts';
 import type { Game } from '../server/game.ts';
 import type { Player } from '../server/player.ts';
+import { CHAPTERS } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
 import { CLASSES, DT } from '../shared/config.ts';
 import { BTN } from '../shared/types.ts';
@@ -23,7 +24,7 @@ const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(b - a), Math
 export function setupPads(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, chapter: ChapterId = 1) {
   const pads = new Map<number, Pad>();
   const host: PadHost = { code: 'BOTS', url: '', pads, onChange: () => {}, onMsg: () => {}, close: () => {} };
-  const net = new CouchNet(() => host, { seed: () => seed });
+  const net = new CouchNet(() => host, { seed: () => seed, force: CHAPTERS[chapter].hidden && `c${chapter}` });
   let world: World | null = null;
   const events: Extract<ServerMsg, { t: 's' }>['ev'] & object = [];
   net.onMsg = (m) => { if (m.t === 's') events.push(...(m.ev ?? [])); };

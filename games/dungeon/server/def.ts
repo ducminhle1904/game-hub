@@ -7,7 +7,7 @@ import type { GameOpts } from './game.ts';
 import { parseGame } from './protocol.ts';
 import { Room } from './room.ts';
 
-/** opts.force: ép một trò hay câu đố khi chơi thử (`?thu=blind`) */
+/** opts.force: ép một trò hay câu đố khi chơi thử (`?thu=blind`), hoặc vào thẳng một tầng kể cả của chương còn ẩn (`?thu=c3:1`) */
 export const makeDungeon = (opts: GameOpts = {}): GameDef<Player, Room> => ({
   id: 'dungeon', dt: DT, parse: parseGame,
   player: (id, name, skin, out) => new Player(id, name, skin, false, out),

@@ -31,4 +31,5 @@ export const WHISPER = { cost: 1, /** cần còn ít nhất chừng này lửa h
 export const DECK: Record<ChapterId, Record<string, TrickId[]>> = {
   1: { '1:1': ['blind'], '2:0': ['illusion', 'senses'], '2:1': ['blind', 'coffin'], '3:0': ['coffin', 'senses', 'illusion'], '3:boss': ['crypt'] },
   2: {},
+  3: {},
 };

@@ -53,6 +53,15 @@ export const FOES: Record<EnemyKind, Def> = {
   blower: foe('foe_shooter', 0.98, 0xffb060, [{ clip: 'Spellcast_Shoot', hit: 0.4 }], { dress: dressBlower, rim: 0xc06040 }),
   keeper: foe('keeper', 1.5, 0xbfffe6, [], { skinned: false, head: 4.2, blob: 1.5, rim: 0x40c090, make: keeperCore, dress: (_b, _p, root) => keeperDress(root) }),
   longarm: foe('foe_minion', 1.5, 0xd0a0ff, [slash, { clip: '2H_Melee_Attack_Spin', hit: 1.0 }], { dress: dressLongarm, rim: 0x8a50e0, blob: 1.3, head: 3.7 }),
+  // Chương 3, dáng TẠM mượn từ quái gần nhất; PR làm con nào thì thay con đó
+  boar: foe('foe_guard', 0.9, 0xffb03a, [sweep], { rim: 0x8a6a40 }),
+  tranh: foe('foe_caster', 0.95, 0x9affc8, [{ clip: 'Spellcast_Raise', hit: 1.1 }], { rim: 0x60c090 }),
+  tiger: foe('foe_brute', 1.9, 0xffd060, [big, spin, jump], { walk: 'Running_B', run: 'Running_B', rim: 0xe8e0c0 }),
+  frog: foe('foe_minion', 0.75, 0x8dff5a, [jump], { rim: 0x60a040 }),
+  poler: foe('foe_minion', 0.98, 0x6fffe8, [sweep], { rim: 0x3ac8c0, dress: hookerDress }),
+  drummer: foe('foe_minion', 0.9, 0xffc060, [chop], { rim: 0xc08a45, head: 3, dress: dressWatch }),
+  root: foe('foe_pile', 1.1, 0xc0e080, [], { skinned: false, head: 1.6, blob: 1.1, rim: 0x709040 }),
+  treant: foe('foe_king', 2.5, 0xc0e080, [big, wide, { clip: 'Spellcast_Summon', hit: 2.4 }], { head: 6.6, blob: 2, rim: 0x709040 }),
 };
 
 const url = (f: string) => `/models/dungeon/${f}.glb`;

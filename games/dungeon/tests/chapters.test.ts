@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CHAPTERS, lastFloor } from '../shared/chapters.ts';
-import { SOULS } from '../shared/config.ts';
+import { CHAPTERS, CHAPTER_IDS, lastFloor, nextChapter, openChapters, testEntry } from '../shared/chapters.ts';
+import { CLASS_IDS, SOULS } from '../shared/config.ts';
+import { EF, ENEMY_KINDS, PF } from '../shared/types.ts';
 import type { ServerMsg } from '../shared/types.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { cloudSave, progress, recordRun } from '../hub/progress.ts';
@@ -8,6 +9,7 @@ import { makeDungeon } from '../server/def.ts';
 import { Player } from '../server/player.ts';
 import { parseRaw } from '../server/protocol.ts';
 import { Room } from '../server/room.ts';
+import { play, setupRun } from '../tools/run.ts';
 
 const enter = (opts: { force?: string } = {}, settings: unknown = {}) => {
   const room = makeDungeon(opts).room('TEST', { now: 0 }, settings), p = new Player(1, 'An', 0, false);
@@ -25,6 +27,8 @@ const reload = (n: number, change: (run: Record<string, unknown>) => void) => {
   r.restore(saved);
   return r.game;
 };
+
+const enterBots = (force: string) => setupRun(['warrior'], 1000, 0, force);
 
 describe('chương', () => {
   it('bản lưu chưa có chương khôi phục thành chương 1', () => {
@@ -60,6 +64,96 @@ describe('chương', () => {
       const g = reload(1, (run) => { run.chapter = 2; run.floor = floor; });
       expect([g.phase, g.phase === 'floor' ? g.n : 0]).toEqual(floor <= lastFloor(2) ? ['floor', floor] : ['lobby', 0]);
     }
+  });
+});
+
+describe('chương còn ẩn', () => {
+  /** chạy `fn` như thể chương 3 đã mở */
+  const opened = (fn: () => void) => { const was = CHAPTERS[3].hidden; delete CHAPTERS[3].hidden; try { fn(); } finally { CHAPTERS[3].hidden = was; } };
+  /** gửi chương 3 lên server bằng mọi đường một người chơi có: lúc tạo phòng, lúc đổi cài đặt, lúc bấm đi tiếp */
+  const tries = () => {
+    const { room, p } = enter({}, { chapter: 3, level: 2 }), made = room.settings.chapter;
+    room.handle(p, parseRaw('{"t":"settings","settings":{"chapter":3}}')!);
+    const set = room.settings.chapter, listed = room.listing().chapter;
+    room.handle(p, { t: 'settings', settings: { chapter: 2 } });
+    room.start(); room.game.enterFloor(lastFloor(2)); room.game.nextFloor();
+    room.handle(p, { t: 'next' });
+    return [made, set, listed, room.game.chapter];
+  };
+  it('người chơi thường không vào được bằng đường nào; bỏ cờ ẩn là mọi đường tự mở', () => {
+    expect(openChapters()).toEqual([1, 2]);
+    expect(tries()).toEqual([1, 1, 1, 2]);
+    opened(() => {
+      expect([openChapters(), nextChapter(2)]).toEqual([[1, 2, 3], 3]);
+      expect(tries()).toEqual([3, 3, 3, 3]);
+    });
+  });
+  it('bản lưu đang ở chương ẩn chỉ phòng thử mới khôi phục', () => {
+    const { room } = enter({ force: 'c3:2' });
+    room.start();
+    const saved = JSON.parse(JSON.stringify(room.save()));
+    const back = (force?: string) => { const r = makeDungeon({ force }).room('TEST', { now: 0 }, {}); r.players.set(1, new Player(1, 'An', 0, false)); r.restore(saved); return [r.game.phase, r.game.chapter]; };
+    expect([back(), back('c3:2')]).toEqual([['lobby', 1], ['floor', 3]]);
+  });
+  it.each([1, 2, 3])('?thu=c3:%i: bot đi từ đó tới màn kết thắng, đi tiếp không ra chương nào', (n) => {
+    const t = enterBots(`c3:${n}`);
+    expect([t.g.chapter, t.g.n]).toEqual([3, n]);
+    for (let i = 0; i < 60 * 60 * 15 && t.g.running; i++) { for (const b of t.bots) b.p.hp = b.p.mhp; t.tick(); t.events.length = 0; }
+    expect([t.g.phase, t.g.won]).toEqual(['over', true]);
+    t.room.handle(t.bots[0].p, { t: 'next' });
+    expect(t.g.phase).toBe('over');
+  }, 120_000);
+  it('bot đi trọn chương 3 ở mọi cỡ nhóm, không kẹt', () => {
+    for (const size of [1, 2, 3, 4]) { const r = play(CLASS_IDS.slice(0, size), 1000, 0, 30 * 60, false, 3); expect([r.stuck, r.win], `${size} người`).toEqual(['', true]); }
+  }, 120_000);
+});
+
+describe('?thu=c<chương>:<tầng>', () => {
+  it('đọc chương, tầng và số phận con cọp; chuỗi khác không phải phòng thử', () => {
+    expect(testEntry('c2')).toMatchObject({ chapter: 2, floor: 1 });
+    expect(testEntry('c2:3')).toEqual({ chapter: 2, floor: 3, fate: undefined });
+    expect(testEntry('c1:9')).toMatchObject({ chapter: 1, floor: lastFloor(1) });
+    expect(testEntry('c3:1')).toEqual({ chapter: 3, floor: 1, fate: undefined });
+    expect([testEntry('c3:3')!.fate, testEntry('c3:3:slain')!.fate]).toEqual(['saved', 'slain']);
+    for (const s of [undefined, '', 'blind', 'crypt', 'c9:1', 'c3:3:x']) expect(testEntry(s), s).toBeUndefined();
+  });
+  it('số phận con cọp theo lượt qua sang tầng, lưu và khôi phục; bản lưu cũ không có thì coi như chưa chọn', () => {
+    const { room } = enter({ force: 'c3:2:slain' });
+    room.start(); room.game.enterFloor(3);
+    const load = (saved: unknown) => { const r = makeDungeon({ force: 'c3:1' }).room('TEST', { now: 0 }, {}); r.players.set(1, new Player(1, 'An', 0, false)); r.restore(saved); return r.game.fate; };
+    const saved = JSON.parse(JSON.stringify(room.save()));
+    expect([room.game.fate, load(saved)]).toEqual(['slain', 'slain']);
+    delete saved.run.fate;
+    expect(load(saved)).toBeUndefined();
+  });
+});
+
+describe('lửa hồn đầu lượt theo chương và mức', () => {
+  it.each([[1, 2, 3], [2, 2, 3], [3, 0, 3], [3, 1, 3], [3, 2, 2]] as const)('chương %i mức %i: %i lửa, lưu rồi khôi phục vẫn đúng', (ch, level, souls) => {
+    const { room } = enter({ force: `c${ch}:1` }, { level });
+    room.start();
+    expect(room.game.souls).toBe(souls);
+    const load = (left: number) => {
+      const saved = JSON.parse(JSON.stringify(room.save())); saved.run.souls = left;
+      const r = makeDungeon({ force: `c${ch}:1` }).room('TEST', { now: 0 }, {}); r.players.set(1, new Player(1, 'An', 0, false)); r.restore(saved);
+      return r.game.souls;
+    };
+    expect([load(souls), load(1), load(99)]).toEqual([souls, 1, souls]);
+  });
+});
+
+describe('mã dùng chung', () => {
+  it('bit trạng thái, loài quái và tên bộ dựng tầng không trùng nhau', () => {
+    for (const bits of [EF, PF]) {
+      const list = Object.values(bits) as number[];
+      expect(list.every((b) => b > 0 && Number.isInteger(Math.log2(b)))).toBe(true);
+      expect(new Set(list).size).toBe(list.length);
+    }
+    expect(new Set(ENEMY_KINDS).size).toBe(ENEMY_KINDS.length);
+    // snapshot gửi loài bằng chỉ số: chèn vào giữa là bản cũ và bản mới hiểu lệch nhau
+    expect(ENEMY_KINDS.slice(20)).toEqual(['keeper', 'boar', 'tranh', 'tiger', 'frog', 'poler', 'drummer', 'root', 'treant']);
+    const builds = CHAPTER_IDS.flatMap((c) => CHAPTERS[c].floors.map((f) => f.build));
+    expect(new Set(builds).size).toBe(builds.length);
   });
 });
 
@@ -170,6 +264,37 @@ describe('thành tích theo chương', () => {
     const { deepest2: _, ...old } = JSON.parse(cloudSave.read()!);
     expect(cloudSave.write({ ...old, runs: 4 })).toBe(true);
     expect([JSON.parse(cloudSave.read()!).runs, JSON.parse(cloudSave.read()!).deepest2]).toEqual([4, 3]);
+  });
+  // ghi bằng đúng mã của bản trước khi có chương 3 (main ở 24d0f76): bản lưu, chữ ký, lời tóm tắt và những gì sảnh hiện
+  const REAL = [
+    { save: '{"runs":1,"wins":1,"wins2":0,"deepest":3,"deepest2":0,"combos":20,"kills":101,"revives":2,"last":"[true,3,600,[]]"}', sig: '{"runs":1,"wins":1,"wins2":0,"deepest":3,"combos":20,"kills":101,"revives":2}', summary: '1 lượt, thắng 1', stats: ['1', '1', '3', '20'], got: ['Hạ Vua Xương'] },
+    { save: '{"runs":3,"wins":2,"wins2":1,"deepest":3,"deepest2":3,"combos":61,"kills":309,"revives":3,"last":"[true,3,700,[],2]"}', sig: '{"runs":3,"wins":2,"wins2":1,"deepest":3,"combos":61,"kills":309,"revives":3,"deepest2":3}', summary: '3 lượt, thắng 2', stats: ['3', '2', '3', '3', '61'], got: ['Hạ Vua Xương', 'Hạ Kẻ Dắt Hồn', 'Ăn ý'] },
+  ];
+  it.each(REAL)('bản lưu cũ thật ($summary): huy hiệu, số liệu, chữ ký y như trước, kể cả sau khi ghi lại', ({ save, sig, summary, stats: want, got }) => {
+    store(JSON.parse(save));
+    const check = () => expect([cloudSave.sig(cloudSave.read()!), cloudSave.summary(cloudSave.read()!), progress()!.stats.map((s) => s.value), progress()!.badges!.filter((b) => b.got).map((b) => b.name)]).toEqual([sig, summary, want, got]);
+    check();
+    expect(cloudSave.write(JSON.parse(save))).toBe(true);
+    check();
+    expect(progress()!.badges).toHaveLength(5);
+  });
+  it('thắng chương 3 không ra huy hiệu chương 1, 2; bản cũ ghi lên cloud không làm mất', () => {
+    store();
+    recordRun({ chapter: 3, win: true, floor: 3, time: 9, stats, fate: 'slain' }, 1);
+    const now = () => JSON.parse(cloudSave.read()!);
+    expect([badge(), badge('Hạ Kẻ Dắt Hồn'), progress()!.stats[1].value]).toEqual([false, false, '1']);
+    expect(now()).toMatchObject({ wins: 0, wins2: 0, deepest: 0, deepest2: 0, treant: 1, treantDeep: 3, tigerSaved: 0, tigerSlain: 1 });
+    // bản cũ chỉ giữ những trường nó biết
+    const { treant: _a, treantDeep: _b, tigerSaved: _c, tigerSlain: _d, ...old } = now();
+    expect(cloudSave.write({ ...old, runs: 4 })).toBe(true);
+    expect(now()).toMatchObject({ runs: 4, treant: 1, treantDeep: 3, tigerSlain: 1 });
+  });
+  it('mở chương 3 thì sảnh có thêm huy hiệu hạ Mộc Tinh, cứu và giết cọp', () => {
+    store();
+    recordRun({ chapter: 3, win: true, floor: 3, time: 9, stats, fate: 'saved' }, 1);
+    const was = CHAPTERS[3].hidden;
+    delete CHAPTERS[3].hidden;
+    try { expect([badge('Hạ Mộc Tinh'), badge('Con hổ có nghĩa'), badge('Nợ của rừng')]).toEqual([true, true, false]); } finally { CHAPTERS[3].hidden = was; }
   });
   it('save bản cũ chưa chơi chương 2 có chữ ký y như trước', () => {
     const old = { runs: 5, wins: 2, wins2: 0, deepest: 3, combos: 7, kills: 90, revives: 1, last: 'x' };
