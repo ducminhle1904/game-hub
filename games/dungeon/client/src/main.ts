@@ -210,6 +210,7 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
   for (const s of m.objs) setObj(s, true);
   for (const o of m.extra) addObj(o);
   for (const id of m.done) stage!.reveal(id, true);
+  if (m.done.some((id) => floor!.rooms[id].kind === 'boss')) gfx.clearUp(true, true);
   // vào lại giữa phòng: giữ đúng mục tiêu
   active = f.rooms.find((r) => r.id === m.active) ?? null;
   for (const z of m.zones) fx.event(z, ctx);
@@ -365,7 +366,7 @@ function onEvent(e: GameEvent): void {
       if (e.what === 'intro') { bossPhase = 1; announce([ENEMIES[kind].name, say.intro]); audio.track('boss'); }
       if (e.what === 'phase') { bossPhase = e.n; const p = say.phases[e.n]; gfx.darkness(p?.dark ? 1 : 0); if (p) announce(p.say); }
       if (e.what === 'split' && say.split) announce(say.split);
-      if (e.what === 'dead') { gfx.darkness(0); announce(say.dead, 'good'); audio.track('explore'); }
+      if (e.what === 'dead') { gfx.darkness(0); gfx.clearUp(true); announce(say.dead, 'good'); audio.track('explore'); }
       break;
     }
   }
