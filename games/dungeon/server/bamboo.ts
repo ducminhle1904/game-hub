@@ -48,9 +48,10 @@ export class Bamboo implements Part {
   stalks(room: number): ObjDef[] { return this.s.floor.objs.filter((o) => o.kind === 'stalk' && o.room === room).map((o) => this.s.obj(o.id)); }
 
   /** Gõ: dãy đang nằm sẽ mọc sau `warn` giây. Trả false khi còn hồi hoặc tre đang nằm yên. */
+  /** tới giờ này Kẻ Gõ Tre không lật được tre (quả gỗ tặng của Mộc Tinh đang rơi) */ quiet = 0;
   knock(room: number, by: Player | null, foe?: Foe): boolean {
     const s = this.s, b = this.stands.get(room);
-    if (!b || b.up < 0 || b.at || s.now < b.ready) return false;
+    if (!b || b.up < 0 || b.at || s.now < b.ready || (foe && s.now < this.quiet)) return false;
     this.rise(b, other(b.up as BambooRow), by, by?.id ?? (foe ? -foe.id : 0));
     return true;
   }

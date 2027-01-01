@@ -178,6 +178,8 @@ export class Drive {
     const shades = CLASSES[me.cls].beat ? c.players.filter((q) => q.st & PF.SHADE) : [];
     let best: SnapEnemy | null = null, bs = Infinity, keep: SnapEnemy | null = null, ks = Infinity;
     for (const e of c.foes) {
+      // cọp trả ơn và hồn cọp: không đánh được
+      if (ENEMY_KINDS[e[1]] === 'tiger' && e[6] & EF.IMMUNE) continue;
       const dist = Math.hypot(e[2] - me.x, e[3] - me.z);
       if (dist > reach + 0.6 || !c.world.los(me, { x: e[2], z: e[3] })) continue;
       const to = Math.atan2(e[2] - me.x, e[3] - me.z);

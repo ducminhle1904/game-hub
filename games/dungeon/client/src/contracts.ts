@@ -43,6 +43,7 @@ export interface StageApi {
   /** bè trôi về phía z nào, 0 = tầng không có bè */ readonly flow: -1 | 0 | 1;
   /** phòng đã vào: bỏ lớp tối che phòng */ reveal(room: number, snap?: boolean): void;
   /** vụ nổ ở (x, z): dơi bay, mạng nhện rung */ boom(x: number, z: number): void;
+  /** thân Mộc Tinh của tầng này, null = tầng không có */ readonly treant: object | null;
   /** (x,z) là điểm đầu vùng khép của một luống tre */ reed(x: number, z: number): boolean;
   /** món đồ đang trỏ tới hoặc gần để bấm E: viền sáng, null = tắt */ highlight(obj: number | null): void;
   /** me: để tường che nhân vật mờ đi */ update(dt: number, t: number, me: V2, cam: THREE.Camera): void;
@@ -199,7 +200,7 @@ export type SoundKey =
   | 'hurt' | 'down' | 'ghost' | 'revive' | 'heal' | 'heart' | 'step'
   | 'doorLock' | 'doorOpen' | 'plate' | 'mirror' | 'crystal' | 'lever' | 'brazier' | 'spike' | 'chest' | 'chop' | 'timberCrack' | 'timberFall' | 'sprout' | 'grunt' | 'carry' | 'throw' | 'break' | 'stairs' | 'solved' | 'roomClear' | 'wipe' | 'win' | 'ping' | 'camp'
   | 'surge' | 'flood' | 'charge' | 'bell' | 'taken' | 'back' | 'cueDrip' | 'cueChain' | 'cueFire' | 'cueWind' | 'cueRat' | 'cueChoir' | 'gateOk' | 'gateBad' | 'guide' | 'knock' | 'coffinBreak' | 'snuff' | 'unmask' | 'puff' | 'swap' | 'clothOn' | 'clothOff' | 'cross' | 'grate' | 'whisper' | 'heartbeat'
-  | 'hush' | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'soulTurn' | 'soulHome'
+  | 'hush' | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'rootDig' | 'woodCreak' | 'fruitRoll' | 'fruitBonk' | 'heartOpen' | 'soulTurn' | 'soulHome'
   /** Orpheus: một nốt (cao độ theo `rate`), một hợp âm đàn; Medusa: rắn rít, hoá đá */ | 'note' | 'lyre' | 'snake' | 'petrify'
   /** Perseus: gió mũ, kính vang, rít bổ; Odysseus: dây bật, gỗ kẽo kẹt; Circe: lợn, sói; táo rơi */ | 'cloak' | 'parry' | 'plunge' | 'snap' | 'creak' | 'pig' | 'growl' | 'apple'
   /** vũ khí: tiếng ra đòn và tiếng trúng riêng từng tướng (`weapons.ts`) */ | 'spear' | 'spearSweep' | 'staff' | 'hunt' | 'club' | 'clubSmash' | 'fang' | 'harpe' | 'ithaca' | 'wand'

@@ -1,7 +1,7 @@
 // Camera ở Ngã Ba Hạc: lùi hết cỡ, dời tâm nhìn về mũi bè và xoay cho mũi bè hướng lên. Rời ngã ba thì trả lại y như cũ.
 import type { V2 } from '../../../shared/types.ts';
 
-export interface Scout extends V2 { yaw: number }
+export interface Scout extends V2 { yaw: number; /** cần lùi xa hơn mức chung thì ghi ở đây (m) */ far?: number }
 /** giây chuyển vào và ra */ const SEC = 1.8;
 const ease = (k: number) => k * k * (3 - 2 * k);
 
@@ -19,7 +19,7 @@ export class RaftCam {
     // cộng dồn phần xoay: người chơi tự xoay thêm lúc này thì vẫn giữ phần họ xoay
     rig.yawTo += this.turn * (e - was);
     cam.x += (this.last.x - cam.x) * e; cam.z += (this.last.z - cam.z) * e;
-    return dist + (Math.max(far, dist) - dist) * e;
+    return dist + (Math.max(far, this.last.far ?? 0, dist) - dist) * e;
   }
   /** đổi tầng, hết ván: trả góc xoay ngay */
   reset(rig: { yawTo: number }): void { rig.yawTo -= this.turn * ease(this.k); this.k = 0; }

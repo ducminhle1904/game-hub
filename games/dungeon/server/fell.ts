@@ -14,6 +14,8 @@ const TRY = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6];
 /** thân nằm phải cách rương, lửa trại chừng này mới còn chỗ đứng bấm */
 const KEEP = 1.5;
 
+/** Trùm đứng giữa bãi cây (Mộc Tinh). snap: hướng đổ này phải khớp về hướng nào để đè trúng thứ nó canh, null = theo luật chung; cây đã khớp thì vỡ khi chạm nên không cần dò lối. fallen: thân vừa chạm đất. rest: cây đã mất thì thôi, không mọc lại. */
+export interface FellHost { snap(o: ObjDef, v: number): number | null; fallen(o: ObjDef, v: number): void; readonly rest: boolean }
 interface Choosing { o: ObjDef; want: number; by: Player | null; /** đang thử tới phương án thứ mấy */ k: number }
 interface Falling { o: ObjDef; v: number; by: Player | null; t0: number; t1: number; tid: number; broken: boolean; /** `Nav.version` lúc chốt hướng */ ver: number }
 
@@ -25,6 +27,7 @@ export class Fell implements Part {
   private taught = false;
   /** đếm cho máy đo: cú đổ, thân vỡ vì không có chỗ nằm, nấc lệch, quái bị đè, quái chết vì cây, người phải dời */
   readonly tally = { falls: 0, broken: 0, turned: 0, crushed: 0, kills: 0, moved: 0 };
+  host: FellHost | null = null;
   private s: Sim; private foes: Foes;
   /** lưới riêng, chỉ tính lối rộng từ 1,2 m: người và quái vừa còn đi thoải mái giữa hai thân */ private nav: Nav;
   constructor(s: Sim, foes: Foes) { this.s = s; this.foes = foes; this.nav = new Nav(s, 0.6); if (s.floor.fell) this.nav.version(); }
@@ -70,6 +73,8 @@ export class Fell implements Part {
     const settle = (v: number, broken: boolean) => { this.choosing.shift(); this.start(o, v, c.by, broken); };
     if (z?.kind === 'ford') return settle(fordTurn(z, o.id, c.want), false);
     if (f.fell!.hide.includes(o.id)) return settle(c.want, true);
+    const snap = this.host?.snap(o, c.want) ?? null;
+    if (snap !== null) return settle(snap, true);
     for (; c.k < TRY.length; c.k++) {
       const v = turnOf(c.want + TRY[c.k]);
       if (trunkLen(f, o, v) < FELL.min) continue;
@@ -119,6 +124,7 @@ export class Fell implements Part {
     const broken = f.broken || (!soft && this.nav.version() !== f.ver && !this.passes(r, trunkBox(s.floor, o, v), o.id));
     if (broken) this.tally.broken++;
     s.setObj(o, broken ? 2 : 3, v);
+    this.host?.fallen(o, v);
     if (z?.kind === 'ford') {
       const hit = fordLand(s.floor, z, o.id, v);
       if (hit.thorn) { const t = s.obj(z.thorn); if (t.st !== 2) s.setObj(t, 2); }
@@ -153,7 +159,7 @@ export class Fell implements Part {
       if (now >= q.grow) { this.rots.splice(i--, 1); this.grow(q.o); }
     }
     const r = s.active;
-    if (!r || r.puzzle || !s.floor.fell!.rooms.includes(r.id)) { if (this.bare.size) this.bare.clear(); return; }
+    if (!r || r.puzzle || this.host?.rest || !s.floor.fell!.rooms.includes(r.id)) { if (this.bare.size) this.bare.clear(); return; }
     const from = this.bare.get(r.id);
     if (from === undefined) {
       if (s.now % 0.25 > 1 / 30) return;

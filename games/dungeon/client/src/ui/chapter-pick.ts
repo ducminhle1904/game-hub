@@ -3,8 +3,8 @@ import { el, text } from '@hub/core/ui/dom.ts';
 import { CHAPTERS, lastFloor, openChapters, type ChapterId } from '../../../shared/chapters.ts';
 import { pic } from './pics.ts';
 
-/** mặt trùm của chương. Chương 3 TẠM: chưa chụp mặt Mộc Tinh */
-const FACE: Record<ChapterId, string> = { 1: 'king', 2: 'keeper', 3: 'king' };
+/** mặt trùm của chương */
+const FACE: Record<ChapterId, string> = { 1: 'king', 2: 'keeper', 3: 'treant' };
 export function chapterPick(make: (cls: string, fn: () => void, ...kids: Node[]) => HTMLButtonElement, onPick: (ch: ChapterId) => void) {
   const open = openChapters(), list = open.map((ch) => {
     const b = make('seg chap', () => onPick(ch), pic(FACE[ch]), el('span', '', el('b', '', CHAPTERS[ch].name), el('small', '', `${lastFloor(ch)} tầng`)));

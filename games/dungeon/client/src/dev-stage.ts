@@ -44,6 +44,7 @@ async function load(n = floor.n, seed = floor.seed, size = floor.size): Promise<
   gfx.setBiome(floor);
   await stage.build(floor, world);
   if (stage.bamboo) stage.bamboo.onRise = (at, row) => fx.soil(at, row);
+  if (stage.treant) stage.treant.onBurst = (x, z, small) => fx.sprout(x, z, small);
   reveal(0, true);
   rig.snap(move);
 }
@@ -151,7 +152,7 @@ function frame(stamp: number): void {
   rig.update(gfx.camera, move, dt);
   now += dt; settle();
   setHeroes([move], gfx.camera); stage.update(dt, t, move, gfx.camera);
-  stage.bamboo?.update(dt, now, now, pinned); fx.update(dt, now, gfx.camera, gfx.pixelRatio);
+  stage.bamboo?.update(dt, now, now, pinned); stage.treant?.update(dt, now, pinned, rig.yaw); fx.update(dt, now, gfx.camera, gfx.pixelRatio);
   gfx.render(dt, rig.focus, rig.dist);
   ms += (performance.now() - start - ms) * 0.05;
   fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
@@ -175,7 +176,7 @@ function go(x: number, z: number, yaw = rig.yawTo, dist = rig.distTo): void {
   move = newMove({ x, z }, move.yaw); rig.yawTo = yaw; rig.distTo = dist; rig.snap(move);
 }
 function beam() { const p = floor.rooms.find((r) => r.puzzle?.kind === 'mirrors')?.puzzle; return p?.kind === 'mirrors' ? trace(world, floor.objs[p.src], p.mirrors.map((i) => floor.objs[i]), floor.objs[p.crystal]) : null; }
-Object.assign(window, { dev: { ride, get now() { return now; }, get move() { return move; }, get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, knock, pinned, hot: HOT, beam, body, fx, fell, hit, emit: (e: GameEvent) => fx.event(e, ctx) } });
+Object.assign(window, { dev: { ride, get now() { return now; }, get move() { return move; }, get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, knock, pinned, hot: HOT, beam, body, fx, fell, hit, emit: (e: GameEvent) => { stage.treant?.event(e, now); fx.event(e, ctx); } } });
 
 await load();
 if (q.has('trick')) await trick(q.get('trick')!);

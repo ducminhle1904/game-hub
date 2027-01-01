@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { wetFloor } from './materials.ts';
 import { rng } from '@hub/core/math.ts';
 import { crushZone, fellYaw, trunkLen } from '../../../shared/fell.ts';
+import { yardOf } from '../../../shared/treant.ts';
 import type { FloorData, GameEvent, ObjDef, ObjKind, ObjState, Placed, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import type { StageApi, TimberFx } from '../contracts.ts';
@@ -26,6 +27,8 @@ import { SeerGrid, VeilGrid } from './stage-grid.ts';
 import { Carry } from './stage-carry.ts';
 import { BambooView } from './stage-bamboo.ts';
 import { TideView } from './stage-tide.ts';
+import { FloodView } from './stage-flood.ts';
+import { TreantView } from './treant.ts';
 import { createObj, gone, KNOCKS, loadObjs, OBJ_AT, type ObjView } from './stage-objs.ts';
 
 const RAD = Math.PI / 180;
@@ -53,6 +56,7 @@ export class Stage implements StageApi {
   get flow(): -1 | 0 | 1 { return this.raft?.dir ?? 0; }
   /** Sông Bạch Hạc: nước, bè, hai bờ, các bến */ raft: RaftView | null = null;
   /** Làng Trong Luỹ Tre: vách tre, gốc gõ, hồn lạc */ bamboo: BambooView | null = null;
+  /** Gốc Chiên Đàn: thân Mộc Tinh và rễ của nó */ treant: TreantView | null = null; flood: FloodView | null = null;
   private lamp: LampStage | null = null;
   /** tầng có luật cây đổ */ private fellView: FellView | null = null;
   private data: FloorData | null = null;
@@ -75,7 +79,7 @@ export class Stage implements StageApi {
     const token = ++this.token;
     // tầng rừng không lát sàn đá, không tường nứt thì chẳng còn món nào lấy ở kit.glb: khỏi nạp
     const props = f.wild ? f.props.filter((p) => p.m !== LANTERN) : f.props, kit = !f.wild || !!(f.floor.length || props.length) || f.objs.some((o) => o.kind === 'crack');
-    const [, , solids, , village] = await Promise.all([kit ? loadModels(onProgress) : onProgress?.(1), loadObjs(), Debris.load(), f.wild && loadWood(), f.bamboo && loadSolids('village'), f.raft && loadRiver()]);
+    const [, , solids, , village, wood, river] = await Promise.all([kit ? loadModels(onProgress) : onProgress?.(1), loadObjs(), Debris.load(), f.wild && loadWood(), f.bamboo && loadSolids('village'), f.bamboo?.treant && loadSolids('treant'), f.bamboo?.treant && loadSolids('river'), f.raft && loadRiver()]);
     if (token !== this.token) return;
     this.data = f;
     const g = (this.floor = new THREE.Group());
@@ -99,6 +103,7 @@ export class Stage implements StageApi {
     if (f.fell) { this.fellView = new FellView(f, () => this.objs.values()); g.add(this.fellView.root); }
     if (f.tide) { this.tide = new TideView(f); g.add(this.tide.root); }
     if (village) { this.bamboo = new BambooView(f, village); g.add(this.bamboo.root); }
+    if (village && wood && river && this.forest) { this.flood = new FloodView(f, yardOf(f)!, this.forest, river); this.treant = new TreantView(f, wood, village, this.flood); g.add(this.treant.root, this.flood.root); }
     if (f.look === 'sleep') { const c = curtains(f); this.batches.push(c); g.add(c); }
     if (f.objs.some((o) => o.kind === 'lantern')) { this.lamp = new LampStage(f); g.add(this.lamp.root); }
     for (const r of f.rooms) if (r.puzzle?.kind === 'seer') { const s = new SeerGrid(r.puzzle); this.grids.set(r.id, s); g.add(s.root); }
@@ -174,6 +179,7 @@ export class Stage implements StageApi {
     if (!this.moves.set(v, st, x, z, snap, gone(kind, st))) v.root.position.set(x, 0, z);
     if (!snap && was !== st && gone(kind, st)) this.debris?.burst(kind, x, z);
     this.bamboo?.setObj(id, st, val, x, z, snap);
+    if (this.flood && id === this.data!.bamboo!.treant!.brink) this.flood.miss = val;
     if (kind === 'brazier') this.lights.setObj(id, st === 1, snap);
     if (kind === 'camp') this.lights.setObj(id, true, snap);
   }
@@ -210,6 +216,8 @@ export class Stage implements StageApi {
     for (const g of this.grids.values()) g.update(dt, t);
     for (const g of this.veils.values()) g.update(dt, t);
     this.tide?.update(dt, t, (id) => this.objs.get(id)?.root.position);
+    // cửa phòng trùm, gốc cụt sát thân cây: chìm theo cánh rừng
+    if (this.flood && this.treant) for (const id of this.treant.sinks) { const v = this.objs.get(id); if (v) v.root.position.y = this.flood.drop; }
     this.bamboo?.souls(dt, t, cam);
     this.objBatch?.sync();
     this.debris?.update(dt);
@@ -226,7 +234,7 @@ export class Stage implements StageApi {
     this.batches.length = 0;
     for (const g of this.grids.values()) g.dispose();
     this.grids.clear(); for (const g of this.veils.values()) g.dispose(); this.veils.clear(); OBJ_AT.clear(); KNOCKS.clear(); this.objs.clear(); this.moves.clear();
-    this.tide?.dispose(); this.tide = null; this.bamboo?.dispose(); this.bamboo = null;
+    this.tide?.dispose(); this.tide = null; this.bamboo?.dispose(); this.bamboo = null; this.treant?.dispose(); this.treant = null; this.flood?.dispose(); this.flood = null;
     this.objBatch?.dispose(); this.objBatch = null;
     this.debris?.dispose(); this.debris = null;
     this.critters?.dispose(); this.critters = null;
