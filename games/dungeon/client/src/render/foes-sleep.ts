@@ -1,74 +1,169 @@
 // Điện Ngủ phía nhân vật: đồ đeo trên xương cho Mõ Canh, Bà Ru, Tướng Ngủ; vùng nhìn, vòng tiếng ồn, vòng ru, chữ "z ? !" trên đầu.
 import * as THREE from 'three';
-import { rng } from '@hub/core/math.ts';
-import { merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { SLEEP } from '../../../shared/config.ts';
 import { coneRay } from '../../../shared/sleep.ts';
 import { EF, ENEMY_KINDS } from '../../../shared/types.ts';
 import type { FloorData, GameEvent, SnapEnemy } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
+import { MATTER } from './actor-material.ts';
+import { ball, blend, capsule, hoop, lathe, limb, mold, piece, rag, ss, surf, tint, type V } from './mold.ts';
 
 // ── Đồ đeo ──
-const rand = rng(53);
-type V = [number, number, number];
-const PART = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.15, emissive: 0x140c18 });
-const LIT = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.4, 2.4), vertexColors: true });
-const UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1);
-function limb(a: V, b: V, r0: number, r1: number, hex: number, seg = 5): THREE.BufferGeometry {
-  A.set(...a); B.set(...b).sub(A);
-  const len = B.length(), g = new THREE.CylinderGeometry(r1, r0, len, seg, 1).translate(0, len / 2, 0);
-  g.applyMatrix4(M.compose(A, Q.setFromUnitVectors(UP, B.normalize()), ONE));
-  return paint(g, hex, 0.06, rand);
-}
-const ball = (r: number, hex: number, x: number, y: number, z: number, s: V = [1, 1, 1], w = 8, h = 5) => place(paint(new THREE.SphereGeometry(r, w, h), hex, 0.05, rand), x, y, z, 0, s);
-const lathe = (profile: [number, number][], seg: number, hex: number, from = 0, len = Math.PI * 2) => paint(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg, from, len), hex, 0.07, rand);
-const WOOD = 0x9a3b24, WOOD2 = 0x5a1f16, GOLD = 0xd9a441, CLOTH = 0x6a2a58, CLOTH2 = 0x3a1c4c, BONE = 0xd9cfb4, IRON = 0x4a4660, RED = 0x8a2038;
+const WOOD = 0xa83a22, WOOD2 = 0x4a1a12, GOLD = 0xe0ac44, IRON = 0x34386a, RED = 0xa8203c, BONE = 0xd8cbaa;
+const VIOLET = 0x6c2c86, VIOLET2 = 0x431c66, TAU = Math.PI * 2;
+const gold = (g: THREE.BufferGeometry, o: Parameters<typeof piece>[3] = {}) => piece(g, GOLD, MATTER.metal, o);
 
 type Bone = (name: string) => THREE.Object3D | undefined;
-type Piece = [bone: string, solid: THREE.BufferGeometry[], lit?: THREE.BufferGeometry[]];
-const cache = new Map<string, [string, THREE.BufferGeometry, THREE.BufferGeometry | null][]>();
+type Piece = [bone: string, list: THREE.BufferGeometry[]];
+const cache = new Map<string, [string, THREE.BufferGeometry][]>();
 function dress(key: string, bone: Bone, make: () => Piece[]): void {
   let list = cache.get(key);
-  if (!list) cache.set(key, (list = make().map(([b, s, l]) => [b, smoothByAngle(merge(s), 45), l ? merge(l) : null])));
-  for (const [name, s, l] of list) {
+  if (!list) cache.set(key, (list = make().map(([b, l]) => [b, mold(l, { belly: 0.28, foot: 0.82 })])));
+  for (const [name, g] of list) {
     const at = bone(name);
     if (!at) continue;
-    for (const [g, m] of [[s, PART], [l, LIT]] as const) {
-      if (!g) continue;
-      const mesh = new THREE.Mesh(g, m);
-      mesh.name = 'dress'; mesh.castShadow = false;
-      at.add(mesh);
-    }
+    const mesh = new THREE.Mesh(g);
+    // `skin`: Actor gán vật liệu nhân vật
+    mesh.name = 'dress'; mesh.castShadow = false; mesh.userData.skin = true;
+    at.add(mesh);
   }
 }
-/** Mõ Canh: mõ gỗ to đeo trước bụng, sào đèn lồng cắm sau lưng */
-export const dressWatch = (bone: Bone): void => dress('watch', bone, () => [['chest', [
-  // mõ chìa hẳn sang một bên để đầu to không che
-  ball(0.44, WOOD, -0.82, 0.05, 0.3, [1.15, 0.95, 0.95], 10, 7), ball(0.12, GOLD, -0.82, 0.5, 0.3, [1, 0.6, 1]),
-  limb([-1.05, 0.02, 0.7], [-0.6, 0.02, 0.73], 0.05, 0.05, 0x1c0a08), limb([0.3, 0.2, 0.4], [-0.75, 0.45, 0.3], 0.04, 0.04, GOLD, 4),
-  limb([0.15, -0.3, -0.4], [0.15, 1.75, -0.5], 0.05, 0.04, WOOD2), limb([0.15, 1.75, -0.5], [0.15, 1.9, -0.05], 0.035, 0.03, WOOD2),
-  place(lathe([[0.02, 0.22], [0.24, 0.15], [0.26, 0.19], [0.03, 0.3]], 8, IRON), 0.15, 1.48, -0.02), place(lathe([[0.02, -0.26], [0.2, -0.2], [0.02, -0.16]], 8, IRON), 0.15, 1.48, -0.02),
-], [place(lathe([[0.14, -0.18], [0.24, -0.02], [0.22, 0.1], [0.14, 0.18]], 8, 0xffa838), 0.15, 1.48, -0.02)]]]);
-/** Bà Ru: khăn trùm, áo choàng vai và chuỗi hạt sáng */
-export const dressLull = (bone: Bone): void => dress('lull', bone, () => [
-  ['head', [
-    place(lathe([[0.7, 0.05], [0.72, 0.5], [0.58, 0.95], [0.3, 1.15], [0.02, 1.2]], 12, CLOTH, 0.8, Math.PI * 2 - 1.6), 0, -0.05, -0.04),
-    place(paint(new THREE.TorusGeometry(0.6, 0.05, 5, 16, Math.PI * 1.3), GOLD, 0.04, rand), 0, 0.52, 0.4, 0, 1, 0, -0.45),
-    limb([0, 0.9, -0.45], [0, -0.35, -0.85], 0.34, 0.05, CLOTH2, 6),
-  ]],
-  ['chest', [lathe([[0.66, -0.3], [0.5, 0.05], [0.28, 0.28]], 12, CLOTH2)],
-    Array.from({ length: 9 }, (_, i) => { const a = (i / 8 - 0.5) * 2.2; return ball(0.06, 0xc890ff, Math.sin(a) * 0.56, -0.18 - Math.cos(a) * 0.14, Math.cos(a) * 0.56, [1, 1, 1], 6, 4); })],
-]);
-/** Tướng Ngủ: mũ trụ có ngù, giáp vai to, đai lưng treo chùm chìa */
-export const dressGeneral = (bone: Bone): void => dress('general', bone, () => [
-  ['head', [
-    lathe([[0.66, 0.5], [0.68, 0.68], [0.55, 0.98], [0.28, 1.14], [0.02, 1.18]], 12, IRON), place(paint(new THREE.TorusGeometry(0.66, 0.06, 5, 16), GOLD, 0.04, rand), 0, 0.54, 0, 0, 1, Math.PI / 2),
-    limb([0, 1.12, 0], [0, 1.5, -0.1], 0.09, 0.06, GOLD), limb([0, 1.45, -0.08], [0, 1.2, -0.75], 0.17, 0.01, RED, 6),
-    limb([-0.55, 0.85, 0.1], [-1.0, 1.3, 0.05], 0.12, 0.01, BONE), limb([0.55, 0.85, 0.1], [1.0, 1.3, 0.05], 0.12, 0.01, BONE),
-  ]],
-  ['chest', [-1, 1].flatMap((s) => [ball(0.36, IRON, s * 0.66, 0.2, 0, [1.15, 0.8, 1.1], 10, 6), place(paint(new THREE.TorusGeometry(0.34, 0.05, 5, 12), GOLD, 0.04, rand), s * 0.68, 0.14, 0, 0, 1, Math.PI / 2), limb([s * 0.78, 0.4, 0], [s * 1.05, 0.72, 0], 0.09, 0.01, BONE)])],
-  ['hips', [lathe([[0.5, -0.1], [0.52, 0.12]], 12, RED), limb([0, 0, 0.5], [0, -0.55, 0.62], 0.2, 0.12, CLOTH2)], [ball(0.09, 0xffc640, 0.48, -0.08, 0.3), limb([0.5, -0.1, 0.32], [0.56, -0.42, 0.36], 0.035, 0.035, 0xffc640, 4)]],
-]);
+
+/** Mõ cá: gốc ở tâm, khe quay ra +Z */
+function drum(at: V): THREE.BufferGeometry[] {
+  const [x, y, z] = at, grain = (p: THREE.Vector3) => tint(WOOD, 0.86 + 0.22 * Math.sin((p.y - y) * 46 + Math.sin(p.x * 13) * 2.4));
+  return [
+    piece(ball(0.36, 2), grain, MATTER.leather, { at, size: [1.16, 0.94, 0.96] }),
+    // khe miệng mõ và hai môi khe
+    piece(capsule([[x - 0.34, y - 0.05, z + 0.25], [x, y - 0.1, z + 0.355], [x + 0.34, y - 0.05, z + 0.25]], 0.046, { n: 5, k: 5 }), 0x140604),
+    gold(limb([[x - 0.35, y + 0.02, z + 0.25], [x, y - 0.025, z + 0.365], [x + 0.35, y + 0.02, z + 0.25]], 0.017, { n: 5, k: 3 })),
+    ...[-0.27, 0.27].map((d) => gold(hoop(0.3, 0.028, 'x', 10, 3), { at: [x + d, y, z], size: [1, 0.95, 0.97] })),
+    // mắt cá chạm nổi và núm treo
+    ...[-1, 1].map((s) => gold(ball(0.05, 1), { at: [x + s * 0.15, y + 0.1, z + 0.31] })),
+    piece(hoop(0.09, 0.032, 'z', 8, 4), WOOD2, MATTER.leather, { at: [x, y + 0.35, z] }),
+  ];
+}
+/** Đèn lồng giấy: gốc ở tâm */
+function paperLamp(x: number, y: number, z: number): THREE.BufferGeometry[] {
+  const belly: [number, number][] = [[0.1, -0.2], [0.21, -0.13], [0.25, 0], [0.21, 0.13], [0.1, 0.2]];
+  return [
+    piece(lathe(belly, 10, 180), (p) => blend(0xffd060, 0xe8561c, Math.min(1, Math.abs(p.y - y) * 4.4)), 0.34, { at: [x, y, z] }),
+    ...Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * TAU; return piece(limb(belly.map(([r, h]): V => [x + Math.sin(a) * r * 1.03, y + h, z + Math.cos(a) * r * 1.03]), 0.012, { n: 4, k: 3 }), WOOD2); }),
+    ...[-0.21, 0.21].map((d) => gold(lathe([[0, -0.03], [0.12, -0.03], [0.12, 0.03], [0, 0.04]], 6), { at: [x, y + d, z] })),
+    piece(limb([[x, y - 0.24, z], [x, y - 0.33, z]], (t) => 0.02 + t * 0.05, { n: 2, k: 6 }), RED),
+    piece(limb([[x, y - 0.33, z], [x, y - 0.44, z]], (t) => 0.06 * (1 - t) + 0.008, { n: 2, k: 6 }), tint(RED, 1.35)),
+  ];
+}
+/** Mõ Canh: mõ cá đeo chéo vai, sào tre sau lưng treo đèn lồng, nón lính */
+export const dressWatch = (bone: Bone): void => dress('watch', bone, () => {
+  const d: V = [-0.66, -0.06, 0.26];
+  return [
+    ['chest', [
+      ...drum(d),
+      // dây đeo: qua vai phải, vòng sau lưng về đáy mõ
+      piece(limb([[-0.66, 0.3, 0.26], [-0.25, 0.1, 0.24], [0.24, 0.14, 0.08], [0.24, 0.06, -0.2], [-0.15, -0.22, -0.2], [-0.5, -0.3, 0.12]], 0.035, { n: 12, k: 4, flat: [1.4, 0.7] }), 0x7a4a22, MATTER.leather),
+      // dùi gõ giắt trên mõ
+      piece(capsule([[-1.04, 0.22, 0.55], [-0.4, 0.34, 0.5]], 0.028, { n: 3, k: 5 }), 0xc08a50, MATTER.leather),
+      piece(ball(0.08, 1), RED, MATTER.cloth, { at: [-1.04, 0.22, 0.55] }),
+      // sào tre cong ra bên, đốt sáng hơn
+      piece(limb([[0.08, -0.32, -0.26], [0.16, 0.7, -0.42], [0.34, 1.6, -0.4], [0.62, 1.93, -0.24], [0.86, 1.8, -0.14]], (t) => 0.045 - t * 0.02, { n: 11, k: 5 }), 0x9a8a3c, MATTER.leather),
+      ...([[0.13, 0.3, -0.37], [0.2, 0.95, -0.43], [0.34, 1.6, -0.4]] as V[]).map((at) => piece(hoop(0.045, 0.016, 'y', 8, 3), 0xd0b860, MATTER.leather, { at })),
+      piece(limb([[0.86, 1.8, -0.14], [0.86, 1.64, -0.14]], 0.01, { n: 1, k: 3 }), WOOD2),
+      ...paperLamp(0.86, 1.42, -0.14),
+    ]],
+    ['head', [
+      // nón dấu: chóp thấp vành đỏ, núm đồng
+      piece(lathe([[0.4, 0.8], [0.62, 0.74], [0.6, 0.79], [0.4, 0.93], [0.2, 1.06], [0, 1.12]], 14, 60), (p) => blend(0x8a6a2c, 0xcca450, ss(0.74, 1.1, p.y)), MATTER.leather),
+      piece(hoop(0.61, 0.028, 'y', 14, 3), RED, MATTER.cloth, { at: [0, 0.765, 0] }),
+      piece(hoop(0.34, 0.03, 'y', 10, 3), RED, MATTER.cloth, { at: [0, 0.975, 0] }),
+      gold(ball(0.075, 1), { at: [0, 1.15, 0] }),
+      piece(limb([[0, 1.18, 0], [0, 1.28, -0.08], [0, 1.16, -0.24]], (t) => 0.05 * (1 - t) + 0.006, { n: 4, k: 5 }), tint(RED, 1.3), MATTER.hair),
+    ]],
+  ];
+});
+/** Bà Ru: khăn trùm ôm đầu (dưới vành mũ), áo choàng vai xếp nếp, chuỗi hạt sáng */
+export const dressLull = (bone: Bone): void => dress('lull', bone, () => {
+  // góc 0 là phía trước; khăn hở một khoảng trước mặt
+  const hood = (u: number, v: number): V => {
+    const open = 0.95 + 0.32 * Math.sin(v * Math.PI * 1.5) - 0.42 * ss(0.65, 1, v), a = open + u * (TAU - open * 2), back = ss(-0.2, -1, Math.cos(a)), fold = 1 + 0.06 * Math.sin(a * 11) * ss(0.15, 1, v);
+    const r = (0.17 + 0.34 * Math.sin(Math.min(1, v * 1.9) * Math.PI / 2) + 0.06 * ss(0.6, 1, v)) * fold;
+    return [Math.sin(a) * r, 0.8 - v * (0.8 + 0.38 * back), Math.cos(a) * r - 0.04 - 0.1 * back * v];
+  };
+  const edge = (u: number): V[] => Array.from({ length: 9 }, (_, i) => hood(u, i / 8));
+  const cape = (u: number, v: number): V => {
+    const a = u * TAU, r = (0.24 + 0.4 * Math.sin(v * Math.PI / 2)) * (1 + 0.09 * Math.sin(a * 12) * v);
+    return [Math.sin(a) * r, 0.36 - v * 0.62 - 0.025 * Math.cos(a * 12) * v, Math.cos(a) * r * 0.86];
+  };
+  return [
+    ['head', [
+      piece(surf(20, 7, hood), (p) => blend(VIOLET2, 0x8a3cac, ss(-0.2, 0.8, p.y)), MATTER.cloth, { two: 0x1e0c30 }),
+      ...[0, 1].map((u) => gold(limb(edge(u), (t) => 0.032 - t * 0.012, { n: 12, k: 4 }))),
+      ...[0, 1].flatMap((u) => [0.4, 0.72].map((v, i) => { const [x, y, z] = hood(u, v); return piece(ball(0.032, 0), 0xd8b0ff, 0.45, { at: [x * 1.04, y, z + 0.035] }); })),
+    ]],
+    ['chest', [
+      piece(surf(36, 3, cape, { wrap: true }), (p) => blend(VIOLET, VIOLET2, ss(0.3, -0.25, p.y)), MATTER.cloth, { two: 0x1e0c30 }),
+      gold(limb(Array.from({ length: 19 }, (_, i) => cape((i % 18) / 18, 1)), 0.022, { n: 30, k: 3 })),
+      ...Array.from({ length: 9 }, (_, i) => { const u = (i / 8 - 0.5) * 0.44, [x, y, z] = cape((u + 1) % 1, 0.74 + 0.2 * Math.cos((i / 8 - 0.5) * Math.PI)); return piece(ball(i === 4 ? 0.06 : 0.033, i === 4 ? 1 : 0), 0xd8b0ff, 0.42, { at: [x * 1.06, y, z * 1.06] }); }),
+    ]],
+  ];
+});
+/** Tướng Ngủ: mũ trụ gờ vàng ngù đỏ, sừng cong, giáp vai ba lớp, đai treo chùm chìa sáng */
+export const dressGeneral = (bone: Bone): void => dress('general', bone, () => {
+  const iron = (p: THREE.Vector3) => blend(0x232650, 0x47528c, ss(0.7, 1.5, p.y));
+  const horn = (s: number): V[] => [[s * 0.62, 1.04, -0.02], [s * 1.02, 1.1, -0.02], [s * 1.24, 1.32, 0.04], [s * 1.14, 1.68, 0.16]];
+  const key = (x: number, y: number, z: number, lean: number) => [
+    piece(hoop(0.062, 0.022, 'z', 8, 3), 0xffca48, 0.4, { at: [x, y, z] }),
+    piece(capsule([[x, y - 0.06, z], [x + lean, y - 0.3, z + 0.02]], 0.022, { n: 2, k: 4 }), 0xffca48, 0.4),
+    ...[0.25].map((d) => piece(capsule([[x + lean * d * 3.4, y - d, z + 0.02], [x + lean * d * 3.4 + 0.085, y - d, z + 0.02]], 0.019, { n: 1, k: 3 }), 0xffca48, 0.4)),
+  ];
+  /** một lá giáp quanh đầu từ góc -span tới span (0 = trước mặt) */
+  const lame = (from: number, span: number, y0: number, y1: number, r0: number, r1: number, dip = 0) => (u: number, v: number): V => {
+    const a = from + u * span, r = r0 + (r1 - r0) * v;
+    return [Math.sin(a) * r, y0 + (y1 - y0) * v - dip * v * ss(0, -1, Math.cos(a)), Math.cos(a) * r];
+  };
+  const GAP = 1.05, brow = lame(-GAP, GAP * 2, 0.9, 0.72, 0.72, 0.69);
+  const nape = [[0.92, 0.68, 0.72, 0.79], [0.74, 0.5, 0.75, 0.83], [0.56, 0.3, 0.78, 0.88]].map(([y0, y1, r0, r1], i) => lame(GAP, TAU - GAP * 2, y0, y1, r0, r1, i * 0.04));
+  return [
+    ['head', [
+      // chóp mũ: đáy ở trên mắt
+      piece(lathe([[0.72, 0.87], [0.7, 1.02], [0.61, 1.2], [0.43, 1.35], [0.22, 1.44], [0, 1.47]], 13, 70), iron, MATTER.metal),
+      gold(hoop(0.725, 0.052, 'y', 14, 3), { at: [0, 0.88, 0] }),
+      piece(surf(8, 1, brow), tint(IRON, 0.85), MATTER.metal),
+      gold(limb(Array.from({ length: 5 }, (_, i) => brow(i / 4, 1)), 0.028, { n: 8, k: 3 })),
+      ...nape.map((f, i) => piece(surf(10, 1, f), tint(IRON, 1.25 - i * 0.2), MATTER.metal, { two: 0x14142a })),
+      gold(limb(Array.from({ length: 11 }, (_, i) => nape[2](i / 10, 1)), 0.03, { n: 10, k: 3 })),
+      // gờ dọc và huy hiệu trán
+      gold(limb([[0, 1, 0.72], [0, 1.24, 0.59], [0, 1.46, 0.18], [0, 1.46, -0.22], [0, 1.24, -0.59], [0, 1, -0.72]], 0.038, { n: 6, k: 3 })),
+      gold(ball(0.11, 0), { at: [0, 1.04, 0.7], size: [1, 1.2, 0.45] }),
+      // ngù lông đỏ mềm
+      gold(lathe([[0.11, 1.44], [0.07, 1.52], [0.1, 1.62], [0, 1.63]], 6)),
+      ...[-0.14, 0, 0.14].map((x, i) => piece(limb([[x * 0.25, 1.6, 0], [x * 0.8, 1.92, -0.14], [x * 1.4, 1.84 - (i % 2) * 0.08, -0.52], [x * 1.7, 1.5 - (i % 2) * 0.1, -0.74]], (t) => 0.11 * Math.sin(Math.min(1, t * 1.6 + 0.15) * Math.PI / 2) * (1 - t * t) + 0.005, { n: 4, k: 4 }), tint(RED, 0.9 + (i % 3) * 0.2), MATTER.hair)),
+      ...[-1, 1].flatMap((s) => [
+        piece(limb(horn(s), (t) => 0.17 * (1 - t) ** 0.8 * (1 + 0.07 * Math.sin(t * 34)) + 0.006, { n: 6, k: 5 }), (p) => blend(0x8a6a4a, BONE, ss(1.05, 1.6, p.y)), MATTER.bone),
+        gold(hoop(0.17, 0.035, 'x', 8, 3), { at: [s * 0.79, 1.07, -0.02] }),
+      ]),
+    ]],
+    ['chest', [-1, 1].flatMap((s) => [
+      ...[0, 1, 2].flatMap((i) => {
+        const at: V = [s * (0.5 + i * 0.16), 0.33 - i * 0.16, 0], r = 0.3 - i * 0.02, tilt: V = [0, 0, -s * (0.25 + i * 0.22)];
+        return [
+          piece(lathe([[r, 0], [r * 0.82, 0.08], [0, 0.14]], 8, 70), tint(IRON, 1.35 - i * 0.22), MATTER.metal, { at, rot: tilt, size: [1, 1, 1.1] }),
+          gold(hoop(r, 0.032, 'y', 8, 3), { at, rot: tilt, size: [1, 1, 1.1] }),
+          ...(i < 2 ? [] : [piece(lathe([[0, 0.02], [r, 0]], 8), 0x14142a, MATTER.leather, { at, rot: tilt, size: [1, 1, 1.1] })]),
+        ];
+      }),
+    ])],
+    ['hips', [
+      piece(lathe([[0.46, -0.12], [0.49, 0.02], [0.45, 0.14]], 10), RED, MATTER.cloth),
+      gold(hoop(0.465, 0.026, 'y', 10, 3), { at: [0, 0.12, 0] }),
+      piece(rag(0.17, -0.08, -0.52, (_x, v) => 0.47 + v * 0.1, 0.06, 5, 2), (p) => blend(RED, 0x5a1438, ss(-0.1, -0.5, p.y)), MATTER.cloth, { two: 0x2a0818 }),
+      gold(ball(0.1, 0), { at: [0, 0.01, 0.5], size: [1, 1, 0.5] }),
+      // vòng chìa bên hông: ba chiếc chìa to, tự sáng
+      piece(hoop(0.14, 0.028, 'z', 7, 3), 0xffd870, 0.4, { at: [0.54, -0.1, 0.46] }),
+      ...key(0.36, -0.22, 0.54, -0.08), ...key(0.54, -0.27, 0.57, 0.01), ...key(0.72, -0.21, 0.5, 0.1),
+    ]],
+  ];
+});
 
 // ── Dấu trên sàn và trên đầu ──
 const SEG = 24, CONES = 6, RINGS = 10, LULLS = 6, MARKS = 64;

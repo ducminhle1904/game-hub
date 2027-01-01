@@ -6,7 +6,8 @@ import { dressGeneral, dressLull, dressWatch } from './foes-sleep.ts';
 import type { ClassId, EnemyKind } from '../../../shared/types.ts';
 import { eelBody, eelDress, hookerDress, turtleBody, turtleDress } from './foes-tide.ts';
 import { frogBody, frogDress, polerDress } from './foes-raft.ts';
-import { dressDrummer, loadVillage } from './foes-village.ts';
+import { dressDrummer } from './foes-village.ts';
+import { dressMimic, pileBody, skullBody } from './foes-bones.ts';
 import { treantCore } from './treant.ts';
 import { dressBlower, dressLongarm, dressMoth, mothBody } from './foes-lantern.ts';
 import { keeperCore, keeperDress } from './foes-keeper.ts';
@@ -33,18 +34,18 @@ export interface Def {
 }
 const hero = (file: string, o: Partial<Def> = {}): Def => ({ file, scale: 0.92, head: 2.55, blob: 0.75, glow: 0xffffff, rim: 0x6a86d8, skinned: true, idle: 'Idle', walk: 'Walking_A', run: 'Running_A', ...o });
 export const HEROES: Record<ClassId, Def> = {
-  // giáo dựng đứng, khiên quay ra trước
-  warrior: hero('hero_warrior', { tip: [0, 1.8, 0], carry: [{ bone: 'handslot.r', euler: [0, 0, 1.4] }, { bone: 'handslot.l', euler: [-0.95, 0, 0] }] }),
-  mage: hero('hero_mage', { tip: [0, 1.45, 0], carry: [{ bone: 'handslot.r', euler: [0, 0.2, 1.45] }] }),
+  // giáo dựng đứng (xoay cả bàn tay cho ngón ôm cán), khiên quay ra trước
+  warrior: hero('hero_warrior', { tip: [0, 1.8, 0], carry: [{ bone: 'hand.r', euler: [0, 0, 1.4] }, { bone: 'handslot.l', euler: [-0.95, 0, 0] }] }),
+  mage: hero('hero_mage', { tip: [0, 1.45, 0], carry: [{ bone: 'hand.r', euler: [-0.2, 0, 1.45] }] }),
   // cung dựng đứng cạnh người, tay đưa ra ngoài cho khỏi khuất đầu; lúc giương cung clip đã đặt đúng nên không xoay
-  archer: hero('hero_archer', { tip: [0, 0.1, 0], carry: [{ bone: 'upperarm.l', euler: [0.412, -0.243, 0.208] }, { bone: 'handslot.l', euler: [0, 0.771, 1.742] }] }),
-  healer: hero('hero_healer', { tip: [0.24, 1.29, 0.01], carry: [{ bone: 'handslot.r', euler: [0, 0.25, 1.45] }] }),
-  heracles: hero('hero_heracles', { tip: [0, 1.2, 0], head: 2.75, carry: [{ bone: 'handslot.r', euler: [-1.731, 0.14, 1.918] }] }),
-  orpheus: hero('hero_orpheus', { tip: [0, 0.1, 0], head: 2.8, carry: [{ bone: 'handslot.l', euler: [-1.487, 0.011, -1.575] }] }),
+  archer: hero('hero_archer', { tip: [0, 0.1, 0], carry: [{ bone: 'upperarm.l', euler: [0.412, -0.243, 0.208] }, { bone: 'hand.l', euler: [0.771, 0, 1.742] }] }),
+  healer: hero('hero_healer', { tip: [0.24, 1.29, 0.01], carry: [{ bone: 'hand.r', euler: [-0.25, 0, 1.45] }] }),
+  heracles: hero('hero_heracles', { tip: [0, 1.2, 0], head: 2.75, carry: [{ bone: 'hand.r', euler: [-2.418, -1.358, -0.511] }] }),
+  orpheus: hero('hero_orpheus', { tip: [0, 0.1, 0], head: 2.8, carry: [{ bone: 'hand.l', euler: [0.131, 1.486, -1.705] }] }),
   medusa: hero('hero_medusa', { tip: [0, 0.1, 0], head: 2.85 }),
-  perseus: hero('hero_perseus', { tip: [0.2, 0.95, 0], head: 2.75, carry: [{ bone: 'handslot.r', euler: [0, 0, 1.4] }, { bone: 'handslot.l', euler: [-0.95, 0, 0] }] }),
-  odysseus: hero('hero_odysseus', { tip: [0, 0.1, 0], head: 2.8, carry: [{ bone: 'upperarm.l', euler: [0.412, -0.243, 0.208] }, { bone: 'handslot.l', euler: [0, 0.771, 1.742] }] }),
-  circe: hero('hero_circe', { tip: [0, 0.9, 0], head: 2.75, carry: [{ bone: 'handslot.r', euler: [0, 0.2, 1.45] }] }),
+  perseus: hero('hero_perseus', { tip: [0.2, 0.95, 0], head: 2.75, carry: [{ bone: 'hand.r', euler: [0, 0, 1.4] }, { bone: 'handslot.l', euler: [-0.95, 0, 0] }] }),
+  odysseus: hero('hero_odysseus', { tip: [0, 0.1, 0], head: 2.8, carry: [{ bone: 'upperarm.l', euler: [0.412, -0.243, 0.208] }, { bone: 'hand.l', euler: [0.771, 0, 1.742] }] }),
+  circe: hero('hero_circe', { tip: [0, 0.9, 0], head: 2.75, carry: [{ bone: 'hand.r', euler: [-0.2, 0, 1.45] }] }),
 };
 const foe = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<Def> = {}): Def =>
   ({ file, scale, head: 2.4 * scale, blob: 0.75 * scale, glow, rim: 0x8a5a9a, skinned: true, atk, /* Walking_D sải quá ngắn so với tốc độ trong config, chân trượt */ idle: 'Idle_Combat', walk: 'Running_B', run: 'Running_C', ...o });
@@ -64,31 +65,31 @@ export const FOES: Record<EnemyKind, Def> = {
   shooter: foe('foe_shooter', 0.88, 0x8dff5a, [{ clip: '2H_Ranged_Shoot', hit: 0.3 }]),
   guard: foe('foe_guard', 1.02, 0x55d8ff, [sweep, { clip: 'Block_Attack', hit: 0.4 }]),
   caster: foe('foe_caster', 0.95, 0xd46bff, [{ clip: 'Spellcast_Shoot', hit: 0.4 }, { clip: 'Spellcast_Raise', hit: 1.1 }]),
-  skull: foe('foe_skull', 1.15, 0xffffff, [], { skinned: false, head: 1.3, blob: 0.5 }),
+  skull: foe('skull', 1.15, 0xffffff, [], { skinned: false, head: 1.3, blob: 0.5, make: skullBody }),
   brute: foe('foe_brute', 1.55, 0xff4a2a, [big, spin, jump], { walk: 'Running_B', run: 'Running_B' }),
   king: foe('foe_king', 2.5, 0xd27aff, [big, wide, spin, jump, { clip: 'Spellcast_Summon', hit: 2.4 }, { clip: 'Taunt_Longer', hit: 1.4 }], { head: 6.6, blob: 2, rim: 0xa050ff, walk: 'Walking_D_Skeletons', run: 'Walking_D_Skeletons' }),
-  pile: foe('foe_pile', 1.25, 0x58c8ff, [], { skinned: false, head: 1.6, blob: 1.2, rim: 0x3a9aff }),
-  mimic: foe('foe_minion', 0.95, 0xff5a7a, [chop, slash]),
+  pile: foe('pile', 1.25, 0x58c8ff, [], { skinned: false, head: 1.6, blob: 1.2, rim: 0x3a9aff, make: pileBody }),
+  mimic: foe('foe_minion', 0.95, 0xff5a7a, [chop, slash], { dress: (bone) => dressMimic(bone('chest')!) }),
   lurker: foe('foe_minion', 0.9, 0x9affc8, [chop, slash]),
   eel: foe('eel', 1.1, 0x6fffe8, [], { skinned: false, head: 1.4, blob: 0.7, rim: 0x3ac8c0, make: eelBody, dress: eelDress }),
-  hooker: foe('foe_minion', 0.98, 0x6fffe8, [{ clip: 'Throw', hit: 0.55 }], { rim: 0x3ac8c0, dress: hookerDress }),
+  hooker: foe('foe_bones', 0.98, 0x6fffe8, [{ clip: 'Throw', hit: 0.55 }], { rim: 0x3ac8c0, dress: hookerDress }),
   turtle: foe('turtle', 1, 0x6fffe8, [], { skinned: false, head: 4.3, blob: 2.1, rim: 0x3ac8c0, make: turtleBody, dress: turtleDress }),
-  watch: foe('foe_minion', 0.98, 0xffc060, [chop, { clip: 'Spellcast_Raise', hit: 1.1 }], { walk: 'Walking_D_Skeletons', head: 3, dress: dressWatch }),
+  watch: foe('foe_bones', 0.98, 0xffc060, [chop, { clip: 'Spellcast_Raise', hit: 1.1 }], { walk: 'Walking_D_Skeletons', head: 3, dress: dressWatch }),
   lull: foe('foe_caster', 1.02, 0xc890ff, [{ clip: 'Spellcast_Raise', hit: 1.1 }], { idle: 'Sit_Floor_Idle', dress: dressLull }),
   general: foe('foe_brute', 1.3, 0xffb040, [{ clip: 'Taunt', hit: 0.9 }, wide, big], { walk: 'Running_B', run: 'Running_B', rim: 0xc08a45, dress: dressGeneral }),
   shade: foe('foe_minion', 0.94, 0xb08aff, [], { rim: 0x6a40d0 }),
   moth: foe('moth', 1.1, 0xffffff, [], { skinned: false, make: mothBody, dress: (_b, part, root) => dressMoth(part, root), head: 2.2, blob: 0.4, rim: 0x9a70c0 }),
   blower: foe('foe_shooter', 0.98, 0xffb060, [{ clip: 'Spellcast_Shoot', hit: 0.4 }], { dress: dressBlower, rim: 0xc06040 }),
   keeper: foe('keeper', 1.5, 0xbfffe6, [], { skinned: false, head: 4.2, blob: 1.5, rim: 0x40c090, make: keeperCore, dress: (_b, _p, root) => keeperDress(root) }),
-  longarm: foe('foe_minion', 1.5, 0xd0a0ff, [slash, { clip: '2H_Melee_Attack_Spin', hit: 1.0 }], { dress: dressLongarm, rim: 0x8a50e0, blob: 1.3, head: 3.7 }),
+  longarm: foe('foe_bones', 1.5, 0xd0a0ff, [slash, { clip: '2H_Melee_Attack_Spin', hit: 1.0 }], { dress: dressLongarm, rim: 0x8a50e0, blob: 1.3, head: 3.7 }),
   // số `hit` khớp bảng HIT ở packages/assets/tools/dungeon/beasts/clips-*.mjs
   boar: beast('boar', 1.25, 0xff7a30, [{ clip: 'paw', hit: 1.2, rest: 0 }, { clip: 'gore', hit: 0.3 }], { head: 2.3, blob: 1, rim: 0xc08a60, dash: 'charge' }),
   tiger: beast('tiger', 1.12, 0xffc23a, [{ clip: 'swipe', hit: 0.5 }, { clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }, { clip: 'roar', hit: 0.55, rest: 1.1 }], { head: 2.9, blob: 1.5, rim: 0xe8e0c0, call: 'roar', large: true, plant: true }),
   // Chương 3
-  tranh: foe('foe_minion', 0.98, 0x9affc8, [], { rim: 0x60c090, dress: dressTranh, fade: 0.4 }),
+  tranh: foe('foe_bones', 0.98, 0x9affc8, [], { rim: 0x60c090, dress: dressTranh, fade: 0.4 }),
   frog: foe('frog', 1.1, 0x8dff5a, [], { skinned: false, head: 1.9, blob: 0.85, rim: 0x60a040, make: frogBody, dress: frogDress }),
-  poler: foe('foe_minion', 0.98, 0x6fffe8, [sweep], { rim: 0x3ac8c0, head: 3, dress: polerDress }),
-  drummer: foe('foe_minion', 0.9, 0xffc060, [chop], { rim: 0xc08a45, head: 2.5, dress: dressDrummer, gear: loadVillage }),
+  poler: foe('foe_bones', 0.98, 0x6fffe8, [sweep], { rim: 0x3ac8c0, head: 3, dress: polerDress }),
+  drummer: foe('foe_bones', 0.9, 0xffc060, [chop], { rim: 0xc08a45, head: 2.5, dress: dressDrummer }),
   root: foe('treant', 1, 0xc0e080, [], { skinned: false, head: 1.6, blob: 0.1, rim: 0x709040, make: treantCore }),
   treant: foe('treant', 1, 0xc0e080, [], { skinned: false, head: 6.2, blob: 2.4, rim: 0x709040, make: treantCore }),
 };

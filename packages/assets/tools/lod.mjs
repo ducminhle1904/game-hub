@@ -2,7 +2,7 @@
 import { MeshoptSimplifier } from 'meshoptimizer';
 
 /** Tách theo mảnh liên thông (hàn theo vị trí): mỗi tàu lá, phiến lá là một mảnh. */
-function parts({ data, idx }) {
+export function parts({ data, idx }) {
   const ids = new Map(), at = [];
   for (let v = 0; v < data.length / 9; v++) {
     const k = [0, 1, 2].map((i) => Math.round(data[v * 9 + i] * 1e4)).join();

@@ -51,7 +51,9 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 
 - Icon chiêu, chân dung, biểu cảm nằm trong một tấm `/icons/dungeon.webp`, chụp từ model thật. Danh sách ô ở `client/src/ui/pics.ts`; đổi model hay danh sách thì chụp lại bằng `node tools/pics.mjs <địa chỉ Vite>`.
 - Phần tự sáng tô trắng trong Blender, game nhân màu vào.
-- Mười tướng (Achilles `warrior`, Medea `mage`, Asclepius `healer`, Atalanta `archer`, id giữ theo dữ liệu đã lưu; `heracles`, `orpheus`, `medusa`, `perseus`, `odysseus`, `circe`) là thân KayKit cộng đồ dựng ở `packages/assets/tools/dungeon/greek.mjs`. Dựng riêng: `build-dungeon.mjs --only=hero_`.
+- Mười tướng (Achilles `warrior`, Medea `mage`, Asclepius `healer`, Atalanta `archer`, id giữ theo dữ liệu đã lưu; `heracles`, `orpheus`, `medusa`, `perseus`, `odysseus`, `circe`) nặn bằng code, mỗi người một file `packages/assets/tools/dungeon/greek-<tên>.mjs`, chỉ mượn bộ xương KayKit: mặt, tay, tóc ở `sculpt.mjs`, đồ mặc ở `garb.mjs`. Quái hầm mộ ở `bones*.mjs`, cùng thân xương `bones.mjs`. Dựng riêng: `build-dungeon.mjs --only=hero_`, thử ra chỗ khác bằng `OUT_DIR`.
+- Đồ đeo và thân của quái chương 2, 3 nặn lúc chạy bằng `render/mold.ts` (`foes-*.ts`, `keeper.ts`), đeo lên thân xương trong GLB. Đổi thân xương thì chụp lại mọi con đeo đồ trên nó.
+- Khối nổ lửa, băng, sét ở `render/blast.ts`. Khối lửa đặc che người, nên nhân vật đứng trong đó được vẽ lại kèm viền sáng.
 - Năng lực của tướng (`melee`, `guard`, `tie`, `elem`...) khai trên `ClassDef`; chỉ rẽ theo id ở chỗ chạy chiêu và vẽ chiêu. Vũ khí dài dựng lên khi không đánh bằng `Def.carry` (`rigs.ts`). Hình trạng thái của ba tướng sau (nâng quái, ru ngủ, bóng đi theo, hoá đá) ở `render/heroes2.ts`; của Perseus, Odysseus, Circe cùng táo vàng ở `server/heroes3.ts`, `render/heroes3.ts`, đàn thú ở `render/beasts3.ts`.
 - Mỗi vũ khí có tiếng ra đòn, tiếng trúng và hình trúng riêng, khai ở `client/src/weapons.ts`; `tests/weapons.test.ts` đỏ nếu hai tướng chung tiếng. Server không báo đòn nào trúng, client suy từ `skill` a và đạn đang bay.
 - Chỉ tải GLB tướng đang dùng (`render/cast.ts`): menu bốn người, sảnh theo thẻ đang chọn, trận theo phòng; ngựa gỗ, bẫy, thú theo `propsFor()`; di vật tải ngầm bằng `camp.wantRelics()`, chưa về thì bệ hiện viên ngọc. Chỗ cần model thì gọi `actors.want()`, đừng nạp cả `HEROES`.
@@ -148,4 +150,4 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - `/dungeon/dev-stage.html`, `dev-actors.html`, `dev-ui.html`, `dev-camp.html`: xem riêng cảnh, nhân vật và hiệu ứng, giao diện, các khu trại. `window.__game` trong trang chơi mở mọi phần cho máy thử.
 
 ## Ngân sách
-60 FPS ở 1600x900 mức `high` với 4 người và 24 quái. Dưới 160 draw call, dưới 350 nghìn tam giác tính cả bóng. Quái dưới 2.500 tam giác, anh hùng dưới 12.000, đồ tương tác dưới 1.800, di vật dưới 900. GLB tải từ menu tới tầng 1 dưới 4 MB.
+60 FPS ở 1600x900 mức `high` với 4 người và 24 quái. Dưới 160 draw call, dưới 350 nghìn tam giác tính cả bóng. Quái dưới 2.500 tam giác, quái đeo thêm đồ (chương 2, 3) dưới 4.300 cả con, trùm dưới 6.000, anh hùng dưới 12.000, đồ tương tác dưới 1.800, di vật dưới 900. GLB tải từ menu tới tầng 1 dưới 4 MB.

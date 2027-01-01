@@ -2,76 +2,121 @@
 // Hình dựng bằng code (tô màu đỉnh, ngẫu nhiên có hạt giống), mỗi phần một lưới: thân, hai tay, mắt, ánh đèn.
 import * as THREE from 'three';
 import { rng } from '@hub/core/math.ts';
-import { merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
+import { merge, paint, place } from '@hub/core/render/geometry.ts';
+import { MATTER } from './actor-material.ts';
+import { ball, blend, capsule, hoop, lathe, limb, mold, piece, ss, surf, tint, type V } from './mold.ts';
 
 const rand = rng(29);
-const CLOTH = 0x3a3050, CLOTH2 = 0x584878, HEM = 0x261c38, BONE = 0xd9cfb4, BRONZE = 0xc08a45, IRON = 0x3c3a4c;
-type V = [number, number, number];
-const UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4();
-/** ống thuôn từ a tới b */
-function limb(a: V, b: V, r0: number, r1: number, hex: number, seg = 7): THREE.BufferGeometry {
-  A.set(...a); B.set(...b).sub(A);
-  const len = B.length(), g = new THREE.CylinderGeometry(r1, r0, len, seg).translate(0, len / 2, 0);
-  g.applyMatrix4(M.compose(A, Q.setFromUnitVectors(UP, B.normalize()), new THREE.Vector3(1, 1, 1)));
-  return paint(g, hex, 0.06, rand);
-}
-const lathe = (profile: [number, number][], seg: number, hex: number, from = 0, len = Math.PI * 2) => paint(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg, from, len), hex, 0.08, rand);
-const ball = (r: number, hex: number, x: number, y: number, z: number, s: V = [1, 1, 1]) => place(paint(new THREE.SphereGeometry(r, 10, 7), hex, 0.05, rand), x, y, z, 0, s);
+const A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4();
+const CLOTH = 0x1c2a62, CLOTH2 = 0x2c3e86, HEM = 0x142048, BONE = 0xd9cfb4, BRONZE = 0xc8914a, ROPE = 0xa89060, TAU = Math.PI * 2;
+const bronze = (g: THREE.BufferGeometry, o: Parameters<typeof piece>[3] = {}) => piece(g, BRONZE, MATTER.metal, o);
 
 /** bàn tay xương: cẳng tay dọc +Y từ gốc, ngón cong về +Z */
 function handGeo(): THREE.BufferGeometry {
-  const out = [limb([0, 0, 0], [0, 0.34, 0], 0.055, 0.038, BONE, 5), ball(0.07, BONE, 0, 0.38, 0, [1.3, 1, 0.6])];
+  const stick = (pts: V[], r0: number, r1: number) => piece(limb(pts, (t) => r0 + (r1 - r0) * t, { n: pts.length - 1, k: 4 }), BONE, MATTER.bone);
+  const out = [stick([[0, 0, 0], [0, 0.17, 0], [0, 0.34, 0]], 0.042, 0.03), piece(ball(0.062, 1), BONE, MATTER.bone, { at: [0, 0.39, 0], size: [1.25, 1.05, 0.55] })];
   for (let i = -1.5; i <= 1.5; i++) {
-    const x = i * 0.05, tip: V = [x * 2.1, 0.57 - Math.abs(i) * 0.03, 0.02];
-    out.push(limb([x, 0.4, 0], tip, 0.024, 0.019, BONE, 4), limb(tip, [x * 2.3, tip[1] + 0.08, 0.11], 0.019, 0.006, BONE, 4));
+    const x = i * 0.048, mid: V = [x * 1.9, 0.53 - Math.abs(i) * 0.02, 0.01], tip: V = [x * 2.25, 0.62 - Math.abs(i) * 0.035, 0.06];
+    out.push(stick([[x, 0.41, 0], mid], 0.023, 0.018), stick([mid, tip, [x * 2.3, tip[1] + 0.04, 0.13]], 0.017, 0.004));
   }
-  out.push(limb([0.07, 0.35, 0.02], [0.17, 0.46, 0.09], 0.026, 0.008, BONE, 4));
-  return merge(out);
+  out.push(stick([[0.06, 0.36, 0.02], [0.15, 0.44, 0.06], [0.17, 0.5, 0.12]], 0.025, 0.006));
+  return mold(out, { belly: 0.15, foot: 0.75 });
 }
 let HAND: THREE.BufferGeometry | null = null;
 export const boneHand = (): THREE.BufferGeometry => (HAND ??= handGeo());
 export const BONE_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: 0x2a3a30 });
 
+/** bán kính áo theo chiều cao [y, r] */
+const WIDTH: [number, number][] = [[2.06, 0.16], [1.94, 0.4], [1.72, 0.35], [1.36, 0.33], [1.14, 0.35], [0.82, 0.5], [0.46, 0.66]];
+const widthAt = (v: number): [number, number] => { const f = v * (WIDTH.length - 1), i = Math.min(WIDTH.length - 2, Math.floor(f)), t = f - i; return [WIDTH[i][0] + (WIDTH[i + 1][0] - WIDTH[i][0]) * t, WIDTH[i][1] + (WIDTH[i + 1][1] - WIDTH[i][1]) * t]; };
+/** điểm trên áo: nếp sâu dần xuống gấu */
+const gown = (u: number, v: number): V => {
+  const a = u * TAU, [y, r] = widthAt(v), fold = 1 + (0.17 * Math.sin(a * 9 + Math.sin(a * 2) * 1.5) + 0.04 * Math.sin(a * 19)) * ss(0.35, 1, v);
+  return [Math.sin(a) * r * fold, y + (v > 0.999 ? 0.09 * Math.sin(a * 13) + 0.05 * Math.sin(a * 29) : 0), Math.cos(a) * r * fold];
+};
+/** mũ trùm: t = 0 ở mép mặt, t = 1 ở chóp sau gáy; u vòng quanh mặt */
+const hood = (u: number, t: number): V => {
+  const a = u * TAU, r = 0.37 * Math.cos(t * Math.PI / 2 * 0.995) * (1 + 0.16 * Math.sin(t * Math.PI)) * (1 + 0.04 * Math.sin(a * 8) * t), up = Math.cos(a);
+  return [Math.sin(a) * r * 1.08, 2.3 + up * r * (up > 0 ? 1.08 : 1) + 0.1 * t - 0.12 * t * t * t, 0.33 - t * 0.8 - 0.1 * (1 - up) * (1 - t)];
+};
 function robe(): THREE.BufferGeometry {
+  const shade = (p: THREE.Vector3) => blend(HEM, CLOTH, ss(0.5, 1.5, p.y));
+  const collar = (u: number, v: number): V => {
+    const a = u * TAU, petal = Math.abs(Math.sin(a * 4)), r = (0.2 + 0.44 * Math.sin(v * Math.PI / 2)) * (1 + 0.1 * petal * v);
+    return [Math.sin(a) * r, 2.1 - v * v * (0.3 + 0.16 * petal), Math.cos(a) * r * 0.86 - 0.02];
+  };
   const out = [
-    // áo ngoài loe xuống, gấu hở cách đất: không có chân
-    lathe([[0.62, 0.5], [0.5, 0.85], [0.36, 1.35], [0.34, 1.7], [0.42, 1.98], [0.2, 2.14], [0, 2.16]], 18, CLOTH),
-    // khăn choàng vai
-    lathe([[0.62, 1.66], [0.55, 1.9], [0.3, 2.12]], 12, CLOTH2),
-    // mũ trùm: hở một khoảng phía trước (+Z), chóp kéo ra sau
-    place(lathe([[0.36, 1.98], [0.43, 2.2], [0.37, 2.45], [0.2, 2.58], [0, 2.62]], 16, CLOTH2, 0.95, Math.PI * 2 - 1.9), 0, 0, 0),
-    limb([0, 2.45, -0.2], [0, 2.3, -0.66], 0.2, 0.01, CLOTH2),
-    // lòng mũ tối đen
-    ball(0.3, 0x030207, 0, 2.26, -0.03, [1, 1.12, 0.85]),
-    lathe([[0.64, 0.56], [0.62, 0.5], [0.56, 0.62]], 18, BRONZE),
+    piece(surf(45, 10, gown, { wrap: true }), shade, MATTER.cloth),
+    // cổ lá sen tám cánh, viền sáng
+    piece(surf(32, 4, collar, { wrap: true }), (p) => blend(CLOTH, CLOTH2, ss(2.05, 1.7, p.y)), MATTER.cloth),
+    piece(limb(Array.from({ length: 33 }, (_, i) => collar((i % 32) / 32, 1)), 0.016, { n: 32, k: 3 }), 0x58b098, MATTER.cloth),
+    // mũ trùm sâu, lòng tối đen
+    piece(surf(22, 6, hood, { wrap: true }), (p) => blend(CLOTH2, CLOTH, ss(0.3, -0.4, p.z)), MATTER.cloth),
+    piece(limb(Array.from({ length: 29 }, (_, i) => hood((i % 28) / 28, 0)), 0.036, { n: 22, k: 4 }), CLOTH2, MATTER.cloth),
+    piece(ball(0.3, 1), 0x010104, MATTER.eye, { at: [0, 2.29, -0.04], size: [1.02, 1.08, 0.82] }),
+    // dây thừng ngang lưng: hai sợi bện và hai đầu thả
+    ...[0, Math.PI].map((ph) => piece(limb(Array.from({ length: 41 }, (_, i): V => { const a = ((i % 40) / 40) * TAU, w = a * 14 + ph, r = 0.365 + Math.cos(w) * 0.022; return [Math.sin(a) * r, 1.2 + Math.sin(w) * 0.022, Math.cos(a) * r]; }), 0.026, { n: 40, k: 3 }), ph ? tint(ROPE, 0.75) : ROPE, MATTER.leather)),
+    piece(ball(0.06, 1), ROPE, MATTER.leather, { at: [0.08, 1.2, 0.37] }),
+    ...[[0.05, 0.62, 0.53], [0.17, 0.8, 0.49]].flatMap(([x, y, z]) => [
+      piece(capsule([[0.08, 1.2, 0.38], [(0.08 + x) / 2, 1, 0.43], [x, y, z]], 0.022, { n: 8, k: 5 }), ROPE, MATTER.leather),
+      piece(limb([[x, y, z], [x, y - 0.14, z + 0.02]], (t) => 0.024 + t * 0.025, { n: 2, k: 6 }), tint(ROPE, 0.85), MATTER.hair),
+    ]),
   ];
-  // tà rách: nhiều dải nhọn dài ngắn khác nhau
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2 + rand() * 0.15, r = 0.56 + rand() * 0.07, len = 0.24 + rand() * 0.4;
-    const x = Math.sin(a), z = Math.cos(a);
-    out.push(limb([x * r, 0.62, z * r], [x * (r + 0.16 + rand() * 0.2), Math.max(0.05, 0.6 - len), z * (r + 0.16 + rand() * 0.2)], 0.11 + rand() * 0.04, 0.004, i % 3 ? HEM : CLOTH, 4));
+  // gấu tan thành sợi: xoắn, thuôn nhọn, ngả lục ở đầu
+  for (let i = 0; i < 28; i++) {
+    const u = (i + rand() * 0.5) / 28, a = u * TAU, from = gown(u, 0.93), len = 0.2 + rand() * 0.34, out2 = 0.1 + rand() * 0.2, sway = (rand() - 0.5) * 0.3;
+    const at = (k: number, s: number, y: number): V => [from[0] + Math.sin(a) * out2 * k + Math.cos(a) * sway * s, Math.max(0.04, y), from[2] + Math.cos(a) * out2 * k - Math.sin(a) * sway * s];
+    out.push(piece(limb([from, at(0.5, 0.7, from[1] - len * 0.55), at(1, -0.2, from[1] - len)], (t) => (0.055 + (i % 3) * 0.012) * (1 - t) + 0.002, { n: 3, k: 3, flat: [1, 0.55] }),
+      (p) => blend(0x2a7a70, i % 3 ? HEM : CLOTH, ss(0.08, 0.5, p.y)), MATTER.cloth));
   }
-  return smoothByAngle(merge(out), 40);
+  return mold(out, { belly: 0.25, foot: 0.8 });
 }
 /** tay áo từ vai, s = -1 trái, 1 phải; gốc ở vai */
 function sleeve(s: number, hand: V): THREE.BufferGeometry[] {
-  const elbow: V = [s * 0.27, -0.34, 0.14];
-  return [limb([0, 0, 0], elbow, 0.17, 0.13, CLOTH2), limb(elbow, hand, 0.12, 0.2, CLOTH), limb(elbow, [s * 0.3, -0.8, 0.02], 0.1, 0.005, HEM, 4),
-    place(boneHand().clone(), hand[0], hand[1], hand[2], 0, 0.62, 1.5)];
+  const elbow: V = [s * 0.27, -0.34, 0.14], dir = new THREE.Vector3(...hand).sub(new THREE.Vector3(...elbow)), at = (k: number): V => [elbow[0] + dir.x * k, elbow[1] + dir.y * k, elbow[2] + dir.z * k];
+  const turn = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().normalize()));
+  return [
+    piece(limb([[0, 0.02, 0], [s * 0.18, -0.16, 0.05], elbow], (t) => 0.16 - t * 0.03, { n: 5, k: 10 }), CLOTH2),
+    // ống tay loe, nhiều nếp
+    piece(limb([elbow, at(0.4), at(0.74)], (t, a) => (0.125 + 0.09 * t * t) * (1 + 0.09 * Math.sin(a * 6) * t), { n: 5, k: 14 }), (p) => blend(CLOTH2, CLOTH, ss(-0.2, -0.5, p.y))),
+    piece(ball(0.17, 0), 0x05040c, 0, { at: at(0.7), size: [1, 1, 0.5], rot: [turn.x, turn.y, turn.z] }),
+    piece(hoop(0.21, 0.022, 'z', 14, 3), 0x58b098, 0, { at: at(0.74), rot: [turn.x, turn.y, turn.z] }),
+    ...[-0.09, 0.08].map((x, i) => piece(limb([[elbow[0] + x * s, elbow[1] - 0.05, elbow[2]], [s * 0.3 + x, -0.62, 0.08], [s * 0.3 + x * 1.6, -0.86 + i * 0.1, 0]], (t) => 0.07 * (1 - t) + 0.002, { n: 4, k: 3, flat: [1, 0.5] }), (p) => blend(0x2a7a70, HEM, ss(-0.8, -0.45, p.y)))),
+    piece(boneHand().clone(), (p) => tint(BONE, 0.75 + 0.25 * ss(hand[1] - 0.1, hand[1] + 0.2, p.y)), MATTER.bone, { at: [hand[0], hand[1] - 0.09, hand[2] - 0.12], rot: [1.35, 0, 0], size: 1.1 }),
+  ];
 }
 function bellArm(): THREE.BufferGeometry {
-  const h: V = [0.34, -0.22, 0.52];
-  return smoothByAngle(merge([...sleeve(1, h),
-    limb([h[0], h[1], h[2] + 0.36], [h[0], h[1] - 0.14, h[2] + 0.36], 0.03, 0.03, IRON),
-    place(lathe([[0.25, -0.36], [0.19, -0.3], [0.14, -0.12], [0.08, -0.02], [0, 0]], 14, BRONZE), h[0], h[1] - 0.13, h[2] + 0.36),
-    ball(0.06, IRON, h[0], h[1] - 0.52, h[2] + 0.36)]), 40);
+  const h: V = [0.34, -0.22, 0.52], z = h[2] + 0.36, y = h[1] - 0.13;
+  const skirt: [number, number][] = [[0.255, -0.39], [0.265, -0.36], [0.2, -0.3], [0.165, -0.2], [0.145, -0.09], [0.09, -0.02], [0, 0]];
+  return mold([...sleeve(1, h),
+    piece(capsule([[h[0], h[1] + 0.02, z - 0.04], [h[0], h[1] - 0.14, z]], 0.028, { n: 3, k: 6 }), 0x3c2a1c, MATTER.leather),
+    bronze(hoop(0.05, 0.018, 'z', 12, 5), { at: [h[0], y + 0.01, z] }),
+    bronze(lathe(skirt, 16, 60), { at: [h[0], y, z] }),
+    // đai hoa văn: vành đôi và hàng núm
+    ...[[0.205, -0.31], [0.15, -0.12]].map(([r, dy]) => bronze(hoop(r, 0.014, 'y', 16, 3), { at: [h[0], y + dy, z] })),
+    ...Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU; return piece(ball(0.024, 0), 0xf0c878, MATTER.metal, { at: [h[0] + Math.sin(a) * 0.17, y - 0.215, z + Math.cos(a) * 0.17] }); }),
+    piece(ball(0.065, 1), 0x4a4458, MATTER.metal, { at: [h[0], y - 0.39, z] }),
+  ], { belly: 0.25, foot: 0.8 });
 }
 function lanternArm(): THREE.BufferGeometry {
   const h: V = [-0.4, -0.3, 0.5], y = h[1] - 0.34, z = h[2] + 0.34;
-  const out = [...sleeve(-1, h), limb([h[0], h[1], z], [h[0], y + 0.2, z], 0.018, 0.018, IRON, 5),
-    place(lathe([[0.19, 0], [0.1, 0.11], [0, 0.14]], 6, IRON), h[0], y + 0.18, z), place(lathe([[0, -0.06], [0.14, 0], [0, 0.01]], 6, IRON), h[0], y - 0.2, z)];
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; out.push(limb([h[0] + Math.sin(a) * 0.14, y - 0.2, z + Math.cos(a) * 0.14], [h[0] + Math.sin(a) * 0.14, y + 0.18, z + Math.cos(a) * 0.14], 0.014, 0.014, IRON, 4)); }
-  return smoothByAngle(merge(out), 40);
+  const out = [...sleeve(-1, h),
+    // cần cong từ tay ra móc đèn
+    bronze(limb([[h[0], h[1], h[2] - 0.02], [h[0], h[1] + 0.06, h[2] + 0.2], [h[0], y + 0.3, z], [h[0], y + 0.23, z]], 0.02, { n: 7, k: 4 })),
+    bronze(lathe([[0.21, 0], [0.19, 0.035], [0.09, 0.09], [0.035, 0.15], [0, 0.16]], 10, 55), { at: [h[0], y + 0.15, z] }),
+    bronze(lathe([[0, -0.09], [0.05, -0.06], [0.15, -0.02], [0.15, 0.02], [0, 0.02]], 8), { at: [h[0], y - 0.19, z] }),
+  ];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU + 0.52, p = (r: number, dy: number): V => [h[0] + Math.sin(a) * r, y + dy, z + Math.cos(a) * r];
+    out.push(bronze(limb([p(0.12, -0.18), p(0.19, -0.04), p(0.18, 0.07), p(0.13, 0.16)], 0.016, { n: 4, k: 3 })), bronze(ball(0.026, 0), { at: p(0.205, 0.15) }));
+  }
+  return mold(out, { belly: 0.25, foot: 0.8 });
+}
+/** lửa hồn: giọt lửa hai lớp */
+function flame(x: number, y: number, z: number): THREE.BufferGeometry {
+  return merge([
+    paint(limb([[x, y - 0.13, z], [x, y - 0.05, z], [x + 0.03, y + 0.05, z], [x - 0.015, y + 0.17, z]], (t) => 0.095 * Math.sin(Math.min(1, t * 1.5 + 0.08) * Math.PI / 2) * (1 - t * t) + 0.002, { n: 8, k: 8 }), 0xffffff),
+  ]);
 }
 
 /** Thân áo: viền lạnh bắt sáng để tách khỏi nền tối. */
@@ -79,7 +124,14 @@ function clothMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float fr = pow(1. - abs(dot(normalize(normal), normalize(vViewPosition))), 2.4);
+#ifdef USE_COLOR_ALPHA
+fr *= step(.005, abs(vColor.a - ${MATTER.eye}));
+#endif
 outgoingLight += vec3(.3, .95, .72) * fr * .8;
+#ifdef USE_COLOR_ALPHA
+if (abs(vColor.a - ${MATTER.metal}) < .004) { vec3 rf = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); outgoingLight += vColor.rgb * (.5 * smoothstep(-.1, .5, rf.y) + 1.6 * smoothstep(.9, .99, dot(rf, normalize(vec3(.35, .8, .45))))); }
+diffuseColor.a = 1.;
+#endif
 #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'dg-keeper';
@@ -91,8 +143,8 @@ let shapes: THREE.BufferGeometry[] | null = null, cloth: THREE.MeshStandardMater
 /** Hình của hắn, dùng chung cho cảnh bắt người và trận trùm: thân, tay chuông, tay đèn lồng (gốc ở vai), mắt, ruột đèn. */
 export function keeperFigure(shadow: boolean): { body: THREE.Group; bell: THREE.Mesh; lamp: THREE.Mesh } {
   shapes ??= [robe(), bellArm(), lanternArm(),
-    merge([-0.11, 0.11].map((x) => place(paint(new THREE.SphereGeometry(0.045, 8, 6), 0xffffff), x, 2.29, 0.245, 0, [1.3, 0.8, 1]))),
-    place(paint(new THREE.OctahedronGeometry(0.1, 1), 0xffffff), -0.4, -0.65, 0.84, 0, [1, 1.4, 1])];
+    merge([-0.11, 0.11].map((x) => place(paint(new THREE.SphereGeometry(0.045, 8, 6), 0xffffff), x, 2.29, 0.3, 0, [1.3, 0.8, 1]))),
+    flame(-0.4, -0.65, 0.84)];
   cloth ??= clothMaterial();
   const body = new THREE.Group();
   const add = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; parent.add(o); return o; };
