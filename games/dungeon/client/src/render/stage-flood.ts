@@ -163,11 +163,12 @@ export class FloodView {
   surge(t: number, dur: number): void { this.wave = { t, dur }; }
   clear(): void { this.on = false; if (this.level) U.rain.value = this.rain; this.fresh = true; this.wave = null; }
 
-  /** on: đang ở đoạn cuối; slide: gốc cây lệch bao nhiêu m theo trục x của thế giới */
-  update(dt: number, now: number, on: boolean, slide: number): void {
-    // vào lại giữa trận thì nước đã lên sẵn
+  /** on: đang ở đoạn cuối; slide: gốc cây lệch bao nhiêu m theo trục x của thế giới; seen: đã thấy trùm trong snapshot */
+  update(dt: number, now: number, on: boolean, slide: number, seen: boolean): void {
+    // vào lại giữa trận thì nước đã lên sẵn: lần đầu thấy trùm mới biết đang ở đoạn nào
     this.level = this.fresh ? (on ? 1 : 0) : clamp(this.level + (on ? dt : -dt) / RISE, 0, 1);
-    this.fresh = false; this.on = on;
+    if (seen) this.fresh = false;
+    this.on = on;
     this.pose(now, slide);
     if (!this.root.visible) return;
     const need = on && Math.abs(slide) > TREANT.flood.tol * 0.8 ? Math.sign(slide) * this.y.f : 0;
@@ -188,7 +189,9 @@ export class FloodView {
     const near = u < 1 ? smooth((u - 0.7) / 0.3) ** 2 : 1 - smooth((after - 0.5) / 2.2);
     this.back = GAP * k * (1 - clamp(near, 0, 1));
     this.land.position.set(this.y.cx + slide, -8 * (1 - k), this.y.cz - this.y.f * this.back);
-    this.rim.position.y = -1.6 * (1 - k); this.water.position.y = WATER - 4 * (1 - smooth(this.level * 1.25));
+    this.rim.position.y = -1.6 * (1 - k);
+    // lúc đang dâng mặt nước nghiêng từ sau lưng trùm đổ tới: nước tràn dần qua đất, không hiện khắp nơi trong một khung
+    const low = 1 - smooth(this.level * 1.25); this.water.position.y = WATER - 4 * low; this.water.rotation.x = 0.13 * low * this.y.f;
     this.uni.uSlide.value = slide; (this.uni.uTree.value as THREE.Vector2).set(this.y.x + slide, this.y.z - this.y.f * this.back);
     this.uni.uCrest.value = 24 - 32 * clamp(u, 0, 1.15); this.uni.uSwell.value = smooth(u * 4) * (1 - smooth((after - 0.1) / 0.5));
   }

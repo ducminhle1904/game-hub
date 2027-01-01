@@ -30,6 +30,11 @@ describe('quái phải tải', () => {
       const boss = f.rooms.find((r) => r.boss)?.boss; if (boss) expect(whole.now).toContain(boss);
     }
   });
+  it('tầng Mộc Tinh: thân và rễ cái có ngay, cọp tải kịp dù nó không nằm trong đợt quái nào', () => {
+    const { cut, whole } = every(3, 3, 5);
+    for (const k of ['treant', 'root'] as const) expect(cut.now).toContain(k);
+    expect(cut.later).toContain('tiger'); expect(whole.now).toContain('tiger');
+  });
   it('vào lại giữa tầng và hai chương cũ thì tải đủ ngay', () => {
     for (const n of [1, 2, 3]) { expect(every(3, n, 5).whole.later).toEqual([]); for (const ch of [1, 2] as const) expect(every(ch, n, 5).cut.later).toEqual([]); }
   });

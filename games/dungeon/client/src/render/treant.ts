@@ -140,7 +140,7 @@ export class TreantView {
     const last = this.mode === 'fight' && this.hp <= TREANT.phases[1];
     // nước rút thì gốc cây trôi về giữa sân
     this.ox = last ? k![2] : this.y.x + (this.ox - this.y.x) * (1 - damp(1.6, dt));
-    this.flood.update(dt, now, last, this.ox - this.y.x);
+    this.flood.update(dt, now, last, this.ox - this.y.x, !!k);
     this.tree.position.set(this.ox, 0, this.y.z - this.y.f * this.flood.back);
     const held = this.mode === 'dead' ? this.held : 1 - clamp(this.flood.level * 2);
     if (held !== this.held) { this.held = held; for (const q of this.boughs) this.seg(q.id, q.a, q.b, q.w * held); }
