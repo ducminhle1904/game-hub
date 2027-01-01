@@ -398,7 +398,7 @@ html, body { background: #1b1230; }
 .dg .actions { flex-wrap: wrap; justify-content: center; gap: .8em; padding-bottom: .3em; }
 
 /* ── lớp phủ ── */
-.dg .hurt { --x: 50%; --y: 50%; position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at var(--x) var(--y), transparent 40%, #e0201899 78%); }
+.dg .hurt-edge { --x: 50%; --y: 50%; position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at var(--x) var(--y), transparent 40%, #e0201899 78%); }
 .dg .announce { position: absolute; left: 0; right: 0; top: 18%; display: flex; flex-direction: column; align-items: center; text-align: center; animation: dg-banner var(--dur, 2400ms) both; text-shadow: 0 .1em .4em #000; }
 .dg .announce > .pic { width: 6em; height: 6em; margin-bottom: -.5em; }
 .dg .announce.boss > .pic { width: 9em; height: 9em; }

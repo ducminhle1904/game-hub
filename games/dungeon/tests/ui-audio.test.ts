@@ -147,6 +147,16 @@ function fakeDom() {
 }
 
 describe('giao diện', () => {
+  it('luật CSS của một lớp đứng riêng không đè lên phần khác mượn cùng tên làm trạng thái', () => {
+    // viền đỏ toàn màn `.hurt` từng làm ảnh chân dung `.port.hurt` trong suốt và bay khỏi chỗ
+    const css = readFileSync(new URL('../client/src/ui/style.css', import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, sel, body]) => sel.split(',').map((s) => ({ s: s.trim(), body })));
+    const states = new Set(rules.flatMap(({ s }) => [...s.matchAll(/\.[\w-]+((?:\.[\w-]+)+)/g)].flatMap((m) => m[1].slice(1).split('.'))));
+    const clash = rules.filter(({ s, body }) => { const one = /^\.dg \.([\w-]+)$/.exec(s)?.[1]; return one && states.has(one) && /(^|;)\s*(position|inset|opacity|animation|transform)\s*:/.test(body); });
+    expect(states.has('hurt')).toBe(true);
+    expect(clash.map((c) => c.s)).toEqual([]);
+  });
+
   it('tên chứa HTML chỉ thành chữ', () => {
     const { body, html } = fakeDom();
     const evil = '<img src=x onerror=alert(1)>';
