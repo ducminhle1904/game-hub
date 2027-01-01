@@ -268,6 +268,13 @@ describe('bố trí tầng', () => {
       for (const id of f.ball!.rooms) { const p = pitchOf(f, id), b = f.objs.find((o) => o.kind === 'ball' && o.room === id)!; expect(goalsOf(f, id).some((g) => falls(b, g))).toBe(false); for (const g of goalsOf(f, id)) expect(g.x > p.x0 && g.x < p.x1 && g.z > p.z0 && g.z < p.z1).toBe(true); }
     }
   });
+  it('món cần cho truyện và trại nghỉ luôn có chỗ: giá phơi da, quán nước, quán hàng, giá mặt nạ, trống hội; 100 hạt', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const f = buildFloor(1, seed, 1, 4), inside = (name: string) => { const r = f.rooms.find((q) => q.name === name)!; return f.ball!.decor.filter((d) => d.x > r.x0 && d.x < r.x1 && d.z > r.z0 && d.z < r.z1).map((d) => d.m).sort(); };
+      expect(inside('Hàng Quán'), `hạt ${seed}`).toEqual(['drum_big', 'mask_rack', 'stall_food', 'stall_lamp', 'stall_toy']);
+      expect(inside('Bến Kiệu'), `hạt ${seed}`).toEqual(['hide_rack', 'tea_stall']);
+    }
+  });
 });
 
 describe('cảnh cuối tầng', () => {

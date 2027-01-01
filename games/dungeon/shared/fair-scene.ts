@@ -26,6 +26,6 @@ export function scenePose(s: BallDef['scene'], fate: Fate | undefined, t: number
   const k = at / legs[i], go = (p: V2, q: V2) => ({ x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k, yaw: yawTo(p.x, p.z, q.x, q.z) });
   if (i === 0) return { ...go(a, b), act: 'walk', k, v: fate === 'saved' ? SCENE.tiger.walk : SCENE.singer.walk };
   const face = yawTo(b.x, b.z, crowd.x, crowd.z);
-  if (fate === 'saved') return i === 1 ? { ...b, yaw: face, act: 'bow', k, v: 0 } : i === 2 ? { ...go(b, c), act: 'walk', k, v: SCENE.tiger.walk } : { ...go(c, d), act: 'board', k, v: 2 };
+  if (fate === 'saved') return i === 1 ? { ...b, yaw: face, act: 'bow', k, v: 0 } : i === 2 ? { ...go(b, c), act: 'walk', k, v: SCENE.tiger.walk } : { ...go(c, d), act: 'board', k, v: Math.hypot(d.x - c.x, d.z - c.z) / legs[i] };
   return { ...b, yaw: i === 1 ? face + Math.PI : face, act: (['', 'take', 'wear', 'gone'] as const)[i] as SceneAct, k, v: 0 };
 }

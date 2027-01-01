@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { rng } from '@hub/core/math.ts';
-import { pitchOf, shotsOf } from '../shared/ball.ts';
+import { shotsOf } from '../shared/ball.ts';
 import { CLASS_IDS, CLASSES, DT } from '../shared/config.ts';
 import { PUTT } from '../shared/floors/ch4-fair.ts';
 import { buildFloor } from '../shared/floors/index.ts';
@@ -71,7 +71,6 @@ function search(): void {
     // chừa lối cho người: cọc cách vách và cách cửa
     if (PUTT.posts.some((p) => Math.abs(p[0]) > 11.5 - 3.6 || Math.abs(p[1]) > 9.5 - 3.2)) continue;
     const f = buildFloor(1, 1, 1, 4), r = f.rooms.find((q) => q.name === 'Đưa Cầu')!, shots = shotsOf(f, r.id, r.puzzle as never);
-    void pitchOf;
     if (shots.some((s) => s.points.length !== 3)) continue;
     const gap = Math.min(...shots.flatMap((s, x) => shots.slice(x + 1).map((q) => Math.hypot(s.points[1].x - q.points[1].x, s.points[1].z - q.points[1].z))));
     const score = Math.min(...shots.map((s) => s.half)) * Math.min(1, gap / 5);

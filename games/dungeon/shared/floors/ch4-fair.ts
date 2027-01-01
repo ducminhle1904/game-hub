@@ -66,14 +66,23 @@ function putting(k: Kit, r: Room): void {
   for (const p of PUTT.posts) post(k, r, ...p);
   r.puzzle = { kind: 'putt', ball: tee, goals };
 }
-/** món có hộp chắn trong phòng; `Yard` từ chối chỗ sinh khe kẹt thì bỏ món đó */
-function solid(k: Kit, r: Room, y: Yard, m: FairProp, x: number, z: number, hx: number, hz: number, turn = 0): void {
-  const box = { ...at(r, x, z), hx, hz, r: turn };
-  if (!y.add(box)) return;
-  k.solids.push(box); deco(k, r, m, x, z, turn);
+type Side = 'n' | 's' | 'w' | 'e';
+/** Món có hộp chắn, lưng áp sát mép sân nên không sinh khe kẹt sau lưng. Từ chỗ muốn đặt `t` dò dần sang hai bên tới chỗ `Yard` nhận và không chắn cửa. Trả chỗ đã đặt, tính từ giữa phòng. */
+function solid(k: Kit, r: Room, y: Yard, m: FairProp, side: Side, t: number, hx: number, hz: number): V2 {
+  const w = (r.x1 - r.x0) / 2, h = (r.z1 - r.z0) / 2;
+  for (let i = 0; i < 40; i++) {
+    const u = t + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.4, flat = side === 'n' || side === 's';
+    if (Math.abs(u) > (flat ? w : h) - hx - 0.6) continue;
+    const [x, z, turn] = side === 'n' ? [u, hz - h, 0] : side === 's' ? [u, h - hz, 180] : side === 'w' ? [hz - w, u, 90] : [w - hz, u, -90], box = { ...at(r, x, z), hx, hz, r: turn };
+    if (k.objs.some((o) => o.kind === 'door' && Math.hypot(o.x - box.x, o.z - box.z) < hx + 2.4) || !y.add(box)) continue;
+    k.solids.push(box); deco(k, r, m, x, z, turn);
+    return { x, z };
+  }
+  // hết chỗ thì thiếu món, không làm hỏng trận; test canh việc này
+  return { x: t, z: 0 };
 }
 /** đồ của hội đứng ngoài mép, sau lưng khán đài bóng đèn: `side` là cạnh nào của phòng, `t` lệch dọc cạnh đó; sát lối ra vào thì thôi */
-function rim(k: Kit, r: Room, side: 'n' | 's' | 'w' | 'e', t: number, m: FairProp, out = 1.9, y?: number): void {
+function rim(k: Kit, r: Room, side: Side, t: number, m: FairProp, out = 1.9, y?: number): void {
   const hx = (r.x1 - r.x0) / 2, hz = (r.z1 - r.z0) / 2;
   const [x, z, turn] = side === 'n' ? [t, -hz - out, 0] : side === 's' ? [t, hz + out, 180] : side === 'w' ? [-hx - out, t, 90] : [hx + out, t, -90];
   const p = at(r, x, z);
@@ -92,9 +101,9 @@ function crowd(k: Kit, r: Room): void {
 }
 /** Hàng Quán: quán hàng hai bên bếp lửa, giá mặt nạ, trống hội. */
 function market(k: Kit, r: Room, y: Yard): void {
-  solid(k, r, y, 'stall_food', -1.2, -4.3, 1.7, 0.8); solid(k, r, y, 'stall_lamp', 4.6, -4.3, 1.6, 0.8);
-  solid(k, r, y, 'stall_toy', -5.4, 4.3, 1.7, 0.8, 180); solid(k, r, y, 'mask_rack', -0.6, 4.7, 1.2, 0.4, 180);
-  solid(k, r, y, 'drum_big', -8.4, 0.6, 1.2, 0.6, 90);
+  solid(k, r, y, 'stall_food', 'n', -1.2, 1.7, 0.8); solid(k, r, y, 'stall_lamp', 'n', 4.6, 1.6, 0.8);
+  solid(k, r, y, 'stall_toy', 's', -5.4, 1.7, 0.8); solid(k, r, y, 'mask_rack', 's', -0.6, 1.2, 0.4);
+  solid(k, r, y, 'drum_big', 'w', 0.6, 1.2, 0.6);
   for (const t of [-5, 1, 6.5]) rim(k, r, 'n', t, 'lanterns', 0.9, 4.2);
   rim(k, r, 'e', 0, 'flagpole', 1.4); rim(k, r, 'w', -3, 'pennant', 1.2); rim(k, r, 's', 6, 'pennant', 1.3);
 }
@@ -102,8 +111,10 @@ function market(k: Kit, r: Room, y: Yard): void {
 function quay(k: Kit, r: Room, y: Yard): void {
   const z = -4.6, kieu = { ...at(r, 5.6, z), r: -90 }, box = { ...kieu, hx: 1.1, hz: 1.5 };
   y.add(box); k.solids.push(box);
-  solid(k, r, y, 'hide_rack', -3.4, -6.4, 1.5, 0.4); solid(k, r, y, 'tea_stall', -7.2, 4.4, 1.7, 0.9, 90);
-  k.ball!.scene = { room: r.id, kieu, path: [at(r, -8.8, z), at(r, -3.4, z), at(r, 3.4, z), at(r, 5.6, z)] };
+  // người áo trắng và con cọp dừng ngay trước giá phơi da
+  const rack = solid(k, r, y, 'hide_rack', 'n', -3.4, 1.5, 0.4); solid(k, r, y, 'tea_stall', 'w', 3.4, 1.7, 0.9);
+  // chặng cuối dừng trước tâm kiệu 1 m: thân cọp dài, đi tới tâm là đầu xuyên vách bên kia
+  k.ball!.scene = { room: r.id, kieu, path: [at(r, -8.8, z), at(r, rack.x, z), at(r, 3.4, z), at(r, 4.6, z)] };
   rim(k, r, 'e', 2, 'flagpole', 1.4); rim(k, r, 'w', -6, 'pennant', 1.2); rim(k, r, 'n', 3, 'lanterns', 0.9, 4.2);
   const p = at(r, 2.8, -6.6); k.light(p.x, 2.4, p.z, WARM, 4, 9);
 }
