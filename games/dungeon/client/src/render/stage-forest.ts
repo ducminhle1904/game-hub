@@ -5,7 +5,7 @@ import { rng } from '@hub/core/math.ts';
 import { buildGrass, type Grass } from '@hub/core/render/grass.ts';
 import type { ClumpKind, FloorData, Wild } from '../../../shared/types.ts';
 import { DETAIL } from './cutaway.ts';
-import { GATE_Y, TREES, wood } from './forest-shapes.ts';
+import { OVER, TREES, wood } from './forest-shapes.ts';
 import { LOOKS, type WildLook } from './looks.ts';
 import { MAT, shiny, surface } from './materials.ts';
 import { Rain } from './stage-rain.ts';
@@ -57,9 +57,9 @@ export function plantRim(wild: Wild, rim: Rim, seed: number): { kind: number; x:
     const d = rim.at(x, z) - 0.6; // 0,5 của `Rim.at`, 0,1 bù nội suy
     if (d > 17 || skip < (d > 8 ? 0.3 : 0.06)) continue;
     // tán phải nằm trọn ngoài khoảng lùi; không vừa cây lớn thì cây non
-    const kind = [pick, 3].find((k) => d >= SETBACK + (TREES[k].r + Math.abs(TREES[k].x)) * s);
+    const kind = [pick, 0, 3].find((k) => d >= SETBACK + (TREES[k].r + Math.hypot(TREES[k].x, TREES[k].z)) * s * TREES[k].k);
     if (kind === undefined || wild.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 1.6)) continue;
-    out.push({ kind, x, z, s, yaw: rim.yaw(x, z) + (rand() - 0.5) * 0.7 });
+    out.push({ kind, x, z, s: s * TREES[kind].k, yaw: rim.yaw(x, z) + (rand() - 0.5) * 0.7 });
   }
   return out;
 }
@@ -82,8 +82,9 @@ export class Forest {
     const trees: Item[] = [];
     for (const t of plantRim(wild, rim, seed + 1)) {
       const T = TREES[t.kind], y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
-      trees.push({ g: T.trunk, x: t.x, y, z: t.z, r: t.yaw, s, c: tint(look.bark) });
-      trees.push({ g: T.crown, x: t.x + T.x * t.s * c, y: y + T.y * t.s, z: t.z - T.x * t.s * sn, r: t.yaw, s, c: tint(look.leaf[Math.floor(rand() * 3)], 0.14) });
+      const bark = tint(look.bark);
+      trees.push({ g: T.trunk, x: t.x, y, z: t.z, r: t.yaw, s, c: bark }, { g: `${T.trunk}_over`, x: t.x, y: y + OVER * t.s, z: t.z, r: t.yaw, s, c: bark });
+      trees.push({ g: T.crown, x: t.x + (T.x * c + T.z * sn) * t.s, y: y + T.y * t.s, z: t.z + (T.z * c - T.x * sn) * t.s, r: t.yaw, s, c: tint(look.leaf[Math.floor(rand() * 3)], 0.14) });
     }
     this.batch(trees, RIM, true);
 
@@ -97,8 +98,10 @@ export class Forest {
     this.batch(low, LOW, false);
 
     const solid: Item[] = wild.clumps.map((c) => ({ g: c.kind, x: c.x, y: 0, z: c.z, r: (c.r * Math.PI) / 180, s: [c.hx * 1.06, CLUMP_H[c.kind], c.hz * 1.08], c: tint(c.kind === 'bush' ? look.leaf[Math.floor(rand() * 3)] : c.kind === 'log' || c.kind === 'stump' ? look.bark : look.stone) }));
-    for (const p of wild.posts) solid.push({ g: 'post', x: p.x, y: 0, z: p.z, r: rand() * 6.283, s: [1, 0.9 + rand() * 0.25, 1], c: tint(look.bark) });
-    for (const g of wild.gates) solid.push({ g: 'gate', x: g.x, y: GATE_Y, z: g.z, r: (g.r * Math.PI) / 180, s: [1, 1, 1], c: new THREE.Color(0xffffff) });
+    // cổng và khung cửa rễ có sẵn hai gốc đúng chỗ hai trụ; lối thông trống mới dùng trụ rời
+    const white = new THREE.Color(0xffffff), frames = [...wild.gates.map((g) => ({ ...g, g: 'gate' })), ...f.objs.filter((o) => o.kind === 'door' && !wild.gates.some((g) => Math.hypot(g.x - o.x, g.z - o.z) < 1)).map((o) => ({ x: o.x, z: o.z, r: o.r, g: 'roots_frame' }))];
+    for (const o of frames) for (const [g, y] of [[o.g, 0], [`${o.g}_over`, OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
+    for (const p of wild.posts) if (!frames.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2.5)) solid.push({ g: 'post', x: p.x, y: 0, z: p.z, r: rand() * 6.283, s: [1, 0.9 + rand() * 0.25, 1], c: tint(look.bark) });
     this.batch(solid, MAT.wall, true);
 
     if (LOOKS[f.look].rain) { this.rain = new Rain(); this.root.add(this.rain.mesh); }

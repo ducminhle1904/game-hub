@@ -100,7 +100,8 @@ export class Kit {
       case 'altar': box(0.8, 0.55, true); break;
       case 'lever': box(0.35, 0.35, true); break;
       case 'camp': box(0.8, 0.8, true); break;
-      case 'stairs': box(1.3, 1.3, true); break;
+      // vòm rễ của rừng rộng và mỏng hơn hầm thang
+      case 'stairs': if (this.wild) box(2.1, 0.75, true); else box(1.3, 1.3, true); break;
       case 'grate': box(2, 0.3, true); break;
       case 'candle': box(0.4, 0.4, true); break;
       case 'pylon': box(0.5, 0.5, true); break;

@@ -6,7 +6,7 @@ import { merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts
 import type { ObjDef, ObjKind } from '../../../shared/types.ts';
 import { loadSolids, modelMesh } from './assets.ts';
 import { U } from './cutaway.ts';
-import { wood } from './forest-shapes.ts';
+import { OVER, wood } from './forest-shapes.ts';
 import { glow, MAT } from './materials.ts';
 import { buildPylon, buildValve } from './stage-tide.ts';
 import { buildKey, buildLurePlate, buildStand } from './stage-sleep.ts';
@@ -275,22 +275,19 @@ void main(){ float r = length(vec2(p.x, p.y - 2.75)), side = p.y > 2.75 ? r : ab
   tree: stub(0.8, 5, 0.8, 0x5a4630), notch: stub(1.2, 0.5, 0.8, 0x6a7078), thorn: stub(1.6, 1, 1, 0x3c5a34), stalk: stub(0.5, 1, 0.5, 0x8a9a50), bamboo: stub(2, 2, 0.4, 0xd8cfa0),
   soul: stub(0.5, 1.2, 0.5, 0xb8e0e8), shrine: stub(1.6, 1.8, 1.2, 0x8a4038), drum: stub(1, 1.2, 1, 0xa03828), bone: stub(0.6, 0.3, 0.3, 0xf0e8d0), blade: stub(0.3, 1.1, 0.15, 0xb0b8c0),
 };
-/** Dáng riêng của món ở vỏ rừng: cửa là hàng rễ nhọn chìm xuống đất khi mở, lối ra là vòm rễ có dây leo che tới khi mở khoá. */
+/** Dáng riêng của món ở vỏ rừng: cửa là hai cánh rễ co về hai gốc khi mở (khung do `Forest` vẽ), lối ra là vòm rễ bị bụi rễ bịt tới khi mở khoá. */
 const WILD: Partial<Record<ObjKind, Build>> = {
   door: (v) => {
-    const m = mesh(wood('roots'), MAT.wall, v.root);
-    follow(v, 7, () => (v.st === 1 ? 1 : 0), (k) => { m.position.y = -3.3 * (1 - k); m.visible = k > 0.02; });
+    const wings = [mesh(wood('roots_l'), MAT.wall, v.root, -2), mesh(wood('roots_r'), MAT.wall, v.root, 2)];
+    follow(v, 7, () => (v.st === 1 ? 1 : 0), (k) => { for (const m of wings) { m.scale.x = Math.max(0.05, k); m.visible = k > 0.02; } });
   },
   stairs: (v) => {
-    mesh(wood('arch'), MAT.wall, v.root);
-    const vines = mesh(wood('vines'), MAT.solid, v.root);
-    const pit = drawn('arch.pit', () => [place(paint(new THREE.CircleGeometry(1.45, 20), 0xffffff), 0, 0.05, 0, 0, 1, -Math.PI / 2)]);
-    const dark = mesh(pit, glow(0x0a1210, 1), v.root), lamp = mesh(pit, glow(0xffe2a0, 1.3), v.root);
-    const light = new THREE.Mesh(drawn('stairs.light', () => [paint(new THREE.CylinderGeometry(1.5, 1.2, 5, 24, 1, true), 0xffffff)]), RAY);
-    light.position.y = 2.6; v.root.add(light);
+    const S = 0.8, add = (k: string, mat: THREE.Material, y = 0) => { const m = mesh(wood(k), mat, v.root, 0, y * S); m.scale.setScalar(S); return m; };
+    add('exit', MAT.wall); add('exit_over', MAT.wall, OVER);
+    const block = add('exit_block', MAT.solid), veil = add('exit_glow', glow(0xffe2a0, 1.3));
     follow(v, 4, () => (v.st === 1 ? 1 : 0), (k, t) => {
-      vines.position.y = -2.4 * k; vines.visible = k < 0.97;
-      lamp.visible = light.visible = k > 0.2; dark.visible = !lamp.visible; light.scale.set(1, k * (1 + 0.04 * Math.sin(t * 3)), 1);
+      block.position.y = -2.7 * k; block.visible = k < 0.97;
+      veil.visible = k > 0.2; veil.scale.y = S * k * (1 + 0.02 * Math.sin(t * 3));
     });
   },
 };

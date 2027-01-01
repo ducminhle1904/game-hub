@@ -28,7 +28,7 @@ describe('vỏ rừng', () => {
       const rim = new Rim(f.wild!, f.bounds), trees = plantRim(f.wild!, rim, seed);
       expect(trees.length).toBeGreaterThan(60);
       for (const t of trees) {
-        const T = TREES[t.kind], x = t.x + T.x * t.s * Math.cos(t.yaw), z = t.z - T.x * t.s * Math.sin(t.yaw);
+        const T = TREES[t.kind], c = Math.cos(t.yaw), s = Math.sin(t.yaw), x = t.x + (T.x * c + T.z * s) * t.s, z = t.z + (T.z * c - T.x * s) * t.s;
         // phòng cắt góc nên đo tới từng ô đất đi được, không đo tới khung phòng
         const edge = Math.min(...f.wild!.cells.map((c) => Math.hypot(Math.max(0, Math.abs(x - c.x) - c.h), Math.max(0, Math.abs(z - c.z) - c.h))));
         expect(edge - T.r * t.s, `hạt ${seed} cây ${t.x},${t.z}`).toBeGreaterThanOrEqual(1.5);

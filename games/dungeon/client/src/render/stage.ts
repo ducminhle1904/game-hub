@@ -14,6 +14,7 @@ import { LampStage } from './stage-lantern.ts';
 import { ObjBatch } from './stage-batch.ts';
 import { Env } from './stage-env.ts';
 import { Forest } from './stage-forest.ts';
+import { loadWood } from './forest-shapes.ts';
 import { curtains } from './stage-sleep.ts';
 import { Field } from './stage-field.ts';
 import { SeerGrid, VeilGrid } from './stage-grid.ts';
@@ -59,7 +60,7 @@ export class Stage implements StageApi {
   async build(f: FloorData, _w: World, onProgress?: (p: number) => void): Promise<void> {
     this.dispose();
     const token = ++this.token;
-    const [, , solids] = await Promise.all([loadModels(onProgress), loadObjs(), Debris.load()]);
+    const [, , solids] = await Promise.all([loadModels(onProgress), loadObjs(), Debris.load(), f.wild && loadWood()]);
     if (token !== this.token) return;
     const g = (this.floor = new THREE.Group());
     this.root.add(g);
