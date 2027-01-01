@@ -25,12 +25,12 @@ export const BOSS_UI: Partial<Record<EnemyKind, BossUi>> = {
     phases: { 2: { say: ['Bệ giữa chìm xuống', 'Nấp sau cột hay lên bệ góc khi sóng quét'] } },
     dead: ['Cụ Rùa chìm xuống đáy', 'Nước rút hết'], immune: '', marks: [TIDE.turtle.phase],
   },
-  // mặt TẠM: chưa chụp cọp và Mộc Tinh
   tiger: {
-    face: 'king', intro: 'Chúa rừng bị khúc xương hành hạ',
+    face: 'tiger', intro: 'Chúa rừng bị khúc xương hành hạ',
     phases: { 2: { say: ['Ma Trành dẫn lối', 'Ngắt kẻ đang chỉ tay trước khi cọp vồ'] }, 3: { say: ['Cùng đường', 'Né hai cú vồ liền rồi đánh lúc nó thở dốc'] } },
     dead: ['Ông Ba Mươi quỵ xuống', 'Rừng nín thở'], immune: '', marks: TIGER.phases,
   },
+  // mặt TẠM: chưa chụp Mộc Tinh
   treant: {
     face: 'king', intro: 'Mỗi năm một người. Năm nay các ngươi tới sớm.',
     phases: { 2: { say: ['Khắc nhập', 'Gõ tre cho quả gỗ dội ngược vào thân'] }, 3: { say: ['Nước lên', 'Lái mũi cọc thẳng vào tim'] } },

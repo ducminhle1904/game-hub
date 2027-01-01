@@ -158,8 +158,8 @@ export class Foes implements Part {
         if (d < min && d > 1e-4) { a.x += (dx / d) * (min - d); a.z += (dz / d) * (min - d); moved = true; }
       }
       // chồng sâu vào nhau (vừa đáp giữa đám đông, người lướt vào giữa thân vua) thì giãn ra qua vài tick, không văng cả mét trong một tick
-      const far = Math.hypot(a.x - ox, a.z - oz);
-      if (far > 0.5) { a.x = ox + (a.x - ox) * 0.5 / far; a.z = oz + (a.z - oz) * 0.5 / far; }
+      const far = Math.hypot(a.x - ox, a.z - oz), cap: number = a.ai.slide ?? 0.5;
+      if (far > cap) { a.x = ox + (a.x - ox) * cap / far; a.z = oz + (a.z - oz) * cap / far; }
       if (moved) this.s.world.push(a, Math.min(a.r, 0.9));
       // to xác như vua có thể bị ngai hay cột đẩy lọt tường: giữ trong phòng
       const r = this.s.room(a.room), pad = Math.min(a.r, 0.9);

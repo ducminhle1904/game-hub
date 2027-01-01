@@ -485,6 +485,7 @@ function shot(name: string): Shot {
     return headShot(a, 3.7);
   }
   if (name === 'turtle') return { objs: [actor(FOES.turtle, 'Idle', 0.01).root], dir: [0.5, 0.3, 0.8] };
+  if (name === 'tiger') return { objs: [actor(FOES.tiger, 'tiger/idle', 0.01).root], cut: 1.2, dir: [0.14, 0.05, 1] };
   if (name === 'keeper') {
     // đúng hình trong game: thân, hai tay, mắt, đèn; không lấy bàn tay trồi quanh nạn nhân
     const body = new Keeper().root.children[0];
@@ -544,7 +545,7 @@ async function portraits(): Promise<HTMLCanvasElement> {
 }
 
 async function run(): Promise<void> {
-  [relics, campSet, objSet] = await Promise.all([loadSolids('relics'), loadSolids('camp'), loadSolids('objs'), loadRigs([...Object.values(HEROES), FOES.king, FOES.turtle])]).then((r) => [r[0], r[1], r[2]] as const);
+  [relics, campSet, objSet] = await Promise.all([loadSolids('relics'), loadSolids('camp'), loadSolids('objs'), loadRigs([...Object.values(HEROES), FOES.king, FOES.turtle, FOES.tiger])]).then((r) => [r[0], r[1], r[2]] as const);
   const only = q.get('only'), list = only ? PICS.filter((n) => n.startsWith(only)) : PICS;
   const sheet = document.createElement('canvas');
   sheet.width = COLS * CELL; sheet.height = (only ? Math.ceil(list.length / COLS) : ROWS) * CELL;

@@ -1,5 +1,5 @@
 // Cây đổ: đếm nhát, chốt hướng bằng cách dò lối mỗi nhịp một hướng, báo vùng đè, đè, rồi đưa ai bị kẹt dưới thân ra chỗ trống.
-import { FELL, MOVE, SCALE } from '../shared/config.ts';
+import { ENEMIES, FELL, MOVE, SCALE } from '../shared/config.ts';
 import { awayFrom, crushZone, fellYaw, fordLand, fordTurn, trunkBox, trunkLen, turnOf } from '../shared/fell.ts';
 import { inShape } from '../shared/shapes.ts';
 import { touches } from '../shared/world.ts';
@@ -50,6 +50,9 @@ export class Fell implements Part {
     this.s.setObj(o, 0, FELL.hits);
     this.choosing.push({ o, want: v, by: null, k: 0 });
   }
+
+  /** Cọp đâm vào thân đang nằm: thân vỡ, lối đi thông lại. */
+  smash(o: ObjDef): void { if (o.kind === 'tree' && o.st === 3) this.s.setObj(o, 2); }
 
   tick(): void {
     const s = this.s, dummy = s.floor.fell!.dummy;
@@ -122,10 +125,10 @@ export class Fell implements Part {
       if (hit.notch >= 0) s.setObj(s.obj(hit.notch), 1); else this.rots.push({ o, rot: s.now + FELL.rot - FELL.sprout, grow: s.now + FELL.rot });
     } else if (!broken) this.rescue(r, o, FELL.len + 2);
   }
-  /** Ai đứng trong tầm `near` mét quanh gốc mà chạm vật hay hết đường ra cửa thì dời tới chỗ trống gần nhất còn lối đi. */
+  /** Ai đứng trong tầm `near` mét quanh gốc mà chạm vật hay hết đường ra cửa thì dời tới chỗ trống gần nhất còn lối đi. Trùm thì không dời, nó tự lo. */
   private rescue(r: FloorRoom, at: V2, near: number): void {
     const s = this.s, close = (p: V2) => Math.hypot(p.x - at.x, p.z - at.z) <= near;
-    const people = s.party().filter((p) => p.realm === 0 && p.m.x >= r.x0 - 0.5 && p.m.x <= r.x1 + 0.5 && p.m.z >= r.z0 - 0.5 && p.m.z <= r.z1 + 0.5 && close(p.m)), beasts = [...s.foes.values()].filter((f) => !f.dead && f.room === r.id && !(f.leap && s.now < f.leap.t1) && close(f));
+    const people = s.party().filter((p) => p.realm === 0 && p.m.x >= r.x0 - 0.5 && p.m.x <= r.x1 + 0.5 && p.m.z >= r.z0 - 0.5 && p.m.z <= r.z1 + 0.5 && close(p.m)), beasts = [...s.foes.values()].filter((f) => !f.dead && !ENEMIES[f.kind].boss && f.room === r.id && !(f.leap && s.now < f.leap.t1) && close(f));
     if (!people.length && !beasts.length) return;
     const spot = this.nav.haven(r);
     for (const p of people) {

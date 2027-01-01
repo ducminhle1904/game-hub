@@ -12,7 +12,7 @@ export type Elem = 'fire' | 'ice' | 'shock';
 
 // ── Nhập lệnh ──
 /** Mọi chiêu đi trong Input (nút + điểm ngắm), không có tin riêng: ít tin nhắn và đúng thứ tự với bước đi. */
-export const BTN = { DASH: 1, A: 2, B: 4, Q: 8, R: 16, USE: 32 } as const;
+export const BTN = { DASH: 1, A: 2, B: 4, Q: 8, R: 16, USE: 32, /** tay cầm điện thoại: giữ để bỏ phiếu cứu, giết cọp, không cần đứng cạnh món */ SAVE: 64, SLAY: 128 } as const;
 export interface Input { /** số thứ tự */ q: number; mx: number; mz: number; yaw: number; b: number; /** điểm ngắm trên sàn */ ax: number; az: number }
 export interface MoveState {
   x: number; /** luôn 0, để hợp với core */ y: number; z: number; vx: number; vz: number; yaw: number;
@@ -91,7 +91,7 @@ export type ObjKind =
  * Món tương tác. `st` là trạng thái, `v` là giá trị phụ:
  * door: st 0 mở, 1 khoá · plate: st 1 đang bị đè · crate, oil, barrel: st 0 nằm đất, 1 đang được khiêng (v = id người), 2 mất
  * mirror: v = 0..7, hướng pháp tuyến = v * 45° · beam: v = hướng bắn 0..7, st 1 đang bật · crystal: st 1 sáng
- * altar: st 1 có người đứng · lever: st 1 đã gạt · brazier: st 1 cháy · chest: st 1 đã mở · camp: st 1 đã dùng
+ * altar: st 1 có người đứng · lever: st 1 đã gạt · brazier: st 1 cháy · chest: st 1 đã mở, v = 1 là rương tim trong hang cọp (st 2 = hang còn bịt) · camp: st 1 đã dùng
  * stairs: st 0 khoá, 1 mở · crack: st 1 đã vỡ · heart: st 2 đã nhặt
  * lantern: st 0 nằm đất (v = 1 đang ở bàn thờ), 1 đang được khiêng (v = id người), 3 treo trên cột (v = id cột) · hook: cột treo đèn, v = 1 là bàn thờ
  * statue: tượng đá · lock: ổ khoá trên sàn, st 1 đang bị bóng che, v = số lần đã gợi ý
@@ -104,7 +104,7 @@ export type ObjKind =
  * Chương 3: tree: cây đốn được, st 0 đứng (v = số nhát đã ăn), 1 đang đổ, 3 đã nằm (v = hướng đổ theo nấc 15 độ), 2 đã mất, còn gốc cụt với mầm non
  * notch: khấc đá gác thân cây, st 1 đã có thân làm cầu, v = số lần đã gợi ý · thorn: bụi gai, st 2 đã nát
  * stalk: gốc gõ của luỹ tre, st 0 tre còn nằm yên, 1 gõ được, 3 chờ hồi, 4 gợi ý gõ ngay; v = dãy sẽ mọc khi gõ · bamboo: một vách tre, st 1 đã mọc, 0 đã rút; v = dãy (0 ngà, 1 lam)
- * soul: hồn lạc, st 0 đứng chờ, 1 đang bay (v = hướng trong lưới), 3 đã về miếu, 2 không có · shrine: miếu, st 1 đang vẽ đường gợi ý, v = 1 có mâm cúng · drum: trống hội · bone, blade: rút xương tha cọp, kết liễu cọp
+ * soul: hồn lạc, st 0 đứng chờ, 1 đang bay (v = hướng trong lưới), 3 đã về miếu, 2 không có · shrine: miếu, st 1 đang vẽ đường gợi ý, v = 1 có mâm cúng · drum: trống hội · bone, blade: rút xương tha cọp, kết liễu cọp, st 2 chưa bày, v = phần trăm đã giữ E
  */
 export interface ObjDef { id: number; kind: ObjKind; x: number; z: number; /** độ */ r: number; st: number; v: number; room: number }
 export type ObjState = [id: number, st: number, v: number, x: number, z: number];
@@ -308,13 +308,15 @@ export type GameEvent =
   | { k: 'raft'; room: number; what: 'go' | 'dock' }
   /** đá ngầm quét qua (x,z) sau dur giây */
   | { k: 'rock'; x: number; z: number; dur: number }
-  /** chiêu của cọp và của Mộc Tinh: con `id` ở (x,z) diễn `what` trong dur giây */
-  | { k: 'tiger'; what: string; id: number; x: number; z: number; dur: number }
+  /** chiêu và cảnh kết của cọp (con `id`), chỉ tay của Ma Trành; (x,z) là nơi nó nhắm tới hoặc đang đứng. Mộc Tinh: con `id` ở (x,z) diễn `what` trong dur giây */
+  | { k: 'tiger'; what: TigerAct; id: number; x: number; z: number; dur: number; /** người bị chỉ, người rút xương, người ra nhát kết liễu */ pid?: number }
   | { k: 'treant'; what: string; id: number; x: number; z: number; dur: number }
   /** hồn lạc `obj` quay đầu vì người `id` đứng chắn, 0 = đã về tới miếu */
   | { k: 'soul'; obj: number; id: number }
-  /** nhóm đã chốt số phận con cọp */
-  | { k: 'fate'; fate: Fate };
+  /** cuộc chọn số phận con cọp: gửi mỗi khi có phiếu đổi và khi nối lại; có `fate` là đã chốt */
+  | { k: 'fate'; fate?: Fate; votes: [id: number, fate: Fate][]; /** giờ server tự chốt */ ends: number };
+/** stalk: chạy rình tới (x,z) · growl: gầm gừ trước khi vồ · call: gọi Ma Trành · point, mute: Ma Trành chỉ tay, bị ngắt · lure: chỉ xong · crash: vồ trúng cây ở (x,z), choáng · pant: thở dốc · fell: quỵ · free: rút xương · bow: đứng dậy cúi đầu · dig: cào mở hang · leave: đi vào sương · slay: nhát kết liễu · die: nằm xuống */
+export type TigerAct = 'stalk' | 'growl' | 'call' | 'point' | 'mute' | 'lure' | 'crash' | 'pant' | 'fell' | 'free' | 'bow' | 'dig' | 'leave' | 'slay' | 'die';
 /** blind: Bịt Mắt · crypt: Vua Xương bịt mắt · mimic: kẻ giả dạng · coffin: quan tài sống · illusion: ảo giác riêng · senses: mù, câm, điếc. Khăn và hai cõi là câu đố, thì thầm ở vòng chọn phép. */
 export type TrickId = 'blind' | 'crypt' | 'mimic' | 'coffin' | 'illusion' | 'senses';
 
@@ -339,10 +341,10 @@ export type ClientMsg =
 export type ServerMsg =
   | CommonServerMsg<RoomInfo, RoomListing>
   /** vào tầng (hoặc nối lại giữa tầng): client tự buildFloor(n, seed, size, ch) rồi đặt trạng thái objs */
-  | { t: 'floor'; ch: ChapterId; n: number; seed: number; size: number; objs: ObjState[]; /** đồ sinh thêm ngoài FloorData.objs */ extra: ObjDef[]; /** phòng đã xong */ done: number[]; /** phòng đang diễn, cho người vào lại giữa chừng */ active?: number; zones: Extract<GameEvent, { k: 'zone' }>[]; now: number }
+  | { t: 'floor'; ch: ChapterId; n: number; seed: number; size: number; objs: ObjState[]; /** đồ sinh thêm ngoài FloorData.objs */ extra: ObjDef[]; /** phòng đã xong */ done: number[]; /** phòng đang diễn, cho người vào lại giữa chừng */ active?: number; zones: Extract<GameEvent, { k: 'zone' }>[]; /** số phận con cọp đã chốt ở lượt này */ fate?: Fate; now: number }
   | { t: 's'; now: number; ack: number; me: SelfState; p: SnapPlayer[]; e: SnapEnemy[]; /** đèn rước [x, z, bán kính sáng], bán kính 0 = tắt; chỉ có ở tầng có đèn */ lamp?: [number, number, number]; /** bè [đã trôi, lệch ngang], mét; chỉ có ở tầng bè */ raft?: [number, number]; /** chỉ những món vừa đổi */ o?: ObjState[]; ev?: GameEvent[] }
   | { t: 'draft'; list: string[]; ends: number; /** id người đã chọn xong */ done: number[]; /** lời mời riêng, chỉ người được mời nhận */ whisper?: { boon: string; /** lửa hồn cả nhóm mất */ cost: number } }
   | { t: 'mind'; m: Mind }
   /** ô an toàn, chỉ gửi cho người đang được thấy; null = thôi thấy */
   | { t: 'seer'; room: number; safe: number[] | null; /** thấy vì đứng ở bàn thờ: chơi chung thì chỉ hiện trên điện thoại người đó */ altar?: boolean }
-  | { t: 'over'; chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[]; /** chương 3: cọp được cứu hay bị giết */ fate?: Fate };
+  | { t: 'over'; chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[]; /** chương 3: cọp được cứu hay bị giết */ fate?: Fate; /** phòng thử (`?thu=c3:2`): không ghi vào thành tích */ trial?: true };

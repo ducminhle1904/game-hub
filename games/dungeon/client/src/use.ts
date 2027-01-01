@@ -6,7 +6,7 @@ import { ROW_NAME } from '../../shared/bamboo.ts';
 import { PF } from '../../shared/types.ts';
 import type { ObjDef, SnapPlayer, V2 } from '../../shared/types.ts';
 
-const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', brazier: 'Thắp lửa', candle: 'Dập nến', lantern: 'Khiêng đèn', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới', pylon: 'Phóng điện', valve: 'Xoay van', key: 'Giữ để trộm chìa khoá', stalk: 'Gõ tre' };
+const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', brazier: 'Thắp lửa', candle: 'Dập nến', lantern: 'Khiêng đèn', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới', pylon: 'Phóng điện', valve: 'Xoay van', key: 'Giữ để trộm chìa khoá', bone: 'Giữ để rút xương, tha cho nó: cọp mở hang có rương tim', blade: 'Giữ để kết liễu: cả nhóm được Nanh Cọp, đánh đau hơn', stalk: 'Gõ tre' };
 const usable = (o: ObjDef) => !!USE_TEXT[o.kind] && (o.kind === 'stairs' ? o.st === 1 : o.kind === 'mirror' ? true : o.kind === 'candle' ? o.st === 1 : o.kind === 'glass' ? o.st !== 2 : o.kind === 'pylon' ? o.st === 1 : o.kind === 'stalk' ? o.st !== 0 : o.kind === 'valve' ? true : o.kind === 'lantern' ? o.st !== 1 : o.st === 0);
 
 /** gốc tre đang hồi: phòng → giây còn lại và tổng giây; lớp vẽ tre giữ, main nối vào */
@@ -22,6 +22,6 @@ export function findUse(s: SnapPlayer, p: V2, mates: Iterable<SnapPlayer>, objs:
   let near: ObjDef | null = null, bd = Infinity;
   for (const o of objs) { const d = Math.hypot(o.x - p.x, o.z - p.z), k = useRank(o.kind, d, LAMP.on); if (d < USE_RANGE && k < bd && usable(o) && (o.kind !== 'key' || d <= SLEEP.steal.range)) { bd = k; near = o; } }
   if (near?.kind === 'stalk') { const wait = near.st === 3 ? REST.of(near.room) ?? { left: 0, total: 1 } : undefined; return { text: `Gõ tre ${ROW_NAME[near.v]}`, hold: 0, obj: near, ...(wait && { wait }) }; }
-  if (near) return { text: near.kind === 'glass' && near.st === 1 ? `Giữ để kéo ${nameOf(near.v)} ra khỏi gương` : near.kind === 'lantern' && LAMP.r <= 0 ? 'Châm đèn' : USE_TEXT[near.kind]!, hold: near.kind === 'key' ? near.v / 100 : 0, obj: near };
+  if (near) return { text: near.kind === 'glass' && near.st === 1 ? `Giữ để kéo ${nameOf(near.v)} ra khỏi gương` : near.kind === 'lantern' && LAMP.r <= 0 ? 'Châm đèn' : USE_TEXT[near.kind]!, hold: near.kind === 'key' || near.kind === 'bone' || near.kind === 'blade' ? near.v / 100 : 0, obj: near };
   return s.st & PF.VEIL ? { text: 'Cởi khăn', hold: 0, obj: null } : null;
 }
