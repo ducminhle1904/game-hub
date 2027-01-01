@@ -1,5 +1,6 @@
 // Việc làm được bằng phím E (nút `act` trên tay cầm) quanh một người. Dùng chung cho bàn phím và điện thoại.
 import { SLEEP, USE_RANGE } from '../../shared/config.ts';
+import { useRank } from '../../shared/lantern.ts';
 import { LAMP } from './render/stage-lantern.ts';
 import { PF } from '../../shared/types.ts';
 import type { ObjDef, SnapPlayer, V2 } from '../../shared/types.ts';
@@ -15,8 +16,8 @@ export function findUse(s: SnapPlayer, p: V2, mates: Iterable<SnapPlayer>, objs:
   if (out) return out;
   if (s.carry === 'lantern') for (const o of objs) if (o.kind === 'hook' && Math.hypot(o.x - p.x, o.z - p.z) < USE_RANGE) return { text: o.v ? 'Đặt đèn lên bàn thờ' : 'Treo đèn lên cột', hold: 0, obj: o };
   if (s.carry) return { text: 'Đặt xuống, chuột trái để ném', hold: 0, obj: null };
-  let near: ObjDef | null = null, bd = USE_RANGE;
-  for (const o of objs) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd && usable(o) && (o.kind !== 'key' || d <= SLEEP.steal.range)) { bd = d; near = o; } }
+  let near: ObjDef | null = null, bd = Infinity;
+  for (const o of objs) { const d = Math.hypot(o.x - p.x, o.z - p.z), k = useRank(o.kind, d, LAMP.on); if (d < USE_RANGE && k < bd && usable(o) && (o.kind !== 'key' || d <= SLEEP.steal.range)) { bd = k; near = o; } }
   if (near) return { text: near.kind === 'glass' && near.st === 1 ? `Giữ để kéo ${nameOf(near.v)} ra khỏi gương` : near.kind === 'lantern' && LAMP.r <= 0 ? 'Châm đèn' : USE_TEXT[near.kind]!, hold: near.kind === 'key' ? near.v / 100 : 0, obj: near };
   return s.st & PF.VEIL ? { text: 'Cởi khăn', hold: 0, obj: null } : null;
 }

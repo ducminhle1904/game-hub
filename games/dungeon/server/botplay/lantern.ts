@@ -13,7 +13,7 @@ export function play(b: Bot): boolean {
   const o = [...g.objs.values()].find((q) => q.kind === 'lantern')!, team = b.team(), carrying = p.carry === o.id;
   const room = g.active, gate = g.floor.rooms[0];
   if (b.dodge()) return true;
-  const use = (at: V2, stop = USE_RANGE - 0.4) => { if (b.go(at.x, at.z, stop)) { b.face(at.x, at.z); b.tap(BTN.USE); } };
+  const use = (at: V2, stop = USE_RANGE - 0.1) => { if (b.go(at.x, at.z, stop)) { b.face(at.x, at.z); b.tap(BTN.USE); } };
   // đèn tắt: người gần nhất chạy lại châm
   if (lamp.r === 0 && o.st !== 1 && dist(p.m, o) < 9 && !team.some((q) => dist(q.m, o) < dist(p.m, o))) { use(o); return true; }
   if (!g.done.has(gate.id)) {

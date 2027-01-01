@@ -1,6 +1,6 @@
 // Đèn rước: hình học mà server, client và bot cùng gọi (tầm tay Bóng Dài, vệt bóng trên sàn, lời giải câu đố bóng).
-import { LANTERN } from './config.ts';
-import type { FloorData, Puzzle, V2 } from './types.ts';
+import { LANTERN, USE_RANGE } from './config.ts';
+import type { FloorData, ObjKind, Puzzle, V2 } from './types.ts';
 
 /** Tay Bóng Dài dài ra theo khoảng cách tới đèn; đèn tắt (`lit` = false) thì dài hết cỡ. */
 export function longReach(d: number, lit = true): number {
@@ -31,3 +31,6 @@ export function shadowSolution(f: FloorData, z: Extract<Puzzle, { kind: 'shadow'
   const lamp = { x: p.x + ux * k, z: p.z + uz * k };
   return { lamp, stand: { x: lamp.x + (r.x - lamp.x) * 0.55, z: lamp.z + (r.z - lamp.z) * 0.55 } };
 }
+
+/** Bấm E chọn món có số nhỏ nhất trong tầm. Ở tầng có đèn rước, thùng đứng gần hơn không được giành mất cú nhấc đèn. */
+export const useRank = (kind: ObjKind, d: number, lamp: boolean): number => (lamp && (kind === 'crate' || kind === 'oil' || kind === 'barrel') ? d + USE_RANGE : d);

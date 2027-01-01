@@ -88,3 +88,22 @@ describe('độ khó theo mức', () => {
     expect(t.g.spawn('king', 0, 0, t.r.id).ai.haste).toBeCloseTo(bossCd);
   });
 });
+
+describe('chương 2 mức Khó', () => {
+  /** máu một lính mất khi trúng đòn 10 và giây nó phải chờ giữa hai đòn, so với cùng lượt ở chương 1 */
+  const foe = (size: number, level: Level, chapter: 1 | 2) => {
+    const { g } = setupRun(CLASS_IDS.slice(0, size), 1000, level, undefined, false, chapter);
+    const f = g.spawn('minion', 0, 0, g.floor.rooms[0].id); f.spawn = 0;
+    const hp = f.hp; g.hurtFoe(f, { by: null, dmg: 10 });
+    return { lost: hp - f.hp, wait: f.ai.haste as number };
+  };
+  it.each([2, 3])('%i người: quái dai hơn và ra đòn dày hơn chương 1', (size) => {
+    const a = foe(size, 2, 1), b = foe(size, 2, 2);
+    expect(b.lost).toBeLessThan(a.lost * 0.9);
+    expect(b.wait).toBeLessThan(a.wait * 0.9);
+  });
+  it('Dễ, Vừa, và 1 hay 4 người ở mức Khó: như chương 1', () => {
+    for (const size of [1, 2, 3, 4]) for (const level of [0, 1] as const) expect(foe(size, level, 2)).toEqual(foe(size, level, 1));
+    for (const size of [1, 4]) expect(foe(size, 2, 2)).toEqual(foe(size, 2, 1));
+  });
+});

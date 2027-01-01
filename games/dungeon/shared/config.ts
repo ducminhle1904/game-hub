@@ -124,6 +124,10 @@ export const SCALE = { count: [1, 1.55, 2.55, 3.6], hp: [1, 1.25, 1.7, 2.2], bos
   /** nhân thời gian gồng */ windup: [1.2, 1, 1],
   /** nhân hồi chiêu của quái, `bossCd` của trùm */ cd: [1.3, 1, 1], bossCd: [1.6, 1, 1],
 };
+/** Chương 2 mức Khó nhân thêm vào `LEVEL`, theo số người 1..4: máu quái và hồi chiêu. Không tăng sát thương, không thêm quái. */
+export const HARD2 = { hp: [1, 1.18, 1.3, 1], cd: [1, 0.75, 0.7, 1] };
+/** hệ số của `HARD2` cho lượt này, 1 ở chương và mức khác */
+export const hard2 = (k: keyof typeof HARD2, chapter: number, level: number, size: number): number => (chapter === 2 && level === 2 ? HARD2[k][size - 1] : 1);
 /** Đường Rước Đèn: cả tầng chung một cây đèn, quái chỉ mất máu trong ánh đèn (server/lantern.ts). */
 export const LANTERN = {
   /** bán kính sáng (m) khi khiêng, nằm đất, treo cột; mỗi thiêu thân bám lấy đi `moth` mét, không dưới `min` */
