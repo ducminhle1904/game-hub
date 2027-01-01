@@ -218,11 +218,19 @@ describe('mọi máy thấy quả cầu cùng chỗ', () => {
   });
 });
 
-it('cả nhóm gục giữa trận: quả cầu về giữa sân, nằm yên, hết đỏ; câu đố dở dang thì các hố trống lại', () => {
+it('cả nhóm gục giữa trận: quả cầu về giữa sân, nằm yên, hết đỏ', () => {
   const s = fair(4, 'Sân Cầu'), b = s.ball; s.g.done.delete(s.r.id); s.put(s.players[0], s.c.x, s.c.z + 3); s.tick(0.5);
   expect(s.g.active?.id).toBe(s.r.id);
   hit(s, 1, true); s.tick(0.5); const p = s.players[0]; p.hp = 0; p.life = 'ghost'; s.tick(3.5);
   expect(p.life).toBe('up'); expect([b.x, b.z, speedOf(b), b.hot, b.o.st]).toEqual([b.home.x, b.home.z, 0, null, 0]);
+});
+
+it('cả nhóm gục lúc câu đố dở dang: hố đã có cầu trống lại, cầu về chỗ đặt, gợi ý tính lại từ đầu', () => {
+  const s = fair(2, 'Đưa Cầu'), b = s.ball, p = s.players[0], z = s.r.puzzle as PuttDef, holes = () => z.goals.map((id) => s.g.obj(id).st);
+  s.put(p, s.c.x, s.r.z0 + 2); s.tick(PUZZLE.hint[0] + 0.5);
+  hit(s, shotsOf(s.g.floor, s.r.id, z)[0].yaw); s.tick(6); expect([holes(), b.o.v]).toEqual([[1, 0, 0], 1]);
+  p.hp = 0; p.life = 'ghost'; s.tick(3.5);
+  expect([p.life, holes(), b.o.st, b.o.v, b.x, b.z]).toEqual(['up', [0, 0, 0], 0, 0, b.home.x, b.home.z]);
 });
 
 describe('Đưa Cầu', () => {
