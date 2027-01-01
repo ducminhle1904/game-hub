@@ -12,6 +12,7 @@ import type { ActorsApi, ViewPlayer } from '../contracts.ts';
 import { BONE_MAT, boneHand } from './keeper.ts';
 import { actorMaterial, makeUniforms, type ActorUniforms } from './actor-material.ts';
 import { Holding } from './holding.ts';
+import { Plant } from './plant.ts';
 import { jump, FOES, HEROES, Layer, clipLength, instance, loadRigs, ready, strideSpeed, type Def } from './rigs.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
@@ -138,6 +139,7 @@ export class Actor implements Creature {
   /** đồ đeo dựng bằng code, ẩn khi xác tan */ readonly parts: THREE.Object3D[] = [];
   /** dáng đang ngủ, '' = thức */ bed = '';
   /** thú: clip đi thay cho đi và chạy thường, '' = thường */ gait = '';
+  /** giữ bàn chân đứng yên trên đất lúc đi, chỉ loài có `Def.plant` */ private plant: Plant | null = null;
   /** cọp rời trận: 'mist' tan vào sương trong `mist` giây, 'lie' nằm xuống rồi tan; xác không diễn lại dáng chết */ exit: '' | 'mist' | 'lie' = ''; mist = 0;
   /** Nanh Cọp treo bên hông, chỉ anh hùng */ fang: THREE.Mesh | null = null;
   /** viền và bóng xuyên tường theo màu ghế; null = tắt */
@@ -165,6 +167,7 @@ export class Actor implements Creature {
     this.body.add(i.root); this.root.add(this.body); this.root.scale.setScalar(def.scale);
     i.root.traverse((o) => { if (/handslot\.?[lr]$/.test(o.name)) this.slots.push(o); if (/handslot\.?r$/.test(o.name)) this.hand = o; });
     this.mixer = def.skinned ? new THREE.AnimationMixer(i.root) : null;
+    if (def.plant) this.plant = new Plant(i.root);
     this.low = this.mixer && new Layer(this.mixer, false, def.beast); this.up = this.mixer && new Layer(this.mixer, true, def.beast);
     if (this.hand) {
       this.tip.set(...(def.tip ?? [0, 0.1, 0]));
@@ -213,7 +216,7 @@ export class Actor implements Creature {
     this.root.scale.setScalar(this.def.scale);
     const u = this.u; u.uDissolve.value = u.uFlash.value = u.uFrost.value = u.uBurn.value = u.uWet.value = u.uOil.value = u.uMark.value = u.uBlink.value = u.uShade.value = u.uStone.value = 0;
     this.gaze = this.shadeT = this.doze = 0; this.stoned = false; if (this.gold) { this.gold = false; this.u.uRim.value.set(this.def.rim); } if (this.posed) { this.posed = false; this.body.rotation.set(0, 0, 0); this.body.position.set(0, 0, 0); }
-    this.low?.stop(); this.up?.stop();
+    this.low?.stop(); this.up?.stop(); this.plant?.reset();
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0);
     this.mesh.castShadow = this.shadow; this.root.visible = true;
     this.root.position.set(x, 0, z); this.root.rotation.y = yaw;
@@ -256,7 +259,9 @@ export class Actor implements Creature {
     // trả khe cầm về đúng clip trước khi mixer chạy: mixer không ghi lại giá trị không đổi
     if (this.carried) for (const c of this.carry) c.o.quaternion.copy(c.base);
     this.low!.update(dt); this.up!.update(dt);
+    this.plant?.restore();
     this.mixer.update(dt);
+    this.plant?.update(dt, !this.leap && WALK.test(this.low!.name), this.root);
     if (this.carry.length) {
       const on = CARRY.test(this.up!.name) ? 1 : 0;
       // vào đòn thì bỏ xoay ngay cho mũi vũ khí đúng hướng, ra đòn mới dựng lên dần
@@ -268,6 +273,8 @@ export class Actor implements Creature {
 
 /** clip thân trên mà vũ khí được xoay theo `Def.carry` */
 const CARRY = /^(Idle|Unarmed_Idle|Walking_|Running_|Sit_|Hit_|2H_Melee_Idle)/;
+/** clip thú đi trên đất */
+const WALK = /\/(walk|run|stalk)$/;
 const tmpQ = new THREE.Quaternion();
 /** quái đứng cạnh nhau thở lệch nhịp: chỗ bắt đầu clip đứng tính theo id, quay phim lại vẫn y như cũ */
 const idlePhase = (a: Actor): number => ((a.id * 0.618034) % 1) * clipLength(a.def.idle);
@@ -386,11 +393,13 @@ export class Actors implements ActorsApi {
   private fill(key: string, def: Def, n: number, ghost: boolean): void {
     let l = this.pool.get(key);
     if (!l) this.pool.set(key, (l = []));
-    while (l.length < n) { const a = new Actor(def, ghost); a.key = key; a.root.visible = false; this.root.add(a.root); l.push(a); }
+    while (l.length < n) { const a = this.make(key, def, ghost); a.key = key; a.root.visible = false; this.root.add(a.root); l.push(a); }
   }
+  /** tướng nạp sau khi đã có Nanh Cọp thì gắn luôn */
+  private make(key: string, def: Def, ghost: boolean): Actor { const a = new Actor(def, ghost); if (this.tooth && key in HEROES) this.fit(a, this.tooth); return a; }
   private take(key: string, def: Def, ghost: boolean): Actor {
     const l = this.pool.get(key);
-    const a = l?.pop() ?? new Actor(def, ghost);
+    const a = l?.pop() ?? this.make(key, def, ghost);
     a.key = key;
     if (!a.root.parent) this.root.add(a.root);
     return a;
@@ -558,9 +567,9 @@ export class Actors implements ActorsApi {
     }
   }
   /** Nanh Cọp bên hông mọi người chơi, tới hết lượt. `fangs` nạp hình trước, gọi lúc dựng tầng rừng. */
-  fangOn = false;
+  fangOn = false; private tooth: THREE.BufferGeometry | null = null;
   async fangs(): Promise<void> {
-    const g = await fangGeo();
+    const g = (this.tooth = await fangGeo());
     for (const c of Object.keys(HEROES)) for (const a of this.pool.get(c) ?? []) this.fit(a, g);
     for (const a of this.ps.values()) this.fit(a, g);
     if (this.primed.has('fang')) return;

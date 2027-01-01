@@ -12,6 +12,7 @@ export interface ChapterDef {
   /** theo thứ tự đi xuống; build = tên bộ dựng trong shared/floors/ch<n>.ts */ floors: { look: LookId; build: string }[];
   /** trùm cuối chương */ boss?: EnemyKind;
   /** màn kết: lời khi thắng, danh hiệu khi gục một mình */ won: string; lost: string;
+  /** lời kết thêm theo số phận con cọp, kèm ảnh (tên ô icon) */ ends?: Record<Fate, { won: string; lost: string; pic: string }>;
   /** ảnh ở nút cuối đường tải tầng (tên ô icon); thiếu = số tầng */ node?: string;
 }
 export const CHAPTERS: Record<ChapterId, ChapterDef> = {
@@ -28,11 +29,20 @@ export const CHAPTERS: Record<ChapterId, ChapterDef> = {
   3: {
     name: 'Rừng Rậm', blurb: 'Chuông đã im, hồn lạc không biết theo ai. Qua rừng cọp, xuôi sông, tới làng trong luỹ tre.', hidden: true,
     floors: [{ look: 'grove', build: 'grove' }, { look: 'river', build: 'river' }, { look: 'village', build: 'village' }],
-    // node TẠM: chưa chụp mặt Mộc Tinh
-    boss: 'treant', won: 'Hạ Mộc Tinh', lost: 'Gục dưới gốc chiên đàn', node: 'king',
+    boss: 'treant', won: 'Hạ Mộc Tinh', lost: 'Gục dưới gốc chiên đàn', node: 'treant',
+    ends: {
+      saved: { won: 'Ông Ba Mươi ngoái lại từ bìa rừng, rồi mới đi. Ơn chưa trả hết, còn gặp lại.', lost: 'Từ bìa rừng vọng lại tiếng gầm, như gọi các ngươi dậy.', pic: 'tiger_back' },
+      slain: { won: 'Rừng im, không một tiếng chim. Món nợ vẫn còn đó.', lost: 'Các ngươi ngã xuống. Rừng không một tiếng động.', pic: 'fang' },
+    },
   },
 };
 export const lastFloor = (ch: ChapterId): number => CHAPTERS[ch].floors.length;
+
+/** lời kết theo số phận con cọp; chưa chọn hay chương không có thì thôi */
+export const endOf = (o: { chapter: ChapterId; win: boolean; fate?: Fate }): { text: string; pic: string } | undefined => {
+  const e = o.fate && CHAPTERS[o.chapter].ends?.[o.fate];
+  return e && { text: o.win ? e.won : e.lost, pic: e.pic };
+};
 
 /** chương người chơi thấy và chọn được */
 export const openChapters = (): ChapterId[] => CHAPTER_IDS.filter((c) => !CHAPTERS[c].hidden);
