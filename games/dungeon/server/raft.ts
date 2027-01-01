@@ -1,7 +1,7 @@
 // Sông Bạch Hạc: lái bè, đá ngầm, hàng trôi, ba ngã sông, quái từ bờ nhảy lên, Ếch Ương và Kẻ Chống Sào.
 // Bè đứng yên nên va chạm, đường đi, vùng báo không biết gì về nó: cả luật chỉ là ba số `s.raft` (shared/raft.ts).
 import { ENEMIES, LEAP, LEVEL, PUZZLE, RAFT } from '../shared/config.ts';
-import { boardAt, course, forkAt, GATES, gateOf, laneAt, lockDist, middle, midOf, rockDmg } from '../shared/raft.ts';
+import { course, forkAt, GATES, gateOf, laneAt, lockDist, middle, midOf, pullOf, rockDmg } from '../shared/raft.ts';
 import type { Course, Goods } from '../shared/raft.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
 import { ACT } from '../shared/types.ts';
@@ -62,13 +62,10 @@ export class Raft implements Part {
   }
 
   // ── Lái và trôi ──
-  /** -1..1: nửa nhóm đứng cùng một bên là hết cỡ. Người gục, vắng mặt không tính; Kẻ Chống Sào tính như một người. */
+  /** Kẻ Chống Sào tính như một người. */
   pull(): number {
-    const r = this.room!, up = this.s.alive();
-    let n = 0;
-    for (const p of up) n += boardAt(r, p.m.x);
-    for (const f of this.s.foes.values()) if (f.kind === 'poler' && !f.dead && f.room === r.id && f.spawn <= this.s.now && !helpless(f, this.s.now)) n += boardAt(r, f.x);
-    return up.length ? Math.max(-1, Math.min(1, n / (up.length / 2))) : 0;
+    const r = this.room!, s = this.s;
+    return pullOf(r, s.alive().map((p) => p.m), [...s.foes.values()].filter((f) => f.kind === 'poler' && !f.dead && f.room === r.id && f.spawn <= s.now && !helpless(f, s.now)));
   }
   private steer(dt: number): void {
     const q = this.s.raft!, F = RAFT.fork, fork = this.plan.forks[forkAt(this.plan, q.dist)], mid = midOf(this.plan, q.dist);
