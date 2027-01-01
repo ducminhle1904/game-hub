@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { rng } from '@hub/core/math.ts';
 import { buildGrass, type Grass } from '@hub/core/render/grass.ts';
+import { yardOf } from '../../../shared/treant.ts';
 import type { ClumpKind, FloorData, Wild } from '../../../shared/types.ts';
 import { DETAIL } from './cutaway.ts';
 import { LANTERN, LANTERN_NODE, OVER, TREES, wood } from './forest-shapes.ts';
@@ -85,10 +86,15 @@ export class Forest {
 
     // cây đứng sâu thì bóng không tới sân, mà bóng của cả rừng nặng hơn phần nhìn thấy
     const close: Item[] = [], deep: Item[] = [];
+    // sân Mộc Tinh camera lùi xa, thấy nhiều cây nhất: ở đó chỉ cây có bóng chạm tới sân mới đổ bóng
+    const yard = yardOf(f)?.room, sun = LOOKS[f.look].sun ?? [0, 1, 0], idle = (x: number, z: number, T: (typeof TREES)[number], s: number) => {
+      if (!yard || x < yard.x0 - 14 || x > yard.x1 + 14 || z < yard.z0 - 14 || z > yard.z1 + 14) return false;
+      const k = (T.y * s) / sun[1]; return rim.at(x - sun[0] * k, z - sun[2] * k) > T.r * s + 0.8;
+    };
     for (const t of plantRim(wild, rim, seed + 1, f.bamboo ? 0.6 : 0)) {
       if (t.z < band[0] + 1.2 || t.z > band[1] - 1.2) continue;
       if (hall && Math.hypot(t.x - hall.x, t.z - hall.z) < 5.5) continue;
-      const T = TREES[t.kind], trees = rim.at(t.x, t.z) < CAST ? close : deep, y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
+      const T = TREES[t.kind], trees = rim.at(t.x, t.z) < CAST && !idle(t.x, t.z, T, t.s) ? close : deep, y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
       if (!T.trunk) { trees.push({ g: T.crown, x: t.x, y: y + T.y, z: t.z, r: t.yaw, s, c: tint(0xc8d0c8, 0.14) }); continue; }
       const bark = tint(look.bark);
       trees.push({ g: T.trunk, x: t.x, y, z: t.z, r: t.yaw, s, c: bark }, { g: `${T.trunk}_over`, x: t.x, y: y + OVER * t.s, z: t.z, r: t.yaw, s, c: bark });

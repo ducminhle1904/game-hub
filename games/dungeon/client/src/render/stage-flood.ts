@@ -18,6 +18,8 @@ import type { Forest } from './stage-forest.ts';
 const WATER = -0.4, MOAT = 4.2, RISE = 1.9, PIECE = 8;
 /** lúc không có con nước, gốc cây đứng xa mũi cọc thêm chừng này m */
 const GAP = 1.2;
+/** nước lên tới phần này thì cỏ, rồi đất và bụi, rồi ngọn cây của rừng cũ đã ngập */
+const SUNK = { grass: 0.45, low: 0.5, tree: 0.7 };
 const RIM = surface({ vertexColors: true, roughness: 0.9 }, 'rim');
 const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler();
 const smooth = (v: number) => { const k = clamp(v, 0, 1); return k * k * (3 - 2 * k); };
@@ -87,10 +89,11 @@ export class FloodView {
   private trees: THREE.BatchedMesh; private water: THREE.Mesh; private lanes: THREE.Mesh[] = []; private tip: THREE.Mesh; private aim: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; private on = false;
   private owned: { dispose(): void }[] = [];
   private uni: Record<string, THREE.IUniform>; private heat = [0, 0]; private gold = 0; private fresh = true; private wave: { t: number; dur: number } | null = null;
+  private shady: THREE.Object3D[]; private low: THREE.Object3D[];
   private y: Yard; private forest: Forest; /** lượng mưa lúc chưa có nước lên */ private rain: number;
 
   constructor(f: FloorData, y: Yard, forest: Forest, river: Map<string, THREE.BufferGeometry>) {
-    this.y = y; this.forest = forest; this.rain = LOOKS[f.look].rain ?? 0;
+    this.y = y; this.forest = forest; this.shady = forest.land.children.filter((o) => o.name === 'cây rìa' && o.castShadow); this.low = forest.land.children.filter((o) => ['đất', 'cỏ', 'bụi thấp'].includes(o.name)); this.rain = LOOKS[f.look].rain ?? 0;
     const rand = rng(f.seed * 53 + 7), look = LOOKS[f.look].wild!, r = y.room, hx = (r.x1 - r.x0) / 2 + 0.4, back = (r.z1 - r.z0) / 2 + 0.4, depth = back + BRINK, mid = (back - BRINK) / 2;
     const geo = (n: string) => { const g = river.get(n)!.toNonIndexed(); g.deleteAttribute('uv'); return g; }, bank = [geo('bank_a'), geo('bank_b')];
     const keep = <T extends { dispose(): void }>(o: T): T => { this.owned.push(o); return o; };
@@ -177,7 +180,10 @@ export class FloodView {
   }
   private pose(now: number, slide: number): void {
     const k = smooth(this.level), w = this.wave, u = w ? (now - w.t) / w.dur : 9, after = w ? now - w.t - w.dur : 9;
-    this.root.visible = this.level > 0; this.forest.land.visible = this.level < 1; this.forest.land.position.y = this.drop;
+    this.root.visible = this.level > 0; this.forest.land.visible = this.level < SUNK.tree; this.forest.land.position.y = this.drop;
+    // hai cánh rừng cùng lên hình thì quá nặng: cây đang chìm thôi đổ bóng, thứ đã nằm dưới mặt nước đục thì thôi vẽ
+    for (const o of this.shady) o.castShadow = this.level === 0;
+    for (const o of this.low) o.visible = this.level < (o.name === 'cỏ' ? SUNK.grass : SUNK.low);
     // con nước xô tới: gốc cây sát lại đúng lúc va, rồi lùi ra từ từ
     const near = u < 1 ? smooth((u - 0.7) / 0.3) ** 2 : 1 - smooth((after - 0.5) / 2.2);
     this.back = GAP * k * (1 - clamp(near, 0, 1));
