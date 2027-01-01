@@ -10,20 +10,29 @@ const dist = (a: V2, b: V2) => Math.hypot(a.x - b.x, a.z - b.z);
 /** đứng cách gốc chừng này để chém */
 const ARM = 1.7;
 /** giây nghĩ lại một lần, giây theo một cây, giây nghỉ sau một cây, xác suất để ý tới cây mỗi lần nghĩ */
-const LOOK = 0.5, CHASE = 3, REST = [3, 6], HEED = 0.5;
+const LOOK = 0.5, CHASE = 3, REST = [2, 4.5], HEED = 0.7;
 
 interface Plan { look: number; tree: ObjDef | null; stand: V2 | null; until: number }
 const plans = new WeakMap<Bot, Plan>();
 
 export function play(b: Bot): boolean {
-  const g = b.g, p = b.p, r = g.active, z = r?.puzzle;
+  const g = b.g, p = b.p, r = g.active ?? g.floor.rooms.find((q) => (q.kind === 'fight' || q.kind === 'puzzle' || q.kind === 'boss') && !g.done.has(q.id)), z = r?.puzzle;
   if (!r || z?.kind !== 'ford' || p.life !== 'up') return false;
+  const entry = g.obj(z.links[0].tree), back = Math.sign(entry.z - g.obj(z.links[1].tree).z), cx = (r.x0 + r.x1) / 2;
+  // giữa phòng là nước: tụ ở bờ vào, lùi khỏi chỗ cây đổ
+  const wait = () => b.go(cx - Math.sign(entry.x - cx) * (b.p.id % 2 ? 2 : 4), entry.z + back * 1.2, 0.8);
+  if (!g.active) {
+    // còn rương thì để phần đi lại chung lo
+    if ([...g.objs.values()].some((o) => o.kind === 'chest' && o.st === 0 && g.done.has(o.room) && !b.skipped(o.id))) return false;
+    wait();
+    return true;
+  }
   if (b.dodge()) return true;
   // có người gục thì để phần cứu thường lo
   if (g.all().some((q) => q.life === 'down' && !q.awaySince)) return false;
   const [first, second] = z.links, done = (n: number) => g.obj(n).st === 1, thorn = g.obj(z.thorn);
   const chopTo = (id: number, v: number) => swing(b, g.obj(id), { x: -Math.sin(fellYaw(v)), z: -Math.cos(fellYaw(v)) });
-  if (b.team()[0] !== p) { b.go((r.x0 + r.x1) / 2 - Math.sign(g.obj(first.tree).x - (r.x0 + r.x1) / 2) * 3, g.obj(first.tree).z + Math.sign(g.obj(first.tree).z - g.obj(second.tree).z) * 1.5, 1.5); return true; }
+  if (b.team()[0] !== p) { wait(); return true; }
   if (!done(first.notch)) chopTo(first.tree, first.v);
   else if (thorn.st === 2) chopTo(second.tree, second.v);
   else {

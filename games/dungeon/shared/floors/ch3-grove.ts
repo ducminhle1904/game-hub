@@ -42,8 +42,9 @@ export function grove(k: Kit): Plan {
 function tree(k: Kit, r: Room, y: Yard, x: number, z: number, near = 3.4): boolean {
   return put(y, x, z, 0.5, (px, pz) => {
     if (k.objs.some((o) => o.room === r.id && (o.kind === 'tree' ? Math.hypot(o.x - px, o.z - pz) < near : o.kind === 'chest' && Math.hypot(o.x - px, o.z - pz) < 2.6)) || r.doors.some((d) => Math.hypot(k.objs[d].x - px, k.objs[d].z - pz) < 4)) return false;
-    if (!y.add({ x: px, z: pz, hx: 0.45, hz: 0.45, r: 0 })) return false;
-    k.obj('tree', px, pz, Math.floor(k.rand() * 24) * 15, r.id);
+    const turn = Math.floor(k.rand() * 24) * 15;
+    if (!y.add({ x: px, z: pz, hx: 0.45, hz: 0.45, r: turn })) return false;
+    k.obj('tree', px, pz, turn, r.id);
     return true;
   });
 }
@@ -62,7 +63,7 @@ function felling(k: Kit, r: Room, slots: Slot[], y: Yard): void {
   let n = 0;
   for (const { i, j } of grid) if (tree(k, r, y, c.x + (i * 0.6 + k.range(-0.1, 0.1)) * hx, c.z + (j * 0.58 + k.range(-0.1, 0.1)) * hz)) n++;
   for (let t = 0; n < FELL.trees && t < 40; t++) if (tree(k, r, y, k.range(r.x0 + 3, r.x1 - 3), k.range(r.z0 + 3, r.z1 - 3), 3)) n++;
-  for (const d of [-1, 1]) { const e = 0.9, turn = k.pick([0, 20, 45, 70]); put(y, c.x + d * s * hx * 0.32, c.z + d * hz * 0.3, e, (x, z) => clump(k, y, 'boulder', x, z, e, e, turn)); }
+  for (const d of [-1, 1]) { const e = 0.9, turn = k.pick([0, 20, 45, 70]); put(y, c.x + d * s * hx * 0.32, c.z + d * hz * 0.3, e * 1.42, (x, z) => clump(k, y, 'boulder', x, z, e, e, turn)); }
   const thing = (kind: ObjKind, x: number, z: number) => put(y, c.x + x, c.z + z, 0.5, (px, pz) => {
     const e = kind === 'crate' ? 0.45 : 0.5, turn = k.pick([0, 30, 60, 90]);
     if (!y.add({ x: px, z: pz, hx: e, hz: e, r: turn })) return false;

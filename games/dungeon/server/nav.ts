@@ -30,9 +30,10 @@ export class Nav {
   private ver = 0; private checked = -1;
   private buckets: number[][] = Array.from({ length: 64 }, () => []);
   private s: Sim; private body: number;
+  /** bước dò dọc đường đi, m: tầng có cây đổ nhiều khe sát nút, dò thưa thì khe 0,88 m vẫn tính là lọt rồi cả người lẫn quái kẹt ở đó */ private pitch: number;
   /** body: nửa bề ngang thân mà lối phải lọt; lưới dò lối cho cây đổ lấy rộng hơn người để khe sát nút không tính là lối */
   constructor(s: Sim, body = BODY) {
-    this.s = s; this.body = body;
+    this.s = s; this.body = body; this.pitch = s.floor.fell ? 0.1 : 0.25;
     const b = s.floor.bounds;
     this.x0 = b.x0; this.z0 = b.z0;
     this.w = Math.ceil(b.x1 - b.x0); this.h = Math.ceil(b.z1 - b.z0);
@@ -178,7 +179,7 @@ export class Nav {
   }
   /** Đường thẳng đi bộ được (không chỉ nhìn thấy). */
   clear(ax: number, az: number, bx: number, bz: number, body = BODY): boolean {
-    const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.25);
+    const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / this.pitch);
     for (let k = 1; k < n; k++) if (!this.s.world.free(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, body)) return false;
     return true;
   }

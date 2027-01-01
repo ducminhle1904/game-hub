@@ -102,6 +102,7 @@ export class Bot {
   }
   /** nút bấm một phát: phải nhả giữa hai lần */
   tap(b: number): void { if (!(this.prev & b)) this.out.b |= b; }
+  /** món này đã thử mà không tới được */ skipped(id: number): boolean { return this.skip.has(id); }
   /** ngẫu nhiên có hạt của riêng bot này */ roll(): number { return this.rand(); }
   ready(s: Slot): boolean { return this.g.now >= this.p.cd[s]; }
   team(): Player[] { return this.g.alive(this.p.realm).sort((a, b) => a.id - b.id); }
