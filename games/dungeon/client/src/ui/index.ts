@@ -141,8 +141,14 @@ export function createUI(h: UIHandlers): UIApi {
   }
   const classCards = CLASS_IDS.map((id) => {
     const c = CLASSES[id], pic = face(id), taken = el('span', 'taken');
-    const card = btn('class-card', () => h.cls(id), pic, el('strong', '', c.name), taken);
+    const card = btn('class-card', () => h.cls(id), pic, el('strong', '', c.name), el('small', 'role', c.role), taken);
     card.style.setProperty('--c', hex(c.color));
+    // trỏ hay chạm là tải trước, bấm xuống thì model đã gần về
+    // chuột phải dừng lại mới tải, lướt ngang cả hàng thì không kéo về mọi model
+    let hover: ReturnType<typeof setTimeout> | undefined;
+    card.addEventListener('pointerenter', () => { hover = setTimeout(() => h.peek(id), 150); });
+    card.addEventListener('pointerleave', () => clearTimeout(hover));
+    for (const e of ['pointerdown', 'focus']) card.addEventListener(e, () => h.peek(id));
     return { id, card, pic, taken };
   });
   // bảng chiêu của class đang chọn: trỏ, focus, chạm thì nhân vật diễn thử
@@ -219,8 +225,8 @@ export function createUI(h: UIHandlers): UIApi {
       const s = signs[i], m = list[i], hide = !m || !room || (!m.id && (solo || screen === 'over'));
       if (s.box.hidden !== hide) s.box.hidden = hide;
       if (hide) continue;
-      const key = `${m.id}:${roomVer}`;
-      if (key !== s.key) { s.key = key; fillSign(s.box, m.id); }
+      const key = `${m.id}:${roomVer}:${!!m.wait}`;
+      if (key !== s.key) { s.key = key; fillSign(s.box, m.id); s.box.classList.toggle('wait', !!m.wait); }
       // chặn biển trong màn hình; chừa chỗ cho biển cả nút Mời ra nằm trên dải dưới (34%)
       const x = Math.max(80, Math.min(innerWidth - 80, m.x)), y = Math.min(m.y, innerHeight * (screen === 'over' ? 0.55 : 0.54));
       if (Math.abs(x - s.x) <= 0.5 && Math.abs(y - s.y) <= 0.5) continue;

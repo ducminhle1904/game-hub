@@ -49,7 +49,7 @@ describe('CouchNet', () => {
     expect(t.pads.get(1)!.ui).toMatchObject({ v: 'choose' });
     t.start();
     expect(t.net.info!.phase).toBe('floor');
-    expect(t.net.info!.players.map((p) => p.cls)).toEqual([...CLASS_IDS]);
+    expect(t.net.info!.players.map((p) => p.cls)).toEqual(CLASS_IDS.slice(0, 4));
     expect(t.got.filter((m) => m.t === 'floor')).toHaveLength(1);
     expect(t.pads.get(2)!.ui).toMatchObject({ v: 'play', stick: 'all' });
     const n = t.got.filter((m) => m.t === 's').length;

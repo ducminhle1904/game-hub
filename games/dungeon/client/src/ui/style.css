@@ -104,16 +104,20 @@ html, body { background: #1b1230; }
 .dg .code-card { display: flex; align-items: center; gap: .6em; padding: 0 .8em; }
 .dg .code { font: 800 1.5em/1.3 var(--display); letter-spacing: .12em; user-select: text; }
 .dg .lobby-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .5em; padding: 0 .8em .8em; pointer-events: none; animation: dg-rise .45s backwards cubic-bezier(.25, 1.3, .5, 1); }
-.dg .board { flex: 0 1 25em; min-height: 0; width: min(100%, 100em); display: grid; grid-template-columns: minmax(0, 33em) minmax(0, 1fr) 13em; grid-template-rows: minmax(0, 1fr); gap: .8em; padding: .6em .7em; }
-.dg .classes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: .5em; min-height: 0; }
+.dg .board { flex: 0 1 25em; min-height: 0; width: min(100%, 100em); display: grid; grid-template-columns: minmax(0, 35em) minmax(0, 1fr) 13em; grid-template-rows: minmax(0, 1fr); gap: .8em; padding: .6em .7em; }
+/* hai hàng, năm cột: đủ mười tướng */
+.dg .classes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: .4em; min-height: 0; }
 .dg .btn.class-card { flex-direction: column; justify-content: flex-end; gap: 0; min-width: 0; min-height: 0; padding: .2em .25em; white-space: normal; border-top: .5em solid var(--c); background: #fff; }
-.dg .btn.class-card strong { font-size: 1.05em; white-space: nowrap; }
+.dg .btn.class-card strong { font-size: .92em; line-height: 1.2; white-space: nowrap; }
+.dg .class-card .role { max-width: 100%; font-size: .64em; font-weight: 700; line-height: 1.1; opacity: .75; }
 .dg .btn.class-card.on { background: var(--sun); box-shadow: 0 0 0 .22em var(--ember), 0 .45em 0 var(--ink); transform: translateY(-.2em); animation: dg-pop .4s backwards; }
 .dg .face-pic { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden; border: 2px solid var(--ink); border-radius: .6em; background: var(--c); }
 .dg .face-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .dg .face-pic .ic { width: 60%; height: 60%; }
-.dg .class-card .face-pic { flex: 1; min-height: 0; align-self: stretch; }
-.dg .class-card .face-pic img { min-height: 0; }
+/* khung ảnh giữ đúng tỷ lệ 5:4 của dungeon-faces.webp ở mọi cỡ thẻ; chỗ dư chia cho tên và vai */
+.dg .btn.class-card { container-type: inline-size; justify-content: center; }
+.dg .class-card .face-pic { flex: 1; min-height: 0; max-height: 80cqi; align-self: stretch; container-type: size; border: 0; background: none; }
+.dg .class-card .face-pic img { width: min(100cqw, 125cqh); height: auto; min-height: 0; aspect-ratio: 5 / 4; object-fit: contain; border: 2px solid var(--ink); border-radius: .6em; background: var(--c); }
 .dg .taken { max-width: 100%; min-height: 1.35em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 .78em/1.55 var(--display); color: #6e2408; }
 .dg .kit-side { display: flex; flex-direction: column; gap: .4em; min-width: 0; min-height: 0; perspective: 60em; }
 .dg .kit { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: .5em; }
@@ -151,6 +155,8 @@ html, body { background: #1b1230; }
 .dg .plate strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 1.05em var(--display); }
 .dg .plate small { font-weight: 600; white-space: nowrap; }
 .dg .sign.mine .plate { background: #ffe9ae; }
+.dg .sign.wait::before { content: ''; width: 1.6em; height: 1.6em; border-radius: 50%; border: .3em solid var(--cream); border-top-color: var(--ember); animation: dg-spin .8s linear infinite; }
+@keyframes dg-spin { to { transform: rotate(1turn); } }
 .dg .sign.away .plate { background: #ffd0c6; }
 .dg .tick { display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--ok); border: 2px solid var(--ink); padding: .1em; }
 .dg .tick .ic { width: .85em; height: .85em; }
@@ -284,7 +290,7 @@ html, body { background: #1b1230; }
 .dg .skill.cooling .face { opacity: .55; }
 .dg .skill.held .token { transform: translateY(.22em); box-shadow: 0 .06em 0 var(--ink), 0 0 0 .2em var(--cream); }
 .dg .skill kbd { margin-top: -.7em; position: relative; z-index: 1; font-size: .72em; }
-.dg .skill small { max-width: 100%; font-weight: 700; font-size: .7em; text-align: center; line-height: 1.2; color: var(--cream); text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; }
+.dg .skill small { max-width: 100%; font-weight: 700; font-size: .7em; text-align: center; line-height: 1.2; color: var(--cream); text-shadow: 0 0 3px #000, 0 0 3px #000; /* tên dài xuống hai dòng, giữ chỗ hai dòng cho bốn ô thẳng hàng */ height: 2.4em; text-wrap: balance; }
 .dg .hud.ghostly .skills { opacity: .45; }
 .dg .downed { position: absolute; left: 50%; bottom: 10.5em; translate: -50%; display: flex; flex-direction: column; align-items: center; gap: .3em; min-width: 22em; background: var(--bad) !important; }
 .dg .downed.saving { background: var(--ok) !important; }
@@ -413,8 +419,9 @@ html, body { background: #1b1230; }
 .dg .offline { position: absolute; left: 50%; bottom: 40%; translate: -50%; white-space: nowrap; font-weight: 700; background: var(--bad); border: 3px solid var(--ink); border-radius: .7em; padding: .3em 1em; }
 
 @media (max-width: 1150px) {
-  .dg .board { grid-template-columns: minmax(0, 29em) minmax(0, 1fr) 11.5em; gap: .6em; }
-  .dg .btn.class-card strong { font-size: .95em; }
+  .dg .board { grid-template-columns: minmax(0, 31em) minmax(0, 1fr) 11.5em; gap: .6em; }
+  .dg .btn.class-card strong { font-size: .82em; }
+  .dg .class-card .role { font-size: .62em; }
   .dg .move { gap: .4em; padding: .1em .35em; }
   .dg .move-ic { width: 2.5em; height: 2.5em; }
   .dg .move-ic .ic { width: 1.7em; height: 1.7em; }
@@ -449,10 +456,13 @@ html, body { background: #1b1230; }
   .dg .go .lbl { display: none; }
   .dg .go .segs { width: 100%; }
   .dg .go .btn.big { flex: 1; min-width: 0; min-height: 40px; font-size: 1.05em; white-space: nowrap; }
-  .dg .class-card .face-pic img { object-fit: contain; object-position: 50% 100%; }
   .dg .btn.class-card { padding-block: .1em; }
-  .dg .btn.class-card strong { font-size: .9em; }
+  .dg .btn.class-card strong { font-size: .85em; }
+  .dg .class-card .role { display: none; }
   .dg .taken { min-height: 0; line-height: 1.25; }
+  .dg .taken:empty { display: none; }
+  /* thẻ đang chọn đã có viền và nền vàng: chữ "Bạn chọn" chỉ còn cho trình đọc màn hình, khỏi ép ảnh thấp đi */
+  .dg .class-card.on .taken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .dg .kit-info, .dg .move small, .dg .move kbd { display: none; }
   .dg .move { gap: .35em; overflow: hidden; }
   .dg .move-ic { width: 2em; height: 2em; }

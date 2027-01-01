@@ -15,16 +15,16 @@ export class Snakes {
   readonly root = new THREE.Group();
   private body: THREE.InstancedMesh; private heads: THREE.InstancedMesh;
   private n = 0; private k = 0;
-  constructor() {
+  constructor(private cap = CAP) {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, emissive: 0x0f5a30, flatShading: true });
-    this.body = new THREE.InstancedMesh(paint(new THREE.OctahedronGeometry(1), 0xffffff), mat, CAP * SEG); this.heads = new THREE.InstancedMesh(head(), mat, CAP);
-    for (let i = 0; i < CAP * SEG; i++) this.body.setColorAt(i, col.setHex(i % 4 < 2 ? 0x2fbe62 : 0x9ee05a));
+    this.body = new THREE.InstancedMesh(paint(new THREE.OctahedronGeometry(1), 0xffffff), mat, cap * SEG); this.heads = new THREE.InstancedMesh(head(), mat, cap);
+    for (let i = 0; i < cap * SEG; i++) this.body.setColorAt(i, col.setHex(i % 4 < 2 ? 0x2fbe62 : 0x9ee05a));
     for (const x of [this.body, this.heads]) { x.instanceMatrix.setUsage(THREE.DynamicDrawUsage); x.count = 0; x.frustumCulled = false; this.root.add(x); }
   }
   begin(): void { this.n = this.k = 0; }
   /** từ tay (a) tới đồng đội (b); đầu rắn dừng ngay trước người */
   add(a: THREE.Vector3, b: THREE.Vector3, t: number): void {
-    if (this.k >= CAP) return;
+    if (this.k >= this.cap) return;
     const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 1, sx = -dz / len, sz = dx / len, end = Math.max(0.3, 1 - 0.55 / len), waves = Math.max(2, len / 1.1);
     let px = 0, py = 0, pz = 0;
     for (let i = 0; i <= SEG; i++) {

@@ -2,7 +2,7 @@
 import { rng } from '@hub/core/math.ts';
 import { CHAPTERS, lastFloor, testFloor } from '../shared/chapters.ts';
 import type { ChapterId } from '../shared/chapters.ts';
-import { BOONS, CLASSES, DOWN, DT, ENEMIES, GUARD, INTERP, MOVE, SNAP_EVERY, SOULS, STAGGER, STATUS, TICK } from '../shared/config.ts';
+import { BOONS, CLASSES, DOWN, DT, ENEMIES, GUARD, INTERP, MEDUSA, MOVE, SNAP_EVERY, SOULS, STAGGER, STATUS, TICK } from '../shared/config.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import { stepOpts } from '../shared/pace.ts';
 import { inWater } from '../shared/tide.ts';
@@ -20,7 +20,7 @@ import type { Parts } from './parts.ts';
 import { newStats } from './player.ts';
 import type { Player, Stats } from './player.ts';
 import type { Foe, Hit, Sim, TeleOpts } from './sim.ts';
-import { tickRides, tickTethers, useSkills } from './skills.ts';
+import { release, tickBeats, tickGazes, tickHeld, tickRides, tickShades, tickTethers, useSkills } from './skills.ts';
 import type { Ride } from './skills.ts';
 import { addZone, endZone, ignite, tickZones, zoneEvent } from './zones.ts';
 import type { Zone } from './zones.ts';
@@ -68,6 +68,7 @@ export class Game implements Sim {
   private random: () => number = Math.random;
   private started = 0; private wipeAt = 0; private ticks = 0;
   private burnAt = new WeakMap<Foe, number>();
+  private venomAt = new WeakMap<Foe, number>();
   private over: { chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[] } | null = null;
   readonly host: Host;
   private build: FloorBuilder;
@@ -178,7 +179,7 @@ export class Game implements Sim {
 
   standUp(p: Player, frac: number, by: Player | null): void {
     if (p.life === 'up') return;
-    p.life = 'up'; p.hp = Math.round(p.mhp * frac); p.revive = 0; p.invulnUntil = this.now + DOWN.afterRevive; p.guard = 100; p.brokenUntil = 0;
+    p.life = 'up'; p.shade = null; p.hp = Math.round(p.mhp * frac); p.revive = 0; p.invulnUntil = this.now + DOWN.afterRevive; p.guard = 100; p.brokenUntil = 0;
     if (by && by !== p) by.stats.revives++;
     this.ev({ k: 'up', id: p.id, by: by?.id ?? p.id });
   }
@@ -286,6 +287,7 @@ export class Game implements Sim {
   removed(p: Player): void {
     if (!this.running) return;
     dropCarry(this, p);
+    release(this, p);
     p.tie = 0;
     for (const part of this.parts.list) part.left?.(p);
     this.fakes.delete(p.id); this.dreams.delete(p.id);
@@ -317,6 +319,10 @@ export class Game implements Sim {
   private run(p: Player, i: Input): void {
     const pressed = i.b & ~p.m.held;
     p.blocking = !!CLASSES[p.cls].guard && !!(i.b & BTN.B) && p.life === 'up' && p.carry < 0 && p.guard > 0 && this.now >= p.brokenUntil;
+    const c = CLASSES[p.cls], holdB = !!(i.b & BTN.B) && p.life === 'up' && p.carry < 0;
+    p.beating = !!c.beat && holdB; p.gazing = !!c.gaze && holdB;
+    // da sư tử: không bị choáng hay đẩy
+    if (p.lionUntil > this.now) p.m.stun = p.m.kx = p.m.kz = 0;
     const o = step(this.world, p.m, i, stepOpts({ cls: p.cls, st: this.flags(p), carry: p.carry >= 0, boons: p.boons, b: i.b, guard: p.guard, wet: inWater(this.floor, this.tides, p.m.x, p.m.z, this.now) }));
     if (p.mind.hold) { for (const part of this.parts.list) part.held?.(p, i, pressed); return; }
     if (o.dashed) { p.invulnUntil = Math.max(p.invulnUntil, this.now + MOVE.iframe); this.ev({ k: 'dash', id: p.id, q: i.q }); }
@@ -326,7 +332,7 @@ export class Game implements Sim {
   }
   private movePlayers(): void {
     for (const p of this.host.players.values()) {
-      if (p.awaySince) { p.queue.length = 0; p.last = null; p.blocking = false; continue; }
+      if (p.awaySince) { p.queue.length = 0; p.last = null; p.blocking = p.beating = p.gazing = false; continue; }
       p.credit = Math.min(MAX_CREDIT, p.credit + 1);
       if (p.queue.length) {
         p.idle = 0;
@@ -365,7 +371,7 @@ export class Game implements Sim {
     }
     const here = list.filter((p) => !p.awaySince);
     // người trong quan tài hay sau gương không tự cứu được ai
-    if (!here.length || here.some((p) => p.life === 'up' && p.mind.hold !== 'coffin' && p.mind.hold !== 'glass')) this.wipeAt = 0;
+    if (!here.length || here.some((p) => p.life === 'shade' || (p.life === 'up' && p.mind.hold !== 'coffin' && p.mind.hold !== 'glass'))) this.wipeAt = 0;
     else if (!this.wipeAt) this.wipeAt = now + WIPE_DELAY;
     else if (now >= this.wipeAt) this.wipe();
   }
@@ -389,7 +395,7 @@ export class Game implements Sim {
     while (this.zones.length) endZone(this, 0);
     for (const f of this.flights) this.setObj(f.obj, 0, 0);
     this.teles = []; this.projs = []; this.flights = []; this.rides = []; this.timers = [];
-    for (const p of this.players()) dropCarry(this, p);
+    for (const p of this.players()) { dropCarry(this, p); release(this, p); }
     const r = this.active;
     for (const part of this.parts.list) part.wiped?.();
     this.fakes.clear(); this.dreams.clear();
@@ -416,6 +422,11 @@ export class Game implements Sim {
         const by = this.player(f.burnBy) ?? null;
         this.hurtFoe(f, { by, dmg: STATUS.burnDps * BURN_TICK * (by?.has('ember') ? 1.5 : 1), chained: true });
       }
+      if (!f.dead && (f.venom ?? 0) > now && now >= (this.venomAt.get(f) ?? 0)) {
+        this.venomAt.set(f, now + BURN_TICK);
+        const by = this.player(f.venomBy ?? 0) ?? null;
+        this.hurtFoe(f, { by, dmg: MEDUSA.venom * BURN_TICK * (by?.has('venom') ? MEDUSA.venomMul : 1), chained: true });
+      }
     }
   }
 
@@ -435,6 +446,10 @@ export class Game implements Sim {
     tickZones(this);
     tickTethers(this);
     tickRides(this);
+    tickHeld(this);
+    tickShades(this);
+    tickBeats(this);
+    tickGazes(this);
     tickItems(this);
     this.tickFoes(dt);
     for (const part of this.parts.list) part.tick(dt);
@@ -451,13 +466,13 @@ export class Game implements Sim {
 
   private flags(p: Player): number {
     return (p.blocking ? PF.BLOCK : 0) | (p.life === 'down' ? PF.DOWN : 0) | (p.life === 'ghost' ? PF.GHOST : 0) | (p.m.stun > 0 ? PF.STUN : 0)
-      | p.fx | (p.mind.hold ? PF.STUCK : 0) | (p.reviving ? PF.REVIVING : 0) | (p.awaySince ? PF.AWAY : 0) | (p.seer ? PF.SEER : 0) | (p.charge >= GUARD.charge ? PF.CHARGED : 0) | (p.m.slow > 0 ? PF.SLOW : 0);
+      | p.fx | (p.mind.hold ? PF.STUCK : 0) | (p.reviving ? PF.REVIVING : 0) | (p.awaySince ? PF.AWAY : 0) | (p.seer ? PF.SEER : 0) | (p.charge >= GUARD.charge ? PF.CHARGED : 0) | (p.lionUntil > this.now ? PF.LION : 0) | (p.beating ? PF.BEAT : 0) | (p.gazing ? PF.GAZE : 0) | (p.life === 'shade' ? PF.SHADE : 0) | (p.m.slow > 0 ? PF.SLOW : 0);
   }
   private snapFoe(f: Foe): SnapEnemy {
     const now = this.now, st = (f.wet > now ? EF.WET : 0) | (f.oiled > now ? EF.OILED : 0) | (f.burn > now ? EF.BURN : 0) | (f.frozen > now ? EF.FROZEN : 0)
       | (f.mark > now ? EF.MARKED : 0) | (f.stun > now ? EF.STUN : 0) | (f.immune ? EF.IMMUNE : 0) | (f.chill > now ? EF.CHILL : 0)
       | (f.groggy > now ? EF.GROGGY : 0) | (f.spawn > now ? EF.SPAWN : 0) | (f.block ? EF.BLOCK : 0) | ((f.frail ?? 1) > 1 ? EF.STRANDED : 0)
-      | (f.ai.efx ?? 0);
+      | (f.ai.efx ?? 0) | (f.held ? EF.HELD : 0) | ((f.stone ?? 0) > now && f.frozen > now ? EF.STONE : 0) | ((f.lull ?? 0) > now ? EF.LULL : 0) | ((f.venom ?? 0) > now ? EF.VENOM : 0);
     return [f.id, ENEMY_KINDS.indexOf(f.kind), f.x, f.z, f.yaw, Math.ceil((f.hp / f.mhp) * 1000), st, f.act, Math.round(f.stagger)];
   }
   /** Quái mà người này thấy: cùng cõi; đeo khăn chỉ thấy bóng ẩn; bóng ẩn chỉ hiện với khăn hoặc Mắt Đêm; kẻ đội lốt chỉ lộ với người bị nó đội. */

@@ -5,7 +5,7 @@ import type { Leap } from './leap.ts';
 import type { BaseRoomInfo, BaseRoomListing, BaseRoomPlayer, CommonClientMsg, CommonServerMsg } from '@hub/core/net/protocol.ts';
 
 export interface V2 { x: number; z: number }
-export type ClassId = 'warrior' | 'mage' | 'healer' | 'archer';
+export type ClassId = 'warrior' | 'mage' | 'healer' | 'archer' | 'heracles' | 'orpheus' | 'medusa';
 /** a = chuột trái, b = chuột phải, q = phím Q, r = phím R (tuyệt chiêu) */
 export type Slot = 'a' | 'b' | 'q' | 'r';
 export type Elem = 'fire' | 'ice' | 'shock';
@@ -118,7 +118,8 @@ export type EnemyKind = (typeof ENEMY_KINDS)[number];
 export const EF = { WET: 1, OILED: 2, BURN: 4, FROZEN: 8, MARKED: 16, STUN: 32, IMMUNE: 64, CHILL: 128, GROGGY: 256, SPAWN: 512, BLOCK: 1024,
   /** Điện Ngủ: đang ngủ, cựa mình, lính canh đang gõ mõ, đang thấy người, còn đi canh (vẽ vùng nhìn) */ SLEEP: 2048, STIR: 4096, ALARM: 8192, SEEING: 16384, CONE: 32768,
   /** Cá Xương mắc cạn */ STRANDED: 65536,
-  /** Kẻ Dắt Hồn thật đang in bóng (đèn đủ gần lúc hắn chia bóng), đang hở lưng hay đang cúi */ SHADOW: 131072, OPEN: 262144 } as const;
+  /** Kẻ Dắt Hồn thật đang in bóng (đèn đủ gần lúc hắn chia bóng), đang hở lưng hay đang cúi */ SHADOW: 131072, OPEN: 262144,
+  /** bị Heracles nhấc trên đầu · hoá đá (kèm FROZEN) · đang ngủ vì khúc ru · dính nọc */ HELD: 524288, STONE: 1048576, LULL: 2097152, VENOM: 4194304 } as const;
 export const ACT = { IDLE: 0, MOVE: 1, WINDUP: 2, STRIKE: 3, CAST: 4 } as const;
 /** kind = chỉ số trong ENEMY_KINDS, hp = phần nghìn, stagger = phần trăm thanh choáng */
 export type SnapEnemy = [id: number, kind: number, x: number, z: number, yaw: number, hp: number, st: number, act: number, stagger: number];
@@ -128,7 +129,8 @@ export const PF = { BLOCK: 1, DOWN: 2, GHOST: 4, STUN: 8, REVIVING: 16, AWAY: 32
   /** không đi, không đánh, không bị đánh: đang bị dắt, trong quan tài, sau gương (Mind.hold nói rõ) */ STUCK: 256,
   /** mất tầm nhìn, mất tiếng nói, mất tiếng báo đòn */ BLIND: 512, MUTE: 1024, DEAF: 2048,
   /** đang đeo khăn */ VEIL: 4096, /** Mắt Đêm */ EYE: 8192,
-  /** đây là xương đội lốt người này: client bỏ bóng, không báo cho người chơi */ FAKE: 16384, /** đang thấy ảo giác */ DREAM: 32768, /** khiên đã nạp đầy: cú Húc kế tiếp choáng lâu hơn */ CHARGED: 65536 } as const;
+  /** đây là xương đội lốt người này: client bỏ bóng, không báo cho người chơi */ FAKE: 16384, /** đang thấy ảo giác */ DREAM: 32768, /** khiên đã nạp đầy: cú Húc kế tiếp choáng lâu hơn */ CHARGED: 65536,
+  /** khoác da sư tử · đang đàn giữ nhịp · đang hé mắt · bóng đi theo Orpheus */ LION: 131072, BEAT: 262144, GAZE: 524288, SHADE: 1048576 } as const;
 export interface SnapPlayer {
   id: number; cls: ClassId; x: number; y: number; z: number; yaw: number;
   hp: number; mhp: number; /** giáp phép tạm thời */ sh: number; st: number;
@@ -156,7 +158,7 @@ export interface SelfState { m: MoveState; cd: Record<Slot, number>; /** sức k
 export type Shape = { k: 'circle'; r: number } | { k: 'cone'; r: number; /** rad, cả góc */ a: number } | { k: 'line'; l: number; w: number } | { k: 'ring'; r0: number; r1: number };
 /** danger: tránh ra · stack: chụm vào chia sát thương · spread: tản ra · ally: của phe mình */
 export type TeleKind = 'danger' | 'stack' | 'spread' | 'ally';
-export type ZoneKind = 'oil' | 'fire' | 'spring' | 'rain' | 'frost';
+export type ZoneKind = 'oil' | 'fire' | 'spring' | 'rain' | 'frost' | 'nest';
 export type ReactKind = 'conduct' | 'freeze' | 'shatter' | 'blaze' | 'crit';
 
 export type GameEvent =
@@ -164,7 +166,7 @@ export type GameEvent =
   | { k: 'skill'; id: number; s: Slot; n: number; q: number; x: number; z: number; ax: number; az: number; el?: Elem }
   | { k: 'dash'; id: number; q: number }
   /** đạn bay thẳng từ (x,z) theo yaw; by > 0 người chơi, < 0 quái; heavy = nặng */
-  | { k: 'proj'; pid: number; by: number; q: number; look: 'arrow' | 'light' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone'; x: number; z: number; yaw: number; speed: number; range: number }
+  | { k: 'proj'; pid: number; by: number; q: number; look: 'arrow' | 'light' | 'note' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone'; x: number; z: number; yaw: number; speed: number; range: number }
   | { k: 'projEnd'; pid: number; x: number; z: number; hit: boolean }
   /** vùng báo trước, đánh xuống ở t1; follow = id người bị bám theo */
   | { k: 'tele'; tid: number; kind: TeleKind; shape: Shape; x: number; z: number; yaw: number; t0: number; t1: number; follow?: number; el?: Elem }

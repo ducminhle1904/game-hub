@@ -1,6 +1,6 @@
 // Một tay cầm -> một Input mỗi tick: đi theo camera, tự ngắm khi chạm, ngắm tay khi kéo. Thuần: không DOM, không three.js.
 import type { PadView } from '@hub/core/pad/wire.ts';
-import { CLASSES, DT, THROW } from '../../../shared/config.ts';
+import { CLASSES, DT, ORPHEUS, THROW } from '../../../shared/config.ts';
 import type { SkillDef } from '../../../shared/config.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../../../shared/types.ts';
 import type { Input, ObjDef, Slot, SnapEnemy, SnapPlayer, V2 } from '../../../shared/types.ts';
@@ -158,10 +158,14 @@ export class Drive {
     }
     // ném thùng: phiến đá còn trống gần hướng đang chỉ
     if (me.carry) { const p = this.mark(c, 'plate', reach, hint); if (p) return p; }
+    // Orpheus đang dẫn bóng: không tự ngắm về phía khiến mình ngoảnh lại nhìn họ
+    const shades = CLASSES[me.cls].beat ? c.players.filter((q) => q.st & PF.SHADE) : [];
     let best: SnapEnemy | null = null, bs = Infinity, keep: SnapEnemy | null = null, ks = Infinity;
     for (const e of c.foes) {
       const dist = Math.hypot(e[2] - me.x, e[3] - me.z);
       if (dist > reach + 0.6 || !c.world.los(me, { x: e[2], z: e[3] })) continue;
+      const to = Math.atan2(e[2] - me.x, e[3] - me.z);
+      if (shades.some((q) => Math.abs(turnTo(to, Math.atan2(q.x - me.x, q.z - me.z))) <= ORPHEUS.half + 0.1)) continue;
       // gần và gần hướng đang chỉ; quái còn khiên hay chưa trồi lên xong để sau cùng
       let s = dist + Math.abs(turnTo(hint, Math.atan2(e[2] - me.x, e[3] - me.z))) * 2 + (e[6] & (EF.IMMUNE | EF.SPAWN) ? 20 : 0) - (RANK[ENEMY_KINDS[e[1]]] ?? 0);
       // chiêu đặt vùng: chỗ đông quái đáng hơn chỗ gần

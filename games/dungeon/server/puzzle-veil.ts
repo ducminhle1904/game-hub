@@ -1,5 +1,5 @@
 // Vực tối: cầu tàng hình và bóng ẩn, chỉ người đeo Khăn Bịt Mắt thấy.
-import { MOVE, PUZZLE, SCALE, USE_RANGE } from '../shared/config.ts';
+import { CLASSES, MOVE, PUZZLE, SCALE, USE_RANGE } from '../shared/config.ts';
 import { VEIL } from '../shared/tricks.ts';
 import { PF } from '../shared/types.ts';
 import type { FloorRoom, ObjDef, Puzzle, V2 } from '../shared/types.ts';
@@ -93,7 +93,7 @@ export class VeilPuzzle implements Part {
     // người không đeo (và ai rớt mạng rồi nối lại) chỉ thấy đường khi đã gợi ý lần hai
     for (const p of s.all()) {
       if (p.awaySince) { this.sent.delete(p.id); continue; }
-      this.show(p, this.hint >= 2 || (cloth.st === 1 && cloth.v === p.id));
+      this.show(p, this.hint >= 2 || !!CLASSES[p.cls].seePath || (cloth.st === 1 && cloth.v === p.id));
     }
     this.monsters(r);
   }

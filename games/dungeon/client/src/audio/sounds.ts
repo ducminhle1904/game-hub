@@ -18,6 +18,10 @@ const rattle = (n: number, gap: number, f: number, g = 0.35): Layer[] => Array.f
 const toll: Layer[] = ([[110, 0.3, 1], [220, 0.22, 1.3], [262, 0.14, 1.6], [330, 0.08, 2], [523, 0.05, 2.6]] as const).map(([f, g, d]) => ({ w: 'sine', f, to: f * 0.995, dur: 3, a: 0.01, d, g, vib: [3, 0.004] }));
 
 export const SOURCES: Record<SoundKey, Source> = {
+  note: { synth: [note(523, 0, 0.35, 0.22, 'tri'), note(1046, 0, 0.2, 0.07)], max: 3 },
+  lyre: { synth: chord([523, 659, 784, 1047], 0.06, 0.7, 0.14, 'tri'), max: 2 },
+  snake: { synth: [hiss(0.28, 9000, 0.3, 9, 3500, 0.04)], max: 2 },
+  petrify: { file: 'hitWorld', rate: 0.6, synth: [hiss(0.5, 600, 0.5, 6, 60, 0.02), { w: 'sine', f: 140, to: 55, dur: 0.35, d: 8, g: 0.5 }], max: 2 },
   uiHover: { file: 'uiHover', vol: 0.5, max: 2 }, uiClick: { file: 'uiClick' }, uiBack: { file: 'uiBack' }, uiOpen: { file: 'uiOpen' },
   uiError: { file: 'uiError' }, uiReady: { file: 'uiReady' }, chat: { file: 'chat' },
   pick: { file: 'pickup', synth: chord([660, 880, 1320], 0.06, 0.4) },

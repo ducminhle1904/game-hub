@@ -20,7 +20,7 @@ describe('nhớ cú bấm chiêu', () => {
     expect(e.take(EARLY * 3, () => true)).toBe('r');
   });
   it('chuột phải: chỉ Pháp sư và Cung thủ nhớ; đổi nguyên tố nhớ qua cả lượt hồi, Bình dầu như Q', () => {
-    expect(CLASS_IDS.filter(tapsB)).toEqual(['mage', 'archer']);
+    expect(CLASS_IDS.filter(tapsB)).toEqual(['mage', 'archer', 'heracles']);
     for (const [cls, at, times] of [['mage', 0.3 + DT, 1], ['archer', 0.1, 1], ['archer', 0.3, 0]] as const) {
       const e = new Early(); e.press('b', 0, keepFor(cls, 'b'));
       expect([cls, at, run(e, at).length]).toEqual([cls, at, times]);

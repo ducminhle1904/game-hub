@@ -10,6 +10,7 @@ const CROSS_CD = 0.6;
 type Realms = Extract<Puzzle, { kind: 'realms' }>;
 
 export class RealmsPuzzle implements Part {
+  /** id phiến → giờ hết lún */ private lingering = new Map<number, number>();
   private room: FloorRoom | null = null;
   private since = 0; private hint = 0;
   /** gương đã mở thì mở tới hết */ private open = false;
@@ -60,7 +61,9 @@ export class RealmsPuzzle implements Part {
     for (const id of z.glass) this.set(s.obj(id), this.open ? 0 : 2);
     for (const a of z.steps) {
       const plate = s.obj(a.plate);
-      const on = s.alive(s.realmOf(plate.room)).some((p) => Math.hypot(p.m.x - plate.x, p.m.z - plate.z) <= PRESS);
+      const here = s.alive(s.realmOf(plate.room)).filter((p) => Math.hypot(p.m.x - plate.x, p.m.z - plate.z) <= PRESS);
+      for (const p of here) { const t = CLASSES[p.cls].linger; if (t) this.lingering.set(plate.id, s.now + t); }
+      const on = here.length > 0 || (this.lingering.get(plate.id) ?? 0) > s.now;
       this.set(plate, on ? 1 : 0);
       if (on) this.set(s.obj(a.grate), 0);
     }

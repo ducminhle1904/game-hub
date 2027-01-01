@@ -37,3 +37,18 @@ export function pic(name: string, cls = ''): HTMLElement {
   return e;
 }
 export const skillPic = (c: ClassId, s: Slot, el?: Elem | null): string => (CLASSES[c].elem && (s === 'a' || s === 'q') ? `skill_${c}_${s}_${el ?? 'fire'}` : `skill_${c}_${s}`);
+
+/** chân dung sảnh: một dải ảnh tĩnh theo thứ tự CLASS_IDS, cắt thành từng ảnh (tools/pics.mjs xuất) */
+export async function faces(): Promise<Record<ClassId, string>> {
+  const res = await fetch('/icons/dungeon-faces.webp');
+  if (!res.ok) throw new Error(`dungeon-faces.webp: ${res.status}`);
+  const sheet = await createImageBitmap(await res.blob()), w = sheet.width / CLASS_IDS.length;
+  const out = await Promise.all(CLASS_IDS.map(async (c, i) => {
+    const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = sheet.height;
+    canvas.getContext('2d')!.drawImage(sheet, -i * w, 0);
+    const png = await new Promise<Blob | null>((ok) => canvas.toBlob(ok));
+    return [c, png ? URL.createObjectURL(png) : ''] as const;
+  }));
+  sheet.close();
+  return Object.fromEntries(out) as Record<ClassId, string>;
+}

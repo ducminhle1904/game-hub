@@ -18,6 +18,9 @@ const SHORT: Record<ClassId, Record<'a' | 'b' | 'q' | 'r', string>> = {
   mage: { a: 'Lửa đuốc', b: 'Hecate', q: 'Bùa', r: 'Xe rồng' },
   healer: { a: 'Tia sáng', b: 'Dây rắn', q: 'Suối', r: 'Zeus' },
   archer: { a: 'Bắn', b: 'Dầu', q: 'Máu đầu', r: 'Mưa tên' },
+  heracles: { a: 'Chùy', b: 'Vật', q: 'Bổ', r: 'Da sư tử' },
+  orpheus: { a: 'Nốt', b: 'Nhịp', q: 'Ru', r: 'Gọi về' },
+  medusa: { a: 'Rắn cắn', b: 'Hé mắt', q: 'Ổ rắn', r: 'Tháo khăn' },
 };
 
 export interface PadCtx {
@@ -33,7 +36,7 @@ export function padUi(c: PadCtx): PadUi {
   const play = (buttons: PadButton[], extra: Partial<Extract<PadUi, { v: 'play' }>> = {}): PadUi => ({ v: 'play', theme: t, who: { name: c.name, pic: pic(`face_${c.cls}_idle`) }, buttons, ...extra });
   if (c.phase === 'lobby') {
     if (!c.chosen) return { v: 'choose', theme: t, title: 'Chọn nhân vật', picked: c.cls, list: CLASS_IDS.map((id) => ({ id, label: CLASSES[id].name, desc: CLASSES[id].role, pic: pic(`face_${id}_idle`) })) };
-    return play([{ i: PAD.go, slot: 'main', label: c.host ? 'Xuống hầm' : c.ready ? 'Đã sẵn sàng' : 'Sẵn sàng' }, { i: PAD.alt, slot: 'a', label: 'Đổi class' }]);
+    return play([{ i: PAD.go, slot: 'main', label: c.host ? 'Xuống hầm' : c.ready ? 'Đã sẵn sàng' : 'Sẵn sàng' }, { i: PAD.alt, slot: 'a', label: 'Đổi tướng' }]);
   }
   if (c.phase === 'over') {
     const title = c.win ? 'Thắng rồi' : 'Thua rồi';

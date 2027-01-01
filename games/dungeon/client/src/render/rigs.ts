@@ -25,6 +25,9 @@ export const HEROES: Record<ClassId, Def> = {
   // cung dựng đứng cạnh người, tay đưa ra ngoài cho khỏi khuất đầu; lúc giương cung clip đã đặt đúng nên không xoay
   archer: hero('hero_archer', { tip: [0, 0.1, 0], carry: [{ bone: 'upperarm.l', euler: [0.412, -0.243, 0.208] }, { bone: 'handslot.l', euler: [0, 0.771, 1.742] }] }),
   healer: hero('hero_healer', { tip: [0.24, 1.29, 0.01], carry: [{ bone: 'handslot.r', euler: [0, 0.25, 1.45] }] }),
+  heracles: hero('hero_heracles', { tip: [0, 1.2, 0], head: 2.75, carry: [{ bone: 'handslot.r', euler: [-1.731, 0.14, 1.918] }] }),
+  orpheus: hero('hero_orpheus', { tip: [0, 0.1, 0], head: 2.8, carry: [{ bone: 'handslot.l', euler: [-1.487, 0.011, -1.575] }] }),
+  medusa: hero('hero_medusa', { tip: [0, 0.1, 0], head: 2.85 }),
 };
 const foe = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<Def> = {}): Def =>
   ({ file, scale, head: 2.4 * scale, blob: 0.75 * scale, glow, rim: 0x8a5a9a, skinned: true, atk, /* Walking_D sải quá ngắn so với tốc độ trong config, chân trượt */ idle: 'Idle_Combat', walk: 'Running_B', run: 'Running_C', ...o });
@@ -62,17 +65,20 @@ const scenes = new Map<string, THREE.Object3D>();
 
 export const clipLength = (name: string): number => clips.get(name)?.low.duration ?? 0;
 
+/** model đã về, dựng Actor được */
+export const ready = (d: Def): boolean => !!d.make || scenes.has(d.file);
+/** clip chung nạp đúng một lần: dựng lại giữa trận là mixer giữ hai bộ hành động */
+let anims: Promise<void> | null = null;
 export async function loadRigs(defs: Def[], onProgress?: (p: number) => void): Promise<void> {
   let done = 0;
   const tick = () => onProgress?.(++done / (defs.filter((d) => !d.make).length + 1));
   await Promise.all([
-    loadGltf(url('anim_fight')).then((g) => {
+    (anims ??= loadGltf(url('anim_fight')).then((g) => {
       for (const c of g.animations) clips.set(c.name, {
         low: new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => LOWER.test(t.name))),
         up: new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => !LOWER.test(t.name))),
       });
-      tick();
-    }),
+    })).then(tick),
     ...defs.filter((d) => !d.make).map((d) => loadGltf(url(d.file)).then((g) => { scenes.set(d.file, g.scene); tick(); })),
   ]);
 }

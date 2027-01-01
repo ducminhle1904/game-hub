@@ -14,7 +14,12 @@ import { playCouch } from './couch-run.ts';
 
 const arg = (name: string, def: string) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? def : process.argv[i + 1]; };
 /** đội hình xoay vòng để class nào cũng được đo ở mọi cỡ */
-const team = (size: number, k: number): ClassId[] => Array.from({ length: size }, (_, i) => CLASS_IDS[(k + i) % 4]);
+/** `--with <id>`: đội nào cũng có tướng đó; chỗ còn lại xoay trong bốn tướng đợt 1, để không cờ thì so được với mốc cũ */
+const FIRST = CLASS_IDS.slice(0, 4);
+const WITH = arg('with', '') as ClassId | '';
+const team = (size: number, k: number): ClassId[] => WITH
+  ? [WITH, ...Array.from({ length: size - 1 }, (_, i) => FIRST.filter((c) => c !== WITH)[(k + i) % (FIRST.includes(WITH) ? 3 : 4)])]
+  : Array.from({ length: size }, (_, i) => FIRST[(k + i) % 4]);
 
 const [lo, hi = lo] = arg('size', '1..4').split('..').map(Number);
 const runs = Number(arg('runs', '40')), level = Number(arg('level', '1')) as 0 | 1 | 2;

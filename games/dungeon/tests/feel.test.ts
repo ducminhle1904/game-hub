@@ -148,6 +148,15 @@ describe('phần hình', () => {
     };
     for (const n of [0, 1, 2]) expect(drawn(n)).toEqual(cleave(n));
   });
+  it('vệt chùy của Heracles đúng bằng vùng trúng của cả hai nhịp', () => {
+    for (const n of [0, 1]) {
+      let got: unknown = null;
+      const slash = { play: (_x: number, _y: number, _z: number, _yaw: number, o: { r: number; arc: number }) => { got ??= { k: 'cone', r: o.r, a: o.arc }; } };
+      const fx = Object.assign(Object.create(Fx.prototype) as object, { soft: true, v: new THREE.Vector3(), slash, after: () => {} });
+      (fx as unknown as { skill(e: unknown, c: unknown): void }).skill({ k: 'skill', id: 1, s: 'a', n, q: 0, x: 0, z: 0, ax: 0, az: 1 }, { clsOf: () => 'heracles', actors: { hand: () => new THREE.Vector3() } });
+      expect(got).toEqual(cleave(n, 'heracles'));
+    }
+  });
   it('vòng báo bị huỷ thì phần đầy đứng lại và mờ dần, vòng nổ thật thì đầy lên', () => {
     const run = (hit: boolean) => {
       const t = new Teles(), c = () => (t.mesh.geometry.getAttribute('iC').array as Float32Array);

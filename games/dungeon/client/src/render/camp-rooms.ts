@@ -10,7 +10,7 @@ import { Actor, Actors } from './actors.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { shiny } from './materials.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
-import { FOES, HEROES, strideSpeed } from './rigs.ts';
+import { FOES, HEROES, ready, strideSpeed } from './rigs.ts';
 import { CANDLES, PERIOD, RISE, WICKS, SLOPE, WALL_X, boneArm, relicHall, stairDoor, stairFlight, throneHall, treasury } from './camp-rooms-set.ts';
 
 export type Room = Exclude<CampView, 'menu' | 'lobby'>;
@@ -37,6 +37,7 @@ const SLOTS: Record<Room, number[][]> = {
 /** thắng: mỗi class mừng một kiểu */
 const PARTY: Record<ClassId, { clip: string; hop: number }> = {
   warrior: { clip: 'Cheer', hop: 0.55 }, mage: { clip: 'Spellcast_Raise', hop: 0 }, healer: { clip: 'Cheer', hop: 0.3 }, archer: { clip: 'Cheer', hop: 0.45 },
+  heracles: { clip: 'Cheer', hop: 0.35 }, orpheus: { clip: 'Spellcast_Raise', hop: 0 }, medusa: { clip: 'Spellcast_Long', hop: 0 },
 };
 const HUES: Record<string, number> = {
   might: 0xff7a4a, vigor: 0x7dff8a, swift: 0xffe2a0, haste: 0xffb040, leech: 0xc060ff, breaker: 0xff4a3a, ember: 0xff6a20, deepfreeze: 0x80d8ff,
@@ -106,7 +107,8 @@ export class CampRooms {
     add('descend', stairDoor(DOOR_Z));
     add('descend', new THREE.PlaneGeometry(30, 30), false, new THREE.MeshBasicMaterial({ color: 0x07050f, fog: false })).position.set(0, DOOR_Z * SLOPE, DOOR_Z - 5);
     this.torch = add('descend', parts.get('dun_torch_lit') ?? stub, true);
-    this.pace = strideSpeed(HEROES.warrior.file, 'Walking_A') * HEROES.warrior.scale;
+    const hero = Object.values(HEROES).find(ready)!;
+    this.pace = strideSpeed(hero.file, 'Walking_A') * hero.scale;
 
     add('win', treasury(parts), false, polished);
     const bit = new THREE.PlaneGeometry(0.16, 0.24);
