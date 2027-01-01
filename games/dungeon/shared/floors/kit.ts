@@ -8,7 +8,7 @@ export const SIZES = raw as unknown as Record<string, { s: [number, number, numb
 const DEG = 180 / Math.PI;
 export const TORCH = 0xff8a36, CANDLE = 0xffb865, FIRE = 0xff7a28;
 
-export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind; /** bộ dựng tự bày đồ phòng đánh */ own?: boolean; /** vỏ rừng: số ô mép bị gặm cho phòng khỏi vuông */ rough?: number; /** vỏ rừng: chỗ đặt tảng đá che đạn của phòng tự bày */ rocks?: V2[] }
+export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind; /** bộ dựng tự bày đồ phòng đánh */ own?: boolean; /** vỏ rừng: số ô mép bị gặm cho phòng khỏi vuông */ rough?: number; /** mặt bè: không có đất, tầng tự bày */ deck?: boolean; /** trại, lối ra có rương */ gift?: boolean; /** vỏ rừng: chỗ đặt tảng đá che đạn của phòng tự bày */ rocks?: V2[] }
 /** stone: tường, trụ, gạch của hầm · forest: hàng cây, bụi, đất; hộp va chạm giữ vai trò cũ */
 export type Shell = 'stone' | 'forest';
 /** Một đoạn tường nhìn từ trong phòng: (x,z) giữa mặt tường, (nx,nz) pháp tuyến quay vào phòng. */
@@ -179,7 +179,7 @@ export class Kit {
     for (const [key, id] of this.cells) {
       const [cx, cz] = key.split(',').map(Number);
       const cut = diag(cx, cz);
-      if (wild) this.ground(wild, cx, cz, cut); else this.tile(cx, cz, cut);
+      if (wild && id < 100 && this.rooms[id].deck) { /* mặt bè: client vẽ */ } else if (wild) this.ground(wild, cx, cz, cut); else this.tile(cx, cz, cut);
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const other = region(cx + dx, cz + dz);
         const e = this.edge(cx, cz, cx + dx, cz + dz);
@@ -306,7 +306,7 @@ export class Kit {
     const turn = (deg: number) => { const a = deg / DEG; return round(Math.atan2(sx * Math.sin(a), sz * Math.cos(a)) * DEG); };
     const dir = (v: number) => ((Math.round(turn(v * 45) / 45) % 8) + 8) % 8;
     const angled = <T extends { x: number; z: number; r: number }>(p: T): T => ({ ...pos(p), r: turn(p.r) });
-    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, own: _g, rough: _h, rocks: _i, ...r }) => {
+    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, own: _g, rough: _h, deck: _i, gift: _j, rocks: _k, ...r }) => {
       const out: FloorRoom = { ...r, x0: Math.min(r.x0 * sx, r.x1 * sx), x1: Math.max(r.x0 * sx, r.x1 * sx), z0: Math.min(r.z0 * sz, r.z1 * sz), z1: Math.max(r.z0 * sz, r.z1 * sz) };
       if (r.spots) out.spots = r.spots.map(pos);
       if (r.sleep) out.sleep = { groups: r.sleep.groups.map(pos), patrols: r.sleep.patrols.map((q) => ({ ...q, points: q.points.map(pos) })) };
@@ -329,6 +329,7 @@ export class Kit {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const p of floor) { x0 = Math.min(x0, p.x - 2); x1 = Math.max(x1, p.x + 2); z0 = Math.min(z0, p.z - 2); z1 = Math.max(z1, p.z + 2); }
     for (const c of this.wild?.cells ?? []) { x0 = Math.min(x0, c.x * sx - c.h); x1 = Math.max(x1, c.x * sx + c.h); z0 = Math.min(z0, c.z * sz - c.h); z1 = Math.max(z1, c.z * sz + c.h); }
+    for (const r of this.rooms) if (r.deck) { const o = rooms[r.id]; x0 = Math.min(x0, o.x0); x1 = Math.max(x1, o.x1); z0 = Math.min(z0, o.z0); z1 = Math.max(z1, o.z1); }
     const w = this.wild, wild = w && { cells: w.cells.map(pos), clumps: w.clumps.map(angled), posts: w.posts.map(pos), gates: w.gates.map(angled), sets: w.sets.map(angled) };
     const flip = <T extends Brook>(g: T): T => ({ ...g, x0: round(Math.min(g.x0 * sx, g.x1 * sx)), x1: round(Math.max(g.x0 * sx, g.x1 * sx)), z0: round(Math.min(g.z0 * sz, g.z1 * sz)), z1: round(Math.max(g.z0 * sz, g.z1 * sz)) });
     const fell = this.fell && { ...this.fell, brook: this.fell.brook.map(flip), ...(this.fell.dummy && { dummy: pos(this.fell.dummy) }) };

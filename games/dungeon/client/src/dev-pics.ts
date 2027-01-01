@@ -4,6 +4,7 @@ import { CLASSES, CLASS_IDS } from '../../shared/config.ts';
 import type { ClassId, Elem, Slot } from '../../shared/types.ts';
 import { Actor } from './render/actors.ts';
 import { loadSolids } from './render/assets.ts';
+import { fangGeo, wood } from './render/forest-shapes.ts';
 import { Keeper } from './render/keeper.ts';
 import { FOES, HEROES, loadRigs, type Def } from './render/rigs.ts';
 import { COLS, PICS, ROWS, type Mood } from './ui/pics.ts';
@@ -23,7 +24,8 @@ scene.add(key, rim, new THREE.HemisphereLight(0xdfe4ff, 0x6a4a5a, 1.5));
 // ---------- khối dựng ----------
 type V3 = [number, number, number];
 const solidMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
-const lit = new THREE.MeshBasicMaterial({ vertexColors: true });
+const lit = new THREE.MeshBasicMaterial({ vertexColors: true }), bark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
+let treant: Map<string, THREE.BufferGeometry>, fang: THREE.BufferGeometry;
 let relics: Map<string, THREE.BufferGeometry>, campSet: Map<string, THREE.BufferGeometry>, objSet: Map<string, THREE.BufferGeometry>;
 
 function add(g: THREE.BufferGeometry, mat: THREE.Material, at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: number | V3 = 1): THREE.Mesh {
@@ -568,6 +570,21 @@ function shot(name: string): Shot {
     return headShot(a, 3.7);
   }
   if (name === 'turtle') return { objs: [actor(FOES.turtle, 'Idle', 0.01).root], dir: [0.5, 0.3, 0.8] };
+  if (name === 'tiger') return { objs: [actor(FOES.tiger, 'tiger/idle', 0.01).root], cut: 1.2, dir: [0.14, 0.05, 1] };
+  if (name === 'treant') {
+    // mặt trên thân, lắp như trận đánh: mày và hàm là khớp rời
+    const part = (n: string, m: THREE.Material, at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], side = 1) => add(treant.get(`treant_${n}`)!, m, at, rot, [side, 1, 1]), eyes = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe27a) });
+    return { objs: [part('trunk', bark), part('face', bark), part('jaw', bark, [0, 2.6, 0.75], [0.2, 0, 0]), part('eyes_glow', eyes), ...[1, -1].map((s) => part('brow', bark, [s * 0.2, 3.56, 1.1], [0, 0, s * 0.35], s))],
+      dir: [0.12, 0.02, 1], cut: 2.05 };
+  }
+  if (name === 'tiger_back') {
+    // đi khuất vào bụi, ngoái đầu lại nhìn
+    const a = actor(FOES.tiger, 'tiger/walk', 0.2), turn = (n: string, y: number, x = 0) => { const b = a.root.getObjectByName(n)!; b.rotateY(y); b.rotateX(x); };
+    turn('chest', 0.25); turn('neck', 0.85); turn('head', 0.95, -0.1);
+    const green = (c: number) => new THREE.MeshStandardMaterial({ vertexColors: true, color: c, roughness: 0.9, side: THREE.DoubleSide });
+    return { objs: [a.root, add(wood('bush'), green(0x3f8a62), [-0.2, 0, 2.1], undefined, 1.15), add(wood('bush'), green(0x35785a), [-1.5, 0, 0.9], [0, 1, 0], 0.9), add(wood('fern'), green(0x58a070), [0.9, 0, 1.1], undefined, 1.3)], dir: [0.55, 0.28, -0.9] };
+  }
+  if (name === 'fang') { const m = new THREE.Mesh(fang, solidMat); m.rotation.z = -0.35; return { objs: [m], dir: [0.3, 0.1, 1] }; }
   if (name === 'keeper') {
     // đúng hình trong game: thân, hai tay, mắt, đèn; không lấy bàn tay trồi quanh nạn nhân
     const body = new Keeper().root.children[0];
@@ -627,7 +644,7 @@ async function portraits(): Promise<HTMLCanvasElement> {
 }
 
 async function run(): Promise<void> {
-  [relics, campSet, objSet] = await Promise.all([loadSolids('relics'), loadSolids('camp'), loadSolids('objs'), loadRigs([...Object.values(HEROES), FOES.king, FOES.turtle])]).then((r) => [r[0], r[1], r[2]] as const);
+  [relics, campSet, objSet, treant, fang] = await Promise.all([loadSolids('relics'), loadSolids('camp'), loadSolids('objs'), loadSolids('treant'), fangGeo(), loadRigs([...Object.values(HEROES), FOES.king, FOES.turtle, FOES.tiger])]).then((r) => [r[0], r[1], r[2], r[3], r[4]] as const);
   const only = q.get('only'), list = only ? PICS.filter((n) => n.startsWith(only)) : PICS;
   const sheet = document.createElement('canvas');
   sheet.width = COLS * CELL; sheet.height = (only ? Math.ceil(list.length / COLS) : ROWS) * CELL;

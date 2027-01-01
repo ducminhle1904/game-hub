@@ -4,11 +4,11 @@ import * as THREE from 'three';
 
 export interface ActorUniforms {
   uTime: { value: number }; uFlash: { value: number }; uFrost: { value: number }; uBurn: { value: number }; uWet: { value: number }; uOil: { value: number };
-  uMark: { value: number }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uRim: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number }; uDull: { value: number }; /** đứng ngoài ánh đèn: chỉ còn bóng đen và đôi mắt */ uShade: { value: number }; /** hoá đá tới độ cao này (toạ độ xương), 0 = không */ uStone: { value: number };
+  uMark: { value: number }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uRim: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number }; uDull: { value: number }; /** đứng ngoài ánh đèn: chỉ còn bóng đen và đôi mắt */ uShade: { value: number }; /** hoá đá tới độ cao này (toạ độ xương), 0 = không */ uStone: { value: number }; /** thưa dần giữa hai mức cao này của hình gốc (x = mất hẳn, y = đặc) */ uFade: { value: THREE.Vector2 };
 }
 export const makeUniforms = (): ActorUniforms => ({
   uTime: { value: 0 }, uFlash: { value: 0 }, uFrost: { value: 0 }, uBurn: { value: 0 }, uWet: { value: 0 }, uOil: { value: 0 },
-  uMark: { value: 0 }, uDissolve: { value: 0 }, uGlow: { value: new THREE.Color(0xffffff) }, uRim: { value: new THREE.Color(0x5566aa) }, uGhost: { value: 0 }, uBlink: { value: 0 }, uDull: { value: 0 }, uShade: { value: 0 }, uStone: { value: 0 },
+  uMark: { value: 0 }, uDissolve: { value: 0 }, uGlow: { value: new THREE.Color(0xffffff) }, uRim: { value: new THREE.Color(0x5566aa) }, uGhost: { value: 0 }, uBlink: { value: 0 }, uDull: { value: 0 }, uShade: { value: 0 }, uStone: { value: 0 }, uFade: { value: new THREE.Vector2(-1e6, -1e5) },
 });
 
 export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStandardMaterial {
@@ -22,6 +22,7 @@ export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStanda
       .replace('#include <common>', `#include <common>
 varying vec3 vBind;
 uniform float uTime, uFlash, uFrost, uBurn, uWet, uOil, uMark, uDissolve, uGhost, uBlink, uDull, uShade, uStone;
+uniform vec2 uFade;
 uniform vec3 uGlow, uRim;
 float h3(vec3 p){ return fract(sin(dot(p, vec3(17.1, 113.5, 61.7))) * 43758.5); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -30,6 +31,7 @@ float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
       // alpha của màu đỉnh là độ phát sáng, không phải độ trong
       .replace('#include <color_fragment>', `diffuseColor.rgb *= vColor.rgb;
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), uDull) * (1. - uDull * .6);
+if (vBind.y < uFade.y && h3(vec3(floor(gl_FragCoord.xy), 1.)) > smoothstep(uFade.x, uFade.y, vBind.y)) discard;
 float cut = 0.;
 if (uDissolve > 0.) { cut = n3(vBind*7.)*.7 + n3(vBind*19.)*.3; if (cut < uDissolve) discard; }
 if (uOil > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02, .014, .03), uOil * smoothstep(.35, .6, n3(vBind*4.5)));

@@ -30,9 +30,9 @@ export interface PadCtx {
   seat: number; /** mức camera đang chọn */ zoom?: number; /** ô an toàn chỉ người này thấy */ grid?: PadGrid; /** danh hiệu lúc kết thúc */ title?: string; name: string; phase: Phase; host: boolean; paused: boolean;
   /** sảnh: đã chọn class chưa, class đang cầm, đã sẵn sàng */ chosen: boolean; cls: ClassId; ready: boolean;
   /** trong tầng */ s?: SnapPlayer | null; self?: SelfState | null; now: number; hurt: boolean;
-  /** chữ của việc làm được ở gần */ use?: string | null; /** việc đó đang chờ hồi, giây */ wait?: { left: number }; /** đánh lúc này là đốn cây */ chop?: boolean;
+  /** chữ của việc làm được ở gần */ use?: string | null; /** việc đó đang chờ hồi, giây */ wait?: { left: number }; /** đánh lúc này là đốn cây */ chop?: boolean; /** đang chọn số phận con cọp */ vote?: boolean;
   draft?: { list: string[]; whisper?: { boon: string; cost: number }; done: boolean } | null;
-  win?: boolean; /** thắng và còn chương sau để đi tiếp */ next?: boolean;
+  /** lời kết riêng của chương */ end?: { text: string; pic: string }; win?: boolean; /** thắng và còn chương sau để đi tiếp */ next?: boolean;
 }
 export function padUi(c: PadCtx): PadUi {
   const t = theme(c.seat), note = (title: string, text?: string, p?: PadPic): PadUi => ({ v: 'note', theme: t, title, text, pic: p });
@@ -44,8 +44,9 @@ export function padUi(c: PadCtx): PadUi {
   if (c.phase === 'over') {
     const title = c.win ? 'Thắng rồi' : 'Thua rồi';
     const keys: PadButton[] = c.next ? [{ i: PAD.go, slot: 'main', label: 'Đi tiếp' }, { i: PAD.alt, slot: 'a', label: 'Chơi lại' }] : [{ i: PAD.go, slot: 'main', label: 'Chơi lại' }];
+    const end = c.end && { text: c.end.text, pic: pic(c.end.pic) }, wait = `Chờ chủ phòng ${c.next ? 'bấm đi tiếp' : 'bấm chơi lại'}`;
     // hai nút thì để cỡ thường: nút chính cỡ lớn đè lên nút kia
-    return c.host ? play(keys, { ...(!c.next && { big: true as const }), who: { name: c.title ? `${c.name}: ${c.title}` : c.name, pic: pic(`face_${c.cls}_idle`) } }) : note(c.title ?? title, `${title}. Chờ chủ phòng ${c.next ? 'bấm đi tiếp' : 'bấm chơi lại'}`, pic(`face_${c.cls}_idle`));
+    return c.host ? play(keys, { ...(!c.next && { big: true as const }), who: { name: c.title ? `${c.name}: ${c.title}` : c.name, pic: pic(`face_${c.cls}_idle`) }, ...(end && { aside: end }) }) : end ? note(c.title ?? title, `${end.text}\n${wait}`, end.pic) : note(c.title ?? title, `${title}. ${wait}`, pic(`face_${c.cls}_idle`));
   }
   // tạm dừng giữ nguyên chỗ đứng của các nút như trong trận
   if (c.paused) {
@@ -77,7 +78,8 @@ export function padUi(c: PadCtx): PadUi {
   let keys: PadButton[] = [skill(PAD.main, 'main', 'a'), { i: PAD.dash, slot: 'a', label: 'Lướt', pic: pic('dash'), cd: { left: self.m.dashCd * 1000, total: dashCd * 1000 } }, skill(PAD.b, 'b', 'b'), skill(PAD.q, 'c', 'q'), skill(PAD.r, 'd', 'r')];
   const only = down ? null : boxed ? { label: 'Gõ nắp', pic: undefined } : ghost ? { label: 'Thổi', pic: pic(`face_${s.cls}_ghost`) } : s.carry ? { label: 'Ném', pic: pic(s.carry === 'lantern' ? 'soul_on' : `carry_${s.carry}`) } : undefined;
   if (only !== undefined || down) keys = keys.map((b) => (only && b.slot === 'main' ? { i: b.i, slot: b.slot, aim: b.aim, ...only } : { ...b, cd: undefined, off: true }));
-  if (c.chop && !down && only === undefined) keys[0] = { ...keys[0], label: 'Đốn' };
+  if (c.chop && !c.vote && !down && only === undefined) keys[0] = { ...keys[0], label: 'Đốn' };
+  if (c.vote && only === undefined && !down) keys = keys.map((b) => (b.i === PAD.b ? { i: b.i, slot: b.slot, label: 'Cứu' } : b.i === PAD.q ? { i: b.i, slot: b.slot, label: 'Giết' } : b.i === PAD.dash ? b : { ...b, cd: undefined, off: true }));
   const act = down ? (s.up ? 'Đang được cứu' : 'Chờ đồng đội cứu') : ghost || boxed ? null : s.carry ? 'Đặt xuống' : c.use;
   // số đếm ghi trong nhãn: vòng hồi chiêu của nút này sẽ đè lên chữ
   const wait = act === c.use ? c.wait : undefined;

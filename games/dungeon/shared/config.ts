@@ -375,13 +375,46 @@ export const FELL = { trees: 9, hits: 3, len: 8, w: 3, warn: 1.2, dmg: 140, stun
 /** Lợn Lòi: cào đất `ENEMIES.boar.windup` giây rồi lao `fly` giây, dài `len` m, vùng húc rộng `w`; húc trúng cây thì choáng `stun` giây; gần hơn `near` m thì lùi lấy đà */
 export const BOAR = { len: 9, w: 1.8, fly: 0.4, stun: 2.5, near: 2.5, push: 9 } as const;
 /** Bè: cảnh trôi `speed` m/giây, lòng bè w x d (m), số chặng, giây tối đa mỗi chặng */
-export const RAFT = { speed: 2, w: 19, d: 15, legs: 3, limit: 90 } as const;
+export const RAFT = {
+  speed: 2, w: 19, d: 15, legs: 3, limit: 90,
+  /** ván lái rộng `board` m ở hai mạn; lái hết cỡ `steer` m/giây, không ai lái thì về giữa dòng `back` m/giây; tâm bè lệch tối đa `half` m, cách bờ dưới `near` m là sát bờ */
+  board: 3, steer: 3.5, back: 1.6, half: 6.5, near: 1,
+  /** mét sông giữa hai đợt quái */ wave: 20,
+  /** đá ngầm: giây giữa hai tảng theo số người, ở khúc lặng `calm`; tảng đầu ở mét `first`; cách giữa dòng trong khoảng `x`; vệt nước `wake` giây còn lái được, chốt rồi `warn` giây sau quét vùng rộng `w` */
+  rock: { every: [7, 7, 6, 5], calm: 9, first: 14, x: [3, 13], wake: 2.5, warn: 1, w: 5, dmg: 24, foe: 220, push: 6 },
+  /** hàng trôi: món đầu ở mét `first`, cách nhau `every` m, thấy trước `see` m; bè lệch về bên đó từ `reach` m thì vớt được. Giỏ thuốc: mấy trái tim, và cả nhóm có `armor` giáp trong `last` giây */
+  goods: { first: 24, every: 26, see: 12, reach: 2.5, armor: 20, last: 12 },
+  /** quái từ bờ nhảy lên: khuỵu `crouch` giây rồi bay `fly` giây */ leap: { crouch: 0.5, fly: 0.9 },
+  /** cập bến: còn `len` m, chạy tối đa `v` m/giây */ dock: { len: 20, v: 6, a: 2.5 },
+  /** Ngã Ba Hạc: mỗi ngã dài `len` m, ba cửa cách nhau `gate` m (bè kể cả phao rộng 20,5 m phải lọt), lái tới `steer` m/giây vì không có địch; còn `pull` m thì nước hút vào cửa gần nhất, hết lái được.
+   *  Ở đây không có địch nên sông chậm còn `slow` cho kịp nhìn; vào sai thì nước cuốn lùi về đầu ngã trong `whirl` giây */
+  fork: { len: 24, gate: 26, steer: 5, pull: 4.5, slow: 0.6, whirl: 3 },
+  /** Ếch Ương: vòng đè, giây ngồi thở */ frog: { r: 2.2, pant: 1.5 }, /** sào quét của Kẻ Chống Sào */ pole: { l: 4, w: 1.2 },
+} as const;
 /** Tre: cao `h`, gõ hồi `cd` giây, báo `warn` giây, vùng khép dày `w`; kẹp mất dmg nhân `SCALE.hp`, dính `pin` giây (tinh nhuệ `pinElite`) và ăn đòn gấp `mul`, `rest` giây sau mới dính lại; thick = bề dày vách chắn chân (m); far = phần quái hiện ở phía xa nhóm */
 export const BAMBOO = { h: 2, cd: 4, warn: 0.8, w: 3.5, dmg: 140, pin: 3, pinElite: 1.5, mul: 1.6, rest: 6, thick: 0.7, far: 0.65, /** gạt người khỏi chân vách từ bao nhiêu giây trước tới bao nhiêu giây sau lúc mọc */ ease: [0.35, 0.3],
   /** Kẻ Gõ Tre: có đồng bọn trên luống thì đợi tối đa `wait` giây; bị ngắt thì `dazed` giây sau mới gõ lại */ drummer: { wait: 3, dazed: 2 },
   /** Dắt Hồn Về: giây hồn bay một ô, giây hồi gõ, vùng khép (m), giây đứng yên lúc đầu, tầm người chắn (m), hệ số tốc độ sau gợi ý lần hai */
   guide: { cell: 1.6, cd: 3.2, w: 1.6, wait: 2, block: 1, slow: 0.5 } } as const;
-/** Cọp: mốc máu sang đoạn 2, 3; tiếng gầm vành khăn */
-export const TIGER = { phases: [0.6, 0.25], roar: { r0: 4.2, r1: 8.5, windup: 1.4, dmg: 22 } } as const;
+/** Cọp (server/tiger.ts) và số phận của nó (server/fate.ts). Mảng bốn số là theo số người. Chỉnh độ khó bằng nhịp và hai vùng báo cùng lúc, không tăng sát thương. */
+export const TIGER = {
+  phases: [0.6, 0.25], /** nhân máu gốc, cho trận dài 60 đến 90 giây ở mọi cỡ */ hp: [1.3, 1.35, 1.2, 1.2], /** nhân giây nghỉ sau mỗi đòn: một mình thì luôn là người bị nhắm nên nghỉ lâu hơn */ rest: [2.1, 1.3, 1, 0.6], /** tâm cọp cách mép phòng ít nhất chừng này (m) */ margin: 2, /** bị cây hay người đẩy thì lách ra nhanh nhất chừng này (m/giây) */ slide: 8, /** trong hang cọp thì sương lùi ra xa thêm chừng này (m) */ airy: 11,
+  /** chạy vòng rình: cách mép phòng `rim` m, hệ số tốc độ lúc rình và lúc chạy ra mép, giây rình mỗi vòng, đoạn cuối nhân `last`; `growl` giây gầm gừ trước khi vồ */
+  stalk: { rim: 3.6, pace: 0.8, run: 1.5, sec: [3.6, 2.8, 1.6, 0.4], last: 0.4, growl: 0.5 },
+  /** vồ: báo `windup` giây, bay `speed` m/giây trong khoảng `fly` giây; `marks` = số người bị nhắm cùng lúc, cú kế chạm đất sau cú trước `gap` giây */
+  pounce: { r: 2.6, windup: 1, dmg: 30, push: 6, speed: 24, fly: [0.4, 0.7], up: 1.5, perM: 0.07, marks: [1, 1, 2, 2], gap: 0.9, rest: 0.45 },
+  /** vuốt: đuổi tối đa `chase` giây cho vào tầm rồi quật; cú đầu kèm gầm */ claw: { r: 4, a: 2.3, windup: 0.9, dmg: 26, push: 5, chase: 1.2, rest: 0.7, n: [1, 1, 2, 2] },
+  roar: { r0: 4.2, r1: 8.5, windup: 1.4, dmg: 22 },
+  /** cùng đường: hai cú vồ liền, rồi thở dốc `pant` giây, lúc đó ăn đòn gấp `mul` */ last: { windup: 0.9, pant: 2, mul: 1.5 },
+  /** vồ trúng cây: nửa bề ngang thân cọp `body` m, mõm tới trước tâm `nose` m, choáng `stun` giây, chạm cây sớm hơn lúc vòng báo nổ `early` giây */ wood: { body: 0.6, nose: 0.8, stun: 2.5, early: 0.05 },
+  /** lính gọi lúc sang đoạn 2; Ma Trành chết thì `again` giây sau có con khác */ call: { minions: 2, again: [16, 13, 10, 8] },
+  /** lựa chọn: giữ E `hold` giây trong tầm `reach`; chốt khi ai cũng chọn, hoặc `first` giây sau phiếu đầu, hoặc `idle` giây không ai chọn; hai món đặt cách cọp `side` m */
+  vote: { hold: 1, reach: 2.2, first: 20, idle: 60, side: 2.7 },
+  /** phần thưởng tới hết lượt. Cứu: rương tim hồi đầy và thêm `heart` máu tối đa. Giết: Nanh Cọp nhân `fang` sát thương */ heart: 20, fang: 1.12,
+} as const;
+/** Ma Trành (server/tranh.ts): đứng cách người `keep` mét; chỉ tay `ENEMIES.tranh.windup` giây, trúng đòn là thôi. Không có cọp thì người bị chỉ chậm `slow` giây và cả phòng dồn vào họ `taunt` giây */
+export const TRANH = { keep: [7, 11], slow: 2, taunt: 5 } as const;
+/** `v` của rương tim trong hang cọp; st 2 = hang còn bịt */
+export const HEART_CHEST = 1;
 /** Mộc Tinh: mốc máu; vỏ còn nguyên ăn `bark` sát thương; tim hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại; nghỉ sau đòn theo số người; lùi `back` m sau tâm sân */
 export const TREANT = { phases: [0.65, 0.3], bark: 0.5, heart: { open: 6, mul: 1.6, rest: 6 }, rest: [2.8, 1.5, 0.8, 0.45], back: 7 } as const;

@@ -23,6 +23,7 @@ export class Player extends BasePlayer {
 
   life: Life = 'up';
   hp = 100; mhp = 100;
+  /** máu tối đa thêm từ rương tim, Game đặt */ heart = 0;
   sh = 0; shUntil = 0;
   guard = 100; /** sát thương đã chặn, đầy `GUARD.charge` thì nạp Húc khiên */ charge = 0; brokenUntil = 0; blocking = false; waveAt = 0;
   cd: Record<Slot, number> = { a: 0, b: 0, q: 0, r: 0 };
@@ -51,7 +52,7 @@ export class Player extends BasePlayer {
     this.charge = 0;
     this.held = this.heldUntil = this.lionUntil = 0; this.beating = this.gazing = false; this.shade = null;
     this.hiddenUntil = this.mirrorUntil = this.skyUntil = 0;
-    this.mhp = CLASSES[this.cls].hp + (this.has('vigor') ? 30 : 0);
+    this.mhp = CLASSES[this.cls].hp + (this.has('vigor') ? 30 : 0) + this.heart;
     this.hp = Math.round(this.mhp * hpFrac);
     this.life = 'up';
     this.sh = this.shUntil = this.brokenUntil = this.waveAt = this.combo = this.tie = this.tieAt = 0;

@@ -1,4 +1,5 @@
 // ?trick=objs|veil: dựng các món mới của trò tách người cạnh chỗ xuất hiện (&st=0|1|2, &ev=knock|crackOpen|snuff|guide).
+// ?ch=3&n=2&raft=<0|1|2>[&dist=m][&off=m][&go=m/giây][&end=m][&hint=1|2][&red][&calm]: bè của chặng đó đang trôi, người đứng giữa bè.
 // Trang xem thử cảnh: ?n=1&seed=7&size=2[&ch=2|3][&q=high][&shot]. WASD đi, Space lướt, chuột phải xoay, lăn chuột zoom, phím 1..9 đổi trạng thái món đồ.
 import * as THREE from 'three';
 import { CHAPTER_IDS } from '../../shared/chapters.ts';
@@ -13,6 +14,7 @@ import type { FxCtx } from './contracts.ts';
 import { createJuice } from '@hub/core/juice.ts';
 import { MOMENTS } from './feel.ts';
 import { trace } from '../../shared/beam.ts';
+import { course, midOf } from '../../shared/raft.ts';
 import { Gfx, HOT, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
 import { setHeroes } from './render/cutaway.ts';
@@ -119,6 +121,17 @@ async function trick(name: string): Promise<void> {
   if (ev) setTimeout(() => fx.event(events[ev], ctx), +(q.get('delay') ?? 600));
 }
 
+// ── Bè trôi không cần server ──
+const ride = { dist: +(q.get('dist') ?? 30), off: +(q.get('off') ?? 0), end: +(q.get('end') ?? 0), v: +(q.get('go') ?? 2), at: 0 };
+function raftFrame(dt: number): void {
+  const r = stage.raft, id = floor.raft?.rooms[+(q.get('raft') ?? -1)];
+  if (!r || id === undefined) return;
+  if (!r.leg) { if (!q.has('off')) ride.off = midOf(course(floor, id), ride.dist); r.push(t, id, [ride.dist, ride.off, ride.end]); r.hint(+(q.get('hint') ?? 0)); }
+  ride.dist += ride.v * dt; if (ride.end) ride.dist = Math.min(ride.dist, ride.end);
+  r.push(t, id, [ride.dist, ride.off, ride.end]);
+  r.view = t; r.crew = { people: [move], foes: q.has('red') ? [{ x: move.x + 8, z: move.z }] : [], calm: q.has('calm') };
+}
+
 /** quái giả đang bị kẹp, để xem tre chụm */
 const pinned: SnapEnemy[] = [];
 let last = performance.now(), acc = 0, fps = 60, seq = 0, t = 0, ms = 0;
@@ -134,6 +147,7 @@ function frame(stamp: number): void {
   }
   body.position.set(move.x, 1.05, move.z); body.rotation.y = move.yaw;
   for (const r of floor.rooms) if (!seen.has(r.id) && move.x > r.x0 - 1 && move.x < r.x1 + 1 && move.z > r.z0 - 1 && move.z < r.z1 + 1) reveal(r.id);
+  raftFrame(dt);
   rig.update(gfx.camera, move, dt);
   now += dt; settle();
   setHeroes([move], gfx.camera); stage.update(dt, t, move, gfx.camera);
@@ -161,8 +175,9 @@ function go(x: number, z: number, yaw = rig.yawTo, dist = rig.distTo): void {
   move = newMove({ x, z }, move.yaw); rig.yawTo = yaw; rig.distTo = dist; rig.snap(move);
 }
 function beam() { const p = floor.rooms.find((r) => r.puzzle?.kind === 'mirrors')?.puzzle; return p?.kind === 'mirrors' ? trace(world, floor.objs[p.src], p.mirrors.map((i) => floor.objs[i]), floor.objs[p.crystal]) : null; }
-Object.assign(window, { dev: { get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, knock, pinned, hot: HOT, beam, body, fx, fell, hit, emit: (e: GameEvent) => fx.event(e, ctx) } });
+Object.assign(window, { dev: { ride, get now() { return now; }, get move() { return move; }, get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, knock, pinned, hot: HOT, beam, body, fx, fell, hit, emit: (e: GameEvent) => fx.event(e, ctx) } });
 
 await load();
 if (q.has('trick')) await trick(q.get('trick')!);
+if (q.has('raft') && floor.raft) { const r = floor.rooms[floor.raft.rooms[+q.get('raft')!]]; go((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2); reveal(r.id, true); }
 requestAnimationFrame(() => { requestAnimationFrame((now) => { last = now; frame(now); if (q.has('shot')) setTimeout(() => { document.title = 'ready'; }, 700); }); });

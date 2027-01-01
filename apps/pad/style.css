@@ -14,6 +14,9 @@ body { background: var(--bg); color: var(--cream); font: 800 16px/1.2 'Baloo 2',
 .board { display: grid; gap: 2px; }
 .board i { border-radius: 3px; background: var(--well); }
 .board i.on { background: var(--sun); }
+.aside { left: calc(30 * var(--u)); top: calc(96 * var(--u)); width: calc(276 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(8 * var(--u)); text-align: center; font-size: max(13px, calc(18 * var(--u))); pointer-events: none; }
+.aside p { margin: 0; text-wrap: balance; }
+.aside .pic { width: calc(110 * var(--u)); height: calc(110 * var(--u)); }
 .who.tappable { z-index: 2; pointer-events: auto; touch-action: none; min-height: 56px; min-width: 56px; }
 .who .dot { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--me); border: 3px solid var(--ink); }
 .avatar { flex: none; width: calc(50 * var(--u)); height: calc(50 * var(--u)); border-radius: calc(17 * var(--u)); background: var(--me); border: 3px solid var(--ink); overflow: hidden; }
@@ -81,7 +84,7 @@ body { background: var(--bg); color: var(--cream); font: 800 16px/1.2 'Baloo 2',
 
 .stage { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(10 * var(--u)); padding: calc(14 * var(--u)); box-sizing: border-box; text-align: center; }
 .stage h1 { margin: 0; font-size: max(20px, calc(28 * var(--u))); line-height: 1.15; }
-.stage p { margin: 0; max-width: 30em; }
+.stage p { margin: 0; max-width: 30em; white-space: pre-line; text-wrap: balance; }
 .stage > .pic { width: calc(96 * var(--u)); height: calc(96 * var(--u)); }
 .cards { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: calc(12 * var(--u)); width: min(100%, calc(var(--cols) * 260 * var(--u))); }
 .pick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: max(72px, calc(120 * var(--u))); padding: 6px; border: 3px solid var(--ink); border-radius: calc(24 * var(--u)); background: var(--cream); box-shadow: 0 5px 0 var(--ink); color: var(--ink); font: 800 max(12px, calc(14 * var(--u))) / 1.15 'Baloo 2', system-ui, sans-serif; touch-action: manipulation; }

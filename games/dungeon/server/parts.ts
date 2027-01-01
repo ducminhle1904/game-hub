@@ -12,6 +12,7 @@ import { Boar } from './boar.ts';
 import { Fell } from './fell.ts';
 import { Ford } from './puzzle-ford.ts';
 import { Puzzles } from './puzzles.ts';
+import { Raft } from './raft.ts';
 import { GuidePuzzle } from './puzzle-guide.ts';
 import { Sleep } from './sleep.ts';
 import { RealmsPuzzle } from './puzzle-realms.ts';
@@ -26,13 +27,16 @@ import { Senses } from './tricks/senses.ts';
 import { Tide } from './tide.ts';
 import { Turtle } from './tide-turtle.ts';
 import { Keeper } from './keeper.ts';
+import { Tiger } from './tiger.ts';
+import { Tranh } from './tranh.ts';
 
 export interface Parts { spawn(kind: EnemyKind, x: number, z: number, room: number): Foe; list: Part[]; /** loài do bộ phận của tầng lái, và đường đi chung */ brains: ReadonlyMap<EnemyKind, unknown>; nav: Nav }
 /** bộ phận điều khiển theo loại trùm; hầm nến là null khi chơi chung */
-export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null, tide: Tide, lantern: Lantern | undefined) => BossPart>> = {
+export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null, tide: Tide, lantern: Lantern | undefined, tranh: Tranh, fell: Fell) => BossPart>> = {
   king: (s, foes, crypt) => new Boss(s, foes, crypt),
   turtle: (s, foes, _crypt, tide) => new Turtle(s, foes, tide),
   keeper: (s, foes, _crypt, _tide, lantern) => new Keeper(s, foes, lantern!),
+  tiger: (s, foes, _crypt, _tide, _lantern, tranh, fell) => new Tiger(s, foes, tranh, fell),
 };
 /** ev gốc của mỗi Sim, để sang tầng không bọc chồng lên nhau */
 const base = new WeakMap<Sim, Sim['ev']>();
@@ -42,10 +46,10 @@ export function createParts(s: Sim): Parts {
   const tricks = [capture, coffin, mimic, crypt, new Illusion(s), new Senses(s)];
   // mỗi tầng nhiều nhất một phòng trùm
   const kind = s.floor.rooms.find((r) => r.kind === 'boss')?.boss ?? 'king';
-  const tide = new Tide(s, foes);
+  const tide = new Tide(s, foes), tranh = new Tranh(s, foes);
   // tạo trước trùm vì Kẻ Dắt Hồn cần nó; vẫn đứng cuối danh sách
   const lantern = s.floor.objs.some((o) => o.kind === 'lantern') ? new Lantern(s, foes) : undefined;
-  const boss = BOSSES[kind]?.(s, foes, s.couch ? null : crypt, tide, lantern) ?? new IdleBoss(s, foes, kind); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
+  const boss = BOSSES[kind]?.(s, foes, s.couch ? null : crypt, tide, lantern, tranh, fell) ?? new IdleBoss(s, foes, kind); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
   const bamboo = s.floor.bamboo && new Bamboo(s, foes), guide = bamboo && new GuidePuzzle(s, bamboo);
   new Boar(s, foes, fell, bamboo);
   const encounters = new Encounters(s, foes, (r) => {
@@ -57,16 +61,17 @@ export function createParts(s: Sim): Parts {
     if (k === 'veil') veil.start(r); else if (k === 'realms') realms.start(r); else if (k) puzzles.start(r);
   }, () => capture.owed());
   encounters.home.eel = (r) => tide.spot(r);
+  const raft = s.floor.raft ? new Raft(s, foes, encounters) : undefined;
   if (bamboo) encounters.place = (r) => bamboo.spot(r);
   // combat không có đường báo cho Part nên nghe ké sự kiện trúng đòn
   const emit = base.get(s) ?? s.ev.bind(s);
   base.set(s, emit);
-  s.ev = (e) => { emit(e); if (e.k === 'hit') { foes.onHit(e); mimic.onHit(e); } };
+  s.ev = (e) => { emit(e); if (e.k === 'hit') { foes.onHit(e); mimic.onHit(e); tranh.onHit(e); } };
   // Điện Ngủ nghe ké chiêu, đạn, đòn trúng để tính tiếng ồn
   const heard = s.ev, sleep = new Sleep(s, foes);
   s.ev = (e) => { heard(e); sleep.hear(e); };
   sleep.open();
   bamboo?.open();
   // đèn đứng cuối: quái vừa thả trong tick này được xét sáng tối ngay
-  return { brains: foes.brains, nav, spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(bamboo ? [bamboo, guide!] : [])] };
+  return { brains: foes.brains, nav, spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : []), ...(bamboo ? [bamboo, guide!] : [])] };
 }

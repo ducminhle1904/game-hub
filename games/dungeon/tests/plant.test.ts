@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { Plant } from '../client/src/render/plant.ts';
+
+/** thú giả: thân cao 1 m, bốn chân hai khúc 0,55 m, khớp gốc cách tâm 1 m ra trước hay sau */
+function beast() {
+  const root = new THREE.Group(), model = new THREE.Group(), legs: THREE.Object3D[][] = [];
+  root.add(model);
+  for (const [names, x, z] of [[['armL', 'foreL', 'handL'], 0.3, 1], [['armR', 'foreR', 'handR'], -0.3, 1], [['thighL', 'shinL', 'footL'], 0.3, -1], [['thighR', 'shinR', 'footR'], -0.3, -1]] as const) {
+    const [a, b, c] = names.map((n) => { const o = new THREE.Object3D(); o.name = n; return o; });
+    a.position.set(x, 1, z); b.position.set(0, -0.5, 0.2); c.position.set(0, -0.5, -0.2);
+    a.add(b.add(c)); model.add(a); legs.push([a, b, c]);
+  }
+  const at = (i: number) => { root.updateMatrixWorld(true); return legs[i][2].getWorldPosition(new THREE.Vector3()); };
+  return { root, legs, at, plant: new Plant(model) };
+}
+const flat = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z), DT = 1 / 60;
+
+describe('ghim bàn chân', () => {
+  it('thân vừa đi vừa xoay mà clip đứng im: cả bốn bàn chân vẫn đứng nguyên chỗ trên đất, không lún, không nhấc', () => {
+    const t = beast();
+    t.plant.update(DT, true, t.root);
+    const from = [0, 1, 2, 3].map(t.at);
+    for (let i = 1; i <= 6; i++) {
+      t.root.position.z = i * 0.02; t.root.rotation.y = i * 0.015;
+      t.plant.restore(); t.plant.update(DT, true, t.root);
+      for (let k = 0; k < 4; k++) { expect(flat(t.at(k), from[k]), `chân ${k} khung ${i}`).toBeLessThan(0.003); expect(Math.abs(t.at(k).y - from[k].y)).toBeLessThan(0.003); }
+    }
+  });
+  it('chân nhấc khỏi đất, hay thôi đi, thì trả dần về đúng dáng clip; `restore` trả đúng từng góc', () => {
+    for (const lift of [0.3, 0]) {
+      const t = beast(), clip = t.legs.flat().map((b) => b.quaternion.clone());
+      t.plant.update(DT, true, t.root);
+      t.root.position.z = 0.15; t.plant.restore(); t.plant.update(DT, true, t.root);
+      expect(flat(t.at(0), new THREE.Vector3(0.3, 0, 1.15))).toBeGreaterThan(0.1);
+      t.root.children[0].position.y = lift;
+      for (let i = 0; i < 40; i++) { t.plant.restore(); t.plant.update(DT, lift > 0, t.root); }
+      expect(flat(t.at(0), new THREE.Vector3(0.3, 0, 1.15))).toBeLessThan(0.01);
+      t.plant.restore();
+      t.legs.flat().forEach((b, i) => expect(b.quaternion.angleTo(clip[i])).toBeLessThan(0.01));
+    }
+  });
+  it('cua gắt tới hết tầm chân thì nhấc lên bước lại, chứ không lê trên đất; không bao giờ quá hai chân rời đất', () => {
+    const t = beast(), low = t.at(0).y;
+    t.plant.update(DT, true, t.root);
+    let was = [0, 1, 2, 3].map(t.at), steps = 0, slid = 0, swept = 0;
+    for (let i = 1; i <= 120; i++) {
+      t.root.rotation.y = i * 1.5 * DT; t.plant.restore(); t.plant.update(DT, true, t.root);
+      const now = [0, 1, 2, 3].map(t.at), up = now.map((p) => p.y > low + 0.02);
+      expect(up.filter(Boolean).length).toBeLessThanOrEqual(2);
+      now.forEach((p, k) => { if (was[k].y > low + 0.02) return; if (up[k]) steps++; else { slid += flat(p, was[k]); swept += Math.hypot(0.3, 1) * 1.5 * DT; } });
+      was = now;
+    }
+    expect(steps).toBeGreaterThan(8);
+    expect(slid / swept).toBeLessThan(0.12);
+  });
+  it('bị dời đi xa trong một khung thì chân không bị kéo theo chỗ cũ quá tầm với', () => {
+    const t = beast();
+    t.plant.update(DT, true, t.root);
+    t.root.position.x = 6; t.plant.restore(); t.plant.update(DT, true, t.root);
+    expect(flat(t.at(0), new THREE.Vector3(6.3, 0, 1))).toBeLessThan(0.37);
+  });
+});

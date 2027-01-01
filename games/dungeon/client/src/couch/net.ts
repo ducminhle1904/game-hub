@@ -5,8 +5,8 @@ import type { Pad, PadHost } from '@hub/core/pad/screen.ts';
 import { makeDungeon } from '../../../server/def.ts';
 import type { GameOpts } from '../../../server/game.ts';
 import { CLASS_IDS, DEFAULTS, DT, INTERP, MAX_PLAYERS } from '../../../shared/config.ts';
-import { BTN, PF } from '../../../shared/types.ts';
-import { CHAPTERS, nextChapter } from '../../../shared/chapters.ts';
+import { BTN, EF, PF } from '../../../shared/types.ts';
+import { CHAPTERS, endOf, nextChapter } from '../../../shared/chapters.ts';
 import type { ClassId, ClientMsg, ObjDef, RoomInfo, RoomSettings, SelfState, ServerMsg, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import { findUse } from '../use.ts';
@@ -60,7 +60,7 @@ export class CouchNet {
   private feed: Seat | null = null;
   /** snapshot gần nhất của ghế nuôi màn hình */ snap: Snap | null = null;
   private acc = 0; private now = 0; private beat = 0;
-  private lagged = 0; private tug = 0; private floorKey = ''; private told = false; private sentSafe = ''; private win = false; private next = false; private given = new Map<number, string>();
+  private lagged = 0; private tug = 0; private floorKey = ''; private told = false; private sentSafe = ''; private win = false; private next = false; private end: ReturnType<typeof endOf>; private given = new Map<number, string>();
   private openHost: () => PadHost; private opts: GameOpts;
 
   constructor(openHost: () => PadHost, opts: GameOpts = {}) { this.openHost = openHost; this.opts = opts; }
@@ -161,7 +161,7 @@ export class CouchNet {
       this.floorKey = '';
       // màn hình lớn không được lộ ai được mời gì
       this.onMsg({ t: 'draft', list: [], ends: m.ends, done: m.done });
-    } else if (m.t === 'over') { if (!this.told) { this.told = true; this.win = m.win; this.next = m.win && !!nextChapter(m.chapter); this.given = titles(m.stats, m.win, CHAPTERS[m.chapter].lost); this.onMsg(m); } }
+    } else if (m.t === 'over') { if (!this.told) { this.told = true; this.win = m.win; this.next = m.win && !!nextChapter(m.chapter); this.end = endOf(m); this.given = titles(m.stats, m.win, CHAPTERS[m.chapter].lost); this.onMsg(m); } }
   }
   /** đang đứng ở bàn thờ và còn người khác để chỉ đường: ô an toàn chỉ hiện trên điện thoại người đó */
   private secret(s: Seat): boolean { return !!s.seer?.altar && this.seats.size > 1; }
@@ -270,7 +270,7 @@ export class CouchNet {
     if (press(PAD.where)) this.onWhere(s.id);
     const snap = this.snap, me = snap?.p.find((p) => p.id === s.id);
     if (!c.live || !c.world || !snap || !me) { s.drive.reset(view); s.ring = null; return; }
-    const self: DriveCtx = { self: me, players: snap.p, foes: snap.e, world: c.world, camYaw: c.camYaw, objs: c.objs, ready: (k) => this.now >= (s.self?.cd[k] ?? 0) };
+    const self: DriveCtx = { self: me, players: snap.p, foes: snap.e, world: c.world, camYaw: c.camYaw, objs: c.objs, vote: this.voting, ready: (k) => this.now >= (s.self?.cd[k] ?? 0) };
     if (view.held(PAD.act)) self.grab = this.grabAt(me, c);
     const out = s.drive.step(view, self);
     s.ring = out.ring;
@@ -287,6 +287,8 @@ export class CouchNet {
     }
     this.to(s, { t: 'in', i: [{ q: ++s.q, ...out.i }] });
   }
+  /** cọp đã quỵ, chờ nhóm chọn */
+  private get voting(): boolean { return !!this.snap?.e.some((e) => e[6] & EF.FELLED); }
   private grabAt(me: V2, c: CouchCtx): V2 | null {
     let best: V2 | null = null, bd = 2.2;
     for (const o of c.objs) { const d = Math.hypot(o.x - me.x, o.z - me.z); if (d < bd && (o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel' || o.kind === 'lantern') && o.st === 0) { bd = d; best = o; } }
@@ -323,14 +325,16 @@ export class CouchNet {
     // phần riêng của ghế không nuôi màn hình: đọc một lần mỗi khung
     if (s.raw) { s.self = (JSON.parse(s.raw) as Snap).me; s.raw = ''; }
     const had = s.use;
-    s.use = info.phase === 'floor' && me ? findUse(me, me, this.snap!.p, c.objs, (id) => info.players.find((x) => x.id === id)?.name ?? 'Đồng đội') : null;
+    const todo = info.phase === 'floor' && me ? findUse(me, me, this.snap!.p, c.objs, (id) => info.players.find((x) => x.id === id)?.name ?? 'Đồng đội') : null;
+    // phiếu có nút riêng trên điện thoại
+    s.use = todo && todo.obj?.kind !== 'bone' && todo.obj?.kind !== 'blade' ? todo : null;
     // việc mới hiện ra: rung nhẹ cho biết
     if (s.use && !had) pad.send({ t: 'buzz', ...{ kind: 'tick' } });
     const g = c.grid, grid = g && this.secret(s) && s.seer!.room === g.room ? { cols: g.nx, rows: g.nz, on: s.seer!.safe!, turn: Math.round((c.camYaw * 180) / Math.PI) } : undefined;
     const d = s.draft;
     pad.show(padUi({
       seat: s.seat, zoom: this.zoom, name: s.name, phase: info.phase, host: s.id === info.host, paused: this.paused, chosen: s.chosen, cls: p?.cls ?? 'warrior', ready: !!p?.ready,
-      s: me, self: s.self, now: this.time, hurt: this.time - s.hurtAt < 0.45, use: s.use?.text, wait: s.use?.wait, chop: s.drive.chop, win: this.win, next: this.next, grid, title: this.given.get(s.id),
+      s: me, self: s.self, now: this.time, hurt: this.time - s.hurtAt < 0.45, use: s.use?.text, wait: s.use?.wait, chop: s.drive.chop, vote: info.phase === 'floor' && this.voting, win: this.win, next: this.next, end: this.end, grid, title: this.given.get(s.id),
       draft: d && { list: d.list, whisper: d.whisper, done: d.done.includes(s.id) },
     }));
   }

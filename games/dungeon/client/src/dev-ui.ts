@@ -1,11 +1,11 @@
 // Trang xem từng màn với dữ liệu giả: ?s=menu|lobby|hud|boss|down|draft|over|pause|trick (&shot, &bench).
 // menu: &trong = không có phòng nào. lobby: &n=1..4 số người (1 = chơi một mình).
-// hud: &mood=hurt|weak|down|ghost, &lose1 = mất một lửa hồn sau 1 giây, &carry, &boss đánh choáng bằng &groggy. draft: &n=3|4 thẻ (4 có lời thì thầm), &pick. over: &n=1|4, &lose.
+// hud: &mood=hurt|weak|down|ghost, &lose1 = mất một lửa hồn sau 1 giây, &carry, &boss đánh choáng bằng &groggy. draft: &n=3|4 thẻ (4 có lời thì thầm), &pick. over: &n=1|4, &lose, &ch=3&fate=saved|slain.
 // s=loading (&floor=1..3), wheel, announce (&a=boss|wipe|solved), keys
 // s=trick&c=ally|led|cell|maze|coffin|coffinally|crypt|cryptally|glass|blind|mute|deaf|dream|cloth|realm|whisper
 import { createUI } from './ui/index.ts';
 import { CLASSES, CLASS_IDS } from '../../shared/config.ts';
-import { EF, PF, type ClassId, type Mind, type RoomInfo, type RunStats, type Slot, type TrickId } from '../../shared/types.ts';
+import { EF, PF, type ClassId, type Fate, type Mind, type RoomInfo, type RunStats, type Slot, type TrickId } from '../../shared/types.ts';
 import type { HudState, Tag, TrickView, UIHandlers } from './contracts.ts';
 
 const q = new URLSearchParams(location.search), s = q.get('s') ?? 'menu';
@@ -62,7 +62,7 @@ else if (s === 'loading') { ui.screen('loading'); ui.loading(0.6, Number(q.get('
 else if (s === 'over') {
   ui.screen('over');
   const stats: RunStats[] = CLASS_IDS.map((cls, i) => ({ id: i + 1, name: names[i], cls, dmg: [3120, 5480, 990, 4210][i], heal: [0, 0, 2870, 0][i], taken: [1980, 540, 610, 430][i], kills: [31, 52, 9, 44][i], downs: [1, 3, 0, 2][i], revives: [1, 0, 4, 0][i], combos: [12, 21, 9, 7][i] }));
-  ui.over({ chapter: 1, win: !q.has('lose'), floor: 3, time: 1284, stats: stats.slice(0, n) }, 1);
+  ui.over({ chapter: Number(q.get('ch') ?? 1) as 1 | 2 | 3, fate: (q.get('fate') ?? undefined) as Fate | undefined, win: !q.has('lose'), floor: 3, time: 1284, stats: stats.slice(0, n) }, 1);
   ui.seats([0.32, 0.44, 0.56, 0.68].map((k, i) => ({ id: i < n ? i + 1 : 0, x: innerWidth * (n === 1 ? 0.5 : k), y: innerHeight * 0.5, hx: 0, hy: 0 })));
 } else if (s === 'trick') trick(q.get('c') ?? 'ally');
 else if (s !== 'menu') {

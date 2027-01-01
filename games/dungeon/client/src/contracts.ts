@@ -3,7 +3,7 @@ import type { ChapterId } from '../../shared/chapters.ts';
 import type { Juice } from '@hub/core/juice.ts';
 import type { MomentName } from './feel.ts';
 import type * as THREE from 'three';
-import type { ClassId, Elem, EnemyKind, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
+import type { ClassId, Elem, EnemyKind, Fate, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Phase, RoomInfo, RoomListing, RoomSettings, RunStats, Slot, SnapEnemy, SnapPlayer, TrickId, Mind, V2 } from '../../shared/types.ts';
 import type { World } from '../../shared/world.ts';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
@@ -40,6 +40,7 @@ export interface StageApi {
   /** gọi đúng khung cây chạm đất, cây mọc lại */ onTimber(f: (what: 'land' | 'grow', o: TimberFx) => void): void;
   /** ô an toàn của câu đố nhìn hộ, null = tắt */ safe(room: number, tiles: number[] | null): void;
   spike(i: number): void;
+  /** bè trôi về phía z nào, 0 = tầng không có bè */ readonly flow: -1 | 0 | 1;
   /** phòng đã vào: bỏ lớp tối che phòng */ reveal(room: number, snap?: boolean): void;
   /** vụ nổ ở (x, z): dơi bay, mạng nhện rung */ boom(x: number, z: number): void;
   /** (x,z) là điểm đầu vùng khép của một luống tre */ reed(x: number, z: number): boolean;
@@ -71,6 +72,7 @@ export interface ActorsApi {
   /** toạ độ tay phải hoặc đầu gậy để bắn hiệu ứng */ hand(player: number, out: THREE.Vector3): THREE.Vector3;
   /** ôm món trước ngực: ghi chỗ đáy món vào out, trả hướng mặt; gọi mỗi khung còn ôm. null = không thấy người này */ hold(player: number, kind: ObjKind, out: THREE.Vector3): number | null;
   /** nhún rồi hất món đi, sure = server đã báo ném; trả số giây nữa món rời tay */ heave(player: number, sure: boolean): number;
+  /** tâm bè đang trôi: quái bị đá quét chết thì văng qua mạn gần nhất, chạm nước thì gọi `onSplash`; null = không có bè */ deck: number | null; /** bờ sông xê dịch khung này */ bank: V2; onSplash: (x: number, z: number) => void;
   /** đỉnh đầu, để đặt tên và thanh máu */ head(id: number, foe: boolean, out: THREE.Vector3): THREE.Vector3 | null;
   foeAt(ray: THREE.Ray): number;
   update(dt: number, t: number, cam: THREE.Camera): void;
@@ -81,6 +83,7 @@ export interface FxCtx { actors: ActorsApi; stage: StageApi; juice: Juice<Moment
 export interface FxApi {
   readonly root: THREE.Group;
   event(e: GameEvent, c: FxCtx): void;
+  /** nước bắn lên ở (x, z) */ splash(x: number, z: number, k?: number): void;
   /** bụi tung khi món chạm đất */ thud(x: number, z: number, hard: boolean): void;
   /** bụi, lá khi cây chạm đất hay mọc lại */ timber(what: 'land' | 'grow', o: TimberFx): void;
   /** đường tia sáng câu đố gương */ beam(pts: V2[] | null, lit: boolean): void;
@@ -174,7 +177,7 @@ export interface UIApi {
   draft(list: string[], ends: number, now: () => number, picked: number | null, done: string[], whisper?: { boon: string; cost: number }): void;
   /** mọi sự kiện trận đấu, để hiện phụ đề tiếng động và thẻ trò */ event(e: GameEvent, c: { me: number; nameOf(id: number): string }): void;
   tricks(v: TrickView): void;
-  over(o: { chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[] }, me: number): void;
+  over(o: { chapter: ChapterId; win: boolean; floor: number; time: number; stats: RunStats[]; fate?: Fate }, me: number): void;
   /** bánh xe biểu cảm: giữ T hiện, thả ra chọn */ wheel(show: boolean): void;
   /** bật/tắt menu tạm dừng, trả trạng thái mới */ pause(): boolean;
   openChat(): void;
@@ -186,11 +189,11 @@ export type SoundKey =
   | 'uiHover' | 'uiClick' | 'uiBack' | 'uiOpen' | 'uiError' | 'uiReady' | 'chat' | 'pick'
   | 'swing' | 'swingHeavy' | 'shieldUp' | 'shieldHit' | 'shieldBreak' | 'bash' | 'bow' | 'light' | 'castFire' | 'castIce' | 'castShock' | 'swapElem' | 'sunCall' | 'rain' | 'spring' | 'dawn' | 'tether' | 'oil' | 'mark' | 'dash'
   | 'hitBone' | 'hitHeavy' | 'hitBlock' | 'crit' | 'freeze' | 'shatter' | 'conduct' | 'blaze' | 'boom' | 'burstFire' | 'burstIce' | 'burstShock' | 'chariot' | 'thunder'
-  | 'boneStep' | 'boneRise' | 'boneDie' | 'foeSwing' | 'foeShoot' | 'foeCast' | 'skullFuse' | 'stagger' | 'bossRoar' | 'bossSlam' | 'bossSplit' | 'bossJoin' | 'bossDie' | 'bossCrash' | 'bossBlast'
+  | 'boneStep' | 'boneRise' | 'boneDie' | 'foeSwing' | 'foeShoot' | 'foeCast' | 'skullFuse' | 'stagger' | 'bossRoar' | 'roar' | 'bossSlam' | 'bossSplit' | 'bossJoin' | 'bossDie' | 'bossCrash' | 'bossBlast'
   | 'hurt' | 'down' | 'ghost' | 'revive' | 'heal' | 'heart' | 'step'
   | 'doorLock' | 'doorOpen' | 'plate' | 'mirror' | 'crystal' | 'lever' | 'brazier' | 'spike' | 'chest' | 'chop' | 'timberCrack' | 'timberFall' | 'sprout' | 'grunt' | 'carry' | 'throw' | 'break' | 'stairs' | 'solved' | 'roomClear' | 'wipe' | 'win' | 'ping' | 'camp'
   | 'surge' | 'flood' | 'charge' | 'bell' | 'taken' | 'back' | 'cueDrip' | 'cueChain' | 'cueFire' | 'cueWind' | 'cueRat' | 'cueChoir' | 'gateOk' | 'gateBad' | 'guide' | 'knock' | 'coffinBreak' | 'snuff' | 'unmask' | 'puff' | 'swap' | 'clothOn' | 'clothOff' | 'cross' | 'grate' | 'whisper' | 'heartbeat'
-  | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'soulTurn' | 'soulHome'
+  | 'hush' | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'soulTurn' | 'soulHome'
   /** Orpheus: một nốt (cao độ theo `rate`), một hợp âm đàn; Medusa: rắn rít, hoá đá */ | 'note' | 'lyre' | 'snake' | 'petrify'
   /** Perseus: gió mũ, kính vang, rít bổ; Odysseus: dây bật, gỗ kẽo kẹt; Circe: lợn, sói; táo rơi */ | 'cloak' | 'parry' | 'plunge' | 'snap' | 'creak' | 'pig' | 'growl' | 'apple'
   /** vũ khí: tiếng ra đòn và tiếng trúng riêng từng tướng (`weapons.ts`) */ | 'spear' | 'spearSweep' | 'staff' | 'hunt' | 'club' | 'clubSmash' | 'fang' | 'harpe' | 'ithaca' | 'wand'

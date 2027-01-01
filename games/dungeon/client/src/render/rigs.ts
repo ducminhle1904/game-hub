@@ -5,9 +5,11 @@ import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { dressGeneral, dressLull, dressWatch } from './foes-sleep.ts';
 import type { ClassId, EnemyKind } from '../../../shared/types.ts';
 import { eelBody, eelDress, hookerDress, turtleBody, turtleDress } from './foes-tide.ts';
+import { frogBody, frogDress, polerDress } from './foes-raft.ts';
 import { dressDrummer, loadVillage } from './foes-village.ts';
 import { dressBlower, dressLongarm, dressMoth, mothBody } from './foes-lantern.ts';
 import { keeperCore, keeperDress } from './foes-keeper.ts';
+import { dressTranh } from './foes-tiger.ts';
 
 export interface Atk {
   clip: string; /** giây trong clip lúc đòn chạm */ hit: number;
@@ -24,6 +26,8 @@ export interface Def {
   /** màu mắt, đầu gậy */ glow: number; rim: number; skinned: boolean; atk?: Atk[]; idle: string; walk: string; run: string;
   /** thú có xương và clip riêng nằm trong chính file model (tên clip là `<file>/<clip>`). Bảng này đổi tên clip người mà actors.ts gọi sang clip của nó */ beast?: Record<string, string>;
   /** clip khi lao nhanh hơn hẳn tốc độ chạy thường */ dash?: string;
+  /** thú: lúc đi thì ghim bàn chân xuống đất (plant.ts) */ plant?: boolean;
+  /** mờ dần xuống chân, từ chừng này phần chiều cao */ fade?: number;
   /** to như trùm: có bóng thật, chớp nhẹ khi trúng đòn; mặc định khi scale từ 2 */ large?: boolean;
 }
 const hero = (file: string, o: Partial<Def> = {}): Def => ({ file, scale: 0.92, head: 2.55, blob: 0.75, glow: 0xffffff, rim: 0x6a86d8, skinned: true, idle: 'Idle', walk: 'Walking_A', run: 'Running_A', ...o });
@@ -45,7 +49,7 @@ const foe = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<D
   ({ file, scale, head: 2.4 * scale, blob: 0.75 * scale, glow, rim: 0x8a5a9a, skinned: true, atk, /* Walking_D sải quá ngắn so với tốc độ trong config, chân trượt */ idle: 'Idle_Combat', walk: 'Running_B', run: 'Running_C', ...o });
 const chop: Atk = { clip: '1H_Melee_Attack_Chop', hit: 0.55 }, slash: Atk = { clip: '1H_Melee_Attack_Slice_Diagonal', hit: 0.42 }, sweep: Atk = { clip: '1H_Melee_Attack_Slice_Horizontal', hit: 0.45 };
 const big: Atk = { clip: '2H_Melee_Attack_Chop', hit: 0.8 }, wide: Atk = { clip: '2H_Melee_Attack_Slice', hit: 0.5 }, spin: Atk = { clip: '2H_Melee_Attack_Spin', hit: 1.0 };
-const jump: Atk = { clip: '1H_Melee_Attack_Jump_Chop', hit: 0.75 };
+export const jump: Atk = { clip: '1H_Melee_Attack_Jump_Chop', hit: 0.75 };
 /** thú bốn chân: mọi clip của nó lấy trong `<file>.glb`; stand: dáng choáng, die: dáng chết, call: dáng gầm */
 const beast = (file: string, scale: number, glow: number, atk: Atk[], o: Partial<Def> & { call?: string } = {}): Def => {
   const own = (c: string) => `${file}/${c}`, { call = 'idle', ...rest } = o;
@@ -78,11 +82,11 @@ export const FOES: Record<EnemyKind, Def> = {
   longarm: foe('foe_minion', 1.5, 0xd0a0ff, [slash, { clip: '2H_Melee_Attack_Spin', hit: 1.0 }], { dress: dressLongarm, rim: 0x8a50e0, blob: 1.3, head: 3.7 }),
   // số `hit` khớp bảng HIT ở packages/assets/tools/dungeon/beasts/clips-*.mjs
   boar: beast('boar', 1.25, 0xff7a30, [{ clip: 'paw', hit: 1.2, rest: 0 }, { clip: 'gore', hit: 0.3 }], { head: 2.3, blob: 1, rim: 0xc08a60, dash: 'charge' }),
-  tiger: beast('tiger', 1.12, 0xffc23a, [{ clip: 'swipe', hit: 0.5 }, { clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }, { clip: 'roar', hit: 0.55, rest: 1.1 }], { head: 2.9, blob: 1.5, rim: 0xe8e0c0, call: 'roar', large: true }),
+  tiger: beast('tiger', 1.12, 0xffc23a, [{ clip: 'swipe', hit: 0.5 }, { clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }, { clip: 'roar', hit: 0.55, rest: 1.1 }], { head: 2.9, blob: 1.5, rim: 0xe8e0c0, call: 'roar', large: true, plant: true }),
   // Chương 3, dáng TẠM mượn từ quái gần nhất; PR làm con nào thì thay con đó
-  tranh: foe('foe_caster', 0.95, 0x9affc8, [{ clip: 'Spellcast_Raise', hit: 1.1 }], { rim: 0x60c090 }),
-  frog: foe('foe_minion', 0.75, 0x8dff5a, [jump], { rim: 0x60a040 }),
-  poler: foe('foe_minion', 0.98, 0x6fffe8, [sweep], { rim: 0x3ac8c0, dress: hookerDress }),
+  tranh: foe('foe_minion', 0.98, 0x9affc8, [], { rim: 0x60c090, dress: dressTranh, fade: 0.4 }),
+  frog: foe('frog', 1.1, 0x8dff5a, [], { skinned: false, head: 1.9, blob: 0.85, rim: 0x60a040, make: frogBody, dress: frogDress }),
+  poler: foe('foe_minion', 0.98, 0x6fffe8, [sweep], { rim: 0x3ac8c0, head: 3, dress: polerDress }),
   drummer: foe('foe_minion', 0.9, 0xffc060, [chop], { rim: 0xc08a45, head: 2.5, dress: dressDrummer, gear: loadVillage }),
   root: foe('foe_pile', 1.1, 0xc0e080, [], { skinned: false, head: 1.6, blob: 1.1, rim: 0x709040 }),
   treant: foe('foe_king', 2.5, 0xc0e080, [big, wide, { clip: 'Spellcast_Summon', hit: 2.4 }], { head: 6.6, blob: 2, rim: 0x709040 }),
@@ -169,18 +173,18 @@ export class Layer {
   stop(): void { for (const p of this.list) p.a.stop(); this.list.length = 0; this.cur = null; this.name = ''; }
 }
 
-/** Tốc độ lùi của bàn chân lúc nó ở sát đất (m/s): trung bình, bỏ hết khung chân đang nhấc. Mỗi phần tử là đường đi của một bàn chân, mẫu cách nhau dt giây; 0 = không đo được. */
-export function contactSpeed(feet: { y: number; z: number }[][], dt: number): number {
+/** Tốc độ lùi của bàn chân lúc nó ở sát đất (m/s): trung bình, bỏ hết khung chân đang nhấc. Mỗi phần tử là đường đi của một bàn chân, mẫu cách nhau dt giây; `near`: cao hơn chỗ thấp nhất chừng này (m) vẫn tính là chạm đất; 0 = không đo được. */
+export function contactSpeed(feet: { y: number; z: number }[][], dt: number, near = 0.03): number {
   let sum = 0, n = 0;
   for (const path of feet) {
-    const floor = Math.min(...path.map((p) => p.y)) + 0.03;
+    const floor = Math.min(...path.map((p) => p.y)) + near;
     for (let i = 1; i < path.length; i++) if (path[i].y < floor && path[i - 1].y < floor) { sum += (path[i - 1].z - path[i].z) / dt; n++; }
   }
   return n ? Math.max(0, sum / n) : 0;
 }
 
 /** Tốc độ mặt đất (m/s ở scale 1) mà clip đi hay chạy ứng với: đo bàn chân đang chạm đất lùi nhanh bao nhiêu, để chân không trượt. */
-export function strideSpeed(file: string, clip: string): number {
+export function strideSpeed(file: string, clip: string, near?: number): number {
   const src = scenes.get(file), c = clips.get(clip);
   if (!src || !c) return 4;
   const root = cloneSkinned(src), mixer = new THREE.AnimationMixer(root);
@@ -193,5 +197,6 @@ export function strideSpeed(file: string, clip: string): number {
     mixer.setTime(Math.min(i * dt, c.low.duration - 1e-6)); root.updateMatrixWorld(true);
     feet.forEach((f, k) => paths[k].push(f.getWorldPosition(new THREE.Vector3())));
   }
-  return contactSpeed(paths, dt) || 4;
+  // bàn chân thú nằm phẳng suốt nhịp chạm đất: đo thật sát, không thì khung vừa nhấc vừa đặt kéo số xuống 8%
+  return contactSpeed(paths, dt, near) || 4;
 }

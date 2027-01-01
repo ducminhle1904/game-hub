@@ -185,5 +185,5 @@ export function buildFloor(n: number, seed: number, size: number, ch: ChapterId 
   }
   trimSpots(k);
   const floor = k.finish(n, seed, size, plan.name, k.sx, k.sz, plan.spawn);
-  return { ...floor, ch, look: def.look, ...(plan.extra && { extra: plan.extra }) };
+  return { ...floor, ch, look: def.look, ...(plan.extra && { extra: plan.extra }), ...(plan.raft && { raft: { ...plan.raft, dir: k.sz === 1 ? -1 as const : 1 as const } }) };
 }

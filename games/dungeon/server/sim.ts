@@ -1,7 +1,7 @@
 // Hợp đồng bên trong server: game.ts (người chơi, chiêu, vùng, món đồ) cài Sim; foes.ts, boss.ts, puzzles.ts, encounters.ts chỉ nói chuyện qua Sim.
 // Không dùng API riêng của Node: code này chạy ở Node, Cloudflare và ngay trong trình duyệt.
 import type { ChapterId } from '../shared/chapters.ts';
-import type { Elem, EnemyKind, Fate, FloorData, FloorRoom, GameEvent, TideState, Input, Mind, ObjDef, ReactKind, Shape, TeleKind, V2, ZoneKind } from '../shared/types.ts';
+import type { Elem, EnemyKind, Fate, FloorData, FloorRoom, GameEvent, RaftState, TideState, Input, Mind, ObjDef, ReactKind, Shape, TeleKind, V2, ZoneKind } from '../shared/types.ts';
 import type { World } from '../shared/world.ts';
 import type { Leap } from '../shared/leap.ts';
 import type { Player } from './player.ts';
@@ -95,6 +95,7 @@ export interface Sim {
   /** chung một màn hình */ readonly couch: boolean;
   readonly n: number; readonly level: 0 | 1 | 2;
   /** đèn rước của tầng, bán kính 0 = tắt; null = tầng không có đèn */ lamp: { x: number; z: number; r: number } | null;
+  /** bè của chặng đang chạy (server/raft.ts), null = không ở chặng nào */ raft: RaftState | null;
   /** (x,z) có nằm trong ánh đèn không; tầng không có đèn thì chỗ nào cũng sáng */ lit(x: number, z: number): boolean;
 }
 /** Đòn trúng món đồ: nặng hay không, đánh từ đâu tới (thiếu = chỗ người đánh đang đứng). */

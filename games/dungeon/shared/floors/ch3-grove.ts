@@ -1,5 +1,5 @@
 // Chương 3, tầng 1 "Rừng Cọp": luật cây đổ. Phòng đầu dạy đốn cây, hai trận có 9 cây mỗi sân, câu đố Dựng Lối bắc cầu bằng thân cây, cuối tầng là hang cọp.
-import { FELL } from '../config.ts';
+import { FELL, HEART_CHEST } from '../config.ts';
 import type { ObjKind } from '../types.ts';
 import { clump, coffer, lantern, put } from './forest.ts';
 import type { Yard } from './forest.ts';
@@ -33,15 +33,15 @@ export function grove(k: Kit): Plan {
   // đứng ở chỗ vào mà đánh cây thì cây đổ sang trái, đúng chỗ con lính
   k.fell.dummy = { x: c.x - 4.6, z: c.z + 0.6 };
   return {
-    name: 'Rừng Cọp', spawn: spawnAt(start).map((p) => ({ x: p.x + 4, z: p.z })), themes: [], shell: 'forest',
+    name: 'Rừng Cọp', spawn: spawnAt(start).map((p) => ({ x: p.x + 4, z: p.z })), themes: [], extra: ['tranh', 'minion'], shell: 'forest',
     furnish: (kit, r, slots, y) => { if (r === start) lesson(kit, r, y); else if (r === ford) brook(kit, r); else if (r === den) lair(kit, r, y); else if (r === hut) set(kit, r, y, 'hut', 2.1, 1.6); else if (r === camp) hearth(kit, r, y); else felling(kit, r, slots, y); },
   };
 }
 
-/** trồng một cây đốn được, cách cửa và cây khác đủ xa để thân còn chỗ nằm */
+/** trồng một cây đốn được, cách cửa và cây khác đủ xa để thân còn chỗ nằm; trước miệng hang chừa lối cho cọp tới cào */
 function tree(k: Kit, r: Room, y: Yard, x: number, z: number, near = 3.4): boolean {
   return put(y, x, z, 0.5, (px, pz) => {
-    if (k.objs.some((o) => o.room === r.id && (o.kind === 'tree' ? Math.hypot(o.x - px, o.z - pz) < near : o.kind === 'chest' && Math.hypot(o.x - px, o.z - pz) < 2.6)) || r.doors.some((d) => Math.hypot(k.objs[d].x - px, k.objs[d].z - pz) < 4)) return false;
+    if (k.objs.some((o) => o.room === r.id && (o.kind === 'tree' ? Math.hypot(o.x - px, o.z - pz) < near : o.kind === 'chest' && Math.hypot(o.x - px, o.z - pz) < (o.v === HEART_CHEST ? 5 : 2.6))) || r.doors.some((d) => Math.hypot(k.objs[d].x - px, k.objs[d].z - pz) < 4)) return false;
     const turn = Math.floor(k.rand() * 24) * 15;
     if (!y.add({ x: px, z: pz, hx: 0.45, hz: 0.45, r: turn })) return false;
     k.obj('tree', px, pz, turn, r.id);
@@ -91,11 +91,15 @@ function hearth(k: Kit, r: Room, y: Yard): void {
   const c = mid(r);
   for (const x of [-1.75, 1.85]) { const box = { x: c.x + x, z: c.z - 0.6, hx: 0.7, hz: 0.75, r: 0, low: true }; if (y.add(box)) k.solids.push(box); }
 }
-/** Hang Cọp: cửa hang ở mép, sân trùm trống giữa, sáu cây quanh vành. */
+/** Hang Cọp: cửa hang ở mép, sân trùm trống giữa, sáu cây quanh vành. Rương tim trong miệng hang và hai món để chọn số phận có sẵn, lúc cần mới hiện. */
 function lair(k: Kit, r: Room, y: Yard): void {
   const c = mid(r);
   set(k, r, y, 'den', 3.4, 2.1);
-  for (let i = 0; i < 6; i++) { const a = (i + 0.5) * (Math.PI / 3); tree(k, r, y, c.x + Math.sin(a) * 8.4, c.z + Math.cos(a) * 8.4); }
+  const d = k.wild!.sets.find((q) => q.kind === 'den')!, a = (d.r * Math.PI) / 180;
+  k.obj('chest', d.x + Math.sin(a) * 2.5, d.z + Math.cos(a) * 2.5, d.r, r.id, 2, HEART_CHEST);
+  for (const kind of ['bone', 'blade'] as const) k.obj(kind, c.x, c.z, 0, r.id, 2);
+  // cây vướng miệng hang thì trồng bù vào giữa hai cây khác
+  for (let i = 0, n = 0; i < 12 && n < 6; i++) { const t = ((i % 6) + (i < 6 ? 0.5 : 1)) * (Math.PI / 3); if (tree(k, r, y, c.x + Math.sin(t) * 8.4, c.z + Math.cos(t) * 8.4)) n++; }
 }
 
 /** dải nước của khe: nấc 15 độ của cầu, tính theo hệ toạ độ trước khi lật tầng */

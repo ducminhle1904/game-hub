@@ -317,6 +317,42 @@ describe('Circe', () => {
   });
 });
 
+describe('với chương 3', () => {
+  it('trùm cọp bỏ qua người đội Mũ Hades khi còn người khác, một mình thì vẫn thấy', () => {
+    for (const solo of [false, true]) {
+      const t = setupRun(solo ? ['perseus'] : ['perseus', 'warrior'], 3, 1, 'c3:1'), { g } = t, [p, mate] = g.players();
+      const hall = g.floor.rooms.find((r) => r.boss === 'tiger')!, x = (hall.x0 + hall.x1) / 2, z = (hall.z0 + hall.z1) / 2, hits: number[] = [];
+      for (const r of g.floor.rooms) if (r !== hall) g.done.add(r.id);
+      for (let k = 0; k < 14 / DT; k++) {
+        // Perseus đứng sát cọp, đồng đội đứng xa: thấy được thì chắc chắn bị nhắm
+        const c = [...g.foes.values()].find((f) => f.kind === 'tiger');
+        p.m = newMove({ x: c ? c.x + 1.5 : x, z: c ? c.z : z }); if (mate) mate.m = newMove({ x, z: z + 4 });
+        for (const q of g.players()) { q.hp = q.mhp; q.invulnUntil = Infinity; }
+        p.hiddenUntil = Infinity;
+        t.clock.now += DT; t.room.tick();
+        if (c?.leap && c.leap.t1 > t.clock.now) hits.push(dist(c.leap, p.m) < dist(c.leap, mate?.m ?? { x: 1e9, z: 0 }) ? 0 : 1);
+      }
+      expect(hits.length).toBeGreaterThan(0);
+      if (solo) expect(hits).toContain(0);
+      else expect(mate.m && [...new Set(hits)]).toEqual([1]);
+    }
+  });
+  it('Ếch Ương bị bẫy trói thì không nhảy', () => {
+    const t = setupRun(['odysseus'], 3, 1, 'c3:2'), { g } = t, p = g.players()[0], r = g.floor.rooms.find((q) => q.name === 'Khúc Lặng')!;
+    for (const q of g.floor.rooms) if (q.id < r.id) g.done.add(q.id);
+    const x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2, tick = () => { p.m = newMove({ x, z: z + 3 }); p.hp = p.mhp; t.clock.now += DT; t.room.tick(); };
+    tick();
+    const jumps = (snared: boolean) => {
+      const f = g.spawn('frog', x, z, r.id); f.spawn = 0; f.ai.next = 0;
+      let n = 0;
+      for (let k = 0; k < 1.5 / DT; k++) { if (snared) f.snare = t.clock.now + 1; tick(); if (f.leap) n++; }
+      f.dead = true;
+      return n;
+    };
+    expect(jumps(true)).toBe(0);
+    expect(jumps(false)).toBeGreaterThan(0);
+  });
+});
 it('bit mới không trùng bit cũ', () => {
   for (const flags of [EF, PF]) expect(new Set(Object.values(flags)).size).toBe(Object.keys(flags).length);
   expect([EF.PIG, EF.SNARE, EF.LURED, PF.HIDDEN, PF.MIRROR, PF.SKY]).toEqual([1 << 27, 1 << 28, 1 << 29, 1 << 21, 1 << 22, 1 << 23]);

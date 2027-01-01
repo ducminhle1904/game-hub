@@ -13,7 +13,7 @@ it('parseUi: hỏng thì null', () => {
 it('parseUi: kẹp số, cắt chữ, bỏ ảnh ngoài site, bỏ nút trùng số hay trùng chỗ', () => {
   const pic = (src: string) => ({ src, cols: 10, rows: 10, i: 999 });
   const u = parseUi({
-    v: 'play', theme, stick: 'khác', menu: 0, who: { name: 'x'.repeat(40), bar: 7, pic: pic('//xấu/a.png') },
+    v: 'play', theme, stick: 'khác', menu: 0, aside: { text: 'z'.repeat(200), pic: pic('//xấu/a.png') }, who: { name: 'x'.repeat(40), bar: 7, pic: pic('//xấu/a.png') },
     buttons: [
       { i: 0, slot: 'main', label: 'y'.repeat(40), pic: pic('/a.webp'), cd: { left: 9e9, total: 1000 }, gauge: { v: -1, warn: 2 } },
       { i: 0, slot: 'a', label: 'trùng số' }, { i: 1, slot: 'main', label: 'trùng chỗ' }, { i: 12, slot: 'b', label: 'ngoài' },
@@ -21,6 +21,7 @@ it('parseUi: kẹp số, cắt chữ, bỏ ảnh ngoài site, bỏ nút trùng s
     ],
   }) as Extract<PadUi, { v: 'play' }>;
   expect(u.who).toEqual({ name: 'x'.repeat(32), bar: 1 });
+  expect(u.aside).toEqual({ text: 'z'.repeat(120) });
   expect(u.buttons.map((b) => b.i)).toEqual([0, 2, 3]);
   expect(u.buttons[0]).toMatchObject({ label: 'y'.repeat(24), pic: { i: 99 }, cd: { left: 1000, total: 1000 }, gauge: { v: 0, warn: 1 } });
   expect([u.buttons[1].pic, u.buttons[2].pic, u.stick, u.menu]).toEqual([undefined, undefined, undefined, undefined]);

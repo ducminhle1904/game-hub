@@ -354,6 +354,8 @@ html, body { background: #1b1230; }
 .dg h2.over-title { font-size: 3.6em; color: var(--sun); -webkit-text-stroke: .14em var(--ink); paint-order: stroke fill; }
 .dg .lose h2.over-title { color: var(--bad); }
 .dg .over-sub { background: #1b1230d9; border-radius: .6em; padding: 0 .8em; }
+.dg .over-end { display: flex; align-items: center; gap: .6em; max-width: min(54em, 100% - 1.5em); margin-top: .4em; padding: .3em 1em .3em .5em; background: #1b1230d9; border-radius: .9em; text-align: left; line-height: 1.3; text-wrap: pretty; }
+.dg .over-end .pic { flex: none; width: 5.8em; height: 5.8em; }
 .dg .over-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 36%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .8em; padding: 0 1em 1em; }
 .dg .over-cards { display: flex; justify-content: center; align-items: stretch; gap: .8em; width: 100%; min-height: 0; }
 .dg .result { flex: 0 1 19em; min-width: 0; display: flex; flex-direction: column; gap: .4em; padding: .6em .7em; animation: dg-rise .4s calc(var(--i) * .08s) backwards cubic-bezier(.3, 1.5, .5, 1); }
@@ -431,6 +433,7 @@ html, body { background: #1b1230; }
 .dg.calm *, .dg.calm *::before, .dg.calm *::after { animation: none !important; transition: none !important; }
 /* điện thoại nằm ngang: cột menu có thêm hàng chọn chương nên bỏ lời phụ, thu khoảng cách cho khỏi đè nhau */
 @media (max-height: 520px) {
+  .dg .over-end .pic { width: 4em; height: 4em; }
   .dg .menu-left { gap: .35em; font-size: .85em; }
   .dg .menu-left .logo { font-size: 2.6em; }
   .dg .menu-left .slogan, .dg .name-card .lbl, .dg .menu-left .chap-blurb { display: none; }
