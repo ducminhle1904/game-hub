@@ -147,6 +147,13 @@ export class Fx implements FxApi {
       this.parts.emit();
     }
   }
+  /** dãy tre vừa vọt lên: đất và lá bắn ra hai bên chân từng khúc */
+  soil(at: readonly V2[], row: 0 | 1): void {
+    for (const [i, p] of at.entries()) this.after(i * 0.01, () => {
+      this.puff(SH.SMOKE, p.x, 0.12, p.z, 2, 0.8, 0x8a8078, 0x3a3634, 0.5, 0.5, { out: 1.8, add: false, a: 0.35 });
+      this.chips(p.x, 0.15, p.z, 3, 2.6, i % 2 ? 0x5a5048 : row ? 0x7cc4ff : 0x7f9a4e, 0.09);
+    });
+  }
   private chips(x: number, y: number, z: number, n: number, speed: number, color: number, size: number): void {
     for (let i = 0; i < n; i++) {
       const b = this.solid.shards.spawn(x, y, z, rnd(0.6, 1.2), color), a = rnd(0, 6.283), v = rnd(0.35, 1) * speed;

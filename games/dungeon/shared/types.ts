@@ -153,6 +153,7 @@ export interface BambooRoom { room: number; first: BambooRow; cd: number; asleep
 export interface BambooDef {
   rooms: BambooRoom[]; walls: BambooWall[];
   /** lính đứng yên trên luống tre ở Cổng Làng */ dummy?: V2 & { room: number };
+  /** mái đình cạnh sân, chỉ để nhìn; r = hướng ra ngoài sân, độ */ hall?: V2 & { r: number };
   /** chỗ đặt của trận Mộc Tinh: bốn gốc cây đốn được, trống hội, mép bìa rừng sau lưng trùm */ treant?: { trees: V2[]; drum: number; edge: V2[] };
 }
 /** số phận con cọp ở cuối tầng 1 chương 3: được rút xương tha, hay bị kết liễu */

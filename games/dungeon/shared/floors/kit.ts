@@ -8,7 +8,7 @@ export const SIZES = raw as unknown as Record<string, { s: [number, number, numb
 const DEG = 180 / Math.PI;
 export const TORCH = 0xff8a36, CANDLE = 0xffb865, FIRE = 0xff7a28;
 
-export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind; /** bộ dựng tự bày đồ phòng đánh */ own?: boolean; /** vỏ rừng: số ô mép bị gặm cho phòng khỏi vuông */ rough?: number }
+export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind; /** bộ dựng tự bày đồ phòng đánh */ own?: boolean; /** vỏ rừng: số ô mép bị gặm cho phòng khỏi vuông */ rough?: number; /** vỏ rừng: chỗ đặt tảng đá che đạn của phòng tự bày */ rocks?: V2[] }
 /** stone: tường, trụ, gạch của hầm · forest: hàng cây, bụi, đất; hộp va chạm giữ vai trò cũ */
 export type Shell = 'stone' | 'forest';
 /** Một đoạn tường nhìn từ trong phòng: (x,z) giữa mặt tường, (nx,nz) pháp tuyến quay vào phòng. */
@@ -306,7 +306,7 @@ export class Kit {
     const turn = (deg: number) => { const a = deg / DEG; return round(Math.atan2(sx * Math.sin(a), sz * Math.cos(a)) * DEG); };
     const dir = (v: number) => ((Math.round(turn(v * 45) / 45) % 8) + 8) % 8;
     const angled = <T extends { x: number; z: number; r: number }>(p: T): T => ({ ...pos(p), r: turn(p.r) });
-    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, own: _g, rough: _h, ...r }) => {
+    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, own: _g, rough: _h, rocks: _i, ...r }) => {
       const out: FloorRoom = { ...r, x0: Math.min(r.x0 * sx, r.x1 * sx), x1: Math.max(r.x0 * sx, r.x1 * sx), z0: Math.min(r.z0 * sz, r.z1 * sz), z1: Math.max(r.z0 * sz, r.z1 * sz) };
       if (r.spots) out.spots = r.spots.map(pos);
       if (r.sleep) out.sleep = { groups: r.sleep.groups.map(pos), patrols: r.sleep.patrols.map((q) => ({ ...q, points: q.points.map(pos) })) };
@@ -335,7 +335,7 @@ export class Kit {
     const tide = this.grooves.length ? { grooves: this.grooves.map((g) => ({ ...g, x0: round(Math.min(g.x0 * sx, g.x1 * sx)), x1: round(Math.max(g.x0 * sx, g.x1 * sx)), z0: round(Math.min(g.z0 * sz, g.z1 * sz)), z1: round(Math.max(g.z0 * sz, g.z1 * sz)) })) } : undefined;
     const b = this.bamboo, bamboo: BambooDef | undefined = b && {
       // lật trục không đổi trục dọc của vách nên r giữ nguyên
-      rooms: b.rooms, walls: b.walls.map(pos), ...(b.dummy && { dummy: pos(b.dummy) }),
+      rooms: b.rooms, walls: b.walls.map(pos), ...(b.dummy && { dummy: pos(b.dummy) }), ...(b.hall && { hall: angled(b.hall) }),
       ...(b.treant && { treant: { drum: b.treant.drum, trees: b.treant.trees.map(pos), edge: b.treant.edge.map(pos) } }),
     };
     return {

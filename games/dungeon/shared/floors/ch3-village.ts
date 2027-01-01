@@ -1,12 +1,12 @@
 // Chương 3, tầng 3, Làng Trong Luỹ Tre: cổng làng (dạy gõ tre), Dắt Hồn Về, Sân Đình, miếu nghỉ, sân của Mộc Tinh. Luật tre ở server/bamboo.ts.
 import { BAMBOO, TREANT } from '../config.ts';
 import type { V2 } from '../types.ts';
-import { corridorLights, mid, spawnAt } from './rooms.ts';
+import { mid, spawnAt } from './rooms.ts';
 import type { Plan } from './rooms.ts';
 import type { Kit, Room } from './kit.ts';
 
 export const NGA = 0, LAM = 1;
-const PALE = 0xbfd0e0, WARM = 0xffc27a;
+const WARM = 0xffc27a;
 
 export function village(k: Kit): Plan {
   const start = k.room('start', 'Cổng Làng', -3, 0, 4, 3);
@@ -24,7 +24,6 @@ export function village(k: Kit): Plan {
   k.open([-1, -15], [-1, -16], true); k.open([-1, -17], [-1, -18]);
   k.open([-1, -20], [-1, -21]); k.open([-1, -22], [-1, -23], true);
   k.open([2, -27], [3, -27], true); k.open([4, -27], [5, -27]);
-  corridorLights(k, [[-1, -1], [-2, -8], [-1, -16], [-1, -21], [3, -27]]);
 
   k.bamboo = {
     rooms: [
@@ -38,11 +37,14 @@ export function village(k: Kit): Plan {
   const posts = (r: Room, st: number, list: [number, number][]) => { for (const [x, z] of list) { const p = at(r, x, z); k.obj('stalk', p.x, p.z, 0, r.id, st, 1 - k.bamboo!.rooms.find((q) => q.room === r.id)!.first); } };
   const row = (r: Room, kind: 0 | 1, x: number, z: number, len: number) => { const p = at(r, x, z), b = k.bamboo!.rooms.find((q) => q.room === r.id)!; k.bambooWall(r.id, kind, p.x, p.z, 0, len, !b.asleep && b.first === kind); };
 
+  /** đèn lồng trên cọc, sát mép sân */
+  const lamp = (r: Room, x: number, z: number) => { const p = at(r, x, z); k.prop('hall/lantern_standing', p.x, p.z, 0, { s: 1.4 }); k.light(p.x, 1.6, p.z, WARM, 5, 11); };
+
   // ── Cổng Làng: lam đang rút, một lính đứng ngay trên luống; gõ là thấy kẹp ──
   row(start, NGA, -4.25, -2.2, 6.5); row(start, LAM, 4.25, -2.2, 6.5);
   posts(start, 1, [[4.6, 1.4], [-4.6, 1.4]]);
   k.bamboo.dummy = { ...at(start, 3.4, -2.2), room: start.id };
-  for (const x of [-5, 5]) { const p = at(start, x, 3.8); k.light(p.x, 2.6, p.z, WARM, 5, 11); }
+  lamp(start, -6.9, 3.4); lamp(start, 6.9, 3.4);
 
   // ── Dắt Hồn Về: sân do máy tìm, 6x4 điểm cách nhau 4 m (BC5 mục 4) ──
   const n = (x: number, z: number) => z * 6 + x, g0 = at(guide, -10, -6);
@@ -59,15 +61,17 @@ export function village(k: Kit): Plan {
   guide.puzzle = { kind: 'guide', souls, shrine, ...grid };
   posts(guide, 1, [[-12.3, -8.3], [-12.3, 8.3], [12.3, 8.3], [12.3, 0]]);
   k.light(home.x, 2.2, home.z + 1.6, WARM, 7, 12);
-  for (const [x, z] of [[-8, 0], [0, 0], [6, 6]]) { const p = at(guide, x, z); k.light(p.x, 3.5, p.z, PALE, 3, 12); }
+  lamp(guide, -13, 0); lamp(guide, 2, 9);
 
   // ── Sân Đình: hai vách lệch đầu, mỗi vách chừa khe 8 m ──
   yard.own = true;
   row(yard, LAM, -4, -2.9, 19); row(yard, NGA, 4, 2.9, 19);
   posts(yard, 1, [[-8, -6.7], [8, -6.7], [0, 0], [-8, 6.7], [8, 6.7]]);
-  for (const [x, z] of [[-10.6, -8.6], [10.6, 8.6]]) { const p = at(yard, x, z); k.pillar(p.x, p.z, z < 0); }
+  yard.rocks = [at(yard, 0, -6.6), at(yard, 0, 6.6)];
   { const p = at(yard, 12.6, -10.8); k.obj('chest', p.x, p.z, 0, yard.id); }
-  for (const [x, z] of [[-11, 0], [11, 0], [0, -9], [0, 9]]) { const p = at(yard, x, z); k.light(p.x, 3, p.z, x ? PALE : WARM, 5, 13); }
+  lamp(yard, 13, 0); lamp(yard, -13, 5); lamp(yard, 6, 11); lamp(yard, -7, -11);
+  // đình nằm ngoài mép sân, mặt quay vào
+  k.bamboo.hall = { ...at(yard, -16.6, 0), r: -90 };
   // hai dải đầu sân; server thả phần lớn quái ở dải xa nhóm
   yard.spots = [-1, 1].flatMap((s) => [-5, -1.5, 1.5, 5].map((x) => at(yard, x + s, s * 8.4)));
   // TẠM: con khiên ở đợt bốn giữ chỗ cho Lợn Lòi, chờ bộ não của nó ở tầng 1
@@ -87,7 +91,7 @@ export function village(k: Kit): Plan {
     trees: [[-7, -4.8], [7, -4.8], [-5, -1], [5, -1]].map(([x, z]) => at(root, x, z)), edge: [at(root, -13.5, edge), at(root, 13.5, edge)],
   };
   root.spots = [at(root, 0, -TREANT.back), ...[[-8, 8], [8, 8], [-11, -3], [11, -3], [0, 10]].map(([x, z]) => at(root, x, z))];
-  for (const [x, z] of [[-11, -5], [11, -5], [0, 11]]) { const p = at(root, x, z); k.light(p.x, 3, p.z, PALE, 5, 14); }
+  lamp(root, -12.9, -4); lamp(root, 12.9, -4); lamp(root, 5, 13);
 
   return { name: 'Làng Trong Luỹ Tre', spawn: spawnAt(start), themes: [], shell: 'forest' };
 }

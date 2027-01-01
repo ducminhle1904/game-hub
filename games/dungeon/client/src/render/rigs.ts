@@ -5,6 +5,7 @@ import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { dressGeneral, dressLull, dressWatch } from './foes-sleep.ts';
 import type { ClassId, EnemyKind } from '../../../shared/types.ts';
 import { eelBody, eelDress, hookerDress, turtleBody, turtleDress } from './foes-tide.ts';
+import { dressDrummer, loadVillage } from './foes-village.ts';
 import { dressBlower, dressLongarm, dressMoth, mothBody } from './foes-lantern.ts';
 import { keeperCore, keeperDress } from './foes-keeper.ts';
 
@@ -16,6 +17,7 @@ export interface Atk {
 export interface Def {
   file: string; scale: number; /** đỉnh đầu, m, để đặt tên và thanh máu */ head: number; /** bán kính bóng chân */ blob: number;
   /** gắn thêm đồ dựng bằng code lên xương hay lên gốc (thân không xương: bone('root') là chính thân); `part` tạo lưới dùng vật liệu của nhân vật */ dress?: (bone: (name: string) => THREE.Object3D | undefined, part: (g: THREE.BufferGeometry) => THREE.Mesh, root: THREE.Object3D) => void;
+  /** nạp đồ cho `dress` trước khi dựng con đầu tiên */ gear?: () => Promise<void>;
   /** thân không có model: dựng bằng code */ make?: () => THREE.BufferGeometry;
   /** đầu vũ khí trong hệ khe cầm tay phải (m, theo dáng nghỉ) */ tip?: [number, number, number];
   /** xoay thêm khe cầm khi không đánh (đứng, đi, chạy): clip KayKit chĩa vũ khí ngang, đồ dài cần dựng lên */ carry?: { bone: string; euler: [number, number, number] }[];
@@ -75,7 +77,7 @@ export const FOES: Record<EnemyKind, Def> = {
   tranh: foe('foe_caster', 0.95, 0x9affc8, [{ clip: 'Spellcast_Raise', hit: 1.1 }], { rim: 0x60c090 }),
   frog: foe('foe_minion', 0.75, 0x8dff5a, [jump], { rim: 0x60a040 }),
   poler: foe('foe_minion', 0.98, 0x6fffe8, [sweep], { rim: 0x3ac8c0, dress: hookerDress }),
-  drummer: foe('foe_minion', 0.9, 0xffc060, [chop], { rim: 0xc08a45, head: 3, dress: dressWatch }),
+  drummer: foe('foe_minion', 0.9, 0xffc060, [chop], { rim: 0xc08a45, head: 2.5, dress: dressDrummer, gear: loadVillage }),
   root: foe('foe_pile', 1.1, 0xc0e080, [], { skinned: false, head: 1.6, blob: 1.1, rim: 0x709040 }),
   treant: foe('foe_king', 2.5, 0xc0e080, [big, wide, { clip: 'Spellcast_Summon', hit: 2.4 }], { head: 6.6, blob: 2, rim: 0x709040 }),
 };
@@ -95,6 +97,7 @@ export async function loadRigs(defs: Def[], onProgress?: (p: number) => void): P
   let done = 0;
   const tick = () => onProgress?.(++done / (defs.filter((d) => !d.make).length + 1));
   await Promise.all([
+    ...defs.map((d) => d.gear?.()),
     loadGltf(url('anim_fight')).then((g) => {
       for (const c of g.animations) add(c, c.name, LOWER);
       tick();

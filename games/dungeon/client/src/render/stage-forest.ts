@@ -51,14 +51,14 @@ function noise(seed: number): (x: number, z: number) => number {
 
 interface Item { g: string; x: number; y: number; z: number; r: number; s: [number, number, number]; c: THREE.Color }
 /** cây rìa của một tầng: chỗ, cỡ, loại; thuần để test được khoảng lùi của tán */
-export function plantRim(wild: Wild, rim: Rim, seed: number): { kind: number; x: number; z: number; s: number; yaw: number }[] {
+export function plantRim(wild: Wild, rim: Rim, seed: number, /** phần cây lớn thay bằng bụi tre */ bamboo = 0): { kind: number; x: number; z: number; s: number; yaw: number }[] {
   const rand = rng(seed), out: { kind: number; x: number; z: number; s: number; yaw: number }[] = [], G = 2.35;
   for (let j = 0; j * G < rim.h - 1; j++) for (let i = 0; i * G < rim.w - 1; i++) {
     const x = rim.x0 + (i + 0.2 + rand() * 0.6) * G, z = rim.z0 + (j + 0.2 + rand() * 0.6) * G, s = 0.85 + rand() * 0.35, pick = Math.floor(rand() * 3), skip = rand();
     const d = rim.at(x, z) - 0.6; // 0,5 của `Rim.at`, 0,1 bù nội suy
     if (d > 17 || skip < (d > 8 ? 0.3 : 0.06)) continue;
     // tán phải nằm trọn ngoài khoảng lùi; không vừa cây lớn thì cây non
-    const kind = [pick, 0, 3].find((k) => d >= SETBACK + (TREES[k].r + Math.hypot(TREES[k].x, TREES[k].z)) * s * TREES[k].k);
+    const kind = [...(bamboo && rand() < bamboo ? [4 + Math.floor(rand() * 2)] : []), pick, 0, 3].find((k) => d >= SETBACK + (TREES[k].r + Math.hypot(TREES[k].x, TREES[k].z)) * s * TREES[k].k);
     if (kind === undefined || wild.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 1.6)) continue;
     out.push({ kind, x, z, s: s * TREES[kind].k, yaw: rim.yaw(x, z) + (rand() - 0.5) * 0.7 });
   }
@@ -75,18 +75,25 @@ export class Forest {
   private blades = 1;
   private rain: Rain | null = null;
   constructor(f: FloorData) {
-    const wild = f.wild!, look = LOOKS[f.look].wild!, seed = f.seed * 77 + f.n * 13, rim = new Rim(wild, f.bounds), rand = rng(seed), n1 = noise(seed % 91);
+    const wild = f.wild!, look = LOOKS[f.look].wild!, seed = f.seed * 77 + f.n * 13, rim = new Rim(wild, f.bounds), hall = f.bamboo?.hall, rand = rng(seed), n1 = noise(seed % 91);
     const high = (x: number, z: number) => { const d = rim.at(x, z); return d <= 0.5 ? 0 : smooth(0.5, 5, d) * (n1(x * 0.35, z * 0.35) * 0.55 + d * 0.035); };
     this.soil(rim, look, high, n1, seed);
     const tint = (hex: number, k = 0.12) => { const c = new THREE.Color(hex), v = 1 + (rand() - 0.5) * k * 2; return c.multiplyScalar(v); };
 
     // cây đứng sâu thì bóng không tới sân, mà bóng của cả rừng nặng hơn phần nhìn thấy
     const close: Item[] = [], deep: Item[] = [];
-    for (const t of plantRim(wild, rim, seed + 1)) {
+    for (const t of plantRim(wild, rim, seed + 1, f.bamboo ? 0.6 : 0)) {
+      if (hall && Math.hypot(t.x - hall.x, t.z - hall.z) < 5.5) continue;
       const T = TREES[t.kind], trees = rim.at(t.x, t.z) < CAST ? close : deep, y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
+      if (!T.trunk) { trees.push({ g: T.crown, x: t.x, y: y + T.y, z: t.z, r: t.yaw, s, c: tint(0xc8d0c8, 0.14) }); continue; }
       const bark = tint(look.bark);
       trees.push({ g: T.trunk, x: t.x, y, z: t.z, r: t.yaw, s, c: bark }, { g: `${T.trunk}_over`, x: t.x, y: y + OVER * t.s, z: t.z, r: t.yaw, s, c: bark });
       trees.push({ g: T.crown, x: t.x + (T.x * c + T.z * sn) * t.s, y: y + T.y * t.s, z: t.z + (T.z * c - T.x * sn) * t.s, r: t.yaw, s, c: tint(look.leaf[Math.floor(rand() * 3)], 0.14) });
+    }
+    if (hall) {
+      const r = (hall.r * Math.PI) / 180, c = new THREE.Color(0xffffff), one: Item['s'] = [1, 1, 1];
+      close.push({ g: 'hall_roof', x: hall.x, y: 2.25, z: hall.z, r, s: one, c });
+      for (const a of [-2.8, 2.8]) for (const b of [-1.3, 1.3]) close.push({ g: 'hall_post', x: hall.x + a * Math.cos(r) + b * Math.sin(r), y: 0, z: hall.z - a * Math.sin(r) + b * Math.cos(r), r, s: one, c });
     }
     this.batch(close, RIM, true); this.batch(deep, RIM, false);
 

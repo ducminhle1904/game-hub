@@ -813,7 +813,8 @@ export class Actors implements ActorsApi {
       if (st & EF.GROGGY) this.stars(a);
     } else if (a.low) {
       if (a.atkHit && a.low.time >= a.atkHit) { a.low.rate = 1.5; a.up!.rate = 1.5; a.atkHit = 0; }
-      if (st & EF.GROGGY) { a.both('Hit_B', 0.2, a.def.beast ? 1 : 0.25, !a.def.beast); this.stars(a); }
+      if (st & EF.PINNED) a.both('Hit_B', 0.1, 1.5);
+      else if (st & EF.GROGGY) { a.both('Hit_B', 0.2, a.def.beast ? 1 : 0.25, !a.def.beast); this.stars(a); }
       else if (st & EF.SLEEP) {
         // cụm ngủ: kẻ nằm kẻ ngồi, thở chậm; Tướng Ngủ luôn nằm
         const fresh = !a.bed;
