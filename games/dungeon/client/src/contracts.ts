@@ -71,7 +71,7 @@ export interface FxApi {
   /** bụi tung khi món chạm đất */ thud(x: number, z: number, hard: boolean): void;
   /** đường tia sáng câu đố gương */ beam(pts: V2[] | null, lit: boolean): void;
   /** dây sáng của trị liệu, gọi mỗi khung cho từng dây đang nối */ tether(key: number, a: THREE.Vector3, b: THREE.Vector3): void;
-  /** vòng ngắm đặt chiêu ở điểm ngắm, null = tắt */ aim(o: { x: number; z: number; r: number; ok: boolean } | null): void;
+  /** vòng ngắm đặt chiêu ở điểm ngắm, null = tắt */ aim(o: { x: number; z: number; r: number; ok: boolean; /** chiêu chạy thẳng: dải từ (x, z) thay cho vòng */ line?: { yaw: number; l: number; w: number } } | null): void;
   update(dt: number, now: number, cam: THREE.PerspectiveCamera, pixelRatio: number): void;
   clear(): void;
 }
@@ -170,8 +170,8 @@ export interface UIApi {
 // ── audio/index.ts: export function createAudio(): AudioApi ──
 export type SoundKey =
   | 'uiHover' | 'uiClick' | 'uiBack' | 'uiOpen' | 'uiError' | 'uiReady' | 'chat' | 'pick'
-  | 'swing' | 'swingHeavy' | 'shieldUp' | 'shieldHit' | 'shieldBreak' | 'bash' | 'roar' | 'bow' | 'light' | 'castFire' | 'castIce' | 'castShock' | 'swapElem' | 'meteor' | 'rain' | 'spring' | 'dawn' | 'tether' | 'oil' | 'mark' | 'dash'
-  | 'hitBone' | 'hitHeavy' | 'hitBlock' | 'crit' | 'freeze' | 'shatter' | 'conduct' | 'blaze' | 'boom' | 'burstFire' | 'burstIce' | 'burstShock' | 'meteorHit'
+  | 'swing' | 'swingHeavy' | 'shieldUp' | 'shieldHit' | 'shieldBreak' | 'bash' | 'roar' | 'bow' | 'light' | 'castFire' | 'castIce' | 'castShock' | 'swapElem' | 'sunCall' | 'rain' | 'spring' | 'dawn' | 'tether' | 'oil' | 'mark' | 'dash'
+  | 'hitBone' | 'hitHeavy' | 'hitBlock' | 'crit' | 'freeze' | 'shatter' | 'conduct' | 'blaze' | 'boom' | 'burstFire' | 'burstIce' | 'burstShock' | 'chariot' | 'thunder'
   | 'boneStep' | 'boneRise' | 'boneDie' | 'foeSwing' | 'foeShoot' | 'foeCast' | 'skullFuse' | 'stagger' | 'bossRoar' | 'bossSlam' | 'bossSplit' | 'bossJoin' | 'bossDie' | 'bossCrash' | 'bossBlast'
   | 'hurt' | 'down' | 'ghost' | 'revive' | 'heal' | 'heart' | 'step'
   | 'doorLock' | 'doorOpen' | 'plate' | 'mirror' | 'crystal' | 'lever' | 'brazier' | 'spike' | 'chest' | 'carry' | 'throw' | 'break' | 'stairs' | 'solved' | 'roomClear' | 'wipe' | 'win' | 'ping' | 'camp'

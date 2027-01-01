@@ -193,9 +193,9 @@ export function createHud() {
     num(hpText, me.hp);
     if (changed(shText, 'sh', Math.ceil(me.sh))) shText.textContent = me.sh > 0 ? `+${Math.ceil(me.sh)}` : '';
     flag(vitals as Cached, 'low', me.hp > 0 && me.hp < me.mhp * 0.3);
-    show(guard, me.cls === 'warrior');
-    if (me.cls === 'warrior') { fill(guardBar.i, me.guard); flag(guard, 'empty', me.guard <= 0); }
-    show(elem, me.cls === 'mage' && !!me.el);
+    show(guard, !!def.guard);
+    if (def.guard) { fill(guardBar.i, me.guard); flag(guard, 'empty', me.guard <= 0); }
+    show(elem, !!def.elem && !!me.el);
     if (me.el && changed(elemIc, 'el', me.el)) { setPic(elemIc, `elem_${me.el}`); elem.dataset.el = me.el; text(elemText, ELEM_NAME[me.el]); }
     // dash: 0..1, 1 = lướt được
     turn(dash, me.dash);
@@ -218,7 +218,7 @@ export function createHud() {
       const before = v.face._v?.skill;
       if (changed(v.face, 'skill', art)) {
         setPic(v.face, art);
-        // Pháp sư đổi nguyên tố thì ô lật nhanh
+        // Medea đổi nguyên tố thì ô lật nhanh
         if (before) play(v.face, [{ transform: 'rotateY(90deg)' }, { transform: 'none' }], 200);
       }
       text(v.name, s.name);
@@ -244,7 +244,7 @@ export function createHud() {
       flag(down, 'saving', me.up > 0);
     }
     flag(root as Cached, 'ghostly', !!(me.st & PF.GHOST));
-    if (me.cls === 'warrior') flag(guard, 'blocking', !!(me.st & PF.BLOCK) && me.guard > 0);
+    if (def.guard) { flag(guard, 'blocking', !!(me.st & PF.BLOCK) && me.guard > 0); flag(guard, 'charged', !!(me.st & PF.CHARGED)); }
     show(prompt, !!h.prompt);
     if (h.prompt) { text(promptKey, h.prompt.key); text(promptText, h.prompt.text); turn(promptRing, h.prompt.hold); }
     const ping = Math.round(h.ping), fps = Math.round(h.fps);

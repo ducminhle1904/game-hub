@@ -54,12 +54,12 @@ const online = new Net<ClientMsg, ServerMsg>('dungeon'), local = new LocalNet();
 const couch = new CouchNet(openPads, { force: new URLSearchParams(location.search).get('thu') ?? undefined }), marks = createMarks(), groupCam = new GroupCam();
 let net: Net<ClientMsg, ServerMsg> | LocalNet | CouchNet = online;
 /** input đã ra Húc khiên: phát lại tới đó thì lao lại */
-const bashes = new Set<number>();
+const bashes = new Map<number, number>();
 const pred = new Predictor<World, ReturnType<typeof newMove>, Input, PaceIn, { dashed: boolean }>({
   // hệ số tốc độ tuỳ nút đang giữ của từng input, nên tính lại trong mỗi bước
   step: (w, m, i, p) => {
     const o = step(w, m, i, stepOpts({ ...p, b: i.b, wet: !!floor && inWater(floor, tides, m.x, m.z, net.time + net.ping / 2000) }));
-    if (bashes.has(i.q)) bash(w, m, CLASSES.warrior.skills.q.range!);
+    if (bashes.has(i.q)) bash(w, m, bashes.get(i.q)!);
     return o;
   }, dt: DT, snap: 3, start: newMove({ x: 0, z: 0 }), batch: INPUT_BATCH,
 });
@@ -184,7 +184,7 @@ function openCouch(): void {
 function couchLobby(): void {
   playing = false; loading = null; draft = null; self = null; clearView(); ui.screen('dive'); audio.track('menu'); camp.seats([], false); toCamp('lobby');
 }
-const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó vỡ vụn.', 'Dũng sĩ giơ khiên che được cả người đứng ngay phía sau.', 'Vũng dầu gặp lửa thì bốc cháy lan.', 'Gục thì đừng thoát: đồng đội giữ E để cứu, qua phòng là sống lại.', 'Tường nứt gặp thùng nổ thì sao nhỉ?', 'Thanh vàng dưới máu boss đầy thì nó choáng, dồn đòn lúc đó.', 'Nước lên thì Trụ Sấm nạp điện: đánh vào là giật mọi quái đang ướt.', 'Cá Xương mắc cạn khi nước rút, đánh lúc đó đau gấp rưỡi.', 'Quái đang ngủ: đi bộ thì êm, đánh và tung chiêu thì ồn.', 'Tránh vùng sáng trước mặt Mõ Canh, hoặc húc choáng nó trước khi mõ vang.', 'Đường Rước Đèn: quái ngoài ánh đèn không mất máu, đặt đèn xuống rồi hãy đánh.', 'Đèn treo lên cột thì sáng rộng nhất, và cả nhóm đều rảnh tay.'];
+const TIPS = ['Quái ướt gặp băng thì đóng băng, đòn nặng làm nó vỡ vụn.', 'Achilles giơ khiên che được cả người đứng ngay phía sau, nhưng gót chân sau lưng thì hở.', 'Vũng dầu gặp lửa thì bốc cháy lan.', 'Gục thì đừng thoát: đồng đội giữ E để cứu, qua phòng là sống lại.', 'Tường nứt gặp thùng nổ thì sao nhỉ?', 'Thanh vàng dưới máu boss đầy thì nó choáng, dồn đòn lúc đó.', 'Nước lên thì Trụ Sấm nạp điện: đánh vào là giật mọi quái đang ướt.', 'Cá Xương mắc cạn khi nước rút, đánh lúc đó đau gấp rưỡi.', 'Quái đang ngủ: đi bộ thì êm, đánh và tung chiêu thì ồn.', 'Tránh vùng sáng trước mặt Mõ Canh, hoặc húc choáng nó trước khi mõ vang.', 'Đường Rước Đèn: quái ngoài ánh đèn không mất máu, đặt đèn xuống rồi hãy đánh.', 'Đèn treo lên cột thì sáng rộng nhất, và cả nhóm đều rảnh tay.'];
 /** cảnh xuống cầu thang chạy ít nhất chừng này (ms), kẻo tải nhanh thì chỉ loé qua */
 const STAIRS = 1700;
 async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> {
@@ -347,7 +347,7 @@ function onEvent(e: GameEvent): void {
       const p = screen(e.x, 1.5, e.z), own = e.by === me;
       if (couch.on && e.dmg > 0) struck.set(e.id, performance.now());
       if (p && e.dmg > 0) ui.number(p.x, p.y, String(Math.round(e.dmg)), e.blocked ? 'block' : e.crit ? 'crit' : own ? 'mine' : 'dmg'); else if (p && e.blocked && own) ui.number(p.x, p.y, 'Chặn', 'block');
-      if (own && e.dmg > 0) { const c = clsOf(me); actors.hitstop({ player: c === 'warrior' ? me : undefined, foe: e.id }, e.heavy || e.crit ? 0.08 : 0.04); }
+      if (own && e.dmg > 0) { const c = clsOf(me); actors.hitstop({ player: CLASSES[c].melee ? me : undefined, foe: e.id }, e.heavy || e.crit ? 0.08 : 0.04); }
       break;
     }
     case 'react': { if (e.pylon === 'next') break; const p = screen(e.x, 2.4, e.z); if (p) ui.number(p.x, p.y, REACT_TEXT[e.kind], 'react'); break; }
@@ -421,18 +421,18 @@ function predict(i: Input, s: SnapPlayer): void {
   for (const k of ['r', 'q', 'b', 'a'] as const) {
     if (!((k === 'a' ? i.b : pressed) & BIT[k]) || !ready(k)) continue;
     // giơ khiên và dây sáng là trạng thái giữ, đi theo snapshot
-    if (k === 'b' && (s.cls === 'warrior' || s.cls === 'healer')) continue;
-    if (k === 'a' && s.cls === 'warrior' && i.b & BTN.B && self!.guard > 0) continue;
+    if (k === 'b' && (c.guard || c.tie)) continue;
+    if (k === 'a' && c.guard && i.b & BTN.B && self!.guard > 0) continue;
     const d = c.skills[k];
     localCd[k] = now + d.cd * ((k === 'q' || k === 'r') && self!.boons.includes('haste') ? 0.8 : 1); castQ[k] = i.q;
     let n = 0;
-    if (k === 'a' && s.cls === 'warrior') { combo = now - swungAt > COMBO_GAP ? 0 : (combo + 1) % 3; swungAt = now; n = combo; }
+    if (k === 'a' && c.combo) { combo = now - swungAt > COMBO_GAP ? 0 : (combo + 1) % 3; swungAt = now; n = combo; }
     const el: Elem | undefined = k === 'b' ? undefined : s.el;
-    if (k === 'q' && s.cls === 'warrior') { bashes.add(i.q); if (bashes.size > 8) bashes.delete(bashes.values().next().value!); }
+    if (d.lunge) { bashes.set(i.q, d.range!); if (bashes.size > 8) bashes.delete(bashes.keys().next().value!); }
     predicted.add(i.q); if (predicted.size > 90) predicted.delete(predicted.values().next().value!);
     faceUntil = now + 0.45;
     show({ k: 'skill', id: me, s: k, n, q: i.q, x: p.x, z: p.z, ax: i.ax, az: i.az, el });
-    if (k === 'a' && d.speed) show({ k: 'proj', pid: -i.q, by: me, q: i.q, look: s.cls === 'archer' ? 'arrow' : s.cls === 'healer' ? 'light' : s.el ?? 'fire', x: p.x, z: p.z, yaw: i.yaw, speed: d.speed, range: d.range ?? 16 });
+    if (k === 'a' && d.speed) show({ k: 'proj', pid: -i.q, by: me, q: i.q, look: c.shot === 'elem' ? s.el ?? 'fire' : c.shot!, x: p.x, z: p.z, yaw: i.yaw, speed: d.speed, range: d.range ?? 16 });
     break;
   }
 }
@@ -628,9 +628,15 @@ function ties(): void {
 /** Vòng ngắm cho chiêu đặt vùng đang giữ phím hoặc sắp dùng. */
 function aimRing(s: SnapPlayer): void {
   const c = CLASSES[s.cls].skills, k = ctl.down.has('KeyR') ? c.r : c.q, sh = k.shape;
-  if (s.st & (PF.DOWN | PF.GHOST) || s.carry || sh?.k !== 'circle' || !k.range) return fx.aim(null);
-  const p = pred.view, d = Math.hypot(aim.x - p.x, aim.z - p.z), f = d > k.range ? k.range / d : 1;
-  fx.aim({ x: p.x + (aim.x - p.x) * f, z: p.z + (aim.z - p.z) * f, r: sh.r, ok: ready(k === c.r ? 'r' : 'q') });
+  // chiêu lao người (Húc khiên) theo hướng mặt, không cần đường ngắm
+  if (s.st & (PF.DOWN | PF.GHOST) || s.carry || !k.range || k.lunge || (sh?.k !== 'circle' && sh?.k !== 'line')) return fx.aim(null);
+  const p = pred.view, ok = ready(k === c.r ? 'r' : 'q');
+  if (sh.k === 'line') {
+    const yaw = Math.atan2(aim.x - p.x, aim.z - p.z), l = world ? world.ray(p.x, p.z, Math.sin(yaw), Math.cos(yaw), k.range) : k.range;
+    return fx.aim({ x: p.x, z: p.z, r: 0, ok, line: { yaw, l, w: sh.w } });
+  }
+  const d = Math.hypot(aim.x - p.x, aim.z - p.z), f = d > k.range ? k.range / d : 1;
+  fx.aim({ x: p.x + (aim.x - p.x) * f, z: p.z + (aim.z - p.z) * f, r: sh.r, ok });
 }
 /** một khung trong tầng khi chơi chung: camera ôm nhóm, ai cũng có vòng, nhãn tên */
 /** bảng tên đứng sát nhau thì xếp chồng lên, không đè */

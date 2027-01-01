@@ -128,7 +128,7 @@ export const PF = { BLOCK: 1, DOWN: 2, GHOST: 4, STUN: 8, REVIVING: 16, AWAY: 32
   /** không đi, không đánh, không bị đánh: đang bị dắt, trong quan tài, sau gương (Mind.hold nói rõ) */ STUCK: 256,
   /** mất tầm nhìn, mất tiếng nói, mất tiếng báo đòn */ BLIND: 512, MUTE: 1024, DEAF: 2048,
   /** đang đeo khăn */ VEIL: 4096, /** Mắt Đêm */ EYE: 8192,
-  /** đây là xương đội lốt người này: client bỏ bóng, không báo cho người chơi */ FAKE: 16384, /** đang thấy ảo giác */ DREAM: 32768 } as const;
+  /** đây là xương đội lốt người này: client bỏ bóng, không báo cho người chơi */ FAKE: 16384, /** đang thấy ảo giác */ DREAM: 32768, /** khiên đã nạp đầy: cú Húc kế tiếp choáng lâu hơn */ CHARGED: 65536 } as const;
 export interface SnapPlayer {
   id: number; cls: ClassId; x: number; y: number; z: number; yaw: number;
   hp: number; mhp: number; /** giáp phép tạm thời */ sh: number; st: number;
@@ -150,7 +150,7 @@ export interface Mind {
   /** đang ở bước nào của mê lộ: số cổng còn phải qua, 0 = không ở mê lộ */ left: number;
 }
 /** Phần chỉ mình nhận. cd = giờ server mà chiêu dùng lại được. */
-export interface SelfState { m: MoveState; cd: Record<Slot, number>; /** sức khiên của dũng sĩ 0..100 */ guard: number; boons: string[] }
+export interface SelfState { m: MoveState; cd: Record<Slot, number>; /** sức khiên 0..100 */ guard: number; boons: string[] }
 
 // ── Hình vùng đánh: server tính trúng và client vẽ báo trước bằng cùng dữ liệu ──
 export type Shape = { k: 'circle'; r: number } | { k: 'cone'; r: number; /** rad, cả góc */ a: number } | { k: 'line'; l: number; w: number } | { k: 'ring'; r0: number; r1: number };

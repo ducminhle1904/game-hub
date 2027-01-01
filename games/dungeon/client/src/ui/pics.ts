@@ -1,7 +1,7 @@
 // Ảnh chụp sẵn từ model thật, xếp trong một tấm /icons/dungeon.webp: ô vuông, nền trong suốt, COLS cột, thứ tự ô = thứ tự tên.
 // Đổi danh sách hay đổi model thì chụp lại bằng tools/pics.mjs.
 import { el } from '@hub/core/ui/dom.ts';
-import { BOONS, CLASS_IDS } from '../../../shared/config.ts';
+import { BOONS, CLASSES, CLASS_IDS } from '../../../shared/config.ts';
 import type { ClassId, Elem, Slot } from '../../../shared/types.ts';
 
 export const COLS = 10;
@@ -10,8 +10,8 @@ export const MOODS = ['idle', 'hurt', 'weak', 'down', 'ghost'] as const;
 export type Mood = (typeof MOODS)[number];
 const ELEMS: Elem[] = ['fire', 'ice', 'shock'], SLOT_IDS: Slot[] = ['a', 'b', 'q', 'r'];
 export const PICS: readonly string[] = [
-  // chiêu: cận cảnh vũ khí hoặc hiệu ứng; chiêu theo nguyên tố của Pháp sư có ba bản
-  ...CLASS_IDS.flatMap((c) => SLOT_IDS.flatMap((s) => (c === 'mage' && (s === 'a' || s === 'q') ? ELEMS.map((e) => `skill_${c}_${s}_${e}`) : [`skill_${c}_${s}`]))),
+  // chiêu: cận cảnh vũ khí hoặc hiệu ứng; chiêu theo nguyên tố của Medea có ba bản
+  ...CLASS_IDS.flatMap((c) => SLOT_IDS.flatMap((s) => (CLASSES[c].elem && (s === 'a' || s === 'q') ? ELEMS.map((e) => `skill_${c}_${s}_${e}`) : [`skill_${c}_${s}`]))),
   ...Object.keys(BOONS).map((b) => `boon_${b}`),
   ...CLASS_IDS.flatMap((c) => MOODS.map((m) => `face_${c}_${m}`)),
   // sáu biểu cảm theo thứ tự EMOTES, cả người
@@ -36,4 +36,4 @@ export function pic(name: string, cls = ''): HTMLElement {
   setPic(e, name);
   return e;
 }
-export const skillPic = (c: ClassId, s: Slot, el?: Elem | null): string => (c === 'mage' && (s === 'a' || s === 'q') ? `skill_${c}_${s}_${el ?? 'fire'}` : `skill_${c}_${s}`);
+export const skillPic = (c: ClassId, s: Slot, el?: Elem | null): string => (CLASSES[c].elem && (s === 'a' || s === 'q') ? `skill_${c}_${s}_${el ?? 'fire'}` : `skill_${c}_${s}`);

@@ -19,7 +19,7 @@ const q = new URLSearchParams(location.search);
 const scene3 = q.get('scene') ?? 'heroes', shot = q.has('shot'), at = +(q.get('at') ?? 1);
 if (shot) document.body.classList.add('shot');
 const nav = document.getElementById('nav')!, stats = document.getElementById('stats')!;
-for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye']) {
+for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=b', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye']) {
   const a = document.createElement('a'); a.href = `?scene=${s}`; a.textContent = s.replace('&', ' '); nav.append(a);
 }
 
@@ -70,7 +70,7 @@ function foe(kind: EnemyKind, x: number, z: number, yaw = 0, st = 0): SnapEnemy 
 const skill = (p: SnapPlayer, s: 'a' | 'b' | 'q' | 'r', tx: number, tz: number, n = 0, el?: Elem) => emit({ k: 'skill', id: p.id, s, n, q: 0, x: p.x, z: p.z, ax: tx, az: tz, el: el ?? p.el });
 const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
 let tid = 0, pid = 0, zid = 0;
-const tele = (kind: TeleKind, shape: Shape, x: number, z: number, yaw: number, dur: number) => { emit({ k: 'tele', tid: ++tid, kind, shape, x, z, yaw, t0: T, t1: T + dur }); const id = tid; on(T + dur, () => emit({ k: 'teleEnd', tid: id, hit: true })); };
+const tele = (kind: TeleKind, shape: Shape, x: number, z: number, yaw: number, dur: number, el?: Elem) => { emit({ k: 'tele', tid: ++tid, kind, shape, x, z, yaw, t0: T, t1: T + dur, el }); const id = tid; on(T + dur, () => emit({ k: 'teleEnd', tid: id, hit: true })); };
 const proj = (by: number, look: 'arrow' | 'light' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone', x: number, z: number, yaw: number, speed = 19, range = 16) => emit({ k: 'proj', pid: ++pid, by, q: 0, look, x, z, yaw, speed, range });
 const zone = (kind: 'oil' | 'fire' | 'spring' | 'rain' | 'frost', x: number, z: number, r: number, dur: number) => emit({ k: 'zone', zid: ++zid, kind, x, z, r, until: T + dur });
 
@@ -89,6 +89,7 @@ const scenes: Record<string, () => void> = {
   heroes() {
     dist = 15; pitch = 0.62;
     (['warrior', 'mage', 'healer', 'archer'] as const).forEach((c, i) => hero(c, -4.5 + i * 3, 0, 0.15 - i * 0.1, { el: c === 'mage' ? 'fire' : undefined }));
+    hero('warrior', 7.5, 0, 0.2, { st: PF.CHARGED });
     // hàng sau: khiên phép, giơ khiên, gục, hồn ma
     hero('mage', -4.5, -3.6, 0.3, { sh: 40, el: 'ice' }); hero('warrior', -1.5, -3.6, 0.3, { st: PF.BLOCK }); hero('archer', 1.5, -3.6, 0.3, { st: PF.DOWN }); hero('healer', 4.5, -3.6, -0.3, { st: PF.GHOST });
   },
@@ -119,7 +120,7 @@ const scenes: Record<string, () => void> = {
     }
   },
   skills() {
-    const s = (q.get('s') ?? 'a') as 'a' | 'q' | 'r';
+    const s = (q.get('s') ?? 'a') as 'a' | 'b' | 'q' | 'r';
     dist = s === 'r' ? 30 : 23; pitch = 0.9;
     const w = hero('warrior', -8, 2.5, 0), m = hero('mage', -2.5, 3.5, 0, { el: 'fire' }), h = hero('healer', 3, 3.5, 0), a = hero('archer', 8.5, 3.5, 0);
     for (const p of [w, m, h, a]) p.yaw = face(p.x, p.z, p.x, -3);
@@ -128,17 +129,22 @@ const scenes: Record<string, () => void> = {
       const n = +(q.get('n') ?? 2);
       on(at - 0.2, () => { skill(w, 'a', w.x, -2, n); skill(m, 'a', m.x, -3); skill(h, 'a', h.x, -3); skill(a, 'a', a.x, -3); proj(2, 'fire', m.x, m.z - 0.5, Math.PI); proj(3, 'light', h.x, h.z - 0.5, Math.PI); proj(4, 'arrow', a.x, a.z - 0.5, Math.PI, 27, 20); });
       on(at - 0.05, () => emit({ k: 'hit', id: foes[0][0], dmg: 13, by: w.id, x: -8.4, z: 0.8, heavy: n === 2 }));
+    } else if (s === 'b') {
+      // giáo thủ đã nạp đầy khiên (không giơ), Medea đổi nguyên tố, dây rắn
+      dist = 17; focus.set(-1, 0, 1); w.st = PF.CHARGED; w.x = -5; w.yaw = 0.5; m.yaw = 0; a.x = 20;
+      on(at - 0.15, () => { m.el = 'ice'; skill(m, 'b', m.x, m.z, 0, 'ice'); });
     } else if (s === 'q') {
       on(at - 0.8, () => { skill(m, 'q', -2.5, -3); skill(h, 'q', 3, 0); skill(a, 'b', 8, -3); zone('spring', 3, 0, 3.2, 6); zone('oil', 9.5, -2, 2.8, 9); zone('fire', 6.3, -4.2, 2.2, 9); });
       on(at - 0.15, () => { skill(w, 'q', w.x, -3); skill(a, 'q', 8, -3); });
     } else {
       const lead = +(q.get('lead') ?? 0.45);
-      on(at - 1.1 - lead, () => skill(m, 'r', -1.5, -3.5));
-      on(at - lead, () => { skill(w, 'r', w.x, w.z); skill(h, 'r', h.x, h.z); skill(a, 'r', 8, -2); zone('rain', 8, -2, 4.2, 3); });
+      on(at - 0.6 - lead, () => { skill(m, 'r', m.x, -3); tele('ally', { k: 'line', l: 14, w: 3.5 }, m.x, m.z, Math.PI, 0.6, 'fire'); });
+      on(at - 1 - lead, () => { skill(h, 'r', h.x, h.z); tele('ally', { k: 'circle', r: 4 }, h.x, h.z, 0, 1, 'shock'); });
+      on(at - lead, () => { skill(w, 'r', w.x, w.z); skill(a, 'r', 8, -2); zone('rain', 8, -2, 4.2, 3); });
     }
     on(at - 0.25, () => fx.aim(null));
     let tie = 0;
-    tick = () => { if (s === 'a') { actors.hand(h.id, va); va.y = 1.3; fx.tether(1, va, vb.set(w.x, 1.1, w.z)); tie++; } };
+    tick = () => { if (s === 'a' || s === 'b') { actors.hand(h.id, va); va.y = 1.3; fx.tether(1, va, vb.set(w.x, 1.1, w.z)); tie++; } };
   },
   elements() {
     const el = (q.get('el') ?? 'fire') as Elem;
@@ -304,7 +310,7 @@ function loop(now: number): void {
 await actors.load(ENEMY_KINDS);
 (scenes[scene3] ?? scenes.heroes)();
 (window as any).dev = {
-  actors, fx, juice, emit, leap, scene, gfx, renderer: gfx.renderer,
+  actors, fx, juice, emit, leap, tele, scene, gfx, renderer: gfx.renderer,
   info: () => ({ ...gfx.renderer.info.render, programs: gfx.renderer.info.programs?.length }),
   times,
   /** chạy n khung liền, mỗi khung chờ GPU xong: trả thời gian thật từng khung */

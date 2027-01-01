@@ -1,5 +1,5 @@
 // Ba câu đố: phiến đá, gương, nhìn hộ. Luôn giải được một mình; kẹt lâu thì gợi ý rồi làm dễ.
-import { PUZZLE, SCALE } from '../shared/config.ts';
+import { CLASSES, PUZZLE, SCALE } from '../shared/config.ts';
 import { trace } from '../shared/beam.ts';
 import type { FloorData, FloorRoom, ObjDef, Puzzle } from '../shared/types.ts';
 import { inside } from './encounters.ts';
@@ -128,7 +128,7 @@ export class Puzzles implements Part {
     const solo = s.all().filter((p) => !p.awaySince).length <= 1;
     const all = this.hint >= 2 || (solo && t % PUZZLE.seer.every < PUZZLE.seer.flash);
     const near = new Set<number>();
-    for (const p of up) if (p.cls === 'healer') for (const i of this.safe) {
+    for (const p of up) if (CLASSES[p.cls].glimpse) for (const i of this.safe) {
       const x = z.x0 + ((i % z.nx) + 0.5) * size, zz = z.z0 + (Math.floor(i / z.nx) + 0.5) * size;
       if (Math.hypot(x - p.m.x, zz - p.m.z) <= PUZZLE.seer.healerR) near.add(i);
     }
@@ -150,7 +150,7 @@ export class Puzzles implements Part {
   }
   struck(o: ObjDef, by: Player | null): void {
     const z = this.room?.puzzle;
-    if (z?.kind === 'seer' && this.s.active === this.room && o.id === z.lever && by?.cls === 'archer') this.pull(o);
+    if (z?.kind === 'seer' && this.s.active === this.room && o.id === z.lever && by && CLASSES[by.cls].pull) this.pull(o);
   }
   private pull(o: ObjDef): void { this.s.setObj(o, 1); this.solve(); }
 

@@ -5,7 +5,7 @@ import type { ClassId } from '../../shared/types.ts';
 export type Cast = 'b' | 'q' | 'r';
 /** bấm sớm tối đa ngần này giây vẫn ra chiêu */
 export const EARLY = 0.12;
-/** Chuột phải là chiêu bấm (Pháp sư, Cung thủ); hai lớp kia giữ nút nên không nhớ. */
+/** Chuột phải là chiêu bấm (Medea, Atalanta); hai tướng kia giữ nút nên không nhớ. */
 export const tapsB = (cls: ClassId) => CLASSES[cls].skills.b.cd > 0;
 /** Nhớ cú bấm bao lâu. Chiêu hồi chưa tới nửa giây (đổi nguyên tố) thì nhớ qua cả lượt hồi: bấm đúp là muốn đổi hai lần. */
 export const keepFor = (cls: ClassId, s: Cast) => { const { cd } = CLASSES[cls].skills[s]; return cd < 0.5 ? cd + EARLY : EARLY; };

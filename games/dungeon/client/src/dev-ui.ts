@@ -54,7 +54,7 @@ ui.portraits(Object.fromEntries(CLASS_IDS.map((id) => [id, `data:image/svg+xml,$
 const seats = () => ui.seats([0.32, 0.44, 0.56, 0.68].map((k, i) => ({ id: room.players[i]?.id ?? 0, x: innerWidth * k, y: innerHeight * (i % 3 ? 0.52 : 0.56), hx: innerWidth * k, hy: innerHeight * 0.3 })));
 addEventListener('resize', seats);
 seats();
-ui.chat(names[1], 'Tui chơi Pháp sư nha', false);
+ui.chat(names[1], 'Tui chơi Medea nha', false);
 ui.chat('Lộc', 'Ok, tui đỡ đòn', true);
 
 if (s === 'lobby') ui.screen('lobby');

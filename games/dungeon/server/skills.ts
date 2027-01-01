@@ -1,5 +1,5 @@
 // Chiêu của bốn class. Mọi chiêu kích từ nút trong Input.
-import { CLASSES, COMBO_GAP, DOWN, MOVE, cleave } from '../shared/config.ts';
+import { CLASSES, COMBO_GAP, DOWN, GUARD, HELIOS, MOVE, SWEEP, ZEUS, cleave } from '../shared/config.ts';
 import type { SkillDef } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { bash } from '../shared/world.ts';
@@ -27,10 +27,11 @@ export function useSkills(g: Game, p: Player, i: Input, pressed: number): void {
   if (p.m.stun > 0 || p.life === 'down') return;
   if (p.life === 'ghost') { if (pressed & BTN.A && g.now >= p.cd.a) ghostBreath(g, p, i); return; }
   if (p.carry >= 0) { if (pressed & BTN.A) throwCarry(g, p, i); return; }
-  if (p.cls === 'healer') tether(g, p, i); else p.tie = 0;
+  const c = CLASSES[p.cls];
+  if (c.tie) tether(g, p, i); else p.tie = 0;
   if (pressed & BTN.R && g.now >= p.cd.r) cast(g, p, i, 'r');
   if (pressed & BTN.Q && g.now >= p.cd.q) cast(g, p, i, 'q');
-  if (p.cls === 'mage' || p.cls === 'archer') { if (pressed & BTN.B && g.now >= p.cd.b) cast(g, p, i, 'b'); }
+  if (c.skills.b.cd > 0) { if (pressed & BTN.B && g.now >= p.cd.b) cast(g, p, i, 'b'); }
   if (i.b & BTN.A && !p.blocking && g.now >= p.cd.a) cast(g, p, i, 'a');
 }
 
@@ -44,25 +45,27 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
   const def = CLASSES[p.cls].skills[s], m = p.m, yaw = m.yaw;
   p.cd[s] = g.now + def.cd * ((s === 'q' || s === 'r') && p.has('haste') ? 0.8 : 1);
   let n = 0;
-  if (p.cls === 'warrior' && s === 'a') {
+  if (CLASSES[p.cls].combo && s === 'a') {
     n = g.now - p.comboAt > COMBO_GAP ? 0 : (p.combo + 1) % 3;
     p.combo = n; p.comboAt = g.now;
   }
   const aim = aimAt(g, p, i, def.range ?? 20);
   const at = { x: m.x, z: m.z };
-  g.ev({ k: 'skill', id: p.id, s, n, q: i.q, x: m.x, z: m.z, ax: aim.x, az: aim.z, el: p.cls === 'mage' ? p.el : undefined });
+  g.ev({ k: 'skill', id: p.id, s, n, q: i.q, x: m.x, z: m.z, ax: aim.x, az: aim.z, el: CLASSES[p.cls].elem ? p.el : undefined });
   const dirX = Math.sin(yaw), dirZ = Math.cos(yaw);
 
   switch (p.cls) {
     case 'warrior': {
       if (s === 'a') {
         const last = n === 2, shape: Shape = cleave(n);
-        for (const f of foesIn(g, p, shape, at.x, at.z, yaw)) hurtFoe(g, f, { by: p, dmg: def.dmg * (last ? 1.7 : 1), heavy: last, from: at, push: { x: dirX, z: dirZ, v: last ? 7 : 2.5 } });
+        for (const f of foesIn(g, p, shape, at.x, at.z, yaw)) hurtFoe(g, f, { by: p, dmg: def.dmg * (last ? SWEEP.mul : 1), heavy: last, from: at, push: { x: dirX, z: dirZ, v: last ? 7 : 2.5 } });
         strikeArea(g, shape, at.x, at.z, yaw, p);
       } else if (s === 'q') {
         const len = g.world.ray(at.x, at.z, dirX, dirZ, def.range!);
         const shape: Shape = { k: 'line', l: len, w: 2 };
-        for (const f of foesIn(g, p, shape, at.x, at.z, yaw)) hurtFoe(g, f, { by: p, dmg: def.dmg, heavy: true, stun: def.stun, from: at, push: { x: dirX, z: dirZ, v: 6 } });
+        const full = p.charge >= GUARD.charge, stun = def.stun! * (full ? GUARD.stunMul : 1);
+        if (full) p.charge = 0;
+        for (const f of foesIn(g, p, shape, at.x, at.z, yaw)) hurtFoe(g, f, { by: p, dmg: def.dmg, heavy: true, stun, from: at, push: { x: dirX, z: dirZ, v: 6 } });
         strikeArea(g, shape, at.x, at.z, yaw, p);
         bash(g.world, m, def.range!);
         p.invulnUntil = g.now + MOVE.iframe;
@@ -83,7 +86,8 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
         if (p.has('twin')) shot(g, p, def, p.el, p.el, yaw + 0.14, def.dmg * 0.4);
         break;
       }
-      const elem: Elem = s === 'r' ? 'fire' : p.el;
+      if (s === 'r') { helios(g, p, def, i.ax, i.az); break; }
+      const elem: Elem = p.el;
       const tid = g.nextId();
       g.ev({ k: 'tele', tid, kind: 'ally', shape: def.shape!, x: aim.x, z: aim.z, yaw: 0, t0: g.now, t1: g.now + def.delay!, el: elem });
       g.later(def.delay!, () => {
@@ -106,10 +110,14 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
           if (q.life === 'down') g.standUp(q, DOWN.reviveHp, p);
           heal(g, q, def.heal!, p);
         }
-        for (const f of foesIn(g, p, def.shape!, at.x, at.z, 0)) {
-          g.cancel(f);
-          hurtFoe(g, f, { by: p, dmg: def.dmg, stun: 1 });
-        }
+        for (const f of foesIn(g, p, def.shape!, at.x, at.z, 0)) g.cancel(f);
+        const bolt: Shape = { k: 'circle', r: ZEUS.r }, tid = g.nextId();
+        g.ev({ k: 'tele', tid, kind: 'ally', shape: bolt, x: at.x, z: at.z, yaw: 0, t0: g.now, t1: g.now + def.delay!, el: def.elem });
+        g.later(def.delay!, () => {
+          g.ev({ k: 'teleEnd', tid, hit: true });
+          for (const f of foesIn(g, p, bolt, at.x, at.z, 0)) hurtFoe(g, f, { by: p, dmg: def.dmg, elem: def.elem, heavy: def.heavy });
+          strikeArea(g, bolt, at.x, at.z, 0, p, def.elem);
+        });
       }
       break;
     }
@@ -129,6 +137,38 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
   }
 }
 
+/** Xe rồng: báo đường chạy, hết `delay` thì mũi xe lao đi, quái nào nó chạm tới thì ăn đòn đúng một lần. */
+function helios(g: Game, p: Player, def: SkillDef, ax: number, az: number): void {
+  const x = p.m.x, z = p.m.z, yaw = Math.hypot(ax - x, az - z) < 1e-3 ? p.m.yaw : yawTo(x, z, ax, az);
+  const dx = Math.sin(yaw), dz = Math.cos(yaw), len = g.world.ray(x, z, dx, dz, def.range!), w = (def.shape as { w: number }).w;
+  const tid = g.nextId();
+  g.ev({ k: 'tele', tid, kind: 'ally', shape: { k: 'line', l: len, w }, x, z, yaw, t0: g.now, t1: g.now + def.delay!, el: def.elem });
+  g.later(def.delay!, () => {
+    g.ev({ k: 'teleEnd', tid, hit: true });
+    g.rides.push({ by: p, x, z, yaw, len, w, dmg: def.dmg, t0: g.now, next: HELIOS.gap / 2, hit: new Set() });
+    strikeArea(g, { k: 'line', l: len, w }, x, z, yaw, p, def.elem);
+  });
+}
+export interface Ride { by: Player; x: number; z: number; yaw: number; len: number; w: number; dmg: number; t0: number; /** chỗ thả vùng lửa kế tiếp (m) */ next: number; hit: Set<number> }
+export function tickRides(g: Game): void {
+  for (let n = 0; n < g.rides.length; n++) {
+    const r = g.rides[n], front = Math.min(r.len, (g.now - r.t0) * HELIOS.speed), dx = Math.sin(r.yaw), dz = Math.cos(r.yaw);
+    for (const f of foesIn(g, r.by, { k: 'line', l: front, w: r.w }, r.x, r.z, r.yaw)) {
+      // chỉ trúng khi từ trục xe nhìn thấy nó: tường và cột che được
+      const t = Math.max(0, Math.min(front, (f.x - r.x) * dx + (f.z - r.z) * dz));
+      if (r.hit.has(f.id) || !g.world.los({ x: r.x + dx * t, z: r.z + dz * t }, f)) continue;
+      r.hit.add(f.id);
+      hurtFoe(g, f, { by: r.by, dmg: r.dmg, elem: 'fire', heavy: true });
+    }
+    for (; r.next <= front; r.next += HELIOS.gap) {
+      const x = r.x + dx * r.next, z = r.z + dz * r.next;
+      addZone(g, 'fire', x, z, HELIOS.fireR, HELIOS.fireDur, r.by);
+      ignite(g, x, z, HELIOS.fireR, r.by);
+    }
+    if (front >= r.len) g.rides.splice(n--, 1);
+  }
+}
+
 function shot(g: Game, p: Player, def: SkillDef, look: 'arrow' | 'light' | Elem, elem: Elem | undefined, yaw: number, dmg: number, mend = 0, pierce = 0): void {
   const pid = g.nextId(), x = p.m.x, z = p.m.z;
   g.projs.push({ pid, by: p, foe: null, x, z, dx: Math.sin(yaw), dz: Math.cos(yaw), speed: def.speed!, left: def.range!, dmg, elem, mend, pierce, hit: new Set(), from: { x, z } });
@@ -137,7 +177,7 @@ function shot(g: Game, p: Player, def: SkillDef, look: 'arrow' | 'light' | Elem,
 
 /** Giữ B: nối đồng đội gần điểm ngắm nhất. */
 function tether(g: Game, p: Player, i: Input): void {
-  const def = CLASSES.healer.skills.b;
+  const def = CLASSES[p.cls].skills.b;
   if (!(i.b & BTN.B)) { p.tie = 0; return; }
   const near = (q: Player) => q !== p && q.active && Math.hypot(q.m.x - p.m.x, q.m.z - p.m.z) <= def.range!;
   const cur = g.player(p.tie);
@@ -152,9 +192,9 @@ function tether(g: Game, p: Player, i: Input): void {
 
 const TIE_TICK = 0.5;
 export function tickTethers(g: Game): void {
-  const def = CLASSES.healer.skills.b;
   for (const p of g.players()) {
     if (!p.tie) continue;
+    const def = CLASSES[p.cls].skills.b;
     const q = g.player(p.tie);
     if (!p.active || !q?.active || Math.hypot(q.m.x - p.m.x, q.m.z - p.m.z) > def.range!) { p.tie = 0; continue; }
     if (g.now < p.tieAt) continue;

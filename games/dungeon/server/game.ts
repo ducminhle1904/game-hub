@@ -20,7 +20,8 @@ import type { Parts } from './parts.ts';
 import { newStats } from './player.ts';
 import type { Player, Stats } from './player.ts';
 import type { Foe, Hit, Sim, TeleOpts } from './sim.ts';
-import { tickTethers, useSkills } from './skills.ts';
+import { tickRides, tickTethers, useSkills } from './skills.ts';
+import type { Ride } from './skills.ts';
 import { addZone, endZone, ignite, tickZones, zoneEvent } from './zones.ts';
 import type { Zone } from './zones.ts';
 
@@ -56,6 +57,7 @@ export class Game implements Sim {
   projs: Proj[] = []; teles: Tele[] = []; zones: Zone[] = []; flights: Flight[] = [];
   draft: Draft | null = null;
   private timers: { at: number; fn: () => void }[] = [];
+  /** xe rồng đang chạy */ rides: Ride[] = [];
   /** realm = -1: mọi người; to: chỉ một người */
   private events: { e: GameEvent; realm: number; to: number }[] = [];
   readonly fakes = new Map<number, Foe>();
@@ -202,7 +204,7 @@ export class Game implements Sim {
   }
   stop(): void {
     this.phase = 'lobby'; this.draft = null; this.over = null; this.active = null; this.lamp = null;
-    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.timers = []; this.events = [];
+    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = [];
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear(); this.fakes.clear(); this.dreams.clear();
     for (const p of this.players()) { p.freshen(); p.ready = false; p.boons = []; }
     this.changed();
@@ -214,7 +216,7 @@ export class Game implements Sim {
     const floor = this.build(n, this.seed, this.size, this.chapter);
     this.floor = floor; this.world = new World(floor);
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear();
-    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.timers = []; this.events = [];
+    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = [];
     this.fakes.clear(); this.dreams.clear();
     this.active = null; this.wipeAt = 0; this.lamp = null;
     for (const o of floor.objs) this.objs.set(o.id, { ...o });
@@ -314,7 +316,7 @@ export class Game implements Sim {
   }
   private run(p: Player, i: Input): void {
     const pressed = i.b & ~p.m.held;
-    p.blocking = p.cls === 'warrior' && !!(i.b & BTN.B) && p.life === 'up' && p.carry < 0 && p.guard > 0 && this.now >= p.brokenUntil;
+    p.blocking = !!CLASSES[p.cls].guard && !!(i.b & BTN.B) && p.life === 'up' && p.carry < 0 && p.guard > 0 && this.now >= p.brokenUntil;
     const o = step(this.world, p.m, i, stepOpts({ cls: p.cls, st: this.flags(p), carry: p.carry >= 0, boons: p.boons, b: i.b, guard: p.guard, wet: inWater(this.floor, this.tides, p.m.x, p.m.z, this.now) }));
     if (p.mind.hold) { for (const part of this.parts.list) part.held?.(p, i, pressed); return; }
     if (o.dashed) { p.invulnUntil = Math.max(p.invulnUntil, this.now + MOVE.iframe); this.ev({ k: 'dash', id: p.id, q: i.q }); }
@@ -386,7 +388,7 @@ export class Game implements Sim {
     for (const t of this.teles) this.ev({ k: 'teleEnd', tid: t.tid, hit: false });
     while (this.zones.length) endZone(this, 0);
     for (const f of this.flights) this.setObj(f.obj, 0, 0);
-    this.teles = []; this.projs = []; this.flights = []; this.timers = [];
+    this.teles = []; this.projs = []; this.flights = []; this.rides = []; this.timers = [];
     for (const p of this.players()) dropCarry(this, p);
     const r = this.active;
     for (const part of this.parts.list) part.wiped?.();
@@ -432,6 +434,7 @@ export class Game implements Sim {
     combat.tickTeles(this);
     tickZones(this);
     tickTethers(this);
+    tickRides(this);
     tickItems(this);
     this.tickFoes(dt);
     for (const part of this.parts.list) part.tick(dt);
@@ -448,7 +451,7 @@ export class Game implements Sim {
 
   private flags(p: Player): number {
     return (p.blocking ? PF.BLOCK : 0) | (p.life === 'down' ? PF.DOWN : 0) | (p.life === 'ghost' ? PF.GHOST : 0) | (p.m.stun > 0 ? PF.STUN : 0)
-      | p.fx | (p.mind.hold ? PF.STUCK : 0) | (p.reviving ? PF.REVIVING : 0) | (p.awaySince ? PF.AWAY : 0) | (p.seer ? PF.SEER : 0) | (p.m.slow > 0 ? PF.SLOW : 0);
+      | p.fx | (p.mind.hold ? PF.STUCK : 0) | (p.reviving ? PF.REVIVING : 0) | (p.awaySince ? PF.AWAY : 0) | (p.seer ? PF.SEER : 0) | (p.charge >= GUARD.charge ? PF.CHARGED : 0) | (p.m.slow > 0 ? PF.SLOW : 0);
   }
   private snapFoe(f: Foe): SnapEnemy {
     const now = this.now, st = (f.wet > now ? EF.WET : 0) | (f.oiled > now ? EF.OILED : 0) | (f.burn > now ? EF.BURN : 0) | (f.frozen > now ? EF.FROZEN : 0)
@@ -472,7 +475,7 @@ export class Game implements Sim {
     const now = this.now;
     const players: SnapPlayer[] = this.players().map((p) => ({
       id: p.id, cls: p.cls, x: p.m.x, y: p.m.y, z: p.m.z, yaw: p.m.yaw, hp: p.hp, mhp: p.mhp, sh: p.sh, st: this.flags(p),
-      el: p.cls === 'mage' ? p.el : undefined, tie: p.tie || undefined, carry: p.carry >= 0 ? this.objs.get(p.carry)?.kind : undefined,
+      el: CLASSES[p.cls].elem ? p.el : undefined, tie: p.tie || undefined, carry: p.carry >= 0 ? this.objs.get(p.carry)?.kind : undefined,
       down: p.life === 'down' ? Math.max(0, p.downUntil - now) : undefined, up: p.life === 'down' && p.revive > 0 ? p.revive : undefined,
       re: p.realm || undefined, ho: p.mind.hold || undefined,
     }));

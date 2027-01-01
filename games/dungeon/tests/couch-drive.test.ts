@@ -38,19 +38,19 @@ describe('tay cầm thành Input', () => {
   });
   it('chiêu đặt vùng ra lúc nhả, kéo dài bao nhiêu xa bấy nhiêu; kéo về giữa thì huỷ', () => {
     const { view, p, d } = setup();
-    p.press(PAD.r); p.drag(0.5, 0);
+    p.press(PAD.q); p.drag(0.5, 0);
     let o = d.step(view, ctx('mage'));
     expect(o.i.b).toBe(0);
-    expect(o.ring).toMatchObject({ r: 4.5, slot: 'r' });
-    expect(o.ring!.x).toBeCloseTo(7, 0);
-    p.release(PAD.r);
+    expect(o.ring).toMatchObject({ r: 3, slot: 'q' });
+    expect(o.ring!.x).toBeCloseTo(6.5, 0);
+    p.release(PAD.q);
     o = d.step(view, ctx('mage'));
-    expect([o.i.b, o.ring]).toEqual([BTN.R, null]);
-    expect(o.i.ax).toBeCloseTo(7, 0);
+    expect([o.i.b, o.ring]).toEqual([BTN.Q, null]);
+    expect(o.i.ax).toBeCloseTo(6.5, 0);
     expect(o.i.yaw).toBeCloseTo(Math.PI / 2, 2);
-    p.press(PAD.r); p.drag(1, 0); d.step(view, ctx('mage'));
+    p.press(PAD.q); p.drag(1, 0); d.step(view, ctx('mage'));
     p.drag(0, 0); d.step(view, ctx('mage'));
-    p.release(PAD.r);
+    p.release(PAD.q);
     expect(d.step(view, ctx('mage')).i.b).toBe(0);
   });
   it('chiêu quanh người ra ngay lúc nhấn', () => {

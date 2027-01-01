@@ -43,7 +43,7 @@ const game = (f, arg) => s.evaluate(([src, a]) => new Function('g', 'a', 'G', `r
 const phase = () => s.evaluate(() => window.__game.couch.info?.phase);
 
 await shot('1-sanh-chon');
-for (const [i, cls] of ['Dũng sĩ', 'Pháp sư', 'Trị liệu', 'Cung thủ'].entries()) await phones[i].locator('.pick', { hasText: cls }).tap();
+for (const [i, cls] of ['Achilles', 'Medea', 'Asclepius', 'Atalanta'].entries()) await phones[i].locator('.pick', { hasText: cls }).tap();
 await shot('2-sanh');
 await touch(phones[0], '.slot-main');
 ok('từ sảnh xuống tầng 1', await until(() => s.evaluate(() => window.__game.playing)));
@@ -106,7 +106,7 @@ await shot('6-tam-dung');
 await touch(phones[0], '.slot-main');
 ok('chơi tiếp', await until(() => s.evaluate(() => !window.__game.couch.paused)));
 
-// kéo nút Thiên thạch của Pháp sư rồi về giữa: không ra chiêu; kéo rồi nhả: ra chiêu
+// kéo nút Xe rồng Helios của Medea rồi về giữa: không ra chiêu; kéo rồi nhả: ra chiêu
 const drag = async (back) => {
   const b = await phones[1].locator('.slot-d').boundingBox(), at = { x: b.x + b.width / 2, y: b.y + b.height / 2 }, to = { x: at.x - 60, y: at.y - 30 };
   const send = (type, ...touchPoints) => phones[1].cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
@@ -160,7 +160,7 @@ async function party(n, query = '', video) {
     p.cdp = await p.context().newCDPSession(p);
     pads.push(p);
   }
-  for (const [i, cls] of ['Dũng sĩ', 'Pháp sư', 'Trị liệu', 'Cung thủ'].slice(0, n).entries()) await pads[i].locator('.pick', { hasText: cls }).tap();
+  for (const [i, cls] of ['Achilles', 'Medea', 'Asclepius', 'Atalanta'].slice(0, n).entries()) await pads[i].locator('.pick', { hasText: cls }).tap();
   const run = (f, arg) => scr.evaluate(([src, a]) => new Function('g', 'a', 'G', `return (${src})(g, a, G)`)([...window.__game.couch.lane.rooms.values()][0].game, a, window.__game), [f.toString(), arg]);
   await sleep(500);
   await touch(pads[0], '.slot-main');

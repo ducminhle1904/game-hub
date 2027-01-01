@@ -1,5 +1,5 @@
 // Bot chơi: vực tối, hai cõi. Trả true là đã lo xong lượt này, bot.ts bỏ qua phần thường.
-import { MOVE, USE_RANGE } from '../../shared/config.ts';
+import { CLASSES, MOVE, USE_RANGE } from '../../shared/config.ts';
 import { BTN } from '../../shared/types.ts';
 import type { FloorRoom, ObjDef, Puzzle, V2 } from '../../shared/types.ts';
 import type { Bot } from '../bots.ts';
@@ -40,7 +40,7 @@ const entry = (b: Bot, z: Realms) => Math.sign(b.g.obj(z.steps[1].grate).z - b.g
 // ── Vực tối ──
 function veil(b: Bot, r: FloorRoom, z: Veil): void {
   const g = b.g, p = b.p, m = p.m, team = b.team(), cloth = g.obj(z.cloth), lever = g.obj(z.lever), s = z.size;
-  const walker = team.find((q) => q.id === cloth.v && cloth.st === 1) ?? team.find((q) => q.cls === 'warrior') ?? team[0];
+  const walker = team.find((q) => q.id === cloth.v && cloth.st === 1) ?? team.find((q) => CLASSES[q.cls].melee) ?? team[0];
   const lo = z.z0, hi = z.z0 + z.nz * s, edge = z.dir === 1 ? lo - 1 : hi + 1;
   const row = Math.floor((m.z - lo) / s), inGrid = row >= 0 && row < z.nz;
   if (p !== walker) return guard(b, r, z, edge);
@@ -48,7 +48,7 @@ function veil(b: Bot, r: FloorRoom, z: Veil): void {
   if (!inGrid && b.dodge()) return;
   if (cloth.st !== 1 || cloth.v !== p.id) return useObj(b, cloth);
   // đi trước, quay mặt đánh bóng ẩn sau: hướng đi không đổi
-  const swing = () => { for (const f of g.foes.values()) if (!f.dead && f.kind === 'lurker' && dist(f, m) < (p.cls === 'warrior' ? 2.6 : 9)) { b.face(f.x, f.z); b.tap(BTN.A); break; } };
+  const swing = () => { for (const f of g.foes.values()) if (!f.dead && f.kind === 'lurker' && dist(f, m) < (CLASSES[p.cls].melee ? 2.6 : 9)) { b.face(f.x, f.z); b.tap(BTN.A); break; } };
   if (z.dir === 1 ? row >= z.nz : row < 0) return useObj(b, lever);
   const safe = (g.parts.list.find((x) => x.constructor.name === 'VeilPuzzle') as VeilPuzzle).view(p);
   if (!safe) return;
@@ -99,7 +99,7 @@ function guard(b: Bot, r: FloorRoom, z: Veil, edge: number): void {
   let foe = null;
   for (const f of g.foes.values()) if (!f.dead && f.kind === 'minion' && f.spawn <= g.now && (!foe || dist(f, m) < dist(foe, m))) foe = f;
   if (!foe) { b.go((r.x0 + r.x1) / 2 + (p.id % 2 ? 2 : -2), edge - z.dir, 0.5); return; }
-  const reach = p.cls === 'warrior' ? 2.2 : 9;
+  const reach = CLASSES[p.cls].melee ? 2.2 : 9;
   if (dist(m, foe) > reach) b.go(foe.x, foe.z, reach);
   b.face(foe.x, foe.z);
   if (dist(m, foe) <= reach + 0.5) b.tap(BTN.A);

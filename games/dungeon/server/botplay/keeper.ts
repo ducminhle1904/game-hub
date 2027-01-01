@@ -15,7 +15,7 @@ export function play(b: Bot): boolean {
   if (b.dodge()) return true;
   const o = [...g.objs.values()].find((q) => q.kind === 'lantern')!, team = b.team(), carrying = p.carry === o.id;
   // trị liệu giữ đèn trước, còn lại là người đứng đầu: người đánh mạnh rảnh tay
-  const porter = team.find((q) => q.carry === o.id) ?? team.find((q) => q.cls === 'healer') ?? team[0];
+  const porter = team.find((q) => q.carry === o.id) ?? team.find((q) => CLASSES[q.cls].tie) ?? team[0];
   const use = (at: V2) => { if (b.go(at.x, at.z, USE_RANGE - 0.4)) { b.face(at.x, at.z); b.tap(BTN.USE); } };
   if (lamp.r === 0 && o.st !== 1 && p === porter) { use(o); return true; }
   const split = figures.length > 1, shown = figures.find((f) => f.ai.efx && f.ai.efx & EF.SHADOW);
@@ -35,14 +35,14 @@ export function play(b: Bot): boolean {
     if (lamp.r > 0 && (split ? !shown : d > 6.5)) { use(o); return true; }
   }
   const attack = (f: Foe) => {
-    const melee = p.cls === 'warrior', m = p.m, gap = dist(m, f);
+    const melee = !!CLASSES[p.cls].melee, m = p.m, gap = dist(m, f);
     const keep = melee ? f.r + 1.2 : 7;
     if (gap > (melee ? f.r + 1.8 : 11)) b.go(f.x, f.z, keep);
     b.face(f.x, f.z);
     if (gap > (melee ? f.r + 2.3 : 14)) return;
     b.tap(BTN.A);
-    if (p.cls === 'mage' && p.el !== 'fire') b.tap(BTN.B);
-    for (const s of ['r', 'q'] as const) if (p.cls !== 'healer' && b.ready(s) && CLASSES[p.cls].skills[s].dmg > 0) { b.tap(s === 'r' ? BTN.R : BTN.Q); break; }
+    if (CLASSES[p.cls].elem && p.el !== 'fire') b.tap(BTN.B);
+    for (const s of ['r', 'q'] as const) if (!CLASSES[p.cls].tie && b.ready(s) && CLASSES[p.cls].skills[s].dmg > 0) { b.tap(s === 'r' ? BTN.R : BTN.Q); break; }
   };
   if (split) {
     // chỉ đánh hình có bóng; chưa thấy thì đứng đợi cạnh đèn

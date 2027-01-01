@@ -36,10 +36,11 @@ void main(){
   float border = smoothstep(aa, -aa, abs(d + .06) - .07);
   float shadow = smoothstep(aa, -aa, abs(d - .07) - .07);
   if (inside + shadow < .01) discard;
-  vec3 c = kind == 0 ? vec3(1., .2, .02) : kind == 1 ? vec3(1., .72, .02) : kind == 2 ? vec3(.55, .12, 1.) : vec3(.05, .55, 1.);
+  vec3 c = kind == 0 ? vec3(1., .2, .02) : kind == 1 ? vec3(1., .72, .02) : kind == 2 ? vec3(.55, .12, 1.) : kind == 3 ? vec3(.05, .55, 1.) : vec3(1., .66, .06);
   float pat = 0.;
   if (kind == 0) pat = step(.55, fract((p.x + p.y) * 1.15 - uTime*.6));
   else if (kind == 3) pat = step(.86, fract(along*1.4 - uTime));
+  else if (kind == 4) pat = step(.68, fract(p.x*2.2)) * .3 + step(.8, fract((along - abs(p.x))*.6)) * .6;
   else {
     // mũi tên chữ V chạy vào tâm (stack) hoặc ra ngoài (spread)
     float an = atan(p.x, p.y), seg = 6.2832 / 6.;
@@ -54,12 +55,17 @@ void main(){
   float rim = smoothstep(.45, 0., -d);
   float a = inside * (.13 + .22*filled + .3*pat + .22*rim + .5*front);
   vec3 col = c * (.85 + .6*front + .35*pat);
-  float flash = step(.92, k) * (.5 + .5*sin(uTime*30.));
+  // dải vàng của xe rồng dài và sáng: không nhấp nháy lúc đầy, cú xuất phát đã là chớp
+  float flash = kind == 4 ? 0. : step(.92, k) * (.5 + .5*sin(uTime*30.));
   col = mix(col, vec3(1.), flash*.35*filled);
   a = max(a, border);
   col = mix(col, mix(c, vec3(1.), .45), border);
   float sh = shadow * (1. - inside) * .55;
   col = mix(col, vec3(0.), sh > 0. ? 1. : 0.);
+  // dải 14 m của xe rồng phủ rộng: nhạt hơn vòng báo thường để lúc tắt không thành chớp
+  // không có mép đầy quét qua: nó đổi sáng tối thêm một lượt trên cả dải
+  if (kind == 4) a = inside * (.16 + .16*filled + .3*pat + .2*rim);
+  if (kind == 4) a = max(a, border * .8);
   a = max(a, sh) * vC.w;
   gl_FragColor = vec4(col, a);
 }`;
@@ -90,11 +96,11 @@ export class Teles {
     const it = this.items.find((i) => !i.e) ?? this.items[0];
     it.e = e; it.x = e.x; it.z = e.z; it.out = 0; it.hit = false; it.k = 0;
   }
-  end(tid: number, hit: boolean): { x: number; z: number; shape: Shape; yaw: number; kind: TeleKind; hit: boolean } | null {
+  end(tid: number, hit: boolean): { x: number; z: number; shape: Shape; yaw: number; kind: TeleKind; el: Tele['el']; hit: boolean } | null {
     const it = this.items.find((i) => i.e?.tid === tid);
     if (!it?.e) return null;
     it.out = 0.0001; it.hit = hit;
-    return { x: it.x, z: it.z, shape: it.e.shape, yaw: it.e.yaw, kind: it.e.kind, hit };
+    return { x: it.x, z: it.z, shape: it.e.shape, yaw: it.e.yaw, kind: it.e.kind, el: it.e.el, hit };
   }
   /** follow: vị trí người bị bám theo, trả false nếu không thấy */
   update(dt: number, now: number, follow: (id: number, it: { x: number; z: number }) => void): void {
@@ -107,7 +113,8 @@ export class Teles {
       if (it.out > 0 || now > e.t1 + 0.4) it.out += dt;
       else if (e.follow !== undefined) follow(e.follow, it);
       // bị huỷ (không trúng) thì mờ lâu hơn chút, phần đầy đứng yên
-      const fade = it.hit ? 0.18 : 0.25;
+      // vệt của xe rồng tắt chậm sau xe: sàn không tối sụp ngay dưới thân xe đang chạy
+      const fade = it.hit ? (e.kind === 'ally' && e.el === 'fire' ? 0.6 : 0.18) : 0.25;
       if (it.out > fade) { it.e = null; continue; }
       const k = n++ * 4, s = e.shape;
       const A = this.a.array, B = this.b.array, C = this.c.array;
@@ -115,7 +122,8 @@ export class Teles {
       B[k] = s.k === 'line' ? s.l : s.k === 'ring' ? s.r0 : s.r;
       B[k + 1] = s.k === 'cone' ? s.a : s.k === 'line' ? s.w : s.k === 'ring' ? s.r1 : 0;
       C[k] = s.k === 'circle' ? 0 : s.k === 'cone' ? 1 : s.k === 'line' ? 2 : 3;
-      C[k + 1] = KIND[e.kind];
+      // đường xe Helios: vệt nắng vàng thay cho màu phe mình
+      C[k + 1] = e.kind === 'ally' && e.el === 'fire' ? 4 : KIND[e.kind];
       // dưới 0,92 thì vòng không nhấp nháy sáng như sắp nổ
       if (!it.out) it.k = Math.min(1, Math.max(0, (now - e.t0) / Math.max(0.05, e.t1 - e.t0)));
       C[k + 2] = it.out > 0 ? (it.hit ? 1 : Math.min(0.9, it.k)) : it.k;

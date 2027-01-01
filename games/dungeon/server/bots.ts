@@ -1,9 +1,9 @@
 // Bot chơi như người: đọc những gì thấy trên màn hình, chỉ tác động qua Input, có độ trễ phản xạ và sai số ngắm.
 import { rng } from '@hub/core/math.ts';
-import { CLASSES, DOWN, ENEMIES, MOVE, USE_RANGE } from '../shared/config.ts';
+import { CLASSES, COMBO_GAP, DOWN, ENEMIES, MOVE, USE_RANGE, ZEUS, cleave } from '../shared/config.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
 import { BTN } from '../shared/types.ts';
-import type { FloorData, FloorRoom, Input, ObjDef, Puzzle, Slot, V2 } from '../shared/types.ts';
+import type { FloorData, FloorRoom, Input, ObjDef, Puzzle, Shape, Slot, V2 } from '../shared/types.ts';
 import type { Game } from './game.ts';
 import { Nav } from './nav.ts';
 import type { Player } from './player.ts';
@@ -136,7 +136,7 @@ export class Bot {
         if (!safe(x, z) || !this.nav.clear(m.x, m.z, x, z) || !g.world.free(x, z, MOVE.radius)) continue;
         this.out.mx = Math.sin(a); this.out.mz = Math.cos(a);
         const late = d / MOVE.speed > soon - now - 0.08;
-        if (late && this.p.cls === 'warrior' && from && d > 2) { this.out.mx = this.out.mz = 0; this.face(from.x, from.z); this.out.b |= BTN.B; return true; }
+        if (late && CLASSES[this.p.cls].guard && from && d > 2) { this.out.mx = this.out.mz = 0; this.face(from.x, from.z); this.out.b |= BTN.B; return true; }
         this.face(x, z);
         if (late) this.tap(BTN.DASH);
         return true;
@@ -223,6 +223,19 @@ export class Bot {
     for (const f of this.g.foes.values()) if (!f.dead && !f.immune && Math.hypot(f.x - x, f.z - z) <= r + f.r) n++;
     return n;
   }
+  /** hướng (chỉ bằng một con quái) để vùng thẳng toả từ mình trùm nhiều quái nhất */
+  private lane(shape: Shape): { x: number; z: number; n: number } | null {
+    const g = this.g, m = this.p.m;
+    const live = [...g.foes.values()].filter((f) => !f.dead && !f.immune && f.spawn <= g.now && g.world.los(m, f));
+    let best: { x: number; z: number; n: number } | null = null;
+    for (const f of live) {
+      const yaw = yawTo(m.x, m.z, f.x, f.z);
+      if (!inShape(shape, m.x, m.z, yaw, f.x, f.z, f.r)) continue;
+      const n = live.filter((o) => inShape(shape, m.x, m.z, yaw, o.x, o.z, o.r)).length;
+      if (!best || n > best.n) best = { x: f.x, z: f.z, n };
+    }
+    return best;
+  }
   private light(r: FloorRoom): boolean {
     const g = this.g, p = this.p;
     const boss = [...g.foes.values()].find((f) => ENEMIES[f.kind].boss);
@@ -231,7 +244,7 @@ export class Bot {
     if (!dark.length) return false;
     // mỗi người một chậu cho đỡ giẫm chân nhau
     const team = this.team(), o = dark[Math.max(0, team.indexOf(p)) % dark.length];
-    if (p.cls === 'mage' && p.el === 'fire' && dist(p.m, o) < 14 && g.world.los(p.m, o)) { this.face(o.x, o.z); this.out.b |= BTN.A; }
+    if (CLASSES[p.cls].elem && p.el === 'fire' && dist(p.m, o) < 14 && g.world.los(p.m, o)) { this.face(o.x, o.z); this.out.b |= BTN.A; }
     else if (this.go(o.x, o.z, USE_RANGE - 0.3)) { this.face(o.x, o.z); this.out.b |= BTN.USE; }
     return true;
   }
@@ -242,26 +255,37 @@ export class Bot {
     if (this.light(r)) return;
     const f = this.pickFoe(), team = this.team();
     const low = team.reduce((a, b) => (b.hp / b.mhp < a.hp / a.mhp ? b : a), p), lowHp = low.hp / low.mhp;
-    if (p.cls === 'healer') {
+    if (CLASSES[p.cls].tie) {
       const hurt = team.filter((q) => q.hp < q.mhp * 0.55).length, down = g.all().some((q) => q.life === 'down' && dist(q.m, m) < 8.5);
-      if (this.ready('r') && (down || hurt >= Math.min(2, team.length))) this.tap(BTN.R);
+      if (this.ready('r') && (down || hurt >= Math.min(2, team.length))) {
+        // sét giáng tại chỗ bấm: đang khoẻ và không ai gấp thì vào sát quái rồi mới bấm
+        const near = f && dist(f, m) < 8 && g.world.los(m, f) ? f : null;
+        if (!down && lowHp > 0.35 && p.hp > p.mhp * 0.6 && near && dist(near, m) > ZEUS.r - 1) { this.go(near.x, near.z, ZEUS.r - 1.5); return; }
+        this.tap(BTN.R);
+      }
       if (this.ready('q') && lowHp < 0.8 && dist(low.m, m) < 11) { this.tap(BTN.Q); this.face(low.m.x, low.m.z); return; }
     }
     if (p.hp < p.mhp * 0.5) for (const h of g.objs.values()) if (h.kind === 'heart' && h.st !== 2 && dist(h, m) < 9 && this.nav.clear(m.x, m.z, h.x, h.z)) { this.go(h.x, h.z, 0.3); return; }
     if (!f) { this.go((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, 4); return; }
     const d = dist(m, f), see = g.world.los(m, f), elite = f.mhp >= 250;
-    const lead = p.cls === 'warrior' ? 0 : d / (CLASSES[p.cls].skills.a.speed ?? 20);
+    const lead = CLASSES[p.cls].melee ? 0 : d / (CLASSES[p.cls].skills.a.speed ?? 20);
     const ax = f.x + f.vx * lead + this.err.x, az = f.z + f.vz * lead + this.err.z;
-    if (p.cls === 'warrior') {
+    if (CLASSES[p.cls].melee) {
       const reach = 2.2 + f.r * 0.6;
       if (d > reach) this.go(f.x, f.z, reach);
       this.face(ax, az);
-      if (d <= reach + 0.5) o.b |= BTN.A;
+      if (d <= reach + 0.5) {
+        // giáo đâm thẳng: chọn hướng xiên được nhiều con nhất
+        const next = p.combo === 2 || g.now - p.comboAt > COMBO_GAP - 0.1 ? 0 : p.combo + 1;
+        const row = next < 2 ? this.lane(cleave(next)) : null;
+        if (row && row.n > 1) this.face(row.x, row.z);
+        o.b |= BTN.A;
+      }
       if (this.ready('q') && d < 5 && (d > 2 || f.ai.state === 'revive')) this.tap(BTN.Q);
       if (this.ready('r') && (this.around(m.x, m.z, 8) >= 4 || lowHp < 0.5 || elite)) this.tap(BTN.R);
       return;
     }
-    const near = p.cls === 'healer' ? 5 : 6;
+    const near = CLASSES[p.cls].tie ? 5 : 6;
     let close: Foe | null = null;
     for (const e of g.foes.values()) if (!e.dead && e.spawn <= g.now && e.kind !== 'pile' && dist(e, m) < near - 1 + e.r && (!close || dist(e, m) < dist(close, m))) close = e;
     // khiên chắn đạn: một mình thì dụ nó đập rồi đánh lúc hở, có bạn thì vòng ra
@@ -285,7 +309,8 @@ export class Bot {
     const crowd = this.around(f.x, f.z, 3);
     if (p.cls === 'mage') {
       if (p.el !== 'fire') this.tap(BTN.B);
-      if (this.ready('r') && see && (crowd >= 3 || elite)) this.tap(BTN.R);
+      const ride = this.ready('r') ? this.lane(CLASSES[p.cls].skills.r.shape!) : null;
+      if (ride && (ride.n >= 3 || (elite && see))) { this.tap(BTN.R); this.face(ride.x, ride.z); }
       else if (this.ready('q') && see && (crowd >= 2 || elite || f.block)) this.tap(BTN.Q);
     } else if (p.cls === 'archer') {
       if (this.ready('r') && (crowd >= 3 || elite)) this.tap(BTN.R);
@@ -336,7 +361,7 @@ export class Bot {
   }
   private seerRoom(r: FloorRoom, z: Extract<Puzzle, { kind: 'seer' }>): void {
     const g = this.g, p = this.p, m = p.m, team = this.team(), altar = g.obj(z.altar), lever = g.obj(z.lever), s = z.size;
-    const archer = team.find((q) => q.cls === 'archer'), walker = team.find((q) => q.cls === 'warrior') ?? team[0];
+    const archer = team.find((q) => CLASSES[q.cls].pull), walker = team.find((q) => CLASSES[q.cls].melee) ?? team[0];
     if (archer) {
       if (p === archer) {
         if (this.go(altar.x - 1.6, altar.z, 0.6)) { this.face(lever.x, lever.z); this.out.b |= BTN.A; }

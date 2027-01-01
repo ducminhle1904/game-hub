@@ -36,7 +36,7 @@ const SLOTS: Record<Room, number[][]> = {
 };
 /** thắng: mỗi class mừng một kiểu */
 const PARTY: Record<ClassId, { clip: string; hop: number }> = {
-  warrior: { clip: 'Cheer', hop: 0.55 }, mage: { clip: 'Spellcast_Raise', hop: 0 }, healer: { clip: 'Cheer', hop: 0.3 }, archer: { clip: '2H_Ranged_Shoot', hop: 0 },
+  warrior: { clip: 'Cheer', hop: 0.55 }, mage: { clip: 'Spellcast_Raise', hop: 0 }, healer: { clip: 'Cheer', hop: 0.3 }, archer: { clip: 'Cheer', hop: 0.45 },
 };
 const HUES: Record<string, number> = {
   might: 0xff7a4a, vigor: 0x7dff8a, swift: 0xffe2a0, haste: 0xffb040, leech: 0xc060ff, breaker: 0xff4a3a, ember: 0xff6a20, deepfreeze: 0x80d8ff,
@@ -70,7 +70,6 @@ export class CampRooms {
   private arm: THREE.Mesh | null = null;
   private stairs: THREE.Mesh | null = null; private torch: THREE.Mesh | null = null;
   private walk = 0; private pace = 2; private progress = 0; private deep = 0;
-  private halo: { own: THREE.BufferGeometry; low: THREE.BufferGeometry } | null = null;
   private king: Actor | null = null; private kingAct = 0; private kingNext = 0;
   private confetti: THREE.InstancedMesh | null = null; private coins: THREE.InstancedMesh | null = null;
   private v = new THREE.Vector3(); private w = new THREE.Vector3();
@@ -83,8 +82,8 @@ export class CampRooms {
     this.root.visible = false;
   }
 
-  load(parts: Map<string, THREE.BufferGeometry>, boons: Map<string, THREE.BufferGeometry>, solid: THREE.Material, halo: CampRooms['halo']): void {
-    this.boons = boons; this.halo = halo;
+  load(parts: Map<string, THREE.BufferGeometry>, boons: Map<string, THREE.BufferGeometry>, solid: THREE.Material): void {
+    this.boons = boons;
     const add = (zone: Room, g: THREE.BufferGeometry, cast = false, mat: THREE.Material = solid) => { const mesh = new THREE.Mesh(g, mat); mesh.castShadow = cast; mesh.receiveShadow = true; this.zones[zone].add(mesh); return mesh; };
     // sàn đá mài soi người, di vật, cột sáng; lưới gộp cả đồ nên chỉ lấy mặt sát đất
     const polished = shiny(solid, { amount: 0.3, rim: 0.85, blur: 0.4, far: 7, under: 0.45 });
@@ -147,8 +146,6 @@ export class CampRooms {
   }
   /** gọi sau khi Actors đã có người: trong hầm đội vòng sát đầu, ra trại trả lại hình cũ */
   crown(views: ViewPlayer[], inside: boolean): void {
-    if (!this.halo) return;
-    for (const p of views) if (p.cls === 'healer') { const m = this.actors.figure(p.id); if (m) m.geometry = inside ? this.halo.low : this.halo.own; }
   }
   leave(): void { this.actors.stowed.clear(); this.show(null); }
 
