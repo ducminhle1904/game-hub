@@ -156,6 +156,7 @@ export function buildFloor(n: number, seed: number, size: number, ch: ChapterId 
   // mỗi chương một dãy hạt riêng cho cùng số tầng
   const k = new Kit((seed ^ Math.imul(n + (ch - 1) * 16, 0x9e3779b1)) >>> 0);
   const variant = Math.floor(k.rand() * 4);
+  k.sx = variant & 1 ? -1 : 1; k.sz = variant & 2 ? -1 : 1;
   // hạt quyết định câu đố thay thế, không phụ thuộc số người
   const alt = k.rand() < 0.5;
   const plan = PLANS[def.build](k, alt);
@@ -166,7 +167,7 @@ export function buildFloor(n: number, seed: number, size: number, ch: ChapterId 
   let copy: [number, number, number, number, number, number] | null = null;
   k.rooms.forEach((r, i) => {
     const from = [k.props.length, k.solids.length, k.lights.length] as const;
-    if (k.wild) { furnishWild(k, r, slots[i]); return; }
+    if (k.wild) { furnishWild(k, r, slots[i], plan.furnish); return; }
     furnish(k, r, slots[i], size);
     const theme = plan.themes[i];
     if (!theme) return;
@@ -183,6 +184,6 @@ export function buildFloor(n: number, seed: number, size: number, ch: ChapterId 
     k.lights.push(...k.lights.slice(l0, l1).map(move));
   }
   trimSpots(k);
-  const floor = k.finish(n, seed, size, plan.name, variant & 1 ? -1 : 1, variant & 2 ? -1 : 1, plan.spawn);
+  const floor = k.finish(n, seed, size, plan.name, k.sx, k.sz, plan.spawn);
   return { ...floor, ch, look: def.look, ...(plan.extra && { extra: plan.extra }) };
 }

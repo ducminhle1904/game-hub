@@ -127,6 +127,7 @@ async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Prom
   for (const r of f.rooms) { if (r.puzzle?.kind === 'veil') kinds.add('lurker'); for (const wave of r.waves ?? []) for (const k of Object.keys(wave)) kinds.add(k); if (r.boss) kinds.add(r.boss); }
   for (const k of f.extra ?? []) kinds.add(k);
   next.onLand((kind, x, z, hard) => { fx.thud(x, z, hard); if (!hard || kind === 'crate') audio.play('carry', { x, z }, { vol: hard ? 1 : 0.6 }); if (hard && kind === 'crate') juice.fire('heavy', { at: { x, z } }); });
+  next.now = ctx.now; next.onTimber((what, o) => fx.timber(what, o));
   await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4))]);
   await out();
   if (stageKey !== want) { next.dispose(); return false; }
@@ -160,7 +161,9 @@ function toCamp(v: CampView): void {
     if (camping) { await gfx.settle(); lift = 2; }
     ui.portraits(await camp.portraits(gfx.renderer));
     // người chơi còn đang ở menu: nạp trước đồ của tầng một để bấm là xuống ngay
-    void loadModels().then(warmObjs); void actors.load(['pile', 'minion', 'shooter', 'mimic']);
+    // vào thẳng chương 3 thì tầng đầu không dùng kit.glb
+    if (!/^c3/.test(new URLSearchParams(location.search).get('thu') ?? '')) void loadModels().then(warmObjs);
+    void actors.load(['pile', 'minion', 'shooter', 'mimic']);
   });
 }
 /** rời tầng, kể cả tầng còn đang tải dở (nối lại đúng lúc chọn phép thì server gửi tầng rồi gửi luôn vòng chọn) */
@@ -318,7 +321,7 @@ function snapshot(m: Extract<ServerMsg, { t: 's' }>, silent = false): void {
   if (couch.on) { /* không dự đoán: luật chạy ngay trong trang */ } else if (first) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world!, pace(mine()));
   // trùm ra mắt cùng gói tin với sự kiện của nó: dựng hình trước, không thì dáng gầm, ánh chớp và sóng ép không có chỗ đặt nên mất hết
   if (!silent && m.ev?.some((e) => e.k === 'boss' && e.what === 'intro')) sync(couch.on ? null : mine());
-  for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); else if (e.k === 'tide') onTide(e); else if (e.k === 'drift') stage?.drift(e.obj, e.path, e.dur); } else onEvent(e); }
+  for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); else if (e.k === 'tide') onTide(e); else if (e.k === 'drift') stage?.drift(e.obj, e.path, e.dur); else if (e.k === 'fell') stage?.fell(e); } else onEvent(e); }
 }
 const at = (id: number, foe: boolean): V2 | null => (foe ? foes.at(id, net.view) : id === me && self ? pred.view : mates.at(id, net.view));
 /** chiêu và đạn đã diễn trước ở máy mình, theo số thứ tự input */
@@ -341,6 +344,7 @@ function onEvent(e: GameEvent): void {
     case 'tide': onTide(e); break;
     case 'zap': stage?.tide?.zap(e.obj, e.ids, e.dur); break;
     case 'drift': stage?.drift(e.obj, e.path, e.dur); break;
+    case 'fell': stage?.fell(e); break;
     case 'room': onRoom(e, false); break;
     case 'throw': stage?.fly(e.obj, { x: e.fx, z: e.fz }, e, e.dur, actors.heave(e.id, true)); break;
     case 'spike': stage?.spike(e.i); break;
@@ -399,8 +403,23 @@ function pick(): void {
   hoverFoe = actors.foeAt(ray.ray);
   const f = hoverFoe ? foes.at(hoverFoe, net.view) : null;
   if (f) { aim.x = f.x; aim.z = f.z; return; }
-  const o = ray.ray.origin, d = ray.ray.direction, t = -o.y / d.y;
+  const o = ray.ray.origin, d = ray.ray.direction, tree = treeAt(o, d);
+  if (tree) { aim.x = tree.x; aim.z = tree.z; return; }
+  const t = -o.y / d.y;
   aim.x = o.x + d.x * t; aim.z = o.z + d.z * t;
+}
+/** Cây đứng mà con trỏ đang chỉ vào thân: ngắm vào gốc, chứ tia chạm đất ở phía sau cây thì đòn đánh gần lệch hẳn. */
+function treeAt(o: THREE.Vector3, d: THREE.Vector3): ObjDef | null {
+  if (!floor?.fell) return null;
+  let best: ObjDef | null = null, near = Infinity;
+  const flat = Math.hypot(d.x, d.z) || 1e-6;
+  for (const q of objs.values()) {
+    if (q.kind !== 'tree' || q.st !== 0) continue;
+    // chỗ tia đi ngang gần trục thân nhất, và độ cao của tia ở đó
+    const t = ((q.x - o.x) * d.x + (q.z - o.z) * d.z) / (flat * flat), y = o.y + d.y * t, off = Math.abs((q.x - o.x) * d.z - (q.z - o.z) * d.x) / flat;
+    if (off < 0.5 && y > 0 && y < 3.6 && t < near) { near = t; best = q; }
+  }
+  return best;
 }
 const localCd: Record<Slot, number> = { a: 0, b: 0, q: 0, r: 0 };
 /** input mang chiêu đã diễn trước, và input cuối server đã xử lý */
@@ -501,8 +520,11 @@ function lampGoal(): string | null {
 }
 function goalText(): string | null {
   if (LAMP.on) return lampGoal();
+  // phòng đầu dạy bằng một con lính đứng đúng tầm cây đổ
+  if (floor!.fell?.dummy && here === 0 && !active && foesLeft && [...objs.values()].some((o) => o.kind === 'tree' && o.room === 0 && o.st === 0)) return 'Đánh vào cây cho đổ trúng nó';
   const r = active; if (!r) return null;
   const z = r.puzzle;
+  if (z?.kind === 'ford') return `Đốn cây cho gác lên khấc đá: ${z.links.filter((l) => objs.get(l.notch)!.st === 1).length}/${z.links.length}`;
   if (z?.kind === 'plates') return `Đè đủ ${z.plates.length} phiến đá: ${z.plates.filter((i) => objs.get(i)!.st === 1).length}/${z.plates.length}`;
   if (z?.kind === 'mirrors') return objs.get(z.src)!.st ? 'Xoay gương đưa tia sáng tới pha lê' : 'Cần một người đứng trên phiến đá để bật tia';
   if (z?.kind === 'seer') return room!.players.length > 1 ? 'Một người đứng ở bàn thờ soi đường, người kia đi tới cần gạt' : 'Nhớ đường an toàn khi nó sáng lên, đi tới cần gạt';

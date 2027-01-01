@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { CHAPTER_IDS } from '../../shared/chapters.ts';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { newMove, step, World } from '../../shared/world.ts';
-import { DT } from '../../shared/config.ts';
+import { DT, FELL } from '../../shared/config.ts';
+import { crushZone, fellYaw } from '../../shared/fell.ts';
 import { BTN, type ObjKind, type ObjState, type GameEvent, type FloorData } from '../../shared/types.ts';
 import { Fx } from './render/fx.ts';
 import type { FxCtx } from './contracts.ts';
@@ -13,6 +14,7 @@ import { MOMENTS } from './feel.ts';
 import { trace } from '../../shared/beam.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
+import { setHeroes } from './render/cutaway.ts';
 import type { Quality } from './contracts.ts';
 
 const q = new URLSearchParams(location.search);
@@ -77,6 +79,19 @@ addEventListener('resize', () => gfx.resize());
 const fx = new Fx(); gfx.scene.add(fx.root);
 const juice = createJuice({ pipe: gfx, camera: gfx.camera, moments: MOMENTS, ear: () => rig.focus, amount: () => 1, calm: () => false });
 let now = 0;
+stage.now = () => now; stage.onTimber((what, o) => fx.timber(what, o));
+/** đốn cây `id` cho đổ về nấc hướng `v`, đúng nhịp của server. broken = chạm đất là nát */
+function fell(id: number, v: number, broken = false): void {
+  const o = floor.objs[id], e: GameEvent = { k: 'fell', obj: id, v, t0: now, t1: now + FELL.warn, broken };
+  set(id, 1, v); stage.fell(e); fx.event(e, ctx);
+  fx.event({ k: 'tele', tid: 7000 + id, kind: 'danger', shape: crushZone(floor, o, v), x: o.x, z: o.z, yaw: fellYaw(v), t0: now, t1: now + FELL.warn }, ctx);
+  falls.push({ id, v, t1: now + FELL.warn, broken });
+}
+function hit(id: number, n: number): void { set(id, 0, n); fx.event({ k: 'obj', o: { ...floor.objs[id], st: 0, v: n } }, ctx); }
+const falls: { id: number; v: number; t1: number; broken: boolean }[] = [];
+function settle(): void {
+  for (const q of falls.splice(0)) { if (now < q.t1) { falls.push(q); continue; } set(q.id, q.broken ? 2 : 3, q.v); fx.event({ k: 'teleEnd', tid: 7000 + q.id, hit: true }, ctx); }
+}
 const ctx: FxCtx = { actors: { head: (_i, _f, out) => out.set(move.x, 2.55, move.z) } as FxCtx['actors'], stage, juice, me: 1, clsOf: () => 'warrior', now: () => now, play: () => {} };
 const NEW: ObjKind[] = ['gate', 'coffin', 'candle', 'glass', 'cloth', 'grate'];
 async function trick(name: string): Promise<void> {
@@ -116,8 +131,9 @@ function frame(stamp: number): void {
   body.position.set(move.x, 1.05, move.z); body.rotation.y = move.yaw;
   for (const r of floor.rooms) if (!seen.has(r.id) && move.x > r.x0 - 1 && move.x < r.x1 + 1 && move.z > r.z0 - 1 && move.z < r.z1 + 1) reveal(r.id);
   rig.update(gfx.camera, move, dt);
-  stage.update(dt, t, move, gfx.camera);
-  now += dt; fx.update(dt, now, gfx.camera, gfx.pixelRatio);
+  now += dt; settle();
+  setHeroes([move], gfx.camera); stage.update(dt, t, move, gfx.camera);
+  fx.update(dt, now, gfx.camera, gfx.pixelRatio);
   gfx.render(dt, rig.focus, rig.dist);
   ms += (performance.now() - start - ms) * 0.05;
   fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
@@ -132,7 +148,7 @@ function go(x: number, z: number, yaw = rig.yawTo, dist = rig.distTo): void {
   move = newMove({ x, z }, move.yaw); rig.yawTo = yaw; rig.distTo = dist; rig.snap(move);
 }
 function beam() { const p = floor.rooms.find((r) => r.puzzle?.kind === 'mirrors')?.puzzle; return p?.kind === 'mirrors' ? trace(world, floor.objs[p.src], p.mirrors.map((i) => floor.objs[i]), floor.objs[p.crystal]) : null; }
-Object.assign(window, { dev: { get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, beam, body, fx, emit: (e: GameEvent) => fx.event(e, ctx) } });
+Object.assign(window, { dev: { get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, beam, body, fx, fell, hit, emit: (e: GameEvent) => fx.event(e, ctx) } });
 
 await load();
 if (q.has('trick')) await trick(q.get('trick')!);

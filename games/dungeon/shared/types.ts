@@ -68,8 +68,10 @@ export type Puzzle =
   | { kind: 'lure'; plates: number[]; grates: number[]; walk: V2[] }
   /** bóng in cửa: đặt đèn sao cho bóng hai tượng che ổ 1, 2; ổ 3 che bằng bóng người đứng hoặc thùng (hình học ở shared/lantern.ts) */
   | { kind: 'shadow'; statues: [number, number]; locks: [number, number, number] }
-  /** chương 3, giữ chỗ: Dựng Lối, Ngã Ba Hạc, Dắt Hồn Về. PR của từng tầng khai thêm trường */
-  | { kind: 'ford' } | { kind: 'fork' } | { kind: 'guide' };
+  /** Dựng Lối: thân cây nằm đúng khấc đá thành cầu (links: cây nào, khấc nào, hướng nào theo nấc 15 độ), đủ mọi khấc là xong; thorn = bụi gai chắn chỗ đứng đốn cây thứ hai (luật ở shared/fell.ts) */
+  | { kind: 'ford'; trees: number[]; links: { tree: number; notch: number; v: number }[]; thorn: number }
+  /** chương 3, giữ chỗ: Ngã Ba Hạc, Dắt Hồn Về. PR của từng tầng khai thêm trường */
+  | { kind: 'fork' } | { kind: 'guide' };
 
 export type ObjKind =
   | 'door' | 'plate' | 'crate' | 'oil' | 'barrel' | 'mirror' | 'beam' | 'crystal' | 'altar' | 'lever' | 'brazier'
@@ -91,7 +93,8 @@ export type ObjKind =
  * lureplate: st 0 tối, 1 đang sáng, 3 sáng có mũi tên chỉ, 2 đã xong; v = phần trăm lính canh đã đứng
  * glass: gương lớn, st 1 có người kẹt (v = id người), 0 trống, 2 không có trong cảnh · cloth: st 0 nằm đất, 1 đang đeo (v = id người), 2 mất
  * pylon: st 0 tối, 1 đã nạp điện, 2 đang phóng · valve: v 0 gạt về phía x nhỏ, 1 về phía x lớn
- * Chương 3: tree: cây đốn được, st 0 đứng, 1 đang đổ, 3 đã nằm, 2 đã mất; v = hướng đổ theo nấc 15 độ · notch: khấc đá gác thân cây · thorn: bụi gai
+ * Chương 3: tree: cây đốn được, st 0 đứng (v = số nhát đã ăn), 1 đang đổ, 3 đã nằm (v = hướng đổ theo nấc 15 độ), 2 đã mất, còn gốc cụt với mầm non
+ * notch: khấc đá gác thân cây, st 1 đã có thân làm cầu, v = số lần đã gợi ý · thorn: bụi gai, st 2 đã nát
  * stalk: gốc gõ của luỹ tre · bamboo: một đoạn vách tre · soul: hồn lạc · shrine: miếu · drum: trống hội · bone, blade: rút xương tha cọp, kết liễu cọp
  */
 export interface ObjDef { id: number; kind: ObjKind; x: number; z: number; /** độ */ r: number; st: number; v: number; room: number }
@@ -117,6 +120,7 @@ export interface Wild {
   clumps: { kind: ClumpKind; x: number; z: number; /** nửa bề dài, nửa bề dày */ hx: number; hz: number; /** độ */ r: number }[];
   /** hai gốc cây ở hai bên mỗi lối thông */ posts: V2[];
   /** cổng rừng: lối ra khỏi phòng đầu */ gates: { x: number; z: number; r: number }[];
+  /** cảnh lớn của riêng một phòng: lán thợ săn, hang cọp; mặt trước quay về +z khi r = 0 */ sets: { kind: 'hut' | 'den'; x: number; z: number; r: number }[];
 }
 
 /** Rãnh nước là hình chữ nhật thẳng trục. sunk: chỉ ngập khi bệ giữa đã chìm (đoạn 2 của Cụ Rùa). */
@@ -126,8 +130,10 @@ export type TideStep = 'dry' | 'warn' | 'flood';
 /** Nước của một phòng; until = giờ server hết bước này, 0 = cạn hẳn. */
 export interface TideState { st: TideStep; until: number; sunk?: boolean }
 
+/** rooms: phòng có cây đốn được · soft: cây của câu đố, thân nằm không chắn chân · hide: cây chắn lối vào phòng giấu, đổ là nát · brook: mặt suối của câu đố · dummy: chỗ con lính đứng yên ở phòng đầu, đúng tầm cây đổ */
+export interface FellDef { rooms: number[]; soft: number[]; hide: number[]; brook: Brook[]; dummy?: V2 }
+export interface Brook { x0: number; z0: number; x1: number; z1: number }
 /** Giữ chỗ: PR của từng tầng khai thêm trường vào kiểu của mình. rooms = id phòng có luật đó. */
-export interface FellDef { rooms: number[] }
 export interface RaftDef { rooms: number[] }
 export interface BambooDef { rooms: number[] }
 /** số phận con cọp ở cuối tầng 1 chương 3: được rút xương tha, hay bị kết liễu */
@@ -272,8 +278,8 @@ export type GameEvent =
   /** Tướng Ngủ gọi lính */
   | { k: 'rage' }
   // ── Chương 3, giữ chỗ: PR dùng tin nào thì chốt trường của tin đó ──
-  /** cây `obj` đổ về hướng yaw (rad), dur giây nữa chạm đất */
-  | { k: 'fell'; obj: number; yaw: number; dur: number }
+  /** cây `obj` nghiêng từ t0, chạm đất lúc t1 (giờ server), về hướng v (nấc 15 độ); broken = chạm đất là nát, không nằm lại */
+  | { k: 'fell'; obj: number; v: number; t0: number; t1: number; broken?: boolean }
   /** dãy tre `row` (0 ngà, 1 lam) mọc lên sau dur giây */
   | { k: 'bamboo'; row: 0 | 1; dur: number }
   /** bè của phòng rời bến, cập bến */

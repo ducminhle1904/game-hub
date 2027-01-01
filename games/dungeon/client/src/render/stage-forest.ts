@@ -5,10 +5,11 @@ import { rng } from '@hub/core/math.ts';
 import { buildGrass, type Grass } from '@hub/core/render/grass.ts';
 import type { ClumpKind, FloorData, Wild } from '../../../shared/types.ts';
 import { DETAIL } from './cutaway.ts';
-import { OVER, TREES, wood } from './forest-shapes.ts';
+import { LANTERN, LANTERN_NODE, OVER, TREES, wood } from './forest-shapes.ts';
 import { LOOKS, type WildLook } from './looks.ts';
 import { MAT, shiny, surface } from './materials.ts';
 import { Rain } from './stage-rain.ts';
+import { cells } from './stage-tide.ts';
 
 /** đất chạy ra ngoài mép phòng (m), cỡ mảng đất để loại phần ngoài khung, khoảng tán phải lùi khỏi mép phòng */
 const OUT = 24, CHUNK = 24, SETBACK = 1.5, /** cây gần mép hơn mức này mới đổ bóng */ CAST = 6.5;
@@ -96,6 +97,15 @@ export class Forest {
       const g = b < 0.44 ? 'shrub' : b < 0.8 ? 'fern' : b < 0.93 ? 'pebble' : 'shroom', k = g === 'shrub' && d < 1.1 ? 0.75 : 1;
       low.push({ g, x, y: high(x, z), z, r, s: [s * k, s * k, s * k], c: g === 'pebble' ? tint(look.stone) : g === 'shroom' ? tint(0xe8dccb) : tint(b < 0.2 ? look.leaf[Math.floor(rand() * 3)] : look.low, 0.16) });
     }
+    // đá cuội dọc bờ suối che mép thẳng của mặt nước
+    for (const c of cells(f.fell?.brook ?? [], 0)) for (let side = 0; side < 4; side++) {
+      if (!c.edge[side]) continue;
+      const along = side < 2 ? c.z1 - c.z0 : c.x1 - c.x0;
+      for (let t = rand() * 0.5; t < along; t += 0.45 + rand() * 0.5) {
+        const e = (rand() - 0.5) * 0.5, x = side === 0 ? c.x0 + e : side === 1 ? c.x1 + e : c.x0 + t, z = side === 2 ? c.z0 + e : side === 3 ? c.z1 + e : c.z0 + t, s = 0.45 + rand() * 0.75;
+        low.push({ g: 'pebble', x, y: -0.04, z, r: rand() * 6.283, s: [s, s * 0.8, s], c: tint(look.stone, 0.2) });
+      }
+    }
     this.batch(low, LOW, false);
 
     const solid: Item[] = wild.clumps.map((c) => ({ g: c.kind, x: c.x, y: 0, z: c.z, r: (c.r * Math.PI) / 180, s: [c.hx * 1.06, CLUMP_H[c.kind], c.hz * 1.08], c: tint(c.kind === 'bush' ? look.leaf[Math.floor(rand() * 3)] : c.kind === 'log' || c.kind === 'stump' ? look.bark : look.stone) }));
@@ -103,6 +113,8 @@ export class Forest {
     const white = new THREE.Color(0xffffff), frames = [...wild.gates.map((g) => ({ ...g, g: 'gate' })), ...f.objs.filter((o) => o.kind === 'door' && !wild.gates.some((g) => Math.hypot(g.x - o.x, g.z - o.z) < 1)).map((o) => ({ x: o.x, z: o.z, r: o.r, g: 'roots_frame' }))];
     for (const o of frames) for (const [g, y] of [[o.g, 0], [`${o.g}_over`, OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
     for (const p of wild.posts) if (!frames.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2.5)) solid.push({ g: 'post', x: p.x, y: 0, z: p.z, r: rand() * 6.283, s: [1, 0.9 + rand() * 0.25, 1], c: tint(look.bark) });
+    for (const o of wild.sets) for (const [g, y] of [[o.kind, 0], [`${o.kind}_over`, OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
+    for (const p of f.props) if (p.m === LANTERN) solid.push({ g: LANTERN_NODE, x: p.x, y: p.y ?? 0, z: p.z, r: (p.r * Math.PI) / 180, s: [p.s ?? 1, p.s ?? 1, p.s ?? 1], c: white });
     this.batch(solid, MAT.wall, true);
 
     if (LOOKS[f.look].rain) { this.rain = new Rain(); this.root.add(this.rain.mesh); }

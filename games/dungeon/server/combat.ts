@@ -5,7 +5,7 @@ import { WHISPER } from '../shared/tricks.ts';
 import type { Elem, ObjDef, ReactKind, Shape, V2 } from '../shared/types.ts';
 import type { Game } from './game.ts';
 import { footing } from './foes.ts';
-import { dropCarry, strike } from './items.ts';
+import { dropCarry, solidTarget, strike } from './items.ts';
 import type { Player } from './player.ts';
 import type { Foe, Hit, TeleOpts } from './sim.ts';
 
@@ -228,7 +228,7 @@ export function tickTeles(g: Game): void {
 
 // ── Đạn ──
 /** đạn của người chơi có thể trúng những món này */
-const STRIKABLE: ReadonlySet<ObjDef['kind']> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve']);
+const STRIKABLE: ReadonlySet<ObjDef['kind']> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree']);
 
 /** khoảng cách dọc theo đoạn bay tới chỗ chạm vòng (x,z,r), -1 = trượt */
 function along(q: Proj, len: number, x: number, z: number, r: number): number {
@@ -271,11 +271,11 @@ export function tickProjs(g: Game, dt: number): void {
       const slack = wall < full ? wall + 0.8 : len;
       let obj: ObjDef | null = null, at = target ? len : Infinity;
       for (const o of g.objs.values()) {
-        if (!(STRIKABLE.has(o.kind) || (o.kind === 'lantern' && q.elem === 'fire' && g.lamp?.r === 0)) || o.st === 2) continue;
+        if (!(STRIKABLE.has(o.kind) || (o.kind === 'lantern' && q.elem === 'fire' && g.lamp?.r === 0)) || !solidTarget(o)) continue;
         const t = along(q, slack, o.x, o.z, 0.65);
         if (t >= 0 && t < at) { at = t; obj = o; }
       }
-      if (obj) { strike(g, obj, q.by, q.elem); len = Math.min(at, len); end = hit = true; }
+      if (obj) { strike(g, obj, q.by, q.elem, { from: q.from }); len = Math.min(at, len); end = hit = true; }
       else if (target) {
         q.hit.add(target.id);
         const done = hurtFoe(g, target, { by: q.by, dmg: q.dmg, elem: q.elem, from: q.from });

@@ -3,6 +3,7 @@
 import type { Box, ClumpKind, V2 } from '../types.ts';
 import type { Kit, Room, Slot } from './kit.ts';
 import { mid, spots } from './rooms.ts';
+import type { Plan } from './rooms.ts';
 
 const SLIM = 0.45, WIDE = 0.95, STEP = 0.25;
 /** [thân nhỏ, thân to, sai số của lưới dò]: luật, và bản chặt hơn để dùng lúc đặt vật */
@@ -127,14 +128,14 @@ export class Yard {
 }
 
 const TALL: ReadonlySet<ClumpKind> = new Set(['boulder']);
-function clump(k: Kit, y: Yard, kind: ClumpKind, x: number, z: number, hx: number, hz: number, r: number): boolean {
+export function clump(k: Kit, y: Yard, kind: ClumpKind, x: number, z: number, hx: number, hz: number, r: number): boolean {
   const box: Box = { x, z, hx, hz, r, ...(!TALL.has(kind) && { low: true }) };
   if (!y.add(box)) return false;
   k.solids.push(box); k.wild!.clumps.push({ kind, x, z, hx, hz, r });
   return true;
 }
 /** Dò quanh chỗ muốn đặt tới khi trống và không tạo khe kẹt; không có chỗ thì thôi. */
-function put(y: Yard, x: number, z: number, e: number, add: (x: number, z: number) => boolean): boolean {
+export function put(y: Yard, x: number, z: number, e: number, add: (x: number, z: number) => boolean): boolean {
   for (let d = 0; d <= 4; d += 0.5) for (let i = 0; i < (d ? 8 : 1); i++) {
     const a = (i / 8) * Math.PI * 2, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d;
     if (y.clear(px, pz, e + 0.05) && add(px, pz)) return true;
@@ -142,7 +143,7 @@ function put(y: Yard, x: number, z: number, e: number, add: (x: number, z: numbe
   return false;
 }
 /** Rương dựa mép, xa cửa, ở chỗ nó không tạo khe kẹt với vật bên cạnh. */
-function coffer(k: Kit, r: Room, slots: Slot[], y: Yard): void {
+export function coffer(k: Kit, r: Room, slots: Slot[], y: Yard): void {
   const far = (x: number, z: number) => Math.min(...r.doors.map((d) => Math.hypot(k.objs[d].x - x, k.objs[d].z - z)));
   const spot = slots.flatMap((s) => [-1.2, -0.6, 0, 0.6, 1.2].map((t) => ({ s, x: s.x + s.nz * t + s.nx * 0.8, z: s.z - s.nx * t + s.nz * 0.8, r: (Math.atan2(s.nx, s.nz) * 180) / Math.PI, o: k.rand() })));
   spot.sort((a, b) => a.o - b.o);
@@ -172,7 +173,7 @@ function glade(k: Kit, r: Room, slots: Slot[], y: Yard): void {
   for (const d of [-1, 1]) lantern(k, y, c.x + d * s * hx * 0.5, c.z + d * (hz - 2.6));
 }
 /** đèn lồng trên cọc: ánh ấm duy nhất của rừng, thay đuốc */
-function lantern(k: Kit, y: Yard, x: number, z: number): void {
+export function lantern(k: Kit, y: Yard, x: number, z: number): void {
   put(y, x, z, 0.3, (px, pz) => { k.prop('hall/lantern_standing', px, pz, 0, { s: 1.4 }); k.light(px, 1.6, pz, 0xffb060, 4, 9); return true; });
 }
 /** Mép lồi lõm: mỗi đoạn mép một bụi hay tảng đá nhô ra 0,5 đến 1,3 m, dính liền hàng cây. */
@@ -199,13 +200,16 @@ function sweep(k: Kit, r: Room, first: number): void {
   }
 }
 /** Bày một phòng của tầng rừng, thay cho `furnish` và `dress` của hầm. */
-export function furnishWild(k: Kit, r: Room, slots: Slot[]): void {
+export function furnishWild(k: Kit, r: Room, slots: Slot[], own?: Plan['furnish']): void {
   const c = mid(r), y = Yard.of(k, r), first = k.wild!.clumps.length;
+  if (r.own) own?.(k, r, slots, y);
   if (r.kind === 'fight' && !r.own) { glade(k, r, slots, y); r.spots = spots(r); }
   if (r.kind === 'boss') r.spots = [{ x: c.x, z: c.z - 4 }, ...spots(r).slice(8)];
   if (r.kind === 'secret') coffer(k, r, slots, y);
   if (r.kind === 'exit') { k.obj('stairs', c.x, c.z, 0, r.id); y.add(k.solids[k.solids.length - 1]); }
   if (r.kind === 'camp') { k.obj('camp', c.x, c.z - 0.5, 0, r.id); k.light(c.x, 1.4, c.z - 0.5, 0xff7a28, 7, 12); y.add(k.solids[k.solids.length - 1]); }
+  // Dựng Lối: bờ và mỏm đất vốn đã hẹp, thêm bụi lồi ra là nghẽn lối
+  if (r.puzzle?.kind === 'ford') return;
   fringe(k, r, slots, y);
   sweep(k, r, first);
 }

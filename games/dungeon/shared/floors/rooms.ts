@@ -3,11 +3,12 @@ import { CELL } from '../config.ts';
 import type { EnemyKind, FloorData, V2 } from '../types.ts';
 import { World } from '../world.ts';
 import type { dress } from './decor.ts';
+import type { Yard } from './forest.ts';
 import { CANDLE } from './kit.ts';
 import type { Kit, Room, Shell, Slot } from './kit.ts';
 
 export type Theme = Parameters<typeof dress>[3];
-export interface Plan { name: string; spawn: V2[]; themes: (Theme | null)[]; /** quái hiện ra ngoài các đợt của phòng */ extra?: EnemyKind[]; /** kiểu vỏ, bỏ trống = đá. Vỏ rừng không đọc `themes` */ shell?: Shell }
+export interface Plan { /** vỏ rừng: tầng tự bày phòng `own` */ furnish?: (k: Kit, r: Room, slots: Slot[], y: Yard) => void; name: string; spawn: V2[]; themes: (Theme | null)[]; /** quái hiện ra ngoài các đợt của phòng */ extra?: EnemyKind[]; /** kiểu vỏ, bỏ trống = đá. Vỏ rừng không đọc `themes` */ shell?: Shell }
 /** alt: hạt chọn câu đố thay thế */
 export type Builder = (k: Kit, alt: boolean) => Plan;
 

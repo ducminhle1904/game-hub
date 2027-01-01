@@ -14,6 +14,7 @@ const MOUTH = 1.3, MOUTH_D = 1;
 type Frame = [number, number, number, number];
 /** Lối đi của một phòng nếu đặt thêm vật: mọi cửa (và tường nứt) còn tới được nhau, số ô bị cắt rời thêm, trước cửa nào cũng còn trống 1 m. */
 export interface Passage { ok: boolean; linked: boolean; sealed: number; mouths: boolean }
+interface Gate { x: number; z: number; nx: number; nz: number }
 interface Field { dist: Int32Array; goal: number; at: number; ver: number }
 
 export class Nav {
@@ -28,9 +29,11 @@ export class Nav {
   private brief: Set<number>;
   private ver = 0; private checked = -1;
   private buckets: number[][] = Array.from({ length: 64 }, () => []);
-  private s: Sim;
-  constructor(s: Sim) {
-    this.s = s;
+  private s: Sim; private body: number;
+  /** bước dò dọc đường đi, m: tầng có cây đổ nhiều khe sát nút, dò thưa thì khe 0,88 m vẫn tính là lọt rồi cả người lẫn quái kẹt ở đó */ private pitch: number;
+  /** body: nửa bề ngang thân mà lối phải lọt; lưới dò lối cho cây đổ lấy rộng hơn người để khe sát nút không tính là lối */
+  constructor(s: Sim, body = BODY) {
+    this.s = s; this.body = body; this.pitch = s.floor.fell ? 0.1 : 0.25;
     const b = s.floor.bounds;
     this.x0 = b.x0; this.z0 = b.z0;
     this.w = Math.ceil(b.x1 - b.x0); this.h = Math.ceil(b.z1 - b.z0);
@@ -42,6 +45,7 @@ export class Nav {
     this.checked = this.s.now;
     this.sync();
   }
+  /** số lần vật chắn đã đổi; gọi lúc vào tầng thì cũng là dựng lưới trước, khỏi dồn vào nhịp đầu tiên cần tới nó */ version(): number { this.sync(); return this.ver; }
   private sync(): void {
     const first = !this.open, dirty: Frame[] = [], brief: Solid[] = [];
     let moved = first;
@@ -86,7 +90,7 @@ export class Nav {
     this.open[c] = 0;
     for (let i = 0; i < 9 && !this.open[c]; i++) {
       const ax = x + TRY[i % 3], az = z + TRY[Math.floor(i / 3)];
-      if (this.s.world.free(ax, az, BODY)) { this.open[c] = 1; this.px[c] = ax; this.pz[c] = az; }
+      if (this.s.world.free(ax, az, this.body)) { this.open[c] = 1; this.px[c] = ax; this.pz[c] = az; }
     }
   }
   private link(c: number): void {
@@ -94,7 +98,7 @@ export class Nav {
     if (!this.open[c]) return;
     for (let k = 0; k < 8; k++) {
       const m = this.near(c, k);
-      if (m >= 0 && this.open[m] && this.clear(this.px[c], this.pz[c], this.px[m], this.pz[m])) this.edge[c] |= 1 << k;
+      if (m >= 0 && this.open[m] && this.clear(this.px[c], this.pz[c], this.px[m], this.pz[m], this.body)) this.edge[c] |= 1 << k;
     }
   }
   /**
@@ -103,12 +107,7 @@ export class Nav {
    */
   probe(room: FloorRoom, boxes: readonly Box[], without = -1): Passage {
     this.sync();
-    const gates = this.s.floor.objs.filter((o) => room.doors.includes(o.id) || (o.kind === 'crack' && o.room === room.id)).map((o) => {
-      // (x,z) giữa cửa ở mép trong của phòng, (nx,nz) hướng vào phòng
-      const x = Math.min(room.x1, Math.max(room.x0, o.x)), z = Math.min(room.z1, Math.max(room.z0, o.z)), l = Math.hypot(x - o.x, z - o.z) || 1;
-      return { x, z, nx: (x - o.x) / l, nz: (z - o.z) / l };
-    });
-    const starts = gates.map((g) => [-1.5, -0.5, 0.5, 1.5].map((t) => this.cell(g.x + g.nx * 0.9 + g.nz * t, g.z + g.nz * 0.9 - g.nx * t)));
+    const gates = this.gates(room), starts = gates.map((g) => this.sill(g));
     const before = this.reach(room, starts.flat());
     const kept = [this.open.slice(), this.edge.slice(), this.px.slice(), this.pz.slice()] as const;
     const out = this.s.world.suppose(boxes, without, (added) => {
@@ -128,6 +127,37 @@ export class Nav {
     [this.open, this.edge, this.px, this.pz] = kept;
     return out;
   }
+  /**
+   * Dùng sau khi có vật vừa chắn: trả hàm hỏi một thân bán kính r đang ở (x,z) phải dời đi đâu, null = đứng yên được.
+   * Đứng được là không chạm vật nào và bước được sang một ô còn tới được cửa phòng.
+   */
+  haven(room: FloorRoom): (x: number, z: number, r: number) => V2 | null {
+    this.sync();
+    const ok = this.reach(room, this.gates(room).flatMap((g) => this.sill(g))), w = this.s.world;
+    return (x, z, r) => {
+      const c = this.cell(x, z);
+      if (w.free(x, z, r - 0.03)) for (let k = -1; k < 8; k++) {
+        const m = k < 0 ? c : this.near(c, k);
+        if (m >= 0 && ok.has(m) && this.clear(x, z, this.px[m], this.pz[m])) return null;
+      }
+      let best = -1, bd = Infinity;
+      for (const m of ok) {
+        const d = Math.hypot(this.px[m] - x, this.pz[m] - z);
+        if (d < bd && (r <= BODY || w.free(this.px[m], this.pz[m], r))) { bd = d; best = m; }
+      }
+      return best < 0 ? null : { x: this.px[best], z: this.pz[best] };
+    };
+  }
+  /** Các lối của phòng: (x,z) giữa lối ở mép trong của phòng, (nx,nz) hướng vào phòng. Cây chắn phòng giấu cũng là một lối. */
+  private gates(room: FloorRoom): Gate[] {
+    const hide = this.s.floor.fell?.hide;
+    return this.s.floor.objs.filter((o) => room.doors.includes(o.id) || (o.room === room.id && (o.kind === 'crack' || hide?.includes(o.id)))).map((o) => {
+      const x = Math.min(room.x1, Math.max(room.x0, o.x)), z = Math.min(room.z1, Math.max(room.z0, o.z)), l = Math.hypot(x - o.x, z - o.z) || 1;
+      return { x, z, nx: (x - o.x) / l, nz: (z - o.z) / l };
+    });
+  }
+  /** hai ô ngay giữa lối: lấy rộng hơn thì có ô nằm bên kia thân cây vẫn tính là tới được cửa */
+  private sill(g: Gate): number[] { return [-0.5, 0.5].map((t) => this.cell(g.x + g.nx * 0.9 + g.nz * t, g.z + g.nz * 0.9 - g.nx * t)); }
   private inside(r: FloorRoom): Frame { return [Math.floor(r.x0 - this.x0), Math.floor(r.z0 - this.z0), Math.floor(r.x1 - this.x0), Math.floor(r.z1 - this.z0)]; }
   /** Các ô đi bộ tới được từ `from` mà không ra khỏi phòng. */
   private reach(room: FloorRoom, from: number[]): Set<number> {
@@ -148,9 +178,9 @@ export class Nav {
     return j * this.w + i;
   }
   /** Đường thẳng đi bộ được (không chỉ nhìn thấy). */
-  clear(ax: number, az: number, bx: number, bz: number): boolean {
-    const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / 0.25);
-    for (let k = 1; k < n; k++) if (!this.s.world.free(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, BODY)) return false;
+  clear(ax: number, az: number, bx: number, bz: number, body = BODY): boolean {
+    const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / this.pitch);
+    for (let k = 1; k < n; k++) if (!this.s.world.free(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, body)) return false;
     return true;
   }
   private fill(f: Field): void {

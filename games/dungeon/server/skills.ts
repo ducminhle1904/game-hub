@@ -7,7 +7,7 @@ import { BTN } from '../shared/types.ts';
 import type { Elem, Input, Shape, Slot, V2 } from '../shared/types.ts';
 import { foesIn, heal, hurtFoe } from './combat.ts';
 import type { Game } from './game.ts';
-import { strikeArea, throwCarry } from './items.ts';
+import { solidTarget, strike, strikeArea, throwCarry } from './items.ts';
 import type { Player } from './player.ts';
 import { addZone, ignite } from './zones.ts';
 
@@ -59,14 +59,14 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
       if (s === 'a') {
         const last = n === 2, shape: Shape = cleave(n);
         for (const f of foesIn(g, p, shape, at.x, at.z, yaw)) hurtFoe(g, f, { by: p, dmg: def.dmg * (last ? SWEEP.mul : 1), heavy: last, from: at, push: { x: dirX, z: dirZ, v: last ? 7 : 2.5 } });
-        strikeArea(g, shape, at.x, at.z, yaw, p);
+        strikeArea(g, shape, at.x, at.z, yaw, p, undefined, { heavy: last });
       } else if (s === 'q') {
         const len = g.world.ray(at.x, at.z, dirX, dirZ, def.range!);
         const shape: Shape = { k: 'line', l: len, w: 2 };
         const full = p.charge >= GUARD.charge, stun = def.stun! * (full ? GUARD.stunMul : 1);
         if (full) p.charge = 0;
         for (const f of foesIn(g, p, shape, at.x, at.z, yaw)) hurtFoe(g, f, { by: p, dmg: def.dmg, heavy: true, stun, from: at, push: { x: dirX, z: dirZ, v: 6 } });
-        strikeArea(g, shape, at.x, at.z, yaw, p);
+        strikeArea(g, shape, at.x, at.z, yaw, p, undefined, { heavy: true, from: at });
         bash(g.world, m, def.range!);
         p.invulnUntil = g.now + MOVE.iframe;
       } else {
@@ -116,7 +116,7 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
         g.later(def.delay!, () => {
           g.ev({ k: 'teleEnd', tid, hit: true });
           for (const f of foesIn(g, p, bolt, at.x, at.z, 0)) hurtFoe(g, f, { by: p, dmg: def.dmg, elem: def.elem, heavy: def.heavy });
-          strikeArea(g, bolt, at.x, at.z, 0, p, def.elem);
+          strikeArea(g, bolt, at.x, at.z, 0, p, def.elem, { heavy: true, from: at });
         });
       }
       break;
@@ -131,7 +131,11 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
           f.mark = g.now + def.dur!; f.markBy = p.id;
         }
         strikeArea(g, def.shape!, aim.x, aim.z, 0, p);
-      } else addZone(g, 'rain', aim.x, aim.z, (def.shape as { r: number }).r, def.dur!, p);
+      } else {
+        addZone(g, 'rain', aim.x, aim.z, (def.shape as { r: number }).r, def.dur!, p);
+        // mưa tên trút vào cây nào thì cây đó ăn một nhát; món khác như cũ, không trúng
+        for (const o of g.objs.values()) if (o.kind === 'tree' && solidTarget(o) && Math.hypot(o.x - aim.x, o.z - aim.z) <= (def.shape as { r: number }).r + 0.5) strike(g, o, p);
+      }
       break;
     }
   }
@@ -146,7 +150,7 @@ function helios(g: Game, p: Player, def: SkillDef, ax: number, az: number): void
   g.later(def.delay!, () => {
     g.ev({ k: 'teleEnd', tid, hit: true });
     g.rides.push({ by: p, x, z, yaw, len, w, dmg: def.dmg, t0: g.now, next: HELIOS.gap / 2, hit: new Set() });
-    strikeArea(g, { k: 'line', l: len, w }, x, z, yaw, p, def.elem);
+    strikeArea(g, { k: 'line', l: len, w }, x, z, yaw, p, def.elem, { heavy: true, from: { x, z } });
   });
 }
 export interface Ride { by: Player; x: number; z: number; yaw: number; len: number; w: number; dmg: number; t0: number; /** chỗ thả vùng lửa kế tiếp (m) */ next: number; hit: Set<number> }

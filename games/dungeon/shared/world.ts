@@ -1,7 +1,8 @@
 // Va chạm phẳng của một tầng và bước di chuyển, client và server chạy cùng một hàm nên dự đoán khớp.
 import { BTN } from './types.ts';
-import type { Box, FloorData, Input, MoveState, ObjState, V2 } from './types.ts';
+import type { Box, FloorData, Input, MoveState, ObjDef, ObjState, V2 } from './types.ts';
 import { DT, MOVE } from './config.ts';
+import { trunkBox } from './fell.ts';
 
 export interface Solid { x: number; z: number; hx: number; hz: number; c: number; s: number; low: boolean; obj: number; on: boolean; stamp: number }
 const CELL = 4, key = (cx: number, cz: number) => (cx + 512) * 1024 + (cz + 512);
@@ -39,10 +40,11 @@ export class World {
         if (l) l.push(o); else this.grid.set(key(cx, cz), [o]);
       }
   }
-  /** Trạng thái món tương tác đổi: hộp gắn với món đó chỉ chặn khi cửa khoá hay song sắt đóng (door, grate st 1), tường nứt chưa vỡ (crack st 0), hoặc món chưa mất (st khác 2). Thùng, bình bị ném đi thì hộp đi theo. */
-  setObj([id, st, , x, z]: ObjState): void {
-    const kind = this.floor.objs.find((o) => o.id === id)?.kind;
-    const on = kind === 'door' || kind === 'grate' ? st === 1 : kind === 'crack' ? st === 0 : st !== 2 && !((kind === 'crate' || kind === 'oil' || kind === 'barrel') && st === 1);
+  /** Trạng thái món tương tác đổi: hộp gắn với món đó chỉ chặn khi cửa khoá hay song sắt đóng (door, grate st 1), tường nứt chưa vỡ (crack st 0), hoặc món chưa mất (st khác 2). Thùng, bình bị ném đi thì hộp đi theo. Cây đổ thì hộp gốc thành hộp thân nằm. Khấc đá đã có thân gác (notch st 1) thì dải nước dưới cầu hết chặn. */
+  setObj([id, st, v, x, z]: ObjState): void {
+    const def = this.floor.objs.find((o) => o.id === id), kind = def?.kind;
+    if (kind === 'tree') return this.setTree(def!, st, v);
+    const on = kind === 'door' || kind === 'grate' ? st === 1 : kind === 'crack' ? st === 0 : kind === 'notch' ? st !== 1 : st !== 2 && !((kind === 'crate' || kind === 'oil' || kind === 'barrel') && st === 1);
     for (const s of this.solids) if (s.obj === id) {
       s.on = on;
       if ((kind === 'crate' || kind === 'oil' || kind === 'barrel') && (s.x !== x || s.z !== z)) {
@@ -50,6 +52,15 @@ export class World {
         s.x = x; s.z = z; this.place(s);
       }
     }
+  }
+  private setTree(o: ObjDef, st: number, v: number): void {
+    const i = this.solids.findIndex((s) => s.obj === o.id), s = this.solids[i];
+    if (!s) return;
+    const down = st === 3, b = down ? trunkBox(this.floor, o, v) : this.floor.solids[i], a = (b.r * Math.PI) / 180;
+    this.lift(s);
+    s.x = b.x; s.z = b.z; s.hx = b.hx; s.hz = b.hz; s.c = Math.cos(a); s.s = Math.sin(a); s.low = !!b.low;
+    s.on = down ? !this.floor.fell?.soft.includes(o.id) : st !== 2;
+    this.place(s);
   }
   private lift(o: Solid): void { for (const l of this.grid.values()) { const i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } }
   /** Chạy `fn` như thể có thêm các hộp này và món `without` (-1 = không món nào) không chặn gì, xong trả lại y như cũ. */

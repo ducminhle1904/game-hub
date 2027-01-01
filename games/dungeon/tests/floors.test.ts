@@ -9,12 +9,14 @@ import { World } from '../shared/world.ts';
 import type { FloorData, FloorRoom, V2 } from '../shared/types.ts';
 
 const STEP = 0.5, R = 0.6;
-/** Loang từ chỗ xuất hiện khi mọi cửa mở, tường nứt đã vỡ và đồ khiêng được dọn đi. */
+/** Loang từ chỗ xuất hiện khi mọi cửa mở, tường nứt đã vỡ, đồ khiêng được dọn đi, cầu của Dựng Lối đã gác, cây câu đố và cây chắn phòng giấu đã đổ. */
 function flood(f: FloorData, from: V2 = f.spawn[0]): [number, number][] {
   const w = new World(f);
   for (const o of f.objs) {
     if (o.kind === 'door' || o.kind === 'grate') w.setObj([o.id, 0, 0, o.x, o.z]);
     if (o.kind === 'crack') w.setObj([o.id, 1, 0, o.x, o.z]);
+    if (o.kind === 'notch') w.setObj([o.id, 1, 0, o.x, o.z]);
+    if (o.kind === 'thorn' || f.fell?.hide.includes(o.id) || f.fell?.soft.includes(o.id)) w.setObj([o.id, 2, 0, o.x, o.z]);
     if (o.kind === 'crate' || o.kind === 'oil' || o.kind === 'barrel') w.setObj([o.id, 2, 0, o.x, o.z]);
   }
   const seen = new Set<string>(), out: [number, number][] = [];

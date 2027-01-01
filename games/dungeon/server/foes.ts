@@ -1,5 +1,5 @@
 // Cá tính sáu loài quái. Mọi đòn đều báo trước bằng tele nên né được.
-import { ENEMIES, LEAP, LEVEL, MAX_FOES, MOVE, SCALE, STATUS, hardOf } from '../shared/config.ts';
+import { CHAPTER_DMG, ENEMIES, LEAP, LEVEL, MAX_FOES, MOVE, SCALE, STATUS, hardOf } from '../shared/config.ts';
 import { leapAt } from '../shared/leap.ts';
 import { angDiff, yawTo } from '../shared/shapes.ts';
 import { ACT } from '../shared/types.ts';
@@ -172,6 +172,7 @@ export class Foes implements Part {
     const s = this.s, t: TeleOpts = { kind: 'danger', ...o, foe: f };
     // vòng dựng xác (ally) không phải đòn đánh người nên giữ nguyên giờ
     if (t.kind !== 'ally') t.delay *= LEVEL.windup[s.level];
+    t.dmg *= CHAPTER_DMG[s.chapter]?.[f.kind] ?? 1;
     const tid = s.tele(t);
     s.ev({ k: 'eatk', id: f.id, n, dur: t.delay });
     f.ai.state = 'wind'; f.ai.until = s.now + t.delay; f.ai.rec = recover; f.act = ACT.WINDUP;

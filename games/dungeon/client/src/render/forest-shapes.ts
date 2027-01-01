@@ -9,6 +9,8 @@ import { LOW_WALL } from './cutaway.ts';
 const W = 0xffffff;
 /** độ cao đặt các phần `*_over`: trên mức cắt 1 m thì chỗ cắt đứng yên khi cây đung đưa (`lowerVert`) */
 export const OVER = LOW_WALL + 1;
+/** đèn lồng trên cọc: lấy hình ở camp.glb (trang nào cũng đã nạp) để tầng rừng khỏi cần kit.glb */
+export const LANTERN = 'hall/lantern_standing', LANTERN_NODE = 'hall_lantern_standing';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** sáng dần từ mặt dưới lên mặt trên, cho khối lá ra khối dù nắng phẳng */
 function lit(g: THREE.BufferGeometry, lo: number, hi: number): THREE.BufferGeometry {
@@ -48,7 +50,10 @@ const SHAPES: Record<string, () => THREE.BufferGeometry> = {
   gate: () => part('gate', false), gate_over: () => merge([part('gate', true), lamp(model('gate_glow')).translate(0, -OVER, 0)]),
   roots_frame: () => part('roots_frame', false), roots_frame_over: () => part('roots_frame', true),
   exit: () => part('exit', false), exit_over: () => part('exit', true),
-  ...Object.fromEntries(['roots_l', 'roots_r', 'exit_block', 'exit_glow'].map((k) => [k, () => model(k)])),
+  ...Object.fromEntries(['hut', 'den'].flatMap((k) => [[k, () => part(k, false)], [`${k}_over`, () => part(k, true)]])),
+  // mâm cúng trước bếp: lá chuối, tảng thịt, bát cơm, ba nén nhang
+  offering: () => merge([place(cyl(0.62, 0.66, 0.1, 9, 0x6a4a30, 0.12), 0, 0.05, 0), place(cyl(0.5, 0.52, 0.03, 8, 0x5c8a4a, 0.1), 0, 0.115, 0), place(blob(0.3, 1, 0xa8503c, rng(61), 0.14, 0.1), -0.1, 0.24, 0.04, 0.4, [1.15, 0.62, 0.8]), place(cyl(0.035, 0.035, 0.42, 5, 0xf0e6d0), 0.26, 0.28, 0.06, 0, [1, 1, 1], 0, 1.1), place(cyl(0.15, 0.09, 0.13, 8, 0xe8e2d4), 0.2, 0.19, -0.26), place(blob(0.13, 1, 0xffffff, rng(62), 0.06), 0.2, 0.27, -0.26, 0, [1, 0.6, 1]), ...[-0.08, 0, 0.08].map((x) => place(cyl(0.012, 0.012, 0.5, 4, 0xb03828), -0.3 + x, 0.36, -0.3, 0, [1, 1, 1], 0, x * 1.4))]),
+  ...Object.fromEntries(['kitchen', 'kitchen_glow', 'roots_l', 'roots_r', 'exit_block', 'exit_glow', 'tree_stump', 'tree_trunk', 'tree_top', 'tree_crack', 'notch', 'notch_glow', 'thorn', LANTERN_NODE].map((k) => [k, () => model(k)])),
 };
 /** lá dẹt từ a tới b */
 function leaf(a: THREE.Vector3, b: THREE.Vector3, w0: number, w1 = w0): THREE.BufferGeometry {
@@ -59,7 +64,10 @@ function leaf(a: THREE.Vector3, b: THREE.Vector3, w0: number, w1 = w0): THREE.Bu
 }
 let glb = new Map<string, THREE.BufferGeometry>();
 /** Nạp forest.glb; Stage chờ xong mới dựng tầng rừng. */
-export async function loadWood(): Promise<void> { glb = await loadSolids('forest'); }
+export async function loadWood(): Promise<void> {
+  const [wood, camp] = await Promise.all([loadSolids('forest'), loadSolids('camp')]), lamp = camp.get(LANTERN_NODE);
+  glb = lamp ? new Map(wood).set(LANTERN_NODE, lamp) : wood;
+}
 function model(name: string): THREE.BufferGeometry {
   const g = glb.get(name);
   if (!g) throw new Error(`Thiếu hình ${name} trong forest.glb`);

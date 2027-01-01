@@ -92,13 +92,15 @@ export interface Sim {
   /** đèn rước của tầng, bán kính 0 = tắt; null = tầng không có đèn */ lamp: { x: number; z: number; r: number } | null;
   /** (x,z) có nằm trong ánh đèn không; tầng không có đèn thì chỗ nào cũng sáng */ lit(x: number, z: number): boolean;
 }
+/** Đòn trúng món đồ: nặng hay không, đánh từ đâu tới (thiếu = chỗ người đánh đang đứng). */
+export interface Blow { heavy?: boolean; from?: V2 }
 /** Bộ phận chạy theo tầng: tạo khi vào tầng, bỏ khi sang tầng. */
 export interface Part {
   tick(dt: number): void;
   /** người chơi bấm E lên món đồ; true = đã xử lý */ use?(p: Player, o: ObjDef): boolean;
   /** bấm E khi đang khiêng; true = đã cất món theo cách riêng, khỏi đặt xuống */ putDown?(p: Player): boolean;
   /** món ném vừa chạm đất; true = đã lo */ landed?(o: ObjDef, by: Player): boolean;
-  /** đạn hoặc đòn của người chơi trúng món đồ (cần gạt, chậu than, thùng nổ, tường nứt) */ struck?(o: ObjDef, by: Player | null, elem?: Elem): void;
+  /** đạn hoặc đòn của người chơi trúng món đồ (cần gạt, chậu than, thùng nổ, tường nứt) */ struck?(o: ObjDef, by: Player | null, elem?: Elem, blow?: Blow): void;
   /** cả nhóm gục: đặt lại phòng đang đánh về lúc chưa vào */ reset?(r: FloorRoom): void;
   /** cả nhóm gục, gọi cả khi không ở phòng nào, trước khi mọi người đứng dậy ở cõi chung */ wiped?(): void;
   /** một phòng vừa xong */ cleared?(r: FloorRoom): void;
