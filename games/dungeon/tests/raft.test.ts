@@ -75,7 +75,12 @@ describe('đá ngầm', () => {
       while (!t.events.some((e) => e.k === 'rock') && t.g.raft!.dist < 60) t.run(DT, () => { t.calm(); t.hold(() => Math.sign((t.plan.rocks.find((k) => k.at > t.g.raft!.dist)?.x ?? 0)) * PLANK)(); });
       const rock = t.events.find((e) => e.k === 'rock')!, e = t.events.filter((q) => q.k === 'tele').find((q) => q.k === 'tele' && q.shape.k === 'line' && q.shape.l === RAFT.d)!;
       if (rock.k !== 'rock' || e.k !== 'tele') throw new Error('không có vệt đá');
-      expect(e.shape).toEqual({ k: 'line', l: 15, w: 5 }); expect(e.t1 - e.t0).toBeCloseTo(1, 2); expect(rock.dur).toBeGreaterThanOrEqual(1); expect([rock.x, rock.z]).toEqual([e.x, e.z]);
+      if (e.shape.k !== 'line') throw new Error('vệt đá phải là dải thẳng');
+      // rộng 5 m, phần thò ra ngoài mạn thì cắt ở đúng mép bè
+      const w = e.shape.w, edge = Math.abs(e.x - t.c.x) + w / 2;
+      expect(e.shape.l).toBe(15); expect(w).toBeLessThanOrEqual(5); expect(edge).toBeLessThanOrEqual(RAFT.w / 2 + 1e-6);
+      if (w < 5) expect(edge).toBeCloseTo(RAFT.w / 2, 5);
+      expect(e.t1 - e.t0).toBeCloseTo(1, 2); expect(rock.dur).toBeGreaterThanOrEqual(1); expect([rock.x, rock.z]).toEqual([e.x, e.z]);
       for (const f of t.g.foes.values()) f.dead = true;
       const grid = [-8, -4, 0, 4, 8].flatMap((x) => [-6, 0, 6].map((z) => { const f = t.g.spawn('guard', t.c.x + x, t.c.z + z, t.r.id); f.spawn = 0; f.immune = false; f.stun = t.clock.now + 9; f.hp = f.mhp = 1000; return f; }));
       t.place(p, Math.max(-8, Math.min(8, e.x - t.c.x)), 1); p.hp = p.mhp; p.sh = 0;

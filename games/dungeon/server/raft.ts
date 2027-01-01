@@ -13,7 +13,6 @@ import type { Player } from './player.ts';
 import type { Foe, Part, Sim } from './sim.ts';
 
 type What = Extract<GameEvent, { k: 'raft' }>['what'];
-const LANE: Shape = { k: 'line', l: RAFT.d, w: RAFT.rock.w };
 
 export class Raft implements Part {
   private room: FloorRoom | null = null;
@@ -113,17 +112,18 @@ export class Raft implements Part {
     const s = this.s, q = s.raft!, k = this.plan.rocks[this.rock], delay = RAFT.rock.warn * LEVEL.windup[s.level];
     if (!k || q.dist < k.at - lockDist(delay)) return;
     this.rock++;
-    const lane = laneAt(k, q);
-    // đá trôi hẳn ngoài mạn thì không quét gì
-    if (Math.abs(lane) >= RAFT.w / 2 + RAFT.rock.w / 2) return;
-    const c = middle(r), dir = s.floor.raft!.dir, x = c.x + lane, z = c.z + (dir * RAFT.d) / 2, yaw = dir === 1 ? Math.PI : 0;
-    s.tele({ kind: 'danger', shape: LANE, x, z, yaw, delay, dmg: RAFT.rock.dmg, push: RAFT.rock.push, then: () => this.sweep(r, x, z, yaw) });
+    // vệt thò ra ngoài mạn thì cắt ở mép bè: không báo trên mặt nước, không quét quái còn đứng trên bờ. Trôi hẳn ngoài mạn thì thôi
+    const lane = laneAt(k, q), left = Math.max(lane - RAFT.rock.w / 2, -RAFT.w / 2), right = Math.min(lane + RAFT.rock.w / 2, RAFT.w / 2);
+    if (right - left < 0.5) return;
+    const shape: Shape = { k: 'line', l: RAFT.d, w: right - left };
+    const c = middle(r), dir = s.floor.raft!.dir, x = c.x + (left + right) / 2, z = c.z + (dir * RAFT.d) / 2, yaw = dir === 1 ? Math.PI : 0;
+    s.tele({ kind: 'danger', shape, x, z, yaw, delay, dmg: RAFT.rock.dmg, push: RAFT.rock.push, then: () => this.sweep(r, shape, x, z, yaw) });
     s.ev({ k: 'rock', x, z, dur: delay });
   }
-  private sweep(r: FloorRoom, x: number, z: number, yaw: number): void {
+  private sweep(r: FloorRoom, lane: Shape, x: number, z: number, yaw: number): void {
     const s = this.s;
     for (const f of s.foes.values()) {
-      if (f.dead || f.room !== r.id || (f.leap && s.now > f.leap.t0 && s.now < f.leap.t1) || !inShape(LANE, x, z, yaw, f.x, f.z, f.r)) continue;
+      if (f.dead || f.room !== r.id || (f.leap && s.now > f.leap.t0 && s.now < f.leap.t1) || !inShape(lane, x, z, yaw, f.x, f.z, f.r)) continue;
       s.hurtFoe(f, { by: null, dmg: RAFT.rock.foe, chained: true, push: { x: Math.sign(f.x - x) || 1, z: 0, v: 9 } });
     }
   }

@@ -147,6 +147,7 @@ class Leg {
   private banks: Heap; private trees: Heap; private things: Heap;
   private slots: { side: number; i: number; k: number; bank: number[]; trees: number[]; low: { id: number; x: number; z: number; r: number; s: number }[]; wood: { dx: number; dz: number; kind: number; s: number; r: number }[] }[] = [];
   private reefs: { id: number; g: THREE.BufferGeometry; x: number; at: number; r: number; ry: number; s: number }[] = [];
+  /** cồn giữa các cửa sông, cùng cọc và hạc đậu trên đó */ private bars: { x: number; at: number; parts: { id: number; m: THREE.Matrix4; bird: boolean }[] }[] = [];
   private prow: THREE.Mesh; private glow: THREE.Mesh[]; private ring: THREE.Mesh;
   private heat = [0, 0];
   constructor(readonly room: FloorRoom, f: FloorData, readonly dir: 1 | -1, geos: { bank: THREE.BufferGeometry[]; deck: THREE.BufferGeometry; prow: THREE.BufferGeometry; float: THREE.BufferGeometry; ring: THREE.BufferGeometry }, owned: { dispose(): void }[], batch: (o: THREE.Object3D) => void) {
@@ -180,11 +181,13 @@ class Leg {
     for (const k of plan.forks) for (const e of [-1, 1]) {
       // cồn cát dài nằm giữa hai cửa: bè lọt qua khe còn lại, hai đầu cồn cắm cọc và có hạc đậu
       const x = k.mid + (e * RAFT.fork.gate) / 2, z = (d: number) => dir * (k.at + d);
-      this.things.add(river('sandbar'), at(x, WATER, z(7), Math.PI / 2, [1.15, 1.25, 0.56]));
+      const bar: (typeof this.bars)[number] = { x, at: k.at + 7, parts: [] }, put = (g: string, m: THREE.Matrix4, bird = false) => bar.parts.push({ id: this.things.add(river(g), m), m: m.clone(), bird });
+      this.bars.push(bar);
+      put('sandbar', at(x, WATER, z(7), Math.PI / 2, [1.15, 1.25, 0.56]));
       for (const [d, j] of [[1.2, 0], [13, 1]]) this.reefs.push({ g: reef[(j + (e > 0 ? 1 : 0)) % 3], x, at: k.at + d, ry: rand() * 6, r: 1.35, s: 0.72, id: this.things.add(reef[(j + (e > 0 ? 1 : 0)) % 3], at(x, WATER, z(d), 1, 0.72)) });
-      for (let j = 0; j < 3; j++) this.things.add(river('stake'), at(x + (rand() - 0.5) * 1.2, WATER - 0.1, z(3.4 + j * 3.2), rand() * 6));
+      for (let j = 0; j < 3; j++) put('stake', at(x + (rand() - 0.5) * 1.2, WATER - 0.1, z(3.4 + j * 3.2), rand() * 6));
       const open = Math.abs(x - (k.mid + GATES[k.gate])) < RAFT.fork.gate * 0.6;
-      if (open) this.things.add(river('crane_stand'), at(x - e * 0.2, WATER + 0.75, z(6), dir === 1 ? 0 : Math.PI, 1.25));
+      if (open) put('crane_stand', at(x - e * 0.2, WATER + 0.75, z(6), dir === 1 ? 0 : Math.PI, 1.25), true);
     }
     for (const g of plan.goods) {
       const view = createObj({ id: -1, kind: g.kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: room.id }, true), raft = new THREE.Group();
@@ -243,6 +246,11 @@ class Leg {
       if (n < reef.length && under < 0.4) reef[n++].set(c.x + x, c.z + dir * s, r.r * (1 - under));
     }
     for (; n < reef.length; n++) reef[n].set(0, 0, 0);
+    // vừa qua cửa đã lái sang hướng khác thì bè đè lên cồn: cồn lún xuống nước, hạc bay lên
+    for (const b of this.bars) {
+      const s = HALF + b.at - dist, under = smooth(12.7, 11.4, Math.abs(b.x - off)) * smooth(HALF + 8.5, HALF + 7, Math.abs(s));
+      if (Math.abs(s) < 40) for (const p of b.parts) { M.copy(p.m); if (p.bird) { M.scale(S.setScalar(1 - under)); M.elements[13] += under * 5; } else M.elements[13] -= under * 3.4; this.things.move(p.id, M); }
+    }
     let next: Goods | null = null;
     this.goods.forEach((o, i) => {
       // món tới ngang giữa bè đúng lúc xét vớt; bè lấn tới thì nó dạt ra theo mạn
