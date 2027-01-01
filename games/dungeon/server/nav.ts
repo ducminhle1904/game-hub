@@ -45,7 +45,7 @@ export class Nav {
     this.checked = this.s.now;
     this.sync();
   }
-  /** dựng lưới trước, khỏi dồn vào nhịp đầu tiên cần tới nó */ prepare(): void { this.sync(); }
+  /** số lần vật chắn đã đổi; gọi lúc vào tầng thì cũng là dựng lưới trước, khỏi dồn vào nhịp đầu tiên cần tới nó */ version(): number { this.sync(); return this.ver; }
   private sync(): void {
     const first = !this.open, dirty: Frame[] = [], brief: Solid[] = [];
     let moved = first;

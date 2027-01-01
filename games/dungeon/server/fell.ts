@@ -15,7 +15,7 @@ const TRY = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6];
 const KEEP = 1.5;
 
 interface Choosing { o: ObjDef; want: number; by: Player | null; /** đang thử tới phương án thứ mấy */ k: number }
-interface Falling { o: ObjDef; v: number; by: Player | null; t0: number; t1: number; tid: number; broken: boolean }
+interface Falling { o: ObjDef; v: number; by: Player | null; t0: number; t1: number; tid: number; broken: boolean; /** `Nav.version` lúc chốt hướng */ ver: number }
 
 export class Fell implements Part {
   private choosing: Choosing[] = [];
@@ -27,7 +27,7 @@ export class Fell implements Part {
   readonly tally = { falls: 0, broken: 0, turned: 0, crushed: 0, kills: 0, moved: 0 };
   private s: Sim; private foes: Foes;
   /** lưới riêng, chỉ tính lối rộng từ 1,2 m: người và quái vừa còn đi thoải mái giữa hai thân */ private nav: Nav;
-  constructor(s: Sim, foes: Foes) { this.s = s; this.foes = foes; this.nav = new Nav(s, 0.6); if (s.floor.fell) this.nav.prepare(); }
+  constructor(s: Sim, foes: Foes) { this.s = s; this.foes = foes; this.nav = new Nav(s, 0.6); if (s.floor.fell) this.nav.version(); }
 
   /** Phòng đầu: một con lính đứng yên đúng tầm cây đổ, không đánh ai. */
   private teach(at: V2): void {
@@ -98,7 +98,7 @@ export class Fell implements Part {
     const s = this.s, t0 = s.now, t1 = t0 + FELL.warn;
     s.setObj(o, 1, v);
     const tid = s.tele({ kind: 'danger', shape: crushZone(s.floor, o, v), x: o.x, z: o.z, yaw: fellYaw(v), delay: FELL.warn, dmg: FELL.hurt });
-    this.falling.push({ o, v, by, t0, t1, tid, broken });
+    this.falling.push({ o, v, by, t0, t1, tid, broken, ver: this.nav.version() });
     s.ev(this.event(this.falling[this.falling.length - 1]));
   }
   private event(f: Falling): Extract<GameEvent, { k: 'fell' }> { return { k: 'fell', obj: f.o.id, v: f.v, t0: f.t0, t1: f.t1, broken: f.broken || undefined }; }
@@ -112,8 +112,8 @@ export class Fell implements Part {
       const lost = s.hurtFoe(q, { by, dmg: FELL.dmg * SCALE.hp[s.size - 1], heavy: true, stun: FELL.stun, push: { x: push.x * side, z: push.z * side, v: 4 } });
       if (lost > 0) { this.tally.crushed++; if (q.dead) this.tally.kills++; }
     }
-    // thùng gỗ ném hay đặt xuống trong lúc cây đang đổ có thể đã làm lối hẹp đi
-    const broken = f.broken || (!soft && !this.passes(r, trunkBox(s.floor, o, v), o.id));
+    // thùng gỗ ném hay đặt xuống trong lúc cây đang đổ có thể đã làm lối hẹp đi; không gì đổi thì khỏi dò lại
+    const broken = f.broken || (!soft && this.nav.version() !== f.ver && !this.passes(r, trunkBox(s.floor, o, v), o.id));
     if (broken) this.tally.broken++;
     s.setObj(o, broken ? 2 : 3, v);
     if (z?.kind === 'ford') {
