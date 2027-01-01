@@ -1,5 +1,6 @@
 // Số phận con cọp: cuộc bỏ phiếu cứu hay giết, và hai phần thưởng theo cả lượt. Phần thưởng suy từ `fate` nên qua tầng, vào lại, khởi động lại server đều còn.
-import { DOWN, HEART_CHEST, TIGER } from '../shared/config.ts';
+import { DOWN, FOX, HEART_CHEST, TIGER } from '../shared/config.ts';
+import type { ChapterId } from '../shared/chapters.ts';
 import { BTN } from '../shared/types.ts';
 import type { Fate, GameEvent, ObjDef } from '../shared/types.ts';
 import type { Player } from './player.ts';
@@ -7,15 +8,21 @@ import type { Sim } from './sim.ts';
 
 const V = TIGER.vote;
 
-/** Nanh Cọp: hệ số sát thương của cả nhóm */
-export const fangOf = (fate?: Fate): number => (fate === 'slain' ? TIGER.fang : 1);
-/** Rương tim: máu tối đa thêm của mỗi người. Ở tầng 1 phải mở rương đã, xuống tầng sau thì luôn có. */
-export const heartOf = (fate: Fate | undefined, n: number, objs: Iterable<ObjDef>): number => {
-  if (fate !== 'saved') return 0;
+/** Nanh Cọp: hệ số sát thương của cả nhóm, mỗi chương một số */
+export const fangOf = (fate: Fate | undefined, ch: ChapterId): number => (fate !== 'slain' ? 1 : ch === 4 ? FOX.debt.fang : TIGER.fang);
+/** Rương tim của chương 3: máu tối đa thêm của mỗi người. Ở tầng 1 phải mở rương đã, xuống tầng sau thì luôn có. */
+export const heartOf = (fate: Fate | undefined, ch: ChapterId, n: number, objs: Iterable<ObjDef>): number => {
+  if (fate !== 'saved' || ch !== 3) return 0;
   if (n > 1) return TIGER.heart;
   for (const o of objs) if (o.kind === 'chest' && o.v === HEART_CHEST && o.st === 1) return TIGER.heart;
   return 0;
 };
+
+/** Số phận của chương 4 lúc bắt đầu lượt: theo số đông người từng chọn, hoà thì cứu, không ai từng chọn thì để trống. */
+export function debtOf(players: readonly Pick<Player, 'tiger'>[]): Fate | undefined {
+  const of = (f: Fate) => players.filter((p) => p.tiger === f).length, saved = of('saved'), slain = of('slain');
+  return saved + slain ? (slain > saved ? 'slain' : 'saved') : undefined;
+}
 
 export interface Verdict { fate: Fate; /** người ra tay: bỏ phiếu sau cùng cho bên thắng; không ai chọn thì null */ by: Player | null }
 /** Một cuộc bỏ phiếu. Chỉ người còn nối và còn đứng mới có phiếu; người vừa rớt được chờ như chưa bỏ phiếu; cả nhóm rớt mạng thì đồng hồ đứng chờ. */

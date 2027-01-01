@@ -258,7 +258,7 @@ describe('cảnh kết và phần thưởng', () => {
       const t = setupRun(['mage'], 5, 1, force, false, 3);
       expect([t.g.n, t.g.fate, t.bots[0].p.mhp - CLASSES.mage.hp]).toEqual([3, fate, heart]);
     }
-    expect(heartOf(undefined, 3, [])).toBe(0);
+    expect(heartOf(undefined, 3, 3, [])).toBe(0);
   });
 });
 

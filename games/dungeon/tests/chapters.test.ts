@@ -156,12 +156,13 @@ describe('mã dùng chung', () => {
   it('bit trạng thái, loài quái và tên bộ dựng tầng không trùng nhau', () => {
     for (const bits of [EF, PF]) {
       const list = Object.values(bits) as number[];
-      expect(list.every((b) => b > 0 && Number.isInteger(Math.log2(b)))).toBe(true);
+      // phép bit của JS là số 32 bit có dấu: 2^31 là ra số âm
+      expect(list.every((b) => b > 0 && b <= 2 ** 30 && Number.isInteger(Math.log2(b)))).toBe(true);
       expect(new Set(list).size).toBe(list.length);
     }
     expect(new Set(ENEMY_KINDS).size).toBe(ENEMY_KINDS.length);
     // snapshot gửi loài bằng chỉ số: chèn vào giữa là bản cũ và bản mới hiểu lệch nhau
-    expect(ENEMY_KINDS.slice(20)).toEqual(['keeper', 'boar', 'tranh', 'tiger', 'frog', 'poler', 'drummer', 'root', 'treant']);
+    expect(ENEMY_KINDS.slice(20)).toEqual(['keeper', 'boar', 'tranh', 'tiger', 'frog', 'poler', 'drummer', 'root', 'treant', 'wrestler', 'masker', 'snatcher', 'roller', 'vixen', 'singer', 'fox']);
     const builds = CHAPTER_IDS.flatMap((c) => CHAPTERS[c].floors.map((f) => f.build));
     expect(new Set(builds).size).toBe(builds.length);
   });

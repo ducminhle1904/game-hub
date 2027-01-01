@@ -32,4 +32,5 @@ export const DECK: Record<ChapterId, Record<string, TrickId[]>> = {
   1: { '1:1': ['blind'], '2:0': ['illusion', 'senses'], '2:1': ['blind', 'coffin'], '3:0': ['coffin', 'senses', 'illusion'], '3:boss': ['crypt'] },
   2: {},
   3: {},
+  4: {},
 };

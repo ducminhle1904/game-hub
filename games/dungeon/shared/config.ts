@@ -211,6 +211,14 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   drummer: { name: 'Kẻ Gõ Tre', hp: 90, speed: 3, r: 0.5, dmg: 12, windup: 1.2, reach: 1.9, cd: 4, mass: 1, few: true },
   root: { name: 'Rễ', hp: 180, speed: 0, r: 0.8, dmg: 28, windup: 1, reach: 1.8, cd: 3, mass: 99 },
   treant: { name: 'Mộc Tinh', hp: 5000, speed: 0, r: 2, dmg: 33, windup: 1.1, reach: 24, cd: 2.8, mass: 99, elite: true, boss: true },
+  // Chương 4. TẠM: số khởi điểm lấy theo loài cùng vai ở chương 3, PR của từng tầng chỉnh
+  wrestler: { name: 'Đô Vật', hp: 220, speed: 3, r: 0.75, dmg: 30, windup: 0.9, reach: 2.6, cd: 2.5, mass: 3, few: true },
+  masker: { name: 'Kẻ Đeo Mặt Nạ', hp: 90, speed: 3.2, r: 0.5, dmg: 20, windup: 0.8, reach: 2.2, cd: 2, mass: 1, few: true },
+  snatcher: { name: 'Kẻ Cướp Dâu', hp: 110, speed: 3.6, r: 0.5, dmg: 18, windup: 0.7, reach: 1.9, cd: 1.6, mass: 1, few: true },
+  roller: { name: 'Kẻ Lăn Đá', hp: 160, speed: 2.4, r: 0.65, dmg: 30, windup: 1.1, reach: 12, cd: 4, mass: 2, few: true },
+  vixen: { name: 'Cáo Con', hp: 100, speed: 4.2, r: 0.55, dmg: 20, windup: 0.7, reach: 5, cd: 2.2, mass: 1, few: true },
+  singer: { name: 'Bóng Áo Trắng', hp: 80, speed: 2.4, r: 0.5, dmg: 16, windup: 1.2, reach: 11, cd: 4, mass: 1, few: true },
+  fox: { name: 'Hồ Tinh', hp: 4500, speed: 4.4, r: 1.3, dmg: 32, windup: 1, reach: 4, cd: 1.6, mass: 30, elite: true, boss: true },
 };
 /** Thanh choáng đầy 100 thì gục `groggy` giây và ăn thêm `more` sát thương. Chỉ quái elite. */
 export const STAGGER = { groggy: 5, more: 1.4, decay: 3 };
@@ -232,9 +240,11 @@ export const CHAPTER_HARD: Record<ChapterId, { hp: number[]; cd: number[]; souls
   1: { hp: [1, 1, 1, 1], cd: [1, 1, 1, 1], souls: FULL },
   2: { hp: [1, 1.18, 1.3, 1], cd: [1, 0.75, 0.7, 1], souls: FULL },
   3: { hp: [1, 1.1, 1.2, 1.25], cd: [1, 0.46, 0.38, 0.34], souls: FULL, mid: { hp: [1.05, 1.1, 1.2, 1.25], cd: [1.4, 0.7, 0.58, 0.42] } },
+  // TẠM: y như chương 3, đo lại khi đủ ba tầng
+  4: { hp: [1, 1.1, 1.2, 1.25], cd: [1, 0.46, 0.38, 0.34], souls: FULL, mid: { hp: [1.05, 1.1, 1.2, 1.25], cd: [1.4, 0.7, 0.58, 0.42] } },
 };
 /** Sát thương của một loài nhân riêng theo chương: đồ tể đánh 73,7% máu class yếu nhất, quá trần 70%; chương 1 và 2 giữ số cũ. */
-export const CHAPTER_DMG: Partial<Record<ChapterId, Partial<Record<EnemyKind, number>>>> = { 3: { brute: 0.94 } };
+export const CHAPTER_DMG: Partial<Record<ChapterId, Partial<Record<EnemyKind, number>>>> = { 3: { brute: 0.94 }, 4: { brute: 0.94 } };
 /** hệ số riêng của chương cho lượt này, 1 ở mức Dễ */
 export const hardOf = (k: 'hp' | 'cd', chapter: ChapterId, level: number, size: number): number => ((level === 2 ? CHAPTER_HARD[chapter] : level === 1 ? CHAPTER_HARD[chapter].mid : undefined)?.[k][size - 1] ?? 1);
 /** lửa hồn đầu lượt */
@@ -434,4 +444,26 @@ export const TREANT = {
    * Cứu: chạy trên bờ từ `in` tới `bank`, nhảy qua nước tới `land`, chạy tới trước tim (`front`), mỗi chặng `legs` giây; vỏ rách lúc `tear`, đứng lại `stay` giây rồi về. Giết: hồn cọp hiện trong `rise` giây rồi vồ `pounces` lượt */
   debt: { wait: 2, /* phía x dương: camera để mặc định thì bờ bên đó nằm trong màn hình, ở mọi kiểu lật tầng */ in: [13.5, -12], bank: [9.5, -11.5], land: [9, -2.4], front: -3.7, legs: [0.5, 0.75, 0.7], tear: 2.45, stay: 0.7, rise: 0.8, pounces: 2 },
   /** trống hội: trùm nhìn trống `gaze` giây, `cd` giây dùng lại được */ drum: { gaze: 3, cd: 20 },
+} as const;
+
+// ── Chương 4 ── Số trong kế hoạch là đã chốt; dòng ghi TẠM thì PR của tầng đó chỉnh.
+/** Quả cầu gỗ lim (server/ball.ts). Bán kính `r` m; trần `max` m/giây; nhanh hơn `hit.from` mà trúng quái thì mất `hit.dmg` máu nhân `SCALE.hp`. */
+export const BALL = {
+  r: 0.8, max: 14, /** TẠM: đòn thường đẩy m/giây, đòn nặng nhân `heavy`, đi chạm */ push: 6, heavy: 2, nudge: 2, /** TẠM: mỗi giây chậm đi m/giây, phần tốc độ còn lại khi dội tường */ drag: 2.5, bounce: 0.8,
+  hit: { from: 5, dmg: 60, /** TẠM: lực văng; trúng quái to thì còn chừng này phần tốc độ */ push: 8, big: 0.4 },
+  /** hố hội: quái choáng `stun` giây, ăn đòn gấp `mul`; hố cáo: quái hồi `heal` phần máu; sau `back` giây quả mới lăn ra từ giữa sân */ goal: { stun: 3, mul: 1.3, heal: 0.25, back: 6 },
+} as const;
+/** Kiệu hoa (server/kieu.ts). Có người trong `near` m và không có quái trong `foe` m thì đi `speed` m/giây, mỗi người thêm nhanh hơn `more` phần; không ai giữ mà có từ `crowd` quái thì lùi `back` m/giây. */
+export const KIEU = {
+  near: 4, foe: 3.5, speed: 1.2, more: 0.15, crowd: 2, back: 0.6, /** nhóm không phải đứng không quá chừng này giây */ idle: 4, /** TẠM: phần máu tối đa hồi mỗi giây trong quầng kiệu đang đi */ heal: 0.01,
+} as const;
+/** Khói hoá gà (server/smoke.ts). Lư hương trúng đòn thì `delay` giây sau phun khói vòng `r` m, hồi `cd` giây. */
+export const SMOKE = {
+  delay: 0.8, r: 3.5, cd: 12, /** quái làm gà mấy giây, tinh nhuệ, ăn đòn gấp `mul` */ foe: { dur: 5, elite: 2.5, mul: 1.5 }, /** người làm gà mấy giây, hệ số tốc độ */ hero: { dur: 4, pace: 1.25 },
+} as const;
+/** Hồ Tinh (server/fox.ts). phases = mốc máu, mỗi đoạn mất ba đuôi; làm đúng việc của đoạn thì hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại. */
+export const FOX = {
+  phases: [0.66, 0.33], tails: 9, heart: { open: 6, mul: 1.6, rest: 6 },
+  /** Món nợ với con cọp ở cả chương (server/fate.ts, server/fox-tiger.ts). Đã giết: Nanh Cọp nhân `fang` sát thương tới hết lượt (TẠM). Đã cứu: kiệu bị từ `roar.from` quái bám thì tiếng gầm làm chúng choáng `roar.stun` giây, `roar.cd` giây một lần; ở đoạn cuối mỗi lần cáo co nhỏ thì cọp ghì thêm `hold` giây */
+  debt: { fang: 1.06, roar: { from: 3, stun: 2, cd: 45 }, hold: 2 },
 } as const;

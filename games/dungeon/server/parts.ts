@@ -59,7 +59,7 @@ export function createParts(s: Sim): Parts {
     const k = r.puzzle?.kind;
     if (k === 'lure' || k === 'shadow') return; // Sleep và Lantern tự lo
     if (k === 'guide') return guide?.start(r);
-    if (k === 'ford' || k === 'fork') return; // chương 3: bộ phận của từng tầng tự lo
+    if (k === 'ford' || k === 'fork' || k === 'putt' || k === 'turntable' || k === 'burrow') return; // chương 3, 4: bộ phận của từng tầng tự lo
     if (k === 'veil') veil.start(r); else if (k === 'realms') realms.start(r); else if (k) puzzles.start(r);
   }, () => capture.owed());
   encounters.home.eel = (r) => tide.spot(r);

@@ -49,4 +49,18 @@ export const LOOKS: Record<LookId, FloorLook> = {
       rim: [1, 0.84, 0.6], unseen: [0.5, 0.48, 0.46], leaves: [0.35, 2.2], rain: 0, shaft: { ray: [0.7, 0.55, 0.32], pool: [0.13, 0.1, 0.05], spark: [1, 0.85, 0.6], dust: [1, 0.86, 0.6], bars: 0 },
     },
   },
+  // Chương 4, màu đầu tiên. Đêm hội: nền lam, đèn lồng ấm
+  fair: {
+    sky: 0x86a4e0, ground: 0x2c2636, moon: 0xb0c8ff, hemi: 0.95, key: 1.4, fog: [0x1c2744, 30, 62], shade: [0.016, 0.026, 0.06], tint: [1.03, 1, 0.99], mist: [0.05, 0.07, 0.15, 0.7, -0.5, 1.1], lamps: 1, abyss: 0x22345c,
+    horizon: 0x3a4470, envSun: 0xffb46a, rim: [0.5, 0.62, 1], cap: [0.2, 0.15, 0.12], unseen: [0.26, 0.3, 0.44],
+    wild: { earth: 0x4c5468, moss: 0x405262, far: 0x2e3c48, bark: 0x54483f, leaf: [0x4f6a6c, 0x5e7a70, 0x455c62], low: 0x4c6a62, stone: 0x6c7484 },
+  },
+  // Đèo đá lúc trời sắp sáng: lạnh, sương, chân trời ửng
+  pass: {
+    sky: 0xb4c6e6, ground: 0x3a3c4c, moon: 0xd0dcf4, sun: [0.55, 0.8, 0.3], hemi: 1.05, key: 1.4, fog: [0x66758f, 30, 62], shade: [0.012, 0.02, 0.036], tint: [1, 1, 1.01], mist: [0.2, 0.25, 0.34, 0.6, -0.5, 1.1], lamps: 0.7, abyss: 0x34465e,
+    horizon: 0x8c88a0, envSun: 0xffc8a0, rim: [0.56, 0.66, 0.86], cap: [0.24, 0.22, 0.22], unseen: [0.4, 0.44, 0.54],
+    wild: { earth: 0x565e6e, moss: 0x48586a, far: 0x46525e, bark: 0x5e544e, leaf: [0x4e6e66, 0x5c7c70, 0x42605c], low: 0x58766c, stone: 0x868e9c },
+  },
+  // Hang ngọc lam, nến cưới đỏ, khói tím
+  foxden: { sky: 0x7ccfc4, ground: 0x341a30, moon: 0x94dcd6, shade: [0.02, 0.05, 0.06], tint: [1.04, 0.99, 0.99], hemi: 0.95, key: 1.45, mist: [0.09, 0.05, 0.15, 1.2, -0.9, 1.5], lamps: 0.85, abyss: 0x1c5050 },
 };

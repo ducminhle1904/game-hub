@@ -13,7 +13,7 @@ import * as combat from './combat.ts';
 import type { Proj, Tele } from './combat.ts';
 import { giveRandomBoon, pick, sendDraft, settle, startDraft } from './draft.ts';
 import type { Draft } from './draft.ts';
-import { heartOf } from './fate.ts';
+import { debtOf, heartOf } from './fate.ts';
 import { dropCarry, tickItems, useKey } from './items.ts';
 import type { Flight } from './items.ts';
 import { createParts } from './parts.ts';
@@ -59,7 +59,7 @@ export class Game implements Sim {
   active: FloorRoom | null = null;
   lamp: Sim['lamp'] = null;
   raft: Sim['raft'] = null;
-  fate?: Fate;
+  fate?: Fate; savers: string[] = [];
   projs: Proj[] = []; teles: Tele[] = []; zones: Zone[] = []; flights: Flight[] = [];
   draft: Draft | null = null;
   private timers: { at: number; fn: () => void }[] = [];
@@ -193,13 +193,16 @@ export class Game implements Sim {
   }
 
   // ── Vòng chơi ──
-  start(): void {
+  /** carry: số phận con cọp của lượt vừa xong, khi đi tiếp từ chương trước */
+  start(carry?: Fate): void {
     this.seed = (this.opts.seed?.() ?? Math.floor(Math.random() * 0x7fffffff)) >>> 0;
     this.chapter = this.host.chapter;
     this.souls = soulsOf(this.chapter, this.level); this.started = this.now; this.over = null;
     // đi tiếp từ phòng thử sang chương sau thì vào từ tầng 1 như thường
     const entry = testEntry(this.force), test = entry?.chapter === this.chapter ? entry : undefined;
-    this.fate = test?.fate;
+    const owes = this.chapter === 4, all = this.players();
+    this.fate = test ? test.fate : owes ? carry ?? debtOf(all) : undefined;
+    this.savers = (test ? owes && test.fate === 'saved' ? all : [] : owes ? all.filter((p) => p.tiger === 'saved') : []).map((p) => p.name);
     const floors = CHAPTERS[this.chapter].floors.map((_, i) => i + 1);
     const has = (...kinds: string[]) => floors.some((n) => this.build(n, this.seed, 1, this.chapter).rooms.some((r) => kinds.includes(r.puzzle?.kind ?? '')));
     // ép câu đố: dò hạt tới khi có tầng chứa nó
@@ -215,7 +218,7 @@ export class Game implements Sim {
     else if (f === 'win' || f === 'lose') this.later(2, () => this.finish(f === 'win'));
   }
   stop(): void {
-    this.phase = 'lobby'; this.draft = null; this.over = null; this.fate = undefined; this.active = null; this.lamp = null; this.raft = null;
+    this.phase = 'lobby'; this.draft = null; this.over = null; this.fate = undefined; this.savers = []; this.active = null; this.lamp = null; this.raft = null;
     this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = []; this.pets = []; this.pigCrates = [];
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear(); this.fakes.clear(); this.dreams.clear();
     for (const p of this.players()) { p.heart = 0; p.freshen(); p.ready = false; p.boons = []; }
@@ -255,7 +258,7 @@ export class Game implements Sim {
       stats: this.players().map((p) => ({ id: p.id, name: p.name, cls: p.cls, ...(Object.fromEntries(Object.entries(p.stats).map(([k, v]) => [k, Math.round(v)])) as unknown as Stats) })),
       fate: this.fate, trial: testEntry(this.force) ? true : undefined,
     };
-    for (const p of this.players()) { p.ready = false; p.out?.(JSON.stringify({ t: 'over', ...this.over })); }
+    for (const p of this.players()) { p.ready = false; if (this.chapter === 3 && this.fate) p.tiger = this.fate; p.out?.(JSON.stringify({ t: 'over', ...this.over })); }
     this.host.ended(win, this.over.stats);
     this.changed();
   }
@@ -263,8 +266,8 @@ export class Game implements Sim {
   /** rương đã mở của tầng này: lưu lại để dựng lại không phát phép lần nữa */
   openChests(): number[] { return [...this.objs.values()].filter((o) => o.kind === 'chest' && o.st === 1).map((o) => o.id); }
   /** Tiếp tục lượt đã lưu, từ đầu tầng (hoặc từ vòng chọn phép). */
-  resumeRun(n: number, seed: number, souls: number, drafting: boolean, chapter: ChapterId = 1, elapsed = 0, chests: number[] = [], fate?: Fate): void {
-    this.chapter = chapter; this.fate = fate; this.seed = seed; this.souls = souls; this.started = this.now - elapsed;
+  resumeRun(n: number, seed: number, souls: number, drafting: boolean, chapter: ChapterId = 1, elapsed = 0, chests: number[] = [], fate?: Fate, savers: string[] = []): void {
+    this.chapter = chapter; this.fate = fate; this.savers = savers; this.seed = seed; this.souls = souls; this.started = this.now - elapsed;
     this.enterFloor(n);
     for (const id of chests) { const o = this.objs.get(id); if (o?.kind === 'chest') this.setObj(o, 1); }
     for (const p of this.players()) { p.heart = this.heart; p.freshen(); }
@@ -272,7 +275,7 @@ export class Game implements Sim {
   }
 
   /** máu tối đa thêm của mỗi người, từ rương tim */
-  private get heart(): number { return heartOf(this.fate, this.n, this.objs.values()); }
+  private get heart(): number { return heartOf(this.fate, this.chapter, this.n, this.objs.values()); }
   /** Mở rương tim: ai cũng đứng dậy, đầy máu, và thêm máu tối đa tới hết lượt. */
   giveHeart(by: Player): void {
     for (const q of this.players()) {
@@ -288,7 +291,7 @@ export class Game implements Sim {
       if (this.floor.objs.some((q) => q.id === o.id)) objs.push([o.id, o.st, o.v, o.x, o.z]);
       else extra.push(o);
     }
-    p.out?.(json({ t: 'floor', ch: this.chapter, n: this.n, seed: this.seed, size: this.size, objs, extra, done: [...this.done], active: this.active?.id, zones: this.zones.map(zoneEvent), fate: this.fate, now: this.now }));
+    p.out?.(json({ t: 'floor', ch: this.chapter, n: this.n, seed: this.seed, size: this.size, objs, extra, done: [...this.done], active: this.active?.id, zones: this.zones.map(zoneEvent), fate: this.fate, savers: this.savers.length ? this.savers : undefined, now: this.now }));
   }
   /** người vừa nối lại */
   resend(p: Player): void {

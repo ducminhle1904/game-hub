@@ -91,7 +91,8 @@ export interface Sim {
   /** nhớ qua các tầng của một lượt */ readonly memo: { seen: TrickId[]; /** người vừa bị bắt */ last: number; /** số lần mỗi người bị bắt */ taken: Map<number, number>; /** lời thì thầm chưa lộ */ pact: { id: number; boon: string } | null };
   /** ép một trò hay câu đố khi thử, '' = bốc thường */ readonly force: string;
   /** chương của lượt */ readonly chapter: ChapterId;
-  /** chương 3: số phận con cọp, theo cả lượt và cả bản lưu; undefined = chưa chọn */ fate?: Fate;
+  /** chương 3, 4: số phận con cọp, theo cả lượt và cả bản lưu; undefined = chưa chọn, chưa từng gặp */ fate?: Fate;
+  /** chương 4: tên những người từng cứu cọp, chốt lúc bắt đầu lượt */ readonly savers: readonly string[];
   /** chung một màn hình */ readonly couch: boolean;
   readonly n: number; readonly level: 0 | 1 | 2;
   /** đèn rước của tầng, bán kính 0 = tắt; null = tầng không có đèn */ lamp: { x: number; z: number; r: number } | null;
