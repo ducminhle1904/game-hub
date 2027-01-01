@@ -148,7 +148,7 @@ export class Gfx implements GfxApi {
   get cleared(): boolean { return this.turnTo === 1; }
   /** Đẩy sương ra xa thêm `far` mét, từ từ: phòng trùm rộng thì camera lùi xa vẫn thấy rõ cả sân. 0 = sương của diện mạo. */
   private airy = 0; private airyTo = 0;
-  airOut(far: number): void { this.airyTo = far; }
+  airOut(far: number, snap = false): void { this.airyTo = far; if (snap && this.airy !== far) { this.airy = far; this.applySky(); } }
   /** Ghi mọi màu của diện mạo, hoà `turn` phần sang `after`. */
   private applySky(): void {
     const a = this.look, z = this.after ?? a, t = this.turn, fog = this.scene.fog as THREE.Fog;

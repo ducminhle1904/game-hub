@@ -120,6 +120,7 @@ export interface CampApi {
   /** relics: nhân vật của mình bước tới cầm di vật này */ take(i: number): void;
   relicMarks(): readonly RelicMark[];
   /** gọi trước khi sang win, lose: màn kết ở ngoài rừng kèm số phận con cọp, null = trong hầm */ outdoors(e: { fate?: Fate } | null): void;
+  /** camera đang lùi xa thêm bao nhiêu mét, để đẩy sương ra theo */ readonly far: number;
   /** tải sẵn model của màn kết ngoài rừng */ loadEnds(): Promise<void>;
   /** người trong phòng, dùng cho mọi góc; relics: ready = đã chọn xong */ seats(list: CampSeat[], solo: boolean): void;
   /** nhân vật của mình diễn chiêu lên bù nhìn; null = thôi */ demo(s: Slot | null): void;

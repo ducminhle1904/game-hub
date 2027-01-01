@@ -25,9 +25,9 @@ const DAWN: Tone = { earth: 0xa8977c, moss: 0x86a062, bark: 0x8a6a4e, leaf: [0x8
 const NIGHT: Tone = { earth: 0x565a5c, moss: 0x4a5656, bark: 0x54483f, leaf: [0x5f6e66, 0x6e7c70, 0x525c58], low: 0x55665a, stone: 0x6e7478, bamboo: 0xb8c4c0 };
 
 /** đất phẳng chỗ nhóm đứng, dâng dần ra rừng */
-const high = (x: number, z: number) => smooth(8, 16, Math.hypot(x * 0.8, z + 1)) * (Math.sin(x * 0.4 + 1) * Math.cos(z * 0.33) * 0.35 + 0.4);
+const high = (x: number, z: number) => smooth(8, 16, Math.hypot(x * 0.8, Math.min(0, z + 1))) * (Math.sin(x * 0.4 + 1) * Math.cos(z * 0.33) * 0.35 + 0.4);
 function ground(tone: Tone): THREE.BufferGeometry {
-  const g = new THREE.PlaneGeometry(90, 56, 72, 46).rotateX(-Math.PI / 2).translate(0, 0, -12), p = g.attributes.position;
+  const g = new THREE.PlaneGeometry(90, 86, 72, 70).rotateX(-Math.PI / 2).translate(0, 0, 3), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, high(p.getX(i), p.getZ(i)));
   paint(g, (x, _y, z) => {
     const n = Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.4) * Math.cos(z * 0.8 + Math.sin(x * 0.5)) * 0.5 + 0.5;
@@ -107,6 +107,20 @@ function shafts(): THREE.Mesh {
   return m;
 }
 
+/** Mắt cọp là hai khối trắng tự sáng, hợp với đêm; giữa nắng thì nhợt mất ánh nhìn nên nhuộm hổ phách và thêm con ngươi. Chỗ mắt lấy từ các đỉnh tự sáng của model. */
+function pupils(a: Actor): void {
+  const m = a.mesh as THREE.SkinnedMesh, { position: p, color: c, skinIndex: s } = m.geometry.attributes, v = new THREE.Vector3(), sides = [new THREE.Box3(), new THREE.Box3()], mat = new THREE.MeshBasicMaterial({ color: 0x120a06 });
+  a.u.uGlow.value.setRGB(0.04, -0.1, -0.24);
+  let bone = -1;
+  for (let i = 0; i < p.count; i++) if (c.getW(i) > 0.5) { bone = s.getX(i); v.fromBufferAttribute(p, i).applyMatrix4(m.bindMatrix).applyMatrix4(m.skeleton.boneInverses[bone]); sides[+(v.x > 0)].expandByPoint(v); }
+  if (bone < 0) return;
+  for (const b of sides) {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), mat), d = b.getSize(new THREE.Vector3());
+    b.getCenter(o.position); o.position.x += Math.sign(o.position.x) * d.x * 0.22; o.position.z += d.z * 0.3; o.scale.set(0.8, 1.15, 0.8);
+    m.skeleton.bones[bone].add(o);
+  }
+}
+
 const LEAVES = 70;
 export class ForestEnd {
   readonly win = new THREE.Group(); readonly lose = new THREE.Group();
@@ -138,7 +152,7 @@ export class ForestEnd {
     down.brows.forEach((b, i) => { b.rotation.z = i ? 0.3 : -0.3; }); down.arms[0].rotation.z = 0.3; down.arms[1].rotation.z = 0.9;
     down.root.rotation.y = -0.3; lie.add(down.root); lie.rotation.z = 1.36; lie.scale.setScalar(1.45); lie.position.set(4.3, 1.1, -9.2); this.win.add(lie);
     const cub = (this.tiger = new Actor(FOES.tiger, false));
-    cub.reset(6.9, -6.4, 1.6); cub.both('tiger/idle', 0.01); cub.mesh.castShadow = true; this.win.add(cub.root);
+    cub.reset(6.9, -6.4, 1.6); cub.both('tiger/idle', 0.01); cub.mesh.castShadow = true; pupils(cub); this.win.add(cub.root);
     for (const [n, yaw] of [['chest', -0.35], ['neck', -0.75], ['head', -0.75]] as const) { const o = cub.root.getObjectByName(n); if (o) this.turn.push({ o, base: o.quaternion.clone(), yaw }); }
     const flake = new THREE.PlaneGeometry(0.2, 0.12);
     this.leaves = new THREE.InstancedMesh(flake, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), LEAVES);
@@ -160,6 +174,8 @@ export class ForestEnd {
     this.rain = new Rain(); this.lose.add(this.rain.mesh);
   }
 
+  /** màn hình dọc thì cọp đứng vào gần giữa để không bị cắt; half = nửa bề ngang khung ở chỗ nhóm đứng (m) */
+  fit(half: number): void { if (this.tiger) this.tiger.root.position.x = Math.min(6.9, Math.max(3.6, half - 2.4)); }
   updateWin(dt: number, t: number, x0: number, P: Sprites): void {
     const saved = this.fate === 'saved', a = this.tiger!;
     a.root.visible = saved;

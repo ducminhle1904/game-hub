@@ -140,6 +140,7 @@ export class CampRooms {
   outdoors(e: { fate?: Fate } | null): void { this.wild = !!e; this.ends.fate = e?.fate; if (e) void this.ends.load(); }
   loadEnds(): Promise<void> { return this.ends.load(); }
   outside(k: CampView): k is 'win' | 'lose' { return this.wild && (k === 'win' || k === 'lose'); }
+  /** màn kết ngoài rừng: màn hình dọc thì camera lùi xa thêm chừng này (m), sương phải lùi theo */ far = 0;
   /** đang xem cảnh mà model chưa về */ get waiting(): boolean { return this.outside(this.kind) && !this.ends.ready; }
   /** xếp người vào chỗ của khu đang xem, mình đứng chỗ đầu; trả về danh sách cho Actors */
   sit(list: CampSeat[]): ViewPlayer[] {
@@ -215,6 +216,7 @@ export class CampRooms {
       // vào khung: camera trôi nhẹ tới
       const d = back(win ? 17 : 17.5, 6.2) * (1 + (1 - ease(0, 1.6, this.age)) * 0.12 * sway);
       const y = win ? 1.7 : 2.5, up = wild ? 0.15 : 0.26;
+      this.far = wild ? Math.max(0, d - 20) : 0; if (wild) this.ends.fit(d * t(g.fov) * aspect);
       g.to.set(x, y, -1.8); g.pos.set(x + drift, y + d * up, -1.8 + d * 0.966);
     }
   }

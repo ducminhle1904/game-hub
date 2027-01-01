@@ -49,7 +49,7 @@ function frame(now: number): void {
   if (dt <= 0) return;
   ms += (dt * 1000 - ms) * 0.05;
   info.reset();
-  camp.update(dt, now / 1000, gfx.camera);
+  camp.update(dt, now / 1000, gfx.camera); gfx.airOut(camp.far, true);
   fx.update(dt, ctx.now(), gfx.camera, gfx.pixelRatio);
   gfx.render(dt, camp.focus, camp.dist);
   camp.marks().forEach((m, i) => { for (const [k, x, y] of [[0, m.x, m.y], [1, m.hx, m.hy]]) { const d = dots[i * 2 + k]; d.hidden = false; d.style.left = `${x}px`; d.style.top = `${y}px`; } });

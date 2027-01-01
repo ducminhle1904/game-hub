@@ -852,7 +852,7 @@ function frame(t: number): void {
     couchHud = couchFrame(dt);
   } else {
     ctl.take(); ctl.takeWheel();
-    if (camping) { camp.update(dt, t / 1000, gfx.camera); actors.update(dt, t / 1000, gfx.camera); if (room && !couch.on) ui.seats(camp.marks()); if (draft) ui.relics(camp.relicMarks()); }
+    if (camping) { camp.update(dt, t / 1000, gfx.camera); gfx.airOut(camp.far, true); actors.update(dt, t / 1000, gfx.camera); if (room && !couch.on) ui.seats(camp.marks()); if (draft) ui.relics(camp.relicMarks()); }
   }
   audio.bed(!camping ? floor && bedOf(floor.look, actors.fangOn, gfx.cleared) : campAt === 'win' || campAt === 'lose' ? endBed : null);
   if (couch.on) { if (!couchHud) ui.tags([]); couchUi.frame(couchHud); }
@@ -861,7 +861,7 @@ function frame(t: number): void {
   if (loading && !camping) return;
   if (!stage && !camping) return;
   fx.update(dt, ctx.now(), gfx.camera, gfx.pixelRatio);
-  gfx.airOut(floor?.rooms[here]?.boss === 'tiger' && !camping ? TIGER.airy : 0);
+  if (!camping) gfx.airOut(floor?.rooms[here]?.boss === 'tiger' ? TIGER.airy : 0);
   sleepFx.update(dt, camping ? NO_FOES : sleepFeed); tigerFx.update(dt, camping ? NO_FOES : sleepFeed, view, actors);
   if (!camping) stage?.bamboo?.update(dt, ctx.now(), net.time, sleepFeed);
   gfx.render(dt, camping ? camp.focus : rig.focus, camping ? camp.dist : rig.dist);
