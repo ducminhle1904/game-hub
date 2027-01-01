@@ -184,7 +184,7 @@ function fringe(k: Kit, r: Room, slots: Slot[], y: Yard): void {
     const t = k.range(-1.1, 1.1), out = k.range(0.5, tight ? 0.8 : 1.3), half = k.range(0.8, 1.5), kind: ClumpKind = k.rand() < 0.68 ? 'bush' : k.rand() < 0.6 ? 'rock' : 'log';
     // vật nằm vắt qua mép trong của hàng cây nên không có kẽ phía sau
     const x = s.x + s.nz * t + s.nx * (out / 2 - 0.1), z = s.z - s.nx * t + s.nz * (out / 2 - 0.1), yaw = (Math.atan2(s.nx, s.nz) * 180) / Math.PI;
-    if (k.objs.some((o) => o.room === r.id && Math.hypot(o.x - x, o.z - z) < 2.2)) continue;
+    if (k.objs.some((o) => o.room === r.id && Math.hypot(o.x - x, o.z - z) < (o.kind === 'shrine' ? 3.6 : 2.2))) continue;
     clump(k, y, kind, x, z, half, out / 2 + 0.1, yaw);
   }
 }
@@ -204,7 +204,8 @@ export function furnishWild(k: Kit, r: Room, slots: Slot[], own?: Plan['furnish'
   const c = mid(r), y = Yard.of(k, r), first = k.wild!.clumps.length;
   if (r.own) own?.(k, r, slots, y);
   if (r.kind === 'fight' && !r.own) { glade(k, r, slots, y); r.spots = spots(r); }
-  if (r.kind === 'boss') r.spots = [{ x: c.x, z: c.z - 4 }, ...spots(r).slice(8)];
+  for (const p of r.rocks ?? []) clump(k, y, 'boulder', p.x, p.z, 0.9, 0.9, 0);
+  if (r.kind === 'boss') r.spots ??= [{ x: c.x, z: c.z - 4 }, ...spots(r).slice(8)];
   if (r.kind === 'secret') coffer(k, r, slots, y);
   if (r.kind === 'exit') { k.obj('stairs', c.x, c.z, 0, r.id); y.add(k.solids[k.solids.length - 1]); }
   if (r.kind === 'camp') { k.obj('camp', c.x, c.z - 0.5, 0, r.id); k.light(c.x, 1.4, c.z - 0.5, 0xff7a28, 7, 12); y.add(k.solids[k.solids.length - 1]); }

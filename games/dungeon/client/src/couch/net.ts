@@ -10,6 +10,7 @@ import { CHAPTERS, nextChapter } from '../../../shared/chapters.ts';
 import type { ClassId, ClientMsg, ObjDef, RoomInfo, RoomSettings, SelfState, ServerMsg, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import { findUse } from '../use.ts';
+import type { Use } from '../use.ts';
 import { titles } from '../ui/titles.ts';
 import { Drive, PAD } from './drive.ts';
 import type { DriveCtx, DriveOut } from './drive.ts';
@@ -31,7 +32,7 @@ export interface Seat {
   link: Link | null; /** id người chơi trong phòng, 0 = chưa vào */ id: number;
   inbox: string[]; /** snapshot mới nhất chưa đọc: ghế không nuôi màn hình chỉ cần `me` */ raw: string;
   self: SelfState | null; draft: Draft | null; /** ô an toàn riêng của ghế này */ seer: Extract<ServerMsg, { t: 'seer' }> | null; chosen: boolean;
-  drive: Drive; ring: DriveOut['ring']; q: number; lost: number; hurtAt: number; use: string | null;
+  drive: Drive; ring: DriveOut['ring']; q: number; lost: number; hurtAt: number; use: Use | null;
   /** lúc đánh thường gần nhất, để đánh dấu con đang bị ngắm */ struck: number;
   /** đang gục, hồn ma hay bị nhốt; hết thì chỉ chỗ */ hidden: boolean;
   /** bị dây ghì ở mép; không đẩy cần */ blocked: boolean; /** lần cuối bị ghì (giây) */ blockedAt: number; idle: boolean;
@@ -322,14 +323,14 @@ export class CouchNet {
     // phần riêng của ghế không nuôi màn hình: đọc một lần mỗi khung
     if (s.raw) { s.self = (JSON.parse(s.raw) as Snap).me; s.raw = ''; }
     const had = s.use;
-    s.use = info.phase === 'floor' && me ? findUse(me, me, this.snap!.p, c.objs, (id) => info.players.find((x) => x.id === id)?.name ?? 'Đồng đội')?.text ?? null : null;
+    s.use = info.phase === 'floor' && me ? findUse(me, me, this.snap!.p, c.objs, (id) => info.players.find((x) => x.id === id)?.name ?? 'Đồng đội') : null;
     // việc mới hiện ra: rung nhẹ cho biết
     if (s.use && !had) pad.send({ t: 'buzz', ...{ kind: 'tick' } });
     const g = c.grid, grid = g && this.secret(s) && s.seer!.room === g.room ? { cols: g.nx, rows: g.nz, on: s.seer!.safe!, turn: Math.round((c.camYaw * 180) / Math.PI) } : undefined;
     const d = s.draft;
     pad.show(padUi({
       seat: s.seat, zoom: this.zoom, name: s.name, phase: info.phase, host: s.id === info.host, paused: this.paused, chosen: s.chosen, cls: p?.cls ?? 'warrior', ready: !!p?.ready,
-      s: me, self: s.self, now: this.time, hurt: this.time - s.hurtAt < 0.45, use: s.use, chop: s.drive.chop, win: this.win, next: this.next, grid, title: this.given.get(s.id),
+      s: me, self: s.self, now: this.time, hurt: this.time - s.hurtAt < 0.45, use: s.use?.text, wait: s.use?.wait, chop: s.drive.chop, win: this.win, next: this.next, grid, title: this.given.get(s.id),
       draft: d && { list: d.list, whisper: d.whisper, done: d.done.includes(s.id) },
     }));
   }

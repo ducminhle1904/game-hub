@@ -452,6 +452,8 @@ export class Actors implements ActorsApi {
       const a = this.fs.get(e.id), atk = a?.def.atk;
       if (a?.def.make) { a.wind = a.windDur = e.dur; a.atk = e.n; return; }
       if (!a || !atk?.length) return;
+      // dur 0: đang gồng thì bị ngắt, để dáng trúng đòn lên
+      if (!e.dur) { a.busy = a.atkHit = 0; return; }
       const x = atk[e.n % atk.length], rate = x.hit / Math.max(0.2, e.dur);
       a.both(x.clip, 0.12, rate, true, true);
       a.atkHit = x.hit; a.busy = e.dur + (x.rest ?? 0.45); a.full = true;
@@ -860,7 +862,8 @@ export class Actors implements ActorsApi {
       if (st & EF.GROGGY) this.stars(a);
     } else if (a.low) {
       if (a.atkHit && a.low.time >= a.atkHit) { a.low.rate = 1.5; a.up!.rate = 1.5; a.atkHit = 0; }
-      if (st & EF.GROGGY) { a.both('Hit_B', 0.2, a.def.beast ? 1 : 0.25, !a.def.beast); this.stars(a); }
+      if (st & EF.PINNED) a.both('Hit_B', 0.1, 1.5);
+      else if (st & EF.GROGGY) { a.both('Hit_B', 0.2, a.def.beast ? 1 : 0.25, !a.def.beast); this.stars(a); }
       else if (st & EF.SLEEP) {
         // cụm ngủ: kẻ nằm kẻ ngồi, thở chậm; Tướng Ngủ luôn nằm
         const fresh = !a.bed;

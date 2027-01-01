@@ -276,8 +276,8 @@ void main(){ float r = length(vec2(p.x, p.y - 2.75)), side = p.y > 2.75 ? r : ab
   // cây đổ chỉ có ở tầng vỏ rừng: hình ở `WILD`
   tree: () => {}, notch: () => {}, thorn: () => {},
   // Chương 3, TẠM: PR của từng tầng thay bằng model
-  stalk: stub(0.5, 1, 0.5, 0x8a9a50), bamboo: stub(2, 2, 0.4, 0xd8cfa0),
-  soul: stub(0.5, 1.2, 0.5, 0xb8e0e8), shrine: stub(1.6, 1.8, 1.2, 0x8a4038), drum: stub(1, 1.2, 1, 0xa03828), bone: stub(0.6, 0.3, 0.3, 0xf0e8d0), blade: stub(0.3, 1.1, 0.15, 0xb0b8c0),
+  // stage-bamboo.ts vẽ
+  stalk: () => {}, bamboo: () => {}, soul: () => {}, shrine: () => {}, drum: () => {}, bone: stub(0.6, 0.3, 0.3, 0xf0e8d0), blade: stub(0.3, 1.1, 0.15, 0xb0b8c0),
 };
 /** Dáng riêng của món ở vỏ rừng: cửa là hai cánh rễ co về hai gốc khi mở (khung do `Forest` vẽ), lối ra là vòm rễ bị bụi rễ bịt tới khi mở khoá. */
 const WILD: Partial<Record<ObjKind, (v: ObjView, look: WildLook, alt: boolean) => void>> = {
