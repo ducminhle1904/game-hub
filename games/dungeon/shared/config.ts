@@ -231,7 +231,7 @@ const FULL = [SOULS.start, SOULS.start, SOULS.start];
 export const CHAPTER_HARD: Record<ChapterId, { hp: number[]; cd: number[]; souls: number[]; mid?: { hp: number[]; cd: number[] } }> = {
   1: { hp: [1, 1, 1, 1], cd: [1, 1, 1, 1], souls: FULL },
   2: { hp: [1, 1.18, 1.3, 1], cd: [1, 0.75, 0.7, 1], souls: FULL },
-  3: { hp: [1, 1, 1.1, 1.1], cd: [1, 0.66, 0.47, 0.36], souls: FULL, mid: { hp: [1.05, 1.1, 1.2, 1.25], cd: [1.4, 0.8, 0.75, 0.5] } },
+  3: { hp: [1, 1.1, 1.2, 1.25], cd: [1, 0.62, 0.45, 0.34], souls: FULL, mid: { hp: [1.05, 1.1, 1.2, 1.25], cd: [1.4, 0.8, 0.75, 0.5] } },
 };
 /** Sát thương của một loài nhân riêng theo chương: đồ tể đánh 73,7% máu class yếu nhất, quá trần 70%; chương 1 và 2 giữ số cũ. */
 export const CHAPTER_DMG: Partial<Record<ChapterId, Partial<Record<EnemyKind, number>>>> = { 3: { brute: 0.94 } };
@@ -419,10 +419,10 @@ export const HEART_CHEST = 1;
 /** Mộc Tinh (server/treant.ts). Mảng bốn số là theo số người. Chỉnh độ khó bằng nhịp, không tăng sát thương.
  * phases = mốc máu; vỏ còn nguyên ăn `bark` sát thương; tim hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại; rest = giây nghỉ sau mỗi đòn; back = lùi sau tâm sân (m); calm = giây không có đòn nào lúc chuyển đoạn */
 export const TREANT = {
-  phases: [0.65, 0.3], /** nhân máu gốc, cho trận dài 90 đến 150 giây ở mọi cỡ */ hp: [1.5, 1.36, 1.5, 1.6], bark: 0.5, /** đoạn kéo dài quá `from` giây mà nhóm đã làm đúng việc ít nhất một lần thì vỏ nứt dần: cứ mỗi giây ăn thêm `rate` phần sát thương, nên đoạn nào cũng kết thúc được */ crack: { from: 25, rate: 0.1 }, /** more: trong cùng một đoạn, mỗi lần làm đúng việc sau lần đầu thì tim hở lâu thêm chừng này giây, để nhóm đánh yếu không bị kẹt lâu ở một đoạn */ heart: { open: 6, mul: 1.6, rest: 6, more: 1.5 }, rest: [0.8, 0.95, 0.4, 0.25], /** cả nhóm chỉ còn một người đứng thì nghỉ chừng này, để còn kịp cứu */ alone: 1.8, back: 7, calm: 2,
+  phases: [0.65, 0.3], /** nhân máu gốc, cho trận dài 90 đến 150 giây ở mọi cỡ */ hp: [1.25, 1.28, 1.2, 1.25], bark: 0.5, /** đoạn kéo dài quá `from` giây mà nhóm đã làm đúng việc ít nhất một lần thì vỏ nứt dần: cứ mỗi giây ăn thêm `rate` phần sát thương, nên đoạn nào cũng kết thúc được */ crack: { from: 20, rate: 0.15 }, /** more: trong cùng một đoạn, mỗi lần làm đúng việc sau lần đầu thì tim hở lâu thêm chừng này giây, để nhóm đánh yếu không bị kẹt lâu ở một đoạn */ heart: { open: 6, mul: 1.6, rest: 6, more: 1.5 }, rest: [0.8, 0.95, 0.4, 0.25], /** cả nhóm chỉ còn một người đứng thì nghỉ chừng này, để còn kịp cứu */ alone: 1.3, back: 7, calm: 2,
   /** quả chín rơi ra mỗi lần tim hở, theo số người */ ripe: [1, 1, 1, 1],
   /** rễ cái che tim ở đoạn 1: tâm cách thân `z` m về phía trước, bán kính `r`; trồi lên mất `rise` giây; cây đổ lệch hướng nó tối đa `snap` nấc 15 độ thì khớp hẳn vào */ root: { z: 1.6, r: 1.8, rise: 1.5, snap: 2 },
-  /** rễ trồi: vòng, giây báo, rồi thêm `more` chỗ cách nhau `gap` giây */ rise: { r: 1.8, warn: 1, dmg: 28, more: [1, 1, 4, 7], gap: 0.4, small: 17 },
+  /** rễ trồi: vòng, giây báo, rồi thêm `more` chỗ cách nhau `gap` giây */ rise: { r: 1.8, warn: 1, dmg: 28, more: [0, 1, 4, 7], gap: 0.4, small: 17 },
   /** rễ quất: dải dài `len`, rộng `w` từ gốc */ lash: { len: 24, w: 2.6, warn: 1.1, dmg: 33 },
   /** quét gốc khi có người cách thân dưới `near` m */ sweep: { r: 5, near: 4.6, warn: 1.1, dmg: 26, push: 9 },
   /** quả gỗ: rung `shake` giây, báo `warn` giây rồi lăn `speed` m/giây dọc lối cách tâm sân `x` m, từ sau tâm `from` m, dài `len`, rộng `w`; thân quả dày `thick` m. wait = giây tới quả sau khi quả này đi hụt, khi tim vừa khép; hụt `miss` quả liền thì quả sau rơi về bên tre đang mọc nên tự dội, Kẻ Gõ Tre không lật được */
