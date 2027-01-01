@@ -6,7 +6,7 @@ import { buildGrass, type Grass } from '@hub/core/render/grass.ts';
 import { yardOf } from '../../../shared/treant.ts';
 import type { ClumpKind, FloorData, Wild } from '../../../shared/types.ts';
 import { DETAIL } from './cutaway.ts';
-import { LANTERN, LANTERN_NODE, OVER, TREES, wood } from './forest-shapes.ts';
+import { DEN_OVER, LANTERN, LANTERN_NODE, OVER, TREES, wood } from './forest-shapes.ts';
 import { LOOKS, type WildLook } from './looks.ts';
 import { MAT, shiny, surface } from './materials.ts';
 import { Rain } from './stage-rain.ts';
@@ -123,7 +123,9 @@ export class Forest {
     }
     this.batch(low, LOW, false);
 
-    const solid: Item[] = wild.clumps.map((c) => ({ g: c.kind, x: c.x, y: 0, z: c.z, r: (c.r * Math.PI) / 180, s: [c.hx * 1.06, CLUMP_H[c.kind], c.hz * 1.08], c: tint(c.kind === 'bush' ? look.leaf[Math.floor(rand() * 3)] : c.kind === 'log' || c.kind === 'stump' ? look.bark : look.stone) }));
+    // bụi lấn vào chân hang cọp thì thấp xuống, không thì hang hạ là ngọn bụi đâm lên khỏi đá
+    const den = wild.sets.find((o) => o.kind === 'den'), tall = (c: (typeof wild.clumps)[number]) => CLUMP_H[c.kind] * (den && c.kind === 'bush' && Math.hypot(c.x - den.x, c.z - den.z) < 5 ? 0.7 : 1);
+    const solid: Item[] = wild.clumps.map((c) => ({ g: c.kind, x: c.x, y: 0, z: c.z, r: (c.r * Math.PI) / 180, s: [c.hx * 1.06, tall(c), c.hz * 1.08], c: tint(c.kind === 'bush' ? look.leaf[Math.floor(rand() * 3)] : c.kind === 'log' || c.kind === 'stump' ? look.bark : look.stone) }));
     // cổng và khung cửa rễ có sẵn hai gốc đúng chỗ hai trụ; lối thông trống mới dùng trụ rời
     const white = new THREE.Color(0xffffff), frames = [...wild.gates.map((g) => ({ ...g, g: 'gate' })), ...f.objs.filter((o) => o.kind === 'door' && !wild.gates.some((g) => Math.hypot(g.x - o.x, g.z - o.z) < 1)).map((o) => ({ x: o.x, z: o.z, r: o.r, g: 'roots_frame' }))];
     for (const o of frames) for (const [g, y] of [[o.g, 0], [`${o.g}_over`, OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
@@ -133,7 +135,7 @@ export class Forest {
       for (const a of [-2.8, 2.8]) for (const b of [-1.3, 1.3]) solid.push({ g: 'hall_post', x: hall.x + a * Math.cos(r) + b * Math.sin(r), y: 0, z: hall.z - a * Math.sin(r) + b * Math.cos(r), r, s: one, c });
     }
     for (const p of wild.posts) if (!frames.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2.5)) solid.push({ g: 'post', x: p.x, y: 0, z: p.z, r: rand() * 6.283, s: [1, 0.9 + rand() * 0.25, 1], c: tint(look.bark) });
-    for (const o of wild.sets) for (const [g, y] of [[o.kind, 0], [`${o.kind}_over`, OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
+    for (const o of wild.sets) for (const [g, y] of [[o.kind, 0], [`${o.kind}_over`, o.kind === 'den' ? DEN_OVER : OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
     for (const p of f.props) if (p.m === LANTERN) solid.push({ g: LANTERN_NODE, x: p.x, y: p.y ?? 0, z: p.z, r: (p.r * Math.PI) / 180, s: [p.s ?? 1, p.s ?? 1, p.s ?? 1], c: white });
     this.batch(solid, MAT.wall, true);
 

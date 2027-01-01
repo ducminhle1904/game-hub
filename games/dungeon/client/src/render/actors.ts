@@ -503,6 +503,7 @@ export class Actors implements ActorsApi {
         a = this.take(kind, FOES[kind], kind === 'lurker' || kind === 'tiger'); a.id = s[0]; a.reset(s[2], s[3], s[4]); a.both(a.def.idle, 0.01, 1, false, false, idlePhase(a));
         if (this.spawned.delete(s[0]) || s[6] & EF.SPAWN) this.appear(a);
         this.fs.set(s[0], a);
+        if (this.missed?.id === s[0]) { const e = this.missed; this.missed = null; this.tiger(e); }
       }
       a.stamp = stamp;
       this.snapF.set(s[0], s);
@@ -618,11 +619,16 @@ export class Actors implements ActorsApi {
       a.both(clip, 0.2, rate, clip !== 'Sit_Floor_Idle', true, at); a.busy = a.emo = dur; a.emoN = e.n; a.full = true;
     }
   }
+  /** việc cọp đang làm dở lúc mình vào lại, tới trước khi có hình của nó */ private missed: Extract<GameEvent, { k: 'tiger' }> | null = null;
   /** chiêu và cảnh kết của cọp, chỉ tay của Ma Trành */
   private tiger(e: Extract<GameEvent, { k: 'tiger' }>): void {
-    const a = this.fs.get(e.id);
-    if (!a) return;
-    const pose = (clip: string, busy: number, fade = 0.2, once = false, rate = 1) => { a.both(clip, fade, rate, once, true); a.busy = busy; a.full = true; a.atkHit = 0; };
+    const a = this.fs.get(e.id), late = e.t === undefined ? 0 : Math.max(0, this.now() - e.t);
+    if (!a) { if (e.t !== undefined) this.missed = e; return; }
+    // vào lại giữa chừng: đặt clip đúng giây đang diễn, đã xong rồi thì thôi
+    const pose = (clip: string, busy: number, fade = 0.2, once = false, rate = 1) => {
+      if (late >= busy) return;
+      a.both(clip, late ? 0.01 : fade, rate, once, true, once ? Math.min(late * rate, clipLength(clip) - 0.01) : 0); a.busy = busy - late; a.full = true; a.atkHit = 0;
+    };
     switch (e.what) {
       case 'point': return pose('1H_Ranged_Aiming', e.dur + 0.1);
       case 'mute': return pose('Hit_A', 0.5, 0.05, true, 1.4);
@@ -635,7 +641,7 @@ export class Actors implements ActorsApi {
       case 'fell': this.gait(e.id); this.drop(a); return pose('tiger/collapse', clipLength('tiger/collapse'), 0.15, true);
       case 'bow': return pose('tiger/bow', e.dur, 0.3, true, clipLength('tiger/bow') / e.dur);
       case 'dig': return pose('tiger/swipe', e.dur, 0.15, true, clipLength('tiger/swipe') / e.dur);
-      case 'leave': a.exit = 'mist'; a.mist = e.dur; return;
+      case 'leave': a.exit = 'mist'; a.mist = e.dur; if (late) a.u.uDissolve.value = Math.min(0.99, late / e.dur); return;
       case 'slay': return pose('tiger/hit', 0.5, 0.05, true);
       case 'die': a.exit = 'lie'; return pose('tiger/die', Infinity, 0.15, true);
     }
@@ -652,7 +658,8 @@ export class Actors implements ActorsApi {
   }
   private fit(a: Actor, g: THREE.BufferGeometry): void {
     if (a.fang) return;
-    a.fang = new THREE.Mesh(g, FANG_MAT); a.fang.position.set(0.36, 0.02, 0.22); a.fang.rotation.y = 0.9; a.fang.visible = false;
+    // khoen ở hông phải, mũi nanh chĩa ngang ra ngoài: treo thẳng đứng thì camera nhìn từ trên chỉ thấy chụp vàng, chếch ra sau thì lúc gục nó cắm xuống đất
+    a.fang = new THREE.Mesh(g, FANG_MAT); a.fang.position.set(-0.75, -0.4, -0.03); a.fang.rotation.set(0, Math.PI, 0.6); a.fang.scale.setScalar(0.64); a.fang.visible = false;
     a.root.getObjectByName('hips')?.add(a.fang);
   }
   protected relicsOf: ((id: number) => readonly string[]) | null = null;
@@ -1115,7 +1122,7 @@ export class Actors implements ActorsApi {
     for (const a of this.ps.values()) this.free(a);
     for (const a of this.fs.values()) this.free(a);
     for (const a of this.dead) this.free(a);
-    this.blank.clear(); this.orbit.end(); this.ps.clear(); this.fs.clear(); this.snapP.clear(); this.snapF.clear(); this.dead.length = 0; this.spawned.clear();
+    this.blank.clear(); this.orbit.end(); this.ps.clear(); this.fs.clear(); this.snapP.clear(); this.snapF.clear(); this.dead.length = 0; this.spawned.clear(); this.missed = null;
     for (const d of this.domes) d.visible = false;
     this.guide.visible = false; for (const s of this.icons) s.visible = false;
     this.blobs.begin(); this.blobs.end(); this.rings.begin(); this.rings.end(); this.glow.begin(); this.glow.end(); this.hecate.begin(); this.hecate.end();

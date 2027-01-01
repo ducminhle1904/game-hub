@@ -19,7 +19,7 @@ export const FIELD_UNI = { uField: U.field, uFieldBox: U.fieldBox, uUnseen: U.un
 export function patch<M extends THREE.MeshStandardMaterial>(m: M, wall: boolean | 'rim', rim = 0.16, keep = 1): M {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, FIELD_UNI); s.uniforms.uRim = U.rim; s.uniforms.uCap = U.cap; s.uniforms.uTime = U.time;
-    s.uniforms.uMe = U.me; s.uniforms.uHeroes = U.heroes; s.uniforms.uCamDir = U.camDir; s.uniforms.uHeroView = U.heroView; s.uniforms.uHold = U.hold;
+    s.uniforms.uMe = U.me; s.uniforms.uHeroes = U.heroes; s.uniforms.uCamDir = U.camDir; s.uniforms.uHeroView = U.heroView; s.uniforms.uHold = U.hold; s.uniforms.uSolid = U.solid;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWp; varying float vCap;\n${wall ? LOWER_PARS : ''}${wall === 'rim' ? 'uniform float uTime;' : ''}`)
       .replace('#include <project_vertex>', wall ? `vCap = 0.;\n${lowerVert(wall === 'rim')}` : `vCap = 0.;

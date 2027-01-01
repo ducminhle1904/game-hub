@@ -11,6 +11,7 @@ export const U = {
   heroes: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
   heroView: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, -30)) },
   /** tâm các món đang được ôm hay đang bay, xa hẳn khi không có: không khoét chúng */ hold: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -99, 0)) },
+  /** hang cọp (x, z, bán kính), 0 = tầng không có: hạ rồi chỉ còn 1 m, khoét nữa là lộ ruột đá */ solid: { value: new THREE.Vector3() },
   /** hướng ngang từ tiêu điểm về camera */ camDir: { value: new THREE.Vector2(0.707, 0.707) },
   /** r = độ sáng phòng, g = tối chân tường */ field: { value: null as THREE.Texture | null },
   fieldBox: { value: new THREE.Vector4(0, 0, 1, 1) },
@@ -55,13 +56,13 @@ vec4 mvPosition = viewMatrix * cutW;
 gl_Position = projectionMatrix * mvPosition;`;
 
 export const DITHER_PARS = /* glsl */ `
-uniform vec3 uHold[4], uHeroView[4];
+uniform vec3 uHold[4], uHeroView[4], uSolid;
 bool held(vec3 p){ for (int i = 0; i < 4; i++) if (distance(p, uHold[i]) < 1.) return true; return false; }
 float bayer4(vec2 p){ ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
   float m[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (m[k] + .5) / 16.; }`;
 export const DITHER_MAIN = /* glsl */ `
 { vec3 fv = -vViewPosition;
-  if (vWp.y > .35 && !held(vWp)) {
+  if (vWp.y > .35 && !held(vWp) && (vWp.y > 1.06 || distance(vWp.xz, uSolid.xy) > uSolid.z)) {
     float keep = 1.;
     for (int i = 0; i < 4; i++) { vec3 h = uHeroView[i];
       if (fv.z > h.z + 1.0) keep = min(keep, smoothstep(1.1, 2.2, length((fv.xy * (h.z / fv.z) - h.xy) * vec2(1.25, .85))) * .86 + .14); }
