@@ -380,7 +380,7 @@ export const RAFT = {
   /** ván lái rộng `board` m ở hai mạn; lái hết cỡ `steer` m/giây, không ai lái thì về giữa dòng `back` m/giây; tâm bè lệch tối đa `half` m, cách bờ dưới `near` m là sát bờ */
   board: 3, steer: 3.5, back: 1.6, half: 6.5, near: 1,
   /** mét sông giữa hai đợt quái */ wave: 20,
-  /** đá ngầm: giây giữa hai tảng theo số người, ở khúc lặng `calm`; tảng đầu ở mét `first`; cách giữa dòng trong khoảng `x`, lệch về hai mạn để muốn đá quét vào đám quái thì phải lái tới nó; vệt nước `wake` giây còn lái được, chốt rồi `warn` giây sau quét vùng rộng `w`; quái mất foe nhân `SCALE.hp`, con còn sống thì choáng `stun` giây */
+  /** đá ngầm: giây giữa hai tảng theo số người, ở khúc lặng `calm`; tảng đầu ở mét `first`; cách giữa dòng trong khoảng `x`, lệch về hai mạn để muốn đá quét vào đám quái thì phải lái tới nó; vệt nước `wake` giây còn lái được, chốt rồi `warn` giây sau quét vùng rộng `w`; quái mất foe nhân `SCALE.hp`, con còn sống thì mất đòn đang gồng và choáng `stun` giây (con nặng thì ngắn hơn) */
   rock: { every: [7, 7, 6, 5], calm: 9, first: 14, x: [5, 14], wake: 2.5, warn: 1, w: 5, dmg: 24, foe: 220, stun: 1.5, push: 6 },
   /** hàng trôi: món đầu ở mét `first`, cách nhau `every` m, thấy trước `see` m; bè lệch về bên đó từ `reach` m thì vớt được. Giỏ thuốc: mấy trái tim, và cả nhóm có `armor` giáp (theo số người) trong `last` giây. Cứ bốn món thì hai là giỏ thuốc */
   goods: { first: 20, every: 18, see: 12, reach: 2.5, armor: [20, 24, 30, 34], last: 14 },
