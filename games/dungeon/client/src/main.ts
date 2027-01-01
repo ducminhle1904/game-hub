@@ -1,7 +1,7 @@
 // Nối dây: mạng (hoặc phòng chạy tại chỗ, hay chơi chung một màn hình) ↔ dự đoán ↔ cảnh, nhân vật, hiệu ứng ↔ giao diện, âm thanh.
 import * as THREE from 'three';
 import { loadSolids } from './render/assets.ts';
-import { propsFor, roomCast } from './render/cast.ts';
+import { foesOf, propsFor, roomCast } from './render/cast.ts';
 import { faces } from './ui/pics.ts';
 import { Net } from '@hub/core/net/client.ts';
 import { Predictor, Remotes } from '@hub/core/net/predict.ts';
@@ -16,7 +16,7 @@ import { stepOpts } from '../../shared/pace.ts';
 import { inWater } from '../../shared/tide.ts';
 import type { PaceIn } from '../../shared/pace.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../../shared/types.ts';
-import type { ClassId, ClientMsg, Elem, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, RoomSettings, SelfState, ServerMsg, Slot, SnapEnemy, SnapPet, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
+import type { ClassId, ClientMsg, Elem, EnemyKind, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, RoomSettings, SelfState, ServerMsg, Slot, SnapEnemy, SnapPet, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
 import { World, bash, newMove, step } from '../../shared/world.ts';
 import { recordRun } from '../../hub/progress.ts';
 import { bedOf } from './audio/bed.ts';
@@ -132,12 +132,8 @@ const ctx: FxCtx = {
 /** số khung còn phải vẽ sau màn đen */
 let lift = 0;
 /** out: chờ cảnh trại diễn xong tới lúc màn đen, gọi khi tầng đã dựng xong */
-async function showFloor(f: FloorData, onP: (p: number) => void, out: () => Promise<void>): Promise<boolean> {
+async function showFloor(f: FloorData, kinds: EnemyKind[], onP: (p: number) => void, out: () => Promise<void>): Promise<boolean> {
   const key = `${f.ch}:${f.n}:${f.seed}:${f.size}`, w = new World(f), next = new Stage(), want = (stageKey = key);
-  // các trò tách người thả thêm quái ngoài đợt của phòng
-  const kinds = new Set<string>(['pile', 'minion', 'shooter', 'mimic']);
-  for (const r of f.rooms) { if (r.puzzle?.kind === 'veil') kinds.add('lurker'); for (const wave of r.waves ?? []) for (const k of Object.keys(wave)) kinds.add(k); if (r.boss) kinds.add(r.boss); }
-  for (const k of f.extra ?? []) kinds.add(k);
   next.onLand((kind, x, z, hard) => { fx.thud(x, z, hard); if (!hard || kind === 'crate') audio.play('carry', { x, z }, { vol: hard ? 1 : 0.6 }); if (hard && kind === 'crate') juice.fire('heavy', { at: { x, z } }); });
   next.now = ctx.now; next.onTimber((what, o) => fx.timber(what, o));
   await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4), roomCast(room?.players ?? [])), loadProps()]);
@@ -211,7 +207,7 @@ const STAIRS = 1700;
 /** góc đã quay sẵn cho tầng này */ let spun = 0;
 async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> {
   loading = m; playing = false; held = []; self = null; draft = null; picked = null;
-  const f = buildFloor(m.n, m.seed, m.size, m.ch), tip = tipFor(m.ch, m.n);
+  const f = buildFloor(m.n, m.seed, m.size, m.ch), cast = foesOf(f, !m.done.length && m.active === undefined), tip = tipFor(m.ch, m.n);
   // tab ẩn thì camera không chạy: không để cảnh trại giữ chân việc tải tầng
   const leap = () => Promise.race([camp.enter(), new Promise<void>((r) => setTimeout(r, 2000))]);
   let built = false, from = 0;
@@ -228,7 +224,7 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
     await new Promise((r) => setTimeout(r, STAIRS - (performance.now() - from)));
     if (loading === m) await leap();
   };
-  if (!(await showFloor(f, progress, out)) || loading !== m) return;
+  if (!(await showFloor(f, cast.now, progress, out)) || loading !== m) return;
   for (const s of m.objs) setObj(s, true);
   for (const o of m.extra) addObj(o);
   for (const id of m.done) { stage!.reveal(id, true); stage!.raft?.arrive(id); }
@@ -240,7 +236,8 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
   loading = null; playing = true; lift = 2;
   // di vật tải ngầm sau khi tầng đã hiện, để kịp màn chọn phép
   void camp.wantRelics(); void actors.wantRelics();
-  if (CHAPTERS[f.ch].ends) void camp.loadEnds(); // vào trận rồi mới tải, để màn kết hiện ngay
+  if (cast.later.length) void actors.load(cast.later);
+  if (CHAPTERS[f.ch].ends) void camp.loadEnds(); // để màn kết hiện ngay
   ui.screen('game'); ui.announce(`Tầng ${m.n}`, f.name, 'floor'); audio.track(calm());
   // tin tới trong lúc tải: áp trạng thái món đồ, bỏ phần trình diễn đã qua
   const late = held; held = [];
