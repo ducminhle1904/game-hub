@@ -1,4 +1,4 @@
-// Phần KayKit không có: vương miện, giáp vai, áo choàng rách, rìu khổng lồ của vua và đồ tể; vòng sáng và trượng của trị liệu.
+// Phần KayKit không có: vương miện, giáp vai, áo choàng rách, rìu khổng lồ của vua và đồ tể.
 // Mỗi hàm trả danh sách mảnh { joint, pos, nrm, idx, col, glow }, toạ độ ở dáng nghỉ.
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export const color = (h) => [lin((h >> 16) / 255), lin(((h >> 8) & 255) / 255), lin((h & 255) / 255)];
@@ -126,24 +126,6 @@ export const extras = {
       ...axe(at('handslot.r'), { len: 1.25, blade: 0.6, double: true, col: 0x6d7280, edge: 0xd9dde6 }),
     ];
   },
-  healer(at) {
-    const head = at('head'), h = at('handslot.r'), chest = at('chest'), gold = color(0xffd56b), out = [];
-    // vòng sáng nhỏ, mảnh, lơ lửng cao hơn đỉnh tóc và ngả ra sau: camera trên cao thấy khe hở giữa vòng và đầu, không đọc ra vành mũ
-    const c = [head[0], head[1] + 1.62, head[2] - 0.22];
-    const halo = lathe(c, [[0.27, 0], [0.3, -0.03], [0.33, 0], [0.3, 0.03], [0.27, 0]], 24, 'head', gold, 1), k = Math.cos(0.32), t = Math.sin(0.32);
-    const tilt = ([x, y, z]) => [x, y * k + z * t, z * k - y * t];
-    halo.pos = halo.pos.map((p) => tilt([p[0] - c[0], p[1] - c[1], p[2] - c[2]]).map((v, i) => v + c[i]));
-    halo.nrm = halo.nrm.map(tilt);
-    out.push(halo);
-    out.push(lathe(h, [[0, -0.5], [0.045, -0.5], [0.04, 1.15], [0, 1.16]], 6, 'handslot.r', color(0xf4efe2)));
-    out.push(orb([h[0], h[1] + 1.4, h[2]], 0.17, 'handslot.r', color(0x8dffe0)));
-    for (const s of [1, -1]) out.push(slab([h[0], h[1] + 1.32, h[2]], s > 0 ? [[0.03, -0.2], [0.3, 0], [0.32, 0.3], [0.16, 0.42], [0.22, 0.12]] : [[-0.22, 0.12], [-0.16, 0.42], [-0.32, 0.3], [-0.3, 0], [-0.03, -0.2]], 0.06, 'handslot.r', gold));
-    const hips = at('hips');
-    out.push(lathe([hips[0], hips[1], hips[2]], [[0.34, -0.07], [0.37, 0.02], [0.32, 0.1]], 10, 'hips', gold));
-    out.push(orb([chest[0], chest[1] + 0.05, chest[2] + 0.34], 0.075, 'chest', color(0x8dffe0)));
-    return out;
-  },
-  quiverPlace() { return []; },
   fuse() {
     return [
       lathe([0, 0.62, -0.05], [[0.05, 0], [0.035, 0.22], [0, 0.23]], 5, '', color(0x2a2018)),

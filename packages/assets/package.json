@@ -20,6 +20,7 @@
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "meshoptimizer": "catalog:",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "three": "catalog:"
   }
 }

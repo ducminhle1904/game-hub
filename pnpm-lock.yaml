@@ -370,6 +370,9 @@ importers:
       sharp:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@26.6.12)
+      three:
+        specifier: 'catalog:'
+        version: 0.187.0
 
   packages/core:
     dependencies:
