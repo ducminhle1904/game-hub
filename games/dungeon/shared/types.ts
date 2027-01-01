@@ -102,11 +102,21 @@ export interface FloorData {
   name: string; /** chương */ ch: ChapterId; /** diện mạo, khoá của LOOKS phía client */ look: LookId;
   /** quái hiện ra ngoài các đợt của phòng, client nạp sẵn model */ extra?: EnemyKind[];
   /** rãnh nước của Giếng Ngập */ tide?: TideDef;
+  /** vỏ rừng: client tự dựng đất, cây rìa, bụi, cửa rễ từ đây; `floor` và đồ tường để trống */ wild?: Wild;
   /** luật của ba tầng chương 3: cây đổ, bè, vách tre */ fell?: FellDef; raft?: RaftDef; bamboo?: BambooDef;
   floor: Placed[]; props: Placed[]; solids: Box[]; lights: Light[];
   rooms: FloorRoom[]; objs: ObjDef[]; pockets: Pockets;
   /** chỗ xuất hiện khi vào tầng, 4 điểm */ spawn: V2[];
   bounds: { x0: number; z0: number; x1: number; z1: number };
+}
+
+/** Vật có hộp chắn trong phòng rừng. Cao hơn 1,2 m thì che được đạn: chỉ `boulder`. */
+export type ClumpKind = 'bush' | 'rock' | 'boulder' | 'log' | 'stump';
+export interface Wild {
+  /** ô đất đi được: tâm và nửa cạnh, m */ cells: { x: number; z: number; h: number }[];
+  clumps: { kind: ClumpKind; x: number; z: number; /** nửa bề dài, nửa bề dày */ hx: number; hz: number; /** độ */ r: number }[];
+  /** hai gốc cây ở hai bên mỗi lối thông */ posts: V2[];
+  /** cổng rừng: lối ra khỏi phòng đầu */ gates: { x: number; z: number; r: number }[];
 }
 
 /** Rãnh nước là hình chữ nhật thẳng trục. sunk: chỉ ngập khi bệ giữa đã chìm (đoạn 2 của Cụ Rùa). */

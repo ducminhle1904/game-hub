@@ -8,6 +8,7 @@ import { CH1 } from './ch1.ts';
 import { CH2 } from './ch2.ts';
 import { CH3 } from './ch3.ts';
 import { dress, gloom } from './decor.ts';
+import { furnishWild } from './forest.ts';
 import { CANDLE, FIRE, Kit } from './kit.ts';
 import type { Room, Slot } from './kit.ts';
 import { arena, chest, mid, spots, stairsRoom, trimSpots } from './rooms.ts';
@@ -160,11 +161,12 @@ export function buildFloor(n: number, seed: number, size: number, ch: ChapterId 
   const plan = PLANS[def.build](k, alt);
   // cầu thang phải khoét sàn trước khi lát
   for (const r of k.rooms) if (r.kind === 'exit') k.hole(r.cx + 1, r.cz + 1);
-  const slots = k.shell();
+  const slots = k.shell(plan.shell);
   /** đồ tĩnh của phòng hai cõi, để chép sang bản sao */
   let copy: [number, number, number, number, number, number] | null = null;
   k.rooms.forEach((r, i) => {
     const from = [k.props.length, k.solids.length, k.lights.length] as const;
+    if (k.wild) { furnishWild(k, r, slots[i]); return; }
     furnish(k, r, slots[i], size);
     const theme = plan.themes[i];
     if (!theme) return;

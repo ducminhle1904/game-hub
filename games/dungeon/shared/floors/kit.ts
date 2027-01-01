@@ -2,13 +2,15 @@
 import raw from '@hub/assets/kaykit.json' with { type: 'json' };
 import { CELL } from '../config.ts';
 import { rng } from '@hub/core/math.ts';
-import type { Box, EnemyKind, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets } from '../types.ts';
+import type { Box, EnemyKind, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets, Wild } from '../types.ts';
 
 export const SIZES = raw as unknown as Record<string, { s: [number, number, number]; t: number }>;
 const DEG = 180 / Math.PI;
 export const TORCH = 0xff8a36, CANDLE = 0xffb865, FIRE = 0xff7a28;
 
-export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind; /** bộ dựng tự bày đồ phòng đánh */ own?: boolean }
+export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind; /** bộ dựng tự bày đồ phòng đánh */ own?: boolean; /** vỏ rừng: số ô mép bị gặm cho phòng khỏi vuông */ rough?: number }
+/** stone: tường, trụ, gạch của hầm · forest: hàng cây, bụi, đất; hộp va chạm giữ vai trò cũ */
+export type Shell = 'stone' | 'forest';
 /** Một đoạn tường nhìn từ trong phòng: (x,z) giữa mặt tường, (nx,nz) pháp tuyến quay vào phòng. */
 export interface Slot { x: number; z: number; nx: number; nz: number; /** đã bày đồ */ used?: boolean }
 export interface PropOpts { y?: number; s?: number; solid?: boolean; wall?: boolean }
@@ -23,6 +25,7 @@ export class Kit {
   readonly objs: ObjDef[] = [];
   readonly pockets: Pockets = {};
   /** rãnh nước của tầng */ readonly grooves: Groove[] = [];
+  /** chỉ có ở vỏ rừng */ wild: Wild | null = null;
   private cells = new Map<string, number>();
   private opened = new Set<string>();
   private doorAt = new Map<string, number>();
@@ -49,6 +52,13 @@ export class Kit {
   corridor(cx: number, cz: number, w: number, d: number): void {
     const id = 100 + this.corridors++;
     for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) this.cells.set(`${cx + i},${cz + j}`, id);
+  }
+
+  /** Lối mòn gấp khúc rộng một ô: ô đầu và ô cuối nằm trong hai phòng nó nối, các ô giữa là lối; doors = đầu nào có cửa khoá được. */
+  trail(cells: readonly (readonly [number, number])[], doors: [boolean, boolean]): void {
+    const id = 100 + this.corridors++, n = cells.length;
+    for (const c of cells.slice(1, -1)) this.cells.set(c.join(), id);
+    this.open(cells[0], cells[1], doors[0]); this.open(cells[n - 2], cells[n - 1], doors[1]);
   }
 
   private edge(ax: number, az: number, bx: number, bz: number): { key: string; x: number; z: number; r: number } {
@@ -135,7 +145,9 @@ export class Kit {
   }
 
   /** Sinh sàn, tường, cột góc. Trả các đoạn tường theo phòng để bày đồ. */
-  shell(): Slot[][] {
+  shell(style: Shell = 'stone'): Slot[][] {
+    const wild: Wild | null = style === 'forest' ? (this.wild = { cells: [], clumps: [], posts: [], gates: [] }) : null;
+    if (wild) for (const r of this.rooms) if (r.rough) this.gnaw(r, r.rough);
     const slots: Slot[][] = this.rooms.map(() => []);
     const done = new Set<string>();
     /** hướng tường đi qua mỗi đỉnh lưới: bit 1 = dọc x, bit 2 = dọc z */
@@ -146,7 +158,7 @@ export class Kit {
     for (const [key, id] of this.cells) {
       const [cx, cz] = key.split(',').map(Number);
       const cut = diag(cx, cz);
-      this.tile(cx, cz, cut);
+      if (wild) this.ground(wild, cx, cz, cut); else this.tile(cx, cz, cut);
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const other = region(cx + dx, cz + dz);
         const e = this.edge(cx, cz, cx + dx, cz + dz);
@@ -161,12 +173,15 @@ export class Kit {
         if (this.opened.has(e.key)) {
           // hai trụ đá làm khung cửa
           for (const [vx, vz] of ends) joint(vx, vz, 4);
+          if (wild && (id === 0 || other === 0)) wild.gates.push({ x: e.x, z: e.z, r: e.r });
           continue;
         }
         for (const [vx, vz] of ends) joint(vx, vz, along);
-        const plain = this.rand();
-        const m = plain < 0.07 ? 'dun/wall_archedwindow_gated' : plain < 0.11 ? 'dun/wall_broken' : plain < 0.16 ? 'dun/wall_window_closed' : 'dun/wall';
-        this.prop(m, e.x, e.z, e.r, { wall: true });
+        if (!wild) {
+          const plain = this.rand();
+          const m = plain < 0.07 ? 'dun/wall_archedwindow_gated' : plain < 0.11 ? 'dun/wall_broken' : plain < 0.16 ? 'dun/wall_window_closed' : 'dun/wall';
+          this.prop(m, e.x, e.z, e.r, { wall: true });
+        }
         this.solids.push({ x: e.x, z: e.z, hx: 2, hz: 0.5, r: e.r });
       }
     }
@@ -174,10 +189,51 @@ export class Kit {
     for (const [k, bits] of joints) {
       if (!(bits & 4) && (bits & 3) !== 3) continue;
       const [vx, vz] = k.split(',').map(Number);
-      this.prop('dun/pillar', vx * CELL, vz * CELL, 0, { wall: true, s: 0.98 });
+      if (!wild) this.prop('dun/pillar', vx * CELL, vz * CELL, 0, { wall: true, s: 0.98 });
+      else if (bits & 4) wild.posts.push({ x: vx * CELL, z: vz * CELL });
       this.solids.push({ x: vx * CELL, z: vz * CELL, hx: 0.7, hz: 0.7, r: 0 });
     }
+    if (wild) for (const r of this.rooms) this.fill(r);
     return slots;
+  }
+  /** Gặm `n` ô ở mép phòng, chừa ô cạnh lối thông và giữ phòng liền một mảnh, không chỗ nào hẹp hơn hai ô. */
+  private gnaw(r: Room, n: number): void {
+    const key = (x: number, z: number) => `${x},${z}`, mine = (x: number, z: number) => this.cells.get(key(x, z)) === r.id;
+    const rim: [number, number][] = [];
+    for (let i = 0; i < r.w; i++) for (let j = 0; j < r.d; j++) if ((i % (r.w - 1) === 0 || j % (r.d - 1) === 0) && mine(r.cx + i, r.cz + j) && !this.diagonal(r, i, j)) rim.push([r.cx + i, r.cz + j]);
+    const doors = [...this.opened].map((k) => { const [x, z] = k.slice(1).split(',').map(Number); return k[0] === 'h' ? [x + 0.5, z] : [x, z + 0.5]; });
+    for (; n > 0 && rim.length; n--) {
+      const [x, z] = rim.splice(Math.floor(this.rand() * rim.length), 1)[0];
+      if (doors.some(([dx, dz]) => Math.hypot(dx - x - 0.5, dz - z - 0.5) < 1.9)) { n++; continue; }
+      this.cells.delete(key(x, z));
+      // mỗi ô còn lại phải nằm trong một khối 2x2 ô của phòng, và mọi ô còn đi tới được nhau
+      const left: [number, number][] = [];
+      for (let i = r.cx; i < r.cx + r.w; i++) for (let j = r.cz; j < r.cz + r.d; j++) if (mine(i, j)) left.push([i, j]);
+      const seen = new Set([key(...left[0])]), todo = [left[0]];
+      for (const [i, j] of todo) for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) if (mine(a, b) && !seen.has(key(a, b))) { seen.add(key(a, b)); todo.push([a, b]); }
+      const ok = seen.size === left.length && left.every(([i, j]) => [[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([a, b]) => mine(i + a, j + b) && mine(i + a + 1, j + b) && mine(i + a, j + b + 1) && mine(i + a + 1, j + b + 1)));
+      if (!ok) { this.cells.set(key(x, z), r.id); n++; }
+    }
+  }
+  /** Ô đất: ô bị cắt chéo chỉ lấy các phần tư nằm trong phòng. */
+  private ground(wild: Wild, cx: number, cz: number, cut: Room | null): void {
+    const x = (cx + 0.5) * CELL, z = (cz + 0.5) * CELL;
+    if (!cut) { wild.cells.push({ x, z, h: CELL / 2 }); return; }
+    for (const ox of [-1, 1]) for (const oz of [-1, 1]) {
+      const dx = Math.min(x + ox - cut.cx * CELL, (cut.cx + cut.w) * CELL - x - ox), dz = Math.min(z + oz - cut.cz * CELL, (cut.cz + cut.d) * CELL - z - oz);
+      if (dx + dz > cut.cut * CELL - 0.01) wild.cells.push({ x: x + ox, z: z + oz, h: CELL / 4 });
+    }
+  }
+  /** Phần khung chữ nhật của phòng nằm ngoài tường phải là hộp đặc: luật coi chỗ sau tường là trống, quái hiện ra ở đó thì phòng không bao giờ sạch. */
+  private fill(r: Room): void {
+    for (let i = 0; i < r.w; i++) for (let j = 0; j < r.d; j++) {
+      const x = r.cx + i, z = r.cz + j;
+      if (this.cells.get(`${x},${z}`) === undefined) this.solids.push({ x: (x + 0.5) * CELL, z: (z + 0.5) * CELL, hx: CELL / 2, hz: CELL / 2, r: 0 });
+      if (!this.diagonal(r, i, j)) continue;
+      // bậc thang 1 m phủ nửa ô ngoài đường chéo
+      const sx = i < r.w / 2 ? 1 : -1, sz = j < r.d / 2 ? 1 : -1, vx = (sx > 0 ? x : x + 1) * CELL, vz = (sz > 0 ? z : z + 1) * CELL;
+      for (let t = 0; t < CELL - 1; t++) { const d = CELL - 1 - t; this.solids.push({ x: vx + sx * (t + 0.5), z: vz + (sz * d) / 2, hx: 0.5, hz: d / 2, r: 0 }); }
+    }
   }
   private diagonalEdge(r: Room, cx: number, cz: number, dx: number, dz: number): boolean {
     const i = cx - r.cx, j = cz - r.cz;
@@ -190,12 +246,12 @@ export class Kit {
       const yaw = sx * sz > 0 ? 45 : -45, nx = sx * Math.SQRT1_2, nz = sz * Math.SQRT1_2;
       for (let k = 0; k < n; k++) {
         const t = (k + 0.5) / n, x = vx + sx * L * (1 - t), z = vz + sz * L * t;
-        this.prop('dun/wall', x, z, yaw, { wall: true, s });
+        if (!this.wild) this.prop('dun/wall', x, z, yaw, { wall: true, s });
         this.solids.push({ x, z, hx: 2 * s, hz: 0.5, r: yaw });
         slots.push({ x: x + nx * 0.5, z: z + nz * 0.5, nx, nz });
       }
       for (const [x, z] of [[vx + sx * L, vz], [vx, vz + sz * L]]) {
-        this.prop('dun/pillar', x, z, 0, { wall: true });
+        if (!this.wild) this.prop('dun/pillar', x, z, 0, { wall: true });
         this.solids.push({ x, z, hx: 0.7, hz: 0.7, r: 0 });
       }
     }
@@ -229,7 +285,7 @@ export class Kit {
     const turn = (deg: number) => { const a = deg / DEG; return round(Math.atan2(sx * Math.sin(a), sz * Math.cos(a)) * DEG); };
     const dir = (v: number) => ((Math.round(turn(v * 45) / 45) % 8) + 8) % 8;
     const angled = <T extends { x: number; z: number; r: number }>(p: T): T => ({ ...pos(p), r: turn(p.r) });
-    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, own: _g, ...r }) => {
+    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, own: _g, rough: _h, ...r }) => {
       const out: FloorRoom = { ...r, x0: Math.min(r.x0 * sx, r.x1 * sx), x1: Math.max(r.x0 * sx, r.x1 * sx), z0: Math.min(r.z0 * sz, r.z1 * sz), z1: Math.max(r.z0 * sz, r.z1 * sz) };
       if (r.spots) out.spots = r.spots.map(pos);
       if (r.sleep) out.sleep = { groups: r.sleep.groups.map(pos), patrols: r.sleep.patrols.map((q) => ({ ...q, points: q.points.map(pos) })) };
@@ -249,9 +305,11 @@ export class Kit {
     const floor = this.floor.map(angled), props = this.props.map(angled);
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const p of floor) { x0 = Math.min(x0, p.x - 2); x1 = Math.max(x1, p.x + 2); z0 = Math.min(z0, p.z - 2); z1 = Math.max(z1, p.z + 2); }
+    for (const c of this.wild?.cells ?? []) { x0 = Math.min(x0, c.x * sx - c.h); x1 = Math.max(x1, c.x * sx + c.h); z0 = Math.min(z0, c.z * sz - c.h); z1 = Math.max(z1, c.z * sz + c.h); }
+    const w = this.wild, wild = w && { cells: w.cells.map(pos), clumps: w.clumps.map(angled), posts: w.posts.map(pos), gates: w.gates.map(angled) };
     const tide = this.grooves.length ? { grooves: this.grooves.map((g) => ({ ...g, x0: round(Math.min(g.x0 * sx, g.x1 * sx)), x1: round(Math.max(g.x0 * sx, g.x1 * sx)), z0: round(Math.min(g.z0 * sz, g.z1 * sz)), z1: round(Math.max(g.z0 * sz, g.z1 * sz)) })) } : undefined;
     return {
-      ...(tide && { tide }),
+      ...(tide && { tide }), ...(wild && { wild }),
       n, seed, size, name, floor, props, solids: this.solids.map(angled), lights: this.lights.map(pos), rooms, objs,
       spawn: spawn.map(pos), pockets, bounds: { x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1 },
     };
