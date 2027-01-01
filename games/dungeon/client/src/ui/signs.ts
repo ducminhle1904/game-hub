@@ -5,7 +5,7 @@ import { el, text } from '@hub/core/ui/dom.ts';
 export interface Sign { x: number; y: number; a: number | null; name: string }
 
 export function createSigns() {
-  const root = el('div', 'signs'), pool: { box: HTMLElement; tip: HTMLElement; name: HTMLElement }[] = [];
+  const root = el('div', 'guides'), pool: { box: HTMLElement; tip: HTMLElement; name: HTMLElement }[] = [];
   return {
     root,
     set(list: readonly Sign[]) {
@@ -16,7 +16,8 @@ export function createSigns() {
         if (!s) return;
         v.box.style.translate = `${Math.round(s.x)}px ${Math.round(s.y)}px`;
         v.tip.style.rotate = `${(s.a ?? Math.PI / 2).toFixed(2)}rad`;
-        v.box.classList.toggle('far', s.a !== null);
+        // mũi tên nằm ở đúng phía nó chỉ, không thì nhìn như chỉ vào chính tấm biển
+        v.box.className = s.a === null ? 'sign-at' : `sign-at far ${Math.abs(Math.sin(s.a)) > 0.8 ? (s.a < 0 ? 'up' : 'down') : Math.cos(s.a) > 0 ? 'right' : 'left'}`;
         text(v.name, s.name);
       });
     },

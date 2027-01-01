@@ -237,8 +237,11 @@ html, body { background: #1b1230; }
 /* biển chỉ chỗ: treo trên món đồ, ra ngoài khung thì nép mép màn */
 .dg .sign-at { position: absolute; left: 0; top: 0; width: 0; height: 0; display: flex; flex-direction: column-reverse; align-items: center; }
 .dg .sign-at strong { white-space: nowrap; font: 800 1.1em/1.3 var(--display); padding: 0 .6em; background: var(--sun); color: var(--ink); border: 3px solid var(--ink); border-radius: .6em; }
-.dg .sign-at i { flex: none; width: 1.5em; height: 1.5em; background: var(--sun); clip-path: polygon(100% 50%, 15% 0, 35% 50%, 15% 100%); filter: drop-shadow(0 0 1px #000); }
+.dg .sign-at i { flex: none; width: 2.1em; height: 1.5em; background: var(--sun); clip-path: polygon(100% 50%, 52% 0, 52% 30%, 0 30%, 0 70%, 52% 70%, 52% 100%); filter: drop-shadow(0 0 1px #000); }
 .dg .sign-at.far { width: auto; height: auto; flex-direction: row; gap: .3em; transform: translate(-50%, -50%); }
+.dg .sign-at.far.right { flex-direction: row-reverse; }
+.dg .sign-at.far.up { flex-direction: column; gap: .5em; }
+.dg .sign-at.far.down { flex-direction: column-reverse; gap: .5em; }
 /* chọn số phận con cọp: hai ô cạnh nhau, ô đang đứng gần thì sáng và dâng dần theo lúc giữ */
 .dg .fate { display: flex; gap: .6em; width: min(46em, 56vw); }
 .dg .fate-cell { flex: 1; min-width: 0; display: flex; align-items: center; gap: .5em; padding: .3em .7em .35em .4em; border: 3px solid var(--ink); border-radius: .8em; box-shadow: 0 .2em 0 var(--ink); line-height: 1.25; background: linear-gradient(90deg, var(--c) var(--p), var(--cream2) 0); }

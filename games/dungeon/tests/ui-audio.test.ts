@@ -4,6 +4,7 @@ import { cues, type CueCtx } from '../client/src/audio/events.ts';
 import { createAudio } from '../client/src/audio/index.ts';
 import { SOURCES } from '../client/src/audio/sounds.ts';
 import { render } from '../client/src/audio/synth.ts';
+import { fallOf } from '../shared/chapters.ts';
 import { createUI, titles } from '../client/src/ui/index.ts';
 import type { UIHandlers } from '../client/src/contracts.ts';
 import { progress, recordRun } from '../hub/progress.ts';
@@ -211,6 +212,9 @@ describe('giao diện', () => {
     expect([t.get(1), t.get(2), t.get(3)]).toEqual(['Bác sĩ tuyến đầu', 'Cỗ máy nghiền xương', 'Người sống sót']);
     expect(titles([stat(1, { dmg: 5 }), stat(3, {})], false).get(3)).toBe('Ngã xuống cùng đồng đội');
     expect(titles([stat(3, {})], false).get(3)).toBe('Gục trước ngai vàng');
+    // chương 3 thua sớm thì danh hiệu theo tầng, chưa tới tầng cuối thì không nhắc gốc cây của trùm
+    expect([1, 2, 3].map((floor) => fallOf({ chapter: 3, floor }))).toEqual(['Gục giữa rừng cọp', 'Gục giữa dòng Bạch Hạc', 'Gục dưới gốc chiên đàn']);
+    expect([1, 2, 3].map((floor) => fallOf({ chapter: 1, floor }))).toEqual(Array(3).fill('Gục trước ngai vàng'));
   });
 
   it('mỗi lượt chỉ cộng một lần', () => {

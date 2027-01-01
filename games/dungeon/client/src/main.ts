@@ -711,7 +711,9 @@ function guideSigns(by: V2): Sign[] {
     if (!p) return [];
     if (p.x > side && p.x < w - side && p.y > top && p.y < h - low) return [{ x: p.x, y: p.y, a: null, name }];
     const cx = w / 2, cy = (top + h - low) / 2, dx = p.x - cx, dy = p.y - cy, k = Math.min((w / 2 - side) / Math.abs(dx || 1), ((h - low - top) / 2) / Math.abs(dy || 1));
-    return [{ x: cx + dx * k, y: cy + dy * k, a: Math.atan2(dy, dx), name }];
+    // mũi tên nhắm vào chính món đồ: món nằm trong khung mà sát mép thì vẫn chỉ đúng nó
+    const x = cx + dx * k, y = cy + dy * k, at = screen(o.x, 0.8, o.z) ?? p;
+    return [{ x, y, a: Math.atan2(at.y - y, at.x - x), name }];
   });
 }
 /** hai ô chọn số phận con cọp; use = món đang đứng gần */

@@ -8,15 +8,15 @@ const FATES = ['saved', 'slain'] as const;
 const hurt = `${Math.round((TIGER.fang - 1) * 100)}%`;
 /** gain: cả câu cho màn hình · short: dòng nhỏ dưới nút điện thoại · how: việc phải làm, gọi đúng thứ đang thấy trên sân */
 export const FATE_TEXT: Record<Fate, { name: string; how: string; gain: string; short: string; icon: string }> = {
-  saved: { name: 'Cứu cọp', how: 'rút khúc xương', gain: `Mở hang có rương tim: cả nhóm đầy máu, thêm ${TIGER.heart} máu tối đa`, short: `+${TIGER.heart} máu tối đa`, icon: 'heart' },
+  saved: { name: 'Cứu cọp', how: 'rút khúc xương', gain: `Mở hang có rương tim: cả nhóm đầy máu, thêm ${TIGER.heart} máu tối đa`, short: `Đầy máu, +${TIGER.heart}`, icon: 'heart' },
   slain: { name: 'Giết cọp', how: 'đâm lưỡi giáo', gain: `Lấy Nanh Cọp: cả nhóm đánh đau thêm ${hurt}`, short: `Đánh đau +${hurt}`, icon: 'fang' },
 };
 /** near: ô đang đứng gần · hold: 0..1 đã giữ tới đâu · votes: số phiếu */
 export interface FateView { near: Fate | null; hold: Record<Fate, number>; votes: Record<Fate, number> }
 
-/** keys: màn riêng thì ô nào cũng ghi phím phải giữ */
+/** keys: màn riêng thì ô nào cũng ghi phím phải giữ; màn hình lớn thì xếp theo thứ tự hai nút trên điện thoại (Giết trái, Cứu phải) */
 export function createFate(keys: boolean) {
-  const cells = FATES.map((f) => {
+  const cells = (keys ? FATES : FATES.toReversed()).map((f) => {
     const t = FATE_TEXT[f], votes = el('b', 'fate-votes'), how = el('small', 'fate-how', ...(keys ? [el('kbd', '', 'E'), `Lại gần, giữ để ${t.how}`] : [`Giữ nút ${f === 'saved' ? 'Cứu' : 'Giết'} trên điện thoại`]));
     const box = el('div', `fate-cell ${f}`, pic(t.icon), el('div', 'fate-text', el('strong', '', t.name, votes), el('span', '', t.gain), how));
     return { f, box, votes };
