@@ -7,6 +7,8 @@ import { MAT } from './materials.ts';
 
 /** người đang đứng trong tầng, Actors ghi mỗi khung; chuột thấy lại gần thì chạy */
 export const CROWD: V2[] = [];
+/** quái đang hiện, Actors ghi mỗi khung; tán cây che chúng thì vẽ thưa */
+export const HERD: V2[] = [];
 const RATS = 10, BATS = 14, WEBS = 8, DRAPES = 6, SCARE = 3.5, TOP = 3.9;
 /** đoạn tường của một phòng: (x,z) giữa đoạn, (nx,nz) quay vào phòng */
 interface Wall { x: number; z: number; nx: number; nz: number; room: FloorRoom }

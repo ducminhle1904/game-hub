@@ -193,7 +193,7 @@ export class Stage implements StageApi {
     this.lights.update(dt, t, FOCUS.set(me.x, 0, me.z));
     for (const v of this.objs.values()) v.update?.(dt, this.t);
     this.moves.update(dt); this.moves.centres(me, U.hold.value);
-    this.fellView?.update(dt, t);
+    this.fellView?.update(dt, t, cam.position);
     this.lamp?.update(dt, t, this.at);
     for (const g of this.grids.values()) g.update(dt, t);
     for (const g of this.veils.values()) g.update(dt, t);

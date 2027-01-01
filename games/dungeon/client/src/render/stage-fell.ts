@@ -5,6 +5,7 @@ import { damp } from '@hub/core/math.ts';
 import { FELL } from '../../../shared/config.ts';
 import { awayFrom, fellYaw, trunkLen } from '../../../shared/fell.ts';
 import type { FloorData, GameEvent, ObjDef, V2 } from '../../../shared/types.ts';
+import { HERD } from './critters.ts';
 import { U } from './cutaway.ts';
 import { wood } from './forest-shapes.ts';
 import type { WildLook } from './looks.ts';
@@ -24,7 +25,7 @@ export function lean(u: number, sec: number): number {
 
 export type Timber = 'land' | 'grow';
 /** món cây đang hiện, thêm những gì Stage cần điều khiển */
-export interface TreeView extends ObjView { fell(e: Extract<GameEvent, { k: 'fell' }>): void; /** thân nằm dài bao nhiêu (m) theo hướng v */ span: (v: number) => number; now: () => number; /** thân vừa chạm đất, cây vừa mọc */ on: (what: Timber, v: number, broken: boolean) => void; /** thân gác làm cầu: nằm thấp và bè ra cho người đi lên */ bridge: (v: number) => boolean }
+export interface TreeView extends ObjView { fell(e: Extract<GameEvent, { k: 'fell' }>): void; /** thân nằm dài bao nhiêu (m) theo hướng v */ span: (v: number) => number; now: () => number; /** thân vừa chạm đất, cây vừa mọc */ on: (what: Timber, v: number, broken: boolean) => void; /** tán đang che quái: vẽ thưa */ thin: boolean; /** thân gác làm cầu: nằm thấp và bè ra cho người đi lên */ bridge: (v: number) => boolean }
 export const isTree = (v: ObjView): v is TreeView => v.def.kind === 'tree';
 
 const tinted = (m: THREE.Mesh, c: number): THREE.Mesh => { m.userData.tint = new THREE.Color(c); return m; };
@@ -45,14 +46,14 @@ export function buildTree(o: ObjView, look: WildLook, hide: boolean): void {
   const aim = new THREE.Group(), tilt = new THREE.Group(), bole = new THREE.Group();
   aim.position.y = PIVOT; root.add(aim); aim.add(tilt); tilt.add(bole);
   add('tree_trunk', MAT.solid, bole);
-  const top = tinted(add('tree_top', MAT.solid, bole), leaf);
+  const top = tinted(add('tree_top', MAT.solid, bole), leaf), sheer = tinted(add('tree_top', MAT.thin, bole), leaf);
   const sprout = new THREE.Group(); sprout.position.y = PIVOT; root.add(sprout);
   tinted(add('shrub', MAT.solid, sprout), leaf).scale.setScalar(0.5);
   const bushes = hide ? [-1.45, 1.45, -0.75, 0.75].map((x, i) => { const b = tinted(add('bush', MAT.solid, root, x, 0, i < 2 ? 0 : 0.45), look.leaf[i % 3]); b.scale.set(0.85, 1.5 - (i >> 1) * 0.4, 0.7); return b; }) : [];
   const spin = v.def.r * (Math.PI / 180);
   /** hướng đang nhớ độ dài: dò vật chắn mỗi khung thì phí */ let known = -1, reach: number = FELL.len;
   let fall: { v: number; t0: number; t1: number; broken: boolean; down: boolean } | null = null, hit = 9, age = 9, gone = 9, sly = 0;
-  v.span = () => FELL.len; v.now = () => 0; v.on = () => {}; v.bridge = () => false;
+  v.span = () => FELL.len; v.now = () => 0; v.on = () => {}; v.bridge = () => false; v.thin = false;
   v.fell = (e) => { fall = { v: e.v, t0: e.t0, t1: e.t1, broken: !!e.broken, down: false }; };
   v.set = (st, val, snap) => {
     const was = v.st, before = v.v;
@@ -85,7 +86,7 @@ export function buildTree(o: ObjView, look: WildLook, hide: boolean): void {
     tilt.scale.set(1 + low * 0.9, long, 1 - low * 0.25);
     const grown = st === 0 ? ease(Math.min(1, age / 0.7)) : 1;
     aim.visible = (st !== 2 || !!(fall && !fall.down)) && grown > 0.01; aim.scale.setScalar(Math.max(0.01, grown));
-    top.visible = !down;
+    top.visible = !down && !v.thin; sheer.visible = !down && v.thin;
     const open = st === 0 ? [0, 0.6, 1][Math.min(2, v.v)] : st === 1 ? 1.15 : 0;
     crack.visible = open > 0; crack.scale.set(open, 0.6 + open * 0.4, open); crack.rotation.y = (st === 1 ? fellYaw(dir) + Math.PI : sly) - spin;
     sprout.visible = st === 2; sprout.scale.setScalar(Math.max(0.01, ease(Math.min(1, gone / 1.4))) * (1 + Math.sin(t * 2.3) * 0.03));
@@ -107,6 +108,8 @@ export function buildThorn(v: ObjView): void {
   v.update = (dt) => { const to = v.st === 2 ? 0 : 1; k = snap ? to : k + (to - k) * damp(9, dt); snap = false; all.visible = k > 0.03; all.scale.set(1 + (1 - k) * 0.12, Math.max(0.02, k), 1 + (1 - k) * 0.12); };
 }
 
+/** tán cao từ đâu tới đâu, rộng bao nhiêu (m, tính cả thân quái); hết che rồi còn để thưa thêm bao lâu, kẻo nhấp nháy */
+const CROWN = { y0: 4.8, y1: 8.8, r: 1.5, hold: 0.5 };
 /** tầm đứng gần cây thì hiện bóng mờ (m) */
 const HINT = 2.6;
 /** Suối và bóng mờ của tầng có luật cây đổ. */
@@ -115,6 +118,7 @@ export class FellView {
   private water: Stream | null = null;
   private ghost: THREE.Mesh; private shade = { value: 0 };
   private at: { o: ObjDef; v: number } | null = null;
+  /** cây đang để thưa tới lúc nào */ private veil = new Map<number, number>();
   private f: FloorData; private trees: () => Iterable<ObjView>;
   constructor(f: FloorData, trees: () => Iterable<ObjView>) {
     this.f = f; this.trees = trees;
@@ -138,8 +142,21 @@ void main(){ float side = smoothstep(1., .8, abs(p.x)), end = smoothstep(0., .04
     }
     return best;
   }
-  update(dt: number, t: number): void {
+  /** tán của cây này có nằm giữa camera và một con quái không */
+  private hides(o: ObjDef, cam: THREE.Vector3): boolean {
+    return HERD.some((f) => {
+      // khúc tia nhìn từ ngực quái lên camera nằm trong khoảng cao của tán, chiếu xuống mặt sàn
+      const a = (CROWN.y0 - 1) / (cam.y - 1), b = (CROWN.y1 - 1) / (cam.y - 1), dx = cam.x - f.x, dz = cam.z - f.z;
+      const k = Math.min(b, Math.max(a, ((o.x - f.x) * dx + (o.z - f.z) * dz) / (dx * dx + dz * dz || 1)));
+      return Math.hypot(f.x + dx * k - o.x, f.z + dz * k - o.z) < CROWN.r;
+    });
+  }
+  update(dt: number, t: number, cam: THREE.Vector3): void {
     this.water?.time(t);
+    for (const v of this.trees()) if (isTree(v)) {
+      if (v.st < 2 && this.hides(v.def, cam)) this.veil.set(v.def.id, t + CROWN.hold);
+      v.thin = t < (this.veil.get(v.def.id) ?? 0);
+    }
     const to = this.pick(U.heroes.value);
     if (to) {
       this.at = to;
