@@ -131,14 +131,17 @@ export class ForestEnd {
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private v = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1);
 
   load(): Promise<void> {
-    return (this.loading ??= Promise.all([loadSolids('village'), loadSolids('treant'), loadWood(), loadRigs([FOES.tiger])]).then(([village, treant]) => { this.build(village, treant); this.ready = true; }));
+    return (this.loading ??= Promise.all([loadSolids('village'), loadSolids('treant'), loadWood(), loadRigs([FOES.tiger])]).then(async ([village, treant]) => {
+      // tải xong giữa trận: mỗi cảnh dựng ở một khung riêng cho khỏi khựng
+      for (const part of [this.buildWin, this.buildLose]) { await new Promise((r) => setTimeout(r, 30)); part.call(this, village, treant); }
+      this.ready = true;
+    }));
   }
-  private build(village: Geos, treant: Geos): void {
-    const solid = surface({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 });
-    const add = (zone: THREE.Group, g: THREE.BufferGeometry, mat: THREE.Material = solid, cast = true) => { const o = new THREE.Mesh(g, mat); o.castShadow = cast; o.receiveShadow = true; zone.add(o); return o; };
-
-    // ── thắng: cổng làng và luỹ tre bên trái, bìa rừng bên phải, gốc cây đổ nằm giữa
-    add(this.win, ground(DAWN), WET, false).name = 'đất';
+  private solid = surface({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 });
+  private add(zone: THREE.Group, g: THREE.BufferGeometry, mat: THREE.Material = this.solid, cast = true): THREE.Mesh { const o = new THREE.Mesh(g, mat); o.castShadow = cast; o.receiveShadow = true; zone.add(o); return o; }
+  /** cổng làng và luỹ tre bên trái, bìa rừng bên phải, gốc cây đổ nằm giữa */
+  private buildWin(village: Geos, treant: Geos): void {
+    this.add(this.win, ground(DAWN), WET, false).name = 'đất';
     const w = setter(village, DAWN, 11);
     woods(w, (x, z) => x < 1 || (x < 10.5 && z > -12));
     w.thing('gate', -8.4, -10.5, 0.42, 1.15); w.thing('roof', -15.5, -17, 0.3, 1.25, undefined, 3.1);
@@ -146,8 +149,8 @@ export class ForestEnd {
     for (const [x, z, s] of [[-12.6, -8.6, 1], [-14.6, -7, 1.05], [-16.5, -5, 1], [-4.6, -12.4, 1], [-2.4, -13.4, 1.05], [-0.2, -14.2, 0.95], [2.2, -15, 1.05], [4.4, -15.4, 1], [-11.5, -12.5, 0.9], [-18.6, -9, 1.1], [-20, -13, 1.1], [-6.5, -19, 1], [-1.5, -19, 1.1], [3.5, -20, 1.1]]) w.bamboo(x, z, s);
     w.put(wood(LANTERN_NODE), -5.9, -8.6, 0.4, 1.1);
     for (const [n, x, z, s] of [['bush', 8.6, -7.6, 1.1], ['bush', 9.6, -5.4, 0.9], ['fern', 7.9, -4, 1.2], ['fern', 5.4, -8.6, 1.3], ['fern', -5.2, -5.4, 1.1], ['shrub', -4.4, -8.4, 1]] as const) w.low(n, x, z, s);
-    add(this.win, w.done()).name = 'làng, rừng';
-    const down = new Tree(treant, solid), lie = new THREE.Group();
+    this.add(this.win, w.done()).name = 'làng, rừng';
+    const down = new Tree(treant, this.solid), lie = new THREE.Group();
     down.crown.visible = down.eyes.visible = false; down.jaw.rotation.x = 0.3; down.jaw.position.y = 2.5;
     down.brows.forEach((b, i) => { b.rotation.z = i ? 0.3 : -0.3; }); down.arms[0].rotation.z = 0.3; down.arms[1].rotation.z = 0.9;
     down.root.rotation.y = -0.3; lie.add(down.root); lie.rotation.z = 1.36; lie.scale.setScalar(1.45); lie.position.set(4.3, 1.1, -9.2); this.win.add(lie);
@@ -159,17 +162,18 @@ export class ForestEnd {
     for (let i = 0; i < LEAVES; i++) this.leaves.setColorAt(i, col.setHex([0xc8b048, 0x9ab04a, 0xd89a3a, 0x7f9c48][i % 4]));
     this.leaves.frustumCulled = false;
     this.win.add(this.leaves, sky(0xffdfae, 0x8fb4cc, 0xffd890, [-16, -6], 0.9), shafts());
-
-    // ── thua: gốc chiên đàn đứng giữa đêm mưa
-    add(this.lose, ground(NIGHT), WET, false);
+  }
+  /** gốc chiên đàn đứng giữa đêm mưa */
+  private buildLose(village: Geos, treant: Geos): void {
+    this.add(this.lose, ground(NIGHT), WET, false);
     const l = setter(village, NIGHT, 23);
     woods(l, (x, z) => Math.abs(x) < 8.5 && z > -11);
     for (const [x, z, s] of [[-8.6, -11.5, 1], [-6, -14, 1.1], [-3, -15.5, 1], [3.2, -15.5, 1.05], [6.2, -14, 1.1], [8.8, -11.5, 1], [-11.5, -9, 1], [11.8, -8.6, 1]]) l.bamboo(x, z, s);
     const root = (n: string, x: number, z: number, yaw: number, s = 1) => l.put(treant.get(n), x, z, yaw, s);
     for (const [x, z, yaw, s] of [[-4.6, -3.6, 1.5, 1], [4.9, -3.2, -1.3, 1.05], [-6.6, -6.2, 1, 1.2], [6.9, -6.4, -1, 1.15]]) root('root_hook', x, z, yaw, s);
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) root(i === 3 ? 'furrow_end' : i % 2 ? 'furrow_b' : 'furrow_a', s * (1.5 + i * 0.62), -4.6 + i * 1, s * 0.56, 1);
-    add(this.lose, l.done());
-    const t = (this.standing = new Tree(treant, solid));
+    this.add(this.lose, l.done());
+    const t = (this.standing = new Tree(treant, this.solid));
     t.root.position.set(0, 0, -7); t.root.scale.setScalar(1.12); this.lose.add(t.root, sky(0x2c343c, 0x161b22, 0x5c7080, [4, 6], 0.35));
     this.rain = new Rain(); this.lose.add(this.rain.mesh);
   }

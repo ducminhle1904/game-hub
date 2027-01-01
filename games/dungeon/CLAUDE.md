@@ -99,6 +99,9 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Cây chỉ trồng ngoài mép, tán lùi 1,5 m, cạnh quay về camera luôn hạ. Món treo trên đầu thì đặt gốc cao hơn 0,5 m để nó biến mất khi hạ, không thì bẹp thành tấm ván chắn lối.
 - Màu của tầng nằm hết ở `LOOKS` (`render/looks.ts`), kể cả viền, mặt cắt, luồng sáng, bóng lá, mưa. Đổi trời giữa tầng bằng `after` và `gfx.clearUp()`: chỉ đổi số, không dịch lại shader.
 - Hình lấy qua `wood('<tên>')` ở `render/forest-shapes.ts`. Model cao hơn 1 m trong `forest.glb` được cắt đôi lúc nạp (`part`), nửa trên co mất khi hạ. Chỉ cây cách mép dưới 6,5 m đổ bóng: bóng của cả rừng tốn hơn 80 nghìn tam giác. Sàn phải giữ tối và ngả lam: vòng báo cần ΔE từ 30 với cả mắt mù đỏ.
+- Màn kết của chương 3 ở ngoài trời: `render/camp-forest.ts`, bật bằng `camp.outdoors({ fate })` trước khi sang `win`, `lose`. Trời của nó ở `SKIES` (`gfx.ts`). Xem riêng: `dev-camp.html?v=win&wild&fate=saved`.
+- Mẹo màn tải ở `client/src/tips.ts`: mẹo chung, và mẹo riêng ghi theo tầng. Tiếng nền của chương 3 ở `audio/bed.ts`, tổng hợp bằng code nên không tốn lượng tải; tầng nào nghe gì là `bedOf`.
+- Tầng rừng chỉ chờ quái của hai đợt đầu, quái về sau và trùm tải ngầm khi đã vào trận (`foesOf` ở `render/cast.ts`). Model mới của chương 3 mà không cần ngay thì để nó rơi vào phần `later`.
 
 ## Cây đổ (tầng Rừng Cọp)
 - Số ở `FELL`, hình học ở `shared/fell.ts`: server, bot và client cùng gọi `trunkLen`, `trunkBox`, `crushZone`, nên vùng báo, chỗ thân nằm và va chạm luôn là một. Hướng là một trong 24 nấc (`v` của `ObjDef`).
