@@ -26,17 +26,17 @@ export const LOOKS: Record<LookId, FloorLook> = {
   lantern: { sky: 0x9a86ff, ground: 0x2c1a48, moon: 0xb0a0ff, shade: [0.05, 0.02, 0.1], tint: [1.05, 0.98, 1.02], hemi: 0.95, key: 1.4, mist: [0.09, 0.03, 0.17, 1.4, -0.9, 1.5], lamps: 0.8, abyss: 0x40246c },
   // Chương 3. Sớm mù: lạnh, xám, sáng đều khắp sân
   grove: {
-    sky: 0xd4e6ea, ground: 0x4c5654, moon: 0xe8f2f4, sun: [0.3, 1, 0.35], hemi: 1.2, key: 1.5, fog: [0xa8b8b6, 29, 58], shade: [0.012, 0.022, 0.026], tint: [1, 1, 1], mist: [0.3, 0.36, 0.36, 0.5, -0.5, 1.1], lamps: 0.7, abyss: 0x2c4a38,
+    sky: 0xd4e6ea, ground: 0x4c5654, moon: 0xe8f2f4, sun: [0.3, 1, 0.35], hemi: 1.2, key: 1.5, fog: [0xa8b8b6, 29, 58], shade: [0.012, 0.022, 0.026], tint: [1, 1, 1], mist: [0.3, 0.36, 0.36, 0.5, -0.5, 1.1], lamps: 0.5, abyss: 0x2c4a38,
     horizon: 0xa8b8b6, envSun: 0xe8f2f4, rim: [0.55, 0.66, 0.66], cap: [0.3, 0.24, 0.15], unseen: [0.5, 0.54, 0.58], leaves: [0.42, 2.2],
     shaft: { ray: [0.34, 0.41, 0.41], pool: [0.05, 0.065, 0.065], spark: [0.5, 0.6, 0.6], dust: [0.5, 0.58, 0.56], bars: 0 },
-    wild: { earth: 0x5f6468, moss: 0x52625e, far: 0x4a5c50, bark: 0x6a625c, leaf: [0x7f9a8c, 0x98ab9c, 0x6a8880], low: 0x6f8c78, stone: 0x8a9294 },
+    wild: { earth: 0x5b6068, moss: 0x4b5d60, far: 0x4a5c50, bark: 0x6a625c, leaf: [0x7f9a8c, 0x98ab9c, 0x6a8880], low: 0x6f8c78, stone: 0x8a9294 },
   },
   // Nắng xiên cuối chiều: vàng chỉ nằm trên tán và thân, sàn giữ mát
   river: {
-    sky: 0xa8c8b0, ground: 0x4a3a20, moon: 0xffdca8, sun: [0.75, 0.62, 0.25], hemi: 0.7, key: 2.2, fog: [0x4a5a34, 34, 70], shade: [0.008, 0.03, 0.026], tint: [1.03, 1, 0.96], mist: [0.2, 0.19, 0.08, 0.4, -0.5, 1], lamps: 0.7, abyss: 0x3a5048,
+    sky: 0xa8c8b0, ground: 0x4a3a20, moon: 0xffdca8, sun: [0.75, 0.62, 0.25], hemi: 0.7, key: 2.2, fog: [0x4a5a34, 34, 70], shade: [0.008, 0.03, 0.026], tint: [1.03, 1, 0.96], mist: [0.2, 0.19, 0.08, 0.4, -0.5, 1], lamps: 0.5, abyss: 0x3a5048,
     horizon: 0x8a8a50, envSun: 0xffc070, rim: [1, 0.78, 0.4], cap: [0.42, 0.27, 0.12], unseen: [0.4, 0.46, 0.46], leaves: [0.6, 2.2],
     shaft: { ray: [0.62, 0.45, 0.21], pool: [0.13, 0.095, 0.035], spark: [1, 0.8, 0.45], dust: [1, 0.82, 0.5], bars: 0 },
-    wild: { earth: 0x4c5a66, moss: 0x3f5a58, far: 0x46562e, bark: 0x7a5436, leaf: [0x7d9a48, 0xa8a850, 0x5f8448], low: 0x6c8a40, stone: 0x7c8480 },
+    wild: { earth: 0x40506a, moss: 0x304a5c, far: 0x46562e, bark: 0x7a5436, leaf: [0x7d9a48, 0xa8a850, 0x5f8448], low: 0x6c8a40, stone: 0x7c8480 },
   },
   // Mưa đêm xám than; hạ trùm thì tạnh, trời hửng
   village: {
