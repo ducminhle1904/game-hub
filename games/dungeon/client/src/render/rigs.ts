@@ -7,6 +7,7 @@ import type { ClassId, EnemyKind } from '../../../shared/types.ts';
 import { eelBody, eelDress, hookerDress, turtleBody, turtleDress } from './foes-tide.ts';
 import { frogBody, frogDress, polerDress } from './foes-raft.ts';
 import { dressDrummer, loadVillage } from './foes-village.ts';
+import { treantCore } from './treant.ts';
 import { dressBlower, dressLongarm, dressMoth, mothBody } from './foes-lantern.ts';
 import { keeperCore, keeperDress } from './foes-keeper.ts';
 import { dressTranh } from './foes-tiger.ts';
@@ -88,8 +89,8 @@ export const FOES: Record<EnemyKind, Def> = {
   frog: foe('frog', 1.1, 0x8dff5a, [], { skinned: false, head: 1.9, blob: 0.85, rim: 0x60a040, make: frogBody, dress: frogDress }),
   poler: foe('foe_minion', 0.98, 0x6fffe8, [sweep], { rim: 0x3ac8c0, head: 3, dress: polerDress }),
   drummer: foe('foe_minion', 0.9, 0xffc060, [chop], { rim: 0xc08a45, head: 2.5, dress: dressDrummer, gear: loadVillage }),
-  root: foe('foe_pile', 1.1, 0xc0e080, [], { skinned: false, head: 1.6, blob: 1.1, rim: 0x709040 }),
-  treant: foe('foe_king', 2.5, 0xc0e080, [big, wide, { clip: 'Spellcast_Summon', hit: 2.4 }], { head: 6.6, blob: 2, rim: 0x709040 }),
+  root: foe('treant', 1, 0xc0e080, [], { skinned: false, head: 1.6, blob: 0.1, rim: 0x709040, make: treantCore }),
+  treant: foe('treant', 1, 0xc0e080, [], { skinned: false, head: 6.2, blob: 2.4, rim: 0x709040, make: treantCore }),
 };
 
 const url = (f: string) => `/models/dungeon/${f}.glb`;

@@ -104,7 +104,7 @@ export type ObjKind =
  * Chương 3: tree: cây đốn được, st 0 đứng (v = số nhát đã ăn), 1 đang đổ, 3 đã nằm (v = hướng đổ theo nấc 15 độ), 2 đã mất, còn gốc cụt với mầm non
  * notch: khấc đá gác thân cây, st 1 đã có thân làm cầu, v = số lần đã gợi ý · thorn: bụi gai, st 2 đã nát
  * stalk: gốc gõ của luỹ tre, st 0 tre còn nằm yên, 1 gõ được, 3 chờ hồi, 4 gợi ý gõ ngay; v = dãy sẽ mọc khi gõ · bamboo: một vách tre, st 1 đã mọc, 0 đã rút; v = dãy (0 ngà, 1 lam)
- * soul: hồn lạc, st 0 đứng chờ, 1 đang bay (v = hướng trong lưới), 3 đã về miếu, 2 không có · shrine: miếu, st 1 đang vẽ đường gợi ý, v = 1 có mâm cúng · drum: trống hội · bone, blade: rút xương tha cọp, kết liễu cọp, st 2 chưa bày, v = phần trăm đã giữ E
+ * soul: hồn lạc, st 0 đứng chờ, 1 đang bay (v = hướng trong lưới), 3 đã về miếu, 2 không có · shrine: miếu, st 1 đang vẽ đường gợi ý, v = 1 có mâm cúng · drum: trống hội, st 0 im lìm, 1 đánh được, 3 chờ hồi · bone, blade: rút xương tha cọp, kết liễu cọp, st 2 chưa bày, v = phần trăm đã giữ E
  */
 export interface ObjDef { id: number; kind: ObjKind; x: number; z: number; /** độ */ r: number; st: number; v: number; room: number }
 export type ObjState = [id: number, st: number, v: number, x: number, z: number];
@@ -157,7 +157,7 @@ export interface BambooDef {
   rooms: BambooRoom[]; walls: BambooWall[];
   /** lính đứng yên trên luống tre ở Cổng Làng */ dummy?: V2 & { room: number };
   /** mái đình cạnh sân, chỉ để nhìn; r = hướng ra ngoài sân, độ */ hall?: V2 & { r: number };
-  /** chỗ đặt của trận Mộc Tinh: bốn gốc cây đốn được, trống hội, mép bìa rừng sau lưng trùm */ treant?: { trees: V2[]; drum: number; edge: V2[] };
+  /** chỗ đặt của trận Mộc Tinh: bốn gốc cây đốn được, trống hội, mép bìa rừng sau lưng trùm */ treant?: { trees: number[]; drum: number; /** dải đất sát gốc, sụt xuống nước ở đoạn cuối: món vô hình kiểu `bamboo`, st 1 = đã sụt, chắn chân */ brink: number; edge: V2[] };
 }
 /** số phận con cọp ở cuối tầng 1 chương 3: được rút xương tha, hay bị kết liễu */
 export type Fate = 'saved' | 'slain';
@@ -318,15 +318,20 @@ export type GameEvent =
   | { k: 'raft'; room: number; what: 'go' | 'stuck' | 'dock' | 'end' | 'catch' | 'pass' | 'whirl'; n: number }
   /** vệt đá đã chốt: dur giây nữa quét vùng rộng RAFT.rock.w dọc bè, tâm ở x; z là mũi bè */
   | { k: 'rock'; x: number; z: number; dur: number }
-  /** chiêu và cảnh kết của cọp (con `id`), chỉ tay của Ma Trành; (x,z) là nơi nó nhắm tới hoặc đang đứng. Mộc Tinh: con `id` ở (x,z) diễn `what` trong dur giây */
+  /** chiêu và cảnh kết của cọp (con `id`), chỉ tay của Ma Trành; (x,z) là nơi nó nhắm tới hoặc đang đứng. */
   | { k: 'tiger'; what: TigerAct; id: number; x: number; z: number; dur: number; /** người bị chỉ, người rút xương, người ra nhát kết liễu */ pid?: number }
-  | { k: 'treant'; what: string; id: number; x: number; z: number; dur: number }
+  /** chiêu và cảnh của Mộc Tinh, bắt đầu lúc t (giờ server), kéo dài dur giây; (x,z) = chỗ rễ trồi, đầu dải quất, chỗ quả gỗ; n = số phụ của từng việc */
+  | { k: 'treant'; what: TreantAct; id: number; x: number; z: number; t: number; dur: number; n: number }
   /** hồn lạc `obj` quay đầu vì người `id` đứng chắn, 0 = đã về tới miếu */
   | { k: 'soul'; obj: number; id: number }
   /** cuộc chọn số phận con cọp: gửi mỗi khi có phiếu đổi và khi nối lại; có `fate` là đã chốt */
   | { k: 'fate'; fate?: Fate; votes: [id: number, fate: Fate][]; /** giờ server tự chốt */ ends: number };
 /** stalk: chạy rình tới (x,z) · growl: gầm gừ trước khi vồ · call: gọi Ma Trành · point, mute: Ma Trành chỉ tay, bị ngắt · lure: chỉ xong · crash: vồ trúng cây ở (x,z), choáng · pant: thở dốc · fell: quỵ · free: rút xương · bow: đứng dậy cúi đầu · dig: cào mở hang · leave: đi vào sương · slay: nhát kết liễu · die: nằm xuống */
 export type TigerAct = 'stalk' | 'growl' | 'call' | 'point' | 'mute' | 'lure' | 'crash' | 'pant' | 'fell' | 'free' | 'bow' | 'dig' | 'leave' | 'slay' | 'die';
+/** rise: rễ trồi ở (x,z), n = 1 là chỗ thêm · lash: quất tới (x,z) · sweep: quét gốc · shake: quả gỗ bên n (-1, 1) rung · roll: nó rơi xuống rồi lăn, dur = giây báo · bounce: dội tre, n = quãng tới vách (m) · burst: lăn hết lối rồi vỡ
+ * wave: con nước đang dồn tới, dur = còn bao lâu thì xô bãi vào gốc · rake: cọc trượt, rễ quét dải trước mũi bãi
+ * open: tim hở, n = nhờ gì (1 cây, 2 quả gỗ, 3 cọc, 4 cọp) · shut: khép lại · gaze: nhìn trống */
+export type TreantAct = 'rise' | 'lash' | 'sweep' | 'shake' | 'roll' | 'bounce' | 'burst' | 'wave' | 'rake' | 'open' | 'shut' | 'gaze';
 /** blind: Bịt Mắt · crypt: Vua Xương bịt mắt · mimic: kẻ giả dạng · coffin: quan tài sống · illusion: ảo giác riêng · senses: mù, câm, điếc. Khăn và hai cõi là câu đố, thì thầm ở vòng chọn phép. */
 export type TrickId = 'blind' | 'crypt' | 'mimic' | 'coffin' | 'illusion' | 'senses';
 

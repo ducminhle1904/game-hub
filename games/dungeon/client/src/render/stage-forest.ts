@@ -69,7 +69,7 @@ export function plantRim(wild: Wild, rim: Rim, seed: number, /** phần cây l�
 const CLUMP_H: Record<ClumpKind, number> = { bush: 0.95, rock: 0.85, boulder: 1.75, log: 0.72, stump: 0.72 };
 
 export class Forest {
-  readonly root = new THREE.Group();
+  readonly root = new THREE.Group(); /** đất, cây, cỏ: mọi thứ trừ mưa */ readonly land = new THREE.Group();
   private batches: THREE.BatchedMesh[] = [];
   private ground: THREE.BufferGeometry[] = [];
   private grass: Grass[] = [];
@@ -77,6 +77,7 @@ export class Forest {
   private rain: Rain | null = null;
   /** band: chỉ dựng phần đất có z trong khoảng này (bến bè: hai đầu là sông) */
   constructor(f: FloorData, private band: readonly [number, number] = [-Infinity, Infinity]) {
+    this.root.add(this.land);
     const wild = f.wild!, look = LOOKS[f.look].wild!, seed = f.seed * 77 + f.n * 13, rim = new Rim(wild, f.bounds), hall = f.bamboo?.hall, rand = rng(seed), n1 = noise(seed % 91);
     const high = (x: number, z: number) => { const d = rim.at(x, z); return d <= 0.5 ? 0 : smooth(0.5, 5, d) * (n1(x * 0.35, z * 0.35) * 0.55 + d * 0.035); };
     this.soil(rim, look, high, n1, seed);
@@ -147,7 +148,7 @@ export class Forest {
       if (near > OUT || !ix.length) continue;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'đất'; this.ground.push(g); this.root.add(m);
+      const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.name = 'đất'; this.ground.push(g); this.land.add(m);
       if (near > 7) continue;
       const grass = buildGrass({
         on: g, density: 9, height: 0.34, width: 0.06, seed: Math.floor(rand() * 1e6), vivid: 1.3,
@@ -155,8 +156,25 @@ export class Forest {
       });
       // mỗi mảng tự loại khi ngoài khung, và chỉ vẽ một lượt thay vì mặt sau rồi mặt trước
       grass.mesh.geometry.boundingSphere = g.boundingSphere!.clone(); grass.mesh.frustumCulled = true; (grass.mesh.material as THREE.Material).forceSinglePass = true; grass.mesh.name = 'cỏ';
-      this.grass.push(grass); this.root.add(grass.mesh);
+      this.grass.push(grass); this.land.add(grass.mesh);
     }
+  }
+  /** Mảnh mặt đất nằm trong khung này, cắt nguyên từ lưới đất: cùng hình, cùng màu, cùng vật liệu. */
+  cut(x0: number, z0: number, x1: number, z1: number): THREE.Mesh {
+    const pos: number[] = [], nor: number[] = [], col: number[] = [];
+    for (const g of this.ground) {
+      const ix = g.index!, [p, n, c] = ['position', 'normal', 'color'].map((k) => g.attributes[k]);
+      for (let i = 0; i < ix.count; i += 3) {
+        const v = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)], x = (p.getX(v[0]) + p.getX(v[1]) + p.getX(v[2])) / 3, z = (p.getZ(v[0]) + p.getZ(v[1]) + p.getZ(v[2])) / 3;
+        if (x < x0 || x > x1 || z < z0 || z > z1) continue;
+        for (const k of v) { pos.push(p.getX(k), 0, p.getZ(k)); nor.push(n.getX(k), n.getY(k), n.getZ(k)); col.push(c.getX(k), c.getY(k), c.getZ(k)); }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    for (const [k, a] of [['position', pos], ['normal', nor], ['color', col]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3));
+    const m = new THREE.Mesh(g, (this.land.children.find((o) => o.name === 'đất') as THREE.Mesh).material);
+    m.receiveShadow = true; m.name = 'mặt bãi';
+    return m;
   }
   private batch(items: Item[], mat: THREE.Material, cast: boolean): void {
     if (!items.length) return;
@@ -167,7 +185,7 @@ export class Forest {
     bm.castShadow = cast; bm.receiveShadow = true; bm.sortObjects = false; bm.name = mat === RIM ? 'cây rìa' : cast ? 'vật rừng' : 'bụi thấp';
     for (const g of geos.keys()) geos.set(g, bm.addGeometry(wood(g)));
     for (const o of items) { const id = bm.addInstance(geos.get(o.g)!); bm.setMatrixAt(id, m.compose(new THREE.Vector3(o.x, o.y, o.z), q.setFromAxisAngle(up, o.r), new THREE.Vector3(...o.s))); bm.setColorAt(id, o.c); }
-    this.batches.push(bm); this.root.add(bm);
+    this.batches.push(bm); this.land.add(bm);
   }
   update(dt: number, focus: { x: number; z: number }): void {
     if (this.blades !== DETAIL.grass) { this.blades = DETAIL.grass; for (const g of this.grass) g.amount(this.blades); }

@@ -416,5 +416,19 @@ export const TIGER = {
 export const TRANH = { keep: [7, 11], slow: 2, taunt: 5 } as const;
 /** `v` của rương tim trong hang cọp; st 2 = hang còn bịt */
 export const HEART_CHEST = 1;
-/** Mộc Tinh: mốc máu; vỏ còn nguyên ăn `bark` sát thương; tim hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại; nghỉ sau đòn theo số người; lùi `back` m sau tâm sân */
-export const TREANT = { phases: [0.65, 0.3], bark: 0.5, heart: { open: 6, mul: 1.6, rest: 6 }, rest: [2.8, 1.5, 0.8, 0.45], back: 7 } as const;
+/** Mộc Tinh (server/treant.ts). Mảng bốn số là theo số người. Chỉnh độ khó bằng nhịp, không tăng sát thương.
+ * phases = mốc máu; vỏ còn nguyên ăn `bark` sát thương; tim hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại; rest = giây nghỉ sau mỗi đòn; back = lùi sau tâm sân (m); calm = giây không có đòn nào lúc chuyển đoạn */
+export const TREANT = {
+  phases: [0.65, 0.3], bark: 0.5, heart: { open: 6, mul: 1.6, rest: 6 }, rest: [2.8, 1.5, 0.8, 0.45], back: 7, calm: 2,
+  /** quả chín rơi ra mỗi lần tim hở, theo số người */ ripe: [2, 1, 2, 2],
+  /** rễ cái che tim ở đoạn 1: tâm cách thân `z` m về phía trước, bán kính `r`; trồi lên mất `rise` giây; cây đổ lệch hướng nó tối đa `snap` nấc 15 độ thì khớp hẳn vào */ root: { z: 1.6, r: 1.8, rise: 1.5, snap: 2 },
+  /** rễ trồi: vòng, giây báo, rồi thêm `more` chỗ cách nhau `gap` giây */ rise: { r: 1.8, warn: 1, dmg: 28, more: [0, 1, 3, 4], gap: 0.4, small: 17 },
+  /** rễ quất: dải dài `len`, rộng `w` từ gốc */ lash: { len: 24, w: 2.6, warn: 1.1, dmg: 33 },
+  /** quét gốc khi có người cách thân dưới `near` m */ sweep: { r: 5, near: 4.6, warn: 1.1, dmg: 26, push: 9 },
+  /** quả gỗ: rung `shake` giây, báo `warn` giây rồi lăn `speed` m/giây dọc lối cách tâm sân `x` m, từ sau tâm `from` m, dài `len`, rộng `w`; thân quả dày `thick` m. wait = giây tới quả sau khi quả này đi hụt, khi tim vừa khép */
+  roll: { shake: 3, warn: 1.2, speed: 20, x: 7.5, from: 5.6, len: 18.6, w: 5, thick: 1.5, dmg: 34, wait: [3, 1] },
+  /** lính gọi lúc sang đoạn 2, từ 3 người thì một con là Kẻ Gõ Tre */ call: 2,
+  /** nước lên: cứ `every` giây một con nước xô bãi tới, thấy trước `surge` giây; gốc cây trôi lệch tối đa `off` m với vận tốc `drift`, cả nhóm lái được `steer` m/giây; lúc nước tới mà lệch không quá `tol` m thì mũi cọc đâm trúng tim, trượt thì rễ quét dải rộng `w` trước mũi. board = bề rộng hai bên sân tính là đứng lái */
+  flood: { first: 9, /** dải đất sát gốc sụt trong chừng này giây */ sink: 1.2, every: 13, surge: 2, off: 3, drift: 0.45, steer: 1.7, tol: 0.9, board: 10, rake: { w: 5, warn: 1, dmg: 26, push: 6 } },
+  /** trống hội: trùm nhìn trống `gaze` giây, `cd` giây dùng lại được */ drum: { gaze: 3, cd: 20 },
+} as const;

@@ -975,6 +975,9 @@ export class Actors implements ActorsApi {
       if (st & EF.SHADOW) LAMP.cast = a;
     } else if (a.key === 'frog') {
       animateFrog(a, dt, this.t, this.now(), speed);
+    } else if (a.key === 'treant' || a.key === 'root') {
+      // thân và rễ cái do TreantView vẽ
+      if (st & EF.GROGGY) this.stars(a);
     } else if (a.def.make) {
       animateTide(a, dt, this.t, speed, !!(st & EF.STRANDED), !!(st & (EF.STUN | EF.GROGGY)));
       if (st & EF.GROGGY) this.stars(a);
@@ -1026,7 +1029,7 @@ export class Actors implements ActorsApi {
         this.glow.push(a.x + Math.cos(an) * 1.5, ph * p * 1.4, a.z + Math.sin(an) * 1.5, SH.SMOKE, 0.9, 0.9, 0.3, 0.05, 0.55, (1 - ph) * 0.55, i);
       }
     }
-    if (st & EF.IMMUNE && !LAMP.on) dome = this.dome(dome, a.x, a.def.head * 0.45, a.z, a.def.head * 0.56, 0xa040ff, 1);
+    if (st & EF.IMMUNE && !LAMP.on && a.key !== 'root') dome = this.dome(dome, a.x, a.def.head * 0.45, a.z, a.def.head * 0.56, 0xa040ff, 1);
     // đóng băng: tinh thể mọc quanh chân
     if (st & EF.FROZEN && !(st & EF.STONE)) for (let i = 0; i < 7; i++) {
       const an = i * 0.9 + a.id, r = rim * 0.95, h = (0.45 + (i % 3) * 0.22) * sc;

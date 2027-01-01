@@ -1,5 +1,5 @@
 // Chương 3, tầng 3, Làng Trong Luỹ Tre: cổng làng (dạy gõ tre), Dắt Hồn Về, Sân Đình, miếu nghỉ, sân của Mộc Tinh. Luật tre ở server/bamboo.ts.
-import { BAMBOO, TREANT } from '../config.ts';
+import { BAMBOO } from '../config.ts';
 import type { V2 } from '../types.ts';
 import { mid, spawnAt } from './rooms.ts';
 import type { Plan } from './rooms.ts';
@@ -83,14 +83,21 @@ export function village(k: Kit): Plan {
   const c = mid(root), edge = -7.7;
   for (const s of [-1, 1]) k.solids.push({ x: c.x + s * 8, z: c.z + (edge - 13.5) / 2, hx: 5.5, hz: (13.5 + edge) / 2, r: 0 });
   k.solids.push({ x: c.x, z: c.z - 11.5, hx: 2.5, hz: 2, r: 0 });
+  // thân Mộc Tinh: khít bìa rừng nên không ai lọt ra sau; chặn chân, không chặn đạn để đòn vẫn tới nó
+  k.solids.push({ x: c.x, z: c.z - 7.6, hx: 2.5, hz: 1.9, r: 0, low: true });
+  // đoạn cuối cả dải đất này sụt xuống nước, gốc cây trôi lệch trong đó
+  const brink = k.obj('bamboo', c.x, c.z - 6.35, 0, root.id);
+  k.solids.push({ x: c.x, z: c.z - 6.35, hx: 13.5, hz: 1.35, r: 0, low: true, obj: brink });
   row(root, NGA, -7.5, 4.8, 12); row(root, LAM, 7.5, 4.8, 12);
   posts(root, 0, [[-10, 1], [10, 1], [-10, 8.7], [10, 8.7]]);
+  k.fell = { rooms: [root.id], soft: [], hide: [], brook: [] };
   k.bamboo.treant = {
-    drum: k.obj('drum', c.x, c.z + 1, 0, root.id),
-    trees: [[-7, -4.8], [7, -4.8], [-5, -1], [5, -1]].map(([x, z]) => at(root, x, z)), edge: [at(root, -13.5, edge), at(root, 13.5, edge)],
+    brink, drum: k.obj('drum', c.x, c.z + 1, 0, root.id),
+    // dồn sang hai hông: đứng trước mặt trùm thì tán che mất tim
+    trees: [[-6.2, -6.3], [6.2, -6.3], [-7.25, -3.8], [7.25, -3.8]].map(([x, z]) => { const p = at(root, x, z); return k.obj('tree', p.x, p.z, 0, root.id); }), edge: [at(root, -13.5, edge), at(root, 13.5, edge)],
   };
-  root.spots = [at(root, 0, -TREANT.back), ...[[-8, 8], [8, 8], [-11, -3], [11, -3], [0, 10]].map(([x, z]) => at(root, x, z))];
+  root.spots = [[-8, 8], [8, 8], [-11, -3], [11, -3], [0, 10]].map(([x, z]) => at(root, x, z));
   lamp(root, -12.9, -4); lamp(root, 12.9, -4); lamp(root, 5, 13);
 
-  return { name: 'Làng Trong Luỹ Tre', spawn: spawnAt(start), themes: [], shell: 'forest' };
+  return { name: 'Làng Trong Luỹ Tre', spawn: spawnAt(start), themes: [], shell: 'forest', extra: ['root'] };
 }

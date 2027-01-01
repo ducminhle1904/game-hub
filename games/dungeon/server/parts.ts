@@ -29,14 +29,16 @@ import { Turtle } from './tide-turtle.ts';
 import { Keeper } from './keeper.ts';
 import { Tiger } from './tiger.ts';
 import { Tranh } from './tranh.ts';
+import { Treant } from './treant.ts';
 
 export interface Parts { spawn(kind: EnemyKind, x: number, z: number, room: number): Foe; list: Part[]; /** loài do bộ phận của tầng lái, và đường đi chung */ brains: ReadonlyMap<EnemyKind, unknown>; nav: Nav }
 /** bộ phận điều khiển theo loại trùm; hầm nến là null khi chơi chung */
-export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null, tide: Tide, lantern: Lantern | undefined, tranh: Tranh, fell: Fell) => BossPart>> = {
+export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null, tide: Tide, lantern: Lantern | undefined, tranh: Tranh, fell: Fell, bamboo: Bamboo | undefined) => BossPart>> = {
   king: (s, foes, crypt) => new Boss(s, foes, crypt),
   turtle: (s, foes, _crypt, tide) => new Turtle(s, foes, tide),
   keeper: (s, foes, _crypt, _tide, lantern) => new Keeper(s, foes, lantern!),
   tiger: (s, foes, _crypt, _tide, _lantern, tranh, fell) => new Tiger(s, foes, tranh, fell),
+  treant: (s, foes, _crypt, _tide, _lantern, _tranh, fell, bamboo) => new Treant(s, foes, bamboo!, fell),
 };
 /** ev gốc của mỗi Sim, để sang tầng không bọc chồng lên nhau */
 const base = new WeakMap<Sim, Sim['ev']>();
@@ -49,9 +51,9 @@ export function createParts(s: Sim): Parts {
   const tide = new Tide(s, foes), tranh = new Tranh(s, foes);
   // tạo trước trùm vì Kẻ Dắt Hồn cần nó; vẫn đứng cuối danh sách
   const lantern = s.floor.objs.some((o) => o.kind === 'lantern') ? new Lantern(s, foes) : undefined;
-  const boss = BOSSES[kind]?.(s, foes, s.couch ? null : crypt, tide, lantern, tranh, fell) ?? new IdleBoss(s, foes, kind); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
   const bamboo = s.floor.bamboo && new Bamboo(s, foes), guide = bamboo && new GuidePuzzle(s, bamboo);
   new Boar(s, foes, fell, bamboo);
+  const boss = BOSSES[kind]?.(s, foes, s.couch ? null : crypt, tide, lantern, tranh, fell, bamboo) ?? new IdleBoss(s, foes, kind); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;

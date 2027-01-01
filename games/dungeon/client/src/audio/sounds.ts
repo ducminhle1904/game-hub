@@ -117,6 +117,12 @@ export const SOURCES: Record<SoundKey, Source> = {
   wake: { synth: [...rattle(4, 0.08, 460, 0.3), { w: 'saw', f: 90, to: 190, dur: 0.45, a: 0.2, g: 0.25, lp: 700 }] },
   stir: { synth: [{ w: 'sine', f: 300, to: 420, dur: 0.3, a: 0.08, d: 5, g: 0.25 }], max: 2 },
   // gõ ống tre hai nhịp, cả luỹ cọt kẹt dồn lên, tới 0,8 giây thì vọt khỏi đất
+  // Mộc Tinh: đất chuyển, thân gỗ vặn mình, quả lăn, quả đập vào tre (trễ đúng quãng lăn tới vách), tim lộ
+  rootDig: { synth: [hiss(0.95, 420, 0.5, 1.4, 40, 0.3), { w: 'saw', f: 62, to: 42, dur: 0.95, a: 0.2, d: 1.5, g: 0.34, lp: 260 }], max: 2 },
+  woodCreak: { synth: [{ w: 'saw', f: 150, to: 92, dur: 1, a: 0.2, d: 1.4, g: 0.28, lp: 620, vib: [13, 0.16] }, ...rattle(5, 0.17, 300, 0.2)], max: 2 },
+  fruitRoll: { synth: [{ ...hiss(0.9, 300, 0.6, 1, 30, 0.1), at: 1.1 }, ...rattle(7, 0.13, 140, 0.5).map((l) => ({ ...l, at: l.at! + 1.1 }))], max: 1 },
+  fruitBonk: { synth: [{ w: 'tri', f: 250, to: 120, at: 0.43, dur: 0.26, d: 15, g: 0.8 }, { w: 'sine', f: 95, to: 45, at: 0.43, dur: 0.3, d: 9, g: 0.7 }, { ...hiss(0.2, 2600, 0.4, 14, 300), at: 0.43 }], max: 1 },
+  heartOpen: { synth: [hiss(0.16, 2600, 0.45, 16, 300), ...chord([392, 587, 784, 1175], 0.07, 1.1, 0.22, 'tri'), { w: 'sine', f: 98, to: 62, dur: 0.5, d: 6, g: 0.5 }], max: 1 },
   bamboo: { synth: [note(392, 0, 0.16, 0.5, 'tri'), note(588, 0, 0.09, 0.25), note(392, 0.13, 0.14, 0.3, 'tri'), ...Array.from({ length: 9 }, (_, i): Layer => ({ w: 'tri', f: 210 + ((i * 5) % 4) * 46, to: 150, at: 0.28 + i * 0.055, dur: 0.06, d: 38, g: 0.1 + i * 0.022 })), hiss(0.5, 1500, 0.22, 1, 200, 0.45), { w: 'sine', f: 120, to: 48, at: 0.8, dur: 0.28, d: 10, g: 0.75 }, ...[0, 0.03, 0.06, 0.1].map((t, i): Layer => ({ w: 'tri', f: 330 + i * 70, to: 240, at: 0.8 + t, dur: 0.14, d: 22, g: 0.32 })), { ...hiss(0.35, 3200, 0.4, 9, 300), at: 0.8 }], max: 2 },
   soulTurn: { synth: [{ w: 'sine', f: 620, to: 430, dur: 0.35, a: 0.05, d: 5, g: 0.22, vib: [7, 0.03] }], max: 2 },
   soulHome: { synth: [...chord([523, 659, 784, 1047], 0.11, 1, 0.2, 'tri'), hiss(0.9, 2400, 0.1, 3, 700, 0.2)] },
