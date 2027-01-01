@@ -4,8 +4,10 @@ import { CHAPTERS } from '../shared/chapters.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { covers, longReach, shadowSolution } from '../shared/lantern.ts';
 import { BTN, EF } from '../shared/types.ts';
-import type { ClassId, EnemyKind, GameEvent, ObjDef, ServerMsg, V2 } from '../shared/types.ts';
+import type { ClassId, EnemyKind, GameEvent, ObjDef, ServerMsg, SnapPlayer, V2 } from '../shared/types.ts';
 import { newMove, World } from '../shared/world.ts';
+import { LAMP } from '../client/src/render/stage-lantern.ts';
+import { findUse } from '../client/src/use.ts';
 import { waveList } from '../server/encounters.ts';
 import { Player } from '../server/player.ts';
 import { Room } from '../server/room.ts';
@@ -146,6 +148,22 @@ describe('không bao giờ mất đèn', () => {
       t.press(p, BTN.Q); t.tick(3);
       expect(t.events.some((e) => e.k === 'skill'), cls).toBe(false);
     }
+  });
+  it('thùng đứng gần hơn đèn: E vẫn nhấc đèn, nhãn cũng ghi vậy; đèn ngoài tầm với thì bốc thùng', () => {
+    const t = lamp(), p = t.players[0];
+    t.past();
+    const l = t.obj(), crate = t.g.addObj({ kind: 'crate', x: l.x + 1.6, z: l.z, r: 0, st: 0, v: 0, room: l.room });
+    const label = () => { LAMP.on = true; LAMP.r = 7; const u = findUse({ id: p.id, st: 0 } as SnapPlayer, p.m, [], t.g.objs.values(), () => ''); LAMP.on = false; return u?.obj?.id; };
+    t.place(p, l.x + 2, l.z);
+    expect(label()).toBe(l.id);
+    t.press(p, BTN.USE);
+    expect(p.carry).toBe(l.id);
+    t.press(p, BTN.USE);
+    l.x = crate.x - 2.5;
+    t.place(p, crate.x + 0.4, crate.z);
+    expect(label()).toBe(crate.id);
+    t.press(p, BTN.USE);
+    expect(p.carry).toBe(crate.id);
   });
   it('người khiêng gục thì đèn nằm lại tại chỗ, người khác nhấc được', () => {
     const t = lamp(['warrior', 'mage']), [a, b] = t.players;

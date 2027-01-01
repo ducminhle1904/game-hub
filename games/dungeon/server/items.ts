@@ -1,5 +1,6 @@
 // Món đồ: nhặt, khiêng, ném, thùng nổ, tim, rương, lửa trại, và phím E.
 import { CAMP_HEAL, HEART, LEVEL, MOVE, PROPS, THROW, USE_RANGE } from '../shared/config.ts';
+import { useRank } from '../shared/lantern.ts';
 import { inShape } from '../shared/shapes.ts';
 import type { Elem, Input, ObjDef, ObjKind, Shape, V2 } from '../shared/types.ts';
 import { heal, hurtFoe, hurtPlayer } from './combat.ts';
@@ -18,7 +19,7 @@ const STRUCK: ReadonlySet<ObjKind> = new Set(['lever', 'brazier', 'barrel', 'cra
 
 /** Món gần nhất bấm E được. */
 function nearest(g: Game, p: Player): ObjDef | null {
-  let best: ObjDef | null = null, bd = USE_RANGE;
+  let best: ObjDef | null = null, bd = Infinity;
   for (const o of g.objs.values()) {
     if (!USABLE.has(o.kind)) continue;
     // đèn treo trên cột vẫn nhấc được
@@ -29,8 +30,8 @@ function nearest(g: Game, p: Player): ObjDef | null {
     if ((o.kind === 'glass' && o.st === 2) || (o.kind === 'candle' && o.st !== 1)) continue;
     // khăn đang đeo: bấm E lúc không gần món nào thì cởi ra
     if (o.kind === 'cloth' && o.st !== 0) { if (o.st === 1 && o.v === p.id && !best) best = o; continue; }
-    const d = Math.hypot(o.x - p.m.x, o.z - p.m.z);
-    if (d <= bd) { best = o; bd = d; }
+    const d = Math.hypot(o.x - p.m.x, o.z - p.m.z), k = useRank(o.kind, d, !!g.lamp);
+    if (d <= USE_RANGE && k <= bd) { best = o; bd = k; }
   }
   return best;
 }
