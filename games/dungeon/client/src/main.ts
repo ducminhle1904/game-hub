@@ -48,6 +48,7 @@ import { aimTol, yardOf } from '../../shared/treant.ts';
 import type { Yard } from '../../shared/treant.ts';
 import { TREANT_CAM, facing, frame as shot, lean, treantScout, watch } from './boss-cam.ts';
 import type { Lens } from './boss-cam.ts';
+import { foesLeft as leftIn } from './foes-left.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { SleepFx } from './render/foes-sleep.ts';
 import { TigerFx } from './render/foes-tiger.ts';
@@ -165,7 +166,7 @@ async function showFloor(f: FloorData, kinds: EnemyKind[], onP: (p: number) => v
 const loadProps = () => Promise.all(propsFor(roomCast(room?.players ?? [])).map(loadSolids));
 actors.now = ctx.now; actors.onSplash = (x, z) => { fx.splash(x, z); audio.play('spring', { x, z }, { vol: 0.6, rate: 0.7 }); };
 actors.relics((id) => (id === me ? self?.boons : info(id)?.boons) ?? []);
-function clearView(): void { LAMP.on = false; lampTo = null; gfx.shaker.clear(); gfx.flare.clear(); marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); beasts.clear(); pigCrates.clear(); actors.pets([]); actors.deck = null; raftCam.reset(rig); fx.clear(); sleepFx.clear(); stage?.bamboo?.clear(); stage?.treant?.clear(); learned.clear(); if (bossCam) { rig.yawTo = bossCam.yaw; rig.distTo = bossCam.dist; bossCam = null; } tigerFx.clear(); endVote(); vote = null; hushAt = 0; mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; raged = false; }
+function clearView(): void { LAMP.on = false; lampTo = null; gfx.shaker.clear(); gfx.flare.clear(); marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); beasts.clear(); pigCrates.clear(); actors.pets([]); actors.deck = null; raftCam.reset(rig); fx.clear(); sleepFx.clear(); stage?.bamboo?.clear(); stage?.treant?.clear(); learned.clear(); if (bossCam) { rig.distTo = bossCam.dist; bossCam = null; } tigerFx.clear(); endVote(); vote = null; hushAt = 0; mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; raged = false; }
 /** tiếng nền của màn kết đang mở */ let endBed: ReturnType<typeof bedOf> = null;
 /** trại trước cổng hầm: nền của menu và sảnh, nạp một lần rồi giữ suốt trang */
 let camping = false, campAt: CampView = 'menu', campReady: Promise<void> | null = null, faced = false;
@@ -354,12 +355,13 @@ function snapshot(m: Extract<ServerMsg, { t: 's' }>, silent = false): void {
   lampTo = m.lamp ?? null;
   mates.push(m.now, m.p); foes.push(m.now, m.e.map((e) => ({ id: e[0], x: e[2], y: 0, z: e[3], yaw: e[4], e })));
   beasts.push(m.now, (m.pets ?? []).map((e) => ({ id: e[0], x: e[2], y: 0, z: e[3], yaw: e[4], e })));
-  foesLeft = m.e.length;
   const first = !self; self = m.me; acked = m.ack;
   if (couch.on) { /* không dự đoán: luật chạy ngay trong trang */ } else if (first) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world!, pace(mine()));
   // trùm ra mắt, quái vừa hiện đã nhảy lên bè: cùng gói tin với sự kiện của nó; dựng hình trước, không thì dáng gầm, ánh chớp và sóng ép không có chỗ đặt nên mất hết
   if (!silent && m.ev?.some((e) => (e.k === 'boss' && e.what === 'intro') || e.k === 'leap')) sync(couch.on ? null : mine());
   for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); else if (e.k === 'tide') onTide(e); else if (e.k === 'fate') onFate(e, true); else if (e.k === 'drift') stage?.drift(e.obj, e.path, e.dur); else if (e.k === 'fell') stage?.fell(e); else if (e.k === 'raft') onRaft(e); else if (e.k === 'bamboo') stage?.bamboo?.warn(e, m.now); else if (e.k === 'treant') stage?.treant?.event(e, ctx.now()); else if (e.k === 'tele' && e.t1 > net.time) fx.event(e, ctx); } else { if (e.k === 'bamboo') stage?.bamboo?.warn(e, m.now); onEvent(e); } }
+  // sau khi xử lý sự kiện: vừa bước vào phòng là đếm theo phòng đó ngay
+  foesLeft = active ? leftIn(active, floor!.rooms, m.e) : m.e.length;
   stage?.raft?.push(m.now, active?.id ?? null, m.raft ?? null);
 }
 const at = (id: number, foe: boolean): V2 | null => (foe ? foes.at(id, net.view) : id === me && self ? pred.view : mates.at(id, net.view));
@@ -840,13 +842,13 @@ function offscreen(list: readonly { id: number; x: number; z: number }[], dt: nu
     return [{ x: Math.min(w - m, Math.max(m, x)), y: Math.min(h - m, Math.max(m, y)), angle: Math.atan2(y - h / 2, x - w / 2), color: couch.colorOf(q.id) ?? '#ffffff', name: nameOf(q.id) }];
   });
 }
-/** góc và cỡ nhìn trước trận Mộc Tinh, trả lại khi xong; until: còn nhìn cây đổ tới giờ này (performance.now) */
-let bossCam: { yaw: number; dist: number; until: number } | null = null;
+/** cỡ nhìn trước trận Mộc Tinh, trả lại khi xong (góc thì `raftCam` giữ); until: đã thắng, còn nhìn cây đổ tới giờ này (performance.now) */
+let bossCam: { dist: number; until: number } | null = null;
 /** Trận Mộc Tinh: giữ góc nhìn ở phía trước mặt nó. Trả sân của trùm khi camera đang phải lệch về nó. */
 function bossView(): Yard | null {
   const y = floor?.bamboo?.treant ? yardOf(floor) : null, on = !!y && (active === y.room || (!!bossCam && performance.now() < bossCam.until));
-  if (on && !bossCam) { bossCam = { yaw: rig.yawTo, dist: rig.distTo, until: 0 }; rig.distTo = TREANT_CAM.dist; }
-  if (!on && bossCam) { rig.yawTo = bossCam.yaw; rig.distTo = bossCam.dist; bossCam = null; }
+  if (on && !bossCam) { raftCam.hold(rig); bossCam = { dist: rig.distTo, until: 0 }; rig.distTo = TREANT_CAM.dist; }
+  if (!on && bossCam) { if (bossCam.until) raftCam.release(rig); else raftCam.reset(rig); rig.distTo = bossCam.dist; bossCam = null; }
   if (!on) return null;
   rig.yawTo = facing(y!, rig.yawTo);
   return y;
