@@ -97,10 +97,11 @@ export interface Sim {
   readonly n: number; readonly level: 0 | 1 | 2;
   /** đèn rước của tầng, bán kính 0 = tắt; null = tầng không có đèn */ lamp: { x: number; z: number; r: number } | null;
   /** bè của chặng đang chạy (server/raft.ts), null = không ở chặng nào */ raft: RaftState | null;
+  /** quả cầu đang lăn (server/ball.ts), null = không có quả nào đang lăn; obj = id món */ ball: { x: number; z: number; vx: number; vz: number; obj: number } | null;
   /** (x,z) có nằm trong ánh đèn không; tầng không có đèn thì chỗ nào cũng sáng */ lit(x: number, z: number): boolean;
 }
-/** Đòn trúng món đồ: nặng hay không, đánh từ đâu tới (thiếu = chỗ người đánh đang đứng). */
-export interface Blow { heavy?: boolean; from?: V2 }
+/** Đòn trúng món đồ: nặng hay không, đánh từ đâu tới (thiếu = chỗ người đánh đang đứng), hướng của đòn (chỉ quả cầu đọc). */
+export interface Blow { heavy?: boolean; from?: V2; yaw?: number }
 /** Bộ phận chạy theo tầng: tạo khi vào tầng, bỏ khi sang tầng. */
 export interface Part {
   tick(dt: number): void;

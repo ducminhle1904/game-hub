@@ -17,7 +17,7 @@ export function menuCast(last: string | null): ClassId[] {
 export const roomCast = (players: readonly { cls: ClassId }[]): ClassId[] => [...new Set(players.map((p) => p.cls))];
 
 /** Quái của tầng: `now` phải có lúc hiện tầng, `later` tải ngầm khi đã vào trận. Chỉ tầng rừng mới chia, và chỉ khi vào từ đầu tầng: hai đợt đầu của phòng đánh đầu tiên là đủ cho nửa phút đầu. */
-export function foesOf(f: Pick<FloorData, 'rooms' | 'extra' | 'wild'>, fresh: boolean): { now: EnemyKind[]; later: EnemyKind[] } {
+export function foesOf(f: Pick<FloorData, 'rooms' | 'extra' | 'wild' | 'ball'>, fresh: boolean): { now: EnemyKind[]; later: EnemyKind[] } {
   // các trò tách người thả thêm quái ngoài đợt của phòng
   const now = new Set<string>(['pile', 'minion', 'shooter', 'mimic', ...(f.extra ?? [])]), all = new Set(now), split = !!f.wild && fresh;
   const first = f.rooms.find((r) => r.waves?.length);
@@ -27,6 +27,7 @@ export function foesOf(f: Pick<FloorData, 'rooms' | 'extra' | 'wild'>, fresh: bo
     if (r.boss) all.add(r.boss);
     if (r.boss === 'treant') all.add('tiger'); // cọp trả nợ hay hồn cọp đòi nợ
   }
+  if (f.ball) { all.add('singer'); all.add('tiger'); } // người áo trắng và cảnh cuối tầng
   const kinds = [...all].filter((k): k is EnemyKind => k in FOES), files = new Set(kinds.filter((k) => now.has(k)).map((k) => FOES[k].file));
   // chung file với con đã có thì hoãn cũng không bớt được gì
   const later = split ? kinds.filter((k) => !FOES[k].make && !files.has(FOES[k].file)) : [];

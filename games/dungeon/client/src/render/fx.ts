@@ -164,6 +164,17 @@ export class Fx implements FxApi {
     }
   }
   thud(x: number, z: number, hard: boolean): void { this.puff(SH.SMOKE, x, 0.15, z, hard ? 14 : 7, 0.45, 0xa89a88, 0x4a4038, hard ? 0.6 : 0.42, hard ? 0.7 : 0.5, { out: hard ? 3 : 1.6, add: false, a: hard ? 0.5 : 0.35 }); }
+  dust(x: number, z: number, k: number): void { this.puff(SH.SMOKE, x, 0.12, z, Math.round(2 + 7 * k), 0.35 + 0.3 * k, 0xb0a494, 0x4c463e, 0.38 + 0.25 * k, 0.45 + 0.2 * k, { out: 0.8 + 2.2 * k, add: false, a: 0.3 + 0.15 * k }); if (k > 0.7) this.chips(x, 0.5, z, 4, 3.5, 0xa8744a, 0.07); }
+  /** Hội Cầu Đêm: cầu vào hố hội thì pháo giấy tung và một vòng ấm loang khắp sân; vào hố cáo thì khói tím; người áo trắng tan vào khói tím */
+  private fair(e: Extract<GameEvent, { k: 'goal' | 'fox' }>): void {
+    if (e.k === 'fox') { if (e.what === 'hush') this.violet(e.x, e.z, this.soft ? 8 : 14); return; }
+    const o = OBJ_AT.get(e.hole); if (!o) return;
+    if (e.v) { this.violet(o.x, o.z, this.soft ? 10 : 18); this.mark(DE.SHOCK, o.x, o.z, 1, 7, 0.7, 0xb070ff, 0.6); this.fire('castS', o.x, o.z, 0xb070ff); return; }
+    for (let i = 0; i < 2; i++) this.after(i * 0.2, () => this.mark(DE.SHOCK, o.x, o.z, 1, i ? 9 : 14, 0.75, 0xffc860, i ? 0.5 : 0.8));
+    for (const c of [0xff5a4a, 0xffd060, 0x58d0a0]) this.chips(o.x, 1, o.z, this.soft ? 5 : 9, 7, c, 0.1);
+    this.puff(SH.STAR, o.x, 0.8, o.z, 12, 1, 0xfff8d8, 0xffb840, 0.42, 0.9, { up: 4, out: 2 }); this.fire('castM', o.x, o.z, 0xffc860, 0.8);
+  }
+  private violet(x: number, z: number, n: number): void { for (let i = 0; i < n; i++) this.after(i * 0.03, () => this.puff(SH.SMOKE, x, 0.3 + (i % 5) * 0.4, z, 1, 0.5, 0xb89ad8, 0x3c2a58, 0.8, 1.1, { add: false, a: 0.5, up: 0.7, out: 1 })); }
   /** nước bắn: món rơi xuống sông, hàng được vớt, quái văng khỏi bè */
   splash(x: number, z: number, k = 1): void {
     this.puff(SH.SMOKE, x, 0.1, z, Math.round(9 * k), 0.5 * k, 0xf0fbff, 0x7fb8c0, 0.6 * k, 0.6, { up: 3.2 * k, out: 1.6 * k, add: false, a: 0.7 });
@@ -987,6 +998,7 @@ export class Fx implements FxApi {
         break;
       }
       case 'tiger': this.tiger(e, c); break;
+      case 'goal': case 'fox': this.fair(e); break;
       case 'taken': this.keeper.leave(); this.shroud(e.x, e.z, true); this.mark(DE.SHOCK, e.x, e.z, 2.6, 0.3, 0.6, 0x50e0a0, 0.9); this.fire('castM', e.x, e.z, 0x50e0a0); break;
       case 'back': {
         const col = e.how === 'late' ? 0x9a90b0 : 0xffe0a0;

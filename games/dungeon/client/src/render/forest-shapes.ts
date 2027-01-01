@@ -178,6 +178,12 @@ export function lend(name: string, g: THREE.BufferGeometry): void {
   const own = g.toNonIndexed(); if (name.includes('_tall')) own.translate(0, -TALL_Y, 0);
   made.set(name, own);
 }
+/** Như `lend`, cho món cao hơn 1 m: cắt đôi như đồ trong forest.glb. hung: món treo, để nguyên khối và co mất khi hạ. */
+export function lendTall(name: string, g: THREE.BufferGeometry, hung = false): void {
+  if (made.has(name)) return;
+  if (hung) { lend(name, g); return; }
+  glb.set(name, g); made.set(name, part(name, false)); made.set(`${name}_over`, part(name, true));
+}
 /** Hình theo tên, dựng một lần rồi dùng chung mọi tầng. */
 export function wood(name: string): THREE.BufferGeometry {
   let g = made.get(name);

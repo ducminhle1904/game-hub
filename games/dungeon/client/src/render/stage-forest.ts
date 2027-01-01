@@ -96,6 +96,7 @@ export class Forest {
     for (const t of plantRim(wild, rim, seed + 1, f.bamboo ? 0.6 : 0)) {
       if (t.z < band[0] + 1.2 || t.z > band[1] - 1.2) continue;
       if (hall && Math.hypot(t.x - hall.x, t.z - hall.z) < 5.5) continue;
+      if (f.ball?.decor.some((d) => !d.y && Math.hypot(t.x - d.x, t.z - d.z) < 2.6)) continue;
       if (around(t.x, t.z) && rim.at(t.x, t.z) > THIN.tree) continue;
       const T = TREES[t.kind], trees = rim.at(t.x, t.z) < CAST && !idle(t.x, t.z, T, t.s) ? close : deep, y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
       if (!T.trunk) { trees.push({ g: T.crown, x: t.x, y: y + T.y, z: t.z, r: t.yaw, s, c: tint(0xc8d0c8, 0.14) }); continue; }
@@ -137,6 +138,12 @@ export class Forest {
     }
     for (const p of wild.posts) if (!frames.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2.5)) solid.push({ g: 'post', x: p.x, y: 0, z: p.z, r: rand() * 6.283, s: [1, 0.9 + rand() * 0.25, 1], c: tint(look.bark) });
     for (const o of wild.sets) for (const [g, y] of [[o.kind, 0], [`${o.kind}_over`, o.kind === 'den' ? DEN_OVER : OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
+    for (const d of f.ball?.decor ?? []) {
+      if (d.m === 'kieu') continue;
+      const r = (d.r * Math.PI) / 180, y = d.y ?? 0;
+      solid.push({ g: `fair_${d.m}`, x: d.x, y, z: d.z, r, s: [1, 1, 1], c: white });
+      if (!d.y) solid.push({ g: `fair_${d.m}_over`, x: d.x, y: y + OVER, z: d.z, r, s: [1, 1, 1], c: white });
+    }
     for (const p of f.props) if (p.m === LANTERN) solid.push({ g: LANTERN_NODE, x: p.x, y: p.y ?? 0, z: p.z, r: (p.r * Math.PI) / 180, s: [p.s ?? 1, p.s ?? 1, p.s ?? 1], c: white });
     this.batch(solid, MAT.wall, true);
 

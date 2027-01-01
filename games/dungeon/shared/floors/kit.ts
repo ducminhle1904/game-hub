@@ -2,13 +2,13 @@
 import raw from '@hub/assets/kaykit.json' with { type: 'json' };
 import { BAMBOO, CELL } from '../config.ts';
 import { rng } from '@hub/core/math.ts';
-import type { BambooDef, BambooRow, Box, Brook, EnemyKind, FellDef, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets, Wild } from '../types.ts';
+import type { BallDef, BambooDef, BambooRow, Box, Brook, EnemyKind, FellDef, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets, Wild } from '../types.ts';
 
 export const SIZES = raw as unknown as Record<string, { s: [number, number, number]; t: number }>;
 const DEG = 180 / Math.PI;
 export const TORCH = 0xff8a36, CANDLE = 0xffb865, FIRE = 0xff7a28;
 
-export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind; /** bộ dựng tự bày đồ phòng đánh */ own?: boolean; /** vỏ rừng: số ô mép bị gặm cho phòng khỏi vuông */ rough?: number; /** mặt bè: không có đất, tầng tự bày */ deck?: boolean; /** trại, lối ra có rương */ gift?: boolean; /** vỏ rừng: chỗ đặt tảng đá che đạn của phòng tự bày */ rocks?: V2[] }
+export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind; /** bộ dựng tự bày đồ phòng đánh */ own?: boolean; /** vỏ rừng: số ô mép bị gặm cho phòng khỏi vuông */ rough?: number; /** mặt bè: không có đất, tầng tự bày */ deck?: boolean; /** trại, lối ra có rương */ gift?: boolean; /** vỏ rừng: chỗ đặt tảng đá che đạn của phòng tự bày */ rocks?: V2[]; /** vỏ rừng: mép phẳng, không bụi hay đá lồi ra (sân cầu) */ bare?: boolean }
 /** stone: tường, trụ, gạch của hầm · forest: hàng cây, bụi, đất; hộp va chạm giữ vai trò cũ */
 export type Shell = 'stone' | 'forest';
 /** Một đoạn tường nhìn từ trong phòng: (x,z) giữa mặt tường, (nx,nz) pháp tuyến quay vào phòng. */
@@ -29,6 +29,7 @@ export class Kit {
   /** tầng sẽ bị lật theo trục nào ở `finish`: muốn đặt vật ở phía xa camera thì phải biết trước */ sx = 1; sz = 1;
   /** luật cây đổ của tầng */ fell: FellDef | null = null;
   /** luật tre của tầng 3 chương 3 */ bamboo?: BambooDef;
+  /** luật quả cầu của tầng 1 chương 4 */ ball?: BallDef;
   private cells = new Map<string, number>();
   private opened = new Set<string>();
   private doorAt = new Map<string, number>();
@@ -306,7 +307,7 @@ export class Kit {
     const turn = (deg: number) => { const a = deg / DEG; return round(Math.atan2(sx * Math.sin(a), sz * Math.cos(a)) * DEG); };
     const dir = (v: number) => ((Math.round(turn(v * 45) / 45) % 8) + 8) % 8;
     const angled = <T extends { x: number; z: number; r: number }>(p: T): T => ({ ...pos(p), r: turn(p.r) });
-    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, own: _g, rough: _h, deck: _i, gift: _j, rocks: _k, ...r }) => {
+    const rooms: FloorRoom[] = this.rooms.map(({ cx: _a, cz: _b, w: _c, d: _d, cut: _e, make: _f, own: _g, rough: _h, deck: _i, gift: _j, rocks: _k, bare: _l, ...r }) => {
       const out: FloorRoom = { ...r, x0: Math.min(r.x0 * sx, r.x1 * sx), x1: Math.max(r.x0 * sx, r.x1 * sx), z0: Math.min(r.z0 * sz, r.z1 * sz), z1: Math.max(r.z0 * sz, r.z1 * sz) };
       if (r.spots) out.spots = r.spots.map(pos);
       if (r.sleep) out.sleep = { groups: r.sleep.groups.map(pos), patrols: r.sleep.patrols.map((q) => ({ ...q, points: q.points.map(pos) })) };
@@ -339,8 +340,11 @@ export class Kit {
       rooms: b.rooms, walls: b.walls.map(pos), ...(b.dummy && { dummy: pos(b.dummy) }), ...(b.hall && { hall: angled(b.hall) }),
       ...(b.treant && { treant: { drum: b.treant.drum, trees: b.treant.trees, brink: b.treant.brink, edge: b.treant.edge.map(pos) } }),
     };
+    const q = this.ball, ball: BallDef | undefined = q && {
+      rooms: q.rooms, gate: q.gate, row: q.row.map(pos), decor: q.decor.map(angled), white: q.white.map(pos), scene: { room: q.scene.room, kieu: angled(q.scene.kieu), path: q.scene.path.map(pos) },
+    };
     return {
-      ...(tide && { tide }), ...(fell && { fell }), ...(wild && { wild }), ...(bamboo && { bamboo }),
+      ...(tide && { tide }), ...(fell && { fell }), ...(wild && { wild }), ...(bamboo && { bamboo }), ...(ball && { ball }),
       n, seed, size, name, floor, props, solids: this.solids.map(angled), lights: this.lights.map(pos), rooms, objs,
       spawn: spawn.map(pos), pockets, bounds: { x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1 },
     };

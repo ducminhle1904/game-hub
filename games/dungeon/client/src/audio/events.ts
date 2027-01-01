@@ -85,6 +85,8 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
       const kind = c.foes.get(e.id), p = c.at(e.id, true);
       // Kẻ Gõ Tre: giơ dùi thì mõ dồn, bị ngắt thì tịt
       if (kind === 'drummer' && e.n) return e.n === 1 ? [['muyu', p, 0.9, 1.15]] : [['hitBlock', p, 0.6]];
+      // mặt nạ bung ra
+      if (kind === 'masker' && e.n === 2) return [['break', p, 0.7, 1.5]];
       if (kind === 'tiger') return e.n === 2 ? [['bossRoar', p, 1, 1.15]] : e.n === 1 ? [['foeSwing', p, 1, 0.7]] : [['swingHeavy', p, 0.8, 0.85]];
       return [[kind === 'boar' ? 'grunt' : kind === 'skull' ? 'skullFuse' : kind === 'caster' ? 'foeCast' : 'foeSwing', p]];
     }
@@ -112,6 +114,9 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'mark': return [['ping', xz(e.x, e.z)]];
     case 'emote': return [['chat', c.at(e.id, false)]];
     case 'treant': { const p = xz(e.x, e.z); return ({ rise: e.n ? [] : [['rootDig', p]], lash: [['woodCreak', p]], sweep: [['woodCreak', p, 0.8, 0.8]], shake: [['woodCreak', p, 0.9, 1.25]], roll: [['fruitRoll', p]], bounce: [['fruitBonk', p]], burst: [['break', p]], wave: [['surge', p]], rake: [['woodCreak', p, 1, 0.7]], open: [['heartOpen', null]], shut: [['grate', p, 0.5, 0.8]], gaze: [['drum', p]], debt: e.n === 1 ? [['roar', null, 1, 0.9]] : e.n === -1 ? [['hush', null]] : [] } satisfies Record<typeof e.what, Cue[]>)[e.what]; }
+    case 'ball': return e.id ? [['ballHit', xz(e.x, e.z), e.hot ? 1 : 0.9, e.hot ? 0.8 : 1.12 - Math.min(0.24, Math.hypot(e.vx, e.vz) * 0.017)]] : [];
+    case 'goal': return e.v ? [['foxLaugh', null, 0.9]] : [['goalDrum', null, 0.9]];
+    case 'fox': return e.what === 'hush' ? [['puff', xz(e.x, e.z), 1, 0.7]] : [];
     case 'bell': return [['bell', xz(e.x, e.z)]];
     case 'keeper': return [[({ ring: 'bell', hand: 'boneRise', split: 'taken', burst: 'skullFuse', found: 'stagger', grab: 'foeSwing', turn: 'ping', bend: 'cueChain', got: 'snuff', call: 'bell' } as const)[e.what], xz(e.x, e.z)]];
     case 'tiger': { const k = ({ growl: ['roar', 0.9, 0.75], call: ['roar', 1, 0.6], point: ['hush', 1, 1], mute: ['hitBlock', 0.8, 1.3], lure: ['ping', 1, 0.7], crash: ['timberFall', 1, 1.15], fell: ['bossSlam', 0.5, 0.8], free: ['knock', 0.7, 1.3], bow: ['solved', 0.5, 0.8], dig: ['break', 0.8, 0.7], leave: ['puff', 0.8, 0.7], slay: ['swingHeavy', 1, 0.8], die: ['bossDie', 0.35, 0.7] } as Partial<Record<typeof e.what, [SoundKey, number, number]>>)[e.what]; return k ? [[k[0], xz(e.x, e.z), k[1], k[2]]] : []; }
