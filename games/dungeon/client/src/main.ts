@@ -10,11 +10,12 @@ import { damp } from '@hub/core/math.ts';
 import { openPads } from '@hub/core/pad/screen.ts';
 import { trace } from '../../shared/beam.ts';
 import { CHAPTERS, lastFloor } from '../../shared/chapters.ts';
-import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, INPUT_BATCH, INTERP, LANTERN, MOVE, SLEEP, TIGER, soulsOf } from '../../shared/config.ts';
+import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, INPUT_BATCH, INTERP, LANTERN, MOVE, RAFT, SLEEP, TIGER, soulsOf } from '../../shared/config.ts';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { stepOpts } from '../../shared/pace.ts';
 import { inWater } from '../../shared/tide.ts';
 import type { PaceIn } from '../../shared/pace.ts';
+import type { GoodsKind } from '../../shared/raft.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../../shared/types.ts';
 import type { ClassId, ClientMsg, Elem, EnemyKind, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, RoomSettings, SelfState, ServerMsg, Slot, SnapEnemy, SnapPet, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
 import { World, bash, newMove, step } from '../../shared/world.ts';
@@ -390,7 +391,7 @@ function onEvent(e: GameEvent): void {
     case 'zap': stage?.tide?.zap(e.obj, e.ids, e.dur); break;
     case 'drift': stage?.drift(e.obj, e.path, e.dur); break;
     case 'fell': stage?.fell(e); break;
-    case 'raft': onRaft(e); if (e.what === 'stuck') ui.toast('Bè vướng bãi bồi, đánh nốt rồi cập bến.', 'info'); if (e.what === 'whirl') ui.toast('Nhầm cửa, nước cuốn bè quay lại.', 'bad'); break;
+    case 'raft': if (onRaft(e) === 'heart') wards(); if (e.what === 'stuck') ui.toast('Bè vướng bãi bồi, đánh nốt rồi cập bến.', 'info'); if (e.what === 'whirl') ui.toast('Nhầm cửa, nước cuốn bè quay lại.', 'bad'); break;
     case 'room': onRoom(e, false); break;
     case 'throw': stage?.fly(e.obj, { x: e.fx, z: e.fz }, e, e.dur, actors.heave(e.id, true)); break;
     case 'spike': stage?.spike(e.i); break;
@@ -421,7 +422,23 @@ function onEvent(e: GameEvent): void {
     }
   }
 }
-function onRaft(e: Extract<GameEvent, { k: 'raft' }>): void { if (e.what === 'end') stage?.raft?.arrive(e.room); else if (e.what === 'catch') { const r = stage?.raft, p = r?.float(e.n); r?.take(e.n); if (p) fx.splash(p.x, p.z, 1.3); } }
+/** trả về món vừa vớt được */
+function onRaft(e: Extract<GameEvent, { k: 'raft' }>): GoodsKind | null {
+  if (e.what === 'end') stage?.raft?.arrive(e.room);
+  if (e.what !== 'catch') return null;
+  const r = stage?.raft, p = r?.float(e.n);
+  if (p) fx.splash(p.x, p.z, 1.3);
+  return r?.take(e.n) ?? null;
+}
+/** giỏ thuốc lên bè: ai còn đứng được thì vừa có thêm giáp, phải thấy ngay trên người mình */
+function wards(): void {
+  audio.play('shieldUp', null, { vol: 0.9, rate: 1.15 });
+  for (const q of mates.latest.values()) {
+    const at2 = q.st & (PF.DOWN | PF.GHOST) ? null : at(q.id, false), p = at2 && screen(at2.x, 3.1, at2.z);
+    if (at2) fx.ward(at2.x, at2.z);
+    if (p) ui.number(p.x, p.y, `+${RAFT.goods.armor[floor!.size - 1]} giáp`, 'block');
+  }
+}
 /** cuộc chọn số phận con cọp; còn giữ sau khi chốt để thanh máu không hiện lại lúc diễn cảnh kết */
 let vote: Extract<GameEvent, { k: 'fate' }> | null = null;
 /** khoảng cách camera trước khi lại gần con cọp, 0 = không lại gần */

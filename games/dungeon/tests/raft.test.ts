@@ -94,6 +94,19 @@ describe('đá ngầm', () => {
       for (const f of grid) if (f.hp === 1000) expect(inShape(e.shape, e.x, e.z, e.yaw ?? 0, f.x, f.z, -0.5)).toBe(false);
     }
   });
+  it('nhóm đông thì quái nhiều máu hơn mà đá vẫn hạ được khiên và Ếch Ương; con to sống sót thì choáng một nhịp', () => {
+    for (const size of [1, 2, 3, 4]) {
+      const t = raft('Khúc Lặng', ALL.slice(0, size));
+      while (!t.events.some((e) => e.k === 'rock')) t.run(DT, () => { t.calm(); t.hold(() => Math.sign(t.plan.rocks.find((k) => k.at > t.g.raft!.dist)!.x) * PLANK)(); });
+      const rock = t.events.find((e) => e.k === 'rock')!; if (rock.k !== 'rock') return;
+      for (const f of t.g.foes.values()) f.dead = true;
+      const put = (kind: EnemyKind, z: number) => { const f = t.g.spawn(kind, rock.x, t.c.z + z, t.r.id); f.spawn = 0; f.stun = t.clock.now + rock.dur; return f; };
+      const [guard, frog, brute] = [put('guard', -5), put('frog', 0), put('brute', 5)];
+      t.run(rock.dur + 0.05);
+      expect([guard.dead, frog.dead, brute.dead], `${size} người`).toEqual([true, true, false]);
+      expect(brute.stun).toBeGreaterThan(t.clock.now);
+    }
+  });
   it('quá 90 giây thì vướng bãi bồi: sông ngừng, đá ngừng, quái còn lại vẫn lên, sạch thì cập bến', () => {
     const t = raft('Khúc Lặng'), keep = () => { t.hold(() => 0)(); for (const f of t.g.foes.values()) f.hp = f.mhp; };
     t.run(RAFT.limit + 3, keep);
@@ -120,6 +133,20 @@ describe('hàng trôi', () => {
       expect(mine.length > 0).toBe(n > 0);
       // vớt lên thì nằm trên ván, không nằm ngoài mép
       for (const o of mine) expect(Math.abs(o.x - t.c.x)).toBeLessThan(RAFT.w / 2 - 0.5);
+    }
+  });
+  it('giỏ thuốc cho cả nhóm giáp theo số người, người gục thì không; nửa số hàng là giỏ thuốc', () => {
+    for (const size of [1, 2, 3, 4]) {
+      const t = raft('Khúc Lặng', ALL.slice(0, size)), i = t.plan.goods.findIndex((k) => k.kind === 'heart'), box = t.plan.goods[i], last = t.players[size - 1];
+      expect(Math.abs(t.plan.goods.filter((k) => k.kind === 'heart').length - t.plan.goods.length / 2)).toBeLessThanOrEqual(1);
+      t.run(box.at / RAFT.speed - 3, () => { t.calm(); t.hold(() => 0)(); });
+      if (size > 1) { last.life = 'down'; last.downUntil = 1e9; }
+      for (const p of t.players) p.sh = 0;
+      const n = () => t.events.filter((e) => e.k === 'raft' && e.what === 'catch' && e.n === i).length;
+      for (let k = 0; k < 8 / DT && !n(); k++) t.run(DT, () => { t.calm(); t.hold(() => box.side * PLANK)(); });
+      expect(n(), `${size} người`).toBe(1);
+      for (const p of t.players) if (p.life === 'up') expect(p.sh).toBe(RAFT.goods.armor[size - 1]);
+      if (size > 1) expect(last.sh).toBe(0);
     }
   });
 });

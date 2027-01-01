@@ -1,7 +1,7 @@
 // Sông Bạch Hạc: lái bè, đá ngầm, hàng trôi, ba ngã sông, quái từ bờ nhảy lên, Ếch Ương và Kẻ Chống Sào.
 // Bè đứng yên nên va chạm, đường đi, vùng báo không biết gì về nó: cả luật chỉ là ba số `s.raft` (shared/raft.ts).
 import { ENEMIES, LEAP, LEVEL, PUZZLE, RAFT } from '../shared/config.ts';
-import { boardAt, course, forkAt, GATES, gateOf, laneAt, lockDist, middle, midOf } from '../shared/raft.ts';
+import { boardAt, course, forkAt, GATES, gateOf, laneAt, lockDist, middle, midOf, rockDmg } from '../shared/raft.ts';
 import type { Course, Goods } from '../shared/raft.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
 import { ACT } from '../shared/types.ts';
@@ -124,7 +124,7 @@ export class Raft implements Part {
     const s = this.s;
     for (const f of s.foes.values()) {
       if (f.dead || f.room !== r.id || (f.leap && s.now > f.leap.t0 && s.now < f.leap.t1) || !inShape(lane, x, z, yaw, f.x, f.z, f.r)) continue;
-      s.hurtFoe(f, { by: null, dmg: RAFT.rock.foe, chained: true, push: { x: Math.sign(f.x - x) || 1, z: 0, v: 9 } });
+      s.hurtFoe(f, { by: null, dmg: rockDmg(s.size), chained: true, stun: RAFT.rock.stun, push: { x: Math.sign(f.x - x) || 1, z: 0, v: 9 } });
     }
   }
 
@@ -140,7 +140,7 @@ export class Raft implements Part {
   private haul(r: FloorRoom, g: Goods): void {
     const s = this.s, c = middle(r), n = g.kind === 'heart' ? s.size + 1 : 1;
     for (let i = 0; i < n; i++) this.loot.push(s.addObj({ kind: g.kind, x: c.x + g.side * (RAFT.w / 2 - 1.4), z: c.z + (i - (n - 1) / 2) * 1.3, r: 0, st: 0, v: 0, room: r.id }).id);
-    if (g.kind === 'heart') for (const p of s.alive()) { p.sh = Math.max(p.sh, RAFT.goods.armor); p.shUntil = Math.max(p.shUntil, s.now + RAFT.goods.last); }
+    if (g.kind === 'heart') for (const p of s.alive()) { p.sh = Math.max(p.sh, RAFT.goods.armor[s.size - 1]); p.shUntil = Math.max(p.shUntil, s.now + RAFT.goods.last); }
   }
 
   // ── Ngã Ba Hạc ──

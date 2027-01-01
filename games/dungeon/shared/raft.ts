@@ -1,7 +1,7 @@
 // Sông Bạch Hạc: bè đứng yên, cảnh trôi. Lịch đá, hàng trôi và ba ngã sông suy từ hạt của tầng, server tính và client vẽ cùng một bảng.
 // Toạ độ sông: dist = bè đã trôi được bao nhiêu mét, off = tâm bè lệch khỏi giữa dòng (dương là về phía x lớn). Vật ở x của sông thì nằm ở x - off so với tâm bè.
 import { rng } from '@hub/core/math.ts';
-import { RAFT } from './config.ts';
+import { RAFT, SCALE } from './config.ts';
 import type { FloorData, FloorRoom, RaftState, V2 } from './types.ts';
 
 export interface Rock { /** dist lúc đá quét qua */ at: number; /** chỗ trên sông */ x: number }
@@ -43,13 +43,15 @@ function plan(f: FloorData, room: number): Course {
     // đổi bên nhiều hơn là lặp lại
     if (rand() < 0.7) side = -side;
   }
-  const kinds: GoodsKind[] = ['barrel', 'heart', 'oil'];
-  for (let at = RAFT.goods.first, i = Math.floor(rand() * 3); at < end; at += RAFT.goods.every, i++) out.goods.push({ at, side: rand() < 0.5 ? -1 : 1, kind: kinds[i % 3] });
+  const kinds: GoodsKind[] = ['heart', 'barrel', 'heart', 'oil'];
+  for (let at = RAFT.goods.first, i = Math.floor(rand() * 4); at < end; at += RAFT.goods.every, i++) out.goods.push({ at, side: rand() < 0.5 ? -1 : 1, kind: kinds[i % 4] });
   return out;
 }
 
 /** giây báo trước của vùng đá, mức Dễ lâu hơn */
 export const lockDist = (warn: number): number => warn * RAFT.speed;
+/** máu quái mất khi đá quét qua: nhân theo cỡ nhóm như máu của chúng, kẻo nhóm đông lùa quái vào đá mà chẳng con nào chết */
+export const rockDmg = (size: number): number => RAFT.rock.foe * SCALE.hp[size - 1];
 /** tâm vệt đá so với tâm bè */
 export const laneAt = (rock: Rock, s: Pick<RaftState, 'off'>): number => rock.x - s.off;
 /** bè đang ở ngã mấy; bằng số ngã là đã qua hết */

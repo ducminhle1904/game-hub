@@ -469,7 +469,7 @@ export class RaftView {
   private leave(): void { const l = this.legs[this.active]; if (this.done <= this.active) { l.dist = l.off = l.scroll = 0; } this.active = -1; this.track.clear(); }
   hint(n: number): void { this.cranes.hint = n; }
   /** vớt được món thứ n: trả chỗ nó đang nổi để món trên bè bay từ đó vào */
-  take(n: number): void { const g = this.legs[this.active]?.goods[n]; if (g) g.gone = true; }
+  take(n: number): GoodsKind | null { const g = this.legs[this.active]?.goods[n]; if (g) g.gone = true; return g?.g.kind ?? null; }
   float(n: number): V2 | null { const l = this.legs[this.active], g = l?.goods[n]?.g; return g ? { x: l.c.x + g.side * (RAFT.w / 2 + 2.4), z: l.c.z } : null; }
   /** fork: đang ở ngã mấy, null = chặng đánh */
   get leg(): { /** tâm bè */ x: number; off: number; dist: number; docking: boolean; fork: number | null } | null { const l = this.legs[this.active]; return l ? { x: l.c.x, off: l.off, dist: l.dist, docking: this.now.end > 0, fork: l.fork ? forkAt(l.plan, l.dist) : null } : null; }

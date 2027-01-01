@@ -380,10 +380,10 @@ export const RAFT = {
   /** ván lái rộng `board` m ở hai mạn; lái hết cỡ `steer` m/giây, không ai lái thì về giữa dòng `back` m/giây; tâm bè lệch tối đa `half` m, cách bờ dưới `near` m là sát bờ */
   board: 3, steer: 3.5, back: 1.6, half: 6.5, near: 1,
   /** mét sông giữa hai đợt quái */ wave: 20,
-  /** đá ngầm: giây giữa hai tảng theo số người, ở khúc lặng `calm`; tảng đầu ở mét `first`; cách giữa dòng trong khoảng `x`; vệt nước `wake` giây còn lái được, chốt rồi `warn` giây sau quét vùng rộng `w` */
-  rock: { every: [7, 7, 6, 5], calm: 9, first: 14, x: [3, 13], wake: 2.5, warn: 1, w: 5, dmg: 24, foe: 220, push: 6 },
-  /** hàng trôi: món đầu ở mét `first`, cách nhau `every` m, thấy trước `see` m; bè lệch về bên đó từ `reach` m thì vớt được. Giỏ thuốc: mấy trái tim, và cả nhóm có `armor` giáp trong `last` giây */
-  goods: { first: 24, every: 26, see: 12, reach: 2.5, armor: 20, last: 12 },
+  /** đá ngầm: giây giữa hai tảng theo số người, ở khúc lặng `calm`; tảng đầu ở mét `first`; cách giữa dòng trong khoảng `x`, lệch về hai mạn để muốn đá quét vào đám quái thì phải lái tới nó; vệt nước `wake` giây còn lái được, chốt rồi `warn` giây sau quét vùng rộng `w`; quái mất foe nhân `SCALE.hp`, con còn sống thì choáng `stun` giây */
+  rock: { every: [7, 7, 6, 5], calm: 9, first: 14, x: [5, 14], wake: 2.5, warn: 1, w: 5, dmg: 24, foe: 220, stun: 1.5, push: 6 },
+  /** hàng trôi: món đầu ở mét `first`, cách nhau `every` m, thấy trước `see` m; bè lệch về bên đó từ `reach` m thì vớt được. Giỏ thuốc: mấy trái tim, và cả nhóm có `armor` giáp (theo số người) trong `last` giây. Cứ bốn món thì hai là giỏ thuốc */
+  goods: { first: 20, every: 18, see: 12, reach: 2.5, armor: [20, 24, 30, 34], last: 14 },
   /** quái từ bờ nhảy lên: khuỵu `crouch` giây rồi bay `fly` giây */ leap: { crouch: 0.5, fly: 0.9 },
   /** cập bến: còn `len` m, chạy tối đa `v` m/giây */ dock: { len: 20, v: 6, a: 2.5 },
   /** Ngã Ba Hạc: mỗi ngã dài `len` m, ba cửa cách nhau `gate` m (bè kể cả phao rộng 20,5 m phải lọt), lái tới `steer` m/giây vì không có địch; còn `pull` m thì nước hút vào cửa gần nhất, hết lái được.

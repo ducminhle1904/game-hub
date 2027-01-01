@@ -113,7 +113,8 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Bè đứng yên, cảnh trôi: luật chỉ là ba số `sim.raft` (đã trôi, lệch ngang, mét cập bến) ở `server/raft.ts`; va chạm, tìm đường, vùng báo không biết có sông. Lịch đá, hàng trôi, ba ngã suy từ hạt trong `shared/raft.ts` nên không gửi qua mạng.
 - Vật ở x của sông thì nằm ở `x - off` so với tâm bè. Thứ tự đợt quái theo mét sông (`Encounters.pace`), sạch quái thì bến trôi tới rồi mới mở cửa.
 - Quái chỉ lên bè bằng sự kiện `leap` từ bờ, không được đặt thẳng lên bè (có test). Kẻ Chống Sào tính như một người khi chia sức lái.
-- Việc lái phải có lợi: đổi số ở `RAFT` thì chạy `npx tsx tools/raft.ts --runs 80 --level 1`, so nhóm biết lái với nhóm không lái.
+- Việc lái phải có lợi: đổi số ở `RAFT` thì chạy `npx tsx tools/raft.ts --runs 280 --level 1` (chừng 6 phút), so từng cặp cùng hạt giữa nhóm biết lái và nhóm không lái. 80 lượt là quá ít: sai số cỡ 5 đến 10%. Chỉnh trên một bộ hạt, chốt xong đo lại một lần bằng `--seed` chưa dùng.
+- Đá quét mất máu nhân theo `SCALE.hp` (`rockDmg`), con sống sót thì choáng. Giỏ thuốc cho cả nhóm giáp theo số người: đây là phần lợi chính của việc lái, lúc nhận phải thấy vòng vàng và số giáp trên từng người (`wards` ở `main.ts`).
 - Ngã Ba Hạc phải thấy cửa rồi mới bị hút: `render/raft-cam.ts` lùi camera, xoay cho mũi bè hướng lên rồi trả lại khi rời phòng; luồng sáng trên nước là `aimOf` ở `shared/raft.ts`. Đổi `RAFT.fork` (`pull`, `slow`) hay góc nhìn thì đo lại: hai cù lao của cửa đang nhắm phải vào khung ít nhất 4 giây trước lúc hút, kể cả khi đứng sát đuôi bè và trên TV.
 - Hình ở `render/stage-raft.ts`: mỗi bến là một nhóm trôi được, đồ vật gắn vào nhóm của chỗ nó nằm (`home`). Ván lái không sáng quá 0,75, sáng nữa là ăn mất sọc cam của vùng báo. Xem riêng: `dev-stage.html?ch=3&n=2&raft=0..2&dist=<m>&off=<m>`.
 
