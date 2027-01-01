@@ -3,8 +3,15 @@ import { BTN } from './types.ts';
 import type { Box, FloorData, Input, MoveState, ObjState, V2 } from './types.ts';
 import { DT, MOVE } from './config.ts';
 
-interface Solid { x: number; z: number; hx: number; hz: number; c: number; s: number; low: boolean; obj: number; on: boolean; stamp: number }
+export interface Solid { x: number; z: number; hx: number; hz: number; c: number; s: number; low: boolean; obj: number; on: boolean; stamp: number }
 const CELL = 4, key = (cx: number, cz: number) => (cx + 512) * 1024 + (cz + 512);
+/** Thân bán kính r ở (x,z) có chạm hộp không. */
+export const touches = (o: Solid, x: number, z: number, r: number): boolean => {
+  const rx = x - o.x, rz = z - o.z, dx = Math.max(0, Math.abs(rx * o.c - rz * o.s) - o.hx), dz = Math.max(0, Math.abs(rx * o.s + rz * o.c) - o.hz);
+  return dx * dx + dz * dz < r * r;
+};
+/** Nửa bề rộng khung bao thẳng trục của hộp. */
+export const extent = (o: Solid): V2 => ({ x: Math.abs(o.hx * o.c) + Math.abs(o.hz * o.s), z: Math.abs(o.hx * o.s) + Math.abs(o.hz * o.c) });
 
 export class World {
   readonly floor: FloorData;
@@ -17,15 +24,15 @@ export class World {
     for (const b of floor.solids) this.add(b);
     for (const o of floor.objs) this.setObj([o.id, o.st, o.v, o.x, o.z]);
   }
-  private add(b: Box): void {
+  private add(b: Box): Solid {
     const a = (b.r * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
     const o: Solid = { x: b.x, z: b.z, hx: b.hx, hz: b.hz, c, s, low: !!b.low, obj: b.obj ?? -1, on: true, stamp: 0 };
     this.solids.push(o);
     this.place(o);
+    return o;
   }
   private place(o: Solid): void {
-    const { c, s } = o;
-    const ex = Math.abs(o.hx * c) + Math.abs(o.hz * s), ez = Math.abs(o.hx * s) + Math.abs(o.hz * c);
+    const { x: ex, z: ez } = extent(o);
     for (let cx = Math.floor((o.x - ex) / CELL); cx <= Math.floor((o.x + ex) / CELL); cx++)
       for (let cz = Math.floor((o.z - ez) / CELL); cz <= Math.floor((o.z + ez) / CELL); cz++) {
         const l = this.grid.get(key(cx, cz));
@@ -39,9 +46,21 @@ export class World {
     for (const s of this.solids) if (s.obj === id) {
       s.on = on;
       if ((kind === 'crate' || kind === 'oil' || kind === 'barrel') && (s.x !== x || s.z !== z)) {
-        for (const l of this.grid.values()) { const i = l.indexOf(s); if (i >= 0) l.splice(i, 1); }
+        this.lift(s);
         s.x = x; s.z = z; this.place(s);
       }
+    }
+  }
+  private lift(o: Solid): void { for (const l of this.grid.values()) { const i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } }
+  /** Chạy `fn` như thể có thêm các hộp này và món `without` (-1 = không món nào) không chặn gì, xong trả lại y như cũ. */
+  suppose<T>(boxes: readonly Box[], without: number, fn: (added: readonly Solid[]) => T): T {
+    const n = this.solids.length, off = without < 0 ? [] : this.solids.filter((s) => s.obj === without && s.on);
+    for (const s of off) s.on = false;
+    const added = boxes.map((b) => this.add(b));
+    try { return fn(added); } finally {
+      for (const s of added) this.lift(s);
+      this.solids.length = n;
+      for (const s of off) s.on = true;
     }
   }
   private query(x: number, z: number, r: number): Solid[] {
@@ -55,10 +74,7 @@ export class World {
   free(x: number, z: number, r: number): boolean {
     const b = this.floor.bounds;
     if (x < b.x0 + r || x > b.x1 - r || z < b.z0 + r || z > b.z1 - r) return false;
-    for (const o of this.query(x, z, r)) {
-      const rx = x - o.x, rz = z - o.z, dx = Math.max(0, Math.abs(rx * o.c - rz * o.s) - o.hx), dz = Math.max(0, Math.abs(rx * o.s + rz * o.c) - o.hz);
-      if (dx * dx + dz * dz < r * r) return false;
-    }
+    for (const o of this.query(x, z, r)) if (touches(o, x, z, r)) return false;
     return true;
   }
   /** Đẩy thân ra khỏi vật cản, bỏ phần vận tốc đâm vào tường. Trả true nếu có chạm. */
