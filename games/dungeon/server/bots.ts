@@ -38,7 +38,7 @@ export class Bot {
   private seen = new Set<number>(); private seenRoom = -1;
   private want = -1; private wantAt = 0; private skip = new Set<number>();
   private jam = 0; private stuckAt = 0; private last: V2 = { x: 0, z: 0 }; private sideUntil = 0; private side = 1;
-  /** lối đang lách qua khe cây, đích đang muốn tới */ private way: V2[] = []; private wayUntil = 0; private aim: V2 = { x: 0, z: 0 };
+  /** lối đang lách qua khe cây, đích đang muốn tới */ private way: V2[] = []; private wayUntil = 0; private aim: V2 = { x: 0, z: 0 }; /** con giơ khiên đang đánh: đứng ở đâu, bao nhiêu máu, từ lúc nào */ private wall = { x: 0, z: 0, hp: 0, at: 0 };
   /** biết lái bè; tắt để đo phần lợi của việc lái. helm = bên đang muốn lái */ steer = true; helm: -1 | 0 | 1 = 0; helmAt = 0;
   /** ép phiếu cho số phận con cọp; trống = xen kẽ theo hạt */ vote?: Fate; /** biết nấp sau cây lúc cọp rình */ hide = false;
   readonly g: Game; readonly p: Player;
@@ -386,6 +386,10 @@ export class Bot {
     }
     if (p.hp < p.mhp * 0.5) for (const h of g.objs.values()) if (h.kind === 'heart' && h.st !== 2 && dist(h, m) < 9 && this.nav.clear(m.x, m.z, h.x, h.z)) { this.go(h.x, h.z, 0.3); return; }
     if (!f) { this.go((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, 4); return; }
+    // lính khiên vướng thân cây không tới được: bắn mãi vào khiên thì không xong, phải lại sát cho nó ra đòn
+    const w = this.wall;
+    if (!g.floor.fell || f.kind !== 'guard' || f.hp !== w.hp || dist(f, w) > 2) { w.x = f.x; w.z = f.z; w.hp = f.hp; w.at = g.now; }
+    else if (g.now - w.at > 5 && dist(m, f) > 1.8) { this.go(f.x, f.z, 1.6); return; }
     const d = dist(m, f), see = g.world.los(m, f), elite = f.mhp >= 250;
     const lead = CLASSES[p.cls].melee ? 0 : d / (CLASSES[p.cls].skills.a.speed ?? 20);
     const ax = f.x + f.vx * lead + this.err.x, az = f.z + f.vz * lead + this.err.z;
