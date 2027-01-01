@@ -24,8 +24,8 @@ it('parseUi: kẹp số, cắt chữ, bỏ ảnh ngoài site, bỏ nút trùng s
   expect(u.buttons.map((b) => b.i)).toEqual([0, 2, 3]);
   expect(u.buttons[0]).toMatchObject({ label: 'y'.repeat(24), pic: { i: 99 }, cd: { left: 1000, total: 1000 }, gauge: { v: 0, warn: 1 } });
   expect([u.buttons[1].pic, u.buttons[2].pic, u.stick, u.menu]).toEqual([undefined, undefined, undefined, undefined]);
-  const c = parseUi({ v: 'choose', theme, title: 'Chọn', picked: 'a', list: [...Array(9)].map((_, i) => ({ id: 'abcdefghi'[i % 8], label: 'L' })) }) as Extract<PadUi, { v: 'choose' }>;
-  expect(c.list.map((x) => x.id).join('')).toBe('abcdef');
+  const c = parseUi({ v: 'choose', theme, title: 'Chọn', picked: 'a', list: [...Array(15)].map((_, i) => ({ id: 'abcdefghijklmn'[i % 14], label: 'L' })) }) as Extract<PadUi, { v: 'choose' }>;
+  expect(c.list.map((x) => x.id).join('')).toBe('abcdefghijkl');
 });
 
 it('gửi khi đổi, không gửi lại khi chỉ làm tròn khác hay hồi chiêu trôi theo giờ', () => {
