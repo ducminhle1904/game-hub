@@ -157,6 +157,16 @@ describe('giao diện', () => {
     expect(clash.map((c) => c.s)).toEqual([]);
   });
 
+  it('bảng lúc gục: không còn ai cứu thì không đếm giây tới lúc thành hồn ma', () => {
+    vi.stubGlobal('innerWidth', 1280); vi.stubGlobal('innerHeight', 720);
+    const note = (help: boolean, souls: number) => {
+      const { body } = fakeDom(), ui = createUI(new Proxy({}, { get: () => () => {} }) as UIHandlers);
+      ui.hud({ floor: 1, floors: 3, room: 'Sân', souls, soulsMax: 3, me: { cls: 'warrior', hp: 0, mhp: 100, sh: 0, st: PF.DOWN, guard: 1, el: null, dash: 1, carry: null, boons: [], down: 9.4, up: 0, help }, skills: [], mates: [], boss: null, prompt: null, fate: null, signs: [], goal: null, ping: 0, fps: 60 });
+      return /Còn \d+ giây trước khi thành hồn ma|Không còn ai cứu, [^.]*?(?:đứng dậy|lửa hồn)(?! để)/.exec(body.textContent)?.[0];
+    };
+    expect([note(true, 3), note(false, 3), note(false, 1)]).toEqual(['Còn 10 giây trước khi thành hồn ma', 'Không còn ai cứu, tốn một lửa hồn để đứng dậy', 'Không còn ai cứu, đã hết lửa hồn']);
+  });
+
   it('tên chứa HTML chỉ thành chữ', () => {
     const { body, html } = fakeDom();
     const evil = '<img src=x onerror=alert(1)>';

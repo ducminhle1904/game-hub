@@ -11,6 +11,7 @@ import { endOf, fallOf, nextChapter } from '../../../shared/chapters.ts';
 import type { ClassId, ClientMsg, Fate, ObjDef, RoomInfo, RoomSettings, SelfState, ServerMsg, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import { findUse } from '../use.ts';
+import { helpFor } from '../fallen.ts';
 import type { Use } from '../use.ts';
 import { titles } from '../ui/titles.ts';
 import { Drive, PAD } from './drive.ts';
@@ -343,7 +344,7 @@ export class CouchNet {
     const d = s.draft;
     pad.show(padUi({
       seat: s.seat, zoom: this.zoom, name: s.name, phase: info.phase, host: s.id === info.host, paused: this.paused, chosen: s.chosen, cls: p?.cls ?? 'warrior', ready: !!p?.ready,
-      s: me, self: s.self, now: this.time, hurt: this.time - s.hurtAt < 0.45, use: s.use?.text, wait: s.use?.wait, chop: s.drive.chop, vote: info.phase === 'floor' && this.voting, win: this.win, next: this.next, end: this.end, grid, title: this.given.get(s.id),
+      s: me, self: s.self, now: this.time, hurt: this.time - s.hurtAt < 0.45, lone: !helpFor(s.id, this.snap?.p ?? []), use: s.use?.text, wait: s.use?.wait, chop: s.drive.chop, vote: info.phase === 'floor' && this.voting, win: this.win, next: this.next, end: this.end, grid, title: this.given.get(s.id),
       draft: d && { list: d.list, whisper: d.whisper, done: d.done.includes(s.id) },
     }));
   }

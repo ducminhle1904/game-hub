@@ -139,7 +139,7 @@ export interface HudSkill { slot: Slot; key: string; name: string; /** giây cò
 export interface HudMate { id: number; name: string; cls: ClassId; hp: number; mhp: number; sh: number; st: number; down: number; /** 0..1 đang được cứu */ up: number; ping: number; /** mũi tên ở mép màn hình khi ở ngoài khung: px và góc rad; null = đang thấy */ off: { x: number; y: number; a: number } | null }
 export interface HudState {
   floor: number; floors: number; room: string; souls: number; /** lửa hồn lúc đầu lượt */ soulsMax: number;
-  me: { cls: ClassId; hp: number; mhp: number; sh: number; st: number; guard: number; el: Elem | null; dash: number; carry: string | null; boons: string[]; down: number; up: number };
+  me: { cls: ClassId; hp: number; mhp: number; sh: number; st: number; guard: number; el: Elem | null; dash: number; carry: string | null; boons: string[]; down: number; up: number; /** còn đồng đội đứng để cứu */ help: boolean };
   skills: HudSkill[]; mates: HudMate[];
   boss: { kind: EnemyKind; name: string; hp: number; stagger: number; phase: number; immune: boolean } | null;
   /** gợi ý phím E cạnh món đồ; hold = 0..1 tiến độ giữ */ prompt: { key: string; text: string; hold: number } | null;
