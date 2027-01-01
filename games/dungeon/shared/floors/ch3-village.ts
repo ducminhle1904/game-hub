@@ -86,7 +86,8 @@ export function village(k: Kit): Plan {
   // thân Mộc Tinh: khít bìa rừng nên không ai lọt ra sau; chặn chân, không chặn đạn để đòn vẫn tới nó
   k.solids.push({ x: c.x, z: c.z - 7.6, hx: 2.5, hz: 1.9, r: 0, low: true });
   // đoạn cuối cả dải đất này sụt xuống nước, gốc cây trôi lệch trong đó
-  const brink = k.obj('bamboo', c.x, c.z - 6.35, 0, root.id);
+  // tâm món để chỗ trống cạnh thân: nó vô hình, chỉ vùng chắn bên dưới là có nghĩa
+  const brink = k.obj('bamboo', c.x + 4, c.z - 6.35, 0, root.id);
   k.solids.push({ x: c.x, z: c.z - 6.35, hx: 13.5, hz: 1.35, r: 0, low: true, obj: brink });
   row(root, NGA, -7.5, 4.8, 12); row(root, LAM, 7.5, 4.8, 12);
   posts(root, 0, [[-10, 1], [10, 1], [-10, 8.7], [10, 8.7]]);
