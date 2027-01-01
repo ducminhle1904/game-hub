@@ -9,6 +9,7 @@ import type { ObjDef, ServerMsg } from '../shared/types.ts';
 import { World } from '../shared/world.ts';
 import { CouchNet } from '../client/src/couch/net.ts';
 import { PAD } from '../client/src/couch/drive.ts';
+import { hurtPlayer } from '../server/combat.ts';
 import type { Game } from '../server/game.ts';
 import { phone } from './couch-phone.ts';
 
@@ -66,6 +67,17 @@ describe('CouchNet', () => {
       t.phones[0].press(PAD.r); t.run(0.6);
       const casts = t.got.slice(from).flatMap((m) => (m.t === 's' ? m.ev ?? [] : [])).filter((e) => e.k === 'skill' && e.s === 'r');
       expect([early, casts.length]).toEqual([early, times]);
+    }
+  });
+  it('điện thoại của người gục: một mình hay cả nhóm gục thì không bảo chờ đồng đội', () => {
+    for (const [n, down, label] of [[1, [1], 'Không còn ai cứu'], [2, [1], 'Chờ đồng đội cứu'], [2, [1, 2], 'Không còn ai cứu']] as const) {
+      const t = setup(n);
+      t.start(); t.run(0.5);
+      const g = (t.net as unknown as { lane: { rooms: Map<string, { game: Game }> } }).lane.rooms.values().next().value!.game;
+      for (const pad of down) hurtPlayer(g, g.players().find((p) => p.id === t.net.seats.get(pad)!.id)!, 9999, { pure: true });
+      t.run(0.2);
+      const ui = t.pads.get(1)!.ui!;
+      expect([n, down.length, ui.v === 'play' && ui.buttons.find((b) => b.i === PAD.act)?.label]).toEqual([n, down.length, label]);
     }
   });
   it('chuột phải của Cung thủ và Pháp sư cũng nhớ cú bấm sớm; Pháp sư bấm đúp thì đổi hai nguyên tố', () => {

@@ -1,6 +1,7 @@
 // Vỏ rừng: đất chạy ra ngoài mép phòng, hàng cây rìa, bụi thấp, cỏ, vật có hộp chắn, trụ và cổng. Chỗ đặt tính từ `FloorData.wild`, tất định theo hạt.
 // Trong sân không có tán: tán gần nhất cách mép phòng 1,5 m, cây ở cạnh quay về camera luôn hạ (`lowerVert(true)`), rậm là nhờ bụi thấp và bóng lá (`CLOUD`).
 import * as THREE from 'three';
+import { cullShadow } from './shadow-cull.ts';
 import { rng } from '@hub/core/math.ts';
 import { buildGrass, type Grass } from '@hub/core/render/grass.ts';
 import { yardOf } from '../../../shared/treant.ts';
@@ -198,7 +199,7 @@ export class Forest {
     let v = 0;
     for (const o of items) if (!geos.has(o.g)) { geos.set(o.g, -1); v += wood(o.g).attributes.position.count; }
     const bm = new THREE.BatchedMesh(items.length, v, 1, mat);
-    bm.castShadow = cast; bm.receiveShadow = true; bm.sortObjects = false; bm.name = mat === RIM ? 'cây rìa' : cast ? 'vật rừng' : 'bụi thấp';
+    bm.castShadow = cast; cullShadow(bm); bm.receiveShadow = true; bm.sortObjects = false; bm.name = mat === RIM ? 'cây rìa' : cast ? 'vật rừng' : 'bụi thấp';
     for (const g of geos.keys()) geos.set(g, bm.addGeometry(wood(g)));
     for (const o of items) { const id = bm.addInstance(geos.get(o.g)!); bm.setMatrixAt(id, m.compose(new THREE.Vector3(o.x, o.y, o.z), q.setFromAxisAngle(up, o.r), new THREE.Vector3(...o.s))); bm.setColorAt(id, o.c); }
     this.batches.push(bm); this.land.add(bm);

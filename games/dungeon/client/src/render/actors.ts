@@ -16,6 +16,7 @@ import { actorMaterial, makeUniforms, type ActorUniforms } from './actor-materia
 import { Holding } from './holding.ts';
 import { Plant } from './plant.ts';
 import { StandIns } from './stand-in.ts';
+import { lightOf, lightShadow, lineOf } from './light-mesh.ts';
 import { jump, FOES, HEROES, Layer, clipLength, instance, loadRigs, ready, strideSpeed, type Def } from './rigs.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
@@ -99,7 +100,9 @@ function seatShell(mesh: THREE.SkinnedMesh): [THREE.SkinnedMesh, THREE.SkinnedMe
   rim.customProgramCacheKey = () => 'seat-rim';
   // vẽ trước chính người đó (renderOrder thấp hơn) nên tự che mình không tính
   const hidden = new THREE.MeshBasicMaterial({ fog: false, toneMapped: false, depthFunc: THREE.GreaterDepth, depthWrite: false });
-  return [make(rim, 2), make(hidden, 1)];
+  const pair: [THREE.SkinnedMesh, THREE.SkinnedMesh] = [make(rim, 2), make(hidden, 1)];
+  pair[0].geometry = lineOf(mesh.geometry); pair[1].geometry = lightOf(mesh.geometry);
+  return pair;
 }
 
 const WHITE = new THREE.Color(1, 1, 1);
@@ -116,7 +119,7 @@ function swell(geo: THREE.BufferGeometry): void {
   keys.forEach((k, i) => sum.get(k)!.toArray(out, i * 3));
   geo.setAttribute('aOut', new THREE.BufferAttribute(out, 3));
 }
-/** Hiện xuyên lửa: [viền, lớp khoét]. Lớp khoét không tô màu, chỉ đẩy độ sâu chỗ bị lửa che về đúng thân mình, nên lượt vẽ thường sau đó hiện đủ màu thật. Viền vẽ trước thân, đè lên lửa. */
+/** Hiện xuyên lửa: [viền, lớp khoét]. Lớp khoét không tô màu, chỉ đẩy độ sâu chỗ bị lửa che về sát sau thân mình, nên lượt vẽ thường sau đó hiện đủ màu thật. Viền vẽ trước thân, đè lên lửa. */
 function coverShell(mesh: THREE.SkinnedMesh, k: { value: number }): [THREE.SkinnedMesh, THREE.SkinnedMesh] {
   const pair = seatShell(mesh), fade = 'if (fract(dot(gl_FragCoord.xy, vec2(.7548776, .5698403))) >= uK) discard;';
   const rim = pair[0].material as THREE.MeshBasicMaterial, hole = pair[1].material as THREE.MeshBasicMaterial;
@@ -129,7 +132,12 @@ function coverShell(mesh: THREE.SkinnedMesh, k: { value: number }): [THREE.Skinn
   };
   rim.customProgramCacheKey = () => 'cover-rim';
   hole.colorWrite = false; hole.depthWrite = true;
-  hole.onBeforeCompile = (s) => { s.uniforms.uK = k; s.fragmentShader = 'uniform float uK;\n' + s.fragmentShader.replace('void main() {', `void main() { ${fade}`); };
+  hole.onBeforeCompile = (s) => {
+    s.uniforms.uK = k;
+    // lưới nhẹ có chỗ hụt vào: phồng 3 cm, phần dư nằm dưới viền. Có chỗ nằm trước thân thật: lùi độ sâu quá bề dày thân, không thì tay, áo choàng phía sau bị loại và lộ màu viền
+    s.vertexShader = 'attribute vec3 aOut;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += aOut * .03;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 far = projectionMatrix * (mvPosition - vec4(0., 0., .8, 0.)); gl_Position.z = far.z / far.w * gl_Position.w;');
+    s.fragmentShader = 'uniform float uK;\n' + s.fragmentShader.replace('void main() {', `void main() { ${fade}`);
+  };
   hole.customProgramCacheKey = () => 'cover-hole';
   return pair;
 }
@@ -215,6 +223,7 @@ export class Actor implements Creature {
     this.mesh = i.mesh;
     this.shadow = (ghostable && def !== FOES.lurker) || large(def);
     this.mesh.castShadow = this.shadow;
+    if (this.shadow && def.skinned) lightShadow(this.mesh);
     this.body.add(i.root); this.root.add(this.body); this.root.scale.setScalar(def.scale);
     i.root.traverse((o) => { if (/handslot\.?[lr]$/.test(o.name)) this.slots.push(o); if (/handslot\.?r$/.test(o.name)) this.hand = o; });
     this.mixer = def.skinned ? new THREE.AnimationMixer(i.root) : null;

@@ -1,5 +1,6 @@
 // Gộp mọi món tương tác vào vài BatchedMesh: cây Object3D của món vẫn giữ để diễn, mỗi khung chép ma trận và ẩn hiện sang.
 import * as THREE from 'three';
+import { cullShadow } from './shadow-cull.ts';
 import { createObj, loadObjs } from './stage-objs.ts';
 import type { ObjKind } from '../../../shared/types.ts';
 import type { WildLook } from './looks.ts';
@@ -38,7 +39,7 @@ export class ObjBatch {
       let v = 0, ix = 0;
       for (const g of f.geos) { v += g.attributes.position.count; ix += g.index?.count ?? 0; }
       const mesh = new THREE.BatchedMesh(CAPACITY, v, Math.max(1, ix), mat);
-      mesh.castShadow = f.cast; mesh.receiveShadow = mat !== GLOW; mesh.sortObjects = false;
+      mesh.castShadow = f.cast; cullShadow(mesh); mesh.receiveShadow = mat !== GLOW; mesh.sortObjects = false;
       // khối bao của cả mẻ tính một lần, lúc món còn ẩn chưa có chỗ đứng: để nguyên thì món hiện ra sau (màn sáng lối ra) bị cắt mất. Từng món vẫn tự loại
       mesh.frustumCulled = false;
       const geos = new Map<THREE.BufferGeometry, number>();

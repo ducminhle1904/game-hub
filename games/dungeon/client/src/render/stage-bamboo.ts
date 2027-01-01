@@ -233,7 +233,7 @@ export class BambooView {
       const q = g.trail, n = q.length;
       for (g.acc += dt; g.acc > 0.05; g.acc -= 0.05) q.copyWithin(0, 3);
       q[n - 3] = g.at.x; q[n - 2] = y + 0.55; q[n - 1] = g.at.z;
-      this.rib.add(0.34 * s, 0x8fd0ff, 0.6, 2, q);
+      this.rib.path.set(q); this.rib.add(0.34 * s, 0x8fd0ff, 0.6, 2, true);
       const hint = this.shrines.find((o) => this.f.objs[o.id].room === room)?.st ?? 0;
       if (hint && !home) this.path(g, room);
     }
@@ -247,7 +247,7 @@ export class BambooView {
       const w = (1 - i / (n - 1)) * (pts.length - 1), u = Math.abs(w - Math.round(w)) < 0.14 ? Math.round(w) : w, a = Math.min(pts.length - 2, Math.floor(u)), f = u - a, A = pts[Math.max(0, a)], B = pts[Math.max(0, a) + 1] ?? A;
       p[i * 3] = A.x + (B.x - A.x) * f; p[i * 3 + 1] = 0.12; p[i * 3 + 2] = A.z + (B.z - A.z) * f;
     }
-    this.rib.add(0.26, 0xffe0a0, 0.9, 2);
+    this.rib.add(0.26, 0xffe0a0, 0.9, 2, true);
   }
   dispose(): void { this.solid.dispose(); this.glow.dispose(); this.rib.mesh.geometry.dispose(); (this.rib.mesh.material as THREE.Material).dispose(); this.root.removeFromParent(); }
 }

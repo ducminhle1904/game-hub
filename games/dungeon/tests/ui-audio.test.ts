@@ -147,6 +147,26 @@ function fakeDom() {
 }
 
 describe('giao diện', () => {
+  it('luật CSS của một lớp đứng riêng không đè lên phần khác mượn cùng tên làm trạng thái', () => {
+    // viền đỏ toàn màn `.hurt` từng làm ảnh chân dung `.port.hurt` trong suốt và bay khỏi chỗ
+    const css = readFileSync(new URL('../client/src/ui/style.css', import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, sel, body]) => sel.split(',').map((s) => ({ s: s.trim(), body })));
+    const states = new Set(rules.flatMap(({ s }) => [...s.matchAll(/\.[\w-]+((?:\.[\w-]+)+)/g)].flatMap((m) => m[1].slice(1).split('.'))));
+    const clash = rules.filter(({ s, body }) => { const one = /^\.dg \.([\w-]+)$/.exec(s)?.[1]; return one && states.has(one) && /(^|;)\s*(position|inset|opacity|animation|transform)\s*:/.test(body); });
+    expect(states.has('hurt')).toBe(true);
+    expect(clash.map((c) => c.s)).toEqual([]);
+  });
+
+  it('bảng lúc gục: không còn ai cứu thì không đếm giây tới lúc thành hồn ma', () => {
+    vi.stubGlobal('innerWidth', 1280); vi.stubGlobal('innerHeight', 720);
+    const note = (help: boolean, souls: number) => {
+      const { body } = fakeDom(), ui = createUI(new Proxy({}, { get: () => () => {} }) as UIHandlers);
+      ui.hud({ floor: 1, floors: 3, room: 'Sân', souls, soulsMax: 3, me: { cls: 'warrior', hp: 0, mhp: 100, sh: 0, st: PF.DOWN, guard: 1, el: null, dash: 1, carry: null, boons: [], down: 9.4, up: 0, help }, skills: [], mates: [], boss: null, prompt: null, fate: null, signs: [], goal: null, ping: 0, fps: 60 });
+      return /Còn \d+ giây trước khi thành hồn ma|Không còn ai cứu, [^.]*?(?:đứng dậy|lửa hồn)(?! để)/.exec(body.textContent)?.[0];
+    };
+    expect([note(true, 3), note(false, 3), note(false, 1)]).toEqual(['Còn 10 giây trước khi thành hồn ma', 'Không còn ai cứu, tốn một lửa hồn để đứng dậy', 'Không còn ai cứu, đã hết lửa hồn']);
+  });
+
   it('tên chứa HTML chỉ thành chữ', () => {
     const { body, html } = fakeDom();
     const evil = '<img src=x onerror=alert(1)>';

@@ -6,13 +6,13 @@ import { CLASSES, ENEMIES, HERCULES, RAFT, cleave } from '../../../shared/config
 import type { Elem, GameEvent, ReactKind, V2, ZoneKind } from '../../../shared/types.ts';
 import type { FxApi, FxCtx, SoundKey, TimberFx } from '../contracts.ts';
 import { MOMENTS, type MomentName } from '../feel.ts';
-import { Particles, SH, type Sprites } from '@hub/core/render/particles.ts';
+import { Particles, SH, Sprites } from '@hub/core/render/particles.ts';
 import { Blast } from './blast.ts';
-import { Decals, DE } from './fx-decals.ts';
+import { AIM_INK, Decals, DE } from './fx-decals.ts';
 import { Chariots } from './helios.ts';
 import { Snakes } from './snake.ts';
 import { Ribbons, Slashes, hash } from './trails.ts';
-import { Teles } from './tele.ts';
+import { fadeOver, fromView, Teles } from './tele.ts';
 import { makeSolids } from './fx-solids.ts';
 import { CUES } from '../../../shared/tricks.ts';
 import { CUE, HOT } from './gfx.ts';
@@ -47,7 +47,8 @@ const MOTE = { up: 1.5, drag: 0.2 };
 const DUST = { add: false, a: 0.35, out: 1.5 };
 export class Fx implements FxApi {
   readonly root = new THREE.Group();
-  private parts = new Particles();
+  private parts = new Particles(3000, (m) => (m instanceof THREE.ShaderMaterial ? fadeOver(m, fromView('mvPosition')) : m));
+  /** đầu đạn: lô riêng vì không được mờ đi trên vùng báo */ private heads = new Sprites(900, true, 12);
   private under = new Decals(96, false, 4);
   private over = new Decals(128, true, 6);
   private tele = new Teles();
@@ -79,7 +80,9 @@ export class Fx implements FxApi {
 
   constructor() {
     const s = this.solid;
-    this.root.add(this.under.mesh, this.tele.mesh, this.over.mesh, s.spikes.mesh, s.shards.mesh, s.rocks.mesh, s.arrows.mesh, this.slash.root, this.blast.mesh, this.rib.mesh, this.parts.root, this.keeper.root, this.grips.mesh, this.chariots.root, this.snakes.root, this.asps.root);
+    // vòng ngắm của chính mình (hạt giống 0) không mờ; vũng dầu, suối và rượu phải biết nằm ở đâu nên chỉ mờ một nửa
+    for (const d of [this.under, this.over]) fadeOver(d.mesh.material as THREE.ShaderMaterial, 'vec3(iA.x + p.x, iA.y, iA.z + p.y)', `iB.x == ${DE.AIM}. && iB.z == 0. ? 0. : iB.x == ${DE.OIL}. || iB.x == ${DE.WATER}. ? .5 : 1.`);
+    this.root.add(this.under.mesh, this.tele.mesh, this.over.mesh, s.spikes.mesh, s.shards.mesh, s.rocks.mesh, s.arrows.mesh, this.slash.root, this.blast.mesh, this.rib.mesh, this.parts.root, this.heads.mesh, this.keeper.root, this.grips.mesh, this.chariots.root, this.snakes.root, this.asps.root);
   }
 
   // ── Kẻ Dắt Hồn và các trò tách người ──
@@ -1104,7 +1107,7 @@ export class Fx implements FxApi {
       this.snakes.add(a, b, this.t);
       // quầng mảnh phía dưới để vẫn đọc ra là đang hồi máu, dấu cộng trôi dọc thân
       for (let i = 0; i < N; i++) { const u = i / (N - 1); P[i * 3] = a.x + (b.x - a.x) * u; P[i * 3 + 1] = a.y + (b.y - a.y) * u + Math.sin(u * Math.PI) * 0.25; P[i * 3 + 2] = a.z + (b.z - a.z) * u; }
-      R.add(0.2, 0x30c878, 0.12, 0);
+      R.add(0.2, 0x30c878, 0.12, 0, true);
       const u = (this.t * 1.6) % 1;
       this.parts.add.push(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u + Math.sin(u * Math.PI) * 0.35 + 0.25, a.z + (b.z - a.z) * u, SH.PLUS, 0.32, 0.32, 0.7, 1, 0.75, 1);
     }
@@ -1112,25 +1115,25 @@ export class Fx implements FxApi {
     const am = this.aimAt;
     if (am?.line) {
       // đường ngắm chiêu chạy thẳng: hai mép dải và một đầu nhọn
-      const { x, z, line } = am, dx = Math.sin(line.yaw), dz = Math.cos(line.yaw), h = line.w / 2, color = am.ok ? 0x70d8ff : 0xff4040;
+      const { x, z, line } = am, dx = Math.sin(line.yaw), dz = Math.cos(line.yaw), h = line.w / 2, color = am.ok ? AIM_INK.ok : AIM_INK.wait;
       for (const [side, tip] of [[-h, 0], [h, 0], [-h, h], [h, h]]) {
         for (let i = 0; i < N; i++) {
           const u = i / (N - 1), along = tip ? line.l - tip + tip * u : line.l * u, off = tip ? side * (1 - u) : side;
           P[i * 3] = x + dx * along + dz * off; P[i * 3 + 1] = 0.1; P[i * 3 + 2] = z + dz * along - dx * off;
         }
-        R.add(0.09, color, 0.8, 0);
+        R.add(0.09, color, am.ok ? 0.8 : 0.55, 0, true);
       }
     }
     const bm = this.beamPts;
     if (bm) for (let s = 0; s + 1 < bm.length; s++) {
       for (let i = 0; i < N; i++) { const u = i / (N - 1); P[i * 3] = bm[s].x + (bm[s + 1].x - bm[s].x) * u; P[i * 3 + 1] = 1.1; P[i * 3 + 2] = bm[s].z + (bm[s + 1].z - bm[s].z) * u; }
-      R.add(this.beamLit ? 0.26 : 0.17, this.beamLit ? 0x60ffb0 : 0xffc850, 0.85 + Math.sin(this.t * 14 + s) * 0.1, 0);
+      R.add(this.beamLit ? 0.26 : 0.17, this.beamLit ? 0x60ffb0 : 0xffc850, 0.85 + Math.sin(this.t * 14 + s) * 0.1, 0, true);
     }
     for (const p of this.projs) {
       if (!p.on) continue;
       const tail = p.look === 'arrow' || p.look === 'bolt' ? 1.5 : 1.9, len = Math.min(tail, 30);
       for (let i = 0; i < N; i++) { const u = 1 - i / (N - 1); P[i * 3] = p.x - p.dx * len * u; P[i * 3 + 1] = 1.15; P[i * 3 + 2] = p.z - p.dz * len * u; }
-      R.add(p.big ? 0.2 : p.silver ? 0.15 : p.look === 'arrow' || p.look === 'bolt' || p.look === 'bone' || p.look === 'note' ? 0.07 : 0.24, p.silver ? 0xe8f4ff : p.big ? 0x60e0d0 : LOOK[p.look], 0.85, 2);
+      R.add(p.big ? 0.2 : p.silver ? 0.15 : p.look === 'arrow' || p.look === 'bolt' || p.look === 'bone' || p.look === 'note' ? 0.07 : 0.24, p.silver ? 0xe8f4ff : p.big ? 0x60e0d0 : LOOK[p.look], 0.85, 2, true);
     }
     R.end();
   }
@@ -1168,7 +1171,7 @@ export class Fx implements FxApi {
     }
   }
 
-  private readonly sprites = (add: Sprites): void => {
+  private sprites(add: Sprites): void {
     for (const p of this.projs) {
       if (!p.on) continue;
       const c = p.silver ? 0xe8f4ff : LOOK[p.look], r = ((c >> 16) & 255) / 255, g = ((c >> 8) & 255) / 255, b = (c & 255) / 255;
@@ -1194,7 +1197,7 @@ export class Fx implements FxApi {
         add.push(p.x, 1.15, p.z, p.look === 'ice' ? SH.SHARD : p.look === 'fire' ? SH.FLAME : SH.STAR, 0.55 * k, p.look === 'ice' ? 0.95 : 0.6 * k, r, g, b, 1, p.seed, p.look === 'ice' ? p.dx : 0, 0, p.look === 'ice' ? p.dz : 0);
       }
     }
-  };
+  }
 
   update(dt: number, now: number, cam: THREE.PerspectiveCamera, _pixelRatio: number): void {
     this.t += dt;
@@ -1224,7 +1227,7 @@ export class Fx implements FxApi {
     }
     this.serpents(dt);
     const am = this.aimAt;
-    if (am && !am.line) this.over.push(am.x, 0.08, am.z, am.r, DE.AIM, am.ok ? 0x70d8ff : 0xff4040, 0.9, 0, t * 0.6);
+    if (am && !am.line) this.over.push(am.x, 0.08, am.z, am.r, DE.AIM, am.ok ? AIM_INK.ok : AIM_INK.wait, am.ok ? 0.9 : 0.6, 0, am.ok ? t * 0.6 : 0);
 
     for (const p of this.projs) {
       if (!p.on) continue;
@@ -1272,7 +1275,8 @@ export class Fx implements FxApi {
     s.spikes.update(dt); s.shards.update(dt); s.rocks.update(dt); s.arrows.update(dt);
     this.slash.update(dt);
     this.blast.update(dt);
-    this.parts.update(dt, this.sprites);
+    this.parts.update(dt);
+    this.heads.begin(); this.sprites(this.heads); this.heads.end();
     this.tele.update(dt, now, this.follow);
     this.tele.hot(HOT.a, HOT.b, HOT.rad);
     this.under.end(); this.over.end();
@@ -1285,7 +1289,7 @@ export class Fx implements FxApi {
   clear(): void { this.logs.length = 0;
     for (const l of [this.marks, this.projs, this.bolts]) for (const x of l) x.on = false;
     this.zones.clear(); this.tethers.clear(); this.later.length = 0; this.beamPts = null; this.aimAt = null;
-    this.parts.clear(); this.blast.clear(); this.slash.clear(); this.tele.clear(); this.keeper.clear(); this.grips.clear(); this.chariots.clear(); this.snakes.clear(); this.asps.clear(); this.bites.length = this.waves.length = 0; CUE.ring.value.w = 0; this.cueT = 9;
+    this.parts.clear(); this.heads.begin(); this.heads.end(); this.blast.clear(); this.slash.clear(); this.tele.clear(); this.keeper.clear(); this.grips.clear(); this.chariots.clear(); this.snakes.clear(); this.asps.clear(); this.bites.length = this.waves.length = 0; CUE.ring.value.w = 0; this.cueT = 9;
     for (const s of Object.values(this.solid)) s.clear();
     this.under.begin(); this.under.end(); this.over.begin(); this.over.end(); this.rib.mesh.geometry.setDrawRange(0, 0);
   }

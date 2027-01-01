@@ -1,12 +1,13 @@
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { Actors } from '../client/src/render/actors.ts';
+import { Actor, Actors } from '../client/src/render/actors.ts';
 import { Fx } from '../client/src/render/fx.ts';
 import { createJuice } from '@hub/core/juice.ts';
 import { Flare } from '@hub/core/render/flare.ts';
 import { Shaker } from '@hub/core/render/shake.ts';
 import { MOMENTS } from '../client/src/feel.ts';
-import { contactSpeed } from '../client/src/render/rigs.ts';
+import { contactSpeed, HEROES, loadRigs } from '../client/src/render/rigs.ts';
 import { SeerGrid } from '../client/src/render/stage-grid.ts';
 import { curtains } from '../client/src/render/stage-sleep.ts';
 import { buildFloor } from '../shared/floors/index.ts';
@@ -69,6 +70,55 @@ describe('phần hình', () => {
     for (; now < sec; now += 1 / 60) fx.update(1 / 60, now, cam, 1);
     return log;
   };
+  it('vòng và dải ngắm đang hồi: xám, không đỏ, cách sọc cam của vùng báo từ 30 ΔE ở cả ba kiểu nhìn', () => {
+    const inks = (ok: boolean) => {
+      const fx = new Fx(), own = fx as unknown as { over: { push(...a: number[]): void }; rib: { add(...a: number[]): void } }, out: number[] = [];
+      vi.spyOn(own.over, 'push').mockImplementation((...a) => void out.push(a[5])); vi.spyOn(own.rib, 'add').mockImplementation((...a) => void out.push(a[1]));
+      for (const line of [undefined, { yaw: 0, l: 8, w: 1 }]) { fx.aim({ x: 0, z: 0, r: 3, ok, line }); fx.update(1 / 60, 1, new THREE.PerspectiveCamera(), 1); }
+      return [...new Set(out)];
+    };
+    // Viénot 1999, tính trên màu tuyến tính
+    const SEE = { thường: [1, 0, 0, 0, 1, 0, 0, 0, 1], 'mù đỏ': [0.11238, 0.88762, 0, 0.11238, 0.88762, 0, 0.00401, -0.00401, 1], 'mù lục': [0.29275, 0.70725, 0, 0.29275, 0.70725, 0, -0.02234, 0.02234, 1] };
+    const lab = (c: THREE.Color, m: number[]) => {
+      const [r, g, b] = [0, 3, 6].map((i) => Math.min(1, Math.max(0, m[i] * c.r + m[i + 1] * c.g + m[i + 2] * c.b))), f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+      const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+      return new THREE.Vector3(116 * y - 16, 500 * (x - y), 200 * (y - z));
+    };
+    const stripe = new THREE.Color(1, 0.2, 0.02), wait = inks(false), ready = inks(true);
+    expect([wait.length, ready.length]).toEqual([1, 1]); expect(wait).not.toEqual(ready);
+    const c = new THREE.Color(wait[0]);
+    expect(c.r).toBeLessThanOrEqual(Math.min(c.g, c.b));
+    for (const [eye, m] of Object.entries(SEE)) expect(lab(c, m).distanceTo(lab(stripe, m)), eye).toBeGreaterThanOrEqual(30);
+  });
+  it('bóng và viền của tướng vẽ bằng lưới nhẹ, lượt vẽ hình vẫn đủ tam giác', async () => {
+    vi.stubGlobal('fetch', async (r: Request | string) => new Response(readFileSync(new URL(`../../../packages/assets/public${new URL(typeof r === 'string' ? r : r.url, 'http://x').pathname}`, import.meta.url))));
+    vi.stubGlobal('self', globalThis); vi.stubGlobal('ProgressEvent', class {}); vi.stubGlobal('Request', class { url: string; constructor(u: string) { this.url = u; } });
+    try {
+      await loadRigs([HEROES.warrior]);
+      const a = new Actor(HEROES.warrior, true), g = a.mesh.geometry, drawn = (o: THREE.BufferGeometry) => Math.min(o.drawRange.count, o.index!.count - o.drawRange.start) / 3, full = drawn(g);
+      const hook = [null, null, null, null, g, null, null] as unknown as Parameters<THREE.Mesh['onBeforeShadow']>;
+      a.mesh.onBeforeShadow(...hook); const shadow = drawn(g); a.mesh.onAfterShadow(...hook);
+      expect(full).toBeGreaterThan(11_000); expect(drawn(g)).toBe(full);
+      // bóng và hai lớp hiện xuyên lửa của bốn người
+      expect(shadow).toBeGreaterThan(1000); expect(4 * (shadow + a.veiled()!.reduce((n, m) => n + drawn(m.geometry), 0))).toBeLessThan(45_000);
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('một vụ nổ bán kính 3 m không quá 30 nghìn tam giác', () => {
+    const fx = new Fx(), blast = (fx as unknown as { blast: { mesh: THREE.Object3D; burst(x: number, z: number, r: number): void; update(dt: number): void } }).blast;
+    let most = 0;
+    blast.burst(0, 0, 3);
+    for (let i = 0; i < 60; i++) { let n = 0; blast.update(1 / 60); blast.mesh.traverse((o) => { const g = (o as THREE.Mesh).geometry as THREE.InstancedBufferGeometry; n += (g.attributes.position.count / 3) * g.instanceCount; }); most = Math.max(most, n); }
+    expect(most).toBeGreaterThan(5000); expect(most).toBeLessThan(30_000);
+  });
+  it('mọi lớp lửa, khói, băng, tia đều biết chỗ đang báo đòn để nhường', () => {
+    const fx = new Fx(), own = fx as unknown as Record<string, { mesh?: THREE.Object3D; root?: THREE.Object3D }>, blind: string[] = [];
+    for (const k of ['under', 'over', 'parts', 'rib', 'slash', 'blast', 'chariots']) (own[k].mesh ?? own[k].root)!.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined, s = { uniforms: { ...m?.uniforms }, vertexShader: '', fragmentShader: '' };
+      if (m && !m.uniforms) m.onBeforeCompile(s as never, null as never);
+      if (m && !('uTeleN' in s.uniforms)) blind.push(k);
+    });
+    expect(blind).toEqual([]);
+  });
   it('cú nổ tới sau thì tiếng, rung và chớp ra cùng một khung', () => {
     const skill = { k: 'skill', id: 1, n: 0, q: 0, x: 0, z: 0, ax: 0, az: 5 } as const, boss = { k: 'boss', id: 9, n: 1 } as const;
     const cases: [Partial<GameEvent> & { k: string }, string, string, number][] = [

@@ -1,5 +1,6 @@
 // Khối 3D của hiệu ứng: gai băng, mảnh vỡ, thiên thạch, mũi tên. Mỗi loại một InstancedMesh cố định.
 import * as THREE from 'three';
+import { inkOver, inkStd } from './tele.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 interface Body {
@@ -125,8 +126,8 @@ export function makeSolids() {
     paint(new THREE.BoxGeometry(0.012, 0.19, 0.22).translate(0, 0, -0.34), 0xd8574a),
   ]);
   return {
-    spikes: new Solids(crystal(), new THREE.ShaderMaterial({ vertexShader: ICE_VERT, fragmentShader: ICE_FRAG }), 96),
-    shards: new Solids(new THREE.TetrahedronGeometry(1), new THREE.MeshStandardMaterial({ roughness: 0.25, flatShading: true, emissive: 0x333333 }), 160),
+    spikes: new Solids(crystal(), inkOver(new THREE.ShaderMaterial({ vertexShader: ICE_VERT, fragmentShader: ICE_FRAG }), 'vW'), 96),
+    shards: new Solids(new THREE.TetrahedronGeometry(1), inkStd(new THREE.MeshStandardMaterial({ roughness: 0.25, flatShading: true, emissive: 0x333333 })), 160),
     rocks: new Solids(new THREE.DodecahedronGeometry(1), new THREE.MeshStandardMaterial({ color: 0x4a2a22, emissive: 0xff5a10, emissiveIntensity: 1.1, flatShading: true }), 12),
     arrows: new Solids(arrow, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: 0x2a2418 }), 96),
   };

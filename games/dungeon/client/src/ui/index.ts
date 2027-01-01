@@ -405,7 +405,7 @@ export function createUI(h: UIHandlers): UIApi {
     announce: (title, sub, kind) => api.announce(title, sub, kind),
   });
   const mutedToast = () => api.toast('Bạn đang câm: không nhắn, không biểu cảm được. Chạm đồng đội để đổi.', 'bad');
-  const hurtEdge = el('div', 'hurt');
+  const hurtEdge = el('div', 'hurt-edge');
   const toasts = el('div', 'toasts');
   toasts.setAttribute('role', 'status');
   const announcePic = pic('king'), announceTitle = el('strong'), announceSub = el('span'), banner = el('div', 'announce', announcePic, announceTitle, announceSub);

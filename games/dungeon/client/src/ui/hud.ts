@@ -10,6 +10,7 @@ import { BOSS_UI } from './bosses.ts';
 import { createFate } from './fate.ts';
 import { createSigns } from './signs.ts';
 import type { EnemyKind } from '../../../shared/types.ts';
+import { NO_HELP } from '../fallen.ts';
 
 /** nhớ giá trị đã ghi để khung sau khỏi đụng DOM */
 type Cached = HTMLElement & { _v?: Record<string, unknown> };
@@ -243,7 +244,7 @@ export function createHud() {
     if (isDown) {
       text(downTitle, me.up > 0 ? 'Đang được cứu' : 'Bạn đã gục');
       const sec = Math.ceil(me.down);
-      if (changed(downNote as Cached, 'sec', me.up > 0 ? -1 : sec)) downNote.textContent = me.up > 0 ? 'Nằm yên nhé' : `Còn ${sec} giây trước khi thành hồn ma`;
+      text(downNote, me.up > 0 ? 'Nằm yên nhé' : me.help ? `Còn ${sec} giây trước khi thành hồn ma` : `Không còn ai cứu, ${NO_HELP(h.souls)}`);
       fill(downBar.i, me.up > 0 ? me.up : me.down / DOWN.bleed);
       flag(down, 'saving', me.up > 0);
     }

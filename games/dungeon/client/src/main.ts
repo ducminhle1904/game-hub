@@ -30,6 +30,7 @@ import { Early, keepFor, tapsB } from './early.ts';
 import type { Cast } from './early.ts';
 import { LocalNet } from './local.ts';
 import { findUse, REST } from './use.ts';
+import { fallText, helpFor } from './fallen.ts';
 import { BOSS_UI } from './ui/bosses.ts';
 import { createMarks } from './couch/marks.ts';
 import { CouchNet } from './couch/net.ts';
@@ -429,7 +430,7 @@ function onEvent(e: GameEvent): void {
     case 'hurt':
       if (e.id === me && e.dmg > 0) { const p = pred.view; ui.hurt(Math.min(1, e.dmg / 40), e.fx !== undefined && e.fz !== undefined ? Math.atan2(e.fx - p.x, e.fz - p.z) - rig.yaw + Math.PI : null); }
       break;
-    case 'down': if (e.id === me) ui.toast('Bạn gục rồi, chờ đồng đội tới cứu.', 'bad'); else ui.toast(`${nameOf(e.id)} gục, lại gần giữ ${couch.on ? 'nút Cứu' : 'E'} để cứu.`, 'bad'); break;
+    case 'down': ui.toast(fallText(e.id, me, [...mates.latest.values()], room?.souls ?? 0, nameOf(e.id), couch.on ? 'nút Cứu' : 'E'), 'bad'); break;
     case 'ghost': if (e.id === me) ui.toast('Bạn là hồn ma: chuột trái thổi chậm quái, qua phòng là sống lại.', 'info'); break;
     case 'wipe': ui.announce('Cả nhóm gục', `Còn ${e.souls} lửa hồn`, 'bad'); active = null; if (floor?.look === 'sleep') audio.track('sleep'); break;
     case 'mark': { const w = nameOf(e.id); if (e.id !== me) ui.toast(e.e ? `${w}: đánh con này!` : `${w}: lại chỗ này!`, 'info'); break; }
@@ -775,7 +776,7 @@ function hud(s: SnapPlayer): void {
   const r = floor!.rooms.find((q) => q.id === here);
   ui.hud({
     floor: floor!.n, floors: lastFloor(floor!.ch), room: r?.name ?? floor!.name, souls: room?.souls ?? 0, soulsMax: soulsMax(),
-    me: { cls: s.cls, hp: s.hp, mhp: s.mhp, sh: s.sh, st: s.st, guard: self!.guard / 100, el: s.el ?? null, dash: 1 - pred.m.dashCd / MOVE.dashCd, carry: s.carry ?? null, boons: self!.boons, down: s.down ?? 0, up: s.up ?? 0 },
+    me: { cls: s.cls, hp: s.hp, mhp: s.mhp, sh: s.sh, st: s.st, guard: self!.guard / 100, el: s.el ?? null, dash: 1 - pred.m.dashCd / MOVE.dashCd, carry: s.carry ?? null, boons: self!.boons, down: s.down ?? 0, up: s.up ?? 0, help: helpFor(me, mates.latest.values()) },
     skills, mates: mateList, boss, prompt, fate, signs: guideSigns(p), goal: goalText(), ping: net.ping, fps,
   });
 }

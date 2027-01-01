@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HELIOS } from '../../../shared/config.ts';
 import { paint } from './paint.ts';
+import { inkStd } from './tele.ts';
 
 const CAP = 4;
 const GOLD = 0xd8a028, HI = 0xf0c860, RED = 0xc4401c, SCALE = 0x2fae6a, BELLY = 0xe8d470;
@@ -59,7 +60,7 @@ export class Chariots {
   readonly list: Ride[] = Array.from({ length: CAP }, () => ({ on: false, t: 0, x: 0, z: 0, dx: 0, dz: 1, yaw: 0, len: 0, laid: 0, front: 0 }));
   private body: THREE.InstancedMesh; private wings: THREE.InstancedMesh;
   constructor() {
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25, emissive: 0x3a2204, flatShading: true, side: THREE.DoubleSide });
+    const mat = inkStd(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25, emissive: 0x3a2204, flatShading: true, side: THREE.DoubleSide }));
     this.body = new THREE.InstancedMesh(body(), mat, CAP); this.wings = new THREE.InstancedMesh(wing(), mat, CAP * 4);
     for (const x of [this.body, this.wings]) { x.instanceMatrix.setUsage(THREE.DynamicDrawUsage); x.count = 0; x.frustumCulled = false; this.root.add(x); }
   }
