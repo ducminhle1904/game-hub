@@ -130,7 +130,7 @@ export class KieuView {
     const keep = <T extends { dispose(): void }>(o: T): T => { this.own.push(o); return o; };
     const way = add(keep(road(f)), ROAD); way.castShadow = false; way.renderOrder = 1; way.name = 'đường kiệu';
     this.litter = new Litter(pass); this.root.add(this.litter.root); this.litter.root.name = 'kiệu';
-    this.gift = add(keep(gifts()), MAT.solid, this.litter.root); this.gift.position.set(0, 0.62, 0.25); this.gift.scale.setScalar(0.62); this.gift.visible = !fate;
+    this.gift = add(keep(gifts()), MAT.solid, this.litter.root); this.gift.position.set(0, 0.34, 0.25); /* sàn kiệu */ this.gift.scale.setScalar(0.62); this.gift.visible = !fate;
     const mat = keep(AURA()); this.aura = add(keep(new THREE.PlaneGeometry(28, 28).rotateX(-Math.PI / 2)), mat, this.root, false); this.aura.renderOrder = 2; this.aura.name = 'vầng kiệu';
     this.ropes = new THREE.InstancedMesh(keep(cyl(0.055, 0.055, 1, 5, 0xe8d6b4)), MAT.solid, ROPES * SEG); this.knots = new THREE.InstancedMesh(keep(new THREE.IcosahedronGeometry(0.19, 1)), glow(0xff3060, 1.7), ROPES);
     for (const m of [this.ropes, this.knots]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < m.count; i++) m.setMatrixAt(i, OFF); this.root.add(m); keep(m); }
