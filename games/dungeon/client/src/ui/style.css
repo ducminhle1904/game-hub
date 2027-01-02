@@ -525,9 +525,12 @@ html, body { background: #1b1230; }
   .dg .menu-left .btn.chap .pic { width: 1.8em; height: 1.8em; }
   .dg .menu-left .segs.rows .btn.chap small { display: none; }
   .dg .menu-left .segs.rows .btn.chap { min-height: 3.5em; }
-  /* sảnh: phối hợp và khung chat đứng hẳn trên bảng (hai bên) để bảng được trọn dải dưới; hai nút đi nằm một hàng cao 40px; chiêu chỉ còn hình và tên */
-  .dg .combos { position: absolute; left: .8em; bottom: calc(100% - .4em); flex-direction: column; align-items: flex-start; gap: .25em; }
-  .dg .how { left: calc(100% + .5em); bottom: 0; translate: none; }
+  /* sảnh: phối hợp thành một hàng trên đầu nhân vật, giữa ô chương và ô chat, để không đè biển tên; khung chat cũng lên trên để bảng được trọn dải dưới; hai nút đi nằm một hàng cao 40px; chiêu chỉ còn hình và tên */
+  /* dải dưới cao 34% màn hình nên 294,1% của nó là cả màn hình: neo từ mép trên xuống */
+  .dg .combos { position: absolute; left: 57%; bottom: calc(294.1% - 5.7em); translate: -50%; gap: .35em; }
+  .dg .combo strong { font-size: .85em; }
+  .dg .pair .face-pic { width: 1.7em; height: 1.7em; }
+  .dg .how { top: calc(100% + .5em); bottom: auto; }
   /* các chương xếp dọc, chỉ còn hình và tên: cột hẹp không che nhân vật ngoài cùng bên trái */
   .dg .lobby-chap { left: .8em; top: 4.2em; width: auto; padding: .3em; }
   .dg .lobby-chap .segs { flex-direction: column; }

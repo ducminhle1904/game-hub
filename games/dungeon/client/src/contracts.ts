@@ -103,11 +103,11 @@ export interface FxApi {
 /**
  * Trại trước cổng hầm: cảnh nền của mọi màn ngoài trận, chuyển màn là camera bay sang góc khác (snap thì nhảy, đã có màn đen của giao diện che).
  * relics: chọn phép · descend: cả nhóm cầm đuốc xuống cầu thang · win: ăn mừng bên rương vàng · lose: cả nhóm nằm, Vua Xương cười.
- * Chương 3 (`outdoors`): win là sớm hửng nắng ở bìa rừng, lose là đêm mưa dưới gốc chiên đàn.
+ * Chương 3 (`outdoors`): win là sớm hửng nắng ở bìa rừng, lose là đêm mưa dưới gốc chiên đàn. Chương 4: win là bình minh trên hồ, lose là cửa hang mõm cáo.
  */
 export type CampView = 'menu' | 'lobby' | 'relics' | 'descend' | 'win' | 'lose';
-/** trời của cảnh: trong trại và hầm, hay hai màn kết ngoài rừng */
-export type CampSky = 'camp' | 'win' | 'lose';
+/** trời của cảnh: trong trại và hầm, hai màn kết ngoài rừng (chương 3), bình minh trên hồ và cửa hang cáo (chương 4) */
+export type CampSky = 'camp' | 'win' | 'lose' | 'lake' | 'cave';
 export interface CampSeat { id: number; cls: ClassId; ready: boolean; me: boolean; away: boolean }
 /** chỗ treo biển tên ở sảnh, px trên màn hình: (x, y) chân bệ phía trước, (hx, hy) đỉnh đầu; id 0 = bệ trống */
 export interface SeatMark { id: number; x: number; y: number; hx: number; hy: number; /** model còn đang tải */ wait?: boolean }
@@ -125,9 +125,9 @@ export interface CampApi {
   /** relics: đang trỏ thẻ này, null = thôi */ hover(i: number | null): void;
   /** relics: nhân vật của mình bước tới cầm di vật này */ take(i: number): void;
   relicMarks(): readonly RelicMark[];
-  /** gọi trước khi sang win, lose: màn kết ở ngoài rừng kèm số phận con cọp, null = trong hầm */ outdoors(e: { fate?: Fate } | null): void;
+  /** gọi trước khi sang win, lose: màn kết ở ngoài rừng kèm số phận con cọp, null = trong hầm */ outdoors(e: { chapter: ChapterId; fate?: Fate; floor: number } | null): void;
   /** camera đang lùi xa thêm bao nhiêu mét, để đẩy sương ra theo */ readonly far: number;
-  /** tải sẵn model của màn kết ngoài rừng */ loadEnds(floor: number): Promise<void>;
+  /** tải sẵn model của màn kết ngoài rừng */ loadEnds(floor: number, ch: ChapterId): Promise<void>;
   /** người trong phòng, dùng cho mọi góc; relics: ready = đã chọn xong */ seats(list: CampSeat[], solo: boolean): void;
   /** nhân vật của mình diễn chiêu lên bù nhìn; null = thôi */ demo(s: Slot | null): void;
   /** sảnh: chỗ treo biển tên. win, lose: chân và đỉnh đầu từng người, id 0 không có */ marks(): readonly SeatMark[];
@@ -216,7 +216,7 @@ export type SoundKey =
   /** chiêu R và hai chiêu Circe tách riêng */ | 'warcry' | 'lionRoar' | 'echo' | 'pour' | 'hex';
 export type Track = 'menu' | 'explore' | 'fight' | 'puzzle' | 'boss' | 'camp' | 'dark' | 'sleep' | 'wake';
 /** tiếng nền chương 3: rừng sớm có chim, rừng im chỉ còn gió, sông, làng đêm mưa */
-export type Bed = 'dawn' | 'hush' | 'river' | 'rain';
+export type Bed = 'dawn' | 'hush' | 'river' | 'rain' | 'fest' | 'pass' | 'den' | 'lake';
 export interface AudioApi {
   /** gọi sau cử chỉ đầu tiên */ unlock(): void;
   /** at = null: tiếng giao diện, không định vị */ play(k: SoundKey, at?: V2 | null, o?: { vol?: number; rate?: number }): void;

@@ -6,6 +6,7 @@ import { CLASSES, HELIOS } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
 import type { ClassId, Elem, Fate, GameEvent, Shape, Slot, ZoneKind } from '../../../shared/types.ts';
 import type { CampApi, CampSeat, CampSky, CampView, FxApi, FxCtx, RelicMark, SeatMark, StageApi, ViewPlayer } from '../contracts.ts';
+import type { ChapterId } from '../../../shared/chapters.ts';
 import type { Juice } from '@hub/core/juice.ts';
 import type { MomentName } from '../feel.ts';
 import { Actor, Actors } from './actors.ts';
@@ -227,7 +228,7 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     this.pending = null;
     this.kind = v;
     this.out.visible = !isRoom(v);
-    const air = this.rooms.outside(v) ? v : 'camp';
+    const air = this.rooms.sky(v);
     if (air !== this.air) { this.air = air; this.sky(air); }
     if (isRoom(v)) this.rooms.show(v);
     else {
@@ -307,8 +308,8 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
   }
 
   // ── chọn phép, chuyển tầng, màn kết ──
-  outdoors(e: { fate?: Fate; floor: number } | null): void { this.rooms.outdoors(e); }
-  loadEnds(floor: number): Promise<void> { return this.rooms.loadEnds(floor); }
+  outdoors(e: { chapter: ChapterId; fate?: Fate; floor: number } | null): void { this.rooms.outdoors(e); }
+  loadEnds(floor: number, ch: ChapterId): Promise<void> { return this.rooms.loadEnds(floor, ch); }
   get far(): number { return this.air === 'camp' ? 0 : this.rooms.far; }
   depth(p: number): void { this.rooms.depth(p); }
   offer(list: readonly string[], whisper: string | null): void { this.rooms.offer(list, whisper); }

@@ -25,6 +25,21 @@ export const OF_FLOOR: Partial<Record<LookId, string[]>> = {
     'Quái bị tre kẹp đứng im mấy giây và ăn đòn đau hơn.',
     'Vỏ Mộc Tinh chỉ ăn nửa sát thương: làm tim nó hở ra rồi hãy dồn đòn.',
   ],
+  fair: [
+    'Đánh quả cầu gỗ lăn vào đám quái. Đòn càng nặng, cầu lăn càng mạnh.',
+    'Cầu vào hố viền vàng thì mọi quái choáng. Đừng để quái đẩy nó vào hố tím, chúng sẽ hồi máu.',
+    'Cầu đỏ rực là Đô Vật vừa đá: né khỏi vệt báo. Cầu thường thì không làm bạn đau.',
+  ],
+  pass: [
+    'Đứng sát kiệu thì kiệu đi, càng đông càng nhanh, và bạn hồi máu dần.',
+    'Quái bám vào là kiệu dừng. Gỡ chúng ra trước khi kiệu bị kéo lùi.',
+    'Đường ngắn lắm phục kích, đường dài có rương: cả nhóm chọn ở ngã rẽ.',
+  ],
+  foxden: [
+    'Đánh vào lư hương là khói phun: ai đứng trong khói cũng thành gà, cả quái lẫn người.',
+    'Thành gà thì chạy nhanh, quái không nhắm tới, lại chui vừa lỗ nhỏ trên vách.',
+    'Hồ Tinh tham kiệu hoa: đẩy kiệu tới bệ, nó nhảy xuống là lúc dồn đòn.',
+  ],
 };
 /** phần lần hiện mẹo của chính tầng sắp vào */
 const OWN = 0.75;

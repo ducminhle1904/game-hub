@@ -37,15 +37,14 @@ export const CHAPTERS: Record<ChapterId, ChapterDef> = {
       slain: { won: 'Rừng im, không một tiếng chim. Món nợ vẫn còn đó.', lost: 'Các ngươi ngã xuống. Rừng không một tiếng động.', pic: 'fang' },
     },
   },
-  // ảnh ở `node`, `pic` là TẠM, chờ ô icon của Hồ Tinh
   4: {
     name: 'Núi Cáo', blurb: 'Đêm hội nào cũng có một người áo trắng hát rất hay, và sáng ra lại vắng vài người. Qua hội cầu, rước kiệu lên đèo, vào hang cáo.', hidden: true,
     floors: [{ look: 'fair', build: 'fair' }, { look: 'pass', build: 'pass' }, { look: 'foxden', build: 'foxden' }],
-    boss: 'fox', won: 'Hạ Hồ Tinh', lost: 'Gục trong hang cáo', falls: ['Gục giữa đêm hội', 'Gục trên đèo rước dâu'], node: 'tiger',
+    boss: 'fox', won: 'Hạ Hồ Tinh', lost: 'Gục trong hang cáo', falls: ['Gục giữa đêm hội', 'Gục trên đèo rước dâu'], node: 'fox',
     ends: {
-      saved: { won: 'Ơn đã trả. Từ nay không ai nợ ai.', lost: 'Ngoài cửa hang, cọp vẫn chờ. Ơn chưa trả xong.', pic: 'tiger_back' },
-      slain: { won: 'Món nợ khép lại ở đây.', lost: 'Tấm da cọp vẫn nằm trong hang cáo.', pic: 'fang' },
-      none: { won: 'Hang cáo ngập nước, sáng ra thành mặt hồ. Đêm hội sau không ai phải vắng nữa.', lost: 'Tiếng hát lại vang lên trong đêm hội.', pic: 'treant' },
+      saved: { won: 'Ơn đã trả. Từ nay không ai nợ ai.', lost: 'Ngoài cửa hang, cọp vẫn chờ. Ơn chưa trả xong.', pic: 'tiger_bow' },
+      slain: { won: 'Món nợ khép lại ở đây.', lost: 'Tấm da cọp vẫn nằm trong hang cáo.', pic: 'hide' },
+      none: { won: 'Hang cáo ngập nước, sáng ra thành mặt hồ. Đêm hội sau không ai phải vắng nữa.', lost: 'Tiếng hát lại vang lên trong đêm hội.', pic: 'lake' },
     },
   },
 };

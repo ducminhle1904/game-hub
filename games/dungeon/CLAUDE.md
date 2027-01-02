@@ -109,8 +109,8 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - Màu của tầng nằm hết ở `LOOKS` (`render/looks.ts`). Đổi trời giữa tầng bằng `after` và `gfx.clearUp()`: chỉ đổi số, không dịch lại shader. Sàn giữ tối và ngả lam: vòng báo cần ΔE từ 30 với cả mắt mù đỏ.
 - Hình lấy qua `wood('<tên>')` ở `render/forest-shapes.ts`; model cao hơn 1 m được cắt đôi lúc nạp (`part`), nửa trên co mất khi hạ. Chỉ cây cách mép dưới 6,5 m đổ bóng.
 - Tầng chỉ chờ quái của hai đợt đầu, quái về sau và trùm tải ngầm (`foesOf` ở `render/cast.ts`). Model mới mà không cần ngay thì để rơi vào phần `later`, không thì vượt trần tải.
-- Màn kết ngoài trời: `render/camp-forest.ts`, bật bằng `camp.outdoors({ fate })` trước khi sang `win`, `lose`; trời ở `SKIES` (`gfx.ts`). Xem riêng: `dev-camp.html?v=win&wild&fate=saved`.
-- Mẹo màn tải ghi theo tầng ở `client/src/tips.ts`. Tiếng nền tổng hợp bằng code ở `audio/bed.ts`, tầng nào nghe gì là `bedOf`.
+- Màn kết ngoài trời: `render/camp-forest.ts`, bật bằng `camp.outdoors({ chapter, fate, floor })` trước khi sang `win`, `lose`; trời ở `SKIES` (`gfx.ts`). Xem riêng: `dev-camp.html?v=win&wild&fate=saved`.
+- Mẹo màn tải ghi theo tầng ở `client/src/tips.ts`. Tiếng nền tổng hợp bằng code ở `audio/bed.ts`, tầng nào nghe gì là `bedOf`, màn kết nào nghe gì là `endBedOf`. Tiếng có cao độ thì đặt `tuned` và lấy nốt trong La thứ ngũ cung cho hợp nhạc nền.
 
 ### Cây đổ và trùm cọp (tầng `grove`)
 - Cây: số ở `FELL`, hình học ở `shared/fell.ts`. Server, bot và client cùng gọi `trunkLen`, `trunkBox`, `crushZone`, nên vùng báo, chỗ thân nằm và va chạm luôn là một. Hướng là một trong 24 nấc (`v` của `ObjDef`).
@@ -155,6 +155,8 @@ Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; `p
 - Phần thưởng tách theo chương: `fangOf`, `heartOf` nhận thêm chương, số của chương 4 ở `FOX.debt`. Chương 4 không ghi `tigerLast`.
 - Màn chung: dùng hồ sơ trên điện thoại nếu có (`padCard` ở `hub/progress.ts`), không thì hồ sơ của máy làm màn hình.
 - `EF.HEN` là bit cuối cùng của `EF`: trạng thái mới của quái phải đi bằng sự kiện.
+- Màn kết ở `render/camp-lake.ts`, dùng chung đất, cây với `camp-forest.ts`: thắng là bình minh trên đầm (cọp cúi đầu rồi về rừng, tấm da trải bên hồ, hay đèn giấy thả trôi khi chưa từng gặp cọp), thua là đêm trước cửa hang, ở tầng nào cũng vậy. Xem riêng: `dev-camp.html?v=win&ch=4&fate=saved`, thêm `&age=7` để tua tới lúc cọp đi. Món nào chưa có trong GLB thì cảnh tự bỏ qua.
+- Ảnh kết và mặt Hồ Tinh là bốn ô cuối của `PICS`, riêng `lake` có cổng `torii` của `pass.glb`: đổi cổng thì chụp lại icon. Ba ảnh huy hiệu còn mượn, chờ trận trùm.
 
 ### Hội Cầu Đêm (tầng `fair`)
 - **Quả cầu:** số ở `BALL`, vật lý ở `shared/ball.ts` (`roll`, `trace`, `hotLane`, `shotsOf`): server, bot, câu đố và client gọi cùng hàm. Chỉ dội vào vật không bao giờ đổi chỗ, cửa coi như luôn đóng, nên đường lăn lúc nào và máy nào tính cũng ra một.

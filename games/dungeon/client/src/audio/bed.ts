@@ -1,16 +1,30 @@
-// Tiếng nền của chương 3, tổng hợp bằng code như lớp gió ở music.ts nên không tải thêm file: lớp ồn lọc (gió, nước, mưa) chạy vòng, tiếng kêu (chim, dế, sóng vỗ) gọi thưa. Đi chung đường với nhạc nên lùi theo `duck`.
-import type { LookId } from '../../../shared/chapters.ts';
+// Tiếng nền của chương 3 và 4, tổng hợp bằng code như lớp gió ở music.ts nên không tải thêm file: lớp ồn lọc (gió, nước, mưa) chạy vòng, tiếng kêu (chim, dế, sóng vỗ) gọi thưa. Đi chung đường với nhạc nên lùi theo `duck`.
+import type { ChapterId, LookId } from '../../../shared/chapters.ts';
 import type { Bed as BedId } from '../contracts.ts';
 import { render, type Layer } from './synth.ts';
 
 /** f: tần số giữa (Hz), q: độ hẹp, g: âm lượng, sway: nhịp dâng hạ (lần/giây) */
 interface Hum { f: number; q: number; g: number; sway: number }
 /** every: giây giữa hai tiếng; đầu 0 giây nên tiếng đầu tới trong nửa khoảng đó */
-interface Call { every: [number, number]; vol: number; voices: Layer[][] }
+interface Call { every: [number, number]; vol: number; voices: Layer[][]; /** tiếng có cao độ: giữ đúng nốt cho hợp nhạc nền (La thứ) */ tuned?: true }
 
 const chirps = (list: [f: number, to: number, at: number, dur: number][], g = 0.5): Layer[] => list.map(([f, to, at, dur]) => ({ w: 'sine', f, to, at, dur, a: dur * 0.25, d: 4, g }));
 /** tiếng rung nhanh: dế, ếch */
 const trill = (f: number, n: number, gap: number, g: number, w: Layer['w'] = 'sine'): Layer[] => Array.from({ length: n }, (_, i) => ({ w, f, to: f * 0.985, at: i * gap, dur: gap * 0.7, a: gap * 0.15, d: 12, g, lp: w === 'saw' ? f * 5 : undefined }));
+/** vọng lại `n` lần, mỗi lần trễ `gap` giây và nhỏ đi `k` lần */
+const echo = (v: Layer[], n: number, gap: number, k: number): Layer[] => Array.from({ length: n + 1 }, (_, i) => v.map((l) => ({ ...l, at: (l.at ?? 0) + i * gap, g: (l.g ?? 0.5) * k ** i }))).flat();
+/** thang năm nốt kiểu Nhật dựng trên La: La, Si, Đô, Mi, Fa; số quá 4 là lên quãng tám */
+const scale = (i: number): number => 440 * 2 ** (Math.floor(i / 5) + [0, 2, 3, 7, 8][((i % 5) + 5) % 5] / 12);
+/** trống taiko ở xa: mặt da trầm tụt giọng, không còn tiếng gõ gắt */
+const taiko = (hits: [at: number, g: number][]): Layer[] => hits.flatMap(([at, g]): Layer[] => [{ w: 'sine', f: 104, to: 58, at, dur: 0.6, a: 0.006, d: 7, g: 0.62 * g }, { w: 'sine', f: 168, to: 92, at, dur: 0.26, a: 0.005, d: 14, g: 0.2 * g }, { w: 'noise', at, dur: 0.12, lp: 420, a: 0.003, d: 30, g: 0.5 * g }]);
+/** sáo tre: nốt hơi trượt lên lúc vào, rung nhẹ, kèm tiếng hơi */
+const flute = (notes: [step: number, at: number, dur: number][]): Layer[] => notes.flatMap(([i, at, dur]): Layer[] => { const f = scale(i); return [{ w: 'sine', f: f * 0.985, to: f, at, dur, a: 0.07, d: 0.7, g: 0.5, vib: [5.2, 0.007] }, { w: 'sine', f: f * 2, at, dur: dur * 0.8, a: 0.09, d: 2, g: 0.09, vib: [5.2, 0.007] }, { w: 'noise', at, dur: dur * 0.7, a: 0.05, d: 2, lp: 3600, hp: 1500, g: 0.05 }]; });
+/** chùm chuông nhỏ treo trên kiệu, lắc mấy nhịp */
+const bells = (f: number, n: number, gap: number): Layer[] => Array.from({ length: n }, (_, i): Layer[] => [1, 1.51, 2.37].map((k, j) => ({ w: 'sine', f: f * k * (1 + (i % 2) * 0.012), at: i * gap + j * 0.004, dur: 0.5, a: 0.002, d: 9 + j * 4, g: (0.4 - j * 0.11) * (1 - (i / n) * 0.55) }))).flat();
+/** giọng hát không lời, luyến từ nốt này sang nốt kia */
+const song = (notes: [from: number, to: number, at: number, dur: number][]): Layer[] => notes.flatMap(([i, j, at, dur]): Layer[] => [1, 2, 3].map((k) => ({ w: 'sine', f: scale(i) * k, to: scale(j) * k, at, dur, a: 0.28, d: 0.5, g: [0.34, 0.12, 0.05][k - 1], vib: [5.6, 0.011] })));
+/** đàn gảy: dây bật rồi tắt nhanh */
+const pluck = (notes: [step: number, at: number][]): Layer[] => notes.flatMap(([i, at]): Layer[] => { const f = scale(i); return [{ w: 'saw', f: f * 1.012, to: f, at, dur: 1.1, a: 0.002, d: 6, lp: 1700, g: 0.42 }, { w: 'tri', f: f * 2, at, dur: 0.5, a: 0.002, d: 11, g: 0.14 }, { w: 'noise', at, dur: 0.03, lp: 4200, hp: 900, d: 90, g: 0.4 }]; });
 const BIRDS: Call = { every: [1.6, 4.6], vol: 0.17, voices: [
   chirps([[3100, 4300, 0, 0.09], [3900, 3200, 0.13, 0.08], [3300, 4500, 0.27, 0.12]]),
   chirps([[2600, 2300, 0, 0.16], [2900, 2500, 0.22, 0.2]]),
@@ -39,12 +53,45 @@ export const BEDS: Record<BedId, { hums: Hum[]; calls: Call[] }> = {
       { every: [0.25, 0.9], vol: 0.1, voices: [[{ w: 'sine', f: 1500, to: 2300, dur: 0.05, d: 50, g: 0.5 }], [{ w: 'noise', dur: 0.05, lp: 3000, hp: 700, d: 70, g: 0.9 }], [{ w: 'sine', f: 980, to: 1500, dur: 0.06, d: 45, g: 0.5 }]] },
     ],
   },
+  /** đêm hội: đám đông rì rầm phía xa, trống taiko, thỉnh thoảng một câu sáo, dế gần */
+  fest: {
+    hums: [{ f: 520, q: 1.1, g: 0.27, sway: 0.23 }, { f: 1150, q: 1.6, g: 0.12, sway: 0.41 }],
+    calls: [
+      { every: [3.4, 5.6], vol: 0.34, voices: [taiko([[0, 1], [0.62, 0.7], [0.93, 0.6], [1.24, 1]]), taiko([[0, 1], [0.31, 0.5], [0.62, 0.8]]), taiko([[0, 0.8], [0.155, 0.45], [0.31, 0.6], [0.93, 1]])] },
+      { every: [10, 19], vol: 0.085, tuned: true, voices: [flute([[3, 0, 0.5], [4, 0.5, 0.25], [3, 0.75, 0.9], [2, 1.7, 0.3], [0, 2.0, 1.4]]), flute([[5, 0, 0.9], [4, 0.95, 0.3], [3, 1.25, 1.3]]), flute([[2, 0, 0.3], [3, 0.3, 0.3], [5, 0.6, 1.1], [3, 1.75, 1.2]])] },
+      { every: [2, 5], vol: 0.045, voices: [trill(4400, 12, 0.045, 0.6), trill(4050, 16, 0.042, 0.5)] },
+    ],
+  },
+  /** đèo: gió rít qua khe đá, chuông kiệu lắc theo bước */
+  pass: {
+    hums: [{ f: 300, q: 1.2, g: 0.46, sway: 0.06 }, { f: 900, q: 2.4, g: 0.24, sway: 0.1 }, { f: 3200, q: 0.8, g: 0.14, sway: 0.15 }],
+    calls: [
+      { every: [3.2, 7], vol: 0.075, voices: [bells(2350, 4, 0.3), bells(2640, 3, 0.34), bells(2100, 6, 0.28)] },
+      { every: [5, 11], vol: 0.3, voices: [[{ w: 'noise', dur: 3, lp: 620, hp: 160, a: 1.3, d: 0.5, g: 0.9 }], [{ w: 'noise', dur: 2.4, lp: 900, hp: 260, a: 1, d: 0.6, g: 0.8 }]] },
+    ],
+  },
+  /** hang cáo: hơi hang trầm, nước nhỏ giọt có vọng, tiếng hát xa, thỉnh thoảng một tiếng đàn gảy */
+  den: {
+    hums: [{ f: 170, q: 0.9, g: 0.66, sway: 0.05 }, { f: 620, q: 1.8, g: 0.17, sway: 0.08 }],
+    calls: [
+      { every: [0.9, 2.8], vol: 0.16, voices: [echo([{ w: 'sine', f: 880, to: 1720, dur: 0.07, d: 38, g: 0.55 }], 3, 0.19, 0.42), echo([{ w: 'sine', f: 1240, to: 2300, dur: 0.055, d: 46, g: 0.5 }], 3, 0.23, 0.4), echo([{ w: 'sine', f: 610, to: 1180, dur: 0.09, d: 30, g: 0.55 }], 2, 0.26, 0.45)] },
+      { every: [13, 22], vol: 0.15, tuned: true, voices: [echo(song([[0, 2, 0, 1.3], [2, 0, 1.25, 1.7]]), 2, 0.46, 0.4), echo(song([[3, 2, 0, 1.5], [2, 1, 1.45, 0.8], [1, 0, 2.2, 1.8]]), 2, 0.46, 0.4), echo(song([[0, 3, 0, 1.9], [3, 2, 1.85, 1.6]]), 2, 0.46, 0.4)] },
+      { every: [15, 28], vol: 0.14, tuned: true, voices: [echo(pluck([[-2, 0]]), 2, 0.33, 0.35), echo(pluck([[0, 0], [-1, 0.42]]), 2, 0.33, 0.35), echo(pluck([[-5, 0], [-2, 0.3], [0, 0.6]]), 2, 0.33, 0.35)] },
+    ],
+  },
+  /** bình minh trên đầm: nước vỗ bờ khẽ, chim về */
+  lake: {
+    hums: [{ f: 460, q: 0.6, g: 0.25, sway: 0.13 }, { f: 3600, q: 0.7, g: 0.11, sway: 0.11 }],
+    calls: [{ every: [2.4, 4.8], vol: 0.18, voices: [0, 1].map((k): Layer[] => [{ w: 'noise', dur: 1.3, lp: 700 + k * 200, hp: 160, a: 0.45, d: 2.6, g: 0.8 }]) }, { ...BIRDS, every: [2, 5.5], vol: 0.15 }],
+  },
 };
-/** Tiếng nền của tầng: cọp bị giết thì rừng im tiếng chim, mưa tạnh thì chim kêu lại. Tầng của chương khác không có. */
+/** Tiếng nền của tầng: cọp bị giết thì rừng chương 3 im tiếng chim, mưa tạnh thì chim kêu lại. Tầng của hai chương đầu không có. */
 export function bedOf(look: LookId, slain: boolean, cleared: boolean): BedId | null {
   const woods: BedId = slain ? 'hush' : 'dawn';
-  return look === 'grove' ? woods : look === 'river' ? 'river' : look === 'village' ? (cleared ? woods : 'rain') : null;
+  return look === 'grove' ? woods : look === 'river' ? 'river' : look === 'village' ? (cleared ? woods : 'rain') : look === 'fair' ? 'fest' : look === 'pass' ? 'pass' : look === 'foxden' ? 'den' : null;
 }
+/** tiếng nền của màn kết ngoài trời */
+export const endBedOf = (ch: ChapterId, win: boolean, slain: boolean): BedId => (ch === 4 ? (win ? 'lake' : 'den') : win ? bedOf('village', slain, true)! : 'rain');
 
 const FADE = 3;
 export class Bed {
@@ -85,7 +132,7 @@ export class Bed {
         const v = k.voices[Math.floor(Math.random() * k.voices.length)], s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner();
         let b = this.cache.get(v);
         if (!b) { const data = render(v, c.sampleRate); b = c.createBuffer(1, data.length, c.sampleRate); b.copyToChannel(data, 0); this.cache.set(v, b); }
-        s.buffer = b; s.playbackRate.value = 0.92 + Math.random() * 0.16; g.gain.value = k.vol * (0.55 + Math.random() * 0.45); p.pan.value = (Math.random() - 0.5) * 1.5;
+        s.buffer = b; s.playbackRate.value = k.tuned ? 1 : 0.92 + Math.random() * 0.16; g.gain.value = k.vol * (0.55 + Math.random() * 0.45); p.pan.value = (Math.random() - 0.5) * 1.5;
         s.connect(g).connect(p).connect(m.out); s.onended = () => p.disconnect(); s.start(m.next[i]);
       }
     });

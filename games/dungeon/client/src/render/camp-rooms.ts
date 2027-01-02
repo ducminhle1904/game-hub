@@ -4,12 +4,13 @@ import type { MomentName } from '../feel.ts';
 import * as THREE from 'three';
 import { damp } from '@hub/core/math.ts';
 import { BOONS, CLASSES } from '../../../shared/config.ts';
-import { lastFloor } from '../../../shared/chapters.ts';
+import type { ChapterId } from '../../../shared/chapters.ts';
 import type { ClassId, Fate } from '../../../shared/types.ts';
-import type { CampSeat, CampView, RelicMark, SeatMark, ViewPlayer } from '../contracts.ts';
+import type { CampSeat, CampSky, CampView, RelicMark, SeatMark, ViewPlayer } from '../contracts.ts';
 import { waitGem } from './assets.ts';
 import { Actor, Actors } from './actors.ts';
-import { ForestEnd } from './camp-forest.ts';
+import { ForestEnd, type EndScene } from './camp-forest.ts';
+import { LakeEnd } from './camp-lake.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { shiny } from './materials.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
@@ -77,7 +78,7 @@ export class CampRooms {
   private walk = 0; private pace = 2; private progress = 0; private deep = 0;
   private king: Actor | null = null; private kingAct = 0; private kingNext = 0;
   private confetti: THREE.InstancedMesh | null = null; private coins: THREE.InstancedMesh | null = null;
-  private ends = new ForestEnd(); /** thắng, thua diễn ra ngoài rừng (chương 3) */ private wild = false;
+  /** màn kết ngoài trời: bìa rừng của chương 3, hồ và cửa hang cáo của chương 4 */ private outs = { 3: new ForestEnd(), 4: new LakeEnd() }; private ends: EndScene = this.outs[3]; /** thắng, thua diễn ra ngoài trời */ private wild = false;
   private v = new THREE.Vector3(); private w = new THREE.Vector3();
   private col = new THREE.Color(); private col2 = new THREE.Color();
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private sc = new THREE.Vector3();
@@ -85,7 +86,7 @@ export class CampRooms {
   constructor(actors: Actors, lights: THREE.PointLight[], juice: Juice<MomentName>) {
     this.actors = actors; this.lights = lights; this.juice = juice;
     for (const k of Object.keys(AT) as Room[]) { const g = this.zones[k]; g.position.x = AT[k]; g.visible = false; this.root.add(g); }
-    for (const k of ['win', 'lose'] as const) { const g = this.ends[k]; g.position.x = AT[k]; g.visible = false; this.root.add(g); }
+    for (const o of Object.values(this.outs)) for (const k of ['win', 'lose'] as const) { const g = o[k]; g.position.x = AT[k]; g.visible = false; this.root.add(g); }
     this.root.visible = false;
   }
 
@@ -134,12 +135,15 @@ export class CampRooms {
   show(kind: Room | null): void {
     this.root.visible = !!kind;
     for (const k of Object.keys(AT) as Room[]) this.zones[k].visible = k === kind && !this.outside(k);
-    for (const k of ['win', 'lose'] as const) this.ends[k].visible = k === kind && this.wild;
+    for (const o of Object.values(this.outs)) for (const k of ['win', 'lose'] as const) o[k].visible = k === kind && this.wild && o === this.ends;
+    if (kind && this.outside(kind)) this.ends.start?.();
     if (kind) { if (kind !== this.kind) this.age = 0; this.kind = kind; }
   }
-  /** màn kết sắp tới ở ngoài rừng, kèm số phận con cọp; null = trong hầm */
-  outdoors(e: { fate?: Fate; floor: number } | null): void { this.wild = !!e; this.ends.fate = e?.fate; if (e) void this.ends.load(e.floor); }
-  loadEnds(floor: number): Promise<void> { return this.ends.load(floor); }
+  /** màn kết sắp tới ở ngoài trời, kèm số phận con cọp; null = trong hầm */
+  outdoors(e: { chapter: ChapterId; fate?: Fate; floor: number } | null): void { this.wild = !!e; if (!e) return; this.ends = this.endsOf(e.chapter); this.ends.fate = e.fate; void this.ends.load(e.floor); }
+  private endsOf(ch: ChapterId): EndScene { return this.outs[ch === 4 ? 4 : 3]; }
+  loadEnds(floor: number, ch: ChapterId): Promise<void> { return this.endsOf(ch).load(floor); }
+  /** bầu trời của khu này */ sky(k: CampView): CampSky { return !this.outside(k) ? 'camp' : this.ends === this.outs[4] ? (k === 'win' ? 'lake' : 'cave') : k; }
   outside(k: CampView): k is 'win' | 'lose' { return this.wild && (k === 'win' || k === 'lose'); }
   /** màn kết ngoài rừng: màn hình dọc thì camera lùi xa thêm chừng này (m), sương phải lùi theo */ far = 0;
   /** đang xem cảnh mà model chưa về */ get waiting(): boolean { return this.outside(this.kind) && !this.ends.ready; }
@@ -454,14 +458,15 @@ export class CampRooms {
     this.dark();
     if (!this.ends.ready) return;
     this.ends.updateWin(dt, t, AT.win, P);
-    this.lamp(7, 0, 4, 5, 0xffe2b0, 16, 15); this.lamp(1, 4.5, 3, -3, 0xffd080, 10, 9);
+    this.outLamps(true, t);
   }
   private night(dt: number, t: number, P: Sprites): void {
     this.dark();
     if (!this.ends.ready) return;
     this.ends.updateLose(dt, t, AT.lose, P);
-    this.lamp(7, 0, 5, 4.5, 0xa8c0d8, 18, 15); if (this.ends.floor === lastFloor(3)) this.lamp(1, 0, 4.4, -4.6, 0xffc050, 12 + Math.sin(t * 1.4) * 3, 7); else this.lamp(1, 0, 4.4, -4.6, 0x90b8d0, 12, 9);
+    this.outLamps(false, t);
   }
+  private outLamps(win: boolean, t: number): void { this.ends.lamps(win, t).forEach(([color, power, dist, x, y, z], i) => this.lamp(i ? 1 : 7, x, y, z, color, power, dist)); }
 
   private project(x: number, y: number, z: number, cam: THREE.Camera): THREE.Vector3 {
     this.v.set(AT[this.kind] + x, y, z).project(cam);

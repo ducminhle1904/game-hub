@@ -35,9 +35,8 @@ export const BOSS_UI: Partial<Record<EnemyKind, BossUi>> = {
     phases: { 2: { say: ['Khắc nhập', 'Gõ tre cho quả gỗ dội ngược vào thân'] }, 3: { say: ['Nước lên', 'Lái mũi cọc thẳng vào tim'] } },
     dead: ['Mộc Tinh đổ xuống', 'Cây đổ, mưa tạnh'], immune: '', marks: TREANT.phases,
   },
-  // TẠM: mặt, chờ ô icon của Hồ Tinh
   fox: {
-    face: 'tiger', intro: 'Người áo trắng hát hay nhất đêm hội',
+    face: 'fox', intro: 'Người áo trắng hát hay nhất đêm hội',
     phases: { 2: { say: ['Rước dâu', 'Đẩy kiệu tới bệ, nó tham thì sẽ nhảy xuống'] }, 3: { say: ['Hiện nguyên hình', 'Dụ nó vào khói lư hương'] } },
     dead: ['Hồ Tinh bỏ chạy', 'Nước tràn vào hang'], immune: '', marks: FOX.phases,
   },
