@@ -18,9 +18,17 @@ Viết cho agent hoặc người chưa từng làm trong repo này. Làm theo th
 - **Không dùng Cloudflare:** xem [cuối trang](#chạy-trên-máy-chủ-node-thường).
 
 ## Nút deploy trên GitHub
-Gộp code vào `main` trước, rồi vào [Actions → Deploy](https://github.com/ducminhle1904/game-hub/actions/workflows/deploy.yml), bấm **Run workflow**, để nguyên nhánh `main`. Bằng dòng lệnh: `gh workflow run deploy.yml --ref main`, xem tiến độ bằng `gh run watch`.
+Gộp code vào `main` trước. Workflow không chạy test, nên phải chạy ở máy trên đúng commit đầu `main` (gộp PR tạo commit mới, test trên nhánh PR không tính). Cần `gh` đã đăng nhập và có quyền ghi:
 
-Workflow chạy typecheck, test, build, deploy rồi tự kiểm bản vừa lên. Hỏng ở bước nào trước **Deploy** thì bản đang chạy còn nguyên. Hỏng ở bước **Kiểm bản vừa lên** thì bản mới đã lên rồi: xem log, sửa hoặc [quay lại bản trước](#quay-lại-bản-trước).
+```bash
+git switch main && git pull --ff-only
+pnpm install --frozen-lockfile
+pnpm test:deploy
+```
+
+Xanh hết thì commit có status `local-test` = `success`. Sau đó vào [Actions → Deploy](https://github.com/ducminhle1904/game-hub/actions/workflows/deploy.yml), bấm **Run workflow**, để nguyên nhánh `main`. Bằng dòng lệnh: `gh workflow run deploy.yml --ref main`, xem tiến độ bằng `gh run watch`.
+
+Workflow kiểm status `local-test` (thiếu thì dừng, kể cả khi chọn deploy lúc đang có người chơi), chạy typecheck, build, deploy rồi tự kiểm bản vừa lên. Hỏng ở bước nào trước **Deploy** thì bản đang chạy còn nguyên. Hỏng ở bước **Kiểm bản vừa lên** thì bản mới đã lên rồi: xem log, sửa hoặc [quay lại bản trước](#quay-lại-bản-trước).
 
 Đang có người chơi thì workflow dừng lại. Đợi phòng trống, hoặc chạy lại và chọn **Deploy cả khi đang có người chơi**.
 

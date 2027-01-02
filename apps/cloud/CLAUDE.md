@@ -12,7 +12,7 @@ Bản chạy trên Cloudflare gói miễn phí: https://game-hub.ducle7144.worke
 
 ## Lệnh
 - Thử ở máy: `pnpm build`, rồi trong `apps/cloud` chạy `pnpm exec wrangler d1 migrations apply DB --local` và `pnpm run dev`.
-- Đưa lên mạng, cập nhật, quay lại bản trước: nút **Deploy** trong tab Actions của GitHub, hoặc làm tay theo [docs/DEPLOY.md](../../docs/DEPLOY.md).
+- Đưa lên mạng, cập nhật, quay lại bản trước: nút **Deploy** trong tab Actions của GitHub (trước đó chạy `pnpm test:deploy` trên commit đầu `main`), hoặc làm tay theo [docs/DEPLOY.md](../../docs/DEPLOY.md).
 
 ## Lưu ý
 - **Hạn mức là tin nhắn gửi lên:** 20 tin tính một lượt, 100 nghìn lượt mỗi ngày. Thêm tin định kỳ từ client thì tính lại số giờ chơi được. Tin server gửi xuống không tính.

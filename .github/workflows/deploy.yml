@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  statuses: read
 
 # hai người bấm cùng lúc thì xếp hàng, không cắt ngang lần đang chạy
 concurrency:
@@ -39,6 +40,14 @@ jobs:
           [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Chỉ deploy từ nhánh main, bạn đang chọn $GITHUB_REF_NAME"; exit 1; }
           [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ] || { echo "::error::Thiếu secret CLOUDFLARE_API_TOKEN hoặc CLOUDFLARE_ACCOUNT_ID, xem docs/DEPLOY.md"; exit 1; }
 
+      # test chạy ở máy người deploy (pnpm test:deploy); hỏi không được thì cũng dừng
+      - name: Kiểm test đã chạy ở máy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status?per_page=100" --jq '[.statuses[] | select(.context == "local-test") | .state][0] // "chưa có"') || { echo "::error::Không đọc được status của commit $GITHUB_SHA, dừng deploy"; exit 1; }
+          [ "$state" = success ] || { echo "::error::Commit $GITHUB_SHA có status local-test: $state. Ở máy bạn, đứng tại đúng commit này rồi chạy pnpm test:deploy"; exit 1; }
+
       # ghim theo mã commit: các bước này chạy cùng máy với token
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,7 +60,6 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: pnpm test
       - run: pnpm build
 
       - name: Xem có ai đang chơi không
