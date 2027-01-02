@@ -6,11 +6,14 @@
 | singer_dress | `hips` | hai tà áo dài trước sau, quần lụa bên trong |
 | singer_scarf | `head` | tóc đen vấn, khăn trắng dài trùm đầu thả sau lưng |
 | singer_sleeve | `lowerarm.*` | tay áo bay: ống loe và dải lụa dài 0,9 m, dùng cho cả hai bên |
+| singer_hood | `head` | đầu tấm da cọp trùm lên đầu, chỉ hiện ở cảnh cuối tầng 1 nhánh đã giết cọp |
+| singer_cape | `chest` | thân tấm da khoác sau lưng, hai tay vắt qua vai; xoay quanh gáy (0; 0,68; -0,6 theo trục game) lúc phủ xuống |
 """
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parents[1]))
+sys.path[:0] = [str(Path(__file__).parents[1]), str(Path(__file__).parents[1] / 'beasts')]
 from _c4 import *
+from _pelt import worn
 
 SILK, SILK_D, SILK_L, HAIR, BLUSH = 0xe6edf8, 0xa9b8d8, 0xffffff, 0x1f1a2c, 0xd84a5a
 ON = {'collar': ['body'], 'petal0': ['body']}
@@ -46,4 +49,5 @@ def build():
         t = 1 - v
         return (0.0 + 0.06 * math.sin(t * 6), 0.1 + (u - 0.5) * (0.3 - 0.16 * t) + 0.3 * t, 0.26 + 0.82 * t + 0.07 * math.sin(t * 8))
     sleeve.append(named('ribbon', grid(2, 6, ribbon, lambda i, p: SILK_L if i % 2 else SILK, back=SILK, angle=60)))
-    return {'singer_top': top, 'singer_dress': dress, 'singer_scarf': scarf, 'singer_sleeve': sleeve}
+    hood, cape = worn()
+    return {'singer_hood': hood, 'singer_cape': cape, 'singer_top': top, 'singer_dress': dress, 'singer_scarf': scarf, 'singer_sleeve': sleeve}

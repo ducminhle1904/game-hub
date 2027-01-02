@@ -5,7 +5,7 @@ import { rng } from '@hub/core/math.ts';
 import { blob, cyl, merge, place } from '@hub/core/render/geometry.ts';
 import { goalsOf, pitchOf, shotsOf, speedOf } from '../../../shared/ball.ts';
 import { BALL } from '../../../shared/config.ts';
-import { scenePose } from '../../../shared/fair-scene.ts';
+import { SCENE, scenePose, type ScenePose } from '../../../shared/fair-scene.ts';
 import { ENEMY_KINDS } from '../../../shared/types.ts';
 import type { FairProp, Fate, FloorData, GameEvent, ObjDef, SnapEnemy, V2 } from '../../../shared/types.ts';
 import { BallTrack } from '../ball-track.ts';
@@ -114,7 +114,21 @@ function granny(): THREE.BufferGeometry {
 interface Ball { def: ObjDef; body: THREE.Group; spin: THREE.Mesh; band: THREE.Mesh; track: BallTrack; wake: Wake; hot: boolean; /** giây từ lúc rơi hố, từ lúc hiện lại */ sunk: number; born: number; gone: boolean; puff: number }
 /** id giả của hai diễn viên, xa mọi id quái thật */
 const SINGER = 900001, ACTOR = 900002;
-const HIDE_UP = 1.18;
+/** giữa tấm da trên giá (`hide` ở packages/assets/tools/dungeon/fair/deco.py), chỗ nó xoay quanh lúc bay */
+const HIDE_MID = { y: 1.52, z: 0.14 };
+const UP = new THREE.Vector3(0, 1, 0), LAID = new THREE.Euler(), TO = new THREE.Vector3();
+/** file chỉ có mặt lông của tấm da căng trên giá; lúc bay nó lật lại nên ghép thêm mặt trong màu da thuộc */
+export function lined(hide: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = hide.index ? hide.toNonIndexed() : hide.clone(), p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, leather = new THREE.Color(0xc9a284), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(n, i).negate(); n.setXYZ(i, v.x, v.y, v.z); c.setXYZ(i, leather.r, leather.g, leather.b); }
+  for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i); p.setXYZ(i, p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)); p.setXYZ(i + 1, v.x, v.y, v.z); v.fromBufferAttribute(n, i); n.setXYZ(i, n.getX(i + 1), n.getY(i + 1), n.getZ(i + 1)); n.setXYZ(i + 1, v.x, v.y, v.z); }
+  return merge([hide, g]);
+}
+/** tấm da ở giây nào thì bay tới đâu (`fly`), đã phủ xuống người bao nhiêu (`on`) */
+function drape(p: ScenePose): { fly: number; on: number } {
+  const S = SCENE.singer, t = p.act === 'take' ? p.k * S.take : p.act === 'wear' ? S.take + p.k * S.wear : p.act === 'gone' ? 9 : -1, u = (a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return { fly: u(0.3, 1.2), on: u(1.2, 2.1) };
+}
 
 export class BallView {
   readonly root = new THREE.Group();
@@ -123,7 +137,7 @@ export class BallView {
   /** bụi lăn và dội: main.ts nối sang fx */ onDust: (x: number, z: number, k: number) => void = () => {};
   private balls: Ball[] = []; private holes = new Map<number, { lit: THREE.Mesh; pop: number; st: number }>();
   private hints: { goal: number; first: THREE.Mesh; rest: THREE.Mesh }[] = []; private hintLevel = 0; private tee = -1;
-  private curtains: THREE.Mesh[] = []; private tail: THREE.Mesh; private hide: THREE.Mesh; private gift: THREE.Mesh; private granny: THREE.Mesh; private kieu: THREE.Group;
+  private curtains: THREE.Mesh[] = []; private tail: THREE.Mesh; private hide: THREE.Mesh; private rack: { at: THREE.Vector3; a: number } | null = null; private gift: THREE.Mesh; private granny: THREE.Mesh; private kieu: THREE.Group;
   private song: { x: number; z: number; t: number; end: number } | null = null;
   /** cảnh cuối tầng đã bắt đầu lúc nào (giờ server), chỗ kiệu */ scene: { t: number; dur: number; x: number; z: number } | null = null; private told = '';
   private act = ''; private own: { dispose(): void }[] = []; private q = new THREE.Quaternion(); private axis = new THREE.Vector3();
@@ -152,7 +166,8 @@ export class BallView {
     for (const s of [1, -1]) { const c = add(pass.get('kieu_curtain'), MAT.solid, kieu); c.position.set(s * 0.86, 2, 0.96); c.userData.s = s; this.curtains.push(c); }
     this.tail = add(pass.get('kieu_tail'), MAT.solid, kieu); this.tail.visible = false;
     const rack = B.decor.find((d) => d.m === 'hide_rack'), stall = B.decor.find((d) => d.m === 'tea_stall');
-    this.hide = add(fair.get('hide'), MAT.solid); this.hide.visible = fate === 'slain' && !!rack; if (rack) { this.hide.position.set(rack.x, 0, rack.z); this.hide.rotation.y = (rack.r * Math.PI) / 180; }
+    const fur = fate === 'slain' ? fair.get('hide') : undefined, pelt = fur && lined(fur); if (pelt) this.own.push(pelt);
+    this.hide = add(pelt, MAT.solid); this.hide.visible = fate === 'slain' && !!rack; if (rack) { this.rack = { at: new THREE.Vector3(rack.x, 0, rack.z), a: (rack.r * Math.PI) / 180 }; this.hide.position.copy(this.rack.at); this.hide.rotation.y = this.rack.a; }
     const gg = gifts(), gr = granny(); this.own.push(gg, gr);
     const face = (k.r * Math.PI) / 180; this.gift = add(gg, MAT.solid); this.gift.position.set(k.x + Math.sin(face) * 2.1, 0, k.z + Math.cos(face) * 2.1); this.gift.rotation.y = face; this.gift.visible = !fate;
     this.granny = add(gr, MAT.solid); this.granny.visible = !fate && !!stall;
@@ -205,6 +220,7 @@ export class BallView {
     // thân cọp dài hơn lòng kiệu: nửa sau tan vào bóng tối sau rèm
     if (p.act === 'board' && p.k > 0.45 && !this.boarded) { this.boarded = true; leave(ACTOR, p.x, p.z, 0.55); }
     put(ACTOR, kind, p.x, p.z, p.yaw);
+    if (kind === 'singer') actors.cloak(ACTOR, drape(p).on);
   }
   private boarded = false;
 
@@ -249,12 +265,13 @@ export class BallView {
     this.granny.rotation.x = this.granny.visible ? Math.sin(t * 2.1) * 0.02 * (age >= 0 && age < dur ? 3 : 1) : 0;
     if (this.fate !== 'slain' || !this.scene) return;
     if (!p) { this.hide.visible = false; return; }
-    if (p.act === 'take' && p.k > 0.6 || p.act === 'wear' || p.act === 'gone') {
-      // khoác lên vai: từ giá phơi vòng qua đầu rồi phủ xuống lưng
-      const u = p.act === 'take' ? 0 : p.act === 'wear' ? Math.min(1, p.k * 1.8) : 1, e = u * u * (3 - 2 * u), back = -0.38;
-      this.hide.position.set(p.x + Math.sin(p.yaw) * back, HIDE_UP * e - 0.35 + Math.sin(u * Math.PI) * 0.7, p.z + Math.cos(p.yaw) * back); this.hide.rotation.set(0.16 * e, p.yaw + Math.PI, 0); this.hide.scale.setScalar(1 - 0.42 * e);
-      this.hide.visible = p.act !== 'gone' || p.k < 0.7;
-    }
+    // tấm da rời giá, vừa bay vừa ngả nằm ngang sau gáy, đầu cọp hướng tới trước; từ đó `cloak` lo phần phủ xuống người
+    const { fly, on } = drape(p), rack = this.rack, h = this.hide; h.visible = on <= 0;
+    if (!fly || !rack || on > 0) return;
+    const e = fly * fly * (3 - 2 * fly), face = p.act === 'take' ? p.yaw + Math.PI : p.yaw, k = 1 - 0.3 * e;
+    h.quaternion.setFromAxisAngle(UP, rack.a).slerp(this.q.setFromEuler(LAID.set(-Math.PI / 2 - 0.1, face + Math.PI, 0, 'YXZ')), e); h.scale.set(k * (1 + 0.05 * Math.sin(fly * 22) * Math.sin(fly * Math.PI)), k, k);
+    this.axis.set(0, HIDE_MID.y, HIDE_MID.z);
+    h.position.copy(this.axis).applyAxisAngle(UP, rack.a).add(rack.at).lerp(TO.set(p.x - Math.sin(face) * 1.05, 2.15, p.z - Math.cos(face) * 1.05), e).setY(h.position.y + 0.7 * Math.sin(fly * Math.PI)).sub(this.axis.multiplyScalar(k).applyQuaternion(h.quaternion));
   }
   dispose(): void { for (const o of this.own) o.dispose(); this.root.removeFromParent(); }
 }

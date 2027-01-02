@@ -19,7 +19,7 @@ def skeleton(name):
 
 def solid(name, verts, faces, color, bones, glow=0, angle=50, shade=None):
     """Một object. color: mã màu hoặc hàm(chỉ số mặt). bones: hàm(đỉnh) -> {xương: trọng số}, hoặc tên một xương.
-    shade: hàm(đỉnh) -> độ sáng nhân vào màu."""
+    shade: hàm(đỉnh) -> độ sáng nhân vào màu, hoặc bộ ba số nhân từng kênh."""
     me = bpy.data.meshes.new(name)
     me.from_pydata([(v[0], -v[2], v[1]) for v in verts], [], faces)
     col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
@@ -27,7 +27,7 @@ def solid(name, verts, faces, color, bones, glow=0, angle=50, shade=None):
         c = lin(color(p.index) if callable(color) else color)
         for l in p.loop_indices:
             k = shade(verts[me.loops[l].vertex_index]) if shade else 1
-            col.data[l].color = (*[min(1.0, x * k) for x in c], 1)
+            col.data[l].color = (*[min(1.0, x * m) for x, m in zip(c, k if isinstance(k, tuple) else (k, k, k))], 1)
     me.shade_smooth()
     me.set_sharp_from_angle(angle=math.radians(angle))
     o = bpy.data.objects.new(name, me)
@@ -120,8 +120,9 @@ def stripe(s, width, at=0.0, span=1.9, lean=0.0, power=0.6, both=True):
     return half
 
 
-def striped(name, tube, n, base, stripes, dark, bones, belly=None, extra=(), ends=(True, True), phase=0.0, **kw):
-    """Ống có sọc. belly: hàm(góc, độ dài cung) -> màu hoặc None. extra: thêm vòng ở các độ dài cung này cho thân cong mềm."""
+def striped(name, tube, n, base, stripes, dark, bones, belly=None, extra=(), ends=(True, True), phase=0.0, keep=None, **kw):
+    """Ống có sọc. belly: hàm(góc, độ dài cung) -> màu hoặc None. extra: thêm vòng ở các độ dài cung này cho thân cong mềm.
+    keep: hàm(góc) -> có dựng dải mặt ở góc đó không."""
     A = [2 * math.pi * (i + phase) / n for i in range(n)]
     L = tube.length
     lines = []  # (mốc, hàm góc -> độ dài cung, dải phía sau vạch này là sọc?)
@@ -151,6 +152,8 @@ def striped(name, tube, n, base, stripes, dark, bones, belly=None, extra=(), end
     faces, cols = [], []
     for j in range(len(rows) - 1):
         for i in range(n):
+            if keep and not keep(A[i] + math.pi / n):
+                continue
             q = [ids[j][i], ids[j + 1][i], ids[j + 1][(i + 1) % n], ids[j][(i + 1) % n]]
             q = [v for k, v in enumerate(q) if v != q[k - 1]]
             if len(set(q)) < 3 or len(set(q)) != len(q):

@@ -1,6 +1,6 @@
 """Chạy dungeon/beasts/<tên>.py (thú có xương) và ghi lưới kèm trọng số.
 
-run-beasts.py <thư mục tạm> <tên...>: ghi <tên>.skin, mỗi góc 18 float: vị trí, pháp tuyến, màu, độ sáng, 4 khớp, 4 trọng số. Khớp đánh số theo thứ tự xương trong <tên>.json. Y lên, mặt trước +Z.
+run-beasts.py <thư mục tạm> <tên...>: mỗi lưới mà build() trả về ghi một <tên>.<lưới>.skin, mỗi góc 18 float: vị trí, pháp tuyến, màu, độ sáng, 4 khớp, 4 trọng số. Khớp đánh số theo thứ tự xương trong <tên>.json. Y lên, mặt trước +Z.
 """
 import bpy  # phải nạp trước mathutils
 import importlib.util, json, sys
@@ -45,6 +45,7 @@ for name in names:
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     joint = {b: i for i, b in enumerate(json.loads((HERE / f'{name}.json').read_text()))}
-    objects = mod.build()[name]
+    meshes = mod.build()
     bpy.context.view_layer.update()
-    np.array(ordered([c for o in objects for c in corners(o, joint)]), np.float32).tofile(f'{folder}/{name}.skin')
+    for part, objects in meshes.items():
+        np.array(ordered([c for o in objects for c in corners(o, joint)]), np.float32).tofile(f'{folder}/{name}.{part}.skin')

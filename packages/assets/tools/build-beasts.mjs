@@ -1,4 +1,4 @@
-// Thú bốn chân của Hầm Ngục: public/models/dungeon/tiger.glb và boar.glb. Mỗi con một lưới có xương, màu ở đỉnh, alpha = tự sáng, clip nằm ngay trong file.
+// Thú bốn chân của Hầm Ngục: public/models/dungeon/tiger.glb, boar.glb và fox.glb (bốn lưới chung một bộ xương, tên lưới ở đầu fox.py). Mỗi con một lưới có xương, màu ở đỉnh, alpha = tự sáng, clip nằm ngay trong file.
 // Hình dựng ở dungeon/beasts/<tên>.py, xương ở <tên>.json, clip ở clips-<tên>.mjs (bảng tên clip ở đầu từng file đó).
 // Dùng: node tools/build-beasts.mjs. RAW_DIR: chỗ chứa model tải về; OUT_DIR: ghi chỗ khác; BPY_PYTHON: xem dungeon/pack.mjs.
 import fs from 'node:fs';
@@ -12,6 +12,7 @@ import { credit } from './dungeon/credits.mjs';
 import { Source, sample, skeleton } from './dungeon/beasts/rig.mjs';
 import tigerClips from './dungeon/beasts/clips-tiger.mjs';
 import boarClips from './dungeon/beasts/clips-boar.mjs';
+import foxClips from './dungeon/beasts/clips-fox.mjs';
 
 const RAW = process.env.RAW_DIR ?? path.join(os.homedir(), 'git/game-assets-raw/beasts');
 /** model mượn xương và clip: tên file → [mã poly.pizza, tên, tác giả] */
@@ -40,7 +41,7 @@ function weld(v) {
 }
 
 async function beast(name, clips) {
-  const bones = skeleton(name), g = weld(skins.get(name)), names = [...bones.keys()];
+  const bones = skeleton(name), names = [...bones.keys()];
   const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN)), buf = doc.createBuffer(), scene = doc.createScene(name);
   const acc = (type, arr, normalized = false) => doc.createAccessor().setType(type).setArray(arr).setNormalized(normalized).setBuffer(buf);
   const nodes = new Map(names.map((b) => [b, doc.createNode(b)])), root = doc.createNode('root');
@@ -52,11 +53,11 @@ async function beast(name, clips) {
   const ibm = names.flatMap((b) => { const { x, y, z } = bones.get(b).at; return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -x, -y, -z, 1]; });
   const skin = doc.createSkin(name).setInverseBindMatrices(acc('MAT4', new Float32Array(ibm))).setSkeleton(root);
   for (const b of names) skin.addJoint(nodes.get(b));
-  const prim = doc.createPrimitive().setMaterial(doc.createMaterial('actor').setRoughnessFactor(0.62).setMetallicFactor(0))
+  const mat = doc.createMaterial('actor').setRoughnessFactor(0.62).setMetallicFactor(0), parts = [...skins.get(name)].map(([part, v]) => [part === name ? 'body' : part, weld(v)]);
+  for (const [part, g] of parts) scene.addChild(root.addChild(doc.createNode(part).setSkin(skin).setMesh(doc.createMesh(part).addPrimitive(doc.createPrimitive().setMaterial(mat)
     .setIndices(acc('SCALAR', new Uint16Array(g.idx))).setAttribute('POSITION', acc('VEC3', new Float32Array(g.pos))).setAttribute('NORMAL', acc('VEC3', new Float32Array(g.nrm)))
     .setAttribute('COLOR_0', acc('VEC4', new Uint16Array(g.col.map((c) => Math.round(Math.min(1, c) * 65535))), true))
-    .setAttribute('JOINTS_0', acc('VEC4', new Uint8Array(g.joints))).setAttribute('WEIGHTS_0', acc('VEC4', new Float32Array(g.weights)));
-  scene.addChild(root.addChild(doc.createNode('body').setMesh(doc.createMesh('body').addPrimitive(prim)).setSkin(skin)));
+    .setAttribute('JOINTS_0', acc('VEC4', new Uint8Array(g.joints))).setAttribute('WEIGHTS_0', acc('VEC4', new Float32Array(g.weights)))))));
   // mọi kênh của một clip chung một dãy giờ, xương đứng yên ở dáng nghỉ thì bỏ kênh: phần khai báo JSON từng nặng hơn cả số liệu
   const still = acc('SCALAR', new Float32Array([0])), flat = (arr, n) => arr.every((v, i) => Math.abs(v - arr[i % n]) < 5e-4);
   for (const c of clips) {
@@ -73,16 +74,19 @@ async function beast(name, clips) {
   const file = path.join(out, `${name}.glb`);
   fs.mkdirSync(out, { recursive: true });
   await io.write(file, doc);
-  console.log(`${name}.glb`, g.idx.length / 3, 'tam giác', names.length, 'xương', clips.length, 'clip:', clips.map((c) => c.name).join(' '), (fs.statSync(file).size / 1024).toFixed(0), 'KB');
+  console.log(`${name}.glb`, parts.map(([part, g]) => `${part} ${g.idx.length / 3}`).join(', '), 'tam giác', names.length, 'xương', clips.length, 'clip:', clips.map((c) => c.name).join(' '), (fs.statSync(file).size / 1024).toFixed(0), 'KB');
 }
 
-const want = ['tiger', 'boar'], tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'beasts-'));
+const want = ['tiger', 'boar', 'fox'], tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'beasts-'));
 blender('run-beasts.py', tmp, ...want);
-const skins = new Map(want.map((n) => { const b = fs.readFileSync(path.join(tmp, `${n}.skin`)); return [n, new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4)]; }));
+const skins = new Map(want.map((n) => [n, new Map(fs.readdirSync(tmp).filter((f) => f.startsWith(`${n}.`)).sort().map((f) => { const b = fs.readFileSync(path.join(tmp, f)); return [f.split('.')[1], new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4)]; }))]));
 fs.rmSync(tmp, { recursive: true });
-await beast('tiger', tigerClips(new Source(await io.read(path.join(RAW, 'wolf.glb')))));
+const wolf = new Source(await io.read(path.join(RAW, 'wolf.glb')));
+await beast('tiger', tigerClips(wolf));
 await beast('boar', boarClips());
+await beast('fox', foxClips(wolf));
 
 const [[wolfId, wolfName, wolfBy]] = Object.values(MODELS);
 credit('tiger.glb', `lưới và xương tự dựng ở \`beasts/*.py\`, \`*.json\`; clip đi, chạy, rình chuyển từ [${wolfName}, ${wolfBy}](https://poly.pizza/m/${wolfId}), clip khác tự làm, CC0 1.0`);
 credit('boar.glb', 'tự dựng bằng Blender ở `beasts/*.py`, clip ở `beasts/clips-boar.mjs`, CC0 1.0');
+credit('fox.glb', `lưới và xương tự dựng ở \`beasts/fox.py\`, \`fox.json\`; clip đi, chạy, rình chuyển từ [${wolfName}, ${wolfBy}](https://poly.pizza/m/${wolfId}), clip khác tự làm, CC0 1.0`);

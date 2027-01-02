@@ -30,6 +30,8 @@ export interface Def {
   /** thú có xương và clip riêng nằm trong chính file model (tên clip là `<file>/<clip>`). Bảng này đổi tên clip người mà actors.ts gọi sang clip của nó */ beast?: Record<string, string>;
   /** clip khi lao nhanh hơn hẳn tốc độ chạy thường */ dash?: string;
   /** thú: lúc đi thì ghim bàn chân xuống đất (plant.ts) */ plant?: boolean;
+  /** file có nhiều lưới chung bộ xương: tên lưới làm thân, và những lưới giữ lại để bật lên sau (`Actor.more`); lưới khác bỏ */ part?: string; more?: string[];
+  /** cáo: số đuôi chạy bằng code (fox.ts) */ tails?: 1 | 9;
   /** mờ dần xuống chân, từ chừng này phần chiều cao */ fade?: number;
   /** to như trùm: có bóng thật, chớp nhẹ khi trúng đòn; mặc định khi scale từ 2 */ large?: boolean;
 }
@@ -98,9 +100,9 @@ export const FOES: Record<EnemyKind, Def> = {
   masker: foe('foe_bones', 0.94, 0xff7a5a, [spin, chop], { rim: 0xc06040, gear: fairGear, dress: dressMasker }),
   snatcher: foe('foe_bones', 0.94, 0xff5a7a, [slash], { rim: 0xc04060 }),
   roller: foe('foe_bones', 1.05, 0xc8d0e0, [{ clip: 'Throw', hit: 0.55 }], { rim: 0x8090b0 }),
-  vixen: beast('tiger', 0.55, 0xffe0b0, [{ clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }], { head: 1.5, blob: 0.75, rim: 0xe8e0c0, call: 'roar', plant: true }),
+  vixen: beast('fox', 0.56, 0xffd070, [{ clip: 'spit', hit: 0.5 }], { part: 'vixen', tails: 1, head: 2.1, blob: 0.75, rim: 0xffb080, plant: true }),
   singer: foe('foe_bones', 0.94, 0xe0f0ff, [{ clip: 'Spellcast_Raise', hit: 1.1 }], { rim: 0xa0b8e0, fade: 0.4, walk: 'Walking_D_Skeletons', idle: 'Idle', gear: denGear, dress: dressSinger }),
-  fox: beast('tiger', 1.2, 0xfff0d0, [{ clip: 'swipe', hit: 0.5 }, { clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }, { clip: 'roar', hit: 0.55, rest: 1.1 }], { head: 3.1, blob: 1.6, rim: 0xf0f0ff, call: 'roar', large: true, plant: true }),
+  fox: beast('fox', 1.12, 0xffe08a, [{ clip: 'sweep', hit: 0.62 }, { clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }, { clip: 'toss', hit: 0.6 }], { part: 'body', more: ['cub', 'hide'], tails: 9, head: 3.7, blob: 1.5, rim: 0xc8b0ff, call: 'sing', large: true, plant: true }),
 };
 
 const url = (f: string) => `/models/dungeon/${f}.glb`;
@@ -129,19 +131,22 @@ export async function loadRigs(defs: Def[], onProgress?: (p: number) => void): P
 }
 
 /** Bản sao của model: xương riêng, hình học dùng chung. */
-export function instance(d: Def, mat: THREE.Material): { root: THREE.Object3D; mesh: THREE.Mesh } {
+export function instance(d: Def, mat: THREE.Material): { root: THREE.Object3D; mesh: THREE.Mesh; more: Map<string, THREE.SkinnedMesh> } {
   let src = scenes.get(d.file);
   if (!src && d.make) { const body = new THREE.Mesh(d.make()); body.name = 'root'; scenes.set(d.file, (src = new THREE.Group().add(body))); }
   if (!src) throw new Error(`Chưa nạp ${d.file}`);
   const root = d.skinned ? cloneSkinned(src) : src.clone();
   let mesh!: THREE.Mesh;
+  const more = new Map<string, THREE.SkinnedMesh>(), drop: THREE.Object3D[] = [];
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
-    mesh = o; o.material = mat; o.castShadow = true; o.receiveShadow = false;
+    if (d.more?.includes(o.name)) { more.set(o.name, o as THREE.SkinnedMesh); o.visible = false; } else if (d.part && o.name !== d.part) { drop.push(o); return; } else mesh = o;
+    o.material = mat; o.castShadow = true; o.receiveShadow = false;
     // khung cắt cố định đủ rộng cho mọi dáng, khỏi tính lại theo xương
     if (o instanceof THREE.SkinnedMesh) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 3.2); o.frustumCulled = false; }
   });
-  return { root, mesh };
+  for (const o of drop) o.removeFromParent();
+  return { root, mesh, more };
 }
 
 interface Playing { a: THREE.AnimationAction; w: number }

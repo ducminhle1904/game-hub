@@ -69,6 +69,8 @@ export interface ActorsApi {
   foes(list: SnapEnemy[]): void;
   /** cùng đồng hồ với vòng báo, để cú nhảy của quái chạm đất đúng lúc đòn đánh */ now: () => number;
   /** quái đang ở cao bao nhiêu khỏi mặt đất */ lift(foe: number): number;
+  /** khoác tấm da cọp (Hồ Tinh, người áo trắng): 0 chưa có, 1 đã phủ hẳn */ cloak(foe: number, k: number): void;
+  /** Hồ Tinh còn mấy đuôi; snap: không diễn cảnh mất đuôi */ tails(foe: number, n: number, snap?: boolean): void;
   /** di vật của các phép đã chọn bay quanh từng người; hàm tra theo id, gọi mỗi khung nên không cấp phát */ relics(of: (id: number) => readonly string[]): void;
   /** diễn hoạt theo sự kiện: skill, dash, eatk, hit, down, up, spawn, stagger, boss, emote… */ event(e: GameEvent): void;
   /** khựng đòn: chỉ dừng hoạt hình của hai bên, không dừng mô phỏng */ hitstop(ids: { player?: number; foe?: number }, sec: number): void;

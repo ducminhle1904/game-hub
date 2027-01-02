@@ -16,10 +16,11 @@
 """
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parents[1] / 'beasts')]
 from _masks import *
+from _pelt import racked
 
-INDIGO, INDIGO_L, TEAL, TEAL_L, ORANGE, TIGER, TIGER_L = 0x3c5a9c, 0x6f93d0, 0x2f8f88, 0x66c4b0, 0xf08a3c, 0xe8923a, 0xf8e6c4
+INDIGO, INDIGO_L, TEAL, TEAL_L, ORANGE = 0x3c5a9c, 0x6f93d0, 0x2f8f88, 0x66c4b0, 0xf08a3c
 
 ON = {**{f'toy_post{i}': ['ground'] for i in range(4)}, 'toy_roof': ['toy_bar0', 'toy_bar1'], 'toy_bar0': ['toy_post0', 'toy_post1'], 'toy_bar1': ['toy_post2', 'toy_post3'], 'toy_top': ['toy_box'], 'toy_box': ['ground'],
       **{f'food_post{i}': ['ground'] for i in range(4)}, 'food_ridge': ['food_king0', 'food_king1'], 'food_box': ['ground'], 'food_top': ['food_box'], 'steamer0': ['food_top'], 'steamer1': ['steamer0'], 'steamer2': ['steamer1'], 'stove': ['ground'], 'pot': ['stove'],
@@ -272,26 +273,8 @@ def mask_rack():
 
 
 def tiger_hide():
-    tilt_ = 0.25
-    half = [(0, -1.05), (0.3, -1.0), (0.52, -1.28), (0.9, -1.42), (1.02, -1.2), (0.78, -0.98), (0.66, -0.55), (0.7, 0.0), (0.68, 0.38), (1.12, 0.5), (1.3, 0.74), (1.14, 0.98), (0.72, 0.92), (0.4, 0.98), (0, 1.0)]
-    ring = half + [(-x, z) for x, z in reversed(half[1:-1])]
-    out = [named('pelt', prism([(x * 1.06, z * 1.04) for x, z in ring], 0.05, TIGER_L, at=(0, 0.0, 0))), prism(ring, 0.05, TIGER, at=(0, -0.03, 0))]
-    for z, w in ((-0.78, 0.5), (-0.45, 0.56), (-0.12, 0.6), (0.2, 0.58), (0.5, 0.62)):
-        for s in (-1, 1):
-            p = [(0.1, z + 0.02), (w, z - 0.13), (w * 0.72, z + 0.06), (0.14, z + 0.1)]
-            out.append(prism([(s * x, q) for x, q in (p if s > 0 else reversed(p))], 0.03, INK, at=(0, -0.06, 0)))
-    for s in (-1, 1):
-        for p in ([(0.84, 0.62), (1.1, 0.66), (0.98, 0.84)], [(0.66, -1.2), (0.86, -1.22), (0.72, -1.1)]):
-            out.append(prism([(s * x, q) for x, q in (p if s > 0 else reversed(p))], 0.03, INK, at=(0, -0.06, 0)))
-    out.append(limb([(0, -0.03, -1.02), (0.06, -0.08, -1.4), (-0.08, -0.06, -1.75)], [0.09, 0.08, 0.05], 5, lambda i, p: INK if p.z < -1.6 or -1.35 < p.z < -1.2 else TIGER))
-    # đầu cọp bẹt treo trên cùng
-    head = [ball(0.42, (0, -0.12, 0), TIGER, s=(1.1, 0.62, 0.95), n=8, m=5), ball(0.22, (0, -0.36, -0.14), TIGER_L, s=(1.25, 0.8, 0.8), n=7, m=4), ball(0.07, (0, -0.53, -0.06), 0xd0607a, n=5, m=3)]
-    for s in (-1, 1):
-        head += [ball(0.15, (s * 0.36, -0.06, 0.32), TIGER, s=(1, 0.6, 1), n=5, m=3), ball(0.08, (s * 0.36, -0.14, 0.31), TIGER_L, s=(1, 0.6, 1), n=4, m=3), limb([(s * 0.1, -0.37, 0.07), (s * 0.3, -0.31, 0.12)], [0.035, 0.03], 4, INK), limb([(s * 0.13, -0.45, -0.26), (s * 0.13, -0.47, -0.42)], [0.045, 0], 4, CREAM)]
-        for p in ([(0.26, 0.02), (0.46, -0.06), (0.44, 0.04)], [(0.06, 0.24), (0.16, 0.24), (0.1, 0.4)]):
-            head.append(prism([(s * x, q) for x, q in (p if s > 0 else reversed(p))], 0.14, INK, at=(0, -0.3 if p[0][0] < 0.2 else -0.16, 0)))
-    out += put(head, (0, -0.02, 1.12), (0.1, 0, 0), 1.0)
-    return put(out, (0, -0.14, 1.52), (-tilt_, 0, 0))
+    """Da của chính con cọp ở beasts/tiger.py, căng trên giá."""
+    return put(racked(), (0, -0.14, 1.52), (-0.25, 0, 0))
 
 
 def hide_rack():
