@@ -21,11 +21,9 @@ export class LocalNet {
   /** Gọi mỗi khung, trước khi đọc time. */
   tick(dt: number): void {
     if (!this.lane) return;
-    if (!this.paused) {
-      // lane cắt người im quá 8 giây: báo còn sống trước khi chạy, kể cả lúc tab vừa hiện lại
-      if ((this.beat -= dt) <= 0 || dt > 0.09) { this.beat = 1; this.send({ t: 'ping', c: performance.now() }); }
-      this.t += dt; this.lane.advance(dt);
-    }
+    // lane cắt người im quá 8 giây: báo còn sống trước khi chạy, kể cả lúc đang nghỉ hay tab vừa hiện lại
+    if ((this.beat -= dt) <= 0 || dt > 0.09) { this.beat = 1; this.send({ t: 'ping', c: performance.now() }); }
+    if (!this.paused) { this.t += dt; this.lane.advance(dt); }
     // tin xử lý xong có thể sinh tin mới (chào, tạo phòng): đọc tới khi hết
     for (let i = 0; i < 8 && this.inbox.length; i++) for (const s of this.inbox.splice(0)) {
       const m = JSON.parse(s) as ServerMsg;
