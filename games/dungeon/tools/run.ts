@@ -10,7 +10,7 @@ import { Room } from '../server/room.ts';
 
 export interface RunResult {
   size: number; seed: number; win: boolean; time: number; floors: number[]; boss: number; wipes: number;
-  /** mô tả chỗ kẹt, rỗng = không kẹt */ stuck: string; deaths: string[]; stats: RunStats[];
+  /** mô tả chỗ kẹt, rỗng = không kẹt */ stuck: string; deaths: string[]; /** chỗ mất từng lửa hồn */ lost: string[]; stats: RunStats[];
   /** tầng lúc hết lượt, số phận con cọp */ at: number; fate?: Fate;
 }
 /** không tiến triển quá ngần này giây thì coi là kẹt */
@@ -44,13 +44,16 @@ export function setupRun(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1,
   return { room, g, clock, bots, events, tick };
 }
 
-export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 30 * 60, couch = false, chapter: ChapterId = 1, vote?: Fate): RunResult {
-  const t = setupRun(classes, seed, level, undefined, couch, chapter), { g, clock, events } = t;
-  const res: RunResult = { size: classes.length, seed, win: false, time: 0, floors: [], boss: 0, wipes: 0, stuck: '', deaths: [], stats: [], at: 1 };
-  for (const b of t.bots) b.vote = vote;
+export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, limit = 30 * 60, couch = false, chapter: ChapterId = 1, vote?: Fate | 'none'): RunResult {
+  // chương 4: số phận con cọp có sẵn từ đầu lượt, không phải bầu
+  const t = setupRun(classes, seed, level, chapter === 4 && vote ? `c4:1:${vote}` : undefined, couch, chapter), { g, clock, events } = t;
+  const res: RunResult = { size: classes.length, seed, win: false, time: 0, floors: [], boss: 0, wipes: 0, stuck: '', deaths: [], lost: [], stats: [], at: 1 };
+  if (vote !== 'none') for (const b of t.bots) b.vote = vote;
   let floor = 1, floorAt = 0, progress = 0, mark = '', bossAt = 0;
   while (g.running && clock.now < limit) {
+    const room = g.active?.name ?? 'đường đi', souls = g.souls;
     t.tick();
+    if (g.souls < souls) res.lost.push(`T${g.n} ${room}`);
     for (const e of events) {
       if (e.k === 'down') res.deaths.push(`T${g.n} ${g.active?.name ?? 'đường đi'}`);
       else if (e.k === 'wipe') res.wipes++;
@@ -59,11 +62,11 @@ export function play(classes: ClassId[], seed: number, level: 0 | 1 | 2 = 1, lim
     }
     events.length = 0;
     if (g.n !== floor || !g.running) { res.floors.push(clock.now - floorAt); floor = g.n; floorAt = clock.now; }
-    // tiến triển = sang tầng, xong phòng, đổi phòng, quái bớt máu, giữ xong một phiến mượn chân, hoặc bè qua một ngã sông
+    // tiến triển = sang tầng, xong phòng, đổi phòng, quái bớt máu, giữ xong một phiến mượn chân, bè qua một ngã sông, hoặc cửa hang của kiệu mở thêm
     let hp = 0;
     if (g.active && !g.active.puzzle) for (const f of g.foes.values()) hp += Math.ceil(f.hp / 20);
     const held = g.active?.puzzle?.kind === 'lure' ? g.active.puzzle.plates.filter((id) => g.obj(id).st === 2).length : 0;
-    const now = `${g.n}/${g.done.size}/${g.active?.id}/${hp}/${g.souls}/${held}/${g.active?.puzzle && g.raft ? Math.floor(g.raft.dist / RAFT.fork.len) : ''}`;
+    const now = `${g.n}/${g.done.size}/${g.active?.id}/${hp}/${g.souls}/${held}/${g.active?.puzzle && g.raft ? Math.floor(g.raft.dist / RAFT.fork.len) : ''}/${g.floor.kieu ? g.obj(g.floor.kieu.gate.stairs).v : ''}`;
     if (now !== mark) { mark = now; progress = clock.now; }
     else if (clock.now - progress > STUCK) {
       res.stuck = `tầng ${g.n}, ${g.active?.name ?? 'đường đi'}, seed ${seed}, quái ${[...g.foes.values()].map((f) => `${f.kind}@${f.x.toFixed(1)},${f.z.toFixed(1)}`).join(' ')}, người ${t.bots.map((b) => `${b.p.cls}:${b.p.life}@${b.p.m.x.toFixed(1)},${b.p.m.z.toFixed(1)}`).join(' ')}`;

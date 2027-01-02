@@ -28,9 +28,9 @@ export function fair(k: Kit): Plan {
   // cửa đầu khoá sẵn: cầu vào hố hội mới mở
   k.objs[a.doors[0]].st = 1;
   k.ball = { rooms: [start.id, a.id, putt.id, b.id], row: [], gate: a.doors[0], decor: [], white: [], scene: { room: exit.id, kieu: { x: 0, z: 0, r: 0 }, path: [] } };
-  a.waves = [{ minion: 5 }, { minion: 3, shooter: 2 }, { masker: 2, minion: 2 }, { wrestler: 1, minion: 3 }];
-  a.early = [0.5, 0.7];
-  b.waves = [{ minion: 3, wrestler: 1 }, { masker: 2, guard: 1 }, { wrestler: 1, caster: 1, minion: 1 }];
+  a.waves = [{ minion: 4, shooter: 1 }, { minion: 3, shooter: 2 }, { masker: 2, guard: 1, minion: 1 }, { wrestler: 1, guard: 1, minion: 2 }];
+  a.early = [0.7, 0.7];
+  b.waves = [{ minion: 2, guard: 1, wrestler: 1 }, { masker: 2, guard: 1 }, { wrestler: 1, caster: 1, guard: 1 }];
   return {
     name: 'Hội Cầu Đêm', spawn: spawnAt(start).map((p) => ({ x: p.x - 8, z: p.z - 1 })), themes: [], shell: 'forest', extra: ['minion'],
     furnish: (kit, r, _slots, y) => { if (r === start) { lesson(kit, r); for (const [x, z] of walks) lamps(kit, (x + 0.5) * CELL, (z - 1) * CELL); } else if (r === a) court(kit, r, 8.4, 3.4, [[3.6, -4.6], [-3.6, 4.6], [3.4, 4.9], [-3.4, -4.9]]); else if (r === putt) putting(kit, r); else if (r === b) court(kit, r, 12, 0, [[5.4, -4.6], [-5.4, 4.6], [5.4, 4.6], [-5.4, -4.6], [0, -6.2], [0, 6.2]]); else if (r === camp) market(kit, r, y); else if (r === exit) quay(kit, r, y); if (r !== start && r !== exit) singers(kit, r); if (r === a || r === b || r === putt) crowd(kit, r); },

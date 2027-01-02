@@ -1,6 +1,6 @@
 // Cho bot chơi nhanh hơn thời gian thật rồi in số đo cân bằng.
 // npx tsx tools/balance.ts --runs 40 --size 1..4 --level 1 --chapter 1
-// --all: xoay đều đủ mọi tướng thay vì bốn tướng đợt 1; --seed 500000: hạt đầu; --vote saved|slain: ép số phận con cọp; --out a.jsonl: ghi từng lượt ra file
+// --all: xoay đều đủ mọi tướng thay vì bốn tướng đợt 1; --seed 500000: hạt đầu; --vote saved|slain: ép số phận con cọp, chương 4 thêm none (chưa từng gặp) và each (xoay đều cả ba theo hạt); --out a.jsonl: ghi từng lượt ra file
 // --couch: bật luật chơi chung màn hình; --pad: như --couch nhưng bot bấm qua tay cầm (couch-run.ts)
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -32,7 +32,8 @@ const team = (size: number, k: number): ClassId[] => process.argv.includes('--al
 const [lo, hi = lo] = arg('size', '1..4').split('..').map(Number);
 const runs = Number(arg('runs', '40')), level = Number(arg('level', '1')) as 0 | 1 | 2;
 const chapter = Number(arg('chapter', '1')) as ChapterId;
-const first = Number(arg('seed', '1000')), vote = (arg('vote', '') || undefined) as Fate | undefined;
+const first = Number(arg('seed', '1000')), vote = (arg('vote', '') || undefined) as Fate | 'none' | 'each' | undefined;
+const FATES = ['saved', 'slain', 'none'] as const;
 const floors = Array.from({ length: lastFloor(chapter) }, (_, i) => i);
 const jobs: [size: number, k: number][] = [];
 for (let s = lo; s <= hi; s++) for (let k = 0; k < runs; k++) jobs.push([s, k]);
@@ -41,7 +42,7 @@ if (process.argv.includes('--worker')) {
   const [part, of] = arg('worker', '0/1').split('/').map(Number);
   for (let i = part; i < jobs.length; i += of) {
     const [t, seed] = [team(...jobs[i]), first + jobs[i][1]];
-    const r = process.argv.includes('--pad') ? playCouch(t, seed, level, 25 * 60, chapter) : play(t, seed, level, 30 * 60, process.argv.includes('--couch'), chapter, vote);
+    const r = process.argv.includes('--pad') ? playCouch(t, seed, level, 25 * 60, chapter) : play(t, seed, level, 30 * 60, process.argv.includes('--couch'), chapter, vote === 'each' ? FATES[jobs[i][1] % 3] : vote);
     process.stdout.write(`${JSON.stringify(r)}\n`);
   }
 } else {
@@ -72,6 +73,12 @@ function report(all: RunResult[]): void {
     const floor = (i: number) => mmss(avg(g.filter((r) => r.floors[i] !== undefined).map((r) => r.floors[i])));
     console.log(`${size}   ${String(Math.round((won.length / g.length) * 100)).padStart(3)}%   ${mmss(avg(won.map((r) => r.time))).padStart(6)}    ${floors.map(floor).join('   ')}   ${Math.round(avg(g.filter((r) => r.boss > 0).map((r) => r.boss)))}s  ${avg(g.map((r) => r.wipes)).toFixed(1)}   ${g.filter((r) => r.stuck).length}    ${margin(won.length, g.length)}`);
   }
+  console.log(`\nlửa hồn mất mỗi lượt theo tầng | phần lượt có mất: ${floors.map((i) => `tầng${i + 1}`).join('  ')}`);
+  for (let size = lo; size <= hi; size++) {
+    const g = all.filter((r) => r.size === size), at = (r: RunResult, i: number) => r.lost.filter((l) => l.startsWith(`T${i + 1} `)).length;
+    console.log(`${size}   ${floors.map((i) => `${avg(g.map((r) => at(r, i))).toFixed(2)} | ${Math.round(avg(g.map((r) => +(at(r, i) > 0))) * 100)}%`).join('   ')}`);
+  }
+  if (vote === 'each') console.log('\nthắng theo số phận:', FATES.map((f) => { const g = all.filter((r) => (r.fate ?? 'none') === f), won = g.filter((r) => r.win).length; return `${f} ${won}/${g.length} (${margin(won, g.length)})`; }).join(', '));
   const solo = all.filter((r) => r.size === 1);
   if (solo.length && process.argv.includes('--all')) console.log('\nđi một mình:', CLASS_IDS.map((c) => { const g = solo.filter((r) => r.stats[0].cls === c); return `${c} ${g.filter((r) => r.win).length}/${g.length}`; }).join(', '));
   if (process.argv.includes('--all')) for (let size = Math.max(lo, 2); size <= hi; size++) {

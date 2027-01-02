@@ -28,7 +28,7 @@ export interface Rock { foe: Foe; x: number; z: number; yaw: number; len: number
 /** Một nhịp hồi máu của đèn kiệu cho người trong ánh đèn; trả phần máu đã hồi, 1 = đầy một người. */
 export function tend(s: Sim, k: V2): number {
   let sum = 0;
-  for (const p of s.alive()) if (p.hp < p.mhp && Math.hypot(p.m.x - k.x, p.m.z - k.z) <= KIEU.ward.r) sum += s.heal(p, p.mhp * KIEU.heal) / p.mhp;
+  for (const p of s.alive()) if (p.hp < p.mhp && Math.hypot(p.m.x - k.x, p.m.z - k.z) <= KIEU.ward.r) sum += s.heal(p, p.mhp * KIEU.heal[s.level]) / p.mhp;
   return sum;
 }
 export class Kieu implements Part {
@@ -210,7 +210,7 @@ export class Kieu implements Part {
     // kiệu còn ở lối nối thì chưa tới lịch của phòng nào
     if (!this.def.waves) return false;
     // đứng trước cửa đá thì giây giữ kiệu tính tiếp như mét đường
-    const at = this.def.waves[this.o.v]?.[n] ?? 0, gone = this.dist + this.open * KIEU.gate.sec;
+    const at = (this.def.waves[this.o.v]?.[n] ?? 0) * KIEU.rush[this.s.level], gone = this.dist + this.open * KIEU.gate.sec;
     if (gone < at && (gone < at - EARLY || this.s.now - this.seen < KIEU.idle - QUIET)) return false;
     this.seen = this.s.now;
     return true;

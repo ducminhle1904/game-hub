@@ -25,10 +25,10 @@ export function pass(k: Kit): Plan {
   camp.gift = true;
   // cửa đầu khoá sẵn: rước được kiệu tới nơi mới mở
   k.objs[a.doors[0]].st = 1;
-  a.waves = [{ snatcher: 2, shooter: 1 }, { snatcher: 2, minion: 1 }, { snatcher: 2, caster: 1 }, { snatcher: 2, shooter: 1 }, { snatcher: 1, minion: 1 }];
-  b.waves = [{ snatcher: 1, minion: 1 }, { roller: 1, snatcher: 1 }, { minion: 2 }, { roller: 1, snatcher: 1, minion: 1 }];
-  c.waves = [{ snatcher: 1, minion: 1 }, { snatcher: 1, shooter: 1 }, { minion: 2 }, { snatcher: 1, caster: 1 }];
-  a.early = b.early = c.early = [0.7, 0.85];
+  a.waves = [{ snatcher: 2, caster: 1 }, { snatcher: 2, minion: 1 }, { snatcher: 2, caster: 1 }, { roller: 1, shooter: 1, caster: 1 }, { snatcher: 1, caster: 1 }];
+  b.waves = [{ snatcher: 1, caster: 1 }, { roller: 1, minion: 1 }, { caster: 2 }, { roller: 1, snatcher: 1, caster: 1 }];
+  c.waves = [{ snatcher: 1, caster: 1 }, { roller: 1, shooter: 1 }, { caster: 1, minion: 1 }, { snatcher: 1, caster: 1 }];
+  a.early = b.early = c.early = [0.7, 1.01];
 
   /** cửa thứ i của phòng; điểm lệch `d` m khỏi cửa về phía trong phòng đó */
   const gap = (r: Room, i: number, d: number): V2 => { const o = k.objs[r.doors[i]]; return { x: o.x, z: o.z + Math.sign(mid(r).z - o.z) * d }; };
