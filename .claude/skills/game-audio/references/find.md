@@ -1,6 +1,6 @@
 # Tự tìm và tải âm thanh
 
-Bạn tự làm hết: tìm, tải, đo, chọn. **Không nhờ người dùng tải file, mở trang hay xem giấy phép.** Họ chỉ vào ở cuối, nghe trang HTML.
+Bạn tự làm hết: tìm, tải, đo, chọn. Nguồn nào máy được vào thì cứ lấy, không hỏi. Người dùng chỉ vào ở cuối, nghe trang HTML. **Trang đó phải đủ dùng mà họ không phải tải gì**; link để họ tự tải chỉ là phần thêm, xem [Gợi ý link](#gợi-ý-link-để-người-dùng-tự-tải).
 
 Repo này **công khai**, nên file đưa vào là phát lại cho cả thiên hạ. Vì vậy chỉ dùng CC0.
 
@@ -43,6 +43,14 @@ Số trong bảng là chỗ bắt đầu, và máy có thể đo nhịp thành g
 
 Còn lại hai ba bài ngang nhau thì **đưa cả vào trang nghe**, mã N1a, N1b, đánh dấu bản đề nghị. Đó là chỗ người dùng quyết định, không phải chỗ dừng lại hỏi.
 
+## Gợi ý link để người dùng tự tải
+OpenGameArt có nhiều nhạc và tiếng CC0 hay nhưng cấm agent vào. Nên làm xong phần của mình rồi thì gợi ý thêm vài link ở cuối trang nghe:
+1. Tìm bằng công cụ tìm web, giới hạn `opengameart.org`, mỗi lần một món: `greek boss battle music loop CC0`. Công cụ này hỏi máy tìm kiếm, không mở trang đó. Không có công cụ tìm web thì bỏ qua phần này.
+2. Chọn 2 đến 5 link cho những chỗ bản của mình còn yếu, ưu tiên dạng `/content/<tên>`. Chỉ ghi điều kết quả tìm có nói. Bạn chưa mở trang nên không khẳng định giấy phép, thời lượng hay chất lượng.
+3. Ghi vào `links` của `danh-sach.json` (mẫu ở đầu `preview.py`). Trang tự kèm lời dặn: không bắt buộc, xem ô License có CC0, bỏ file vào đâu.
+
+**Khi họ báo đã tải**: file nằm ở `~/git/game-assets-raw/<tên>/`, `<tên>` là đuôi link. Giải nén vào `<tên>/x/`. Hỏi tên tác giả và ô License nếu họ chưa nói, vì bạn không xem được trang. Không phải CC0 thì không dùng. Rồi tự ghi `sources.json` cạnh file, cùng dạng `source.py` ghi (`src`, `author`, `url`, `license`), đo, và đưa vào trang nghe như mọi bản khác.
+
 ## Thêm nguồn mới
 Chỉ khi các nguồn trên không đủ, và đủ cả bốn điều, rồi thêm vào `REPOS` hay `ARTISTS` trong `source.py`:
 1. `https://<trang>/robots.txt` không có `Claude-Code`, `ClaudeBot`, `anthropic-ai` kèm `Disallow: /`, và nhóm `*` không cấm đường dẫn cần gọi. Kho GitHub thì đọc qua `gh`.
@@ -52,4 +60,4 @@ Chỉ khi các nguồn trên không đủ, và đủ cả bốn điều, rồi t
 
 **Không gọi bằng bất cứ cách nào** (curl, script, công cụ đọc trang, trình duyệt tự động, đổi User-Agent), kiểm ngày 2/1/2027: opengameart.org (cấm đích danh `Claude-Code`), freesound.org (cấm `ClaudeBot`), openverse.org và API của nó (cấm `anthropic-ai`). Kenney.nl chặn lệnh tự động, nhưng các gói của Kenney đã có trong `sfx`. Phần lớn gói của rubberduck trên OpenGameArt cũng đã có ở đó.
 
-Không dùng: CC-BY, OGA-BY (phải ghi tên ở chỗ người chơi thấy), CC-BY-SA, GPL, NC, ND, và giấy phép riêng của trang như Pixabay, Mixkit, Sonniss, Zapsplat (thường cấm phát lại file rời). Người dùng tự đưa file tới thì hỏi nguồn rồi xét theo các dòng này.
+Không dùng: CC-BY, OGA-BY (phải ghi tên ở chỗ người chơi thấy), CC-BY-SA, GPL, NC, ND, và giấy phép riêng của trang như Pixabay, Mixkit, Sonniss, Zapsplat (thường cấm phát lại file rời).
