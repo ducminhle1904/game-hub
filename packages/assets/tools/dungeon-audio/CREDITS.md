@@ -2,7 +2,9 @@
 
 File ở `public/dungeon-audio/`, dựng bằng `tools/build-dungeon-audio.py` (`pnpm --filter @hub/assets dungeon-audio <thư mục raw>`). Chỉ dùng CC0 hoặc tự tạo.
 
-`<thư mục raw>/<slug>/` chứa file tải từ trang opengameart tương ứng (slug là đuôi địa chỉ); file nén giải vào `<slug>/x/`.
+`<thư mục raw>/<slug>/` chứa file tải từ trang opengameart tương ứng (slug là đuôi địa chỉ); file nén giải vào `<slug>/x/`. Riêng `freesound-840945` là bản nghe thử chất lượng cao (mp3) ở trang Freesound đó.
+
+Chỉ dựng nhạc Chương 4 (sáu bài cuối bảng): thêm `ch4` sau `<thư mục raw>`.
 
 `warn`, `revive`, `wipe` do script tự tạo hoàn toàn (CC0 1.0). Các tiếng khác có lớp tự tạo và độ vang của script.
 
@@ -38,3 +40,9 @@ File ở `public/dungeon-audio/`, dựng bằng `tools/build-dungeon-audio.py` (
 | `music/shrine.mp3` | Dark Shrine (loop) | qubodup | https://opengameart.org/content/dark-shrine-loop | CC0 |
 | `music/forest.mp3` | Dark Forest Theme | cynicmusic | https://opengameart.org/content/dark-forest-theme | CC0 |
 | `music/cave.mp3` | Loopable Dungeon Ambience | JaggedStone | https://opengameart.org/content/loopable-dungeon-ambience | CC0 |
+| `music/matsuri.mp3` | Hot Springs Town | Kistol | https://opengameart.org/content/hot-springs-town | CC0 |
+| `music/ninja.mp3` | Ninja Theme | Spring Spring | https://opengameart.org/content/ninja-theme | CC0 |
+| `music/mountain.mp3` | Solemn Asian String Melody Loop (Wind, Water, Wood) | CVLTIV8R | https://freesound.org/people/CVLTIV8R/sounds/840945/ | CC0 |
+| `music/taiko.mp3` | Frozen Desert | Dizzy Crow | https://opengameart.org/content/frozen-desert-112 | CC0 |
+| `music/foxden.mp3` | Self Discipline | Tsorthan Grove | https://opengameart.org/content/self-discipline | CC0 |
+| `music/kotoBoss.mp3` | Boss_Koto | G_P | https://opengameart.org/content/bosskoto | CC0 |

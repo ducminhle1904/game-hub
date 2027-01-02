@@ -42,5 +42,29 @@
   "cave": {
     "start": 0.2,
     "end": 94.509751
+  },
+  "matsuri": {
+    "start": 0.2,
+    "end": 160.2
+  },
+  "ninja": {
+    "start": 37.73,
+    "end": 141.73
+  },
+  "mountain": {
+    "start": 0.2,
+    "end": 66.4
+  },
+  "taiko": {
+    "start": 0.2,
+    "end": 60.2
+  },
+  "foxden": {
+    "start": 5.2,
+    "end": 85.2
+  },
+  "kotoBoss": {
+    "start": 1.13,
+    "end": 60.21
   }
 }

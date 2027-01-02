@@ -3,19 +3,20 @@ import type { Track } from '../contracts.ts';
 import type { LookId } from '../../../shared/chapters.ts';
 
 const DIR = '/dungeon-audio', FADE = 1.5, CAVE_FADE = 3;
-const FLOOR: Partial<Record<LookId, [explore: string, fight: string]>> = {
+const FLOOR: Partial<Record<LookId, [explore: string, fight: string, boss?: string]>> = {
   crypt: ['greek', 'pursuit'], rite: ['calm', 'pursuit'], throne: ['calm', 'pursuit'], tide: ['temple', 'qazi'], lantern: ['temple', 'qazi'],
   sleep: ['shrine', 'pursuit'], grove: ['forest', 'pursuit'], river: ['forest', 'qazi'], village: ['forest', 'pursuit'],
+  fair: ['matsuri', 'ninja'], pass: ['mountain', 'taiko'], foxden: ['foxden', 'ninja', 'kotoBoss'],
 };
-/** Bài của cảnh, null = nhạc tổng hợp. Chương 4 còn dở: tiếng nền ở đó chỉnh theo nhạc tổng hợp. */
+/** Bài của cảnh, null = nhạc tổng hợp. */
 export function songOf(track: Track, look: LookId | null, last = false): string | null {
   if (track === 'menu' || track === 'camp') return 'greek';
   const f = look && FLOOR[look];
   if (!f || track === 'dark') return null;
-  return track === 'explore' ? f[0] : track === 'fight' || track === 'wake' ? f[1] : track === 'sleep' ? 'shrine' : track === 'puzzle' ? 'mystic' : last ? 'epicBoss' : 'greekBoss';
+  return track === 'explore' ? f[0] : track === 'fight' || track === 'wake' ? f[1] : track === 'sleep' ? 'shrine' : track === 'puzzle' ? 'mystic' : last ? 'epicBoss' : (f[2] ?? 'greekBoss');
 }
 /** âm lượng từng bài (file -18 LUFS), đo qua Mixer ở mức mặc định: đi, giải đố -30, đánh -27, trùm -25; tiếng hang -38 */
-export const SONG_GAIN: Record<string, number> = { greek: 0.87, calm: 0.87, mystic: 0.87, temple: 0.87, shrine: 0.87, forest: 0.87, pursuit: 1.23, qazi: 1.23, greekBoss: 1.55, epicBoss: 1.55, cave: 0.35 };
+export const SONG_GAIN: Record<string, number> = { greek: 0.87, calm: 0.87, mystic: 0.87, temple: 0.87, shrine: 0.87, forest: 0.87, pursuit: 1.23, qazi: 1.23, greekBoss: 1.55, epicBoss: 1.55, cave: 0.35, matsuri: 0.87, mountain: 0.87, foxden: 0.87, ninja: 1.23, taiko: 1.23, kotoBoss: 1.55 };
 
 interface Voice { name: string; src: AudioBufferSourceNode; out: GainNode; at: number; from: number; start: number; end: number }
 const curve = (f: (x: number) => number, k = 1) => Float32Array.from({ length: 33 }, (_, i) => f((i / 32) * Math.PI / 2) * k);
