@@ -113,7 +113,7 @@ export type ObjKind =
  * notch: khấc đá gác thân cây, st 1 đã có thân làm cầu, v = số lần đã gợi ý · thorn: bụi gai, st 2 đã nát
  * stalk: gốc gõ của luỹ tre, st 0 tre còn nằm yên, 1 gõ được, 3 chờ hồi, 4 gợi ý gõ ngay; v = dãy sẽ mọc khi gõ · bamboo: một vách tre, st 1 đã mọc, 0 đã rút; v = dãy (0 ngà, 1 lam)
  * soul: hồn lạc, st 0 đứng chờ, 1 đang bay (v = hướng trong lưới), 3 đã về miếu, 2 không có · shrine: miếu, st 1 đang vẽ đường gợi ý, v = 1 có mâm cúng · drum: trống hội, st 0 im lìm, 1 đánh được, 3 chờ hồi · bone, blade: rút xương tha cọp, kết liễu cọp, st 2 chưa bày, v = phần trăm đã giữ E
- * Chương 4 (PR của từng tầng chốt `st`): ball: quả cầu gỗ lim, st 0 trên sân, 1 vừa rơi xuống hố chờ quả mới; x, z là chỗ nó nằm, đang lăn thì xem `ball` của tin `s` · goal: hố, v 0 hố hội, 1 hố cáo; ở câu đố st 1 là đã có cầu vào · kieu: kiệu hoa, st = số chặng đang đi, v = số tuyến · turn: mâm đá xoay, v & 3 = nấc 90 độ, v >> 2 = số lần đã gợi ý, st 1 = kiệu đang ở trên hoặc đã qua, không xoay được; ở ngã rẽ Đèo Gió là cọc chỉ đường, v = tuyến đã chọn · censer: lư hương, st 0 sẵn sàng, 1 sắp phun (v = giờ server lúc phun), 4 đang phun khói (v = giờ tan), 3 đang hồi (v = giờ sẵn sàng lại) · burrow: lỗ chui, chỉ gà chui lọt, v = số lần đã gợi ý
+ * Chương 4: ball: quả cầu gỗ lim, st 0 trên sân, 1 vừa rơi xuống hố chờ quả mới; x, z là chỗ nó nằm, đang lăn thì xem `ball` của tin `s` · goal: hố, v 0 hố hội, 1 hố cáo; ở câu đố st 1 là đã có cầu vào · kieu: kiệu hoa, st = số chặng đang đi, v = số tuyến · turn: mâm đá xoay, v & 3 = nấc 90 độ, v >> 2 = số lần đã gợi ý, st 1 = kiệu đang ở trên hoặc đã qua, không xoay được; ở ngã rẽ Đèo Gió là cọc chỉ đường, v = tuyến đã chọn · censer: lư hương, st 0 sẵn sàng, 1 sắp phun (v = giờ server lúc phun), 4 đang phun khói (v = giờ tan), 3 đang hồi (v = giờ sẵn sàng lại) · burrow: lỗ chui, chỉ gà chui lọt, v = số lần đã gợi ý
  */
 export interface ObjDef { id: number; kind: ObjKind; x: number; z: number; /** độ */ r: number; st: number; v: number; room: number }
 export type ObjState = [id: number, st: number, v: number, x: number, z: number];
@@ -181,7 +181,6 @@ export type PassProp = 'cliff_a' | 'cliff_b' | 'ledge' | 'tea_stall' | 'wayside'
 export interface KieuGate { leg: number; at: number; stairs: number }
 /** rooms: phòng có luật kiệu · kieu: món kiệu, `st` là số chặng, `v` là số tuyến · start: chặng dạy luật ở phòng đầu: cửa mở khi kiệu tới, lính đứng cạnh đường ở `dummy` · fork: ngã rẽ: mâm chỉ đường `turn`, mét chốt tuyến, rương chỉ hiện khi kiệu đi đường vòng qua mét `chestAt` */
 export interface KieuDef { rooms: number[]; kieu: number; legs: KieuLeg[]; start: { gate: number; dummy: V2 }; fork: { leg: number; turn: number; at: number; chest: number; chestAt: number }; gate: KieuGate; decor: { m: PassProp; x: number; z: number; /** độ */ r: number; y?: number; s?: number }[] }
-/** Chương 4, giữ chỗ: PR của từng tầng khai thêm trường vào kiểu của mình. rooms = id phòng có luật đó. */
 /** Đồ của hang cáo, tên node trong `den.glb`; hộp chắn nằm riêng ở `solids`. */
 export type DenProp = 'feast' | 'candle' | 'couplet' | 'lamp_hy' | 'stalac_a' | 'stalac_b' | 'crystal_a' | 'crystal_b' | 'plinth' | 'throne'
   | 'shoji' | 'byobu' | 'tatami' | 'higanbana' | 'kitsunebi' | /** ở pass.glb */ 'torii' | 'torii_small' | 'toro' | 'fox_statue' | 'shimenawa' | 'maple';
@@ -357,7 +356,7 @@ export type GameEvent =
   | { k: 'tiger'; what: TigerAct; id: number; x: number; z: number; dur: number; /** người bị chỉ, người rút xương, người ra nhát kết liễu */ pid?: number; /** chỉ có khi gửi lại cho người vừa vào lại: giờ server lúc bắt đầu */ t?: number }
   /** chiêu và cảnh của Mộc Tinh, bắt đầu lúc t (giờ server), kéo dài dur giây; (x,z) = chỗ rễ trồi, đầu dải quất, chỗ quả gỗ; n = số phụ của từng việc */
   | { k: 'treant'; what: TreantAct; id: number; x: number; z: number; t: number; dur: number; n: number }
-  // ── Chương 4, giữ chỗ: PR dùng tin nào thì chốt trường của tin đó ──
+  // ── Chương 4 ──
   /** quả cầu `obj` vừa bị đẩy, dội hay thả lại ở (x,z) với vận tốc (vx,vz); id = người đẩy, số âm = quái, 0 = không ai; hot = Đô Vật đánh, làm đau người */
   | { k: 'ball'; obj: number; id: number; x: number; z: number; vx: number; vz: number; hot?: true }
   /** quả cầu `obj` rơi vào hố `hole` (v của hố: 0 hố hội, 1 hố cáo) */

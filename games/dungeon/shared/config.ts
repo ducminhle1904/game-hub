@@ -214,7 +214,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   drummer: { name: 'Phường Gõ Tre', hp: 90, speed: 3, r: 0.5, dmg: 12, windup: 1.2, reach: 1.9, cd: 4, mass: 1, few: true },
   root: { name: 'Rễ Cái', hp: 180, speed: 0, r: 0.8, dmg: 28, windup: 1, reach: 1.8, cd: 3, mass: 99 },
   treant: { name: 'Mộc Tinh', hp: 5000, speed: 0, r: 2, dmg: 33, windup: 1.1, reach: 24, cd: 2.8, mass: 99, elite: true, boss: true },
-  // Chương 4. TẠM: số khởi điểm lấy theo loài cùng vai ở chương 3, PR của từng tầng chỉnh
+  // Chương 4: số gốc lấy theo loài cùng vai ở chương 3
   wrestler: { name: 'Đô Vật', hp: 220, speed: 3, r: 0.75, dmg: 30, windup: 0.9, reach: 2.6, cd: 2.5, mass: 3, few: true },
   masker: { name: 'Ma Mặt Nạ', hp: 90, speed: 3.2, r: 0.5, dmg: 20, windup: 0.8, reach: 2.2, cd: 2, mass: 1, few: true },
   snatcher: { name: 'Quỷ Cướp Dâu', hp: 190, speed: 3.6, r: 0.5, dmg: 18, windup: 0.7, reach: 1.9, cd: 1.6, mass: 1, few: true },
@@ -448,7 +448,7 @@ export const TREANT = {
   /** trống hội: trùm nhìn trống `gaze` giây, `cd` giây dùng lại được */ drum: { gaze: 3, cd: 20 },
 } as const;
 
-// ── Chương 4 ── Số trong kế hoạch là đã chốt; dòng ghi TẠM thì PR của tầng đó chỉnh.
+// ── Chương 4 ── Luật của ba tầng và của Hồ Tinh.
 /** Quả cầu gỗ lim (server/ball.ts). Bán kính `r` m; trần `max` m/giây; nhanh hơn `hit.from` mà trúng quái thì mất `hit.dmg` máu nhân `SCALE.hp`. */
 export const BALL = {
   r: 0.8, max: 14, /** đòn thường đẩy m/giây, đòn nặng nhân `heavy`, đi chạm thì lăn `nudge`; đánh theo chiều đang lăn thì giữ thêm `keep` phần tốc độ cũ */ push: 9, heavy: 2, nudge: 2, keep: 0.5,
@@ -505,7 +505,7 @@ export const FOX = {
   /** rad/giây: đứng tại chỗ thì xoay chậm vừa đủ cho chân bước kịp, trên không thì vặn mình nhanh; near: sắp ra đòn mà còn xa hơn ngần này (m) thì chạy vòng về phía người bị nhắm. Dùng cho cả con cọp */ turn: { stand: 1.7, air: 14, near: 4 },
   /** co nhỏ thì chạy lúp xúp bằng chừng này tốc độ */ small: 0.4,
   /** thua: co rúm `cower` giây rồi chạy ra cửa sau bằng `pace` tốc độ, cửa mở lúc `open` */ flee: { cower: 1, pace: 2, open: 1.6, most: 6 },
-  /** Món nợ với con cọp ở cả chương (server/fate.ts, server/fox-tiger.ts). Đã giết: Nanh Cọp nhân `fang` sát thương tới hết lượt (TẠM). Đã cứu: kiệu bị từ `roar.from` quái bám thì tiếng gầm làm chúng choáng `roar.stun` giây, `roar.cd` giây một lần; ở đoạn cuối mỗi lần cáo co nhỏ thì cọp ghì thêm `hold` giây */
+  /** Món nợ với con cọp ở cả chương (server/fate.ts, server/fox-tiger.ts). Đã giết: Nanh Cọp nhân `fang` sát thương tới hết lượt. Đã cứu: kiệu bị từ `roar.from` quái bám thì tiếng gầm làm chúng choáng `roar.stun` giây, `roar.cd` giây một lần; ở đoạn cuối mỗi lần cáo co nhỏ thì cọp ghì thêm `hold` giây */
   debt: {
     fang: 1.06, roar: { from: 3, stun: 2, cd: 45 }, hold: 2,
     /** cảnh mở đoạn cuối: nó hát ở `stage`, kiệu đỗ ở `dais`. wait = giây để nó nhảy tới đó; sing = giây hát tới lúc cả nhóm hoá gà; growl = giây gầm gừ; lunge = giây báo cú lao tới ăn, trong đó bay `soar` giây; up = phần máu người gục được đứng dậy; dash = giây cọp lao từ kiệu tới chỗ nó, húc lúc nó bay được `meet` đường, khi còn cách `bump` m; fall = nó bị quật văng chừng này m */

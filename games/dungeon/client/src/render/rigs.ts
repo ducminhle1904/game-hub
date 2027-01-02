@@ -96,7 +96,7 @@ export const FOES: Record<EnemyKind, Def> = {
   drummer: foe('foe_bones', 0.9, 0xffc060, [chop], { rim: 0xc08a45, head: 2.5, dress: dressDrummer }),
   root: foe('treant', 1, 0xc0e080, [], { skinned: false, head: 1.6, blob: 0.1, rim: 0x709040, make: treantCore }),
   treant: foe('treant', 1, 0xc0e080, [], { skinned: false, head: 6.2, blob: 2.4, rim: 0x709040, make: treantCore }),
-  // Chương 4. TẠM: mượn dáng của con gần nhất, PR của từng tầng thay
+  // Chương 4
   wrestler: foe('foe_bones', 1.15, 0xffb040, [{ clip: 'Unarmed_Melee_Attack_Punch_A', hit: 0.5 }, big], { rim: 0xc08a45, head: 2.9, gear: fairGear, dress: dressWrestler }),
   masker: foe('foe_bones', 0.94, 0xff7a5a, [spin, chop], { rim: 0xc06040, gear: fairGear, dress: dressMasker }),
   snatcher: foe('foe_bones', 0.94, 0xff5a7a, [slash, { clip: 'Throw', hit: 0.55 }], { rim: 0xc04060, gear: passGear, dress: dressSnatcher }),

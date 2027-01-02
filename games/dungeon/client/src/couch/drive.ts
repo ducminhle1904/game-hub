@@ -1,6 +1,6 @@
 // Một tay cầm -> một Input mỗi tick: đi theo camera, tự ngắm khi chạm, ngắm tay khi kéo. Thuần: không DOM, không three.js.
 import type { PadView } from '@hub/core/pad/wire.ts';
-import { CLASSES, DT, ORPHEUS, THROW } from '../../../shared/config.ts';
+import { BALL, CLASSES, DT, ORPHEUS, THROW } from '../../../shared/config.ts';
 import type { SkillDef } from '../../../shared/config.ts';
 import { BTN, EF, ENEMY_KINDS, PF } from '../../../shared/types.ts';
 import type { Input, ObjDef, Slot, SnapEnemy, SnapPlayer, V2 } from '../../../shared/types.ts';
@@ -19,7 +19,7 @@ const AIMS: number[] = [PAD.main, PAD.q, PAD.r];
 const SLOT_AT: Record<number, 'q' | 'r'> = { [PAD.q]: 'q', [PAD.r]: 'r' };
 const BIT = { b: BTN.B, q: BTN.Q, r: BTN.R };
 
-export interface DriveCtx { self: SnapPlayer; players: readonly SnapPlayer[]; foes: readonly SnapEnemy[]; world: Pick<World, 'los'>; camYaw: number; /** món đang muốn nhấc: quay mặt về nó */ grab?: V2 | null; /** đồ vật trong tầng, để tự ngắm phiến đá khi ném thùng và cần gạt, chậu lửa khi không có quái */ objs?: Iterable<ObjDef>; /** đang chọn số phận con cọp: hai nút chiêu thành nút bỏ phiếu */ vote?: boolean; /** chiêu đã hồi xong; thiếu thì coi như luôn sẵn sàng */ ready?: (slot: Cast) => boolean }
+export interface DriveCtx { self: SnapPlayer; players: readonly SnapPlayer[]; foes: readonly SnapEnemy[]; world: Pick<World, 'los'>; camYaw: number; /** món đang muốn nhấc: quay mặt về nó */ grab?: V2 | null; /** đồ vật trong tầng, để tự ngắm phiến đá khi ném thùng và cần gạt, chậu lửa khi không có quái */ objs?: Iterable<ObjDef>; /** đang chọn số phận con cọp: hai nút chiêu thành nút bỏ phiếu */ vote?: boolean; /** quả cầu đang lăn: `objs` còn giữ chỗ nằm cũ của nó nên không tự ngắm */ rolling?: number; /** chiêu đã hồi xong; thiếu thì coi như luôn sẵn sàng */ ready?: (slot: Cast) => boolean }
 export interface DriveOut { i: Omit<Input, 'q'>; /** vòng ngắm đang giữ */ ring: { x: number; z: number; r: number; slot: 'q' | 'r' } | null }
 
 /** hướng trên màn hình (x phải, y lên) -> trên sàn theo góc camera */
@@ -148,6 +148,16 @@ export class Drive {
     return best;
   }
 
+  /** Quả cầu nằm ngay trước mặt mà chưa con nào áp sát hơn: người chơi đã bước tới nó là muốn đánh nó, đừng quay đòn sang quái ở xa. */
+  private ball(c: DriveCtx, hint: number): V2 | null {
+    const me = c.self, far = (x: number, z: number) => Math.hypot(x - me.x, z - me.z);
+    for (const o of c.objs ?? []) {
+      if (o.kind !== 'ball' || o.st !== 0 || o.id === c.rolling) continue;
+      const d = far(o.x, o.z);
+      if (d <= BALL.r + 1.4 && Math.abs(turnTo(hint, Math.atan2(o.x - me.x, o.z - me.z))) < 1.4 && !c.foes.some((e) => far(e[2], e[3]) < d)) return { x: o.x, z: o.z };
+    }
+    return null;
+  }
   /** cây gần nhất đánh tới được; đánh xa cũng chỉ tự ngắm cây trong 6 m, kẻo bấm bừa là hết cây của sân */
   private tree(c: DriveCtx, hint: number): V2 | null { return this.mark(c, 'tree', Math.min(6, this.reach(CLASSES[c.self.cls].skills.a)), hint); }
   private reach(d: SkillDef): number { return d.range ?? (d.shape?.k === 'cone' ? d.shape.r + 1.5 : d.shape?.k === 'line' ? d.shape.l + 0.7 : 6); }
@@ -192,7 +202,12 @@ export class Drive {
       if (s < bs) { bs = s; best = e; }
       if (e[0] === this.target) { keep = e; ks = s; }
     }
-    if (slot === 'a') { if (keep && ks < bs + 1.5) best = keep; this.target = best?.[0] ?? 0; }
+    if (slot === 'a') {
+      if (keep && ks < bs + 1.5) best = keep;
+      const ball = me.carry ? null : this.ball(c, hint);
+      this.target = ball ? 0 : best?.[0] ?? 0;
+      if (ball) return ball;
+    }
     if (best) {
       const v = this.seen.get(best[0]), t = d.speed ? Math.min(0.6, Math.hypot(best[2] - me.x, best[3] - me.z) / d.speed) : d.delay ?? 0;
       return { x: best[2] + (v?.vx ?? 0) * t, z: best[3] + (v?.vz ?? 0) * t };
