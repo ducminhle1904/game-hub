@@ -12,10 +12,14 @@ const CAPACITY = 700, OFF_LAYER = 31;
 const GLOW = new THREE.MeshBasicMaterial();
 const keyOf = (m: THREE.Material): THREE.Material => (m instanceof THREE.MeshBasicMaterial ? GLOW : m);
 const sample = (kind: ObjKind, wild?: WildLook, alt = false) => createObj({ id: 0, kind, x: 0, z: 0, r: 0, st: 0, v: 0, room: 0 }, wild, alt);
-/** Tạo sẵn hình từng loại món, mỗi nhịp một loại. Gọi lúc còn ở menu (model đã nạp) để bấm xuống hầm không khựng. */
-export async function warmObjs(): Promise<void> {
+const warmed = new Set<ObjKind>();
+/** Tạo sẵn hình từng loại món, mỗi nhịp một loại. Gọi lúc còn ở menu để bấm xuống hầm không khựng; gọi lại thì chỉ làm loại còn thiếu. kit: đã nạp kit.glb, tường nứt mới có hình. */
+export async function warmObjs(kit: boolean): Promise<void> {
   await loadObjs();
-  for (const kind of KINDS) { sample(kind); await new Promise((r) => setTimeout(r, 30)); }
+  for (const kind of KINDS) {
+    if (warmed.has(kind) || (kind === 'crack' && !kit)) continue;
+    warmed.add(kind); sample(kind); await new Promise((r) => setTimeout(r, 30));
+  }
 }
 const batchable = (o: THREE.Object3D): o is THREE.Mesh<THREE.BufferGeometry, THREE.Material> => o instanceof THREE.Mesh && !(o.material instanceof THREE.ShaderMaterial);
 

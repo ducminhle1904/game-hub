@@ -1,6 +1,7 @@
 // Tướng và quái nào phải có model: hàm thuần, thêm tướng mới không phải sửa.
 import { CLASS_IDS } from '../../../shared/config.ts';
 import type { ClassId, EnemyKind, FloorData } from '../../../shared/types.ts';
+import { LANTERN } from './forest-shapes.ts';
 import { FOES } from './rigs.ts';
 
 /** đồ chiêu đi kèm tướng (file trong /models/dungeon), chỉ tải khi phòng có người đó */
@@ -15,6 +16,9 @@ export function menuCast(last: string | null): ClassId[] {
 }
 /** trong trận: đúng các tướng đang có trong phòng */
 export const roomCast = (players: readonly { cls: ClassId }[]): ClassId[] => [...new Set(players.map((p) => p.cls))];
+
+/** Tầng có lấy gì ở kit.glb (0,65 MB) không. Tầng rừng không lát sàn đá, không tường nứt thì không; đèn đứng của nó vẽ bằng hình riêng. */
+export const needsKit = (f: Pick<FloorData, 'wild' | 'floor' | 'props' | 'objs'>): boolean => !f.wild || f.floor.length > 0 || f.props.some((p) => p.m !== LANTERN) || f.objs.some((o) => o.kind === 'crack');
 
 /** Quái của tầng: `now` phải có lúc hiện tầng, `later` tải ngầm khi đã vào trận. Chỉ tầng rừng mới chia, và chỉ khi vào từ đầu tầng: hai đợt đầu của phòng đánh đầu tiên là đủ cho nửa phút đầu. */
 export function foesOf(f: Pick<FloorData, 'rooms' | 'extra' | 'wild' | 'ball'>, fresh: boolean): { now: EnemyKind[]; later: EnemyKind[] } {

@@ -225,6 +225,8 @@ export function createUI(h: UIHandlers): UIApi {
       const s = signs[i], m = list[i], hide = !m || !room || (!m.id && (solo || screen === 'over'));
       if (s.box.hidden !== hide) s.box.hidden = hide;
       if (hide) continue;
+      // điện thoại dọc: bốn biển không đứng đủ một hàng, cứ một biển trên một biển dưới tính từ trái sang
+      s.box.classList.toggle('low', list.reduce((n, o) => n + +(o.x < m.x), 0) % 2 === 1);
       const key = `${m.id}:${roomVer}:${!!m.wait}`;
       if (key !== s.key) { s.key = key; fillSign(s.box, m.id); s.box.classList.toggle('wait', !!m.wait); }
       // chặn biển trong màn hình; chừa chỗ cho biển cả nút Mời ra nằm trên dải dưới (34%)

@@ -1,7 +1,7 @@
 // Nối dây: mạng (hoặc phòng chạy tại chỗ, hay chơi chung một màn hình) ↔ dự đoán ↔ cảnh, nhân vật, hiệu ứng ↔ giao diện, âm thanh.
 import * as THREE from 'three';
 import { loadSolids } from './render/assets.ts';
-import { foesOf, propsFor, roomCast } from './render/cast.ts';
+import { foesOf, needsKit, propsFor, roomCast } from './render/cast.ts';
 import { faces } from './ui/pics.ts';
 import { Net } from '@hub/core/net/client.ts';
 import { Predictor, Remotes } from '@hub/core/net/predict.ts';
@@ -9,7 +9,7 @@ import { visit } from '@hub/core/profile.ts';
 import { damp } from '@hub/core/math.ts';
 import { openPads } from '@hub/core/pad/screen.ts';
 import { trace } from '../../shared/beam.ts';
-import { CHAPTERS, lastFloor } from '../../shared/chapters.ts';
+import { CHAPTERS, lastFloor, testEntry, type ChapterId } from '../../shared/chapters.ts';
 import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, INPUT_BATCH, INTERP, LANTERN, MOVE, RAFT, SLEEP, TIGER, TREANT, soulsOf } from '../../shared/config.ts';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { stepOpts } from '../../shared/pace.ts';
@@ -191,11 +191,19 @@ function toCamp(v: CampView): void {
     if (camping) { await gfx.settle(); lift = 2; }
     // menu đã hiện: nạp ngầm di vật cho các bệ
     requestAnimationFrame(() => void camp.wantRelics());
-    // người chơi còn đang ở menu: nạp trước đồ của tầng một để bấm là xuống ngay
-    // vào thẳng chương 3 hay Hội Cầu Đêm thì tầng đầu không dùng kit.glb
-    if (!/^c(3|4(:1|$))/.test(new URLSearchParams(location.search).get('thu') ?? '')) void loadModels().then(warmObjs);
+    // người chơi còn đang ở menu: dựng trước đồ tương tác, tầng nào cũng cần, để bấm là xuống ngay
+    void warmObjs(false);
     void actors.load(['pile', 'minion', 'shooter', 'mimic']);
   });
+}
+/** chương đã nạp trước đồ */ let warmed: ChapterId | null = null;
+/** Ở sảnh, chương đã chọn xong: nạp trước kit.glb nếu tầng sắp xuống có dùng. Nạp ngay từ menu thì ai đổi sang chương trong rừng cũng phải tải thừa, quá trần 4 MB. */
+function warmKit(ch: ChapterId): void {
+  const at = testEntry(new URLSearchParams(location.search).get('thu') ?? undefined) ?? { chapter: ch, floor: 1 };
+  if (warmed === at.chapter) return;
+  warmed = at.chapter;
+  // vỏ của một tầng không tuỳ hạt, nên hạt nào cũng được
+  if (needsKit(buildFloor(at.floor, 1, 1, at.chapter))) void loadModels().then(() => warmObjs(true));
 }
 /** rời tầng, kể cả tầng còn đang tải dở (nối lại đúng lúc chọn phép thì server gửi tầng rồi gửi luôn vòng chọn) */
 function halt(): void { playing = false; loading = null; stageKey = ''; }
@@ -312,6 +320,7 @@ function onMsg(m: ServerMsg): void {
       if (m.room) void Promise.all(propsFor(roomCast(m.room.players)).map(loadSolids));
       // người vào giữa trận, bot thế chỗ: có model trước khi snapshot đưa họ ra
       if (m.room?.phase === 'floor') void actors.want(roomCast(m.room.players));
+      if (m.room?.phase === 'lobby') warmKit(m.room.settings.chapter);
       if (couch.on) {
         const was = room; room = m.room;
         if (!room || (room.phase === 'lobby' && was && was.phase !== 'lobby')) couchLobby();

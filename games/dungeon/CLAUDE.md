@@ -41,7 +41,7 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 | File | Lệnh `pnpm --filter @hub/assets` | Là gì |
 |---|---|---|
 | `anim_fight`, `hero_*`, `foe_*` | `dungeon` | Nhân vật, quái và clip |
-| `kit.glb` | `kit` | Trích từ KayKit đúng những model có tên trong `shared/floors` và `client/src/render`. Thêm model mới vào code thì chạy lại, `tests/kit.test.ts` báo khi thiếu |
+| `kit.glb` | `kit` | Trích từ KayKit đúng những model có tên trong `shared/floors` và `client/src/render`. Thêm model mới vào code thì chạy lại, `tests/kit.test.ts` báo khi thiếu. Nạp từ sảnh, và chỉ khi tầng đầu của chương đã chọn có dùng (`needsKit` ở `render/cast.ts`) |
 | `objs.glb` | `objs` | Đồ tương tác trong tầng. `geo('mirror.frame')` lấy node `mirror_frame`, gốc và trục xoay do `stage-objs.ts` quyết định |
 | `relics.glb` | `relics` | Di vật của phép: `boon_<id>` và phần tự sáng `boon_<id>Glow`. Phép mới phải có di vật |
 | `camp.glb` | `camp` | Đồ của các khu trại |

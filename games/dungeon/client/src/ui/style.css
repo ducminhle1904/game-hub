@@ -458,7 +458,61 @@ html, body { background: #1b1230; }
 @media (max-width: 600px) and (orientation: portrait) {
   .dg .menu-left { left: 1.2em; top: 4em; width: auto; right: 1.2em; justify-content: flex-start; }
   .dg .rooms-card { max-height: 20%; }
+  /* sảnh, từ trên xuống: thanh nút hai hàng, chương, phối hợp; cảnh và biển tên ở giữa; ô chat rồi bảng chọn tướng ở đáy */
+  .dg .lobby { display: flex; flex-direction: column; gap: .5em; }
+  .dg .lobby::after { content: ''; order: 1; flex: 1; }
+  .dg .lobby-top { position: static; flex-wrap: wrap; gap: .5em; padding: .6em .8em 0; }
+  .dg .lobby-top h2 { font-size: 1.2em; }
+  .dg .lobby-top .grow { order: 1; }
+  .dg .lobby-top .grow ~ .btn { order: 1; }
+  .dg .lobby-top .code-card, .dg .lobby-top .code-card + .btn { order: 2; }
+  .dg .lobby-top .code-card + .btn { flex: 1; }
+  .dg .lobby .btn.small { min-height: 30px; }
+  .dg .lobby-chap { position: static; width: auto; margin: 0 .8em; padding: .35em .5em; }
+  .dg .lobby-bottom { display: contents; }
+  .dg .combos { order: 1; flex-wrap: wrap; justify-content: flex-start; gap: .3em; margin: 0 .8em; }
+  .dg .combo { padding-right: .6em; }
+  .dg .combo strong { font-size: .88em; }
+  .dg .pair .face-pic { width: 1.7em; height: 1.7em; }
+  .dg .how { position: fixed; left: 50%; bottom: 50%; }
+  .dg .lobby-chat { position: static; order: 2; flex: none; width: auto; margin: 0 .8em; padding: .15em .4em; }
+  .dg .lobby-chat .log { max-height: 1.4em; }
+  .dg .board { position: relative; z-index: 1; order: 3; flex: none; width: auto; margin: 0 .6em .6em; grid-template: auto auto auto / minmax(0, 1fr); gap: .4em; padding: .4em .5em; }
+  .dg .classes { grid-auto-rows: 4.5em; gap: .3em; }
+  .dg .btn.class-card { padding: .1em; border-top-width: .35em; }
+  .dg .btn.class-card strong { font-size: .88em; }
+  .dg .class-card .role { display: none; }
+  .dg .taken { min-height: 0; line-height: 1.2; }
+  .dg .taken:empty { display: none; }
+  .dg .class-card.on .taken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* bốn chiêu thành một hàng hình và tên; chạm chiêu nào thì lời của nó đè lên dòng giới thiệu tướng */
+  .dg .kit-side { position: relative; perspective: none; }
+  .dg .kit { flex: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3em; }
+  .dg .move { position: static; flex-direction: column; justify-content: flex-start; gap: .15em; padding: .25em .1em; overflow: visible; text-align: center; animation: none; }
+  /* có transform thì lời chiêu neo vào ô nhỏ thay vì cả hàng */
+  .dg .move:is(:hover, :active) { transform: none; }
+  .dg .move-ic { width: 2.3em; height: 2.3em; }
+  .dg .move-ic .ic { width: 1.6em; height: 1.6em; }
+  .dg .move-text { margin: 0; }
+  .dg .move-head { justify-content: center; }
+  .dg .move b { font-size: .88em; line-height: 1.1; }
+  .dg .move kbd, .dg .move small { display: none; }
+  .dg .kit-info, .dg .move.lit small { min-height: 3em; font-size: .95em; line-height: 1.3; padding: .2em .6em; text-align: left; }
+  .dg .kit-info::after { content: ' · Chạm chiêu để xem.'; font-weight: 700; }
+  .dg .move.lit small { position: absolute; left: 0; right: 0; bottom: 0; display: block; background: #fff0c2; border-radius: .6em; }
+  .dg .go { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .45em; }
+  .dg .go .segs { flex: 1 1 70%; }
+  .dg .go .btn.seg { min-height: 30px; }
+  .dg .go .btn.big { flex: 1 1 40%; min-height: 40px; font-size: 1.15em; }
+  /* biển tên: nút Mời ra đứng bên cạnh, biển thứ hai và thứ tư thấp hơn một nấc */
+  .dg .lobby .sign { flex-direction: row; gap: .2em; }
+  .dg .lobby .sign.low { padding-top: 3.6em; }
+  .dg .lobby .plate { max-width: 10.5em; padding-inline: .4em; }
+  .dg .lobby .plate strong { font-size: .92em; }
+  .dg .lobby .plate small { white-space: normal; text-align: center; line-height: 1.15; }
 }
+/* thanh địa chỉ của trình duyệt ăn mất một khúc: kéo biển tên lên chân nhân vật để không chạm ô chat */
+@media (max-width: 600px) and (max-height: 700px) and (orientation: portrait) { .dg .lobby .signs { top: -2.8em; } }
 /* điện thoại nằm ngang: cột menu có thêm hàng chọn chương nên bỏ lời phụ, thu khoảng cách cho khỏi đè nhau */
 @media (max-height: 520px) {
   .dg .over-end .pic { width: 4em; height: 4em; }
