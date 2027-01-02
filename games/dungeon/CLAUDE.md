@@ -154,7 +154,7 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - Đổi số thì chạy `npx tsx tools/treant.ts --runs 42 --level 0|1|2 --fate saved|slain --seed <số mới>`, chỉnh trên một bộ hạt rồi lấy số cuối trên bộ khác, và `--tactic trunk` để so với nhóm chỉ đánh thân. Hai số phận phải lệch nhau dưới 15% thời gian: chỉnh bằng `TIGER.fang`.
 
 ## Chương 4: Núi Cáo (còn ẩn)
-Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; `pass`, `foxden` hiện là phòng đá tạm. Mã đã giữ chỗ hết ở `types.ts`, số ở `BALL`, `KIEU`, `SMOKE`, `FOX`; chỗ ghi TẠM là số hay hình mượn.
+Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; `pass` hiện là phòng đá tạm, trùm của `foxden` còn là lớp tạm. Mã đã giữ chỗ hết ở `types.ts`, số ở `BALL`, `KIEU`, `SMOKE`, `FOX`; chỗ ghi TẠM là số hay hình mượn.
 - **Số phận con cọp đi vào chương này** (`debtOf` ở `server/fate.ts`), chốt lúc bắt đầu lượt: đi tiếp từ chương 3 thì theo lượt vừa xong, không thì theo số đông `Player.tiger`. Hồ sơ đi kèm tin `cls` lúc vừa vào phòng. Không ai từng gặp cọp thì `fate` để trống: đó là một nhánh riêng, đừng coi là `saved`.
 - `sim.savers` là tên những người từng cứu cọp, có cả trong tin `floor`; không có ai thì tin không mang trường này.
 - Phần thưởng tách theo chương: `fangOf`, `heartOf` nhận thêm chương, số của chương 4 ở `FOX.debt`. Chương 4 không ghi `tigerLast`.
@@ -171,6 +171,16 @@ Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; `p
 - Đưa Cầu (`server/puzzle-putt.ts`): mọi cú cùng một lực, hụt hay vào cầu đều về chỗ đặt nên không có ngõ cụt. Đổi sân (`PUTT` ở `ch4-fair.ts`) thì hố nào cũng phải dội một hay hai lần mới tới, không đánh thẳng vào được (có test).
 - Người áo trắng và cảnh cuối tầng không phải quái: server chỉ báo bằng sự kiện `fox` (`server/fair.ts`), chỗ đứng là hàm của giờ (`shared/fair-scene.ts`), client đưa vào `actors` như quái giả. Cảnh không khoá chân ai.
 - Hình ở `render/stage-ball.ts`, đồ đeo ở `render/foes-fair.ts`. Món trang trí khai ở `ball.decor` của tầng, gộp chung lô với vỏ rừng. Anh đào là cây rìa (`sakura` ở `looks.ts`: phần cây sát sân), nên tán tự lùi khỏi sân và tự hạ ở cạnh gần camera; cánh hoa bay ở `render/stage-petals.ts`. Tầng bị lật theo hạt: món cao như torii phải chọn cạnh xa camera bằng `k.sx`, `k.sz`, xem `quay`.
+
+### Hang Cáo (tầng `foxden`)
+- **Khói hoá gà:** số ở `SMOKE`, phần dùng chung ở `shared/smoke.ts`, luật ở `server/smoke.ts`. Lư trúng đòn hay được bấm E thì 0,8 giây sau phun; vòng báo là đúng `inSmoke`, chỉ xét tâm người và quái. Lư hồi nhanh hơn khi đông người (`cd` theo cỡ nhóm).
+- Người là gà nằm ở `MoveState.hen`, `flap`: máy mình tự đếm lúc hết và tự chỉnh đà, nên mạng trễ không giật. Tốc độ gà nhân trong `step`, đừng nhân thêm ở `pace.ts`. Gà thoát sớm ở `Game` nên mọi nút đánh, chiêu, E tự khoá; nút mới của client thì khoá thêm ở `use.ts`, `pads.ts`.
+- Quái là gà: `Foe.hen`, gửi bằng `EF.HEN`. Khói thắng lợn của Circe, còn Hoá Lợn bỏ qua con đang là gà. Quái không nhắm gà (`visible` ở `foes.ts`), cả nhóm là gà thì chỉ đuổi (`tail`).
+- **Chui Lỗ** (`server/puzzle-burrow.ts`): vật cản của lỗ mang cờ `Solid.hole`, chỉ gà đi lọt. Hết làm gà giữa lỗ thì bị đẩy ra một đầu. Xê lư, lỗ hay phiến thì chạy `tests/smoke.test.ts`: từ khói tới phiến phải dưới 4 giây.
+- Cáo Con ở `server/vixen.ts`, Bóng Áo Trắng ở `server/singer.ts`. Bài hát gửi bằng sự kiện `fox` `song`, client chỉ vẽ dải, không tự tính lúc hát trọn.
+- Điện Chín Đuôi mới dựng sân: chỗ thả cầu, đường kiệu, chỗ trùm đậu nằm ở `floor.smoke.hall`.
+- Hình ở `render/stage-den.ts`, gà ở `render/hens.ts`. Cả đồ đạc gộp vào `BatchedMesh`, nên hình nào cũng phải qua `merge` (lô không trộn được hình có và không có chỉ mục). Khói vẽ dưới vùng báo đòn bằng `fadeOver`.
+- Xê đồ có hộp chắn cũng đổi đường đi của quái, nên đo lại: `npx tsx tools/smoke.ts --runs 400 --size 1..2 --level 1 --seed <số mới>` (cỡ 3, 4 là 240 lượt), từng cặp cùng hạt giữa nhóm dùng lư và nhóm lờ nó. Mốc: nhanh hơn hoặc mất máu ít hơn từ 15% ở ít nhất 3 cỡ nhóm; quái là gà 8 đến 25% thời gian, người dưới 8%. `--floor` đi trọn tầng.
 
 ## Thử
 - `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3, 4 thêm được số phận con cọp: `?thu=c3:3:slain`, `?thu=c4:1:none` (chưa từng gặp); chương 4 không ghi gì thì là đã cứu. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.
