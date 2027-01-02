@@ -10,14 +10,16 @@ import { BASE, LOOKS, type Look } from './looks.ts';
 import { VOID } from './stage-env.ts';
 import { DETAIL, U } from './cutaway.ts';
 import { LAMP } from './stage-lantern.ts';
+import { setStone } from './stone.ts';
 import { warned } from './tele.ts';
 
 type Preset = BasePreset & { shadow: number };
 const PRESETS: Record<Quality, Preset> = {
   low: { dpr: 1, grow: 1, shadow: 1024, ao: 0, bloom: false, msaa: 2 },
   medium: { dpr: 1, shadow: 1024, ao: 0, bloom: true, msaa: 2 },
-  high: { dpr: 1.25, shadow: 2048, ao: 4, bloom: true, air: true, mirror: true, msaa: 4 },
-  ultra: { dpr: 2, shadow: 4096, ao: 6, bloom: true, air: true, mirror: true, msaa: 4 },
+  // gộp khung dựng lại chi tiết từ nhiều khung, nên vẽ ở 0,85 mà vẫn nét như vẽ đủ
+  high: { dpr: 0.85, grow: 1.88, shadow: 2048, ao: 4, bloom: true, air: true, mirror: true, msaa: 0, taa: true, shutter: 1 / 80, maps: 1024 },
+  ultra: { dpr: 2, shadow: 4096, ao: 6, bloom: true, air: true, mirror: true, msaa: 0, taa: true, shutter: 1 / 80, maps: 2048 },
 };
 /** trại đêm trước cổng hầm: trăng lạnh sau lưng cổng, lửa trại ấm phía trước */
 const CAMP: Look = { sky: 0x6f8cff, ground: 0x33203a, moon: 0xa4bcff, shade: [0.025, 0.035, 0.095], tint: [1.06, 1.0, 0.95], fog: [0x151b3d, 24, 62], sun: [-0.45, 0.8, -0.35], hemi: 0.7, key: 1.6, mist: [0.09, 0.14, 0.27, 0.9, -0.25, 1.1] };
@@ -37,7 +39,7 @@ export const CUE = { ring: new THREE.Uniform(new THREE.Vector4(0, 0, 0, 0)), col
 // hậu kỳ không nhận mảng uniform nên gói 8 vùng vào ma trận: mỗi cột a, b là một đoạn (x0, z0, x1, z1), rad là 8 bề dày đầu đoạn rồi 8 bề dày cuối đoạn (quạt thì loe dần)
 export const HOT = { a: new THREE.Matrix4(), b: new THREE.Matrix4(), rad: new THREE.Matrix4() };
 /** sương của hậu kỳ, đọc lại mỗi khung nên đổi tầng là gán thẳng */
-export const MIST = { base: -0.9, height: 1.5, density: 1.6, color: new THREE.Color(), size: 5.5 };
+export const MIST = { base: -0.9, height: 1.5, density: 1.6, color: new THREE.Color(), size: 5.5, even: 0 };
 const SHADES = ['none', 'twin', 'veil', 'eye'] as const;
 /** giây chuyển tầm nhìn, tông màu */ const FADE = 0.4;
 
@@ -112,17 +114,17 @@ export class Gfx implements GfxApi {
   private envMap: EnvMap | null = null;
   private dark = 0;
   private darkTo = 0;
-  private sunDir = new THREE.Vector3(0.45, 1, 0.2).normalize();
+  private sunDir = new THREE.Vector3(...BASE.sun).normalize();
   private w = 1; private h = 1;
   private sightR = 4; private sightOn = 0; private sightBlack = 0; private sightTo = 0; private blackTo = 0;
   private shadeTo: (typeof SHADES)[number] = 'none';
-  private tone = [0, 0, 0]; /** độ mạnh thật của ba chớp */ private bolt = [0, 0, 0]; private clock = 0;
+  private tone = [0, 0, 0]; /** độ mạnh thật của ba chớp */ private bolt = [0, 0, 0]; private clock = 0; private beat = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.pipe = createPipeline({
       canvas, scene: this.scene, camera: this.camera, presets: PRESETS, level: 'high', cssSize: false,
       size: () => [this.w, this.h],
-      ao: { color: 0x120c2a, radius: 1.3, power: 1.9, thickness: 0.6, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.7 },
+      ao: { color: 0x120c2a, radius: 1.3, power: 1.9, thickness: 0.6, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.9, maps: { count: 2, height: 4.2, flame: 0.45 } },
       bloom: { intensity: 0.85, threshold: 0.92, smoothing: 0.2, radius: 0.7 },
       air: { lamps: 0.0022, mist: MIST }, clarity: 0.12,
       grade: { glsl: GRADE, uniforms: GU },
@@ -140,7 +142,7 @@ export class Gfx implements GfxApi {
     this.look = typeof f === 'string' ? SKIES[f] : LOOKS[f.look];
     this.after = typeof f === 'string' ? undefined : LOOKS[f.look].after;
     this.turn = this.turnTo = this.airy = this.airyTo = 0;
-    this.sunDir.fromArray(this.look.sun ?? [0.45, 1, 0.2]).normalize();
+    this.sunDir.fromArray(this.look.sun ?? BASE.sun).normalize();
     this.envMap?.dispose();
     this.envMap = createEnvMap(this.renderer, { sky: this.look.sky, horizon: this.look.horizon ?? BASE.horizon, ground: this.look.ground, sunColor: this.look.envSun ?? BASE.envSun, sunDir: [0.4, 0.5, 0.3] });
     this.scene.environment = this.envMap.texture;
@@ -162,13 +164,13 @@ export class Gfx implements GfxApi {
     const fa = a.fog ?? [VOID, 38, 75], fz = z.fog ?? fa;
     hex(this.scene.background as THREE.Color, fa[0], fz[0]); hex(fog.color, fa[0], fz[0]); fog.near = num(fa[1], fz[1]) + this.airy; fog.far = num(fa[2], fz[2]) + this.airy;
     const m = a.mist.map((v, i) => num(v, z.mist?.[i]));
-    MIST.color.setRGB(m[0], m[1], m[2]); MIST.density = m[3]; MIST.base = m[4]; MIST.height = m[5];
+    MIST.color.setRGB(m[0], m[1], m[2]); MIST.density = m[3]; MIST.base = m[4]; MIST.height = m[5]; MIST.even = a.fog ? 0 : 0.75; // trong hầm sương nằm dưới vực: để nó cuộn thì nền loang lổ, tranh mắt với sàn
     hex(this.hemi.color, a.sky, z.sky); hex(this.hemi.groundColor, a.ground, z.ground); hex(this.moon.color, a.moon, z.moon);
     this.sky = [num(a.hemi ?? 0.85, z.hemi), num(a.key ?? 1.35, z.key)];
     vec(GU.shade.value, a.shade, z.shade); vec(GU.tint.value, a.tint, z.tint);
     vec(U.rim.value, a.rim ?? BASE.rim, z.rim); vec(U.cap.value, a.cap ?? BASE.cap, z.cap); vec(U.unseen.value, a.unseen ?? BASE.unseen, z.unseen);
     const s = a.shaft ?? BASE.shaft, e = z.shaft ?? s;
-    vec(U.ray.value, s.ray, e.ray); vec(U.pool.value, s.pool, e.pool); vec(U.spark.value, s.spark, e.spark); vec(U.dust.value, s.dust, e.dust); U.bars.value = num(s.bars, e.bars);
+    vec(U.ray.value, s.ray, e.ray); vec(U.pool.value, s.pool, e.pool); vec(U.spark.value, s.spark, e.spark); vec(U.dust.value, s.dust, e.dust);
     U.rain.value = num(a.rain ?? 0, z.rain);
     // bóng lá dùng lớp bóng mây chung cả trang: diện mạo không khai thì về 0
     const l = a.leaves ?? BASE.leaves, k = z.leaves ?? l;
@@ -201,11 +203,12 @@ export class Gfx implements GfxApi {
   get shaker() { return this.pipe.shaker; }
   get flare() { return this.pipe.flare; }
   get pixelRatio(): number { return this.pipe.pixelRatio; }
+  /** người chơi bật "Giảm chuyển động": bỏ nhoè */ set calm(on: boolean) { this.pipe.calm = on; }
   settle(o?: { all?: boolean }): Promise<void> { return this.pipe.settle(o); }
   adapt(): void { this.pipe.adapt(); }
   setQuality(q: Quality): void {
     const { shadow } = PRESETS[q];
-    DETAIL.grass = { low: 0, medium: 0.5, high: 1, ultra: 1 }[q];
+    DETAIL.grass = { low: 0, medium: 0.5, high: 1, ultra: 1 }[q]; setStone(q);
     this.moon.shadow.mapSize.set(shadow, shadow);
     this.moon.shadow.map?.dispose(); this.moon.shadow.map = null;
     this.pipe.setQuality(q); this.resize();
@@ -229,6 +232,7 @@ export class Gfx implements GfxApi {
     this.moon.position.copy(this.moon.target.position).addScaledVector(this.sunDir, 40);
     this.moon.target.updateMatrixWorld();
     this.fade(dt);
+    const i = this.pipe.preset.taa ? SIFT[this.beat++ & 15] : 0; U.sift.value.set(i & 3, i >> 2);
     // chớp rọi sáng kẽ của vùng báo làm mất sọc: sóng ép thì bẻ cong sọc. Nổ ngay cạnh vùng báo thì cả hai dịu đi, chỉ trong khung này
     const { lights, ring } = this.pipe.flare, k = ring.k;
     lights.forEach((l, i) => { this.bolt[i] = l.power; l.power *= 1 - warned(l.at.x, l.at.z); });
@@ -238,6 +242,8 @@ export class Gfx implements GfxApi {
   }
 }
 /** giây trời chuyển */ const CLEAR_UP = 5;
+/** Gộp khung thì hoa văn chấm đổi ô mỗi khung: mỗi điểm lần lượt qua đủ 16 ngưỡng, xen kẽ cao thấp, nên chấm trộn thành trong mờ đều. */
+const SIFT = [0, 1, 5, 4, 2, 3, 7, 6, 10, 11, 15, 14, 8, 9, 13, 12];
 const TMP = new THREE.Color(), TMV = new THREE.Vector3();
 const R = new THREE.Vector3(), Up = new THREE.Vector3();
 

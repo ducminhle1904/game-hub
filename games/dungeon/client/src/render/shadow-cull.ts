@@ -26,6 +26,8 @@ function fit(cam: THREE.Camera, sun: THREE.Camera): void {
 export function cullShadow(m: THREE.BatchedMesh): void {
   const draw = THREE.BatchedMesh.prototype.onBeforeShadow;
   m.onBeforeShadow = (r, o, cam, sun, g, mat, group) => {
+    // bản đồ bóng của đuốc (`lampmap.ts` của core) nhìn từ trên xuống, khung của nó hẹp sẵn: cắt theo khung của trăng là mất bóng của món ngay ngoài màn hình
+    if (!(sun as THREE.OrthographicCamera).isOrthographicCamera) { draw.call(m, r, o, cam, sun, g, mat, group); return; }
     if (frame !== r.info.render.frame) { frame = r.info.render.frame; fit(cam, sun); }
     draw.call(m, r, o, cam, view, g, mat, group);
   };

@@ -7,6 +7,8 @@ import { shadowOf, shadowSolution } from '../../../shared/lantern.ts';
 import type { FloorData, V2 } from '../../../shared/types.ts';
 import { glow, MAT } from './materials.ts';
 import type { ObjView } from './stage-objs.ts';
+import { LOOKS } from './looks.ts';
+import { WATER_GLSL, waterUniforms } from './water.ts';
 
 /** Đèn rước lúc đang vẽ: main.ts ghi mỗi khung, cảnh, nhân vật và lớp chỉnh màu cùng đọc. r = 0 là đang tắt. */
 export const LAMP = { on: false, x: 0, z: 0, r: 0, /** độ cao ruột đèn */ y: 1, /** ai đứng đâu, để vẽ bóng người ở câu đố */ bodies: [] as V2[], /** Kẻ Dắt Hồn thật đang in bóng ở đây (actors.ts ghi mỗi khung) */ cast: null as V2 | null };
@@ -230,13 +232,22 @@ export class LampStage {
     const g = merge([...[-1, 1].flatMap((s) => [bank(half, w, cx + s * (2.4 + half / 2), z0 - w / 2), bank(half, w, cx + s * (2.4 + half / 2), z1 + w / 2)]),
       bank(w, z1 - z0, x0 - w / 2, cz), bank(w, z1 - z0, x1 + w / 2, cz)]);
     const water = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      uniforms: { t: this.eu.t }, transparent: true, depthWrite: false,
-      vertexShader: 'varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform float t; varying vec2 p;
-void main(){ float a = sin(p.x * .9 + t * .7 + sin(p.y * .6 + t * .4) * 2.), b = sin(p.y * 1.3 - t * .9 + sin(p.x * .5) * 2.);
-  float glint = smoothstep(.82, 1., a * b);
-  gl_FragColor = vec4(mix(vec3(.008, .006, .03), vec3(.18, .12, .45), glint), .92); }`,
+      uniforms: { ...waterUniforms(LOOKS.lantern), t: this.eu.t, uIn: { value: new THREE.Vector4(cx, cz, (x1 - x0) / 2, (z1 - z0) / 2) } }, transparent: true, depthWrite: false,
+      vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `uniform float t; uniform vec4 uIn; varying vec3 vW;
+${WATER_GLSL}
+void main(){
+  vec2 p = vW.xz, q = abs(p - uIn.xy);
+  // cách chân tường; dải bắc nam còn cách hai mép lối hành lang (2,4 m)
+  float d = max(length(max(q - uIn.zw, 0.)), 0.);
+  if (q.y > uIn.w) d = min(d, abs(q.x - 2.4));
+  vec3 c = nuoc(vW, t, vec2(t * .18, t * .07), .18, d, vec3(.075, .045, .19), vec3(.007, .004, .028));
+  float a = sin(p.x * .9 + t * .7 + sin(p.y * .6 + t * .4) * 2.), b = sin(p.y * 1.3 - t * .9 + sin(p.x * .5) * 2.);
+  c += vec3(.14, .09, .36) * smoothstep(.72, 1., a * b) * .8;
+  c = mix(c, vec3(.5, .42, .85), bo(d, p, t) * .75);
+  gl_FragColor = vec4(c, .94); }`,
     }));
+    water.name = 'sông Bến Hồn';
     this.root.add(water);
   }
   /** phướn đứng sát tường, chừa cửa; mỗi màu một lô */

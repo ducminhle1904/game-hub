@@ -12,6 +12,7 @@ import type { WildLook } from './looks.ts';
 import { glow, MAT } from './materials.ts';
 import type { ObjView } from './stage-objs.ts';
 import { stream, type Stream } from './stage-tide.ts';
+import { BARS } from './tele.ts';
 
 /** thân xoay quanh mặt cắt của gốc; nằm hẳn thì ngọn chạm đất nên quá vuông góc một chút */
 const PIVOT = 0.5, REST = Math.PI / 2 + 0.045;
@@ -127,8 +128,8 @@ export class FellView {
     this.ghost = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { k: this.shade, t: U.time },
       vertexShader: 'varying vec2 p; void main(){ p = vec2(position.x * 2., position.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform float k, t; varying vec2 p;
-void main(){ float side = smoothstep(1., .8, abs(p.x)), end = smoothstep(0., .04, p.y) * smoothstep(1., .9, p.y), chev = step(.6, fract(p.y * 7. - abs(p.x) * .7 - t * .8));
+      fragmentShader: `uniform float k, t; varying vec2 p; ${BARS}
+void main(){ float side = smoothstep(1., .8, abs(p.x)), end = smoothstep(0., .04, p.y) * smoothstep(1., .9, p.y), chev = bars(.6, p.y * 7. - abs(p.x) * .7 - t * .8);
   gl_FragColor = vec4(.96, .97, .9, k * side * end * (.16 + .16 * chev)); }`,
     }));
     this.ghost.renderOrder = 2; this.ghost.position.y = 0.13; this.root.add(this.ghost);

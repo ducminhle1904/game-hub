@@ -1,5 +1,5 @@
 // Vỏ rừng: đất chạy ra ngoài mép phòng, hàng cây rìa, bụi thấp, cỏ, vật có hộp chắn, trụ và cổng. Chỗ đặt tính từ `FloorData.wild`, tất định theo hạt.
-// Trong sân không có tán: tán gần nhất cách mép phòng 1,5 m, cây ở cạnh quay về camera luôn hạ (`lowerVert(true)`), rậm là nhờ bụi thấp và bóng lá (`CLOUD`).
+// Trong sân không có tán: tán gần nhất cách mép phòng 1,5 m, cây ở cạnh quay về camera luôn hạ (`lowerVert('rim')`), rậm là nhờ bụi thấp và bóng lá (`CLOUD`).
 import * as THREE from 'three';
 import { cullShadow } from './shadow-cull.ts';
 import { rng } from '@hub/core/math.ts';
@@ -7,6 +7,7 @@ import { buildGrass, type Grass } from '@hub/core/render/grass.ts';
 import { yardOf } from '../../../shared/treant.ts';
 import type { ClumpKind, FloorData, Wild } from '../../../shared/types.ts';
 import { DETAIL } from './cutaway.ts';
+import { dapple, leafy, soil } from './foliage.ts';
 import { DEN_OVER, LANTERN, LANTERN_NODE, OVER, TREES, wood } from './forest-shapes.ts';
 import { LOOKS, type WildLook } from './looks.ts';
 import { MAT, shiny, surface } from './materials.ts';
@@ -19,8 +20,11 @@ const OUT = 24, CHUNK = 24, SETBACK = 1.5, /** cây gần mép hơn mức này m
 /** quanh sân Mộc Tinh: cây, bụi sâu hơn chừng này m thì không trồng, cỏ thưa còn chừng này phần */
 const THIN = { tree: 9, low: 3.5, grass: 0.4 };
 const RIM = surface({ vertexColors: true, roughness: 0.9 }, 'rim'), LOW = surface({ vertexColors: true, roughness: 0.9 });
-const DRY = surface({ vertexColors: true, roughness: 0.96 });
-export const WET = shiny(surface({ vertexColors: true, roughness: 0.72 }), { amount: 0.8, rim: 1.2, blur: 0, far: 0, wet: 0.55 });
+/** tán và bụi: lá mỏng cho nắng xuyên qua */
+const CROWN = dapple(leafy(surface({ vertexColors: true, roughness: 0.9 }, 'rim'))), BUSH = dapple(leafy(surface({ vertexColors: true, roughness: 0.85 }, true)));
+dapple(leafy(LOW, 0.3));
+const DRY = soil(surface({ vertexColors: true, roughness: 0.96 }));
+export const WET = shiny(soil(surface({ vertexColors: true, roughness: 0.72 })), { amount: 0.8, rim: 1.2, blur: 0, far: 0, wet: 0.55 });
 
 /** Khoảng cách ra ngoài mép phòng hay lối đi (0 = đang ở trong) và hướng ra ngoài, trên lưới 1 m. */
 export class Rim {
@@ -105,7 +109,7 @@ export class Forest {
     const tint = (hex: number, k = 0.12) => { const c = new THREE.Color(hex), v = 1 + (rand() - 0.5) * k * 2; return c.multiplyScalar(v); };
 
     // cây đứng sâu thì bóng không tới sân, mà bóng của cả rừng nặng hơn phần nhìn thấy
-    const close: Item[] = [], deep: Item[] = [];
+    const close: Item[] = [], deep: Item[] = [], closeTop: Item[] = [], deepTop: Item[] = [], lush = DETAIL.grass >= 1;
     // sân Mộc Tinh camera lùi xa nhất, thấy nhiều cây nhất: ở đó chỉ cây có bóng chạm tới sân mới đổ bóng, cây và bụi khuất sâu sau hàng đầu thì bỏ
     const sun = LOOKS[f.look].sun ?? [0, 1, 0], around = this.yardNear(f), idle = (x: number, z: number, T: (typeof TREES)[number], s: number) => {
       const k = (T.y * s) / sun[1]; return around(x, z) && rim.at(x - sun[0] * k, z - sun[2] * k) > T.r * s + 0.8;
@@ -115,14 +119,14 @@ export class Forest {
       if (hall && Math.hypot(t.x - hall.x, t.z - hall.z) < 5.5) continue;
       if (decor.some((d) => !d.y && d.m !== 'ledge' && Math.hypot(t.x - d.x, t.z - d.z) < (f.ball && d.m === 'torii' ? 5 : 2.6))) continue;
       if (around(t.x, t.z) && rim.at(t.x, t.z) > THIN.tree) continue;
-      const T = TREES[t.kind], trees = rim.at(t.x, t.z) < CAST && !idle(t.x, t.z, T, t.s) ? close : deep, y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
-      if (!T.trunk) { trees.push({ g: T.crown, x: t.x, y: y + T.y, z: t.z, r: t.yaw, s, c: tint(0xc8d0c8, 0.14) }); continue; }
+      const T = TREES[t.kind], near = rim.at(t.x, t.z) < CAST && !idle(t.x, t.z, T, t.s), trees = near ? close : deep, tops = near ? closeTop : deepTop, y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
+      if (!T.trunk) { tops.push({ g: T.crown, x: t.x, y: y + T.y, z: t.z, r: t.yaw, s, c: tint(0xc8d0c8, 0.14) }); continue; }
       // anh đào, phong mang màu sẵn
       const own = T.crown === 'sakura_crown' || T.trunk === 'maple', bark = tint(own ? 0xffffff : look.bark);
       trees.push({ g: T.trunk, x: t.x, y, z: t.z, r: t.yaw, s, c: bark }, { g: `${T.trunk}_over`, x: t.x, y: y + OVER * t.s, z: t.z, r: t.yaw, s, c: bark });
-      trees.push({ g: T.crown, x: t.x + (T.x * c + T.z * sn) * t.s, y: y + T.y * t.s, z: t.z + (T.z * c - T.x * sn) * t.s, r: t.yaw, s, c: tint(own ? 0xffffff : look.leaf[Math.floor(rand() * 3)], 0.14) });
+      tops.push({ g: near && lush ? `${T.crown}_lush` : T.crown, x: t.x + (T.x * c + T.z * sn) * t.s, y: y + T.y * t.s, z: t.z + (T.z * c - T.x * sn) * t.s, r: t.yaw, s, c: tint(own ? 0xffffff : look.leaf[Math.floor(rand() * 3)], 0.14) });
     }
-    this.batch(close, RIM, true); this.batch(deep, RIM, false);
+    this.batch(close, RIM, true); this.batch(deep, RIM, false); this.batch(closeTop, CROWN, true); this.batch(deepTop, CROWN, false);
 
     const low: Item[] = [], G = 1.05;
     for (let j = 0; j * G < rim.h - 1; j++) for (let i = 0; i * G < rim.w - 1; i++) {
@@ -130,7 +134,7 @@ export class Forest {
       if (d < 0.55 || d > 11 || z < band[0] + 0.4 || z > band[1] - 0.4 || a > 0.92 - d * 0.06 || wild.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 1)) continue;
       if (d > THIN.low && around(x, z)) continue;
       const g = b < 0.44 ? 'shrub' : b < 0.8 ? 'fern' : b < 0.93 ? 'pebble' : 'shroom', k = g === 'shrub' && d < 1.1 ? 0.75 : 1;
-      low.push({ g, x, y: high(x, z), z, r, s: [s * k, s * k, s * k], c: g === 'pebble' ? tint(look.stone) : g === 'shroom' ? tint(0xe8dccb) : tint(b < 0.2 ? look.leaf[Math.floor(rand() * 3)] : look.low, 0.16) });
+      low.push({ g: lush && d < 2.6 && (g === 'shrub' || g === 'fern') ? `${g}_lush` : g, x, y: high(x, z), z, r, s: [s * k, s * k, s * k], c: g === 'pebble' ? tint(look.stone) : g === 'shroom' ? tint(0xe8dccb) : tint(b < 0.2 ? look.leaf[Math.floor(rand() * 3)] : look.low, 0.16) });
     }
     // đá cuội dọc bờ suối che mép thẳng của mặt nước
     for (const c of cells(f.fell?.brook ?? [], 0)) for (let side = 0; side < 4; side++) {
@@ -156,17 +160,24 @@ export class Forest {
     }
     for (const p of wild.posts) if (!frames.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2.5)) solid.push({ g: 'post', x: p.x, y: 0, z: p.z, r: rand() * 6.283, s: [1, 0.9 + rand() * 0.25, 1], c: tint(look.bark) });
     for (const o of wild.sets) for (const [g, y] of [[o.kind, 0], [`${o.kind}_over`, o.kind === 'den' ? DEN_OVER : OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
+    const leaves: Item[] = [];
     for (const d of decor) {
       if (d.m === 'kieu') continue;
       const r = (d.r * Math.PI) / 180, y = d.y ?? 0, k = 's' in d && d.s ? d.s : 1, s: Item['s'] = [k, k, k], name = `${pass ? 'pass' : 'fair'}_${d.m}`;
       solid.push({ g: name, x: d.x, y, z: d.z, r, s, c: white });
       if (!d.y && d.m !== 'ledge') solid.push({ g: `${name}_over`, x: d.x, y: y + (d.m.startsWith('cliff') ? DEN_OVER : OVER) * k, z: d.z, r, s, c: white });
+      // tán phong bày trong sân là lá, vẽ bằng chất liệu lá như tán cây rìa
+      if (pass && d.m === 'maple') { const T = TREES.find((o) => o.trunk === 'maple')!, c = Math.cos(r), sn = Math.sin(r); leaves.push({ g: lush ? `${T.crown}_lush` : T.crown, x: d.x + (T.x * c + T.z * sn) * k, y: y + T.y * k, z: d.z + (T.z * c - T.x * sn) * k, r, s, c: white }); }
     }
     for (const p of f.props) if (p.m === LANTERN) solid.push({ g: LANTERN_NODE, x: p.x, y: p.y ?? 0, z: p.z, r: (p.r * Math.PI) / 180, s: [p.s ?? 1, p.s ?? 1, p.s ?? 1], c: white });
-    this.batch(solid, MAT.wall, true);
+    this.batch(solid.filter((o) => o.g !== 'bush'), MAT.wall, true); this.batch([...solid.filter((o) => o.g === 'bush'), ...leaves], BUSH, true);
 
     if (LOOKS[f.look].rain) { this.rain = new Rain(); this.root.add(this.rain.mesh); }
     if (LOOKS[f.look].sakura) { this.petals = new Petals(); this.root.add(this.petals.mesh); }
+  }
+  /** trong sân nhưng sát mép: cách bìa dưới 1,3 m */
+  private fringe(rim: Rim, x: number, z: number): boolean {
+    return rim.at(x, z) <= 0 && (rim.at(x + 1.3, z) > 0 || rim.at(x - 1.3, z) > 0 || rim.at(x, z + 1.3) > 0 || rim.at(x, z - 1.3) > 0);
   }
   /** chỗ này có nằm quanh sân Mộc Tinh không */
   private yardNear(f: FloorData): (x: number, z: number) => boolean {
@@ -182,8 +193,9 @@ export class Forest {
       for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) {
         const x = rim.x0 + ci + i, z = rim.z0 + cj + j, d = rim.at(x, z), k = 0.93 + n1(x * 1.7 + 40, z * 1.7) * 0.14;
         near = Math.min(near, d);
+        const edge = d + (n1(x * 0.8 + 3, z * 0.8) - 0.5) * 1.8 + (this.fringe(rim, x, z) ? 0.5 : 0);
         pos.push(x, high(x, z), z);
-        c.copy(earth).lerp(moss, smooth(0.38, 0.68, n1(x * 0.17, z * 0.17) * 0.65 + n1(x * 0.5 + 9, z * 0.5) * 0.35)).lerp(far, smooth(0, 2.4, d)).multiplyScalar(k);
+        c.copy(earth).lerp(moss, smooth(0.38, 0.68, n1(x * 0.17, z * 0.17) * 0.65 + n1(x * 0.5 + 9, z * 0.5) * 0.35)).lerp(far, smooth(0, 2.4, edge)).lerp(low, 0.4 * smooth(0.1, 1.6, edge) * (1 - smooth(4, 8, d))).multiplyScalar(k);
         col.push(c.r, c.g, c.b);
         // đổi chéo xen kẽ để không lộ hàng
         if (i < w && j < h && z > this.band[0] - 0.01 && z < this.band[1] - 0.99) { const a = j * (w + 1) + i, b = a + 1, e = a + w + 1, g = e + 1; if ((i + j) % 2) ix.push(a, e, b, b, e, g); else ix.push(a, e, g, a, g, b); }
@@ -195,7 +207,7 @@ export class Forest {
       if (near > 7) continue;
       const grass = buildGrass({
         on: g, density: around(rim.x0 + ci + w / 2, rim.z0 + cj + h / 2) ? 9 * THIN.grass : 9, height: 0.34, width: 0.06, seed: Math.floor(rand() * 1e6), vivid: 1.3,
-        grow: (p, color) => { const d = rim.at(p.x, p.z), k = d <= 0 ? (n1(p.x * 0.45, p.z * 0.45) > 0.72 ? 0.16 : 0) : smooth(0, 1, d) * (1 - smooth(4.5, 7, d)); color.lerp(low, 0.35 * smooth(0, 1.5, d)); return k; },
+        grow: (p, color) => { const d = rim.at(p.x, p.z), k = d <= 0 ? (this.fringe(rim, p.x, p.z) && n1(p.x * 1.1, p.z * 1.1) > 0.45 ? 0.4 : n1(p.x * 0.45, p.z * 0.45) > 0.72 ? 0.16 : 0) : smooth(0, 1, d) * (1 - smooth(4.5, 7, d)); color.lerp(low, 0.35 * smooth(0, 1.5, d)); return k; },
       });
       // mỗi mảng tự loại khi ngoài khung, và chỉ vẽ một lượt thay vì mặt sau rồi mặt trước
       grass.mesh.geometry.boundingSphere = g.boundingSphere!.clone(); grass.mesh.frustumCulled = true; (grass.mesh.material as THREE.Material).forceSinglePass = true; grass.mesh.name = 'cỏ';
@@ -225,7 +237,7 @@ export class Forest {
     let v = 0;
     for (const o of items) if (!geos.has(o.g)) { geos.set(o.g, -1); v += wood(o.g).attributes.position.count; }
     const bm = new THREE.BatchedMesh(items.length, v, 1, mat);
-    bm.castShadow = cast; cullShadow(bm); bm.receiveShadow = true; bm.sortObjects = false; bm.name = mat === RIM ? 'cây rìa' : cast ? 'vật rừng' : 'bụi thấp';
+    bm.castShadow = cast; cullShadow(bm); bm.receiveShadow = true; bm.sortObjects = false; bm.name = mat === RIM ? 'cây rìa' : mat === CROWN ? 'tán cây' : mat === BUSH ? 'bụi cản' : cast ? 'vật rừng' : 'bụi thấp';
     for (const g of geos.keys()) geos.set(g, bm.addGeometry(wood(g)));
     for (const o of items) { const id = bm.addInstance(geos.get(o.g)!); bm.setMatrixAt(id, m.compose(new THREE.Vector3(o.x, o.y, o.z), q.setFromAxisAngle(up, o.r), new THREE.Vector3(...o.s))); bm.setColorAt(id, o.c); }
     this.batches.push(bm); this.land.add(bm);

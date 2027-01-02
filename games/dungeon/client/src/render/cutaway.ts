@@ -17,8 +17,9 @@ export const U = {
   fieldBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   /** màu theo diện mạo của tầng (`Look`), gfx.ts ghi */
   rim: { value: new THREE.Vector3(...BASE.rim) }, cap: { value: new THREE.Vector3(...BASE.cap) }, unseen: { value: new THREE.Vector3(...BASE.unseen) },
-  ray: { value: new THREE.Vector3(...BASE.shaft.ray) }, pool: { value: new THREE.Vector3(...BASE.shaft.pool) }, spark: { value: new THREE.Vector3(...BASE.shaft.spark) }, dust: { value: new THREE.Vector3(...BASE.shaft.dust) }, bars: { value: 1 },
+  ray: { value: new THREE.Vector3(...BASE.shaft.ray) }, pool: { value: new THREE.Vector3(...BASE.shaft.pool) }, spark: { value: new THREE.Vector3(...BASE.shaft.spark) }, dust: { value: new THREE.Vector3(...BASE.shaft.dust) },
   /** lượng mưa 0..1 */ rain: { value: 0 },
+  /** hoa văn chấm đang dời bao nhiêu ô, gfx.ts ghi */ sift: { value: new THREE.Vector2() },
 };
 /** phần cỏ được vẽ theo mức đồ hoạ, gfx.ts ghi */
 export const DETAIL = { grass: 1 };
@@ -32,14 +33,18 @@ export function setHeroes(list: readonly { x: number; z: number }[], cam: THREE.
   }
 }
 
+/** Tường hạ thành lan can: thân đá dồn lại, mũ tường giữ nguyên dáng nên vẫn là tường có mũ chứ không phải mặt cắt phẳng. */
+const DWARF = /* glsl */ `
+float dwarf(float y){ return y < .5 ? y * .7 : y < 3.2 ? .35 + (y - .5) * .09 : min(.593 + (y - 3.2) * .57, ${LOW_WALL}); }`;
 export const LOWER_PARS = /* glsl */ `
 uniform vec3 uHeroes[4]; uniform vec2 uCamDir;
 float lowerK(vec3 o){ float k = 0.;
   for (int i = 0; i < 4; i++) { vec2 d = o.xz - uHeroes[i].xz; float fwd = dot(d, uCamDir), lat = abs(d.x * uCamDir.y - d.y * uCamDir.x);
     k = max(k, smoothstep(-.9, 1.1, fwd) * (1. - smoothstep(19., 25., lat))); }
-  return k; }`;
-/** Thay project_vertex: hạ theo gốc của từng món nên cả đoạn tường đổi cùng nhau. rim: cây rìa quay trục z ra ngoài phòng; cạnh nào quay về camera thì cây của nó luôn hạ, dù người đứng đâu. */
-export const lowerVert = (rim = false): string => /* glsl */ `
+  return k; }${DWARF}`;
+/** Thay project_vertex: hạ theo gốc của từng món nên cả đoạn tường đổi cùng nhau. rim: cây rìa quay trục z ra ngoài phòng; cạnh nào quay về camera thì cây của nó luôn hạ, dù người đứng đâu.
+ * brick: tường, cột xây bằng đá cao 4 m thì lùn lại thành lan can; món khác cắt phẳng ở `LOW_WALL`, món thấp hơn mức đó giữ nguyên. */
+export const lowerVert = (kind: true | 'rim' | 'brick' = true): string => /* glsl */ `
 mat4 cutM = modelMatrix;
 #ifdef USE_BATCHING
 cutM = modelMatrix * batchingMatrix;
@@ -47,18 +52,18 @@ cutM = modelMatrix * batchingMatrix;
 vec3 cutO = cutM[3].xyz;
 vec4 cutW = cutM * vec4(transformed, 1.0);
 float cutK = lowerK(cutO);
-${rim ? `cutK = max(cutK, smoothstep(-.12, .2, dot(normalize(cutM[2].xz), uCamDir)));
+${kind === 'rim' ? `cutK = max(cutK, smoothstep(-.12, .2, dot(normalize(cutM[2].xz), uCamDir)));
 if (cutO.y > .5) cutW.xz += vec2(sin(uTime * .9 + cutO.x), cos(uTime * .7 + cutO.z)) * .05 * (cutW.y - cutO.y + 1.);` : ''}
-if (cutO.y < .5) { vCap = cutK * step(${LOW_WALL}, cutW.y); cutW.y = mix(cutW.y, min(cutW.y, ${LOW_WALL}), cutK); }
+if (cutO.y < .5) { ${kind === 'brick' ? 'cutW.y = mix(cutW.y, dwarf(cutW.y), cutK);' : `vCap = cutK * step(${LOW_WALL}, cutW.y); cutW.y = mix(cutW.y, min(cutW.y, ${LOW_WALL}), cutK);`} }
 else { cutW.xyz = mix(cutW.xyz, cutO, cutK); }
 vWp = cutW.xyz;
 vec4 mvPosition = viewMatrix * cutW;
 gl_Position = projectionMatrix * mvPosition;`;
 
 export const DITHER_PARS = /* glsl */ `
-uniform vec3 uHold[4], uHeroView[4], uSolid;
+uniform vec3 uHold[4], uHeroView[4], uSolid; uniform vec2 uSift;
 bool held(vec3 p){ for (int i = 0; i < 4; i++) if (distance(p, uHold[i]) < 1.) return true; return false; }
-float bayer4(vec2 p){ ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
+float bayer4(vec2 p){ ivec2 i = ivec2(mod(p + uSift, 4.0)); int k = i.x + i.y * 4;
   float m[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (m[k] + .5) / 16.; }`;
 export const DITHER_MAIN = /* glsl */ `
 { vec3 fv = -vViewPosition;

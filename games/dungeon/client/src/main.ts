@@ -104,7 +104,7 @@ let hoverFoe = 0, fps = 60, last = performance.now(), here = -1, active: FloorRo
 
 // ───────── Giao diện ─────────
 const ui = createUI({
-  prefs: (p) => { audio.volume(p); if (p.quality !== quality) gfx.setQuality((quality = p.quality)); if (room) net.send({ t: 'profile', name: p.name, skin: 0 }); },
+  prefs: (p) => { audio.volume(p); gfx.calm = p.calm; if (p.quality !== quality) gfx.setQuality((quality = p.quality)); if (room) net.send({ t: 'profile', name: p.name, skin: 0 }); },
   solo: (level, chapter) => { net = local; goal = ''; local.open(); pending = { level, chapter }; },
   create: () => { pending = ui.chosen(); enter(null); }, couch: () => openCouch(), join: (code) => enter(code), leave: () => { net.send({ t: 'leave' }); toMenu(); }, refreshRooms: () => void refreshRooms(),
   demo: (s) => { if (camping && room) camp.demo(s); },
@@ -126,7 +126,7 @@ camp.tint = (id) => (couch.on ? couch.colorOf(id) : undefined);
 /** chơi chung: quái vừa trúng đòn lúc nào, để chỉ khi đó mới hiện máu */
 const struck = new Map<number, number>();
 let quality = ui.prefs.quality, pending: Partial<RoomSettings> | null = null;
-gfx.setQuality(quality); audio.volume(ui.prefs);
+gfx.setQuality(quality); gfx.calm = ui.prefs.calm; audio.volume(ui.prefs);
 ctl.busy = () => ui.busy;
 // thử mở tiếng ở mọi cử chỉ: điện thoại có khi chặn lần đầu
 { let heard: AudioContext | null = null; keepAudio((gesture) => { if (gesture) heard = audio.unlock(); return heard; }); }
