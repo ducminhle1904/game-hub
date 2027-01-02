@@ -35,6 +35,10 @@ import { Treant } from './treant.ts';
 import { Wrestler } from './wrestler.ts';
 import { Masker } from './masker.ts';
 import { Putt } from './puzzle-putt.ts';
+import { Burrow } from './puzzle-burrow.ts';
+import { Singer } from './singer.ts';
+import { Smoke } from './smoke.ts';
+import { Vixen } from './vixen.ts';
 
 export interface Parts { spawn(kind: EnemyKind, x: number, z: number, room: number): Foe; list: Part[]; /** loài do bộ phận của tầng lái, và đường đi chung */ brains: ReadonlyMap<EnemyKind, unknown>; nav: Nav }
 /** bộ phận điều khiển theo loại trùm; hầm nến là null khi chơi chung */
@@ -61,6 +65,8 @@ export function createParts(s: Sim): Parts {
   const balls = s.floor.ball && new Balls(s, foes), putt = balls && new Putt(s, balls);
   new Wrestler(s, foes, balls);
   const masker = new Masker(s, foes);
+  const smoke = s.floor.smoke && new Smoke(s, foes), singer = smoke && new Singer(s, foes, smoke);
+  new Vixen(s, foes, smoke);
   const boss = BOSSES[kind]?.(s, foes, s.couch ? null : crypt, tide, lantern, tranh, fell, bamboo) ?? new IdleBoss(s, foes, kind); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
@@ -76,12 +82,12 @@ export function createParts(s: Sim): Parts {
   // combat không có đường báo cho Part nên nghe ké sự kiện trúng đòn
   const emit = base.get(s) ?? s.ev.bind(s);
   base.set(s, emit);
-  s.ev = (e) => { emit(e); if (e.k === 'hit') { foes.onHit(e); mimic.onHit(e); tranh.onHit(e); masker.onHit(e); } };
+  s.ev = (e) => { emit(e); if (e.k === 'hit') { foes.onHit(e); mimic.onHit(e); tranh.onHit(e); masker.onHit(e); singer?.onHit(e); } };
   // Điện Ngủ nghe ké chiêu, đạn, đòn trúng để tính tiếng ồn
   const heard = s.ev, sleep = new Sleep(s, foes);
   s.ev = (e) => { heard(e); sleep.hear(e); };
   sleep.open();
   bamboo?.open();
   // đèn đứng cuối: quái vừa thả trong tick này được xét sáng tối ngay
-  return { brains: foes.brains, nav, spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : []), ...(bamboo ? [bamboo, guide!] : []), ...(balls ? [balls, putt!, new Fair(s)] : [])] };
+  return { brains: foes.brains, nav, spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : []), ...(bamboo ? [bamboo, guide!] : []), ...(balls ? [balls, putt!, new Fair(s)] : []), ...(smoke ? [smoke, singer!, new Burrow(s)] : [])] };
 }

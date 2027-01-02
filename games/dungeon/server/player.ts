@@ -30,6 +30,7 @@ export class Player extends BasePlayer {
   cd: Record<Slot, number> = { a: 0, b: 0, q: 0, r: 0 };
   combo = 0; comboAt = 0;
   /** id quái đang nhấc trên đầu, 0 = không */ held = 0; heldUntil = 0;
+  /** lần gần nhất bị hoá gà; còn là gà hay không xem `m.hen` */ henAt = -99;
   lionUntil = 0; /** đang giữ nút đàn, đang hé mắt */ beating = false; gazing = false;
   shade: Shade | null = null;
   /** giờ hết đội Mũ Hades, hết giơ gương, đáp xuống */ hiddenUntil = 0; mirrorUntil = 0; skyUntil = 0;
@@ -50,7 +51,7 @@ export class Player extends BasePlayer {
 
   /** Đặt lại trạng thái khi vào tầng hoặc đứng dậy sau wipe; không đụng class, phép, số liệu. */
   freshen(hpFrac = 1): void {
-    this.charge = 0;
+    this.charge = 0; this.henAt = -99;
     this.held = this.heldUntil = this.lionUntil = 0; this.beating = this.gazing = false; this.shade = null;
     this.hiddenUntil = this.mirrorUntil = this.skyUntil = 0;
     this.mhp = CLASSES[this.cls].hp + (this.has('vigor') ? 30 : 0) + this.heart;

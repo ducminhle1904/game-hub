@@ -1,6 +1,7 @@
 // Cá tính sáu loài quái. Mọi đòn đều báo trước bằng tele nên né được.
-import { CHAPTER_DMG, ENEMIES, LEAP, LEVEL, MAX_FOES, MOVE, SCALE, STATUS, hardOf } from '../shared/config.ts';
+import { CHAPTER_DMG, ENEMIES, LEAP, LEVEL, MAX_FOES, MOVE, SCALE, SMOKE, STATUS, hardOf } from '../shared/config.ts';
 import { leapAt } from '../shared/leap.ts';
+import { isHen } from '../shared/smoke.ts';
 import { onRaft } from '../shared/raft.ts';
 import { angDiff, yawTo } from '../shared/shapes.ts';
 import { ACT } from '../shared/types.ts';
@@ -29,8 +30,9 @@ export function footing(s: { world: World; room(id: number): { x0: number; z0: n
   return { x: back.x, z: back.z };
 }
 
-/** Bỏ người đang đội Mũ Hades; không còn ai thì: quái thường chịu thua, trùm và quái do tầng lái (`must`) vẫn thấy. */
+/** Bỏ người đang đội Mũ Hades; không còn ai thì: quái thường chịu thua, trùm và quái do tầng lái (`must`) vẫn thấy. Người đang là gà cũng không bị nhắm, trừ khi cả nhóm đều là gà. */
 export function visible(list: Player[], now: number, must = true): Player[] {
+  if (list.some((p) => isHen(p.m)) && !list.every((p) => isHen(p.m))) list = list.filter((p) => !isHen(p.m));
   const seen = list.filter((p) => !(p.hiddenUntil > now));
   return seen.length || !must ? seen : list;
 }
@@ -201,14 +203,19 @@ export class Foes implements Part {
     return false;
   }
 
-  /** lợn chạy loạn: không ra khỏi phòng, không xuống vực, xuống nước */
-  private pig(f: Foe, dt: number): void {
+  /** lợn, gà chạy loạn: không ra khỏi phòng, không xuống vực, xuống nước */
+  private pig(f: Foe, dt: number, pace = 1.1): void {
     const s = this.s, ai = f.ai, r = s.room(f.room);
     if (s.now >= (ai.pigTurn ?? 0)) { ai.pigTurn = s.now + 0.4 + s.rand() * 0.5; ai.pigYaw = s.rand() * Math.PI * 2; }
     const dx = Math.sin(ai.pigYaw), dz = Math.cos(ai.pigYaw), x = f.x + dx * 0.6, z = f.z + dz * 0.6, pad = Math.min(f.r, 0.9);
     if (x < r.x0 + pad || x > r.x1 - pad || z < r.z0 + pad || z > r.z1 - pad || !s.world.free(x, z, pad) || (s.floor.tide && grooveAt(s.floor, x, z))) { ai.pigTurn = 0; f.act = ACT.IDLE; return; }
     f.yaw = ai.pigYaw;
-    this.step(f, dx, dz, 1.1, dt);
+    this.step(f, dx, dz, pace, dt);
+  }
+  /** cả nhóm là gà: chỉ lẽo đẽo đuổi theo chứ không đánh */
+  private tail(f: Foe, p: Player, dt: number): void {
+    if (Math.hypot(p.m.x - f.x, p.m.z - f.z) > 2.4 + f.r) this.go(f, p, 1, dt);
+    this.turn(f, p.m.x, p.m.z, 9, dt);
   }
   /** bị dụ: đi tới điểm dụ rồi quẩn quanh đó */
   private lured(f: Foe, dt: number): void {
@@ -225,13 +232,18 @@ export class Foes implements Part {
       f.act = ACT.IDLE; f.block = false; ai.skull = undefined;
       return;
     }
-    const pig = (f.pig ?? 0) > s.now;
+    const hen = (f.hen ?? 0) > s.now, pig = (f.pig ?? 0) > s.now || hen;
     if (pig || (f.lure && s.now < f.lure.until)) {
       if (ai.state !== 'idle') { s.cancel(f); ai.state = 'idle'; }
       f.act = ACT.IDLE; f.block = false; ai.skull = undefined;
-      return pig ? this.pig(f, dt) : this.lured(f, dt);
+      return pig ? this.pig(f, dt, hen ? SMOKE.foe.pace : undefined) : this.lured(f, dt);
     }
     const p = this.target(f), own = this.brains.get(f.kind);
+    if (p && isHen(p.m)) {
+      if (ai.state !== 'idle') { s.cancel(f); ai.state = 'idle'; }
+      f.act = ACT.IDLE; f.block = false; ai.skull = undefined;
+      return this.tail(f, p, dt);
+    }
     if (own) return own(f, p, dt);
     if (f.kind === 'skull') return this.skull(f, p, dt);
     if (f.kind === 'guard') f.block = ai.state === 'idle';

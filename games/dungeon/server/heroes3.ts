@@ -11,8 +11,8 @@ import type { Foe } from './sim.ts';
 import { addZone, endZone, ignite } from './zones.ts';
 import type { Zone } from './zones.ts';
 
-/** quái do bộ phận của tầng lái: đứng ngoài mọi trò dụ và biến hình */
-const driven = (g: Game, f: Foe) => !!f.ai.hold || g.parts.brains.has(f.kind);
+/** quái do bộ phận của tầng lái: đứng ngoài mọi trò dụ và biến hình. Hai con của Hang Cáo thì không: bị khói hoá gà được thì cũng hoá lợn được. */
+const driven = (g: Game, f: Foe) => !!f.ai.hold || (g.parts.brains.has(f.kind) && f.kind !== 'vixen' && f.kind !== 'singer');
 
 /** Ngựa gỗ, táo vàng kéo quái trong vùng tới giữa vùng. Táo chỉ dụ quái nhỏ; tinh nhuệ theo ngựa nửa thời gian. */
 export function lure(g: Game, z: Zone, f: Foe): void {
@@ -64,7 +64,7 @@ export function burst(g: Game, z: Zone): void {
 export function hex(g: Game, p: Player, at: V2): void {
   const def = CLASSES[p.cls].skills.q, shape = def.shape as { k: 'circle'; r: number };
   for (const f of foesIn(g, p, shape, at.x, at.z, 0)) {
-    if (f.dead || f.ai.ward || f.ai.sleep || f.immune || f.held || f.frozen > g.now || f.spawn > g.now || driven(g, f) || [...g.fakes.values()].includes(f)) continue;
+    if (f.dead || f.ai.ward || f.ai.sleep || f.immune || f.held || (f.hen ?? 0) > g.now || f.frozen > g.now || f.spawn > g.now || driven(g, f) || [...g.fakes.values()].includes(f)) continue;
     if (f.kind === 'lurker' && !(p.fx & (PF.VEIL | PF.EYE))) continue;
     if (g.foeMass(f) >= 30) { addStagger(g, f, CIRCE.boss); continue; }
     f.pig = g.now + (g.foeElite(f) ? CIRCE.elite : def.dur!); f.pigBy = p.id; f.pigHurt = 0; f.lull = 0; f.lure = undefined;

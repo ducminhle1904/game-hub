@@ -26,6 +26,7 @@ export interface Foe {
   /** id người đang nhấc con này, 0 = không */ held?: number; /** giờ hết ngủ vì khúc ru, và ai ru */ lull?: number; lullBy?: number;
   /** giờ hết nọc, ai cắn */ venom?: number; venomBy?: number; /** giờ hết hoá đá (đi cùng `frozen`), giây đã bị nhìn */ stone?: number; gaze?: number;
   /** giờ hết làm lợn, ai hoá, máu đã mất khi làm lợn */ pig?: number; pigBy?: number; pigHurt?: number;
+  /** giờ hết làm gà vì khói, lần gần nhất bị hoá (server/smoke.ts) */ hen?: number; henAt?: number;
   /** giờ hết bị bẫy trói */ snare?: number; /** đang bị dụ tới điểm này */ lure?: { x: number; z: number; until: number };
 }
 export interface Hit {

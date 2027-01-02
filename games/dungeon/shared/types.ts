@@ -20,6 +20,7 @@ export interface MoveState {
   /** giây lướt còn lại, giây hồi lướt */ dash: number; dashCd: number;
   stun: number; slow: number;
   /** vận tốc bị hất, tắt dần */ kx: number; kz: number;
+  /** giây còn làm gà; đà chạy của gà 0..1 (shared/smoke.ts). Nằm ở đây để máy mình đoán đúng lúc hết. Thiếu = không phải gà */ hen?: number; flap?: number;
 }
 
 // ── Tầng ──
@@ -73,7 +74,9 @@ export type Puzzle =
   /** Đưa Cầu: đánh quả cầu từ chỗ đặt của nó vào đủ các hố, dội tường mới tới (luật ở shared/ball.ts) */
   | { kind: 'putt'; ball: number; goals: number[] }
   /** chương 4, giữ chỗ: Ngã Rẽ Đá, Chui Lỗ. PR của từng tầng khai thêm trường */
-  | { kind: 'turntable' } | { kind: 'burrow' }
+  | { kind: 'turntable' }
+  /** Chui Lỗ: hoá gà ở `censer`, chui `burrow` qua vách, giẫm `plate` thì song `grate` mở cho cả nhóm (server/puzzle-burrow.ts) */
+  | { kind: 'burrow'; censer: number; burrow: number; plate: number; grate: number }
   /** chương 3, giữ chỗ: Ngã Ba Hạc. PR của tầng đó khai thêm trường */
   | { kind: 'fork' }
   /** Dắt Hồn Về: hồn bay theo lưới điểm, gõ tre đổi đường cho chúng vào miếu (luật ở shared/guide.ts) */
@@ -110,7 +113,7 @@ export type ObjKind =
  * notch: khấc đá gác thân cây, st 1 đã có thân làm cầu, v = số lần đã gợi ý · thorn: bụi gai, st 2 đã nát
  * stalk: gốc gõ của luỹ tre, st 0 tre còn nằm yên, 1 gõ được, 3 chờ hồi, 4 gợi ý gõ ngay; v = dãy sẽ mọc khi gõ · bamboo: một vách tre, st 1 đã mọc, 0 đã rút; v = dãy (0 ngà, 1 lam)
  * soul: hồn lạc, st 0 đứng chờ, 1 đang bay (v = hướng trong lưới), 3 đã về miếu, 2 không có · shrine: miếu, st 1 đang vẽ đường gợi ý, v = 1 có mâm cúng · drum: trống hội, st 0 im lìm, 1 đánh được, 3 chờ hồi · bone, blade: rút xương tha cọp, kết liễu cọp, st 2 chưa bày, v = phần trăm đã giữ E
- * Chương 4 (PR của từng tầng chốt `st`): ball: quả cầu gỗ lim, st 0 trên sân, 1 vừa rơi xuống hố chờ quả mới; x, z là chỗ nó nằm, đang lăn thì xem `ball` của tin `s` · goal: hố, v 0 hố hội, 1 hố cáo; ở câu đố st 1 là đã có cầu vào · kieu: kiệu hoa · turn: mâm đá xoay · censer: lư hương · burrow: lỗ chui, chỉ gà chui lọt
+ * Chương 4 (PR của từng tầng chốt `st`): ball: quả cầu gỗ lim, st 0 trên sân, 1 vừa rơi xuống hố chờ quả mới; x, z là chỗ nó nằm, đang lăn thì xem `ball` của tin `s` · goal: hố, v 0 hố hội, 1 hố cáo; ở câu đố st 1 là đã có cầu vào · kieu: kiệu hoa · turn: mâm đá xoay · censer: lư hương, st 0 sẵn sàng, 1 sắp phun (v = giờ server lúc phun), 4 đang phun khói (v = giờ tan), 3 đang hồi (v = giờ sẵn sàng lại) · burrow: lỗ chui, chỉ gà chui lọt, v = số lần đã gợi ý
  */
 export interface ObjDef { id: number; kind: ObjKind; x: number; z: number; /** độ */ r: number; st: number; v: number; room: number }
 export type ObjState = [id: number, st: number, v: number, x: number, z: number];
@@ -172,7 +175,11 @@ export type FairProp = 'stall_toy' | 'stall_food' | 'stall_lamp' | 'lanterns' | 
 export interface BallDef { rooms: number[]; row: V2[]; gate: number; decor: { m: FairProp; x: number; z: number; /** độ */ r: number; y?: number }[]; white: (V2 & { room: number })[]; scene: { room: number; kieu: V2 & { r: number }; path: V2[] } }
 /** Chương 4, giữ chỗ: PR của từng tầng khai thêm trường vào kiểu của mình. rooms = id phòng có luật đó. */
 export interface KieuDef { rooms: number[] }
-export interface SmokeDef { rooms: number[] }
+/** Đồ của hang cáo, tên node trong `den.glb`; hộp chắn nằm riêng ở `solids`. */
+export type DenProp = 'feast' | 'candle' | 'couplet' | 'lamp_hy' | 'stalac_a' | 'stalac_b' | 'crystal_a' | 'crystal_b' | 'plinth' | 'throne';
+/** rooms: phòng có lư hương · row: lính đứng yên quanh lư ở Cửa Hang, gate: cửa mở khi chúng thành gà hay chết · decor: đồ của hang, t = nghiêng quanh trục x, độ
+ * hall: chỗ đặt cho trận Hồ Tinh: chỗ thả quả cầu, đường kiệu đi từ cửa tới bệ, các chỗ cao ở rìa cho nó đậu (y = độ cao chân) */
+export interface SmokeDef { rooms: number[]; row: V2[]; gate: number; decor: { m: DenProp; x: number; z: number; /** độ */ r: number; y?: number; s?: number }[]; hall: { room: number; ball: V2; route: V2[]; perches: (V2 & { y: number })[] } }
 /** số phận con cọp ở cuối tầng 1 chương 3: được rút xương tha, hay bị kết liễu */
 export type Fate = 'saved' | 'slain';
 export const isFate = (v: unknown): v is Fate => v === 'saved' || v === 'slain';
@@ -361,8 +368,8 @@ export type TigerAct = 'stalk' | 'growl' | 'call' | 'point' | 'mute' | 'lure' | 
  * open: tim hở, n = nhờ gì (1 cây, 2 quả gỗ, 3 cọc, 4 cọp) · shut: khép lại · gaze: nhìn trống
  * debt: món nợ của con cọp, n = 1 nó tới, 2 xé xong quay đầu đi; -1 hồn nó hiện ra, -2 tan */
 export type TreantAct = 'rise' | 'lash' | 'sweep' | 'shake' | 'roll' | 'bounce' | 'burst' | 'wave' | 'rake' | 'open' | 'shut' | 'gaze' | 'debt';
-/** sing: người áo trắng hát ở (x,z), id = số thứ tự chỗ đứng, n = phòng · hush: tan vào khói · scene: cảnh cuối tầng 1 ở phòng id, n = 1 đã cứu cọp, 2 đã giết, 0 chưa từng gặp (shared/fair-scene.ts) */
-export type FoxAct = 'sing' | 'hush' | 'scene';
+/** sing: người áo trắng hát ở (x,z), id = số thứ tự chỗ đứng, n = phòng · hush: tan vào khói · scene: cảnh cuối tầng 1 ở phòng id, n = 1 đã cứu cọp, 2 đã giết, 0 chưa từng gặp (shared/fair-scene.ts) · song: Bóng Áo Trắng (con `id`) hát vào người n trong dur giây; dur = 0 là thôi: n > 0 bị ngắt, n < 0 đã hát trọn vào người -n */
+export type FoxAct = 'sing' | 'hush' | 'scene' | 'song';
 /** blind: Bịt Mắt · crypt: Vua Xương bịt mắt · mimic: kẻ giả dạng · coffin: quan tài sống · illusion: ảo giác riêng · senses: mù, câm, điếc. Khăn và hai cõi là câu đố, thì thầm ở vòng chọn phép. */
 export type TrickId = 'blind' | 'crypt' | 'mimic' | 'coffin' | 'illusion' | 'senses';
 

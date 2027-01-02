@@ -8,6 +8,7 @@ import type { Game } from './game.ts';
 import { Nav } from './nav.ts';
 import type { Player } from './player.ts';
 import { hotZone, play as playBall, strike as strikeBall } from './botplay/ball.ts';
+import { beat as puffBeat, play as playSmoke, puffs, strike as strikeSmoke } from './botplay/smoke.ts';
 import { chop, play as playFell, wayOut } from './botplay/fell.ts';
 import { play as playBamboo } from './botplay/bamboo.ts';
 import { play as playLantern } from './botplay/lantern.ts';
@@ -72,7 +73,7 @@ export class Bot {
     if (!g.active) this.seen.clear();
     o.q = ++this.q; o.mx = o.mz = o.b = 0; o.yaw = p.m.yaw;
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
-    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playTreant(this) || playLantern(this) || playTiger(this) || playFell(this) || playRaft(this) || playBamboo(this) || playBall(this))) { /* trò tách người tự lo */ }
+    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playTreant(this) || playLantern(this) || playTiger(this) || playFell(this) || playRaft(this) || playBamboo(this) || playBall(this) || playSmoke(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
     else if (p.life === 'shade') this.follow();
     else if (p.life === 'up' && p.skyUntil <= g.now && !this.parry() && !this.dodge() && !this.revive()) {
@@ -162,6 +163,7 @@ export class Bot {
     }
     const red = hotZone(g);
     if (red) { hot.push(red); if (inShape(red.shape, red.x, red.z, red.yaw, m.x, m.z, pad)) soon = Math.min(soon, now + red.sec(m)); }
+    for (const h of puffs(this)) { hot.push(h); if (inShape(h.shape, h.x, h.z, h.yaw, m.x, m.z, pad)) soon = Math.min(soon, h.t1); }
     if (soon === Infinity) return false;
     const safe = (x: number, z: number) => hot.every((h) => !inShape(h.shape, h.x, h.z, h.yaw, x, z, pad));
     for (const d of [1, 2, 3, 4, 5.5, 7]) {
@@ -311,11 +313,12 @@ export class Bot {
       // đang ngủ: để dành cho người đánh nặng; đã hoá đá: ai đánh nặng được thì đập trước
       if (((f.lull ?? 0) > this.g.now || (f.pig ?? 0) > this.g.now) && !this.heavyNext() && this.hammer()) s += 12;
       if ((f.pig ?? 0) > this.g.now && this.heavyNext()) s -= 4;
+      s -= puffBeat(this, f);
       // tượng: Medusa luôn cắn trước cho kịp lúc còn đứng yên, người khác cần sẵn đòn nặng
       const still = this.statue(f);
       if (still && this.p.cls === 'medusa') s -= 6;
       else if (still && CLASSES[this.p.cls].melee && CLASSES[this.p.cls].skills.q.heavy && this.ready('q')) s -= 4;
-      if (!this.g.world.los(m, f)) s += 10;
+      if (s < bs && !this.g.world.los(m, f)) s += 10;
       if (s < bs) { bs = s; best = f; }
     }
     return best;
@@ -432,7 +435,7 @@ export class Bot {
     }
     if (p.hp < p.mhp * 0.5) for (const h of g.objs.values()) if (h.kind === 'heart' && h.st !== 2 && dist(h, m) < 9 && this.nav.clear(m.x, m.z, h.x, h.z)) { this.go(h.x, h.z, 0.3); return; }
     // sau phần hồi máu, cứu bạn: đánh cầu không gấp bằng
-    if (strikeBall(this, r)) return;
+    if (strikeBall(this, r) || strikeSmoke(this, r)) return;
     if (!f) { this.go((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, 4); return; }
     // con vướng sau thân cây, hay lính khiên đỡ hết: đứng bắn mãi thì không xong, phải vòng tới tận nơi
     const w = this.wall, hid = !g.world.los(m, f);
