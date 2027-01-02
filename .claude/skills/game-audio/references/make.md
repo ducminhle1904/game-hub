@@ -23,7 +23,7 @@ Nghĩ theo lớp, mỗi lớp một việc. Ba lớp là đủ, lớp nào bỏ 
 | Lực | Cho biết **nặng cỡ nào** | `thump`, `sweep` đi xuống |
 | Đuôi | Cho biết **ở đâu** | `reverb`, mảnh vỡ rơi trễ 50 đến 200 ms |
 
-Mẫu có sẵn trong repo, dùng ngay: `load('packages/assets/public/sfx/breakWood_0.mp3')`. Trộn mẫu của người khác thì giấy phép **không phải** "tự tạo": trong `danh-sach.json` và `CREDITS.md` ghi tác giả, link, giấy phép của mẫu, cộng chữ "thêm lớp tự tạo".
+Mẫu có sẵn trong repo, dùng ngay: `load('packages/assets/public/sfx/breakWood_0.mp3')`. Trộn mẫu của người khác thì giấy phép **không phải** "tự tạo": trong `danh-sach.json` ghi `"from": ["raw/a.ogg"], "made": true` cho file từ `source.py`; mẫu có sẵn trong repo thì ghi tác giả, link, `"license": "CC0"`. Ghi lại đúng như vậy trong `CREDITS.md`.
 
 Đưa từng mẫu về cùng mốc bằng `to(x, -20)` trước khi trộn, không là hệ số vô nghĩa. Kết thúc luôn bằng `finish(x, lufs, wet)`.
 
@@ -53,12 +53,34 @@ Cao độ nói lên nghĩa: đi lên là tốt, đi xuống là xấu, dâng d�
 - **Tiếng nghe hơn 5 lần một phút** (chém, bước, bấm nút): ngắn, nhỏ, ít vang, không có giai điệu. Để game đổi cao độ ngẫu nhiên ±7%.
 
 ## Nhạc
-Nhạc thu sẵn hay hơn nhạc code: có người chơi thật, có câu có đoạn. Tự tạo nhạc khi không tìm được bài, khi nhạc phải đổi theo trận từng nhịp, hay khi chỉ cần nền thưa (chuông, tiếng ngân, gió).
+Nhạc thu sẵn có người chơi thật, có câu có đoạn: thử trước. Tự viết khi không bài nào hợp bối cảnh, khi nhạc phải đổi theo trận từng nhịp, hay khi chỉ cần nền thưa (chuông, tiếng ngân, gió).
+
+### Tự viết bằng nhạc cụ thật
+```bash
+$PY $S/source.py get raw/harp 'vsco:Strings/Harp/*'
+$PY $S/source.py get raw/cello 'vsco:Strings/Cello Section/spic/*'
+$PY $S/source.py get raw/timp 'vsco:Percussion/Timpani/*'
+```
+```python
+harp, cello = bank('raw/harp/*.wav'), bank('raw/cello/*.wav')      # {nốt MIDI: file}, tự sửa lệch quãng tám
+BPM, BARS = 96, 32                                                 # 80 giây
+CH = [(45, 0, 3, 7), (41, 0, 4, 7), (38, 0, 3, 7), (40, 0, 4, 7)]  # Am F Dm E: nốt gốc, ba bậc
+lead = [(b * 4 + i * .5, CH[b % 4][0] + 12 + CH[b % 4][1 + k % 3] + 12 * (k // 3), 1, .5 + .2 * (i % 4 == 0))
+        for b in range(BARS) if b % 8 != 7 for i, k in enumerate((0, 1, 2, 3, 4, 3, 2, 1) if b < 16 else (4, 2, 3, 1, 2, 0, 1, 2))]
+bass = [(b * 4 + s, CH[b % 4][0], .5, .8 if s == 0 else .5) for b in range(8, BARS) for s in (0, 1.5, 3)]   # vào từ ô 9
+x = tune(harp, lead, BPM, BARS, -20) + tune(cello, bass, BPM, BARS, -22)
+save_loop('moi/di-duong.mp3', level(x))
+```
+`tune` quấn đuôi ngân về đầu nên lặp khít sẵn. Trống, đe, chiêng không có tên nốt thì tự đặt: `tune({0: glob.glob('raw/trong/*.wav')}, [(phách, 0, 4, mạnh), ...], BPM, BARS, -20)`. Thêm vang nhẹ thì làm trên hai vòng nối nhau rồi lấy vòng thứ hai.
+
+Nghe cho ra nhạc, không ra máy: viết giai điệu có câu hỏi và câu đáp, mỗi 4 ô một chỗ nghỉ; bè vào dần, rút ra ở giữa; đoạn B đổi hợp âm hay đổi nhạc cụ chính; phách 1 mạnh hơn. Màu theo bối cảnh: Hy Lạp là đàn hạc, sáo, trống khung, giọng Rê Dorian; Nhật là thang `0 1 5 7 8`, sáo, trống lớn thưa; hang tối là contrabass kéo dài, chuông, gần như không trống; lén lút là pizzicato, clarinet, nhịp thưa.
+
+### Nhạc bằng code trong game
 
 - **Đã có máy chơi nhạc bằng code**: nhạc cụ ở `packages/core/src/audio/synth.ts`, bài viết bằng bảng hợp âm và chuỗi bước ở `games/dungeon/client/src/audio/music.ts` (`SONGS`). Thêm bài là thêm một dòng, không tốn file tải.
 - Đừng để vòng dưới 30 giây: bài trùm cũ của Hầm Ngục lặp sau 7,3 giây và là lý do phải làm lại. Ít nhất 16 ô nhịp, có đoạn A và B, có chỗ nghỉ.
 - Trận đánh: 110 đến 140 nhịp một phút. Đi đường: 60 đến 80, thưa nốt. Câu đố: ít trống, để đầu óc nghĩ.
-- Chừa dải 400 đến 2600 Hz bớt dày ở nhạc trùm, cho tiếng báo đòn.
+- Chừa dải 400 đến 2600 Hz bớt dày ở nhạc trùm, cho tiếng báo đòn: bè chính nhịp thưa hoặc nằm thấp, nhịp nhanh để trống lo.
 
 ### Nhạc code nghe chán
 `--find` và `--seam` không dùng cho nhạc code: nó không có file. Xem thẳng bảng bài hát:

@@ -2,7 +2,7 @@
 # Sóng luôn là mảng (số mẫu, 2) kiểu float, 44100 Hz; hàm tạo âm trả mảng một kênh, bọc bằng st() để thành hai kênh.
 # Dùng: sys.path.insert(0, '<skill>/scripts'); from kit import *
 # Nghe thử mọi mẫu âm: uv run --no-project --with imageio-ffmpeg --with numpy python -B kit.py <thư mục ra>
-import os, subprocess, sys
+import glob, os, re, subprocess, sys
 import numpy as np, imageio_ffmpeg
 
 FF = imageio_ffmpeg.get_ffmpeg_exe()
@@ -133,6 +133,48 @@ def horn(f=294, s=.62, rise=70, trem=13):
 
 
 # ── nhạc ──
+def pitch(x):
+    """Cao độ (MIDI, số lẻ) của một nốt đơn: chu kỳ ngắn nhất mà sóng lặp lại gần như y hệt."""
+    m = x.mean(1)
+    i = int(abs(m).argmax()) + int(.03 * SR)
+    m = m[i:i + int(.35 * SR)]
+    if len(m) < .1 * SR: return None
+    n = len(m)
+    e = np.cumsum(m**2)
+    lag = np.arange(int(SR / 2500), min(int(SR / 30), n // 2))
+    c = np.fft.irfft(np.abs(np.fft.rfft(m, 2 * n))**2)[lag] / np.sqrt(e[n - 1 - lag] * (e[-1] - e[lag - 1]) + 1e-12)
+    k = np.nonzero((c[1:-1] > c[:-2]) & (c[1:-1] >= c[2:]) & (c[1:-1] > .93 * c.max()))[0]
+    return 69 + 12 * np.log2(SR / lag[k[0] + 1] / 440) if len(k) and c.max() > .6 else None
+def bank(pattern):
+    """Nhạc cụ thu thật: {nốt MIDI: [file]} từ tên file có nốt, như VlnEns_Spic_F#3_v2_rr2.wav. C4 = 60.
+    Có kho đặt tên lệch một quãng tám: đo vài nốt rồi tự dời cho đúng."""
+    out = {}
+    for f in sorted(glob.glob(pattern, recursive=True)):
+        m = re.search(r'(?:^|[_ -])([A-G])(#|b)?(-?\d)(?=[_. -])', os.path.basename(f))
+        if m: out.setdefault('C D EF G A B'.index(m[1]) + {'#': 1, 'b': -1, None: 0}[m[2]] + 12 * int(m[3]) + 12, []).append(f)
+    if not out: raise SystemExit(f'không thấy file có tên nốt ở {pattern}')
+    ks = sorted(out)
+    off = [(p - k) / 12 for k in ks[::max(1, len(ks) // 8)] for p in [pitch(load(out[k][0], 0, 2))] if p]
+    shift = 12 * int(round(float(np.median(off)))) if off else 0
+    return {k + shift: v for k, v in out.items()}
+_wave = {}
+def tune(b, notes, bpm, bars, lufs=-24, release=.25):
+    """Chơi bài viết sẵn bằng nhạc cụ `b`: notes = [(phách, nốt MIDI, dài mấy phách, mạnh 0..1)]. Nốt thiếu thì kéo từ nốt gần nhất, xa quá 4 nửa cung nghe giả.
+    Đuôi ngân quá cuối vòng quấn về đầu, nên lặp thẳng được: save_loop(path, level(tune(...) + tune(...)))."""
+    n = int(round(bars * 4 * 60 / bpm * SR))
+    o = np.zeros((n, 2))
+    for i, (beat, midi, dur, vel) in enumerate(notes):
+        k = min(b, key=lambda q: abs(q - midi))
+        f = b[k][i % len(b[k])]  # đổi bản thu mỗi nốt cho đỡ máy móc
+        if f not in _wave:
+            x = load(f)
+            p = abs(x).max(1)
+            _wave[f] = x[np.argmax(p > p.max() * .05):] / max(p.max(), 1e-6)
+        x = rate(_wave[f], 2**((midi - k) / 12)) * vel
+        x = fade(x[:int((dur * 60 / bpm + release) * SR)], .002, release)
+        at = int(round(beat * 60 / bpm * SR)) % n
+        np.add.at(o, (at + np.arange(len(x))) % n, x)
+    return o * 10**((lufs - integrated(o)) / 20)
 def cut(x, a, b): return x[int(round(a * SR)):int(round(b * SR))].copy()
 def level(x, lufs=-18):
     """Cả bài về lufs, đỉnh dưới 0,95 (mp3 hay vọt đỉnh)."""

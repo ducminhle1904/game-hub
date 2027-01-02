@@ -41,6 +41,7 @@ Phải **mở ảnh ra xem**; số chỉ bắt lỗi, không biết đẹp xấu
 | An toàn | Nháy tối đa 3 lần một giây (WCAG 2.3.1). Có `LƯU Ý sát ngưỡng` thì giảm luôn |
 | Mọi máy | `--rates 30,144` không báo hỏng |
 | Không khựng | Không biên dịch shader, không rò buffer; số lệnh vẽ thêm vào nằm trong ngân sách của game |
+| Có tiếng | Tiếng phát cùng khung với đỉnh, hoặc cùng lúc bắt đầu gồng nếu là báo đòn. Chưa có thì làm theo skill `game-audio` |
 | Nhiều cái một lúc | Bật 4 cái chồng nhau vẫn thấy nhân vật mình |
 | Giảm chuyển động | Tắt rung và nháy đi vẫn hiểu chuyện gì vừa xảy ra |
 
