@@ -36,6 +36,15 @@ describe('tay cầm thành Input', () => {
     p.press(PAD.main);
     expect(d.step(view, ctx('mage', { foes: [foe(5, 3, 0)], world: { los: () => false } })).i).toMatchObject({ ax: 0, az: 16 });
   });
+  it('đứng sát quả cầu thì Đánh trúng cầu dù có quái ở xa hơn; quái áp sát, cầu đang lăn hay quay lưng lại thì đánh quái', () => {
+    const { view, p, d } = setup(), ball = { id: 7, kind: 'ball', x: 0, z: 1.5, r: 0, st: 0, v: 0, room: 0 } as const, far = [foe(5, 2.5, 1.5)];
+    p.press(PAD.main);
+    expect(d.step(view, ctx('warrior', { objs: [ball], foes: far })).i).toMatchObject({ ax: 0, az: 1.5 });
+    expect(d.step(view, ctx('mage', { objs: [ball], foes: far })).i).toMatchObject({ ax: 0, az: 1.5 });
+    expect(d.step(view, ctx('warrior', { objs: [ball], foes: [foe(5, 1, 0)] })).i).toMatchObject({ ax: 1, az: 0 });
+    expect(d.step(view, ctx('warrior', { objs: [ball], foes: far, rolling: 7 })).i).toMatchObject({ ax: 2.5, az: 1.5 });
+    expect(d.step(view, ctx('warrior', { self: player(1, 0, 0, { yaw: Math.PI }), objs: [ball], foes: far })).i).toMatchObject({ ax: 2.5, az: 1.5 });
+  });
   it('không có quái trong tầm thì tự ngắm cây ở gần và báo để nút đổi nhãn; có quái thì đánh quái', () => {
     const { view, p, d } = setup(), tree = { id: 1, kind: 'tree', x: 2, z: 0, r: 0, st: 0, v: 0, room: 0 } as const;
     // thân cây tự chắn đường nhìn tới gốc của nó

@@ -113,11 +113,10 @@ export function progress(): Progress | null {
         { name: 'Con hổ có nghĩa', hint: 'Cứu cọp rồi thắng chương 3', got: s.tigerSaved >= 1, image: 'docs/images/tiger-bow.webp' },
         { name: 'Nợ của rừng', hint: 'Giết cọp rồi thắng chương 3', got: s.tigerSlain >= 1, image: 'docs/images/tiger-fang.webp' },
       ] : []),
-      // ảnh TẠM, chờ cảnh của chương 4
       ...(open.includes(4) ? [
-        { name: 'Hạ Hồ Tinh', hint: 'Thắng chương 4', got: s.fox >= 1, image: 'docs/images/river.webp' },
-        { name: 'Ơn đền nghĩa trả', hint: 'Cứu cọp rồi thắng chương 4', got: s.foxSaved >= 1, image: 'docs/images/tiger-bow.webp' },
-        { name: 'Trả nợ cho rừng', hint: 'Giết cọp rồi thắng chương 4', got: s.foxSlain >= 1, image: 'docs/images/tiger-fang.webp' },
+        { name: 'Hạ Hồ Tinh', hint: 'Thắng chương 4', got: s.fox >= 1, image: 'docs/images/fox.webp' },
+        { name: 'Ơn đền nghĩa trả', hint: 'Cứu cọp rồi thắng chương 4', got: s.foxSaved >= 1, image: 'docs/images/fox-tiger.webp' },
+        { name: 'Trả nợ cho rừng', hint: 'Giết cọp rồi thắng chương 4', got: s.foxSlain >= 1, image: 'docs/images/fox-hide.webp' },
       ] : []),
       { name: 'Ăn ý', hint: 'Phối hợp 50 lần', got: s.combos >= 50, image: 'docs/images/crypt.webp' },
       { name: 'Không bỏ bạn', hint: 'Cứu đồng đội 10 lần', got: s.revives >= 10, image: 'docs/images/crypt.webp' },

@@ -465,7 +465,7 @@ function onEvent(e: GameEvent): void {
       if (e.id === me && e.dmg > 0) { const p = pred.view; ui.hurt(Math.min(1, e.dmg / 40), e.fx !== undefined && e.fz !== undefined ? Math.atan2(e.fx - p.x, e.fz - p.z) - rig.yaw + Math.PI : null); }
       break;
     case 'down': ui.toast(fallText(e.id, me, [...mates.latest.values()], room?.souls ?? 0, nameOf(e.id), couch.on ? 'nút Cứu' : 'E'), 'bad'); break;
-    case 'use': if (objs.get(e.obj)?.kind === 'stairs' && (couch.on || e.id === me) && debtWait()) ui.toast(fateNow === 'saved' ? 'Khoan đã: có tiếng chân cọp trong sương.' : 'Khoan đã: người áo trắng đang với lấy tấm da cọp.', 'info'); break;
+    case 'use': if (objs.get(e.obj)?.kind === 'stairs' && (couch.on || e.id === me) && debtWait() && ctx.now() >= barSaidAt) { barSaidAt = ctx.now() + 4; ui.toast(fateNow === 'saved' ? 'Khoan đã: có tiếng chân cọp trong sương.' : 'Khoan đã: người áo trắng đang với lấy tấm da cọp.', 'info'); } break;
     case 'ghost': if (e.id === me) ui.toast('Bạn đã thành hồn ma: bấm chuột trái thổi cho quái chậm lại, qua phòng là sống lại.', 'info'); break;
     case 'goal': if (active?.puzzle?.kind !== 'putt') ui.toast(e.v ? 'Cầu rơi vào hố cáo: quái được hồi máu.' : here === 0 ? 'Cổng hội đã mở.' : 'Cầu vào hố hội: quái choáng hết, dồn đòn!', e.v ? 'bad' : 'good'); break;
     case 'kieu': onKieu(e); break;
@@ -1062,6 +1062,7 @@ function fateShot(at: V2, dist: number, l: Lens, people: readonly V2[]): { x: nu
 /** Cảnh cuối tầng Hội Cầu Đêm: lùi máy cho thấy cả cảnh lẫn người, tối đa `SCENE.hold` giây; không khoá chân ai. Xong nhịp chính thì bấm phím là trả máy. */
 let skipped = false, songAt = 0, fateNow: Fate | undefined, savers: string[] = [];
 const fairOn = (): boolean => { const s = stage?.ball?.scene; return !!s && !skipped && net.time - s.t < Math.min(SCENE.hold, s.dur + 0.5); };
+/** bấm E liên tục ở cổng thì bốn giây mới nhắc lại một lần */ let barSaidAt = 0;
 /** cổng còn chờ nhịp chính của cảnh bao lâu, cùng một hàm với server; null = mở */
 function debtWait(): { left: number; total: number } | null {
   const total = floor?.ball ? beatTime(floor.ball.scene, fateNow) : 0, s = stage?.ball?.scene, left = s ? s.t + total - net.time : total;
