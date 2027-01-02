@@ -428,7 +428,7 @@ function onEvent(e: GameEvent): void {
       if (e.what === 'debt' && e.n === 2) ui.announce('Rừng trả nợ.', 'Con cọp các ngươi tha đã xé vỏ cho tim hở', 'good', 'tiger', true);
       if (e.what === 'debt' && e.n === -2) ui.announce('Rừng đòi nợ.', 'Con cọp các ngươi giết đã đòi xong', 'boss', 'tiger', true);
       break;
-    case 'hen': { const q = at(Math.abs(e.id), e.id < 0); if (q) fx.hen(q.x, q.z, !!e.until); if (e.id === me && e.until) ui.toast('Bạn là gà! Chạy nhanh, quái không nhắm, nhưng không đánh được.', 'info'); break; }
+    case 'hen': { const q = at(Math.abs(e.id), e.id < 0); if (q) fx.hen(q.x, q.z, !!e.until); if (e.id === me && e.until && !clucked) { clucked = true; ui.toast('Bạn là gà! Chạy nhanh, quái không nhắm, nhưng không đánh được.', 'info'); } break; }
     case 'bamboo': if (active?.puzzle?.kind === 'guide') learned.add(0); break;
     case 'zap': stage?.tide?.zap(e.obj, e.ids, e.dur); break;
     case 'drift': stage?.drift(e.obj, e.path, e.dur); break;
@@ -510,6 +510,7 @@ function onRoom(e: Extract<GameEvent, { k: 'room' }>, silent: boolean): void {
 }
 const TRACKS: Partial<Record<FloorRoom['kind'], Track>> = { fight: 'fight', puzzle: 'puzzle', boss: 'boss', camp: 'camp', secret: 'explore' };
 const HINTS: Record<PuzzleKind, string> = { putt: 'Vệt sáng là đường lăn vào hố: đứng sau quả cầu rồi đánh theo hướng đó.', turntable: 'Xoay mâm đá cho đường nối liền.', burrow: 'Theo vết chân gà: đánh lư hương, đứng trong khói, rồi chui lỗ sang giẫm phiến đá.', ford: 'Đốn cây cho thân nằm gác lên khấc đá thành cầu.', fork: 'Đàn hạc bay về cửa nào thì lái bè sang cửa đó.', guide: 'Vệt vàng là đường hồn sắp bay. Gõ ống tre khi đường đó không dẫn tới miếu, hoặc đứng chắn cho hồn quay đầu.', shadow: 'Đặt đèn vào vòng tròn: bóng hai tượng sẽ chỉ đúng ổ khoá.', plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', sluice: 'Chỉ van sang bên phiến còn trống trước khi thùng trôi tới.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.', lure: 'Gây tiếng ở song, ngay trước phiến sáng, rồi nép sang bên. Bắn hay ném qua song cũng được.' };
+/** đã giải thích làm gà là gì: một lần mỗi lượt mở trang */ let clucked = false;
 /** Chui Lỗ: nhắc đúng lỗi vừa mắc (`NUDGE` ở server/puzzle-burrow.ts) */
 const BURROW_NUDGE = { 3: 'Lỗ này chỉ gà mới chui lọt. Lư hương ở gần đây.', 4: 'Khói phun mà không ai đứng trong: lần sau đứng sát lư hương.', 5: 'Hết làm gà trước khi qua lỗ: lần sau chạy thẳng tới lỗ ngay.' } as const;
 /** đã báo Tướng Ngủ gọi lính ở tầng này */ let raged = false;
@@ -910,7 +911,7 @@ function aimRing(s: SnapPlayer): void {
   // Heracles đang nâng quái: vòng chỗ rơi
   if (actors.holding(s.id) && c.b.shape?.k === 'circle') return fx.aim({ x: aim.x, z: aim.z, r: c.b.shape.r, ok: true });
   // chiêu lao người (Húc khiên) theo hướng mặt, không cần đường ngắm
-  if (s.st & (PF.DOWN | PF.GHOST) || s.carry || !k.range || k.lunge || (sh?.k !== 'circle' && sh?.k !== 'line')) return fx.aim(null);
+  if (s.st & (PF.DOWN | PF.GHOST) || isHen(pred.m) || s.carry || !k.range || k.lunge || (sh?.k !== 'circle' && sh?.k !== 'line')) return fx.aim(null);
   const p = pred.view, ok = ready(k === c.r ? 'r' : 'q');
   if (sh.k === 'line') {
     const yaw = Math.atan2(aim.x - p.x, aim.z - p.z), l = world ? world.ray(p.x, p.z, Math.sin(yaw), Math.cos(yaw), k.range) : k.range;
