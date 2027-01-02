@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { merge } from '@hub/core/render/geometry.ts';
 import { SH, Sprites } from '@hub/core/render/particles.ts';
 import type { Fate } from '../../../shared/types.ts';
+import { actorMaterial, makeUniforms, MATTER } from './actor-material.ts';
 import { Actor } from './actors.ts';
 import { loadSolids } from './assets.ts';
 import { ground, high, pupils, rand, setter, sky, smooth, type EndScene, type Geos, type Lamp, type Tone } from './camp-forest.ts';
@@ -152,7 +153,14 @@ export class LakeEnd implements EndScene {
     const slab = new THREE.CylinderGeometry(1.75, 2.1, 0.9, 9, 1).scale(1, 1, 0.92); paint(slab, (x, y, z) => col.setHex(0x8c8890).multiplyScalar(y > 0.4 ? 1.12 : 0.72 + rand(Math.round(x * 3 + z * 5)) * 0.2));
     const bed = new THREE.Group(); bed.rotation.x = tilt; bed.position.y = 0.42;
     const rock = this.add(bed, slab.toNonIndexed()); rock.geometry.computeVertexNormals();
-    if (hide) { const o = this.add(bed, spread(hide)); o.position.y = 0.53; }
+    if (hide) {
+      // màu đỉnh của da và của cọp là một, nên dùng cùng vật liệu nhân vật (kênh thứ tư: loại bề mặt, lông cọp là 0); vật liệu đồ vật tăng độ tươi làm da ngả cam
+      const g = spread(hide), c = g.attributes.color, rgba = new Float32Array(c.count * 4), u = makeUniforms();
+      for (let i = 0; i < c.count; i++) rgba.set([c.getX(i), c.getY(i), c.getZ(i), MATTER.cloth], i * 4);
+      g.setAttribute('color', new THREE.BufferAttribute(rgba, 4)); u.uRim.value.set(FOES.tiger.rim);
+      const fur = actorMaterial(u); fur.side = THREE.DoubleSide;
+      this.add(bed, g, fur).position.y = 0.53;
+    }
     this.pelt.add(bed); this.pelt.rotation.y = -0.3; this.win.add(this.pelt);
   }
   private buildLose(pass: Geos): void {
