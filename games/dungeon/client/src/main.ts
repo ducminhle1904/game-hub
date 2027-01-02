@@ -21,7 +21,7 @@ import { BTN, EF, ENEMY_KINDS, PF } from '../../shared/types.ts';
 import type { ClassId, ClientMsg, Elem, EnemyKind, Fate, FloorData, FloorRoom, GameEvent, Input, ObjDef, ObjState, RoomInfo, RoomListing, RoomSettings, SelfState, ServerMsg, Slot, SnapEnemy, SnapPet, SnapPlayer, TideState, V2, Mind, TrickId, PuzzleKind } from '../../shared/types.ts';
 import { World, bash, newMove, step } from '../../shared/world.ts';
 import { lastFate, recordRun } from '../../hub/progress.ts';
-import { bedOf } from './audio/bed.ts';
+import { bedOf, endBedOf } from './audio/bed.ts';
 import { createAudio } from './audio/index.ts';
 import type { CampView, FxCtx, HudMate, HudSkill, HudState, Tag, Track, TrickView, ViewPlayer } from './contracts.ts';
 import { SENSES } from '../../shared/tricks.ts';
@@ -262,7 +262,7 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
   // di vật tải ngầm sau khi tầng đã hiện, để kịp màn chọn phép
   void camp.wantRelics(); void actors.wantRelics();
   if (cast.later.length) void actors.load(cast.later);
-  if (CHAPTERS[f.ch].ends) void camp.loadEnds(f.n); // để màn kết hiện ngay
+  if (CHAPTERS[f.ch].ends) void camp.loadEnds(f.n, f.ch); // để màn kết hiện ngay
   ui.screen('game'); ui.announce(`Tầng ${m.n}`, f.name, 'floor'); audio.track(calm());
   // tin tới trong lúc tải: áp trạng thái món đồ, bỏ phần trình diễn đã qua
   const late = held; held = [];
@@ -353,7 +353,7 @@ function onMsg(m: ServerMsg): void {
     }
     case 'seer': stage?.safe(m.room, m.safe); break;
     case 'mind': mind = m.m; break;
-    case 'over': halt(); draft = null; clearView(); seats(); camp.outdoors(CHAPTERS[m.chapter].ends ? { fate: m.fate, floor: m.floor } : null); endBed = CHAPTERS[m.chapter].ends ? (m.win ? bedOf('village', m.fate === 'slain', true) : 'rain') : null; toCamp(m.win ? 'win' : 'lose'); if (couch.on && room) ui.room(room, room.host, false); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); if (!couch.on && !CHAPTERS[m.chapter].hidden) recordRun(m, me); break; // chương còn ẩn chỉ để thử, không ghi vào thành tích
+    case 'over': halt(); draft = null; clearView(); seats(); camp.outdoors(CHAPTERS[m.chapter].ends ? { chapter: m.chapter, fate: m.fate, floor: m.floor } : null); endBed = CHAPTERS[m.chapter].ends ? endBedOf(m.chapter, m.win, m.fate === 'slain') : null; toCamp(m.win ? 'win' : 'lose'); if (couch.on && room) ui.room(room, room.host, false); ui.screen('over'); ui.over(m, me); audio.play(m.win ? 'win' : 'wipe'); audio.track('menu'); if (!couch.on && !CHAPTERS[m.chapter].hidden) recordRun(m, me); break; // chương còn ẩn chỉ để thử, không ghi vào thành tích
     case 'chat': ui.chat(m.name, m.text, m.id === me); audio.play('chat'); break;
     case 'error': ui.toast(m.msg, 'bad'); audio.play('uiError'); if (!room) { history.replaceState(null, '', location.pathname); toMenu(); } break;
   }

@@ -4,7 +4,7 @@ import { CHAPTERS, lastFloor, openChapters, type ChapterId } from '../../../shar
 import { pic } from './pics.ts';
 
 /** mặt trùm của chương */
-const FACE: Record<ChapterId, string> = { 1: 'king', 2: 'keeper', 3: 'treant', /** TẠM, chờ ô icon của Hồ Tinh */ 4: 'tiger' };
+const FACE: Record<ChapterId, string> = { 1: 'king', 2: 'keeper', 3: 'treant', 4: 'fox' };
 export function chapterPick(make: (cls: string, fn: () => void, ...kids: Node[]) => HTMLButtonElement, onPick: (ch: ChapterId) => void) {
   const open = openChapters(), list = open.map((ch) => {
     const b = make('seg chap', () => onPick(ch), pic(FACE[ch]), el('span', '', el('b', '', CHAPTERS[ch].name), el('small', '', `${lastFloor(ch)} tầng`)));

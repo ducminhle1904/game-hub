@@ -20,6 +20,8 @@ export const PICS: readonly string[] = [
   'soul_on', 'soul_off', 'dash', 'heart', 'king', 'carry_crate', 'carry_oil', 'carry_barrel',
   // thêm ở cuối để các ô cũ đứng nguyên
   'turtle', 'keeper', 'tiger', 'treant', 'tiger_back', 'fang',
+  // chương 4: mặt Hồ Tinh, rồi ba ảnh kết (cọp cúi đầu, tấm da trải, cổng giữa hồ)
+  'fox', 'tiger_bow', 'hide', 'lake',
 ];
 export const ROWS = Math.ceil(PICS.length / COLS);
 const at = new Map(PICS.map((n, i) => [n, i]));

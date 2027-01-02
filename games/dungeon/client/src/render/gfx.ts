@@ -21,11 +21,14 @@ const PRESETS: Record<Quality, Preset> = {
 };
 /** trại đêm trước cổng hầm: trăng lạnh sau lưng cổng, lửa trại ấm phía trước */
 const CAMP: Look = { sky: 0x6f8cff, ground: 0x33203a, moon: 0xa4bcff, shade: [0.025, 0.035, 0.095], tint: [1.06, 1.0, 0.95], fog: [0x151b3d, 24, 62], sun: [-0.45, 0.8, -0.35], hemi: 0.7, key: 1.6, mist: [0.09, 0.14, 0.27, 0.9, -0.25, 1.1] };
-/** trời của trại và của hai màn kết ngoài rừng: trời làng lúc đã tạnh (nắng sớm từ bên trái) và lúc đang mưa */
+/** trời của trại và của các màn kết ngoài trời: trời làng lúc đã tạnh (nắng sớm từ bên trái) và lúc đang mưa */
 const SKIES: Record<CampSky, Look> = {
   camp: CAMP,
   win: { ...LOOKS.village, ...LOOKS.village.after, sun: [-0.55, 0.62, 0.45], fog: [0xe8cfa6, 24, 62], hemi: 1.5, key: 3 },
   lose: { ...LOOKS.village, fog: [0x262b30, 24, 58], sun: [0.3, 1, 0.35] },
+  // Núi Cáo: bình minh hồng trên hồ, nắng thấp từ sau cổng; đêm trước cửa hang cáo
+  lake: { ...LOOKS.village, ...LOOKS.village.after, sky: 0xffe2dc, ground: 0x6a5a5c, moon: 0xffdcb8, sun: [-0.5, 0.6, 0.5], fog: [0xf0c4b0, 32, 90], hemi: 1.15, key: 2.1, tint: [1.03, 0.99, 0.98], mist: [0.4, 0.26, 0.22, 0.3, -0.6, 1] },
+  cave: { ...LOOKS.pass, fog: [0x1c2744, 24, 58], sky: 0x8aa0dc, moon: 0xb8caff, sun: [0.35, 1, 0.45], hemi: 0.85, key: 1.5 },
 };
 
 /** vòng sóng âm của tiếng dẫn đường, vẽ trong lớp chỉnh màu nên trong bóng tối đen vẫn thấy. fx.ts ghi: ring = (x, z, bán kính, độ rõ) */

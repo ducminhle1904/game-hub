@@ -15,20 +15,20 @@ import { FOES, loadRigs } from './rigs.ts';
 import { WET } from './stage-forest.ts';
 import { Rain } from './stage-rain.ts';
 
-type Geos = Map<string, THREE.BufferGeometry>;
+export type Geos = Map<string, THREE.BufferGeometry>;
 const col = new THREE.Color(), tmp = new THREE.Color();
-const smooth = (a: number, b: number, v: number) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
-const rand = (i: number) => { const v = Math.sin(i * 71.3 + 19.7) * 43758.5453; return v - Math.floor(v); };
+export const smooth = (a: number, b: number, v: number) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+export const rand = (i: number) => { const v = Math.sin(i * 71.3 + 19.7) * 43758.5453; return v - Math.floor(v); };
 
 /** màu của hai cảnh: đất, rêu, vỏ cây, lá, cây cỏ thấp, đá, tre */
-interface Tone { earth: number; moss: number; bark: number; leaf: number[]; low: number; stone: number; bamboo: number }
+export interface Tone { earth: number; moss: number; bark: number; leaf: number[]; low: number; stone: number; bamboo: number }
 const DAWN: Tone = { earth: 0xa8977c, moss: 0x86a062, bark: 0x8a6a4e, leaf: [0x8fb058, 0xb0b85c, 0x6f9c50], low: 0x86a84e, stone: 0xa09c8c, bamboo: 0xf4f0d0 };
 const NIGHT: Tone = { earth: 0x565a5c, moss: 0x4a5656, bark: 0x54483f, leaf: [0x5f6e66, 0x6e7c70, 0x525c58], low: 0x55665a, stone: 0x6e7478, bamboo: 0xb8c4c0 };
 
 /** đất phẳng chỗ nhóm đứng, dâng dần ra rừng */
-const high = (x: number, z: number) => smooth(8, 16, Math.hypot(x * 0.8, Math.min(0, z + 1))) * (Math.sin(x * 0.4 + 1) * Math.cos(z * 0.33) * 0.35 + 0.4);
+export const high = (x: number, z: number) => smooth(8, 16, Math.hypot(x * 0.8, Math.min(0, z + 1))) * (Math.sin(x * 0.4 + 1) * Math.cos(z * 0.33) * 0.35 + 0.4);
 /** dip: chỗ này đất sụt xuống bao nhiêu m (lòng sông) */
-function ground(tone: Tone, dip = (_x: number, _z: number) => 0): THREE.BufferGeometry {
+export function ground(tone: Tone, dip = (_x: number, _z: number) => 0): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(90, 86, 72, 70).rotateX(-Math.PI / 2).translate(0, 0, 3), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, high(p.getX(i), p.getZ(i)) - dip(p.getX(i), p.getZ(i)));
   paint(g, (x, _y, z) => {
@@ -39,7 +39,7 @@ function ground(tone: Tone, dip = (_x: number, _z: number) => 0): THREE.BufferGe
   return g;
 }
 
-function setter(village: Geos, tone: Tone, seed: number) {
+export function setter(village: Geos, tone: Tone, seed: number) {
   const list: THREE.BufferGeometry[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), r = rng(seed);
   const put = (src: THREE.BufferGeometry | undefined, x: number, z: number, yaw = 0, s = 1, tint = 0xffffff, y = high(x, z)) => {
     if (!src) return;
@@ -85,7 +85,7 @@ class Tree {
 }
 
 /** trời: một tấm ở xa, dốc màu từ chân trời lên và quầng mặt trời */
-function sky(low: number, top: number, sun: number, at: [number, number], k: number): THREE.Mesh {
+export function sky(low: number, top: number, sun: number, at: [number, number], k: number): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(170, 60), new THREE.ShaderMaterial({
     depthWrite: false, uniforms: { a: { value: new THREE.Color(low) }, b: { value: new THREE.Color(top) }, s: { value: new THREE.Color(sun).multiplyScalar(k) }, at: { value: new THREE.Vector2(...at) } },
     vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -110,7 +110,7 @@ function shafts(): THREE.Mesh {
 }
 
 /** Mắt cọp là hai khối trắng tự sáng, hợp với đêm; giữa nắng thì nhợt mất ánh nhìn nên nhuộm hổ phách và thêm con ngươi. Chỗ mắt lấy từ các đỉnh tự sáng của model. */
-function pupils(a: Actor): void {
+export function pupils(a: Actor): void {
   const m = a.mesh as THREE.SkinnedMesh, { position: p, color: c, skinIndex: s } = m.geometry.attributes, v = new THREE.Vector3(), sides = [new THREE.Box3(), new THREE.Box3()], mat = new THREE.MeshBasicMaterial({ color: 0x120a06 });
   a.u.uGlow.value.setRGB(0.04, -0.1, -0.24);
   let bone = -1;
@@ -123,8 +123,19 @@ function pupils(a: Actor): void {
   }
 }
 
+/** cảnh kết ngoài trời của một chương: `CampRooms` chọn theo chương rồi gọi như nhau */
+export interface EndScene {
+  readonly win: THREE.Group; readonly lose: THREE.Group; readonly ready: boolean; fate: Fate | undefined; floor: number;
+  load(floor: number): Promise<void>;
+  /** vừa chuyển sang cảnh này: diễn lại từ đầu */ start?(): void;
+  /** half = nửa bề ngang khung ở chỗ nhóm đứng (m) */ fit(half: number): void;
+  /** hai đèn điểm soi người: [màu, cường độ, tầm, x, y, z] */ lamps(win: boolean, t: number): readonly [Lamp, Lamp];
+  updateWin(dt: number, t: number, x0: number, P: Sprites): void; updateLose(dt: number, t: number, x0: number, P: Sprites): void;
+}
+export type Lamp = [color: number, power: number, dist: number, x: number, y: number, z: number];
+
 const LEAVES = 70, /** tầng có Mộc Tinh */ LAST = lastFloor(3);
-export class ForestEnd {
+export class ForestEnd implements EndScene {
   readonly win = new THREE.Group(); readonly lose = new THREE.Group();
   /** tầng của màn thua sắp hiện; dựng riêng từng tầng, tầng nào tới mới dựng */ floor = LAST;
   private back = new Map<number, THREE.Group>(); private base = false; private loading: Promise<void> | null = null; private geos: Geos[] = [];
@@ -221,6 +232,10 @@ export class ForestEnd {
 
   /** màn hình dọc thì cọp đứng vào gần giữa để không bị cắt; half = nửa bề ngang khung ở chỗ nhóm đứng (m) */
   fit(half: number): void { if (this.tiger) this.tiger.root.position.x = Math.min(6.9, Math.max(3.6, half - 2.4)); }
+  lamps(win: boolean, t: number): readonly [Lamp, Lamp] {
+    if (win) return [[0xffe2b0, 16, 15, 0, 4, 5], [0xffd080, 10, 9, 4.5, 3, -3]];
+    return [[0xa8c0d8, 18, 15, 0, 5, 4.5], this.floor === LAST ? [0xffc050, 12 + Math.sin(t * 1.4) * 3, 7, 0, 4.4, -4.6] : [0x90b8d0, 12, 9, 0, 4.4, -4.6]];
+  }
   updateWin(dt: number, t: number, x0: number, P: Sprites): void {
     const saved = this.fate === 'saved', a = this.tiger!;
     a.root.visible = saved;

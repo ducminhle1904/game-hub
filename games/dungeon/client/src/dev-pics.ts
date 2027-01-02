@@ -4,6 +4,7 @@ import { CLASSES, CLASS_IDS } from '../../shared/config.ts';
 import type { ClassId, Elem, Slot } from '../../shared/types.ts';
 import { Actor } from './render/actors.ts';
 import { loadSolids } from './render/assets.ts';
+import { fitTall, spread } from './render/camp-lake.ts';
 import { fangGeo, wood } from './render/forest-shapes.ts';
 import { Keeper } from './render/keeper.ts';
 import { FOES, HEROES, loadRigs, type Def } from './render/rigs.ts';
@@ -25,7 +26,7 @@ scene.add(key, rim, new THREE.HemisphereLight(0xdfe4ff, 0x6a4a5a, 1.5));
 type V3 = [number, number, number];
 const solidMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
 const lit = new THREE.MeshBasicMaterial({ vertexColors: true }), bark = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
-let treant: Map<string, THREE.BufferGeometry>, fang: THREE.BufferGeometry;
+let treant: Map<string, THREE.BufferGeometry>, fang: THREE.BufferGeometry, pass: Map<string, THREE.BufferGeometry>, fair: Map<string, THREE.BufferGeometry>;
 let relics: Map<string, THREE.BufferGeometry>, campSet: Map<string, THREE.BufferGeometry>, objSet: Map<string, THREE.BufferGeometry>;
 
 function add(g: THREE.BufferGeometry, mat: THREE.Material, at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: number | V3 = 1): THREE.Mesh {
@@ -586,6 +587,15 @@ function shot(name: string): Shot {
     return { objs: [a.root, add(wood('bush'), green(0x3f8a62), [-0.2, 0, 2.1], undefined, 1.15), add(wood('bush'), green(0x35785a), [-1.5, 0, 0.9], [0, 1, 0], 0.9), add(wood('fern'), green(0x58a070), [0.9, 0, 1.1], undefined, 1.3)], dir: [0.55, 0.28, -0.9] };
   }
   if (name === 'fang') { const m = new THREE.Mesh(fang, solidMat); m.rotation.z = -0.35; return { objs: [m], dir: [0.3, 0.1, 1] }; }
+  // Hồ Tinh: chín đuôi xoè sau đầu
+  if (name === 'fox') return { objs: [actor(FOES.fox, 'fox/sing', 0.6).root], cut: 2.55, dir: [0.16, 0.1, 1] };
+  if (name === 'tiger_bow') return { objs: [actor(FOES.tiger, 'tiger/bow', 2.4).root], dir: [0.75, 0.22, 0.8] };
+  if (name === 'hide') return { objs: [add(spread(fair.get('hide')!), bark, [0, 0, 0], [0.95, 0, 0])], dir: [0.12, 0.2, 1] };
+  if (name === 'lake') {
+    // cổng giữa mặt nước, mặt trời mới nhô sau lưng
+    const gate = fitTall(pass.get('torii'), 3)!, water = cyl(2.5, 2.5, 0.12, 0x4f9ab8, [0, -0.1, 0], undefined, false, 40), sun = cyl(1.15, 1.15, 0.05, 0xffb04a, [0, 1.35, -1.6], [Math.PI / 2, 0, 0], true, 40);
+    return { objs: [water, sun, add(gate, bark), ...[[-1.5, 1.2, 0.7], [1.1, 1.6, 0.5], [0.2, 0.9, 0.45]].map(([x, z, w]) => cube(w, 0.03, 0.07, 0xd8f0f4, [x, -0.03, z], undefined, true))], dir: [0.28, 0.3, 1] };
+  }
   if (name === 'keeper') {
     // đúng hình trong game: thân, hai tay, mắt, đèn; không lấy bàn tay trồi quanh nạn nhân
     const body = new Keeper().root.children[0];
@@ -645,7 +655,7 @@ async function portraits(): Promise<HTMLCanvasElement> {
 }
 
 async function run(): Promise<void> {
-  [relics, campSet, objSet, treant, fang] = await Promise.all([loadSolids('relics'), loadSolids('camp'), loadSolids('objs'), loadSolids('treant'), fangGeo(), loadRigs([...Object.values(HEROES), FOES.king, FOES.turtle, FOES.tiger])]).then((r) => [r[0], r[1], r[2], r[3], r[4]] as const);
+  [relics, campSet, objSet, treant, fang, pass, fair] = await Promise.all([loadSolids('relics'), loadSolids('camp'), loadSolids('objs'), loadSolids('treant'), fangGeo(), loadSolids('pass'), loadSolids('fair'), loadRigs([...Object.values(HEROES), FOES.king, FOES.turtle, FOES.tiger, FOES.fox])]).then((r) => [r[0], r[1], r[2], r[3], r[4], r[5], r[6]] as const);
   const only = q.get('only'), list = only ? PICS.filter((n) => n.startsWith(only)) : PICS;
   const sheet = document.createElement('canvas');
   sheet.width = COLS * CELL; sheet.height = (only ? Math.ceil(list.length / COLS) : ROWS) * CELL;
