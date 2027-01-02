@@ -8,8 +8,8 @@ const FATES = ['saved', 'slain'] as const;
 const hurt = `${Math.round((TIGER.fang - 1) * 100)}%`;
 /** gain: cả câu cho màn hình · short: dòng nhỏ dưới nút điện thoại · how: việc phải làm, gọi đúng thứ đang thấy trên sân */
 export const FATE_TEXT: Record<Fate, { name: string; how: string; gain: string; short: string; icon: string }> = {
-  saved: { name: 'Cứu cọp', how: 'rút khúc xương', gain: `Mở hang có rương tim: cả nhóm đầy máu, thêm ${TIGER.heart} máu tối đa`, short: `+${TIGER.heart} máu tối đa`, icon: 'heart' },
-  slain: { name: 'Giết cọp', how: 'đâm lưỡi giáo', gain: `Lấy Nanh Cọp: cả nhóm đánh đau thêm ${hurt}`, short: `Đánh đau +${hurt}`, icon: 'fang' },
+  saved: { name: 'Cứu cọp', how: 'rút khúc xương trong họng', gain: `Cọp mở hang có rương tim: cả nhóm hồi đầy máu, tăng ${TIGER.heart} máu tối đa`, short: `+${TIGER.heart} máu tối đa`, icon: 'heart' },
+  slain: { name: 'Giết cọp', how: 'đâm nhát giáo cuối', gain: `Lấy Nanh Cọp: cả nhóm tăng ${hurt} sát thương`, short: `+${hurt} sát thương`, icon: 'fang' },
 };
 /** near: ô đang đứng gần · hold: 0..1 đã giữ tới đâu · votes: số phiếu */
 export interface FateView { near: Fate | null; hold: Record<Fate, number>; votes: Record<Fate, number> }

@@ -1,9 +1,9 @@
 {
   "title": "Hầm Ngục",
-  "tagline": "Cùng bạn xuống hầm đánh xương, giải đố, qua ba chương với ba trùm.",
+  "tagline": "Rủ bạn xuống hầm đập xương, giải đố, hạ ba trùm qua ba chương đầy ma quái.",
   "players": "1 đến 4 người",
   "cover": "docs/images/throne.webp",
-  "shots": [{"src": "docs/images/throne.webp", "name": "Ngai xương"}, {"src": "docs/images/crypt.webp", "name": "Hầm mộ"}, {"src": "docs/images/river.webp", "name": "Sông Bạch Hạc"}, {"src": "docs/images/treant-fight.webp", "name": "Gốc chiên đàn"}],
-  "how": ["Mỗi người chọn một tướng: Achilles, Medea, Asclepius, Atalanta, Heracles, Orpheus, Medusa, Perseus, Odysseus hoặc Circe.", "Chọn chương: Mộ Vua Xương, Đường Xuống Âm hay Rừng Rậm, mỗi chương ba tầng và một trùm cuối.", "Dọn phòng, giải đố và chọn phép sau mỗi tầng.", "Phối hợp chiêu với đồng đội: làm ướt rồi đóng băng, đóng băng rồi đập vỡ.", "Đồng đội gục thì tới cứu, cả nhóm gục thì mất một lửa hồn."],
+  "shots": [{"src": "docs/images/throne.webp", "name": "Ngai Xương"}, {"src": "docs/images/crypt.webp", "name": "Hầm Mộ"}, {"src": "docs/images/river.webp", "name": "Sông Bạch Hạc"}, {"src": "docs/images/treant-fight.webp", "name": "Gốc Chiên Đàn"}],
+  "how": ["Mỗi người nhận một vị tướng: Achilles, Medea, Asclepius, Atalanta, Heracles, Orpheus, Medusa, Perseus, Odysseus hoặc Circe.", "Chọn chương: Mộ Vua Xương, Đường Xuống Âm hay Rừng Rậm, mỗi chương ba tầng, cuối đường có một trùm chờ sẵn.", "Dọn sạch từng phòng, giải đố mở lối, xong mỗi tầng lại chọn thêm một phép.", "Ghép chiêu cùng đồng đội: người làm ướt, người đóng băng, người đập cho vỡ tan.", "Đồng đội gục thì chạy tới cứu. Cả nhóm cùng gục là mất một lửa hồn."],
   "keys": [["WASD", "Di chuyển"], ["Chuột trái", "Đánh thường"], ["Chuột phải", "Chiêu phụ"], ["Q", "Chiêu"], ["R", "Tuyệt chiêu"], ["Space, Shift", "Lướt"], ["E", "Tương tác"], ["G", "Đánh dấu"], ["T", "Biểu cảm"], ["Enter", "Chat"], ["Kéo chuột giữa", "Xoay camera"]]
 }

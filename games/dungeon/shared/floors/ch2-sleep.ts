@@ -43,7 +43,7 @@ export function sleep(k: Kit): Plan {
   const beds = k.room('fight', 'Điện Nghìn Giường', -4, -13, 7, 6);
   const lure = k.room('puzzle', 'Phòng Mượn Chân', -4, -19, 6, 5, 0, { puzzle: 'lure' });
   const long = k.room('fight', 'Long Sàng', -4, -26, 7, 6);
-  k.room('exit', 'Cầu thang xuống', -2, -30, 3, 3);
+  k.room('exit', 'Cầu Thang Xuống', -2, -30, 3, 3);
   for (const z of [-1, -7, -14, -20, -27]) k.corridor(-1, z, 1, 1);
   k.open([-1, 0], [-1, -1]); k.open([-1, -1], [-1, -2], true);
   for (const z of [-6, -13, -19]) { k.open([-1, z], [-1, z - 1], true); k.open([-1, z - 1], [-1, z - 2], true); }

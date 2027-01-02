@@ -413,7 +413,7 @@ function onEvent(e: GameEvent): void {
   show(e);
   switch (e.k) {
     case 'wake': audio.track('wake'); break;
-    case 'rage': if (!raged) ui.announce('Tướng Ngủ gọi lính!', 'Lấy chìa hoặc hạ hắn là xong', 'bad'); raged = true; break;
+    case 'rage': if (!raged) ui.announce('Tướng Ngủ gọi lính!', 'Trộm được chìa hoặc hạ hắn là xong', 'bad'); raged = true; break;
     case 'trick': trick = e.on ? e.what : trick === e.what ? null : trick; break;
     // cõi khác nằm xa trên bản đồ: chuyển chỗ thì camera nhảy theo ngay, không lướt qua tường
     case 'taken': case 'back': case 'cross': if (e.id === me) { jump = true; mates.clear(); } break;
@@ -429,20 +429,20 @@ function onEvent(e: GameEvent): void {
     case 'tiger':
       if (e.what === 'fell') { const say = BOSS_UI.tiger!; ui.announce(...say.dead, 'boss', say.face); }
       if (e.what === 'bow') ui.announce('Rừng nợ các ngươi một lần', 'Cọp sẽ mở hang, trong có rương tim', 'good', 'tiger');
-      if (e.what === 'die') { actors.fangOn = true; ui.announce('Rừng sẽ nhớ', 'Cả nhóm mang Nanh Cọp, đánh đau hơn tới hết lượt', 'boss', 'tiger'); }
+      if (e.what === 'die') { actors.fangOn = true; ui.announce('Rừng sẽ nhớ', 'Cả nhóm mang Nanh Cọp, đánh đau hơn cho tới hết lượt', 'boss', 'tiger'); }
       break;
     case 'treant':
       if (e.what === 'open' && e.n !== 4) learned.add(bossPhase);
       // nói lúc nó đi: bảng chữ lớn hiện sớm hơn thì che mất đường chạy và cú vồ. Tim đang hở nên chữ nằm dải dưới, không đè thân trùm
-      if (e.what === 'debt' && e.n === 2) ui.announce('Rừng trả nợ.', 'Con cọp các ngươi tha đã xé vỏ cho tim hở', 'good', 'tiger', true);
-      if (e.what === 'debt' && e.n === -2) ui.announce('Rừng đòi nợ.', 'Con cọp các ngươi giết đã đòi xong', 'boss', 'tiger', true);
+      if (e.what === 'debt' && e.n === 2) ui.announce('Rừng trả nợ.', 'Con cọp các ngươi tha đã xé vỏ cây, tim lộ ra rồi', 'good', 'tiger', true);
+      if (e.what === 'debt' && e.n === -2) ui.announce('Rừng đòi nợ.', 'Con cọp các ngươi giết đã đòi đủ', 'boss', 'tiger', true);
       break;
-    case 'hen': { const q = at(Math.abs(e.id), e.id < 0); if (q) fx.hen(q.x, q.z, !!e.until); if (e.id === me && e.until && !clucked) { clucked = true; ui.toast('Bạn là gà! Chạy nhanh, quái không nhắm, nhưng không đánh được.', 'info'); } break; }
+    case 'hen': { const q = at(Math.abs(e.id), e.id < 0); if (q) fx.hen(q.x, q.z, !!e.until); if (e.id === me && e.until && !clucked) { clucked = true; ui.toast('Bạn đã hoá gà! Chạy nhanh, quái không nhắm tới, nhưng không đánh được.', 'info'); } break; }
     case 'bamboo': if (active?.puzzle?.kind === 'guide') learned.add(0); break;
     case 'zap': stage?.tide?.zap(e.obj, e.ids, e.dur); break;
     case 'drift': stage?.drift(e.obj, e.path, e.dur); break;
     case 'fell': stage?.fell(e); break;
-    case 'raft': if (onRaft(e) === 'heart') wards(); if (e.what === 'stuck') ui.toast('Bè vướng bãi bồi, đánh nốt rồi cập bến.', 'info'); if (e.what === 'whirl') ui.toast('Nhầm cửa, nước cuốn bè quay lại.', 'bad'); if (e.what === 'chest') ui.toast('Còn rương chưa mở. Bè đi rồi là không quay lại.', 'info'); break;
+    case 'raft': if (onRaft(e) === 'heart') wards(); if (e.what === 'stuck') ui.toast('Bè mắc vào bãi bồi, hạ nốt quái rồi cập bến.', 'info'); if (e.what === 'whirl') ui.toast('Nhầm cửa rồi, nước xoáy cuốn bè quay lại.', 'bad'); if (e.what === 'chest') ui.toast('Còn rương chưa mở. Bè rời bến là không quay lại được đâu.', 'info'); break;
     case 'room': onRoom(e, false); break;
     case 'throw': stage?.fly(e.obj, { x: e.fx, z: e.fz }, e, e.dur, actors.heave(e.id, true)); break;
     case 'spike': stage?.spike(e.i); break;
@@ -459,8 +459,8 @@ function onEvent(e: GameEvent): void {
       if (e.id === me && e.dmg > 0) { const p = pred.view; ui.hurt(Math.min(1, e.dmg / 40), e.fx !== undefined && e.fz !== undefined ? Math.atan2(e.fx - p.x, e.fz - p.z) - rig.yaw + Math.PI : null); }
       break;
     case 'down': ui.toast(fallText(e.id, me, [...mates.latest.values()], room?.souls ?? 0, nameOf(e.id), couch.on ? 'nút Cứu' : 'E'), 'bad'); break;
-    case 'ghost': if (e.id === me) ui.toast('Bạn là hồn ma: chuột trái thổi chậm quái, qua phòng là sống lại.', 'info'); break;
-    case 'goal': if (active?.puzzle?.kind !== 'putt') ui.toast(e.v ? 'Hố cáo: quái được hồi máu.' : here === 0 ? 'Cổng hội mở.' : 'Hố hội: quái choáng, dồn đòn!', e.v ? 'bad' : 'good'); break;
+    case 'ghost': if (e.id === me) ui.toast('Bạn đã thành hồn ma: bấm chuột trái thổi cho quái chậm lại, qua phòng là sống lại.', 'info'); break;
+    case 'goal': if (active?.puzzle?.kind !== 'putt') ui.toast(e.v ? 'Cầu rơi vào hố cáo: quái được hồi máu.' : here === 0 ? 'Cổng hội đã mở.' : 'Cầu vào hố hội: quái choáng hết, dồn đòn!', e.v ? 'bad' : 'good'); break;
     case 'kieu': onKieu(e); break;
     case 'wipe': stage?.ball?.clear(); stage?.den?.clear(); ui.announce('Cả nhóm gục', `Còn ${e.souls} lửa hồn`, 'bad'); active = null; if (floor?.look === 'sleep') audio.track('sleep'); break;
     case 'mark': { const w = nameOf(e.id); if (e.id !== me) ui.toast(e.e ? `${w}: đánh con này!` : `${w}: lại chỗ này!`, 'info'); break; }
@@ -479,8 +479,8 @@ function onEvent(e: GameEvent): void {
 const told = new Map<string, number>();
 function onKieu(e: Extract<GameEvent, { k: 'kieu' }>): void {
   if (e.what === 'rock') { fx.event({ k: 'tele', tid: -1e6 - e.obj, kind: 'danger', shape: boulderLane(e.len), x: e.x, z: e.z, yaw: e.yaw, t0: e.t, t1: e.t + e.len / KIEU.boulder.speed - 0.4, roll: KIEU.boulder.speed } as GameEvent, ctx); return; }
-  if (e.what === 'roar') { ui.toast('Cọp gầm trong kiệu: quái bám kiệu choáng hết!', 'good'); juice.fire('slam', { at: stage!.kieu!.at, k: 0.8 }); return; }
-  const say = ({ stop: active?.puzzle ? '' : 'Quái đang giữ kiệu: đuổi nó ra khỏi vòng sáng!', back: 'Kiệu đang bị kéo lùi: chém đứt dây!' } as Record<string, string>)[e.what], n = told.get(e.what) ?? 0;
+  if (e.what === 'roar') { ui.toast('Cọp gầm vang trong kiệu: quái bám quanh choáng hết!', 'good'); juice.fire('slam', { at: stage!.kieu!.at, k: 0.8 }); return; }
+  const say = ({ stop: active?.puzzle ? '' : 'Quái đang giữ kiệu: đuổi chúng ra khỏi vòng sáng!', back: 'Kiệu đang bị kéo lùi: chém đứt dây!' } as Record<string, string>)[e.what], n = told.get(e.what) ?? 0;
   if (say && n < 2) { told.set(e.what, n + 1); ui.toast(say, 'bad'); }
 }
 /** trả về món vừa vớt được */
@@ -518,19 +518,19 @@ function onTide({ k: _, room: r, ...t }: Extract<GameEvent, { k: 'tide' }>): voi
 /** trạng thái riêng của mình do server gửi, và trò đang diễn */
 const CALM: Mind = { hold: '', obj: -1, sight: 0, until: 0, left: 0 };
 let mind: Mind = CALM, trick: TrickId | null = null, jump = false;
-const REACT_TEXT = { conduct: 'Giật dây chuyền', freeze: 'Đóng băng', shatter: 'Vỡ vụn', blaze: 'Bùng cháy', crit: 'Chí mạng' } as const;
+const REACT_TEXT = { conduct: 'Lan Sét', freeze: 'Đóng Băng', shatter: 'Vỡ Tan', blaze: 'Bùng Cháy', crit: 'Chí Mạng' } as const;
 function onRoom(e: Extract<GameEvent, { k: 'room' }>, silent: boolean): void {
   const r = floor!.rooms.find((q) => q.id === e.id)!;
   if (e.what === 'enter') { active = r; stage!.reveal(r.id, silent); if (!silent) audio.track(floor!.look === 'sleep' ? 'sleep' : TRACKS[r.kind] ?? 'explore'); }
-  if (e.what === 'clear' || e.what === 'solved') { active = null; if (r.boss === 'tiger') { endVote(); gfx.clearUp(true, silent); } if (!silent) { if (r.kind !== 'boss') ui.announce(e.what === 'solved' ? 'Giải xong' : r.sleep ? 'Đã có chìa khoá' : 'Phòng đã sạch', r.name, 'good'); audio.track(calm()); } }
+  if (e.what === 'clear' || e.what === 'solved') { active = null; if (r.boss === 'tiger') { endVote(); gfx.clearUp(true, silent); } if (!silent) { if (r.kind !== 'boss') ui.announce(e.what === 'solved' ? 'Giải xong' : r.sleep ? 'Đã có chìa khoá' : 'Đã dọn sạch phòng', r.name, 'good'); audio.track(calm()); } }
   if (e.what === 'hint' && r.puzzle?.kind === 'fork') stage?.raft?.hint(e.n ?? 1);
-  if (e.what === 'hint' && !silent) ui.toast(r.puzzle?.kind === 'fork' && e.n === 2 ? 'Cây trôi đã bịt hai cửa sai, nước đưa bè vào cửa đúng.' : r.puzzle?.kind === 'shadow' && e.n === 2 ? 'Ổ thứ ba đã mở, chỉ cần đặt đèn cho gần đúng.' : r.puzzle?.kind === 'burrow' && e.n! > 2 ? BURROW_NUDGE[e.n as 3] : HINTS[r.puzzle?.kind ?? 'plates'], 'info');
+  if (e.what === 'hint' && !silent) ui.toast(r.puzzle?.kind === 'fork' && e.n === 2 ? 'Cây trôi đã bịt hai cửa sai, cứ để nước đưa bè vào cửa đúng.' : r.puzzle?.kind === 'shadow' && e.n === 2 ? 'Ổ khoá thứ ba đã mở, giờ chỉ cần đặt đèn gần đúng chỗ.' : r.puzzle?.kind === 'burrow' && e.n! > 2 ? BURROW_NUDGE[e.n as 3] : HINTS[r.puzzle?.kind ?? 'plates'], 'info');
 }
 const TRACKS: Partial<Record<FloorRoom['kind'], Track>> = { fight: 'fight', puzzle: 'puzzle', boss: 'boss', camp: 'camp', secret: 'explore' };
-const HINTS: Record<PuzzleKind, string> = { putt: 'Vệt sáng là đường lăn vào hố: đứng sau quả cầu rồi đánh theo hướng đó.', turntable: 'Mâm có vòng vàng đang sai: xoay cho vệt sáng chạy liền tới cửa.', burrow: 'Theo vết chân gà: đánh lư hương, đứng trong khói, rồi chui lỗ sang giẫm phiến đá.', ford: 'Đốn cây cho thân nằm gác lên khấc đá thành cầu.', fork: 'Đàn hạc bay về cửa nào thì lái bè sang cửa đó.', guide: 'Vệt vàng là đường hồn sắp bay. Gõ ống tre khi đường đó không dẫn tới miếu, hoặc đứng chắn cho hồn quay đầu.', shadow: 'Đặt đèn vào vòng tròn: bóng hai tượng sẽ chỉ đúng ổ khoá.', plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', sluice: 'Chỉ van sang bên phiến còn trống trước khi thùng trôi tới.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.', lure: 'Gây tiếng ở song, ngay trước phiến sáng, rồi nép sang bên. Bắn hay ném qua song cũng được.' };
+const HINTS: Record<PuzzleKind, string> = { putt: 'Vệt sáng là đường lăn vào hố: đứng sau quả cầu rồi đánh theo hướng đó.', turntable: 'Mâm có vòng vàng là đang lệch: xoay cho vệt sáng nối liền tới cửa.', burrow: 'Lần theo vết chân gà: đánh lư hương, đứng trong khói cho hoá gà, rồi chui lỗ sang giẫm phiến đá.', ford: 'Đốn cây cho thân gác lên khấc đá làm cầu.', fork: 'Đàn hạc bay về cửa nào thì lái bè sang cửa đó.', guide: 'Vệt vàng là đường hồn sắp bay. Đường đó không dẫn tới miếu thì gõ ống tre đổi lối, hoặc đứng chắn cho hồn quay đầu.', shadow: 'Đặt đèn vào vòng tròn: bóng hai tượng sẽ chỉ đúng ổ khoá.', plates: 'Thiếu người thì khiêng thùng đặt lên phiến đá, cũng tính như một người.', mirrors: 'Tia sáng tới gương thì bật ra vuông góc. Lần theo đường tia mà xoay từng gương.', seer: 'Một người đứng ở bàn thờ sẽ thấy ô an toàn, rồi chỉ đường cho người đi.', sluice: 'Xoay van về phía phiến đá còn trống trước khi thùng trôi tới.', veil: 'Đeo khăn thì thấy cầu và Bóng Ẩn nhưng không thấy quái thường. Người không đeo hãy che chắn cho bạn mình.', realms: 'Phiến đá cõi này mở song sắt cõi kia. Bóng mờ chính là đồng đội ở cõi bên ấy.', lure: 'Gây tiếng động ở chỗ song sắt, ngay trước phiến sáng, rồi nép sang bên. Bắn hay ném đồ qua song cũng được.' };
 /** đã giải thích làm gà là gì: một lần mỗi lượt mở trang */ let clucked = false;
 /** Chui Lỗ: nhắc đúng lỗi vừa mắc (`NUDGE` ở server/puzzle-burrow.ts) */
-const BURROW_NUDGE = { 3: 'Lỗ này chỉ gà mới chui lọt. Lư hương ở gần đây.', 4: 'Khói phun mà không ai đứng trong: lần sau đứng sát lư hương.', 5: 'Hết làm gà trước khi qua lỗ: lần sau chạy thẳng tới lỗ ngay.' } as const;
+const BURROW_NUDGE = { 3: 'Lỗ này chỉ gà mới chui lọt. Lư hương ở gần đây.', 4: 'Khói phun mà chẳng ai đứng trong: lần sau đứng sát lư hương nhé.', 5: 'Chưa qua lỗ đã trở lại làm người: lần sau hoá gà là chạy thẳng tới lỗ nhé.' } as const;
 /** đã báo Tướng Ngủ gọi lính ở tầng này */ let raged = false;
 /** nhạc lúc không giao tranh */
 const calm = (): Track => (floor?.look === 'sleep' ? 'sleep' : 'explore');
@@ -650,20 +650,20 @@ let near: ObjDef | null = null, tagList: Tag[] = [], mateList: HudMate[] = [];
 /** mục tiêu của tầng có đèn rước; null = để phần chung lo */
 function lampGoal(): string | null {
   const gate = floor!.rooms[0], o = [...objs.values()].find((q) => q.kind === 'lantern')!;
-  if (!active) return objs.get(gate.doors[0])!.st !== 1 ? null : o.st === 1 || Math.hypot(o.x - (gate.x0 + gate.x1) / 2, o.z - (gate.z0 + gate.z1) / 2) < 3 ? 'Mang đèn lại gần bóng đứng rồi đánh tan nó' : 'Bấm E nhấc đèn trên bàn thờ';
-  if (LAMP.r <= 0) return 'Đèn tắt! Bấm E cạnh đèn để châm lại';
-  if (active.puzzle) return 'Cho bóng tượng và bóng bạn che ba ổ khoá';
+  if (!active) return objs.get(gate.doors[0])!.st !== 1 ? null : o.st === 1 || Math.hypot(o.x - (gate.x0 + gate.x1) / 2, o.z - (gate.z0 + gate.z1) / 2) < 3 ? 'Mang đèn lại gần Bóng Đứng Gác rồi đánh tan nó' : 'Bấm E để nhấc đèn trên bàn thờ';
+  if (LAMP.r <= 0) return 'Đèn tắt rồi! Lại gần bấm E để châm';
+  if (active.puzzle) return 'Dùng bóng tượng và bóng của bạn che kín ba ổ khoá';
   if (active.boss === 'keeper') {
     const all = [...foes.latest.values()].map(({ e }) => e).filter((e) => ENEMY_KINDS[e[1]] === 'keeper');
-    if (all.some((e) => e[6] & EF.STUN)) return 'Hắn choáng, đánh ngay!';
-    if (all.length > 1) return 'Mang đèn tới hình có bóng đổ';
-    return bossPhase === 3 ? 'Đặt đèn làm mồi, đánh lúc hắn cúi nhặt' : 'Mang đèn lại sát hắn để đánh và né sóng chuông';
+    if (all.some((e) => e[6] & EF.STUN)) return 'Hắn đang choáng, đánh ngay!';
+    if (all.length > 1) return 'Mang đèn soi: kẻ nào đổ bóng mới là thật';
+    return bossPhase === 3 ? 'Đặt đèn xuống làm mồi, đánh lúc hắn cúi nhặt' : 'Mang đèn lại sát hắn rồi đánh, nhớ né sóng chuông';
   }
   const kinds = new Set([...foes.latest.values()].map(({ e }) => ENEMY_KINDS[e[1]]));
-  if (kinds.has('longarm')) return `Mang đèn lại gần để tay Bóng Dài ngắn lại, còn ${foesLeft} quái`;
-  if (kinds.has('blower')) return `Đứng chắn giữa Kẻ Thổi Đèn và đèn, còn ${foesLeft} quái`;
-  if (kinds.has('moth')) return `Hạ thiêu thân để đèn sáng rộng lại, còn ${foesLeft} quái`;
-  return foesLeft ? `Quái chỉ mất máu trong ánh đèn, còn ${foesLeft} quái` : null;
+  if (kinds.has('longarm')) return `Mang đèn lại gần cho tay Bóng Dài ngắn lại · còn ${foesLeft} quái`;
+  if (kinds.has('blower')) return `Đứng chắn giữa Ma Thổi Đèn và đèn · còn ${foesLeft} quái`;
+  if (kinds.has('moth')) return `Hạ Thiêu Thân Xương cho đèn sáng rộng trở lại · còn ${foesLeft} quái`;
+  return foesLeft ? `Quái chỉ mất máu trong ánh đèn · còn ${foesLeft} quái` : null;
 }
 /** việc của từng đoạn Mộc Tinh đã làm được lần nào chưa (0: đã gõ tre ở Dắt Hồn Về): chưa thì còn dấu chỉ tại chỗ */
 const learned = new Set<number>();
@@ -673,66 +673,66 @@ function behind(o: V2): V2 { const r = rootAt(yardOf(floor!)!), l = Math.hypot(o
 function treantGoal(r: FloorRoom): { text: string; at: V2[] } | null {
   const k = [...foes.latest.values()].find(({ e }) => ENEMY_KINDS[e[1]] === 'treant')?.e, side = stage?.treant?.side;
   if (!k) return null;
-  if (k[6] & EF.HEART) return { text: 'Tim đang hở: dồn đòn vào thân!', at: [] };
+  if (k[6] & EF.HEART) return { text: 'Tim đang hở: dồn đòn vào thân cây!', at: [] };
   if (bossPhase === 1) {
     const trees = [...objs.values()].filter((o) => o.kind === 'tree' && o.room === r.id), up = trees.filter((o) => o.st === 0);
-    if (trees.some((o) => o.st === 1)) return { text: 'Cây đang đổ: tránh ra!', at: [] };
-    if (![...foes.latest.values()].some(({ e }) => ENEMY_KINDS[e[1]] === 'root')) return { text: 'Đánh thân, chờ rễ cái trồi lên lại', at: [] };
-    return up.length ? { text: 'Rễ cái che tim: đứng sao cho cây nằm giữa bạn và rễ, rồi đánh cây cho nó đổ đè lên rễ', at: learned.has(1) ? [] : up.map((o) => behind(o)) } : { text: 'Đánh thân, chờ cây mọc lại', at: [] };
+    if (trees.some((o) => o.st === 1)) return { text: 'Cây sắp đổ: tránh ra!', at: [] };
+    if (![...foes.latest.values()].some(({ e }) => ENEMY_KINDS[e[1]] === 'root')) return { text: 'Đánh vào thân, chờ Rễ Cái trồi lên lại', at: [] };
+    return up.length ? { text: 'Rễ Cái che tim: đứng sao cho cây nằm giữa bạn và rễ, rồi chém cho cây đổ đè lên rễ', at: learned.has(1) ? [] : up.map((o) => behind(o)) } : { text: 'Đánh vào thân, chờ cây mọc lại', at: [] };
   }
   if (bossPhase === 3) {
     const cat = [...foes.latest.values()].find(({ e }) => ENEMY_KINDS[e[1]] === 'tiger')?.e;
-    if (cat) return { text: cat[6] & EF.UNDER ? 'Hồn cọp đang vồ: ra khỏi vòng báo' : 'Con cọp các ngươi tha đang lao tới giúp', at: [] };
+    if (cat) return { text: cat[6] & EF.UNDER ? 'Hồn cọp sắp vồ: chạy khỏi vòng báo' : 'Con cọp các ngươi tha đang lao tới giúp sức', at: [] };
     const y = yardOf(floor!)!, off = k[2] - y.x, side = Math.sign(off);
-    if (Math.abs(off) <= aimTol(objs.get(floor!.bamboo!.treant!.brink)?.v ?? 0)) return { text: 'Mũi cọc đang thẳng tim: giữ nguyên tới khi con nước xô bãi vào', at: [] };
-    return { text: 'Sang nửa sân có mũi tên lớn: bãi đất trôi theo, đưa mũi cọc vào thẳng tim', at: learned.has(3) ? [] : [0, 6].map((z) => ({ x: y.cx + side * 8.5, z: y.cz + y.f * z })) };
+    if (Math.abs(off) <= aimTol(objs.get(floor!.bamboo!.treant!.brink)?.v ?? 0)) return { text: 'Mũi cọc đã thẳng tim: giữ nguyên, chờ con nước xô bãi vào', at: [] };
+    return { text: 'Sang nửa sân có mũi tên lớn: bãi đất trôi theo, đưa mũi cọc thẳng vào tim', at: learned.has(3) ? [] : [0, 6].map((z) => ({ x: y.cx + side * 8.5, z: y.cz + y.f * z })) };
   }
   if (bossPhase !== 2) return null;
   const wall = side && floor!.bamboo!.walls.find((w) => w.room === r.id && (w.x - (r.x0 + r.x1) / 2) * side > 0);
-  if (!wall) return { text: 'Đánh thân, chờ quả gỗ rung trên cành', at: [] };
-  if (objs.get(wall.obj)!.st === 1) return { text: 'Tre đã mọc: tránh khỏi lối lăn, quả sẽ dội vào thân', at: [] };
+  if (!wall) return { text: 'Đánh vào thân, chờ quả gỗ rung trên cành', at: [] };
+  if (objs.get(wall.obj)!.st === 1) return { text: 'Tre đã mọc: tránh khỏi lối lăn, quả gỗ sẽ dội vào thân cây', at: [] };
   return { text: `Quả gỗ sắp lăn: ${couch.on ? 'bấm nút Gõ' : 'bấm E'} ở ống tre cho dãy ${ROW_NAME[wall.row]} mọc`, at: learned.has(2) ? [] : [...objs.values()].filter((o) => o.kind === 'stalk' && o.room === r.id) };
 }
 function goalText(): string | null {
   if (LAMP.on) return lampGoal();
   // phòng đầu dạy bằng một con lính đứng đúng tầm cây đổ
-  if (floor!.fell?.dummy && here === 0 && !active && foesLeft && [...objs.values()].some((o) => o.kind === 'tree' && o.room === 0 && o.st === 0)) return 'Đánh vào cây cho đổ trúng nó';
+  if (floor!.fell?.dummy && here === 0 && !active && foesLeft && [...objs.values()].some((o) => o.kind === 'tree' && o.room === 0 && o.st === 0)) return 'Đốn cây cho đổ trúng nó';
   const r = active, B = floor!.ball;
   if (floor!.kieu && (!r || !r.puzzle)) return kieuGoal();
   if (B && !r && here === B.rooms[0] && objs.get(B.gate)!.st === 1) return 'Đánh quả cầu lăn qua hàng lính, vào hố có vòng vàng';
   const D = floor!.smoke;
-  if (D && !r && here === D.rooms[0] && objs.get(D.gate)!.st === 1) return 'Đánh vào lư hương: khói biến lính thành gà';
+  if (D && !r && here === D.rooms[0] && objs.get(D.gate)!.st === 1) return 'Đánh vào lư hương cho khói biến lính thành gà';
   // bè chờ: lời nhắc nổi tắt rồi thì dòng này vẫn nói phải làm gì
-  if (!r && floor?.raft?.rooms.includes(here) && floor.rooms[here].doors.every((d) => !objs.get(d)!.st) && leftBehind(floor, objs.values(), here)) return 'Còn rương chưa mở · bỏ lại thì bước xuống rồi lên lại';
+  if (!r && floor?.raft?.rooms.includes(here) && floor.rooms[here].doors.every((d) => !objs.get(d)!.st) && leftBehind(floor, objs.values(), here)) return 'Còn rương chưa mở · muốn bỏ lại thì bước xuống rồi lên bè lần nữa';
   // phòng dạy chưa tính là trận: nhắc tới lúc tên lính mẫu đã chết
   if (!r) return floor?.bamboo?.dummy && here === floor.bamboo.dummy.room && foesLeft ? `Lính đang đứng trên luống tre: ${couch.on ? 'lại gần ống tre rồi bấm nút Gõ' : 'bấm E ở ống tre'} để kẹp nó` : null;
   if (vote && !vote.fate) return `Cứu hay giết Ông Ba Mươi? Còn ${Math.max(0, Math.ceil(vote.ends - net.time))} giây`;
   const z = r.puzzle;
-  if (z?.kind === 'ford') return `Đốn cây cho gác lên khấc đá: ${z.links.filter((l) => objs.get(l.notch)!.st === 1).length}/${z.links.length}`;
-  if (z?.kind === 'guide') { const on = z.souls.filter((i) => objs.get(i)!.st !== 2); const row = [...objs.values()].find((o) => o.kind === 'stalk' && o.room === r.id)?.v ?? 0; return `Đưa hồn lạc bay về miếu: ${couch.on ? 'bấm nút Gõ' : 'bấm E'} ở ống tre ${ROW_NAME[row]} để đổi chỗ hàng rào chắn đường nó · ${on.filter((i) => objs.get(i)!.st === 3).length}/${on.length}`; }
-  if (z?.kind === 'burrow') return pred.m.hen || [...mates.latest.values()].some((q) => q.st & PF.HEN) ? 'Là gà thì chui lọt lỗ: chạy qua, giẫm phiến đá' : 'Đánh lư hương rồi đứng lại trong khói, thành gà thì chui lỗ';
-  if (z?.kind === 'putt') return `Đánh quả cầu dội tường vào từng hố: ${z.goals.filter((i) => objs.get(i)!.st === 1).length}/${z.goals.length}`;
-  if (z?.kind === 'turntable') return z.turns.every((q) => linkOf(q, objs.get(q.obj)!.v) === 'right') ? 'Đường đã liền: đi cạnh kiệu đưa nó qua' : `Đánh vào mâm đá cho nó xoay, nối vệt sáng liền tới cửa: ${z.turns.filter((q) => linkOf(q, objs.get(q.obj)!.v) === 'right').length}/${z.turns.length}`;
+  if (z?.kind === 'ford') return `Đốn cây gác lên khấc đá làm cầu: ${z.links.filter((l) => objs.get(l.notch)!.st === 1).length}/${z.links.length}`;
+  if (z?.kind === 'guide') { const on = z.souls.filter((i) => objs.get(i)!.st !== 2); const row = [...objs.values()].find((o) => o.kind === 'stalk' && o.room === r.id)?.v ?? 0; return `Đưa hồn lạc bay về miếu: ${couch.on ? 'bấm nút Gõ' : 'bấm E'} ở ống tre ${ROW_NAME[row]} để đổi hàng rào chắn lối · ${on.filter((i) => objs.get(i)!.st === 3).length}/${on.length}`; }
+  if (z?.kind === 'burrow') return pred.m.hen || [...mates.latest.values()].some((q) => q.st & PF.HEN) ? 'Đang là gà, chui lọt lỗ: chạy qua rồi giẫm phiến đá' : 'Đánh lư hương, đứng trong khói cho hoá gà rồi chui lỗ';
+  if (z?.kind === 'putt') return `Đánh quả cầu dội tường cho vào từng hố: ${z.goals.filter((i) => objs.get(i)!.st === 1).length}/${z.goals.length}`;
+  if (z?.kind === 'turntable') return z.turns.every((q) => linkOf(q, objs.get(q.obj)!.v) === 'right') ? 'Đường đã liền: đi cạnh kiệu để đưa kiệu qua' : `Đánh mâm đá cho xoay, nối vệt sáng liền tới cửa: ${z.turns.filter((q) => linkOf(q, objs.get(q.obj)!.v) === 'right').length}/${z.turns.length}`;
   if (z?.kind === 'plates') return `Đè đủ ${z.plates.length} phiến đá: ${z.plates.filter((i) => objs.get(i)!.st === 1).length}/${z.plates.length}`;
   if (z?.kind === 'mirrors') return objs.get(z.src)!.st ? 'Xoay gương đưa tia sáng tới pha lê' : 'Cần một người đứng trên phiến đá để bật tia';
-  if (z?.kind === 'seer') return room!.players.length > 1 ? 'Một người đứng ở bàn thờ soi đường, người kia đi tới cần gạt' : 'Nhớ đường an toàn khi nó sáng lên, đi tới cần gạt';
-  if (z?.kind === 'veil') return 'Đeo khăn để thấy cầu, băng qua vực tới cần gạt';
+  if (z?.kind === 'seer') return room!.players.length > 1 ? 'Một người đứng ở bàn thờ soi đường, người kia đi tới cần gạt' : 'Nhớ đường an toàn lúc nó sáng lên, rồi đi tới cần gạt';
+  if (z?.kind === 'veil') return 'Đeo khăn để thấy cầu, rồi băng qua vực tới cần gạt';
   if (z?.kind === 'realms') return `${room!.players.length > 1 ? 'Đè phiến đá mở song cho cõi kia' : 'Đè phiến đá mở song cõi kia, chạm gương để qua'}, gạt cả hai cần: ${z.ends.filter((i) => objs.get(i)!.st === 1).length}/2`;
-  if (z?.kind === 'lure') return `Gây tiếng dụ Mõ Canh giẫm lên phiến sáng: ${z.plates.filter((i) => objs.get(i)!.st === 2).length}/${z.plates.length}`;
+  if (z?.kind === 'lure') return `Gây tiếng động dụ Mõ Canh giẫm lên phiến sáng: ${z.plates.filter((i) => objs.get(i)!.st === 2).length}/${z.plates.length}`;
   if (r.sleep) {
-    if (!r.sleep.groups.some((g) => g.kinds.includes('general'))) return 'Lấy chìa khoá trên giá, tránh vùng nhìn của Mõ Canh';
+    if (!r.sleep.groups.some((g) => g.kinds.includes('general'))) return 'Lấy chìa khoá trên giá, tránh tầm mắt Mõ Canh';
     // chìa: 0 còn ở thắt lưng, 1 đã rơi, 3 tướng đã dậy
     const st = [...objs.values()].find((o) => o.kind === 'key' && o.room === r.id)?.st;
     return st === 3 ? 'Hạ Tướng Ngủ để lấy chìa khoá' : st === 1 ? 'Nhặt chìa khoá' : 'Lấy chìa khoá: giữ E cạnh Tướng Ngủ, đừng gây ồn';
   }
   if (z?.kind === 'fork') return stage?.raft?.leg ? raftGoal(stage.raft.leg) : null;
-  if (z?.kind === 'sluice') return `Thả thùng xuống rãnh, gạt van đưa tới phiến đá: ${z.plates.filter((i) => objs.get(i)!.st === 1).length}/2`;
+  if (z?.kind === 'sluice') return `Thả thùng xuống rãnh, xoay van đưa thùng tới phiến đá: ${z.plates.filter((i) => objs.get(i)!.st === 1).length}/2`;
   if (r.boss === 'treant') return treantGoal(r)?.text ?? null;
-  if (r.boss === 'turtle') return tides.get(r.id)?.st === 'flood' ? 'Dụ Cụ Rùa húc vào cột hay cửa cống rồi đánh sau lưng' : 'Vòng ra sau lưng Cụ Rùa mà đánh';
+  if (r.boss === 'turtle') return tides.get(r.id)?.st === 'flood' ? 'Dụ Cụ Rùa húc vào cột hoặc cửa cống rồi đánh sau lưng' : 'Vòng ra sau lưng Cụ Rùa mà đánh';
   if (r.boss) return null;
   if (stage?.raft?.leg) return raftGoal(stage.raft.leg);
   if (foesLeft && floor?.bamboo?.rooms.some((b) => b.room === r.id)) return `Gõ ống tre lúc quái đứng trên luống để kẹp chúng · còn ${foesLeft}`;
-  if (foesLeft && B?.rooms.includes(r.id)) return `Đánh quả cầu đè quái, đưa vào hố vòng vàng · còn ${foesLeft}`;
+  if (foesLeft && B?.rooms.includes(r.id)) return `Đánh cầu lăn đè quái, đưa cầu vào hố vòng vàng · còn ${foesLeft}`;
   const pylon = floor?.objs.find((o) => o.kind === 'pylon' && o.room === r.id);
   if (pylon && objs.get(pylon.id)!.st === 1) return 'Đánh vào Trụ Sấm để giật quái đang ướt';
   if (pylon && foesLeft) return `Dụ quái xuống rãnh chờ nước lên · còn ${foesLeft}`;
@@ -744,22 +744,22 @@ function kieuGoal(): string | null {
   if (!k) return null;
   if (!active) {
     // ở trại kiệu không chờ ai đứng cạnh: nói ra, vì phòng đầu vừa dạy ngược lại
-    if (floor!.rooms[here]?.kind === 'camp' && k.track.room === here) return 'Nghỉ chân, mở rương · nhóm đi tiếp thì kiệu tự theo';
+    if (floor!.rooms[here]?.kind === 'camp' && k.track.room === here) return 'Nghỉ chân, mở rương · cả nhóm đi tiếp thì kiệu tự theo';
     if (here !== K.rooms[0] || objs.get(K.start.gate)!.st !== 1) return null;
-    return k.mood === 'stop' ? 'Lính đứng trong vòng sáng thì kiệu không đi được: hạ nó' : 'Đứng trong vòng sáng cạnh kiệu cho nó đi tới cổng';
+    return k.mood === 'stop' ? 'Còn lính trong vòng sáng thì kiệu không đi được: hạ nó đi' : 'Đứng trong vòng sáng cạnh kiệu cho nó đi tới cổng';
   }
   if (k.mood === 'back') return `Kiệu bị kéo lùi: chém đứt dây${left}`;
   if (k.mood === 'stop') return `Đuổi quái ra khỏi vòng sáng${left}`;
   if (k.fork !== null) return `Đánh cọc tiêu đổi đường · đang chọn ${k.fork ? 'đường vòng có rương' : 'đường tắt nhiều quái'}`;
-  if (k.gate !== null) return `Giữ quái xa kiệu cho cửa hang mở: ${Math.round(k.gate * 100)}%${left}`;
-  return k.mood === 'wait' ? `Lại gần kiệu để nó đi tiếp${left}` : `Đi trong ánh đèn kiệu thì đỡ đau, hồi máu${left}`;
+  if (k.gate !== null) return `Giữ quái tránh xa kiệu, chờ cửa hang mở: ${Math.round(k.gate * 100)}%${left}`;
+  return k.mood === 'wait' ? `Lại gần kiệu để nó đi tiếp${left}` : `Đi trong ánh đèn kiệu để đỡ đau và hồi máu${left}`;
 }
 /** đèn giả ở ngã hai đã lên màn hình chưa: chưa thấy mà đã nhắc thì người chơi đi tìm mãi không ra */ let lampSeen = false;
 function raftGoal(l: NonNullable<NonNullable<Stage['raft']>['leg']>): string {
   if (l.docking) return 'Bè đang cập bến';
   lampSeen = l.fork === 1 && (lampSeen || l.lamps.some((p) => screen(p.x, 1.4, p.z)?.in));
-  if (l.fork !== null) return ['Đứng lên ván sát mạn để lái bè · theo đàn hạc', lampSeen ? 'Đèn có mắt là đèn giả · theo đàn hạc' : 'Theo đàn hạc tới cửa kế tiếp', 'Hai mạn bè có dấu: mỗi bên gạch một cửa sai'][l.fork] ?? 'Bè đang cập bến';
-  return foesLeft ? `Lái bè né đá, lùa quái vào đá · còn ${foesLeft} quái` : 'Bè đang trôi, quái sắp nhảy lên';
+  if (l.fork !== null) return ['Đứng lên ván sát mạn để lái bè · theo đàn hạc', lampSeen ? 'Đèn có mắt là đèn giả · theo đàn hạc' : 'Theo đàn hạc tới cửa kế tiếp', 'Xem dấu trên hai mạn bè: mỗi bên gạch bỏ một cửa sai'][l.fork] ?? 'Bè đang cập bến';
+  return foesLeft ? `Lái bè né đá ngầm, lùa quái đâm vào đá · còn ${foesLeft} quái` : 'Bè đang trôi, quái sắp nhảy lên';
 }
 function goneList(s: SnapPlayer): TrickView['gone'] {
   const out: TrickView['gone'] = [];

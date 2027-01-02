@@ -6,7 +6,7 @@ import { ROW_NAME } from '../../shared/bamboo.ts';
 import { PF } from '../../shared/types.ts';
 import type { ObjDef, SnapPlayer, V2 } from '../../shared/types.ts';
 
-const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', turn: 'Xoay mâm đá', lever: 'Gạt cần', censer: 'Đánh lư hương', burrow: 'Lỗ nhỏ, chỉ gà chui lọt', brazier: 'Thắp lửa', candle: 'Dập nến', lantern: 'Khiêng đèn', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới', pylon: 'Phóng điện', valve: 'Xoay van', key: 'Giữ để trộm chìa khoá', bone: 'Giữ để rút xương, tha cho nó: cọp mở hang có rương tim', blade: 'Giữ để kết liễu: cả nhóm được Nanh Cọp, đánh đau hơn', stalk: 'Gõ tre', drum: 'Đánh trống hội' };
+const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', turn: 'Xoay mâm đá', lever: 'Gạt cần', censer: 'Đánh lư hương', burrow: 'Lỗ nhỏ, chỉ gà mới chui lọt', brazier: 'Thắp chậu than', candle: 'Dập nến', lantern: 'Khiêng đèn', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới', pylon: 'Kích Trụ Sấm', valve: 'Xoay van', key: 'Giữ để trộm chìa khoá', bone: 'Giữ để rút xương cứu cọp: nó sẽ mở hang có rương tim', blade: 'Giữ để kết liễu cọp: cả nhóm có Nanh Cọp, đánh đau hơn', stalk: 'Gõ tre', drum: 'Đánh trống hội' };
 const usable = (o: ObjDef) => !!USE_TEXT[o.kind] && (o.kind === 'stairs' ? o.st === 1 : o.kind === 'mirror' ? true : o.kind === 'candle' ? o.st === 1 : o.kind === 'glass' ? o.st !== 2 : o.kind === 'pylon' || o.kind === 'drum' ? o.st === 1 : o.kind === 'censer' ? o.st === 0 : o.kind === 'stalk' ? o.st !== 0 : o.kind === 'valve' ? true : o.kind === 'lantern' ? o.st !== 1 : o.st === 0);
 
 /** gốc tre đang hồi: phòng → giây còn lại và tổng giây; lớp vẽ tre giữ, main nối vào */
@@ -20,7 +20,7 @@ export function findUse(s: SnapPlayer, p: V2, mates: Iterable<SnapPlayer>, objs:
   for (const q of mates) if (q.id !== s.id && q.st & PF.DOWN && Math.hypot(q.x - p.x, q.z - p.z) < USE_RANGE) out = { text: `Giữ để cứu ${nameOf(q.id)}`, hold: q.up ?? 0, obj: null };
   if (out) return out;
   if (s.carry === 'lantern') for (const o of objs) if (o.kind === 'hook' && Math.hypot(o.x - p.x, o.z - p.z) < USE_RANGE) return { text: o.v ? 'Đặt đèn lên bàn thờ' : 'Treo đèn lên cột', hold: 0, obj: o };
-  if (s.carry) return { text: 'Đặt xuống, chuột trái để ném', hold: 0, obj: null };
+  if (s.carry) return { text: 'Đặt xuống · chuột trái để ném', hold: 0, obj: null };
   let near: ObjDef | null = null, bd = Infinity;
   for (const o of objs) { const d = Math.hypot(o.x - p.x, o.z - p.z), k = useRank(o.kind, d, LAMP.on); if (d < USE_RANGE && k < bd && usable(o) && (o.kind !== 'key' || d <= SLEEP.steal.range)) { bd = k; near = o; } }
   if (near?.kind === 'stalk') { const wait = near.st === 3 ? REST.of(near.room) ?? { left: 0, total: 1 } : undefined; return { text: `Gõ tre ${ROW_NAME[near.v]}`, hold: 0, obj: near, ...(wait && { wait }) }; }

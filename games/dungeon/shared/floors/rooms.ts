@@ -55,7 +55,7 @@ export function corridorLights(k: Kit, list: [number, number][]): void {
 
 /** Phòng giam 4x3 ô thông cửa sang mê lộ 3x3 ô ở phía +x, tách hẳn đường chính. */
 export function cellPocket(k: Kit, cx: number, cz: number): void {
-  const cell = k.room('cell', 'Phòng giam lạ', cx, cz, 4, 3), maze = k.room('maze', 'Ngã ba tiếng vọng', cx + 4, cz, 3, 3);
+  const cell = k.room('cell', 'Phòng Giam Lạ', cx, cz, 4, 3), maze = k.room('maze', 'Ngã Ba Tiếng Vọng', cx + 4, cz, 3, 3);
   cell.realm = maze.realm = cell.id;
   const door = k.open([cx + 3, cz + 1], [cx + 4, cz + 1], true), m = mid(maze);
   // ba cổng ở ba tường không có cửa, mặt quay vào giữa
@@ -64,7 +64,7 @@ export function cellPocket(k: Kit, cx: number, cz: number): void {
 }
 /** Hầm nến: ba nến tim ở ba góc, người bị kéo xuống hiện ở góc còn lại. */
 export function cryptPocket(k: Kit, cx: number, cz: number): void {
-  const r = k.room('crypt', 'Hầm nến', cx, cz, 4, 4);
+  const r = k.room('crypt', 'Hầm Nến', cx, cz, 4, 4);
   r.realm = r.id;
   const [at, ...corners] = [{ x: r.x0 + 2, z: r.z1 - 2 }, { x: r.x1 - 2, z: r.z0 + 2 }, { x: r.x0 + 2, z: r.z0 + 2 }, { x: r.x1 - 2, z: r.z1 - 2 }];
   const candles = corners.map((p) => {

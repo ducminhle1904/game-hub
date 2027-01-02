@@ -11,13 +11,13 @@ const SENSE = PF.BLIND | PF.MUTE | PF.DEAF;
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
 export const TRICK_TEXT: Record<TrickId, { title: string; victim: string; ally: (name: string) => string }> = {
-  blind: { title: 'Bịt Mắt', victim: 'Hạ hết quái thì cửa mê lộ mở. Đi qua đó để về.', ally: (n) => `${n} bị dắt đi. Bấm G để soi cổng đúng cho bạn ấy.` },
-  crypt: { title: 'Hầm nến', victim: 'Dập ba nến tim: đánh hoặc giữ E.', ally: (n) => `${n} bị kéo xuống hầm. Cầm cự tới khi khiên vua vỡ.` },
-  coffin: { title: 'Quan tài sống', victim: 'Bấm chuột trái để gõ nắp.', ally: (n) => `Tìm quan tài đang gõ, đập vỡ để cứu ${n}.` },
+  blind: { title: 'Bịt Mắt', victim: 'Hạ hết quái để mở cửa mê lộ, rồi tìm đường về.', ally: (n) => `${n} bị dắt đi. Bấm G chỉ cổng đúng cho bạn ấy.` },
+  crypt: { title: 'Hầm Nến', victim: 'Dập tắt ba cây nến tim: đánh hoặc giữ E.', ally: (n) => `${n} bị kéo xuống hầm. Cầm cự cho tới khi khiên của vua vỡ.` },
+  coffin: { title: 'Quan Tài Sống', victim: 'Bấm chuột trái gõ nắp để gọi đồng đội.', ally: (n) => `Tìm cỗ quan tài có tiếng gõ, đập vỡ để cứu ${n}.` },
   // đồng đội chỉ đọc được câu này sau khi kẻ giả lộ mặt
-  mimic: { title: 'Kẻ giả dạng', victim: 'Bạn kẹt sau gương. Giữ T để ra hiệu, đồng đội đang đi cùng kẻ giả.', ally: (n) => `Đó là kẻ giả. ${n} thật đã thoát khỏi gương.` },
-  illusion: { title: 'Ảo giác', victim: 'Có con không thật, đánh trúng là tan. Đồng đội bấm G đánh dấu được con thật.', ally: (n) => `${n} thấy quái ảo. Bấm G đánh dấu con thật cho bạn ấy.` },
-  senses: { title: 'Mất giác quan', victim: 'Chạm vào đồng đội để đổi. Chơi một mình thì tự đổi.', ally: () => 'Đồng đội mất giác quan. Chạm vào để đổi giúp.' },
+  mimic: { title: 'Kẻ Giả Dạng', victim: 'Bạn bị nhốt sau gương. Giữ T để ra hiệu: đồng đội đang đi cùng kẻ giả!', ally: (n) => `Đó là kẻ giả! ${n} thật đã thoát khỏi gương.` },
+  illusion: { title: 'Ảo Giác', victim: 'Có con chỉ là ảo ảnh, đánh trúng là tan. Nhờ đồng đội bấm G chỉ ra con thật.', ally: (n) => `${n} đang thấy ảo ảnh. Bấm G chỉ con thật cho bạn ấy.` },
+  senses: { title: 'Mất Giác Quan', victim: 'Chạm vào đồng đội để đổi cho nhau. Đi một mình thì lát sau tự đổi.', ally: () => 'Đồng đội đang mất giác quan. Chạm vào để đổi giúp.' },
 };
 
 export interface CardIn { what: TrickId | null; /** mình là người bị nhắm */ mine: boolean; name: string; hold: Mind['hold']; left: number; st: number }
@@ -27,7 +27,7 @@ export function trickCard(c: CardIn): Card | null {
   const of = (k: TrickId, line = TRICK_TEXT[k].victim): Card => ({ title: TRICK_TEXT[k].title, line });
   if (c.hold === 'glass') return of('mimic');
   if (c.hold === 'coffin') return of('coffin');
-  if (c.hold === 'led') return of('blind', 'Nghe và nhớ thứ tự ba tiếng.');
+  if (c.hold === 'led') return of('blind', 'Lắng nghe và nhớ thứ tự ba tiếng động.');
   if (c.left > 0) return of('blind', 'Đi ngược thứ tự đã nghe.');
   if (c.st & PF.DREAM) return of('illusion');
   if (c.what && c.what !== 'senses' && c.mine) return of(c.what);
@@ -95,7 +95,7 @@ export function createTricks(gone: Map<number, string>, ui: Pick<UIApi, 'announc
     gone.clear();
     for (const g of v.gone) {
       // người sau gương không có nhãn: đồng đội chưa được biết
-      const label = g.ho === 'coffin' ? 'Trong quan tài' : g.ho === 'led' || (g.re && on.get('blind')?.id === g.id) ? 'Bị dắt đi' : g.re && on.get('crypt')?.id === g.id ? 'Dưới hầm nến' : g.ho !== 'glass' && g.re ? 'Cõi âm' : '';
+      const label = g.ho === 'coffin' ? 'Trong quan tài' : g.ho === 'led' || (g.re && on.get('blind')?.id === g.id) ? 'Bị dắt đi' : g.re && on.get('crypt')?.id === g.id ? 'Dưới Hầm Nến' : g.ho !== 'glass' && g.re ? 'Cõi âm' : '';
       if (label) gone.set(g.id, label);
     }
 
@@ -107,11 +107,11 @@ export function createTricks(gone: Map<number, string>, ui: Pick<UIApi, 'announc
     let c = trickCard({ what, mine, name: name || v.gone[0]?.name || 'Bạn ấy', hold: m.hold, left: m.left, st: v.st });
     if (!c) {
       const wearer = wearers.values().next().value;
-      if (v.st & PF.VEIL) c = { title: 'Khăn Bịt Mắt', line: 'Bạn thấy cầu và bóng ẩn, không thấy quái thường. Bấm E để cởi.' };
-      else if (nearCloth) c = { title: 'Khăn Bịt Mắt', line: 'Bấm E để đeo: thấy cầu tàng hình và bóng ẩn.' };
-      else if (wearer) c = { title: 'Khăn Bịt Mắt', line: `${wearer} đang đeo khăn. Đứng che cho bạn ấy.` };
-      else if (crossed.has(me)) c = { title: 'Hai cõi', line: 'Bạn ở cõi âm. Đè phiến đá để mở song sắt bên kia.' };
-      else if (crossed.size) c = { title: 'Hai cõi', line: 'Đè phiến đá để mở song sắt cho đồng đội ở cõi âm.' };
+      if (v.st & PF.VEIL) c = { title: 'Khăn Bịt Mắt', line: 'Bạn thấy cầu và Bóng Ẩn nhưng không thấy quái thường. Bấm E để cởi.' };
+      else if (nearCloth) c = { title: 'Khăn Bịt Mắt', line: 'Bấm E để đeo, sẽ thấy cầu tàng hình và Bóng Ẩn.' };
+      else if (wearer) c = { title: 'Khăn Bịt Mắt', line: `${wearer} đang đeo khăn. Hãy che chắn cho bạn ấy.` };
+      else if (crossed.has(me)) c = { title: 'Hai Cõi', line: 'Bạn đang ở cõi âm. Đè phiến đá để mở song sắt bên kia.' };
+      else if (crossed.size) c = { title: 'Hai Cõi', line: 'Đè phiến đá để mở song sắt cho đồng đội ở cõi âm.' };
     }
     show(card, !!c);
     if (c) {

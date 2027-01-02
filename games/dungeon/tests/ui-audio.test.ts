@@ -231,9 +231,9 @@ describe('giao diện', () => {
     const note = (help: boolean, souls: number) => {
       const { body } = fakeDom(), ui = createUI(new Proxy({}, { get: () => () => {} }) as UIHandlers);
       ui.hud({ floor: 1, floors: 3, room: 'Sân', souls, soulsMax: 3, me: { cls: 'warrior', hp: 0, mhp: 100, sh: 0, st: PF.DOWN, guard: 1, el: null, dash: 1, carry: null, boons: [], down: 9.4, up: 0, help }, skills: [], mates: [], boss: null, prompt: null, fate: null, signs: [], goal: null, ping: 0, fps: 60 });
-      return /Còn \d+ giây trước khi thành hồn ma|Không còn ai cứu, [^.]*?(?:đứng dậy|lửa hồn)(?! để)/.exec(body.textContent)?.[0];
+      return /Còn \d+ giây nữa là thành hồn ma|Không còn ai cứu, [^.]*?(?:đứng dậy|lửa hồn)(?! để)/.exec(body.textContent)?.[0];
     };
-    expect([note(true, 3), note(false, 3), note(false, 1)]).toEqual(['Còn 10 giây trước khi thành hồn ma', 'Không còn ai cứu, tốn một lửa hồn để đứng dậy', 'Không còn ai cứu, đã hết lửa hồn']);
+    expect([note(true, 3), note(false, 3), note(false, 1)]).toEqual(['Còn 10 giây nữa là thành hồn ma', 'Không còn ai cứu, tốn một lửa hồn để đứng dậy', 'Không còn ai cứu, đã hết lửa hồn']);
   });
 
   it('tên chứa HTML chỉ thành chữ', () => {
@@ -324,7 +324,7 @@ describe('thẻ trò', () => {
       expect(TRICK_TEXT[k].victim, k).toBeTruthy();
       expect(TRICK_TEXT[k].ally('Lộc'), k).toBeTruthy();
     }
-    expect(trickCard({ ...base, what: 'blind' })!.line).toBe('Lộc bị dắt đi. Bấm G để soi cổng đúng cho bạn ấy.');
+    expect(trickCard({ ...base, what: 'blind' })!.line).toBe('Lộc bị dắt đi. Bấm G chỉ cổng đúng cho bạn ấy.');
     expect(trickCard({ ...base, what: 'senses', st: PF.MUTE })!.line).toContain('Chạm vào đồng đội');
     expect(trickCard({ ...base, what: null, hold: 'glass' })!.line).toContain('Giữ T');
   });
@@ -339,6 +339,6 @@ describe('thẻ trò', () => {
     ui.tricks({ ...view, gone: [...view.gone], gates: [] });
     expect(body.textContent).not.toMatch(/kẻ giả|gương|Kẻ giả/);
     ui.event({ k: 'unmask', id: 9, pid: 2, x: 0, z: 0, by: 1 }, c);
-    expect(body.textContent).toContain('Đó là kẻ giả. Lộc thật đã thoát khỏi gương.');
+    expect(body.textContent).toContain('Đó là kẻ giả! Lộc thật đã thoát khỏi gương.');
   });
 });

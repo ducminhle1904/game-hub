@@ -19,12 +19,12 @@ export interface ChapterDef {
 }
 export const CHAPTERS: Record<ChapterId, ChapterDef> = {
   1: {
-    name: 'Mộ Vua Xương', blurb: 'Ba tầng mộ cổ, cuối đường là ngai của Vua Xương.',
+    name: 'Mộ Vua Xương', blurb: 'Ba tầng mộ cổ lạnh lẽo, cuối đường là ngai của Vua Xương.',
     floors: [{ look: 'crypt', build: 'gate' }, { look: 'rite', build: 'rites' }, { look: 'throne', build: 'throne' }],
     boss: 'king', won: 'Hạ Vua Xương', lost: 'Gục trước ngai vàng', node: 'king',
   },
   2: {
-    name: 'Đường Xuống Âm', blurb: 'Lối đi sâu dưới ngai, nơi người chết còn chưa yên.',
+    name: 'Đường Xuống Âm', blurb: 'Lối đi sâu hun hút dưới ngai, nơi người chết còn chưa được yên.',
     floors: [{ look: 'tide', build: 'tide' }, { look: 'sleep', build: 'sleep' }, { look: 'lantern', build: 'lantern' }],
     boss: 'keeper', won: 'Hạ Kẻ Dắt Hồn', lost: 'Gục bên Bến Hồn', node: 'king',
   },
