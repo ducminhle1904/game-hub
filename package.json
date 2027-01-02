@@ -11,7 +11,8 @@
     "play": "pnpm build && pnpm start",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "pnpm -r --parallel test",
-    "test:deploy": "node tools/test-deploy.mjs"
+    "test:deploy": "node tools/test-deploy.mjs",
+    "hindsight": "node tools/hindsight.mjs"
   },
   "devDependencies": {
     "@types/node": "catalog:",

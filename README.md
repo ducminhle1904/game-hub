@@ -34,6 +34,8 @@ Trang chọn game có danh sách phòng đang mở, ô nhập mã phòng, tên v
 
 `pnpm dev` chạy ở http://localhost:5180 và tự nạp lại khi sửa code. Cấu trúc, quy ước và cách thêm game nằm trong [CLAUDE.md](CLAUDE.md). Bản trên mạng chạy bằng Cloudflare Workers, cách đưa lên ở [docs/DEPLOY.md](docs/DEPLOY.md).
 
+Dùng Claude Code thì có thể nối vào bộ nhớ chung của dự án: [docs/HINDSIGHT.md](docs/HINDSIGHT.md).
+
 ## Giấy phép
 
 Mã nguồn theo [giấy phép MIT](LICENSE). Model và mẫu âm thanh lấy từ ngoài là CC0, nguồn ở [CREDITS.md](packages/assets/CREDITS.md) và README của từng game.
