@@ -4,6 +4,7 @@ import { cullShadow } from './shadow-cull.ts';
 import { rng } from '@hub/core/math.ts';
 import { crushZone, fellYaw, trunkLen } from '../../../shared/fell.ts';
 import { yardOf } from '../../../shared/treant.ts';
+import { hallOf } from '../../../shared/fox.ts';
 import type { Fate, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Placed, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import type { StageApi, TimberFx } from '../contracts.ts';
@@ -28,6 +29,7 @@ import { Field } from './stage-field.ts';
 import { SeerGrid, VeilGrid } from './stage-grid.ts';
 import { Carry } from './stage-carry.ts';
 import { BallView, lendFair } from './stage-ball.ts';
+import { HallView } from './stage-hall.ts';
 import { KieuView, lendPass } from './stage-kieu.ts';
 import { DenView } from './stage-den.ts';
 import { BambooView } from './stage-bamboo.ts';
@@ -61,6 +63,7 @@ export class Stage implements StageApi {
   get flow(): -1 | 0 | 1 { return this.raft?.dir ?? 0; }
   /** Sông Bạch Hạc: nước, bè, hai bờ, các bến */ raft: RaftView | null = null;
   /** Làng Trong Luỹ Tre: vách tre, gốc gõ, hồn lạc */ bamboo: BambooView | null = null;
+  /** Điện Chín Đuôi: kiệu, rèm, khói hát, nước tràn */ hall: HallView | null = null;
   /** Hang Cáo: lư hương, khói, lỗ chui, đồ trong hang */ den: DenView | null = null;
   /** Hội Cầu Đêm: quả cầu, hố, kiệu, cảnh cuối tầng */ ball: BallView | null = null; /** Đèo Rước Dâu: kiệu, dây, đá lăn, mâm đá, miệng hang */ kieu: KieuView | null = null; /** số phận con cọp, đặt trước khi dựng tầng */ fate: Fate | undefined;
   /** Gốc Chiên Đàn: thân Mộc Tinh và rễ của nó */ treant: TreantView | null = null; flood: FloodView | null = null;
@@ -114,6 +117,7 @@ export class Stage implements StageApi {
     if (fair && pass) { this.ball = new BallView(f, fair, pass, this.fate); g.add(this.ball.root); }
     if (f.kieu && pass) { this.kieu = new KieuView(f, pass, this.fate); g.add(this.kieu.root); }
     if (denSet && pass) { this.den = new DenView(f, denSet, pass); g.add(this.den.root); }
+    if (fair && pass && hallOf(f)) { this.hall = new HallView(f, pass, fair, this.fate); this.hall.pots = this.hall.hall.pots.map((id) => f.objs[id]); g.add(this.hall.root); }
     if (f.tide) { this.tide = new TideView(f); g.add(this.tide.root); }
     if (village) { this.bamboo = new BambooView(f, village); g.add(this.bamboo.root); }
     if (village && wood && river && this.forest) { this.flood = new FloodView(f, yardOf(f)!, this.forest, river); this.treant = new TreantView(f, wood, village, this.flood); g.add(this.treant.root, this.flood.root); }
@@ -260,7 +264,7 @@ export class Stage implements StageApi {
     this.batches.length = 0;
     for (const g of this.grids.values()) g.dispose();
     this.grids.clear(); for (const g of this.veils.values()) g.dispose(); this.veils.clear(); OBJ_AT.clear(); KNOCKS.clear(); this.objs.clear(); this.moves.clear();
-    this.tide?.dispose(); this.tide = null; this.bamboo?.dispose(); this.bamboo = null; this.ball?.dispose(); this.ball = null; this.kieu?.dispose(); this.kieu = null; this.den?.dispose(); this.den = null; this.treant?.dispose(); this.treant = null; this.flood?.dispose(); this.flood = null;
+    this.tide?.dispose(); this.tide = null; this.bamboo?.dispose(); this.bamboo = null; this.ball?.dispose(); this.ball = null; this.kieu?.dispose(); this.kieu = null; this.den?.dispose(); this.den = null; this.hall?.dispose(); this.hall = null; this.treant?.dispose(); this.treant = null; this.flood?.dispose(); this.flood = null;
     this.objBatch?.dispose(); this.objBatch = null;
     this.debris?.dispose(); this.debris = null;
     this.critters?.dispose(); this.critters = null;

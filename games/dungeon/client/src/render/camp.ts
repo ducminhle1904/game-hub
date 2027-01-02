@@ -113,7 +113,7 @@ export class Camp implements CampApi {
     this.rooms = new CampRooms(this.actors, this.lights, juice);
     this.root.add(...this.lights, this.out, this.rooms.root, this.actors.root, this.sprites.mesh, this.mist.mesh, this.rings.mesh, this.black);
     const self = this;
-    this.ctx = { actors: this.actors, stage, juice, get me() { return self.myId; }, clsOf: (id) => self.seatsBy.get(id)?.p.cls ?? HOME[id - 1] ?? 'warrior', now: () => performance.now() / 1000, play: () => {} };
+    this.ctx = { actors: this.actors, stage, juice, get me() { return self.myId; }, people: () => [], clsOf: (id) => self.seatsBy.get(id)?.p.cls ?? HOME[id - 1] ?? 'warrior', now: () => performance.now() / 1000, play: () => {} };
   }
 
   private boons = new Map<string, THREE.BufferGeometry>();

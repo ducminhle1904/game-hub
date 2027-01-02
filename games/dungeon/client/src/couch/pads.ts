@@ -1,6 +1,6 @@
 // Tay cầm của từng ghế hiện gì theo giai đoạn, và rung khi nào. Thuần: chỉ dựng dữ liệu.
 import type { PadButton, PadGrid, PadPic, PadTheme, PadUi } from '@hub/core/pad/ui.ts';
-import { BOONS, CLASSES, CLASS_IDS, MOVE } from '../../../shared/config.ts';
+import { BOONS, CLASSES, CLASS_IDS, MOVE, SMOKE } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
 import type { ClassId, GameEvent, Phase, SelfState, SnapPlayer } from '../../../shared/types.ts';
 import { COLS, PICS, ROWS, skillPic, type Mood } from '../ui/pics.ts';
@@ -83,7 +83,7 @@ export function padUi(c: PadCtx): PadUi {
   else if (only !== undefined || down) keys = keys.map((b) => (only && b.slot === 'main' ? { i: b.i, slot: b.slot, aim: b.aim, ...only } : { ...b, cd: undefined, off: true }));
   if (c.chop && !c.vote && !down && !hen && only === undefined) keys[0] = { ...keys[0], label: 'Đốn' };
   if (c.vote && only === undefined && !down && !hen) keys = keys.map((b) => (b.i === PAD.b ? { i: b.i, slot: b.slot, label: 'Cứu', note: FATE_TEXT.saved.short } : b.i === PAD.q ? { i: b.i, slot: b.slot, label: 'Giết', note: FATE_TEXT.slain.short } : b.i === PAD.dash ? b : { ...b, cd: undefined, off: true }));
-  const act = down ? (s.up ? 'Đang được cứu' : c.lone ? 'Không còn ai cứu' : 'Chờ đồng đội cứu') : ghost || boxed ? null : hen ? `Đang hoá gà: còn ${Math.ceil(self.m.hen ?? 0)} giây` : s.carry ? 'Đặt xuống' : c.use;
+  const act = down ? (s.up ? 'Đang được cứu' : c.lone ? 'Không còn ai cứu' : 'Chờ đồng đội cứu') : ghost || boxed ? null : hen ? self.m.hen! > SMOKE.hero.dur + 1 ? 'Đang hoá gà: chạy đi!' : `Đang hoá gà: còn ${Math.ceil(self.m.hen ?? 0)} giây` : s.carry ? 'Đặt xuống' : c.use;
   // số đếm ghi trong nhãn: vòng hồi chiêu của nút này sẽ đè lên chữ
   const wait = act === c.use ? c.wait : undefined;
   if (act) keys.push({ i: PAD.act, slot: 'act', label: wait ? `${act}: ${Math.max(1, Math.ceil(wait.left))}` : act, off: down || hen || !!wait });

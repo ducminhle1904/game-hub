@@ -26,6 +26,7 @@ export interface BallHost { strike(b: Play, by: Player | null, yaw: number): boo
 export class Balls implements Part {
   readonly plays: Play[] = [];
   host: BallHost | null = null;
+  /** trùm dùng quả cầu (server/fox.ts): chỉnh hướng một cú đánh của người, cầu lăn đủ nhanh trúng nó */ aim?: (b: Play, yaw: number) => number; rammed?: (b: Play, f: Foe) => void;
   /** đếm cho máy đo: cú đánh của người, vào hố hội, vào hố cáo, lần đè trúng, người trúng cầu đỏ, cú đánh của Đô Vật, số cú bị cướp */
   readonly tally = { hits: 0, fair: 0, fox: 0, crushed: 0, hurt: 0, kicks: 0, robbed: 0 };
   /** quái từng bị cầu làm chết hay choáng */ readonly byBall = new Set<Foe>();
@@ -50,6 +51,7 @@ export class Balls implements Part {
   /** Cổng Hội: ba lính đứng thành hàng giữa quả cầu và hố, một cú là đổ cả hàng. */
   private teach(): void {
     this.taught = true;
+    if (!this.s.floor.ball!.row.length) return;
     const s = this.s, at = s.floor.spawn[0];
     for (const p of s.floor.ball!.row) {
       const f = this.foes.spawn('minion', p.x, p.z, this.plays[0].room.id, true);
@@ -69,7 +71,7 @@ export class Balls implements Part {
     b.touched = s.now;
     if (this.host?.strike(b, by, yaw)) return;
     this.cool(b);
-    struckBy(b, yaw, v);
+    struckBy(b, this.aim?.(b, yaw) ?? yaw, v);
     b.by = by; b.again.clear(); this.tally.hits++;
     this.tell(b, by?.id ?? 0);
   }
@@ -106,6 +108,7 @@ export class Balls implements Part {
       if (turned || b.hot.left <= 1e-6 || v <= BALL.hit.from) { this.cool(b); this.tell(b, 0); }
     }
     if (v > BALL.hit.from) this.crush(b);
+    if (b.back) return;
     const g = b.goals.find((q) => falls(b, q));
     if (g && !this.host?.scored(b, g)) return this.score(b, g);
     if (b.o.st !== 0) return;
@@ -140,7 +143,8 @@ export class Balls implements Part {
       if (lost > 0) { this.tally.crushed++; if (f.dead) this.byBall.add(f); }
       if (ENEMIES[f.kind].mass >= H.mass) { b.vx *= H.big; b.vz *= H.big; this.cool(b); }
       this.tell(b, 0, b.hot ? true : undefined);
-      if (speedOf(b) < H.from) break;
+      if (ENEMIES[f.kind].boss && !f.dead) this.rammed?.(b, f);
+      if (b.back || speedOf(b) < H.from) break;
     }
   }
   /** Cầu đỏ: người nằm trên đoạn vừa lăn qua thì dính một lần. */
@@ -158,9 +162,8 @@ export class Balls implements Part {
 
   private score(b: Play, g: ObjDef): void {
     const s = this.s, G = BALL.goal;
-    this.cool(b);
-    b.back = s.now + G.back; b.vx = b.vz = 0; b.x = b.o.x = g.x; b.z = b.o.z = g.z;
-    s.setObj(b.o, 1);
+    b.x = b.o.x = g.x; b.z = b.o.z = g.z;
+    this.stow(b, s.now + G.back);
     s.ev({ k: 'goal', obj: b.o.id, hole: g.id, v: g.v as 0 | 1 });
     const live = [...s.foes.values()].filter((f) => !f.dead && f.room === b.room.id && f.spawn <= s.now && !ENEMIES[f.kind].boss);
     if (g.v === 1) {
@@ -182,6 +185,8 @@ export class Balls implements Part {
     s.setObj(s.obj(B.gate), 0);
     for (const f of live) s.hurtFoe(f, { by: b.by, dmg: 9999, chained: true });
   }
+  /** Cất quả cầu khỏi sân tới giờ `back`. */
+  stow(b: Play, back: number): void { this.cool(b); b.vx = b.vz = 0; b.back = back; this.s.setObj(b.o, 1); this.s.ball = null; }
   /** Quả mới lăn ra từ giữa sân. */
   serve(b: Play): void {
     Object.assign(b, { x: b.home.x, z: b.home.z, vx: 0, vz: 0, back: 0, still: this.s.now, by: null, hot: null, touched: this.s.now });

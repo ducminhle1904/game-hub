@@ -158,7 +158,7 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - Đổi số thì chạy `npx tsx tools/treant.ts --runs 42 --level 0|1|2 --fate saved|slain --seed <số mới>`, chỉnh trên một bộ hạt rồi lấy số cuối trên bộ khác, và `--tactic trunk` để so với nhóm chỉ đánh thân. Hai số phận phải lệch nhau dưới 15% thời gian: chỉnh bằng `TIGER.fang`.
 
 ## Chương 4: Núi Cáo (còn ẩn)
-Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; trùm của `foxden` còn là lớp tạm. Mã đã giữ chỗ hết ở `types.ts`, số ở `BALL`, `KIEU`, `SMOKE`, `FOX`; chỗ ghi TẠM là số hay hình mượn.
+Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`. Mã đã giữ chỗ hết ở `types.ts`, số ở `BALL`, `KIEU`, `SMOKE`, `FOX`; chỗ ghi TẠM là số hay hình mượn.
 - **Số phận con cọp đi vào chương này** (`debtOf` ở `server/fate.ts`), chốt lúc bắt đầu lượt: đi tiếp từ chương 3 thì theo lượt vừa xong, không thì theo số đông `Player.tiger`. Hồ sơ đi kèm tin `cls` lúc vừa vào phòng. Không ai từng gặp cọp thì `fate` để trống: đó là một nhánh riêng, đừng coi là `saved`.
 - `sim.savers` là tên những người từng cứu cọp, có cả trong tin `floor`; không có ai thì tin không mang trường này.
 - Phần thưởng tách theo chương: `fangOf`, `heartOf` nhận thêm chương, số của chương 4 ở `FOX.debt`. Chương 4 không ghi `tigerLast`.
@@ -184,7 +184,7 @@ Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; tr
 - Đổi `KIEU`, đợt quái hay tuyến thì đo lại: `npx tsx tools/kieu.ts --level 1 --seed <số mới>`, từng cặp cùng hạt giữa nhóm chia việc (`share`) và nhóm đánh con gần nhất (`near`). Mốc: nhanh hơn từ 20% ở ít nhất 3 cỡ nhóm, kiệu bị bám 15 đến 45% thời gian, lùi dưới 10% đường. `--floor --fate all` đi trọn tầng.
 - Ngã Rẽ Đá (`server/puzzle-turntable.ts`): mâm sai thì kiệu đi vào khúc cụt rồi tự lùi về trước mâm, nên không có ngõ cụt (test đi hết 64 cách xoay trên bốn kiểu lật). Nấc nào nối cạnh nào là `joins`, tuyến đang nối tới đâu là `linkOf`, server, bot và hình gọi chung.
 - Đá của Kẻ Lăn Đá chỉ trúng trong `boulderLane`, cũng là vùng báo; vùng báo rút theo đá bằng `tele.roll`.
-- Hình ở `render/stage-kieu.ts`, kiệu dùng chung với tầng `fair` ở `render/litter.ts`, đồ đeo ở `render/foes-pass.ts`. Vầng kiệu mỗi trạng thái khác cả hoa văn lẫn màu (chấm, mũi tên tới, vòng đứt sọc chéo, hai vòng mũi tên lùi): thêm trạng thái thì giữ luật đó cho mắt mù màu. Món trang trí khai ở `kieu.decor`, ngẫu nhiên riêng để không đổi chỗ đá che đạn. Vách núi là cụm nhiều tảng nên mượn hình bằng `lendCrag` (cắt từng tảng), không dùng `lendTall`; cỡ giữ không quá 1, không thì chỏm đá vượt mức hạ.
+- Hình ở `render/stage-kieu.ts`, kiệu, vầng và dáng đi dùng chung với tầng `fair` và trận Hồ Tinh ở `render/litter.ts`, đồ đeo ở `render/foes-pass.ts`. Vầng kiệu mỗi trạng thái khác cả hoa văn lẫn màu (chấm, mũi tên tới, vòng đứt sọc chéo, hai vòng mũi tên lùi): thêm trạng thái thì giữ luật đó cho mắt mù màu. Món trang trí khai ở `kieu.decor`, ngẫu nhiên riêng để không đổi chỗ đá che đạn. Vách núi là cụm nhiều tảng nên mượn hình bằng `lendCrag` (cắt từng tảng), không dùng `lendTall`; cỡ giữ không quá 1, không thì chỏm đá vượt mức hạ.
 - Trời sáng dần theo quãng đường bằng `gfx.dawn(0..1)`, chỉ đổi số. Miệng hang cao 11 m nên chỉ hiện khi kiệu đã rời Đèo Gió, không thì che mép sân đang đánh.
 - Xem riêng: `dev-stage.html?ch=4&n=2&kieu=<chặng 0..9>&dist=<m>&go=<m/giây>&mood=go|stop|back`, trong trang có `dev.rope()`, `dev.rock()`, `dev.kieu('roar')`.
 
@@ -194,9 +194,22 @@ Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; tr
 - Quái là gà: `Foe.hen`, gửi bằng `EF.HEN`. Khói thắng lợn của Circe, còn Hoá Lợn bỏ qua con đang là gà. Quái không nhắm gà (`visible` ở `foes.ts`), cả nhóm là gà thì chỉ đuổi (`tail`).
 - **Chui Lỗ** (`server/puzzle-burrow.ts`): vật cản của lỗ mang cờ `Solid.hole`, chỉ gà đi lọt. Hết làm gà giữa lỗ thì bị đẩy ra một đầu. Xê lư, lỗ hay phiến thì chạy `tests/smoke.test.ts`: từ khói tới phiến phải dưới 4 giây.
 - Cáo Con ở `server/vixen.ts`, Bóng Áo Trắng ở `server/singer.ts`. Bài hát gửi bằng sự kiện `fox` `song`, client chỉ vẽ dải, không tự tính lúc hát trọn.
-- Điện Chín Đuôi mới dựng sân: chỗ thả cầu, đường kiệu, chỗ trùm đậu nằm ở `floor.smoke.hall`.
+- Điện Chín Đuôi: chỗ thả cầu, đường kiệu, chỗ trùm đậu nằm ở `floor.smoke.hall`, trận ở mục Hồ Tinh.
 - Hình ở `render/stage-den.ts`, gà ở `render/hens.ts`. Cả đồ đạc gộp vào `BatchedMesh`, nên hình nào cũng phải qua `merge` (lô không trộn được hình có và không có chỉ mục). Khói vẽ dưới vùng báo đòn bằng `fadeOver`. Khung cửa của hang cũng ở đây (dầm sơn, dây thừng), `createObj` bỏ đà đá đầu lâu khi `bare`.
 - Xê đồ có hộp chắn cũng đổi đường đi của quái, nên đo lại: `npx tsx tools/smoke.ts --runs 400 --size 1..2 --level 1 --seed <số mới>` (cỡ 3, 4 là 240 lượt), từng cặp cùng hạt giữa nhóm dùng lư và nhóm lờ nó. Mốc: nhanh hơn hoặc mất máu ít hơn từ 15% ở ít nhất 3 cỡ nhóm; quái là gà 8 đến 25% thời gian, người dưới 8%. `--floor` đi trọn tầng.
+
+### Hồ Tinh, trùm cuối
+- Luật ở `server/fox.ts`, số ở `FOX`, hình học của điện và tên từng bước ở `shared/fox.ts` (`hallOf`, `spot`, `DEBT`, `LITTER`). Tầng lật được: mọi chỗ tính theo ngai, không viết cứng bắc nam. Bot ở `server/botplay/fox.ts`, test ở `tests/fox.test.ts`.
+- Trùm không có luật quả cầu, kiệu, khói của riêng nó: nó nghe qua `balls.aim`, `balls.rammed`, `smoke.caught`, và `fox-bride.ts` gọi `paceOf`, `crewOf`, `easeOf`, `tend` của kiệu. Sửa luật thì sửa ở file gốc, rồi đo cả tầng dùng luật đó lẫn trận này.
+- Làm đúng việc thì gọi `bare(BY...)`: chỗ duy nhất làm nó hở, tự giữ luật khép 6 giây. Quả cầu chỉ rơi xuống, kiệu chỉ tới bệ, nó chỉ nhảy tới lư khi đã hở lại được, nên làm đúng luôn có thưởng.
+- Nới tay: cú cầu hụt làm góc tự khớp rộng dần, hụt `ball.rapt` cú thì nó mải nhìn cầu; khói hụt thì nó nán lại lư thêm một đòn; làm đúng lần nữa trong đoạn thì hở lâu hơn; quá `crack.from` giây thì da mỏng dần, chỉ khi nhóm đã làm đúng việc.
+- Nó đi bằng chân hay bay theo `leap`, không bao giờ hiện ra ở chỗ khác. Bị khống chế lúc đang bay ngang bệ hay lư thì bay nốt (`fly`), nếu không `cancel` dịch nó đi. Đứng tại chỗ chỉ xoay `turn.stand`, xoay phắt là chân trượt.
+- Bóng giả là loài `singer` mang `EF.SHADOW`, đếm đòn trúng chứ không đếm máu. Đừng cho nó vào số quái hạ.
+- **Con cọp** ở `server/fox-tiger.ts`, tách rời: trùm chỉ gọi `start`, `tick`, `pin`, `burn`, `roar`, `won`, `clear`. Cả cảnh là một danh sách việc có giờ, mỗi bước một tin `debt` mang giờ gốc, nên vào lại giữa cảnh là thấy đúng chỗ. Lúc cả nhóm là gà thì trùm mang `ward`: không ai đánh được thì nó cũng không mất máu. Cọp mang `immune`, `ward`, `hold`, `air` nên không phải trùm và không chắn gì.
+- Ba số phận phải lệch nhau dưới 15% thời gian: chỉnh `FOX.debt` (`fang`, `cloak`, `daze`, `ally`), đừng chỉnh máu trùm.
+- Camera: `foxShot` ở `main.ts`, `hallWatch` ở `boss-cam.ts`. Nó nhảy thì khung giữ sẵn hai đầu cú nhảy tới lúc vùng báo mờ hẳn (`HallView.span`): máy lia theo thì sọc báo và vằn cọp lướt ngang màn hình, bị tính là nháy.
+- Hình ở `render/stage-hall.ts`, mỗi thứ là hàm của giờ bắt đầu. Kiệu là `Litter` và `Ride` ở `render/litter.ts`, chung với đèo: vầng xanh là đi, hồng là bị níu. Cọp đồng minh sáng ấm hơn và có vòng vàng dưới chân: bỏ đi là lẫn với trùm khoác da. Lông cọp sáng quá thì vằn lướt ngang bị tính là nháy.
+- Đổi số thì chạy `npx tsx tools/fox.ts --runs 40 --size 1..4 --level 0|1|2 --seed <số mới>`, chỉnh trên một bộ hạt rồi lấy số cuối trên bộ khác, và `--tactic body` để so với nhóm chỉ đánh thân. Mốc như Mộc Tinh, thêm: mỗi đoạn có hở ở từ 90% số lượt. Cột `nhảy` là quãng xa nhất nó dời trong một nhịp, quá 1 m là có lỗi dịch chỗ.
 
 ## Thử
 - `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3, 4 thêm được số phận con cọp: `?thu=c3:3:slain`, `?thu=c4:1:none` (chưa từng gặp); chương 4 không ghi gì thì là đã cứu. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.

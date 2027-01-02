@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../shared/chapters.ts';
 import { TREANT } from '../shared/config.ts';
 import { buildFloor } from '../shared/floors/index.ts';
+import { hallOf, spot as hallSpot } from '../shared/fox.ts';
 import { frontYaw, laneStart, spot, yardOf } from '../shared/treant.ts';
 import type { V2 } from '../shared/types.ts';
-import { frame, TREANT_CAM, treantScout, watch } from '../client/src/boss-cam.ts';
+import { frame, HALL_CAM, hallWatch, TREANT_CAM, treantScout, watch } from '../client/src/boss-cam.ts';
 
 const N = CHAPTERS[3].floors.findIndex((f) => f.build === 'village') + 1, TAN = Math.tan((14 * Math.PI) / 180), ASPECT = 16 / 9;
 /** chỗ trên màn hình -1..1, chiếu phối cảnh thật như IsoRig */
@@ -33,5 +34,20 @@ describe('camera trận Mộc Tinh', () => {
     const v = frame(at, 30, yaw, ASPECT, watch(y, [deep], lens), 32);
     expect(v.dist).toBe(32);
     expect(see(deep, 0, v, yaw).y).toBeGreaterThanOrEqual(lens.low - 1e-3);
+  });
+});
+
+describe('camera trận Hồ Tinh', () => {
+  it.each([['màn riêng', { aspect: ASPECT, top: 0.66, low: -0.86 }], ['TV', { aspect: ASPECT, top: 0.93, low: -0.72 }]] as const)('%s: từ 95%% cặp chỗ đứng trong sân thấy trọn đầu trùm, người luôn nằm trên HUD', (_, lens) => {
+    const h = hallOf(buildFloor(3, 17, 4, 4))!, grid: V2[] = [];
+    for (const x of [-10.5, -5, 0, 5, 10.5]) for (const z of [-9, -3, 3, 9, 13]) grid.push(hallSpot(h, x, z));
+    let all = 0, seen = 0, far = 0;
+    for (const me of grid) for (const king of grid) for (let i = 0; i < 8; i++) {
+      const yaw = (i * Math.PI) / 4, v = frame(me, HALL_CAM.dist, yaw, ASPECT, hallWatch([king], [me], [], lens), HALL_CAM.far), head = see(king, 3.9, v, yaw), foot = see(me, 0, v, yaw);
+      all++; if (head.y <= lens.top + 1e-3 && Math.abs(head.x) < 0.95) seen++;
+      far = Math.max(far, v.dist);
+      expect(foot.y).toBeGreaterThanOrEqual(lens.low - 1e-3); expect(Math.abs(foot.x)).toBeLessThan(0.97);
+    }
+    expect(seen / all).toBeGreaterThan(0.95); expect(far).toBeLessThanOrEqual(HALL_CAM.far);
   });
 });

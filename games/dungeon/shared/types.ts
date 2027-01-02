@@ -172,7 +172,7 @@ export interface BambooDef {
 /** Món trang trí của hội đêm, tên node trong `fair.glb` và `pass.glb`; hộp chắn nằm riêng ở `solids`. */
 export type FairProp = 'stall_toy' | 'stall_food' | 'stall_lamp' | 'lanterns' | 'flagpole' | 'pennant' | 'fair_gate' | 'mask_rack' | 'hide_rack' | 'drum_big' | 'post' | 'kieu' | 'tea_stall' | 'torii' | 'torii_small' | 'toro' | 'fox_statue';
 /** rooms: phòng có quả cầu (mỗi phòng một quả) · row: hàng lính đứng yên ở Cổng Hội, gate: cửa chỉ mở khi cầu vào hố hội · decor: đồ của hội · scene: cảnh cuối tầng: phòng, chỗ kiệu, chỗ cọp bước ra, đường nó đi · white: chỗ người áo trắng đứng hát ở rìa từng phòng */
-export interface BallDef { rooms: number[]; row: V2[]; gate: number; decor: { m: FairProp; x: number; z: number; /** độ */ r: number; y?: number }[]; white: (V2 & { room: number })[]; scene: { room: number; kieu: V2 & { r: number }; path: V2[] } }
+export interface BallDef { rooms: number[]; row: V2[]; gate: number; decor: { m: FairProp; x: number; z: number; /** độ */ r: number; y?: number }[]; white: (V2 & { room: number })[]; /** path trống = tầng không có cảnh này */ scene: { room: number; kieu: V2 & { r: number }; path: V2[] } }
 /** Một chặng đường kiệu: phòng nó chạy qua (-1 = lối nối, kiệu tự lướt) · routes: các tuyến, chung đoạn đầu; tuyến 0 là tuyến chính · marks: mét của các mốc, kiệu không lùi quá mốc đã qua · waves: với mỗi tuyến, mét thả từng đợt quái */
 export interface KieuLeg { room: number; routes: V2[][]; marks: number[]; waves?: number[][] }
 /** Món trang trí của đèo, tên node trong `pass.glb`; đứng ngoài mép phòng nên không có hộp chắn. Kiệu, mâm xoay, cọc chỉ đường, miệng hang do stage-kieu.ts vẽ. */
@@ -382,7 +382,9 @@ export type TigerAct = 'stalk' | 'growl' | 'call' | 'point' | 'mute' | 'lure' | 
  * debt: món nợ của con cọp, n = 1 nó tới, 2 xé xong quay đầu đi; -1 hồn nó hiện ra, -2 tan */
 export type TreantAct = 'rise' | 'lash' | 'sweep' | 'shake' | 'roll' | 'bounce' | 'burst' | 'wave' | 'rake' | 'open' | 'shut' | 'gaze' | 'debt';
 /** sing: người áo trắng hát ở (x,z), id = số thứ tự chỗ đứng, n = phòng · hush: tan vào khói · scene: cảnh cuối tầng 1 ở phòng id, n = 1 đã cứu cọp, 2 đã giết, 0 chưa từng gặp (shared/fair-scene.ts) · song: Bóng Áo Trắng (con `id`) hát vào người n trong dur giây; dur = 0 là thôi: n > 0 bị ngắt, n < 0 đã hát trọn vào người -n */
-export type FoxAct = 'sing' | 'hush' | 'scene' | 'song';
+/** Trận Hồ Tinh (server/fox.ts), id = trùm. toss: quả tú cầu bay từ nó tới (x,z) · open: hở, n = nhờ gì (BY ở server/fox.ts) · shut: khép lại · phase: đang ở đoạn n, chỉ gửi cho người vào lại · ring: gầm vành khăn khi khoác da · hide: tấm da cháy rụng, nằm lại ở (x,z)
+ * debt: bước n của cảnh con cọp (DEBT ở shared/fox.ts) · flee: đã thua, chạy trốn · kieu: kiệu đoạn 2 đổi trạng thái (LITTER ở shared/fox.ts) · hush: bóng giả hiện hay tan ở (x,z) */
+export type FoxAct = 'sing' | 'hush' | 'scene' | 'song' | 'toss' | 'open' | 'shut' | 'phase' | 'ring' | 'hide' | 'debt' | 'flee' | 'kieu';
 /** blind: Bịt Mắt · crypt: Vua Xương bịt mắt · mimic: kẻ giả dạng · coffin: quan tài sống · illusion: ảo giác riêng · senses: mù, câm, điếc. Khăn và hai cõi là câu đố, thì thầm ở vòng chọn phép. */
 export type TrickId = 'blind' | 'crypt' | 'mimic' | 'coffin' | 'illusion' | 'senses';
 

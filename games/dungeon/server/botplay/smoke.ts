@@ -87,7 +87,7 @@ function reach(b: Bot, pot: ObjDef): boolean {
   return d < (c.skills.a.range ?? 14) - 1 && b.g.world.los(b.p.m, pot);
 }
 /** tới tầm rồi đánh vào lư; tướng bắn xa bắn từ ngoài vòng khói */
-function hit(b: Bot, pot: ObjDef): void {
+export function hit(b: Bot, pot: ObjDef): void {
   if (!reach(b, pot)) { b.go(pot.x, pot.z, CLASSES[b.p.cls].melee ? ARM : 7); return; }
   b.face(pot.x, pot.z);
   b.out.b |= BTN.A;
@@ -113,7 +113,7 @@ const luring = (b: Bot, o: ObjDef): boolean => { const t = taken.get(o); return 
 /** Trong trận: true = lượt này lo lư hương. */
 export function strike(b: Bot, r: FloorRoom): boolean {
   const g = b.g, p = b.p, m = p.m, now = g.now;
-  if (TACTIC.mode === 'none' || !g.floor.smoke?.rooms.includes(r.id) || p.held) return false;
+  if (TACTIC.mode === 'none' || r.boss || !g.floor.smoke?.rooms.includes(r.id) || p.held) return false;
   let q = plans.get(b);
   if (!q) plans.set(b, (q = { look: 0, until: 0, pot: null }));
   const ready = pots(g, r.id).filter((o) => o.st === 0), melee = !!CLASSES[p.cls].melee, live = [...g.foes.values()].filter((f) => ripe(f, now));

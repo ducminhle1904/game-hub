@@ -7,13 +7,14 @@ import type { Foe, Sim } from './sim.ts';
 
 const P = TIGER.pounce;
 /** Báo vòng ở `at` rồi lấy đà. `then` chạy lúc vòng nổ; chưa bật đi, người gọi tự cho bay bằng `springTo`. */
-export function pounceAt(foes: Foes, k: Foe, at: V2, o: { windup: number; rest: number; then: () => void }): { tid: number; delay: number } {
+export function pounceAt(foes: Foes, k: Foe, at: V2, o: { windup: number; rest: number; /** vòng, sát thương, lực đẩy; thiếu = của cọp */ hit?: { r: number; dmg: number; push: number }; then?: () => void }): { tid: number; delay: number } {
   k.yaw = yawTo(k.x, k.z, at.x, at.z);
-  return foes.attack(k, 1, { shape: { k: 'circle', r: P.r }, x: at.x, z: at.z, delay: o.windup, dmg: P.dmg, push: P.push, then: o.then }, o.rest);
+  const { r, dmg, push } = o.hit ?? P;
+  return foes.attack(k, 1, { shape: { k: 'circle', r }, x: at.x, z: at.z, delay: o.windup, dmg, push, then: o.then }, o.rest);
 }
-/** Bay tới `to`, chạm đất sau `delay` giây, đúng lúc vòng `tid` nổ. */
-export function springTo(s: Sim, k: Foe, to: V2, tid: number, delay: number): void {
-  const d = Math.hypot(to.x - k.x, to.z - k.z), air = Math.min(delay * 0.75, P.fly[1], Math.max(P.fly[0], d / P.speed));
+/** Bay tới `to`, chạm đất sau `delay` giây, đúng lúc vòng `tid` nổ. fly: giây ở trên không, thiếu thì theo quãng đường. */
+export function springTo(s: Sim, k: Foe, to: V2, tid: number, delay: number, fly?: number): void {
+  const d = Math.hypot(to.x - k.x, to.z - k.z), air = fly ?? Math.min(delay * 0.75, P.fly[1], Math.max(P.fly[0], d / P.speed));
   k.kx = k.kz = 0;
   k.leap = { fx: k.x, fz: k.z, x: to.x, z: to.z, t0: s.now + delay - air, t1: s.now + delay, up: P.up + d * P.perM };
   s.ev({ k: 'leap', id: k.id, tid, ...k.leap });

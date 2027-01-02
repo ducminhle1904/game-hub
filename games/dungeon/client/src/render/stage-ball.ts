@@ -116,7 +116,7 @@ function granny(): THREE.BufferGeometry {
     place(cyl(0.02, 0.5, 0.3, 12, 0xd8c890), 0.85, 0.16, 0.1)]);
 }
 
-interface Ball { def: ObjDef; body: THREE.Group; spin: THREE.Mesh; band: THREE.Mesh; track: BallTrack; wake: Wake; hot: boolean; /** giây từ lúc rơi hố, từ lúc hiện lại */ sunk: number; born: number; gone: boolean; puff: number }
+interface Ball { /** Hồ Tinh đang ném nó ra sân */ lob: { x: number; z: number; t: number; dur: number } | null; def: ObjDef; body: THREE.Group; spin: THREE.Mesh; band: THREE.Mesh; track: BallTrack; wake: Wake; hot: boolean; /** giây từ lúc rơi hố, từ lúc hiện lại */ sunk: number; born: number; gone: boolean; puff: number }
 /** id giả của hai diễn viên, xa mọi id quái thật */
 const SINGER = 900001, ACTOR = 900002;
 /** giữa tấm da trên giá (`hide` ở packages/assets/tools/dungeon/fair/deco.py), chỗ nó xoay quanh lúc bay */
@@ -153,7 +153,7 @@ export class BallView {
     for (const room of B.rooms) {
       const def = f.objs.find((o) => o.kind === 'ball' && o.room === room)!, body = new THREE.Group(), spin = add(fair.get('ball'), BALL_MAT, body), band = add(fair.get('ball_glow'), WARM, spin, false), wake = new Wake(), goals = goalsOf(f, room);
       band.visible = false; body.position.set(def.x, BALL.r, def.z); this.root.add(body, wake.mesh); this.own.push(wake);
-      this.balls.push({ def, body, spin, band, wake, track: new BallTrack(pitchOf(f, room), goals, def.x, def.z), hot: false, sunk: -1, born: 9, gone: false, puff: 0 });
+      this.balls.push({ lob: null, def, body, spin, band, wake, track: new BallTrack(pitchOf(f, room), goals, def.x, def.z), hot: false, sunk: -1, born: 9, gone: false, puff: 0 });
       for (const g of goals) {
         const name = g.v ? 'goal_fox' : 'goal_fair', m = add(fair.get(name), MAT.solid), lit = add(fair.get(`${name}_glow`), g.v ? glow(0xc070ff, 1.5) : glow(0xffc040, 1.4), m, false);
         m.position.set(g.x, 0, g.z); m.rotation.y = (g.r * Math.PI) / 180; this.holes.set(g.id, { lit, pop: 9, st: g.st });
@@ -173,30 +173,33 @@ export class BallView {
     const gg = gifts(), gr = granny(); this.own.push(gg, gr);
     const face = (k.r * Math.PI) / 180; this.gift = add(gg, MAT.solid); this.gift.position.set(k.x + Math.sin(face) * 2.1, 0, k.z + Math.cos(face) * 2.1); this.gift.rotation.y = face; this.gift.visible = !fate;
     this.granny = add(gr, MAT.solid); this.granny.visible = !fate && !!stall;
+    // Điện Chín Đuôi chỉ mượn quả cầu, không có cảnh cuối tầng
+    if (!B.scene.path.length) kieu.visible = this.gift.visible = false;
     if (stall) { const a = (stall.r * Math.PI) / 180; this.granny.position.set(stall.x + Math.sin(a) * 1.5 + Math.cos(a) * 0.9, 0, stall.z + Math.cos(a) * 1.5 - Math.sin(a) * 0.9); this.granny.rotation.y = a; }
   }
 
   /** mốc từ snapshot; `s` rỗng là không có quả nào đang lăn, chỗ nằm đã báo qua `setObj` */
   push(now: number, s: readonly [number, number, number, number, number] | null): void { if (s) this.balls.find((b) => b.def.id === s[4])?.track.push(now, s[0], s[1], s[2], s[3]); }
-  /** giờ server của tin đang đọc */ heard = 0;
+  /** giờ server của tin đang đọc */ heard = 0; /** chỗ của trùm đang ném cầu */ king: (id: number) => V2 | null = () => null;
   setObj(id: number, st: number, v: number, x: number, z: number, snap: boolean): void {
     const now = this.heard, b = this.balls.find((q) => q.def.id === id), h = this.holes.get(id);
     if (h) { if (st === 1 && h.st !== 1 && !snap) h.pop = 0; h.st = st; }
     if (!b) return;
     if (id === this.tee) this.hintLevel = v;
     if (st === 1) { if (!b.gone) { b.gone = true; b.sunk = snap ? 9 : 0; b.hot = false; } b.track.push(now, x, z, 0, 0); return; }
-    if (b.gone || snap) { b.gone = false; b.sunk = -1; b.born = snap ? 9 : 0; b.hot = false; b.track.set(now, x, z); b.wake.clear(); } else b.track.push(now, x, z, 0, 0);
+    if (b.gone || snap) { b.gone = false; b.sunk = -1; b.born = snap || b.lob ? 9 : 0; if (b.lob && !snap) this.onDust(x, z, 0.8); b.lob = null; b.hot = false; b.track.set(now, x, z); b.wake.clear(); } else b.track.push(now, x, z, 0, 0);
   }
   event(e: GameEvent, now: number): void {
     if (e.k === 'ball') { const b = this.balls.find((q) => q.def.id === e.obj); if (b) { b.hot = !!e.hot; if (e.id || b.hot) this.onDust(e.x, e.z, 1); } }
     if (e.k === 'goal') { const h = this.holes.get(e.hole); if (h) h.pop = 0; }
     if (e.k !== 'fox') return;
+    if (e.what === 'toss') { const b = this.balls[this.balls.length - 1], from = this.king(e.id); if (b && now < e.t + e.dur) b.lob = { x: from?.x ?? e.x, z: from?.z ?? e.z, t: e.t, dur: e.dur }; }
     if (e.what === 'sing') this.song = { x: e.x, z: e.z, t: e.t, end: Infinity };
     if (e.what === 'hush' && this.song) this.song.end = now + 0.8;
     if (e.what === 'scene') { this.scene = { t: e.t, dur: e.dur, x: e.x, z: e.z }; if (now > e.t + e.dur) this.told = 'end'; }
   }
   /** cả nhóm gục: quả và hố về đầu do `setObj` lo, ở đây chỉ bỏ vệt */
-  clear(): void { for (const b of this.balls) { b.hot = false; b.wake.clear(); } }
+  clear(): void { for (const b of this.balls) { b.hot = false; b.lob = null; b.wake.clear(); } }
 
   /** quả cầu của phòng này, chỗ đang vẽ; null = phòng không có hay đã rơi hố */
   at(room: number): { x: number; z: number; speed: number; hot: boolean } | null { const b = this.balls.find((q) => q.def.room === room); return b && !b.gone ? { x: b.track.x, z: b.track.z, speed: speedOf(b.track), hot: b.hot } : null; }
@@ -231,6 +234,13 @@ export class BallView {
     for (const b of this.balls) {
       const k = b.track, px = k.x, pz = k.z, pvx = k.vx, pvz = k.vz;
       b.born += dt;
+      // ném xong mà luật đã cất quả cầu đi (sang đoạn khác) thì thôi vẽ
+      if (b.lob && t > b.lob.t + b.lob.dur + 0.2) b.lob = null;
+      if (b.gone && b.lob && t >= b.lob.t) {
+        const o = b.lob, u = Math.min(1, (t - o.t) / o.dur), x = o.x + (b.def.x - o.x) * u, z = o.z + (b.def.z - o.z) * u;
+        b.spin.quaternion.premultiply(this.q.setFromAxisAngle(this.axis.set(1, 0, 0.3).normalize(), dt * 9));
+        b.body.visible = b.band.visible = true; b.band.material = WARM; b.body.position.set(x, BALL.r + 2.6 * (1 - u) + 5.2 * u * (1 - u), z); b.wake.mesh.visible = false; k.update(t, dt); continue;
+      }
       if (b.gone) {
         b.sunk += dt; const u = Math.min(1, b.sunk / 0.34);
         b.body.position.x += (k.x - b.body.position.x) * Math.min(1, dt * 14); b.body.position.z += (k.z - b.body.position.z) * Math.min(1, dt * 14);

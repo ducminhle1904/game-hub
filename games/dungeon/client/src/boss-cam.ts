@@ -55,6 +55,16 @@ export const watch = (trunk: V2, people: readonly V2[], l: Lens): Keep[] => [
   { x: trunk.x, z: trunk.z, h: BROW, top: l.top, low: -1, side: 0.9 },
   ...people.flatMap((p) => [{ x: p.x, z: p.z, h: 0, top: 0.95, low: l.low, side: 0.94 }, { x: p.x, z: p.z, h: 2.2, top: 0.95, low: -1, side: 0.94 }]),
 ];
+/** Trận Hồ Tinh: nó chạy khắp điện nên khung đi theo nhóm, chỉ lùi và lệch vừa đủ để nó, việc của đoạn và cả nhóm cùng nằm trong khung. dist: gần nhất; far: xa hết cỡ */
+export const HALL_CAM = { dist: 27, far: 47 } as const;
+/** đỉnh đầu Hồ Tinh, kiệu hay cọp (m) */ const FOX_TOP = 3.9, WORK_TOP = 2.6;
+/** kings: chỗ nó đứng, hay hai đầu cú nhảy của nó; up: cảnh con cọp diễn trên không, chừa thêm ngần này mét trên đầu nó cho thanh máu khỏi che cú chặn */
+export const hallWatch = (kings: readonly V2[], people: readonly V2[], work: readonly V2[], l: Lens, up = 0): Keep[] => [
+  // chân nó cao hơn mép dưới một khúc: nằm choáng sát đó là khuất sau dãy nút chiêu
+  ...kings.flatMap((king) => [{ x: king.x, z: king.z, h: FOX_TOP + up, top: l.top, low: -1, side: 0.86 }, { x: king.x, z: king.z, h: 0, top: 1, low: l.low + 0.24, side: 0.86 }]),
+  ...work.flatMap((p) => [{ x: p.x, z: p.z, h: WORK_TOP, top: l.top + 0.08, low: -1, side: 0.92 }, { x: p.x, z: p.z, h: 0, top: 1, low: -0.95, side: 0.92 }]),
+  ...people.flatMap((p) => [{ x: p.x, z: p.z, h: 0, top: 0.95, low: l.low, side: 0.94 }, { x: p.x, z: p.z, h: 2.2, top: 0.95, low: -1, side: 0.94 }]),
+];
 /** Màn chung ở hai đoạn đầu: nhìn thẳng mặt trùm, thấy luôn cả việc của đoạn: bốn gốc cây, hoặc hai lối lăn từ cành tới hết đường. */
 export function treantScout(y: Yard, phase: number, trees: readonly V2[], people: readonly V2[], l: Lens): V2 & { yaw: number; far: number } {
   const yaw = frontYaw(y), work: Keep[] = phase === 1 ? trees.map((t) => ({ x: t.x, z: t.z, h: 2, top: 0.95, low: -0.95, side: 0.94 }))

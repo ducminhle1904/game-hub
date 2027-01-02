@@ -1,7 +1,7 @@
 // Kiệu hoa của Đèo Rước Dâu: có người đứng cạnh thì đi, quái bám thì dừng, bỏ mặc thì bị kéo lùi. Kẻ Cướp Dâu quăng dây ở cuối tệp.
 // Kiệu chỉ là một số mét trên tuyến có sẵn (shared/kieu.ts), không chắn chân ai và không có máu.
 import { CHAPTER_DMG, ENEMIES, FOX, KIEU, MAX_FOES, MOVE, SCALE } from '../shared/config.ts';
-import { boulderLane, legOf, markOf, paceOf, rolled, routeOf, spotAt } from '../shared/kieu.ts';
+import { boulderLane, crewOf, easeOf, legOf, markOf, paceOf, rolled, routeOf, spotAt } from '../shared/kieu.ts';
 import type { Track } from '../shared/kieu.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
 import { ACT, EF } from '../shared/types.ts';
@@ -25,6 +25,12 @@ export interface Rock { foe: Foe; x: number; z: number; yaw: number; len: number
 
 /** loài biết bám kiệu */ const GREEDY: ReadonlySet<EnemyKind> = new Set(['minion', 'guard', 'brute']);
 
+/** Một nhịp hồi máu của đèn kiệu cho người trong ánh đèn; trả phần máu đã hồi, 1 = đầy một người. */
+export function tend(s: Sim, k: V2): number {
+  let sum = 0;
+  for (const p of s.alive()) if (p.hp < p.mhp && Math.hypot(p.m.x - k.x, p.m.z - k.z) <= KIEU.ward.r) sum += s.heal(p, p.mhp * KIEU.heal) / p.mhp;
+  return sum;
+}
 export class Kieu implements Part {
   readonly o: ObjDef;
   leg = 0; dist = 0; v = 0;
@@ -63,9 +69,7 @@ export class Kieu implements Part {
   clinging(): Foe[] { return [...this.s.foes.values()].filter((f) => f.ai.cling || f.ai.rope); }
   guards(): Player[] { return this.s.alive().filter((p) => Math.hypot(p.m.x - this.o.x, p.m.z - this.o.z) <= KIEU.near); }
 
-  /** số người góp tốc độ: phải có ít nhất một người trong quầng, rồi ai trong ánh đèn cũng tính, nên người đi chặn quái không bị coi như bỏ việc */
-  crew(): number { return this.guards().length ? this.inLight().length : 0; }
-  private inLight(): Player[] { return this.s.alive().filter((p) => Math.hypot(p.m.x - this.o.x, p.m.z - this.o.z) <= KIEU.ward.r); }
+  crew(): number { return crewOf(this.o, this.s.alive().map((p) => p.m)); }
 
   /** nhảy tới chặng này, mét 0 */
   enter(leg: number): void {
@@ -174,7 +178,7 @@ export class Kieu implements Part {
     if (what !== this.mood) { this.mood = what; this.tell(what, held.length); }
     const m = markOf(this.def, this.dist);
     if (m > this.mark) { this.mark = m; this.tell('mark', this.def.marks.indexOf(m)); }
-    if (what === 'go' && s.now >= this.healAt) { this.healAt = s.now + 1; for (const p of this.inLight()) if (p.hp < p.mhp) t.healed += s.heal(p, p.mhp * KIEU.heal) / p.mhp; }
+    if (what === 'go' && s.now >= this.healAt) { this.healAt = s.now + 1; t.healed += tend(s, this.o); }
     if (this.arrived) this.finish(s.room(room));
   }
   /** Tới nơi là xong phòng: quái còn lại tan theo vầng sáng của kiệu, đợt chưa kịp ra thì thôi. */
@@ -187,9 +191,7 @@ export class Kieu implements Part {
     else s.clear(r, 'clear');
   }
   move(want: number, dt: number): void {
-    this.v += Math.max(-KIEU.accel * dt, Math.min(KIEU.accel * dt, want - this.v));
-    // đang đi mà bị bám thì khựng ngay, không trôi thêm
-    if (want <= 0 && this.v > 0) this.v = 0;
+    this.v = easeOf(this.v, want, dt);
     const d = Math.min(this.track.len, this.stop, Math.max(this.mark, this.dist + this.v * dt));
     if (d === this.dist) { this.v = 0; return; }
     this.dist = d;

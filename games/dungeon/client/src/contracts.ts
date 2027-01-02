@@ -46,6 +46,7 @@ export interface StageApi {
   /** phòng đã vào: bỏ lớp tối che phòng */ reveal(room: number, snap?: boolean): void;
   /** vụ nổ ở (x, z): dơi bay, mạng nhện rung */ boom(x: number, z: number): void;
   /** thân Mộc Tinh của tầng này, null = tầng không có */ readonly treant: object | null;
+  /** điện của Hồ Tinh: chỗ kiệu đang đứng, null = tầng không có */ readonly hall: { readonly litter: V2 } | null;
   /** (x,z) là điểm đầu vùng khép của một luống tre */ reed(x: number, z: number): boolean;
   /** món đồ đang trỏ tới hoặc gần để bấm E: viền sáng, null = tắt */ highlight(obj: number | null): void;
   /** me: để tường che nhân vật mờ đi */ update(dt: number, t: number, me: V2, cam: THREE.Camera): void;
@@ -69,7 +70,9 @@ export interface ActorsApi {
   foes(list: SnapEnemy[]): void;
   /** cùng đồng hồ với vòng báo, để cú nhảy của quái chạm đất đúng lúc đòn đánh */ now: () => number;
   /** quái đang ở cao bao nhiêu khỏi mặt đất */ lift(foe: number): number;
+  /** thú bốn chân diễn một clip của chính nó; đổi dáng đi (xem actors.ts) */ act(id: number, clip: string, o?: { dur?: number; loop?: boolean; hold?: number; fade?: number }): void; gait(id: number, clip?: string): void;
   /** khoác tấm da cọp (Hồ Tinh, người áo trắng): 0 chưa có, 1 đã phủ hẳn */ cloak(foe: number, k: number): void;
+  /** con thú này theo phe mình: viền vàng ấm, vòng vàng dưới chân */ kin(foe: number): void;
   /** Hồ Tinh còn mấy đuôi; snap: không diễn cảnh mất đuôi */ tails(foe: number, n: number, snap?: boolean): void;
   /** di vật của các phép đã chọn bay quanh từng người; hàm tra theo id, gọi mỗi khung nên không cấp phát */ relics(of: (id: number) => readonly string[]): void;
   /** diễn hoạt theo sự kiện: skill, dash, eatk, hit, down, up, spawn, stagger, boss, emote… */ event(e: GameEvent): void;
@@ -84,7 +87,7 @@ export interface ActorsApi {
   clear(): void;
 }
 // ── render/fx.ts: class Fx implements FxApi ──
-export interface FxCtx { actors: ActorsApi; stage: StageApi; juice: Juice<MomentName>; me: number; clsOf(id: number): ClassId; /** giờ server để vẽ */ now(): number; /** tiếng của cú nổ mà `fx.ts` tự hẹn giờ: phát cùng khung với hình */ play(k: SoundKey, at: V2): void }
+export interface FxCtx { actors: ActorsApi; stage: StageApi; juice: Juice<MomentName>; me: number; /** chỗ đứng của mọi người chơi còn trên sân */ people(): V2[]; clsOf(id: number): ClassId; /** giờ server để vẽ */ now(): number; /** tiếng của cú nổ mà `fx.ts` tự hẹn giờ: phát cùng khung với hình */ play(k: SoundKey, at: V2): void }
 export interface FxApi {
   readonly root: THREE.Group;
   event(e: GameEvent, c: FxCtx): void;
@@ -215,6 +218,7 @@ export type SoundKey =
   /** Perseus: gió mũ, kính vang, rít bổ; Odysseus: dây bật, gỗ kẽo kẹt; Circe: lợn, sói; táo rơi */ | 'cloak' | 'parry' | 'plunge' | 'snap' | 'creak' | 'pig' | 'growl' | 'apple'
   /** vũ khí: tiếng ra đòn và tiếng trúng riêng từng tướng (`weapons.ts`) */ | 'spear' | 'spearSweep' | 'staff' | 'hunt' | 'club' | 'clubSmash' | 'fang' | 'harpe' | 'ithaca' | 'wand'
   | 'hitSpear' | 'hitFire' | 'hitIce' | 'hitZap' | 'hitBowl' | 'hitThud' | 'hitClub' | 'hitString' | 'hitBite' | 'hitSlice' | 'hitDeep' | 'hitPop'
+  /** Hồ Tinh: hát hoá gà, kêu lúc hở, rèm kiệu rách */ | 'foxSong' | 'foxYelp' | 'curtainRip'
   /** chiêu R và hai chiêu Circe tách riêng */ | 'warcry' | 'lionRoar' | 'echo' | 'pour' | 'hex';
 export type Track = 'menu' | 'explore' | 'fight' | 'puzzle' | 'boss' | 'camp' | 'dark' | 'sleep' | 'wake';
 /** tiếng nền chương 3: rừng sớm có chim, rừng im chỉ còn gió, sông, làng đêm mưa */

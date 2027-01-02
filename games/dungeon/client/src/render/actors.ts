@@ -146,7 +146,7 @@ function coverShell(mesh: THREE.SkinnedMesh, k: { value: number }): [THREE.Skinn
 
 export class Actor implements Creature {
   /** Heracles, Orpheus, Medusa (`heroes2.ts`): mức bị nhìn 0..1, giây làm bóng, đã hoá đá, thân đang bị lật */
-  gaze = 0; shadeT = 0; stoned = false; posed = false; doze = 0; gold = false;
+  gaze = 0; shadeT = 0; stoned = false; posed = false; doze = 0; gold = false; kin = false;
   /** `heroes3.ts`: giây đang bay, lần cuối còn tàng hình, giây làm lợn, đang ngơ ngác, khung trước có choáng */
   sky = 0; hidT = -9; pig = 0; puzzled = 0; wasStun = false;
   wind = 0; windDur = 0; atk = 0; mem = 0;
@@ -223,7 +223,8 @@ export class Actor implements Creature {
   constructor(def: Def, ghostable: boolean) {
     this.def = def;
     this.mat = actorMaterial(this.u);
-    if (ghostable) this.ghostMat = actorMaterial(this.u, true);
+    // người áo trắng cũng làm bóng giả của Hồ Tinh được
+    if (ghostable || def === FOES.singer) this.ghostMat = actorMaterial(this.u, true);
     const i = instance(def, this.mat);
     this.mesh = i.mesh; this.more = i.more;
     this.shadow = (ghostable && def !== FOES.lurker) || large(def);
@@ -263,12 +264,14 @@ export class Actor implements Creature {
     }
     if (def.dress) {
       def.dress((n) => bone(n) ?? bone(n.replace('.', '')), (g) => { const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; return m; }, i.root);
+      let whole: THREE.Material | undefined; const full = () => (whole ??= actorMaterial({ ...this.u, uFade: makeUniforms().uFade }));
       i.root.traverse((o) => {
         if (o.name === 'dress') this.parts.push(o);
         if (o.name === 'mask') this.mask = o;
         if (o instanceof THREE.Mesh && o.userData.skin) o.material = this.mat;
-        // tấm da là đồ thật: không mờ dần xuống chân như người mặc nó
-        if (o.userData.pelt) { o.visible = false; this.pelt.push(o as THREE.Mesh); this.pelt.at(-1)!.material = this.pelt[0] === o ? actorMaterial({ ...this.u, uFade: makeUniforms().uFade }) : this.pelt[0].material; }
+        // đồ mặc và tấm da là đồ thật: không mờ dần xuống chân như người mặc nó
+        if (o.userData.sewn) (o as THREE.Mesh).material = full();
+        if (o.userData.pelt) { o.visible = false; this.pelt.push(o as THREE.Mesh); (o as THREE.Mesh).material = full(); }
       });
     }
   }
@@ -285,7 +288,7 @@ export class Actor implements Creature {
     this.root.scale.setScalar(this.def.scale);
     const u = this.u; u.uDissolve.value = u.uFlash.value = u.uFrost.value = u.uBurn.value = u.uWet.value = u.uOil.value = u.uMark.value = u.uBlink.value = u.uShade.value = u.uStone.value = 0;
     this.hen = 0; this.sky = this.pig = this.puzzled = 0; this.hidT = -9; this.wasStun = false; this.body.visible = true; this.body.scale.setScalar(1);
-    this.gaze = this.shadeT = this.doze = 0; this.stoned = false; if (this.gold) { this.gold = false; this.u.uRim.value.set(this.def.rim); } if (this.posed) { this.posed = false; this.body.rotation.set(0, 0, 0); this.body.position.set(0, 0, 0); }
+    this.gaze = this.shadeT = this.doze = 0; this.stoned = false; this.kin = false; if (this.gold) { this.gold = false; this.u.uWarm.value = 0; this.u.uRim.value.set(this.def.rim); } if (this.posed) { this.posed = false; this.body.rotation.set(0, 0, 0); this.body.position.set(0, 0, 0); }
     this.low?.stop(); this.up?.stop(); this.plant?.reset(); this.tails?.reset(); this.cloak(0); this.shrink(0);
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0);
     this.mesh.castShadow = this.shadow; this.root.visible = true;
@@ -327,7 +330,7 @@ export class Actor implements Creature {
     const hide = this.more.get('hide');
     if (hide) {
       hide.visible = k > 0 && !this.small;
-      if (k > 0 && !this.hideU) { this.hideU = { ...this.u, uDissolve: { value: 0 } }; hide.material = actorMaterial(this.hideU); }
+      if (k > 0 && !this.hideU) { this.hideU = { ...this.u, uDissolve: { value: 0 }, uWarm: { value: 0.3 } }; hide.material = actorMaterial(this.hideU); }
       if (this.hideU) this.hideU.uDissolve.value = Math.max(this.u.uDissolve.value, 0.99 * (1 - k));
       // tai cáo nằm gọn dưới đầu cọp
       for (const s of ['earL', 'earR']) this.root.getObjectByName(s)?.scale.setScalar(hide.visible && k > 0.5 ? 1e-3 : 1);
@@ -376,7 +379,7 @@ export class Actor implements Creature {
 /** clip thân trên mà vũ khí được xoay theo `Def.carry` */
 const CARRY = /^(Idle|Unarmed_Idle|Walking_|Running_|Sit_|Hit_|2H_Melee_Idle)/;
 /** clip thú đặt chân trên đất: đi, và đứng, cúi, vì đứng mà xoay thì chân cũng phải bước chứ không lê */
-const GROUND = /\/(walk|run|stalk|flee|idle|bow)$/;
+const GROUND = /\/(walk|run|stalk|flee|idle|bow|toss)$/;
 const tmpQ = new THREE.Quaternion();
 /** con cáo nhỏ bằng chừng này Hồ Tinh */
 const CUB = 0.5;
@@ -781,6 +784,8 @@ export class Actors implements ActorsApi {
   }
   lift(foe: number): number { return this.fs.get(foe)?.lift ?? 0; }
   cloak(foe: number, k: number): void { this.fs.get(foe)?.cloak(k); }
+  /** con thú này theo phe mình: viền lông ngả vàng ấm và một vòng vàng dưới chân, để không lẫn với trùm */
+  kin(foe: number): void { const a = this.fs.get(foe); if (a && !a.gold) { a.gold = a.kin = true; a.u.uWarm.value = 0.32; a.u.uRim.value.set(0xff9a30).multiplyScalar(1.9); } }
   tails(foe: number, n: number, snap = false): void { this.fs.get(foe)?.tails?.set(n, snap); }
   foeAt(ray: THREE.Ray): number {
     let best = 0, near = Infinity;
@@ -1154,6 +1159,7 @@ export class Actors implements ActorsApi {
       if (a.split && a.busy <= 0) a.root.visible = false;
     }
     if (st & EF.STUN) this.stars(a);
+    if (a.key === 'singer') a.setLook(st & EF.SHADOW ? 3 : 0);
     if (a.key === 'tiger' && st & EF.UNDER && !a.look) { a.setLook(4); u.uDissolve.value = 0.99; }
     if (a.exit === 'mist') { u.uDissolve.value = Math.min(0.99, u.uDissolve.value + dt / a.mist); a.mesh.castShadow = !a.look && u.uDissolve.value < 0.5; }
     // hồn cọp tụ lại từ sương
@@ -1171,6 +1177,7 @@ export class Actors implements ActorsApi {
     // bóng nằm lại trên đất, nhỏ và nhạt dần khi thân lên cao
     const high = 1 - a.lift / 7;
     if (a.def !== FOES.lurker && !(st & EF.HELD)) this.blobs.push(a.x, 0.03, a.z, rim * (a.rise > 0 ? 1 - a.rise : 1) * high, DE.BLOB, 0x000000, (a.shadow ? 0.55 : 0.75) * high);
+    if (a.kin) this.rings.push(a.x, 0.05, a.z, 2.1, DE.RUNE, 0xffc24a, 0.7 + 0.15 * Math.sin(this.t * 3), this.t * 0.3);
     if (a.def === FOES.king) {
       this.rings.push(a.x, 0.04, a.z, 2.5, DE.RUNE, 0x8a3ad8, 0.55, 1);
       const p = a.def.head * 0.5;

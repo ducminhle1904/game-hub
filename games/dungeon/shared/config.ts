@@ -487,9 +487,31 @@ export const SMOKE = {
 export const VIXEN = { keep: [3, 4.6], hop: { dur: 0.35, pace: 2.2 }, spit: { r: 5.4, a: 0.8 }, fear: { near: 5, react: 0.3, calm: 3, pace: 1.35 } } as const;
 /** Bóng Áo Trắng (server/singer.ts): hát `ENEMIES.singer.windup` giây vào một người, hát trọn thì người đó thành gà `hen` giây. Trúng đòn hay mất dấu thì ngắt, ngớ ra `dazed` giây. */
 export const SINGER = { keep: [6.5, 10], hen: 3, dazed: 1, /** cả phòng mỗi lúc chỉ chừng này con hát */ at: 1 } as const;
-/** Hồ Tinh (server/fox.ts). phases = mốc máu, mỗi đoạn mất ba đuôi; làm đúng việc của đoạn thì hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại. */
+/** Hồ Tinh (server/fox.ts). Mảng bốn số là theo số người. Chỉnh độ khó bằng nhịp, không tăng sát thương. Chỗ tính từ tâm điện [x, z về phía cửa].
+ * phases = mốc máu, mỗi đoạn mất ba đuôi; chưa hở thì ăn `fur` sát thương; làm đúng việc của đoạn thì hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại. crack, more, rest, alone, calm, ripe: như TREANT */
 export const FOX = {
-  phases: [0.66, 0.33], tails: 9, heart: { open: 6, mul: 1.6, rest: 6 },
+  phases: [0.66, 0.33], tails: 9, hp: [1.21, 1.35, 1.26, 1.3], fur: 0.5, crack: { from: 20, rate: 0.22 }, heart: { open: 6, mul: 1.6, rest: 6, more: 1.5 },
+  rest: [0.8, 0.95, 0.4, 0.25], alone: 2.1, calm: 2, ripe: [1, 1, 1, 1],
+  /** vồ: bay theo cung tới vòng đã báo; thân đáp hụt lại `short` m trước tâm vòng, không thì nó đè kín người đang đứng đó */ pounce: { r: 2.4, short: 1.3, warn: 1, dmg: 30, push: 5, rest: 0.45 },
+  /** lửa ma trơi: quạt `a` rad */ fire: { r: 9, a: (50 * Math.PI) / 180, warn: 0.9, dmg: 24, rest: 0.45 },
+  /** quét đuôi khi có người dưới `near` m */ sweep: { r: 4, near: 3.4, warn: 0.9, dmg: 24, push: 9, rest: 0.5 },
+  /** chạy vòng giữa hai đòn: bán kính vòng [x, z], nhân tốc độ; cách quả cầu ít nhất `shy` m; thấy cầu lao tới thì `react` giây sau mới né, chạy nhanh gấp `dash` */
+  roam: { x: 7.5, z: 7, pace: 1, shy: 4.5, react: 0.4, dash: 1.2 },
+  /** tú cầu: quả đầu chạm đất `first` giây sau lúc trận bắt đầu, bay `lob` giây; đánh gần đúng hướng nó thì tự khớp, lệch tối đa `snap` rad, mỗi cú hụt liền nhau nới thêm `ease`, không quá `most`; hụt từ `rapt` cú thì nó mải nhìn quả cầu, không né và không vồ nữa. kick: cứ `every` giây nó chạy tới hất cầu đỏ về phía nhóm, chạy tối đa `chase` giây, lùi ra sau quả cầu `run` m để lấy đà */
+  ball: { first: 1.2, lob: 1.1, snap: 0.16, ease: 0.1, most: 0.6, rapt: 6, kick: { every: [15, 13, 11, 10], chase: 3, run: 2, windup: 1.1 } },
+  /** Rước dâu: kiệu đi nhanh gấp `pace` so với ở đèo, về cửa bằng `glide` m/giây. Bóng giả: lượt đầu sau `first` giây, rồi cứ `every` giây khi không còn con nào, yên ít nhất `calm` giây sau khi tan hết; mỗi lượt `ghosts` con, hiện ra cách kiệu `far` m, đứng `show` giây rồi chạy tới bằng `run` tốc độ, trúng `hits` đòn là tan. rim: bán kính vòng nó lượn [x, z]. leap: giây nhảy từ rìa xuống bệ */
+  bride: { pace: 1.5, glide: 7, first: 1.5, every: [11, 10, 9, 9], calm: 5, ghosts: [2, 2, 3, 4], far: 7, show: 0.7, run: 1, hits: 2, hp: 100000, rim: [11, 11], leap: 0.9 },
+  /** đoạn hiện nguyên hình: nhảy tới cạnh lư hương, cách nó `side` m, bay `fly` giây; ở mỗi chỗ ra `stay` đòn, khói hụt nó thì lần sau thêm một, không quá `more`; nghỉ nhân `quick`; đốm lửa thứ hai: vòng `r`, sau đòn chính `gap` giây */
+  hop: { side: 1.9, fly: 0.75, stay: 2, more: 2, quick: 0.8, wisp: { r: 1.9, gap: 0.25, dmg: 17 } },
+  /** rad/giây: đứng tại chỗ thì xoay chậm vừa đủ cho chân bước kịp, trên không thì vặn mình nhanh; near: sắp ra đòn mà còn xa hơn ngần này (m) thì chạy vòng về phía người bị nhắm. Dùng cho cả con cọp */ turn: { stand: 1.7, air: 14, near: 4 },
+  /** co nhỏ thì chạy lúp xúp bằng chừng này tốc độ */ small: 0.4,
+  /** thua: co rúm `cower` giây rồi chạy ra cửa sau bằng `pace` tốc độ, cửa mở lúc `open` */ flee: { cower: 1, pace: 2, open: 1.6, most: 6 },
   /** Món nợ với con cọp ở cả chương (server/fate.ts, server/fox-tiger.ts). Đã giết: Nanh Cọp nhân `fang` sát thương tới hết lượt (TẠM). Đã cứu: kiệu bị từ `roar.from` quái bám thì tiếng gầm làm chúng choáng `roar.stun` giây, `roar.cd` giây một lần; ở đoạn cuối mỗi lần cáo co nhỏ thì cọp ghì thêm `hold` giây */
-  debt: { fang: 1.06, roar: { from: 3, stun: 2, cd: 45 }, hold: 2 },
+  debt: {
+    fang: 1.06, roar: { from: 3, stun: 2, cd: 45 }, hold: 2,
+    /** cảnh mở đoạn cuối: nó hát ở `stage`, kiệu đỗ ở `dais`. wait = giây để nó nhảy tới đó; sing = giây hát tới lúc cả nhóm hoá gà; growl = giây gầm gừ; lunge = giây báo cú lao tới ăn, trong đó bay `soar` giây; up = phần máu người gục được đứng dậy; dash = giây cọp lao từ kiệu tới chỗ nó, húc lúc nó bay được `meet` đường, khi còn cách `bump` m; fall = nó bị quật văng chừng này m */
+    stage: [7, 2.5], dais: [0, -7.6], wait: 1.1, sing: 1.5, growl: 0.8, lunge: 1.4, soar: 0.8, up: 0.3, dash: 0.34, meet: 0.6, bump: 1.5, fall: 4.5,
+    /** khoác da cọp: giây khoác, gầm vành khăn, mấy lượt vồ, giây Nanh Cọp sáng lên phá phép; hở mấy giây sau đó (không = thôi) */ cloak: 0.9, ring: { r0: 4.2, r1: 8.5, warn: 1.4, dmg: 22 }, pounces: 2, flare: 0.9, daze: 3.6, /** chưa từng gặp cọp: khói tan sau cú vồ */ clear: 0.6, /** hạ xong: nó cúi đầu cách nhóm chừng này m */ bow: 5,
+    /** cọp đồng minh: đi quanh sân cách tâm [x, z], cứ `every` giây vồ cáo một lần, mỗi lần mất `bite` phần máu gốc của nó; gầm gừ trước `warn` giây; bay `fly` giây; đáp xong đứng `land` giây */ ally: { x: 11, z: 11, pace: 0.7, every: 9, warn: 0.6, fly: 0.6, land: 0.7, bite: 0.008 },
+  },
 } as const;
