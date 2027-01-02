@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { loadGltf } from '@hub/core/assets/gltf.ts';
 import { soften } from '@hub/core/render/geometry.ts';
 import { round } from '@hub/core/render/round.ts';
-import { shiny, surface, type Wall } from './materials.ts';
+import { grit, shiny, surface, type Wall } from './materials.ts';
 import { masonry, protruding } from './masonry.ts';
 import { stone } from './stone.ts';
 
@@ -27,7 +27,7 @@ export function loadModels(onProgress?: (p: number) => void): Promise<void> {
           const map = src.map;
           if (map) { map.anisotropy = 8; map.colorSpace = THREE.SRGBColorSpace; }
           const wall = (kind: Wall) => stone(surface({ map, color: src.color }, kind, TONE), { crack: 0, bump: 0.25, amount: 0.6 });
-          mats.set(src, (m = { mat: surface({ map, color: src.color }, false, TONE), wall: wall(true), brick: wall('brick') }));
+          mats.set(src, (m = { mat: grit(surface({ map, color: src.color }, false, TONE)), wall: wall(true), brick: wall('brick') }));
         }
         const key = `${o.geometry.uuid}:${o.matrixWorld.elements.join()}`;
         let geo = geos.get(key);

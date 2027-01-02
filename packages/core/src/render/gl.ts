@@ -110,10 +110,10 @@ export class Target {
   private make(format: Format, mips: number): WebGLTexture {
     const { gl, w, h } = this, near = format === 'z' || format === 'flow', tex = gl.createTexture();
     const inner = { ldr: gl.RGBA8, hdr: hasFloat(gl) ? gl.R11F_G11F_B10F : gl.RGBA16F, rgba: gl.RGBA16F, z: gl.R32F, one: gl.R8, flow: gl.RG16F }[format];
-    const levels = Math.min(mips, Math.floor(Math.log2(Math.max(w, h))) + 1);
+    const levels = Math.min(mips, this.levels);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texStorage2D(gl.TEXTURE_2D, levels, inner, w, h);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, near ? gl.NEAREST : levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, near ? (levels > 1 ? gl.NEAREST_MIPMAP_NEAREST : gl.NEAREST) : levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, near ? gl.NEAREST : gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return tex;
   }
@@ -122,6 +122,17 @@ export class Target {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, this.w, this.h);
     gl.invalidateFramebuffer(gl.FRAMEBUFFER, this.also ? [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1] : [gl.COLOR_ATTACHMENT0]);
+  }
+  /** số bậc đang có */
+  get levels(): number { return Math.min(this.mips, Math.floor(Math.log2(Math.max(this.w, this.h, 1))) + 1); }
+  /** Dựng các bậc nhỏ hơn bằng shader của mình (`step` nhận số bậc nguồn rồi vẽ), cho thứ không được trung bình như độ sâu. Mỗi lượt chỉ cho đọc đúng bậc nguồn: bậc đang vẽ mà còn nằm trong tầm đọc thì trình duyệt huỷ lượt vẽ. */
+  reduce(step: (from: number) => void): void {
+    const { gl, levels } = this, T = gl.TEXTURE_2D, to = (level: number) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T, this.tex, level);
+    if (levels < 2) return;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    const only = (a: number, b: number) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T, this.tex); gl.texParameteri(T, gl.TEXTURE_BASE_LEVEL, a); gl.texParameteri(T, gl.TEXTURE_MAX_LEVEL, b); };
+    for (let i = 1; i < levels; i++) { only(i - 1, i - 1); to(i); gl.viewport(0, 0, Math.max(1, this.w >> i), Math.max(1, this.h >> i)); step(i - 1); }
+    only(0, levels - 1); to(0);
   }
   /** dựng các bậc nhỏ hơn, gọi sau khi vẽ xong */
   shrink(): void { const { gl } = this; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.generateMipmap(gl.TEXTURE_2D); }

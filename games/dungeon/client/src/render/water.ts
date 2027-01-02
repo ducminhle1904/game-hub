@@ -39,7 +39,7 @@ vec3 rippleN(vec2 p, float t, float amp){
 vec4 soi(vec3 viewPos, vec3 normalView){
   vec3 ray = reflect(normalize(viewPos), normalView);
   float rise = (vec4(ray, 0.) * viewMatrix).y;
-  vec4 hit = mirror(viewPos, ray, 14., .08);
+  vec4 hit = mirror(viewPos, ray, 22., .08);
   return vec4(mix(mix(uWLo, uWHi, smoothstep(.35, 1., rise)), hit.rgb, hit.a) + shine(viewPos, ray, rise) * .6, hit.a);
 }
 /** thân nước. \`d\` = cách bờ gần nhất (m), \`flow\` = nước đã trôi bao xa, \`amp\` = độ gợn */

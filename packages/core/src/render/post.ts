@@ -2,9 +2,10 @@
 // mọi bước chỉnh hình gộp vào một lượt; cuối cùng phóng nét lên đúng cỡ canvas. Công thức ở shaders.ts.
 import * as THREE from 'three';
 import { Shader, Target, hasFloat, rawTexture, samplesFor, takeOver, type Format, type Value } from './gl.ts';
-import { PAST } from './mirror.ts';
+import { HIZ, PAST } from './mirror.ts';
 import { BURSTS, Flare } from './flare.ts';
 import * as S from './shaders.ts';
+import { LIT } from './particles.ts';
 import { LampMaps, MAP_FAR, MAP_NEAR, MAP_TAN, type LampMapOptions } from './lampmap.ts';
 import { CLOUD } from './shadow.ts';
 import type { Job, Stream } from './stream.ts';
@@ -18,6 +19,8 @@ export interface Ao {
   /** độ sáng của mép lồi, 0 = tắt */ edge: number;
   /** bóng đổ từ đèn điểm (đuốc, lửa, phép), 0 = tắt. Đèn lấy tự động từ cảnh và từ `air.extra` */ lamps?: number;
   /** vài ngọn đầu có bóng thật, dài và mềm dần; không có thì bóng chỉ dò trên màn hình nên ngắn. Cần `lamps` */ maps?: Omit<LampMapOptions, 'size'> & { /** bề rộng ngọn lửa, mét: lớn thì bóng mềm */ flame: number };
+  /** bóng chạm của nắng hay trăng (đèn `DirectionalLight` sáng nhất): vài bước dò ngắn trên màn hình, nối chân vật với bóng đổ của nó */
+  contact?: { /** tia dài chừng này, mét */ length: number; /** độ đậm 0..1 */ strength: number; /** xa hơn chừng này thì thôi, mét */ far: number; /** bề dày đoán cho vật che, mét */ thickness: number };
   /** mặt nước ở độ cao này: vật chìm bên dưới nhạt dần bóng khuất theo độ sâu */ water?: number;
 }
 export interface Bloom { intensity: number; threshold: number; smoothing: number; /** 0..1: phần của các tầng rộng */ radius: number }
@@ -47,21 +50,25 @@ export interface PostOptions {
 /** độ nét của bước phóng hình */ const SHARP = 0.7; /** độ nét lấy lại sau khi gộp khung */ const CRISP = 0.5;
 /** số mẫu nhoè nhiều nhất của một điểm */ const SMEAR = 16; /** camera dời thì cảnh đứng yên chỉ nhoè chừng này phần */ const PAN = 0.4;
 /** số đèn có quầng cùng lúc */ const LAMPS = 8;
+/** số bước dò bóng chạm */ const CONTACT = 5; /** gộp bóng khuất theo thời gian: phần của khung mới */ const KEEP = 0.14;
 /** bề rộng của mép lồi, mét */ const RIM = 0.09;
 const LEVELS = 6, L = Array.from({ length: LAMPS }, (_, i) => `uL${i}`), C = L.map((_, i) => `uC${i}`);
 const SPOT = ['uS0', 'uS1', 'uS2', 'uS3'], MAP = ['tM0', 'tM1', 'tM2'], MAT = ['uM0', 'uM1', 'uM2'], B = Array.from({ length: BURSTS }, (_, i) => `uB${i}`), BC = B.map((_, i) => `uC${i}`);
 interface Near { /** độ đáng kể */ k: number; at: THREE.Vector3; c: THREE.Color; power: number; far: number; halo: number }
 const MUTE: Near = { k: 0, at: new THREE.Vector3(), c: new THREE.Color(0), power: 0, far: 1, halo: 0 };
-type Name = 'color' | 'depth' | 'ao' | 'blur' | 'gi' | 'pick' | 'down' | 'up' | 'air' | 'soft' | 'light' | 'resolve' | 'flow' | 'tile' | 'spread' | 'final' | 'scale';
+const WHITE = new THREE.Color(1, 1, 1);
+type Name = 'color' | 'depth' | 'minz' | 'ao' | 'blur' | 'gi' | 'keep' | 'pick' | 'down' | 'up' | 'air' | 'soft' | 'light' | 'resolve' | 'flow' | 'tile' | 'spread' | 'final' | 'scale';
 
 export class Post {
   private r: THREE.WebGLRenderer; private gl: WebGL2RenderingContext; private scene: THREE.Scene; private camera: THREE.PerspectiveCamera; private o: PostOptions;
   private rt: THREE.WebGLRenderTarget | null = null; private vao: WebGLVertexArrayObject; private sh: Record<Name, Shader>;
   /** nửa độ phân giải: màu, độ sâu, AO thô và đã lọc */ private half: Target; private z: Target; private ao: Target; private soft: Target;
+  /** bóng khuất đã gộp qua các khung, hai bộ thay phiên; lớp kèm = (bóng đèn, độ sâu) */ private kept: [Target, Target]; /** bộ nào là hình cũ, -1 = chưa có */ private old = -1; /** lớp đem đắp lên cảnh */ private shown: Target;
+  /** nắng hay trăng sáng nhất */ private key: THREE.DirectionalLight | null = null;
   private down: Target[]; private up: Target[]; /** một phần tư: không khí thô và đã lọc */ private dust: Target; private air: Target; /** lớp không khí đang trống */ private clear = false;
   /** đã chỉnh màu, chưa phóng */ private flat: Target; /** cảnh đã đủ ánh sáng, chờ gộp khung; kèm vận tốc từng điểm */ private lit: Target; private time: Temporal | null = null; private maps: LampMaps | null = null;
   private tint = new THREE.Color(); private v = new THREE.Vector3(); private w = new THREE.Vector3(); private m = new THREE.Matrix4();
-  private lamps: THREE.PointLight[] = []; private seek = 0; private wide: THREE.Light[] = []; private ambient = 0; private near: Near[] = Array.from({ length: LAMPS + 1 }, () => ({ k: 0, at: new THREE.Vector3(), c: new THREE.Color(), power: 0, far: 1, halo: 1 })); private four: Near[] = [MUTE, MUTE, MUTE, MUTE];
+  private lamps: THREE.PointLight[] = []; private seek = 0; private wide: THREE.Light[] = []; private ambient = 0; private sum = new THREE.Color(); private near: Near[] = Array.from({ length: LAMPS + 1 }, () => ({ k: 0, at: new THREE.Vector3(), c: new THREE.Color(), power: 0, far: 1, halo: 1 })); private four: Near[] = [MUTE, MUTE, MUTE, MUTE];
   /** ma trận chiếu của khung trước, và đã có khung trước chưa */ private past = new THREE.Matrix4(); private seen = false;
   /** shader hậu kỳ chưa vẽ lần nào */ private cold: Job[];
   /** có lớp luôn cần độ sâu */ private deep: boolean;
@@ -71,14 +78,16 @@ export class Post {
     this.o = o = hasFloat(gl) ? o : { ...o, ao: null, air: null, mirror: false, taa: false };
     this.r = r; this.scene = scene; this.camera = camera; this.vao = gl.createVertexArray();
     this.deep = o.ao !== null || o.air !== null || o.mirror || o.taa;
-    const dim = o.ao?.lamps ? 'one' : null;
-    this.half = make('hdr', 12); this.z = make('z'); this.ao = make('rgba', 1, dim); this.soft = make('rgba', 1, dim);
+    const dim = o.ao?.lamps || o.ao?.contact ? 'one' : null;
+    this.half = make('hdr', 12); this.z = make('z', o.mirror ? HIZ : 1); this.ao = make('rgba', 1, dim); this.soft = make('rgba', 1, dim); this.kept = [make('rgba', 1, 'flow'), make('rgba', 1, 'flow')]; this.shown = this.ao;
     this.down = Array.from({ length: LEVELS }, () => make('hdr')); this.up = Array.from({ length: LEVELS - 1 }, () => make('hdr'));
     this.dust = make('rgba'); this.air = make('rgba'); this.flat = make('ldr'); this.lit = make('hdr', 1, 'flow');
     const on: Record<string, number | string> = {};
     if (o.ao) on.AO_ON = 1; if (o.bloom) on.BLOOM_ON = 1; if (o.air) on.AIR_ON = 1; if (o.tilt) on.TILT = 1; if (o.clarity > 0) on.CLARITY = o.clarity.toFixed(3);
-    const lit: Record<string, string> = o.ao?.lamps ? { LAMPS_ON: o.ao.lamps.toFixed(3) } : {}, far: Record<string, number | string> = {}, m = o.ao?.maps;
+    const lit: Record<string, number | string> = dim ? { SHADE_ON: 1 } : {}, far: Record<string, number | string> = {}, m = o.ao?.maps;
     Object.assign(on, lit);
+    if (o.ao?.lamps) far.LAMPS_ON = o.ao.lamps.toFixed(3);
+    if (o.ao?.contact) far.CONTACT = CONTACT;
     if (o.ao?.lamps && m && o.ao.mapSize) {
       this.maps = new LampMaps(r, scene, { ...m, size: o.ao.mapSize });
       Object.assign(far, { MAPS: this.maps.slots.length, MAP_SIZE: o.ao.mapSize.toFixed(1), MAP_NEAR: MAP_NEAR.toFixed(2), MAP_FAR: MAP_FAR.toFixed(1), MAP_TAN: MAP_TAN.toFixed(4), LAMP_SIZE: m.flame.toFixed(3) });
@@ -91,7 +100,8 @@ export class Post {
     };
     add('color', () => this.half, S.HALF_COLOR);
     if (o.ao || o.air || o.mirror || o.taa) add('depth', () => this.z, S.HALF_DEPTH);
-    if (o.ao) { add('ao', () => this.ao, S.AO, { STEPS: o.ao.steps, ...lit, ...far }); add('blur', () => this.soft, S.AO_BLUR, lit); add('gi', () => this.ao, S.GI_BLUR, lit); }
+    if (o.mirror) add('minz', () => this.half, S.MIN_Z);
+    if (o.ao) { add('ao', () => this.ao, S.AO, { STEPS: o.ao.steps, ...lit, ...far }); add('blur', () => this.soft, S.AO_BLUR, lit); add('gi', () => this.ao, S.GI_BLUR, lit); if (o.taa) add('keep', () => this.kept[0], S.AO_KEEP); }
     if (o.bloom) { add('pick', () => this.down[0], S.BLOOM_PICK); add('down', () => this.down[1], S.BLOOM_DOWN); add('up', () => this.up[0], S.BLOOM_UP); }
     if (o.air) { add('air', () => this.dust, S.AIR(o.air.lamps ? LAMPS : 0, !!o.air.sun, !!o.air.mist)); add('soft', () => this.air, S.SOFT); }
     // vẽ thử vào canvas là xoá hình đang hiện: mượn bộ đệm cùng kiểu
@@ -119,7 +129,7 @@ export class Post {
       this.half.size(hw, hh);
       if (deep) this.z.size(hw, hh);
       if (this.time) { this.lit.size(w, h); this.time.size(w, h, o.shutter > 0); }
-      if (o.ao) { this.ao.size(hw, hh); this.soft.size(hw, hh); }
+      if (o.ao) { this.ao.size(hw, hh); this.soft.size(hw, hh); this.old = -1; if (o.taa) for (const t of this.kept) t.size(hw, hh); }
       if (o.air) { this.dust.size(hw >> 1, hh >> 1); this.air.size(hw >> 1, hh >> 1); this.clear = false; }
       if (o.bloom) this.down.forEach((t, i) => { const a = Math.max(2, hw >> (i + 1)), b = Math.max(2, hh >> (i + 1)); t.size(a, b); this.up[i]?.size(a, b); });
     }
@@ -130,7 +140,7 @@ export class Post {
   private get grows(): boolean { return !this.time && this.rt!.width < this.gl.drawingBufferWidth; }
   private drop(): void { this.rt?.depthTexture?.dispose(); this.rt?.dispose(); this.rt = null; }
   /** Mặt bóng đang cầm hình khung trước. Hình đó sắp bị xoá mà còn vật nào vẽ trước khung sau (mồi shader) thì nó đọc trúng texture đã xoá. */
-  private forget(): void { PAST.uPastOn.value = 0; PAST.tPast.value.sourceTexture = PAST.tPastZ.value.sourceTexture = PAST.tGlow.value.sourceTexture = null; }
+  private forget(): void { PAST.uPastOn.value = PAST.uDeepOn.value = 0; PAST.tPast.value.sourceTexture = PAST.tPastZ.value.sourceTexture = PAST.tGlow.value.sourceTexture = null; }
   private draw(): void { this.gl.drawArrays(this.gl.TRIANGLES, 0, 3); }
   private canvas(): void { const { gl } = this; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); }
 
@@ -149,12 +159,12 @@ export class Post {
     r.setRenderTarget(rt);
     time?.hold(rt.width, rt.height); this.maps?.aim(dt);
     if (!stream.begin(rt)) { time?.release(); return false; }
-    if (o.mirror) {
-      camera.updateMatrixWorld();
-      PAST.tPast.value.sourceTexture = half.tex; PAST.tPastZ.value.sourceTexture = z.tex; PAST.tGlow.value.sourceTexture = o.bloom ? this.up[2].tex : null;
+    if (o.mirror) { PAST.tPast.value.sourceTexture = half.tex; PAST.tGlow.value.sourceTexture = o.bloom ? this.up[2].tex : null; }
+    if (this.deep) {
+      camera.updateMatrixWorld(); PAST.tPastZ.value.sourceTexture = z.tex;
       PAST.uEyeW.value.copy(camera.matrixWorld); PAST.uPast.value.multiplyMatrices(this.past, camera.matrixWorld);
     }
-    PAST.uPastOn.value = o.mirror && this.seen ? 1 : 0; PAST.uStir.value = time ? (time.frame * 0.618034) % 1 : 0;
+    PAST.uPastOn.value = o.mirror && this.seen ? 1 : 0; PAST.uDeepOn.value = this.deep && this.seen ? 1 : 0; PAST.uStir.value = time ? (time.frame * 0.618034) % 1 : 0;
     r.render(this.scene, camera); stream.end();
     time?.measure(this.scene, rt.depthTexture!);
     this.past.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); this.seen = true;
@@ -164,11 +174,13 @@ export class Post {
     const mips = o.ao || o.tilt || o.mirror || o.clarity > 0 || o.air?.lamps;
     if (mips || o.bloom) { half.bind(); sh.color.use().tex('tCol', color); this.draw(); if (mips) half.shrink(); }
     if (o.ao || o.air || o.mirror || time) { z.bind(); sh.depth.use().tex('tDepth', depth).num('uNF', n * f, f, f - n); this.draw(); }
-    if (o.ao?.lamps || o.air?.lamps) this.findLamps(o.air?.extra ?? []);
+    if (o.mirror) z.reduce((from) => { sh.minz.use().tex('tZ', z.tex).num('uLod', from); this.draw(); });
+    if (LIT.used || o.ao?.lamps || o.ao?.contact || o.air?.lamps) this.findLamps(o.air?.extra ?? []);
+    if (LIT.used) this.glowOn();
     if (o.ao) this.shade(o.ao, P, f);
     if (o.air) this.dusty(o.air, P);
     const glow = o.bloom ? this.bloom(o.bloom) : null, grow = this.grows;
-    const put = (s: Shader, src: WebGLTexture | null) => { s.use().tex('tCol', src).tex('tDepth', depth).tex('tZ', z.tex).tex('tAo', this.ao.tex).tex('tShade', this.ao.side).tex('tBloom', glow).tex('tHalf', half.tex).tex('tAir', this.air.tex)
+    const put = (s: Shader, src: WebGLTexture | null) => { s.use().tex('tCol', src).tex('tDepth', depth).tex('tZ', z.tex).tex('tAo', this.shown.tex).tex('tShade', this.shown.side).tex('tBloom', glow).tex('tHalf', half.tex).tex('tAir', this.air.tex)
       .num('uNF', n * f, f, f - n).num('uExposure', r.toneMappingExposure).set('uTint', this.tint.set(o.ao?.color ?? 0)).num('uMix', o.ao?.power ?? 1, o.ao?.bounce ?? 0, o.bloom?.intensity ?? 0, o.ao?.edge ?? 0); this.react(s, flare, P); };
 
     let base = color;
@@ -215,16 +227,30 @@ export class Post {
     ao.bind();
     sh.ao.use().tex('tZ', z.tex).tex('tCol', half.tex).num('uOff', P[8], P[9]).num('uPx', 1 / half.w, 1 / half.h).num('uProj', 1 / P[0], 1 / P[5], P[5] * half.h * 0.5, half.h * 0.35)
       .num('uAo', Math.max(a.reach, a.radius), a.thickness, 6, far * 0.98).num('uNear', a.radius, RIM).num('uUp', E[1], E[5], E[9], E[13] - (a.water ?? -1e6)).num('uTurn', this.time ? (this.time.frame * 0.618034) % 1 : 0);
+    const sun = a.contact ? this.key : null, lux = sun ? sun.intensity * (sun.color.r * 0.2126 + sun.color.g * 0.7152 + sun.color.b * 0.0722) : 0;
+    if (a.contact) {
+      const { v, w, m, camera } = this, c = a.contact, map = sun?.castShadow ? sun.shadow.map?.depthTexture ?? null : null;
+      if (sun) { v.setFromMatrixPosition(sun.matrixWorld).sub(w.setFromMatrixPosition(sun.target.matrixWorld)).transformDirection(camera.matrixWorldInverse); sh.ao.set('uKeyMap', m.multiplyMatrices(sun.shadow.matrix, camera.matrixWorld)); }
+      sh.ao.tex('tKey', rawTexture(this.r, map)).num('uKeyOn', map ? 1 : 0).num('uKeyAt', v.x, v.y, v.z, lux).num('uKey', c.length, c.strength, c.far, c.thickness);
+    }
+    // phần của nắng trong `ambient` (một nửa) đã tính riêng ở `KEY_LUX`
+    sh.ao.num('uAmb', this.ambient - lux * 0.5);
     if (a.lamps) {
       const [i, j, k, l] = this.four, lum = (n: Near) => n.k > 0 ? n.power * (n.c.r * 0.2126 + n.c.g * 0.7152 + n.c.b * 0.0722) : 0;
       for (let q = 0; q < 4; q++) { const n = this.four[q]; sh.ao.num(SPOT[q], n.at.x, n.at.y, n.at.z, n.far); }
-      sh.ao.num('uI', lum(i), lum(j), lum(k), lum(l)).num('uAmb', this.ambient);
+      sh.ao.num('uI', lum(i), lum(j), lum(k), lum(l));
       this.maps?.slots.forEach(({ spot: { shadow } }, q) => { sh.ao.tex(MAP[q], rawTexture(this.r, shadow.map!.depthTexture)).set(MAT[q], this.m.multiplyMatrices(shadow.matrix, this.camera.matrixWorld)); });
       if (this.maps) { const [a0, a1, a2] = this.maps.slots; sh.ao.num('uFade', a0.k, a1?.k ?? 0, a2?.k ?? 0); }
     }
     this.draw();
     soft.bind(); sh.blur.use().tex('tZ', z.tex).tex('tAo', ao.tex).tex('tShade', ao.side); this.draw();
     ao.bind(); sh.gi.use().tex('tZ', z.tex).tex('tAo', soft.tex).tex('tShade', soft.side); this.draw();
+    this.shown = ao;
+    if (this.time) {
+      const i = this.old === 0 ? 1 : 0, now = this.kept[i], old = this.kept[1 - i]; now.bind();
+      sh.keep.use().tex('tZ', z.tex).tex('tAo', ao.tex).tex('tShade', ao.side).tex('tOld', old.tex).tex('tOldS', old.side).num('uKeep', KEEP, this.old < 0 || this.time.fresh ? 0 : 1);
+      this.time.track(sh.keep); this.draw(); this.old = i; this.shown = now;
+    }
   }
   private dusty(a: Air, P: readonly number[]): void {
     const { gl, sh, dust, air, v, w, m, camera } = this, s = a.sun, up = camera.matrixWorld.elements;
@@ -244,7 +270,7 @@ export class Post {
         .num('uFog', map && light.intensity > 0 ? s.density : 0, s.far, s.top, s.thin).num('uSun', light.color.r * k, light.color.g * k, light.color.b * k, s.focus);
     }
     this.draw();
-    air.bind(); sh.soft.use().tex('tSrc', dust.tex).num('uPx', 1 / dust.w, 1 / dust.h); this.draw();
+    air.bind(); sh.soft.use().tex('tSrc', dust.tex).tex('tZ', this.z.tex); this.draw();
   }
   /** Xếp hạng đèn theo độ đáng kể với mắt người xem, giữ chín đèn đầu trong `near`, toạ độ không gian camera. */
   private findLamps(extra: readonly Lamp[]): void {
@@ -255,8 +281,14 @@ export class Post {
       this.scene.traverse((o) => { const l = o as THREE.Light; if ((l as THREE.PointLight).isPointLight) this.lamps.push(l as THREE.PointLight); else if (l.isLight) this.wide.push(l); });
     }
     // phần sáng không do đèn điểm: bóng của đuốc nhạt đi khi trăng, nắng, trời góp nhiều
-    let sum = this.scene.environment ? this.scene.environmentIntensity * 1.5 : 0;
-    for (const l of this.wide) if (l.visible) sum += l.intensity * (l.color.r * 0.2126 + l.color.g * 0.7152 + l.color.b * 0.0722) * ((l as THREE.DirectionalLight).isDirectionalLight ? 0.5 : 0.8);
+    let sum = this.scene.environment ? this.scene.environmentIntensity * 1.5 : 0, best = 0;
+    this.key = null; this.sum.setScalar(sum);
+    for (const l of this.wide) if (l.visible) {
+      const beam = (l as THREE.DirectionalLight).isDirectionalLight, k = l.intensity * (beam ? 0.5 : 0.8);
+      this.sum.r += l.color.r * k; this.sum.g += l.color.g * k; this.sum.b += l.color.b * k;
+      if (beam && l.intensity > best) { best = l.intensity; this.key = l as THREE.DirectionalLight; }
+      sum += l.intensity * (l.color.r * 0.2126 + l.color.g * 0.7152 + l.color.b * 0.0722) * (beam ? 0.5 : 0.8);
+    }
     this.ambient = sum;
     for (const n of near) n.k = 0;
     const put = (c: THREE.Color, power: number, far: number, halo: number) => {
@@ -272,6 +304,15 @@ export class Post {
     for (const l of extra) if (l.intensity > 0) { v.copy(l.position); put(l.color, l.intensity, l.distance, 1); }
     this.maps?.pick(this.lamps, camera);
     this.cast();
+  }
+  /** Đèn cho khói, bụi (`LIT` ở particles.ts): cùng bảng xếp hạng với quầng đèn, đổi về toạ độ thế giới. */
+  private glowOn(): void {
+    const { near, camera, sum } = this, floor = near[LAMPS].k, top = Math.max(sum.r, sum.g, sum.b, 1e-3), lum = Math.min(1, 0.45 + 0.5 * this.ambient);
+    for (let i = 0; i < LAMPS; i++) {
+      const n = near[i], k = n.k > 0 ? (floor > 0 ? Math.min(1, (n.k / floor - 1) * 2) : 1) * n.power : 0;
+      LIT.at[i].value.set(n.at.x, n.at.y, n.at.z, 1).applyMatrix4(camera.matrixWorld).setW(n.far); LIT.color[i].value.copy(n.c).multiplyScalar(k);
+    }
+    LIT.sky.value.copy(sum).multiplyScalar(1 / top).lerp(WHITE, 0.65).multiplyScalar(lum);
   }
   /** Bốn đèn cho bước bóng khuất: đèn có bản đồ bóng đứng đầu, đúng chỗ của nó, chỗ trống là đèn câm; còn lại là các đèn mạnh nhất. */
   private cast(): void {
@@ -306,6 +347,6 @@ export class Post {
   dispose(): void {
     this.forget(); this.drop(); this.gl.deleteVertexArray(this.vao);
     this.time?.dispose(); this.maps?.dispose();
-    for (const t of [this.half, this.z, this.ao, this.soft, this.dust, this.air, this.flat, this.lit, ...this.down, ...this.up]) t.dispose();
+    for (const t of [this.half, this.z, this.ao, this.soft, ...this.kept, this.dust, this.air, this.flat, this.lit, ...this.down, ...this.up]) t.dispose();
   }
 }

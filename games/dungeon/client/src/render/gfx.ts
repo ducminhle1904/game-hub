@@ -106,6 +106,8 @@ export class Gfx implements GfxApi {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(28, 1, 4, 150);
   private moon = new THREE.DirectionalLight(0xa9c4ff, 1);
+  /** vệt trăng, nắng xuyên kẽ: độ đặc và độ sáng theo diện mạo, hậu kỳ đọc lại mỗi khung. Chỉ dày ở dưới tán và đỉnh tường */
+  private beam = { light: this.moon, density: 0, far: 90, top: 3.2, thin: 0.9, focus: 0.15, glow: 0 };
   private hemi = new THREE.HemisphereLight(0x8fb4ff, 0x2a2346, 1);
   private pipe: ReturnType<typeof createPipeline<Quality, Preset>>;
   private look: Look = LOOKS.crypt;
@@ -124,9 +126,9 @@ export class Gfx implements GfxApi {
     this.pipe = createPipeline({
       canvas, scene: this.scene, camera: this.camera, presets: PRESETS, level: 'high', cssSize: false,
       size: () => [this.w, this.h],
-      ao: { color: 0x120c2a, radius: 1.3, power: 1.9, thickness: 0.6, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.9, maps: { count: 2, height: 4.2, flame: 0.45 } },
+      ao: { color: 0x120c2a, radius: 1.3, power: 1.9, thickness: 0.6, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.9, maps: { count: 3, height: 4.2, flame: 0.45 }, contact: { length: 0.45, strength: 0.85, far: 70, thickness: 0.5 } },
       bloom: { intensity: 0.85, threshold: 0.92, smoothing: 0.2, radius: 0.7 },
-      air: { lamps: 0.0022, mist: MIST }, clarity: 0.12,
+      air: { lamps: 0.0022, mist: MIST, sun: this.beam }, clarity: 0.12,
       grade: { glsl: GRADE, uniforms: GU },
       adapt: { minScale: 0.6, hold: 0, levels: ['low', 'medium', 'high'] },
     });
@@ -171,6 +173,7 @@ export class Gfx implements GfxApi {
     vec(U.rim.value, a.rim ?? BASE.rim, z.rim); vec(U.cap.value, a.cap ?? BASE.cap, z.cap); vec(U.unseen.value, a.unseen ?? BASE.unseen, z.unseen);
     const s = a.shaft ?? BASE.shaft, e = z.shaft ?? s;
     vec(U.ray.value, s.ray, e.ray); vec(U.pool.value, s.pool, e.pool); vec(U.spark.value, s.spark, e.spark); vec(U.dust.value, s.dust, e.dust);
+    const b = a.beam ?? BASE.beam, c = z.beam ?? b; this.beam.density = num(b[0], c[0]); this.beam.glow = num(b[1], c[1]);
     U.rain.value = num(a.rain ?? 0, z.rain);
     // bóng lá dùng lớp bóng mây chung cả trang: diện mạo không khai thì về 0
     const l = a.leaves ?? BASE.leaves, k = z.leaves ?? l;
