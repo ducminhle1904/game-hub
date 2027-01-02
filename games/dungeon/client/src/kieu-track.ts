@@ -3,10 +3,20 @@
 import { damp } from '@hub/core/math.ts';
 import { legOf, routeOf, spotAt } from '../../shared/kieu.ts';
 import type { Spot, Track } from '../../shared/kieu.ts';
-import type { FloorData } from '../../shared/types.ts';
+import { KIEU } from '../../shared/config.ts';
+import { EF, ENEMY_KINDS } from '../../shared/types.ts';
+import type { FloorData, SnapEnemy, V2 } from '../../shared/types.ts';
 
 /** giây để nửa độ lệch tan đi; lệch hơn `SNAP` m là vừa vào lại hay về đầu phòng, đặt thẳng vào chỗ; đi tiếp không có mốc mới lâu nhất `BLIND` giây */
 const HALF = 0.06, SNAP = 4, BLIND = 0.4;
+
+/** đang mất tự chủ hay chưa hiện hết hình thì không giữ được kiệu */
+const LOOSE = EF.SPAWN | EF.HELD | EF.STUN | EF.FROZEN | EF.GROGGY | EF.LULL | EF.PIG;
+/** Con quái này đang giữ kiệu kiểu gì: cầm dây, bám sát hay không. Đọc từ snapshot, cùng luật với `rule` ở server/kieu.ts (nới sẵn mép như lúc nó đang bám). */
+export function gripOf(e: SnapEnemy, at: V2): 'rope' | 'cling' | null {
+  if (ENEMY_KINDS[e[1]] === 'snatcher' && e[6] & EF.OPEN) return 'rope';
+  return e[6] & LOOSE || Math.hypot(e[2] - at.x, e[3] - at.z) > KIEU.foe + 0.4 ? null : 'cling';
+}
 
 export class KieuTrack {
   /** chỗ đang vẽ */ x = 0; z = 0; yaw = 0;

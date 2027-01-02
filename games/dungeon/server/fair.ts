@@ -1,6 +1,6 @@
 // Người áo trắng thấp thoáng ở rìa sân và cảnh cuối tầng. Không phải quái: server chỉ báo bằng sự kiện `fox`, hình do client dựng, nên không tốn snapshot và không dính luật đánh.
-import { sceneTime } from '../shared/fair-scene.ts';
-import type { GameEvent, V2 } from '../shared/types.ts';
+import { beatTime, sceneTime } from '../shared/fair-scene.ts';
+import type { GameEvent, ObjDef, V2 } from '../shared/types.ts';
 import { inside } from './encounters.ts';
 import type { Player } from './player.ts';
 import type { Part, Sim } from './sim.ts';
@@ -34,6 +34,11 @@ export class Fair implements Part {
     this.count.set(here, n + 1);
     this.song = { k: 'fox', what: 'sing', id: B.white.indexOf(w), x: w.x, z: w.z, t: s.now, dur: 0, n: here };
     s.ev(this.song);
+  }
+  /** món nợ với con cọp phải được thấy: cổng chờ xong nhịp chính. Chỉ tính theo giờ cảnh nên ai gục, rớt mạng hay đi trước cũng không làm nó kẹt. */
+  bars(o: ObjDef): boolean {
+    const s = this.s, S = s.floor.ball!.scene, beat = beatTime(S, s.fate);
+    return o.kind === 'stairs' && beat > 0 && (!this.scene || s.now < this.scene.t + beat);
   }
   private hush(): void { const q = this.song!; this.song = null; this.at = this.s.now + WHITE.gap; this.s.ev({ ...q, what: 'hush', t: this.s.now, dur: 1 }); }
   wiped(): void { if (this.song) this.hush(); }

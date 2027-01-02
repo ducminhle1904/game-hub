@@ -1,5 +1,6 @@
 // Luật kiệu của Đèo Rước Dâu: luôn nằm trên tuyến, không lùi quá mốc, hai nhánh đều tới đích, câu đố mâm đá không ngõ cụt, đá lăn đúng vùng báo, người gục hay rớt mạng không giữ chân kiệu.
 import { describe, expect, it } from 'vitest';
+import { gripOf } from '../client/src/kieu-track.ts';
 import { Kieu } from '../server/kieu.ts';
 import type { Game } from '../server/game.ts';
 import type { Foe } from '../server/sim.ts';
@@ -9,7 +10,7 @@ import { buildFloor } from '../shared/floors/index.ts';
 import { boulderLane, linkOf, nearest, notchOf, routeOf, trackOf } from '../shared/kieu.ts';
 import type { TurnDef } from '../shared/kieu.ts';
 import { inShape } from '../shared/shapes.ts';
-import type { ClassId, EnemyKind, GameEvent } from '../shared/types.ts';
+import type { ClassId, EnemyKind, GameEvent, SnapEnemy } from '../shared/types.ts';
 import { setupRun } from '../tools/run.ts';
 
 const ruleOf = (g: Game) => g.parts.list.find((p): p is Kieu => p instanceof Kieu)!;
@@ -106,6 +107,17 @@ describe('kiệu', () => {
     }
   });
 });
+
+it('máy người chơi chỉ đúng những con luật đang tính là giữ kiệu, phân biệt cầm dây với bám', () => {
+  const t = setupRun(['warrior'], 5, 1, 'c4:2:none', false, 4), g = t.g, rule = g.parts.list.find((p): p is Kieu => p instanceof Kieu)!, snap = (g as unknown as { snapFoe(f: Foe): SnapEnemy }).snapFoe.bind(g);
+  let rope = 0, cling = 0;
+  while (g.running && g.n === 2 && g.phase === 'floor' && t.clock.now < 400) {
+    for (const p of g.players()) if (p.life === 'up') p.hp = p.mhp;
+    t.tick(); t.events.length = 0;
+    for (const f of rule.clinging()) { const want = f.ai.rope ? 'rope' : 'cling'; expect(gripOf(snap(f), rule.o), `${f.kind} giây ${g.now.toFixed(1)}`).toBe(want); if (f.ai.rope) rope++; else cling++; }
+  }
+  expect(rope).toBeGreaterThan(60); expect(cling).toBeGreaterThan(60);
+}, 60_000);
 
 describe('Kẻ Lăn Đá', () => {
   it('báo ít nhất 1 giây ở mọi mức; đá chỉ trúng trong vùng đã báo, đè cả quái', () => {

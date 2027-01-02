@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { bedOf, BEDS, endBedOf } from '../client/src/audio/bed.ts';
 import { render } from '../client/src/audio/synth.ts';
-import { COMMON, OF_FLOOR, tipFor } from '../client/src/tips.ts';
+import { COMMON, FALLEN, OF_FLOOR, tipFor } from '../client/src/tips.ts';
 import { CHAPTER_IDS, CHAPTERS, type ChapterId } from '../shared/chapters.ts';
 
 /** mọi mẹo có thể hiện ở tầng này: quét đều cả hai lần rút số */
-const seen = (ch: ChapterId, n: number): Set<string> => {
+const seen = (ch: ChapterId, n: number, solo = false): Set<string> => {
   const out = new Set<string>();
-  for (let a = 0; a < 40; a++) for (let b = 0; b < 40; b++) { const r = [a / 40, b / 40]; out.add(tipFor(ch, n, () => r.shift() ?? 0)); }
+  for (let a = 0; a < 40; a++) for (let b = 0; b < 40; b++) { const r = [a / 40, b / 40]; out.add(tipFor(ch, n, solo, () => r.shift() ?? 0)); }
   return out;
 };
 const floors = CHAPTER_IDS.flatMap((ch) => CHAPTERS[ch].floors.map((f, i) => ({ ch, n: i + 1, look: f.look })));
@@ -20,12 +20,15 @@ describe('mẹo màn tải', () => {
       for (const o of floors) if (o.ch !== ch) for (const t of OF_FLOOR[o.look] ?? []) expect(got.has(t), `${ch}:${n} lạc "${t}"`).toBe(false);
     }
   });
+  it('đi một mình thì không nghe chuyện đồng đội tới cứu, đi nhóm thì không nghe chuyện tự đứng dậy', () => {
+    for (const { ch, n } of floors) for (const solo of [true, false]) { const got = seen(ch, n, solo); expect([got.has(FALLEN.solo), got.has(FALLEN.team)], `${ch}:${n}`).toEqual([solo, !solo]); }
+  });
   it('tầng chưa tới thì chưa hé mẹo; mẹo của tầng sắp vào hiện nhiều nhất', () => {
     for (const { ch, n, look } of floors) {
       for (const o of floors) if (o.ch === ch && o.n > n) for (const t of OF_FLOOR[o.look] ?? []) expect(seen(ch, n).has(t)).toBe(false);
       const own = OF_FLOOR[look] ?? [];
       if (own.length < 2) continue;
-      let hit = 0; for (let i = 0; i < 400; i++) { const r = [i / 400, (i * 0.618) % 1]; if (own.includes(tipFor(ch, n, () => r.shift()!))) hit++; }
+      let hit = 0; for (let i = 0; i < 400; i++) { const r = [i / 400, (i * 0.618) % 1]; if (own.includes(tipFor(ch, n, false, () => r.shift()!))) hit++; }
       expect(hit / 400).toBeGreaterThan(0.7);
     }
   });

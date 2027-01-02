@@ -8,10 +8,10 @@ import { hintOf, linkOf, notchOf, rolled, routeOf, spotAt } from '../../../share
 import type { Track, TurnDef } from '../../../shared/kieu.ts';
 import { EF, ENEMY_KINDS } from '../../../shared/types.ts';
 import type { Fate, FloorData, GameEvent, PassProp, SnapEnemy, V2 } from '../../../shared/types.ts';
-import { KieuTrack } from '../kieu-track.ts';
+import { gripOf, KieuTrack } from '../kieu-track.ts';
 import { U } from './cutaway.ts';
 import { lend, lendCrag, lendCrown, lendTall } from './forest-shapes.ts';
-import { Litter, Ride } from './litter.ts';
+import { Litter, Pins, Ride } from './litter.ts';
 import type { Mood } from './litter.ts';
 import { glow, MAT, surface } from './materials.ts';
 import { gifts, ink, litPart, STRIP, strip } from './stage-ball.ts';
@@ -85,15 +85,16 @@ function crag(head: THREE.BufferGeometry, k: number): THREE.BufferGeometry {
 }
 interface Turn { t: TurnDef['turns'][number]; disc: THREE.Mesh; ghost: THREE.Mesh; st: number; v: number; to: number; ring: THREE.Mesh }
 interface Rock { mesh: THREE.Mesh; id: number; x: number; z: number; yaw: number; /** giây bắt đầu nhô lên, gồng bao lâu */ t0: number; dur: number; /** đã lăn: giờ server lúc rời tay, dài bao nhiêu */ t: number; len: number; puff: number }
-const ROPES = 6, SEG = 10, UP = new THREE.Vector3(0, 1, 0);
+const ROPES = 6, SEG = 10, HOLD = 8, UP = new THREE.Vector3(0, 1, 0);
 const A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), OFF = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export class KieuView {
   readonly root = new THREE.Group(); readonly track: KieuTrack;
   get mood(): Mood { return this.ride.mood; }
   /** bụi và đá vụn: main.ts nối sang fx và tiếng */ onDust: (x: number, z: number, k: number) => void = () => {}; onBreak: (x: number, z: number) => void = () => {};
+  /** đỉnh đầu con quái, để treo dấu; main.ts nối */ headOf: (id: number) => number = () => 2.1;
   private litter: Litter; private ride: Ride; private gift: THREE.Mesh; private open = 0; private burst = 9; private puff = 0;
-  private ropes: THREE.InstancedMesh; private knots: THREE.InstancedMesh; private throws = new Map<number, { t: number; dur: number }>();
+  private pins: Pins; private ropes: THREE.InstancedMesh; private knots: THREE.InstancedMesh; private throws = new Map<number, { t: number; dur: number }>();
   private rocks: Rock[] = []; private stone: THREE.BufferGeometry; private kinds = new Map<number, string>();
   private turns: Turn[] = []; private link: THREE.Mesh; private linked = ''; private sign: { body: THREE.Group; v: number; st: number; paths: THREE.Mesh[] } | null = null;
   private cave: { root: THREE.Group; /** 0..1 miệng hang đã hiện mấy phần */ rise: number; slab: THREE.Mesh; eyes: THREE.Mesh; bar: THREE.Mesh; veil: THREE.Mesh; to: number; k: number; st: number };
@@ -107,7 +108,9 @@ export class KieuView {
     this.litter = new Litter(pass); this.root.add(this.litter.root); this.litter.root.name = 'kiệu';
     this.gift = add(keep(gifts()), MAT.solid, this.litter.root); this.gift.position.set(0, 0.34, 0.25); /* sàn kiệu */ this.gift.scale.setScalar(0.62); this.gift.visible = !fate;
     this.ride = keep(new Ride(this.litter)); this.root.add(this.ride.aura);
-    this.ropes = new THREE.InstancedMesh(keep(cyl(0.055, 0.055, 1, 5, 0xe8d6b4)), MAT.solid, ROPES * SEG); this.knots = new THREE.InstancedMesh(keep(new THREE.IcosahedronGeometry(0.19, 1)), glow(0xff3060, 1.7), ROPES);
+    this.pins = keep(new Pins(HOLD)); this.root.add(this.pins.mesh);
+    // dây tự sáng và to bằng cổ tay: đêm trên đèo làm dây thường chìm vào đường đất
+    this.ropes = new THREE.InstancedMesh(keep(cyl(0.11, 0.11, 1, 6, 0xffffff)), glow(0xffe7b8, 1.15), ROPES * SEG); this.knots = new THREE.InstancedMesh(keep(new THREE.IcosahedronGeometry(0.19, 1)), glow(0xff3060, 1.7), ROPES);
     for (const m of [this.ropes, this.knots]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < m.count; i++) m.setMatrixAt(i, OFF); this.root.add(m); keep(m); }
     this.ropes.castShadow = true;
     // model tô xanh đậm, chìm trên nền đêm; đá lăn là thứ phải né nên sáng và ấm hẳn lên
@@ -195,6 +198,8 @@ export class KieuView {
   update(dt: number, now: number, t: number, foes: readonly SnapEnemy[]): void {
     this.track.update(t, dt); this.place(dt);
     this.kinds.clear(); for (const e of foes) this.kinds.set(e[0], ENEMY_KINDS[e[1]]);
+    // chỉ đúng những con đang làm kiệu đứng lại hay lùi
+    this.pins.set(now, this.mood === 'stop' || this.mood === 'back' ? foes.filter((e) => gripOf(e, this.track)).map((e) => ({ x: e[2], y: this.headOf(e[0]) + 1, z: e[3] })) : []);
     this.pull(now, t, foes); this.roll(dt, now, foes); this.table(dt, t); this.mouth(dt, t);
   }
   private place(dt: number): void {
