@@ -154,8 +154,7 @@ async function showFloor(f: FloorData, kinds: EnemyKind[], onP: (p: number) => v
   next.onLand((kind, x, z, hard) => { fx.thud(x, z, hard); if (!hard || kind === 'crate') audio.play('carry', { x, z }, { vol: hard ? 1 : 0.6 }); if (hard && kind === 'crate') juice.fire('heavy', { at: { x, z } }); });
   next.fate = fateNow; next.now = ctx.now; next.onTimber((what, o) => fx.timber(what, o));
   await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4), roomCast(room?.players ?? [])), loadProps()]);
-  // Nanh Cọp nằm trong forest.glb: tầng rừng đằng nào cũng tải, tầng khác thì tải ngầm và chỉ khi đã giết cọp
-  if (CHAPTERS[f.ch].ends) { if (f.wild) await actors.fangs(); else if (fateNow === 'slain') void actors.fangs(); }
+  if (CHAPTERS[f.ch].ends && f.wild) await actors.fangs();
   if (f.smoke) await actors.hens.load();
   await out();
   if (stageKey !== want) { next.dispose(); return false; }
@@ -268,6 +267,8 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
   // di vật tải ngầm sau khi tầng đã hiện, để kịp màn chọn phép
   void camp.wantRelics(); void actors.wantRelics();
   if (cast.later.length) void actors.load(cast.later);
+  // Nanh Cọp nằm trong forest.glb: tầng không phải rừng thì chỉ tải khi đã giết cọp
+  if (!f.wild && m.fate === 'slain') void actors.fangs();
   if (CHAPTERS[f.ch].ends) void camp.loadEnds(f.n, f.ch); // để màn kết hiện ngay
   ui.screen('game'); ui.announce(`Tầng ${m.n}`, f.name, 'floor'); audio.place(f.look, [calm(), ...f.rooms.flatMap((r) => TRACKS[r.kind] ?? [])]); audio.track(calm());
   // tin tới trong lúc tải: áp trạng thái món đồ, bỏ phần trình diễn đã qua
