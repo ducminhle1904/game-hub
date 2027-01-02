@@ -7,6 +7,7 @@ import { buildFloor } from '../../shared/floors/index.ts';
 import { newMove, step, World } from '../../shared/world.ts';
 import { BAMBOO, DT, FELL, SMOKE } from '../../shared/config.ts';
 import { bandOf } from '../../shared/bamboo.ts';
+import { potRest } from '../../shared/smoke.ts';
 import { crushZone, fellYaw } from '../../shared/fell.ts';
 import { BTN, type ObjKind, type ObjState, type GameEvent, type FloorData, type SnapEnemy } from '../../shared/types.ts';
 import { Fx } from './render/fx.ts';
@@ -174,8 +175,8 @@ function knock(room: number): void {
 }
 /** đánh lư hương như server: sắp phun, phun, hồi; bỏ trống thì mọi lư trong tầng */
 const pots: { id: number; st: number; at: number }[] = [];
-function puff(id?: number): void { for (const o of floor.objs) if (o.kind === 'censer' && (id === undefined || o.id === id)) { set(o.id, 1, now + SMOKE.delay); pots.push({ id: o.id, st: 4, at: now + SMOKE.delay }, { id: o.id, st: 3, at: now + SMOKE.delay + SMOKE.stay }, { id: o.id, st: 0, at: now + SMOKE.delay + SMOKE.cd[0] }); } }
-function smokes(): void { for (const q of pots.splice(0)) { if (now < q.at) pots.push(q); else set(q.id, q.st, q.at + (q.st === 4 ? SMOKE.stay : SMOKE.cd[0] - SMOKE.stay)); } }
+function puff(id?: number): void { for (const o of floor.objs) if (o.kind === 'censer' && (id === undefined || o.id === id)) { set(o.id, 1, now + SMOKE.delay); pots.push({ id: o.id, st: 4, at: now + SMOKE.delay }, { id: o.id, st: 3, at: now + SMOKE.delay + SMOKE.stay }, { id: o.id, st: 0, at: now + SMOKE.delay + SMOKE.stay + potRest(floor.size) }); } }
+function smokes(): void { for (const q of pots.splice(0)) { if (now < q.at) pots.push(q); else set(q.id, q.st, q.at + (q.st === 4 ? SMOKE.stay : potRest(floor.size))); } }
 /** đặt người tại (x,z), xoay camera, mở sáng phòng quanh đó */
 function go(x: number, z: number, yaw = rig.yawTo, dist = rig.distTo): void {
   move = newMove({ x, z }, move.yaw); rig.yawTo = yaw; rig.distTo = dist; rig.snap(move);

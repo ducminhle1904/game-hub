@@ -159,7 +159,7 @@ export class Stage implements StageApi {
 
   addObj(o: ObjDef): void {
     if (this.objs.has(o.id) || !this.floor) return;
-    const f = this.data!, v = createObj({ ...o }, this.forest || this.raft ? LOOKS[f.look].wild : undefined, !!f.fell && (o.kind === 'camp' || f.fell.hide.includes(o.id)));
+    const f = this.data!, v = createObj({ ...o }, this.forest || this.raft ? LOOKS[f.look].wild : undefined, !!f.fell && (o.kind === 'camp' || f.fell.hide.includes(o.id)), !!f.smoke);
     if (isTree(v)) this.plant(v, f);
     this.objs.set(o.id, v);
     (this.raft?.home(o.z) ?? this.floor).add(v.root);

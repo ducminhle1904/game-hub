@@ -71,8 +71,6 @@ function lesson(k: Kit, r: Room): void {
   deco(k, r, 'crystal_a', -8 * t, 4.6, 40); deco(k, r, 'crystal_b', 8.3 * t, 2.5, -70); deco(k, r, 'crystal_a', 8 * t, -1.8, -60);
   if (near) deco(k, r, 'torii', -9.2 * k.sx, 0, 90); else deco(k, r, 'torii', 0, 7.3);
   for (const s of [-1, 1]) { deco(k, r, 'candle', s * 3.4, -7.15); deco(k, r, 'toro', s * 4.4, 6.9); deco(k, r, 'kitsunebi', s * 6.2, -6.6, 0, { y: 2.1 }); }
-  // dây thừng thiêng trên cửa hang
-  deco(k, r, 'shimenawa', 0, -7.35, 0, { y: 4.3 });
   deco(k, r, 'higanbana', -6.6, 6.6); deco(k, r, 'higanbana', 6.9, 6.3, 70); deco(k, r, 'higanbana', -9, -3.2, 20);
 }
 /** Tiệc Cưới Cáo: ba lư hương thành tam giác, bàn tiệc nằm giữa, hai cột đá che tên. */

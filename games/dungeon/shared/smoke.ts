@@ -14,6 +14,10 @@ export function tickHen(m: MoveState): void {
 }
 export const henPace = (m: MoveState): number => 1 + (SMOKE.hero.pace - 1) * (m.flap ?? 0);
 
+/** giây lư hồi sau khi khói tan, theo cỡ nhóm lúc dựng tầng */
+export const potRest = (size: number): number => SMOKE.cd[size - 1] - SMOKE.stay;
+/** phần đã hồi, 0..1; v = giờ server lúc sẵn sàng lại */
+export const potReady = (v: number, now: number, size: number): number => Math.min(1, Math.max(0, 1 - (v - now) / potRest(size)));
 /** lư hương đang phun khói */
 export const smoking = (o: ObjDef): boolean => o.st === 4;
 /** Vùng khói cũng là vòng báo: tâm người hay quái nằm trong vòng là dính. */

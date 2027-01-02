@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { SMOKE } from '../../../shared/config.ts';
 import type { DenProp, FloorData, GameEvent, ObjDef, V2 } from '../../../shared/types.ts';
-import { merge } from '@hub/core/render/geometry.ts';
+import { potReady } from '../../../shared/smoke.ts';
+import { box, merge, place } from '@hub/core/render/geometry.ts';
 import { U } from './cutaway.ts';
 import { MAT } from './materials.ts';
 import { cullShadow } from './shadow-cull.ts';
@@ -22,7 +23,9 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler()
 const at = (x: number, y: number, z: number, yaw = 0, s = 1, tilt = 0) => M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, yaw, tilt)), S.setScalar(s));
 
 /** món dựng cao hay ép tường: hạ theo tường khi đứng giữa camera và người, nên phần sáng phải gộp luôn vào thân cho hạ cùng nhau */
-const TALL: ReadonlySet<string> = new Set(['shoji', 'stalac_a', 'stalac_b', 'couplet', 'lamp_hy', 'torii', 'shimenawa', 'byobu', 'maple']);
+const TALL: ReadonlySet<string> = new Set(['shoji', 'stalac_a', 'stalac_b', 'couplet', 'lamp_hy', 'torii', 'shimenawa', 'byobu', 'maple', 'door_beam']);
+/** dầm cửa, gốc ở tâm: xà đỏ son, mũ sơn đen, hai đầu bịt vàng; bề ngang vừa ô cửa như đà đá cũ */
+const doorBeam = (): THREE.BufferGeometry => merge([box(3.9, 0.46, 0.8, 0xc8331e, 0.05), place(box(4.1, 0.2, 0.36, 0x1c1620, 0.05), 0, 0.33, 0), ...[-1, 1].map((s) => place(box(0.16, 0.52, 0.86, 0xd8a23a, 0.05), s * 1.6, 0, 0))]);
 function litUp(body: THREE.BufferGeometry, shine: THREE.BufferGeometry | undefined): THREE.BufferGeometry {
   // lúc nào cũng qua `merge`: một lô không trộn được hình có chỉ mục với hình không có
   if (!shine) return merge([body]);
@@ -122,17 +125,20 @@ export class DenView {
   /** lư vừa phun: main.ts nối sang hạt và tiếng */ onPuff: (x: number, z: number) => void = () => {};
   private pots = new Map<number, Pot>(); private solid: Lot; private tall: Lot; private lit: Lot; private baked: THREE.BufferGeometry[] = []; private flats = new Flats(); private beam = ribbon(); private flames: { id: number; x: number; y: number; z: number }[] = [];
   private song: { id: number; who: number; t: number; dur: number; end: number } | null = null;
-  private trail: { x: number; z: number; yaw: number }[] = []; private gap = -1; private hintLevel = 0; private hintRoom = -1; private now = 0;
+  private trail: { x: number; z: number; yaw: number }[] = []; private gap = -1; private hintLevel = 0; private hintRoom = -1; private now = 0; private size: number;
   constructor(f: FloorData, den: Geos, pass: Geos) {
-    const D = f.smoke!, geo = (n: string) => den.get(n) ?? pass.get(n), names = new Set<string>([...D.decor.map((d) => d.m), 'censer', 'censer_lid', 'censer_smoke', 'burrow']);
+    this.size = f.size;
+    const D = f.smoke!, doors = f.objs.filter((o) => o.kind === 'door'), beam = doorBeam(), geo = (n: string) => (n === 'door_beam' ? beam : den.get(n) ?? pass.get(n)), names = new Set<string>([...D.decor.map((d) => d.m), 'door_beam', 'shimenawa', 'censer', 'censer_lid', 'censer_smoke', 'burrow']);
     const own = f.objs.filter((o) => o.kind === 'censer' || o.kind === 'burrow'), body = [...names].flatMap((n): [string, THREE.BufferGeometry][] => { const g = geo(n); return g && !TALL.has(n) ? [[n, g]] : []; }), glow = [...names].flatMap((n): [string, THREE.BufferGeometry][] => { const g = geo(`${n}_glow`); return g && !TALL.has(n) ? [[n, g]] : []; });
     const high = [...names].filter((n) => TALL.has(n) && geo(n)).map((n): [string, THREE.BufferGeometry] => { const g = litUp(geo(n)!, geo(`${n}_glow`)); this.baked.push(g); return [n, g]; });
     const has = new Set(body.map(([n]) => n)), shines = new Set(glow.map(([n]) => n));
     this.solid = new Lot(body, D.decor.length + own.length * 3, MAT.solid, true);
-    this.tall = new Lot(high, Math.max(1, D.decor.filter((d) => TALL.has(d.m)).length), MAT.wall, true);
+    this.tall = new Lot(high, D.decor.filter((d) => TALL.has(d.m)).length + doors.length * 3, MAT.wall, true);
     this.lit = new Lot(glow, D.decor.length + own.length, new THREE.MeshBasicMaterial(), false);
     const put = (n: string, x: number, y: number, z: number, yaw: number, s: number): number => { at(x, y, z, yaw, s); if (TALL.has(n)) { this.tall.add(n); return -1; } if (has.has(n)) this.solid.add(n); return shines.has(n) ? this.lit.add(n, LIT[n] ?? [0xffb050, 1.6]) : -1; };
     for (const d of D.decor) { const id = put(d.m, d.x, d.y ?? 0, d.z, d.r * RAD, d.s ?? 1); if (d.m === 'kitsunebi') this.flames.push({ id, x: d.x, y: d.y ?? 0, z: d.z }); }
+    // khung cửa của hang: dầm sơn và dây thừng thiêng ở cả hai mặt, thay đà đá của hầm mộ. Song sắt báo khoá hay mở vẫn do stage-objs.ts
+    for (const o of doors) { const yaw = o.r * RAD; put('door_beam', o.x, 3.78, o.z, yaw, 1); for (const s of [-1, 1]) put('shimenawa', o.x + Math.sin(yaw) * s * 0.5, 3.95, o.z + Math.cos(yaw) * s * 0.5, yaw, 0.74); }
     for (const o of own) {
       if (o.kind === 'burrow') { for (const lot of [this.solid, this.lit]) { at(o.x, 0, o.z); M.scale(MOUND); lot.add('burrow', lot === this.lit ? LIT.burrow : undefined); } continue; }
       const lit = put('censer', o.x, 0, o.z, 0, 1), lid = this.solid.add('censer_lid'), curl = this.solid.add('censer_smoke');
@@ -175,7 +181,7 @@ export class DenView {
       at(x, LID.shut + (LID.open - LID.shut) * p.warm + Math.abs(Math.sin(t * 38)) * jig + Math.sin(jump * Math.PI) * 0.7, z, warn ? Math.sin(t * 29) * 0.1 : 0, 1, LID.tilt * p.warm); this.solid.mesh.setMatrixAt(p.lid, M);
       at(x, 1.55 + 0.06 * Math.sin(t * 2 + z), z, t * 0.5 + x, ready ? 1 : 0.001); this.solid.mesh.setMatrixAt(p.curl, M); this.solid.mesh.setVisibleAt(p.curl, ready);
       if (warn) F.push(x, z, SMOKE.r, 0, k, 1);
-      else if (st !== 4) F.push(x, z, 0.95, 1, ready ? 1 : Math.min(0.99, Math.max(0, 1 - (v - now) / (SMOKE.cd[0] - SMOKE.stay))), 0.9);
+      else if (st !== 4) F.push(x, z, 0.95, 1, ready ? 1 : Math.min(0.99, potReady(v, now, this.size)), 0.9);
       // khói: bung ra trong 0,2 giây, còn hoá gà được thì còn đặc và còn viền, rồi tan trong nửa giây
       const fade = st === 4 ? 1 : st === 3 ? Math.max(0, 1 - age / 0.5) : 0;
       if (fade > 0) {

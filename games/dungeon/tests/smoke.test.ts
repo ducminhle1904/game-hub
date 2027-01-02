@@ -1,6 +1,8 @@
 // Luật khói hoá gà của Hang Cáo: làm gà bao lâu, gà làm được gì, quái đối xử với gà ra sao, mạng trễ không giật, Chui Lỗ không nhốt ai, Cáo Con và Bóng Áo Trắng.
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { Predictor } from '@hub/core/net/predict.ts';
+import { DenView } from '../client/src/render/stage-den.ts';
 import { useKey } from '../server/items.ts';
 import type { Game } from '../server/game.ts';
 import type { Player } from '../server/player.ts';
@@ -75,6 +77,28 @@ describe('lư hương', () => {
     const at = o.v;
     s.rule.struck(o, s.p); s.rule.use(s.p, o); s.tick(0.1);
     expect([o.st, o.v]).toEqual([3, at]);
+  });
+});
+
+describe('vòng hồi quanh lư', () => {
+  /** phần đã hồi mà hình đang vẽ quanh lư `o`: số gửi lên shader */
+  const ring = (v: DenView, o: ObjDef, now: number): number => {
+    v.update(DT, now, null, () => false);
+    const g = (v.root.children as THREE.Mesh[]).find((m) => m.geometry.hasAttribute('iA'))!.geometry as THREE.InstancedBufferGeometry, [a, b] = [g.getAttribute('iA'), g.getAttribute('iB')];
+    for (let i = 0; i < g.instanceCount; i++) if (a.getW(i) === 1 && Math.hypot(a.getX(i) - o.x, a.getY(i) - o.z) < 0.01) return b.getX(i);
+    return NaN;
+  };
+  const geos = new Map(['censer', 'censer_glow', 'censer_lid', 'censer_smoke', 'burrow', 'burrow_glow', 'shimenawa'].map((n) => { const g = new THREE.BoxGeometry(); g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)); return [n, g.toNonIndexed()]; }));
+  it.each([1, 2, 3, 4])('nhóm %i người: chạy từ 0 tới đầy đúng lúc lư sẵn sàng, người vào lại giữa chừng thấy y như vậy', (size) => {
+    const s = den('Tiệc Cưới Cáo', (['warrior', 'mage', 'healer', 'archer'] as ClassId[]).slice(0, size)), view = new DenView(s.g.floor, geos, geos), o = s.pot, sync = (v: DenView, snap = false) => v.setObj(o.id, o.st, o.v, snap);
+    s.rule.struck(o, s.p);
+    for (let i = 0; i < 300 && o.st !== 3; i++) s.tick(DT);
+    sync(view); const from = s.g.now, rest = o.v - from;
+    expect(ring(view, o, from)).toBeCloseTo(0, 1);
+    s.tick(rest / 2); const late = new DenView(s.g.floor, geos, geos); sync(late, true);
+    expect(ring(view, o, s.g.now)).toBeCloseTo(0.5, 1); expect(ring(late, o, s.g.now)).toBe(ring(view, o, s.g.now));
+    s.tick(rest / 2 - 0.1); expect(o.st).toBe(3); expect(ring(view, o, s.g.now)).toBeGreaterThan(0.95);
+    s.tick(0.2); sync(view); expect([o.st, ring(view, o, s.g.now)]).toEqual([0, 1]);
   });
 });
 

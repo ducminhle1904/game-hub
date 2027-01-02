@@ -56,6 +56,7 @@ export interface ObjView {
   set(st: number, v: number, snap: boolean): void;
   update?(dt: number, t: number): void;
   /** bán kính vòng sáng khi được trỏ tới */ mark: number;
+  /** tầng tự dựng khung cửa (stage-den.ts): bỏ đà đá đầu lâu */ bare?: boolean;
 }
 
 const MARK: Partial<Record<ObjKind, number>> = { glass: 1.5, candle: 1.3, cloth: 1.1, door: 2.2, crack: 2.2, stairs: 2.1, camp: 1.4, chest: 1.3, altar: 1.3, plate: 1.4 };
@@ -158,7 +159,7 @@ void main(){ float r = length(vec2(p.x, p.y - 2.75)), side = p.y > 2.75 ? r : ab
   },
   door: (v) => {
     const m = mesh(geo('door.bars'), MAT.wallMetal, v.root);
-    mesh(geo('door.lintel'), MAT.wall, v.root, 0, 3.75);
+    if (!v.bare) mesh(geo('door.lintel'), MAT.wall, v.root, 0, 3.75);
     follow(v, 7, () => (v.st === 1 ? 1 : 0), (k) => { m.scale.y = 0.06 + 0.94 * k; m.position.y = 3.5 * (1 - m.scale.y); });
   },
   plate: (v) => {
@@ -337,12 +338,12 @@ const GONE: Partial<Record<ObjKind, number>> = { crate: 2, oil: 2, barrel: 2, he
 export const gone = (kind: ObjKind, st: number): boolean => GONE[kind] === st;
 
 /** wild: màu của tầng vỏ rừng; alt: dáng khác của món ở tầng cây đổ (cây chắn lối vào phòng giấu, bếp tiều phu) */
-export function createObj(def: ObjDef, wild?: WildLook, alt = false): ObjView {
+export function createObj(def: ObjDef, wild?: WildLook, alt = false, bare = false): ObjView {
   const root = new THREE.Group();
   root.position.set(def.x, 0, def.z);
   root.rotation.y = def.kind === 'mirror' || def.kind === 'beam' ? 0 : (def.r * Math.PI) / 180;
   const v: ObjView = {
-    def, root, st: def.st, v: def.v, held: false, mark: MARK[def.kind] ?? 0.9,
+    def, root, st: def.st, v: def.v, held: false, bare, mark: MARK[def.kind] ?? 0.9,
     set(st, val) { this.st = st; this.v = val; root.visible = !gone(def.kind, st); },
   };
   OBJ_AT.set(def.id, root.position);

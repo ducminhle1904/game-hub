@@ -1,7 +1,7 @@
 // Luật khói của Hang Cáo: lư hương trúng đòn hay được bấm E thì một nhịp sau phun khói, ai đứng trong vòng cũng thành gà, cả quái lẫn người.
 // Đồng hồ làm gà của người nằm ở `MoveState.hen` nên máy mình đoán được lúc hết. Câu đố Chui Lỗ ở puzzle-burrow.ts.
 import { ENEMIES, SMOKE } from '../shared/config.ts';
-import { inSmoke, isHen, smoking } from '../shared/smoke.ts';
+import { inSmoke, isHen, potRest, smoking } from '../shared/smoke.ts';
 import type { ObjDef } from '../shared/types.ts';
 import type { Foes } from './foes.ts';
 import { dropCarry } from './items.ts';
@@ -44,7 +44,7 @@ export class Smoke implements Part {
     this.teach();
     for (const o of this.censers) {
       if (o.st === 1 && now >= o.v) s.setObj(o, 4, now + SMOKE.stay);
-      else if (o.st === 4 && now >= o.v) s.setObj(o, 3, now + SMOKE.cd[s.size - 1] - SMOKE.stay);
+      else if (o.st === 4 && now >= o.v) s.setObj(o, 3, now + potRest(s.size));
       else if (o.st === 3 && now >= o.v) s.setObj(o, 0, 0);
       if (!smoking(o)) continue;
       for (const f of s.foes.values()) if (inSmoke(o, f)) this.foe(f);

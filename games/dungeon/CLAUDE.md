@@ -173,13 +173,13 @@ Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; `p
 - Hình ở `render/stage-ball.ts`, đồ đeo ở `render/foes-fair.ts`. Món trang trí khai ở `ball.decor` của tầng, gộp chung lô với vỏ rừng. Anh đào là cây rìa (`sakura` ở `looks.ts`: phần cây sát sân), nên tán tự lùi khỏi sân và tự hạ ở cạnh gần camera; cánh hoa bay ở `render/stage-petals.ts`. Tầng bị lật theo hạt: món cao như torii phải chọn cạnh xa camera bằng `k.sx`, `k.sz`, xem `quay`.
 
 ### Hang Cáo (tầng `foxden`)
-- **Khói hoá gà:** số ở `SMOKE`, phần dùng chung ở `shared/smoke.ts`, luật ở `server/smoke.ts`. Lư trúng đòn hay được bấm E thì 0,8 giây sau phun; vòng báo là đúng `inSmoke`, chỉ xét tâm người và quái. Lư hồi nhanh hơn khi đông người (`cd` theo cỡ nhóm).
+- **Khói hoá gà:** số ở `SMOKE`, phần dùng chung ở `shared/smoke.ts`, luật ở `server/smoke.ts`. Lư trúng đòn hay được bấm E thì 0,8 giây sau phun; vòng báo là đúng `inSmoke`, chỉ xét tâm người và quái. Lư hồi nhanh hơn khi đông người: luôn lấy giờ hồi qua `potRest`, `potReady`, đừng đọc thẳng `cd`.
 - Người là gà nằm ở `MoveState.hen`, `flap`: máy mình tự đếm lúc hết và tự chỉnh đà, nên mạng trễ không giật. Tốc độ gà nhân trong `step`, đừng nhân thêm ở `pace.ts`. Gà thoát sớm ở `Game` nên mọi nút đánh, chiêu, E tự khoá; nút mới của client thì khoá thêm ở `use.ts`, `pads.ts`.
 - Quái là gà: `Foe.hen`, gửi bằng `EF.HEN`. Khói thắng lợn của Circe, còn Hoá Lợn bỏ qua con đang là gà. Quái không nhắm gà (`visible` ở `foes.ts`), cả nhóm là gà thì chỉ đuổi (`tail`).
 - **Chui Lỗ** (`server/puzzle-burrow.ts`): vật cản của lỗ mang cờ `Solid.hole`, chỉ gà đi lọt. Hết làm gà giữa lỗ thì bị đẩy ra một đầu. Xê lư, lỗ hay phiến thì chạy `tests/smoke.test.ts`: từ khói tới phiến phải dưới 4 giây.
 - Cáo Con ở `server/vixen.ts`, Bóng Áo Trắng ở `server/singer.ts`. Bài hát gửi bằng sự kiện `fox` `song`, client chỉ vẽ dải, không tự tính lúc hát trọn.
 - Điện Chín Đuôi mới dựng sân: chỗ thả cầu, đường kiệu, chỗ trùm đậu nằm ở `floor.smoke.hall`.
-- Hình ở `render/stage-den.ts`, gà ở `render/hens.ts`. Cả đồ đạc gộp vào `BatchedMesh`, nên hình nào cũng phải qua `merge` (lô không trộn được hình có và không có chỉ mục). Khói vẽ dưới vùng báo đòn bằng `fadeOver`.
+- Hình ở `render/stage-den.ts`, gà ở `render/hens.ts`. Cả đồ đạc gộp vào `BatchedMesh`, nên hình nào cũng phải qua `merge` (lô không trộn được hình có và không có chỉ mục). Khói vẽ dưới vùng báo đòn bằng `fadeOver`. Khung cửa của hang cũng ở đây (dầm sơn, dây thừng), `createObj` bỏ đà đá đầu lâu khi `bare`.
 - Xê đồ có hộp chắn cũng đổi đường đi của quái, nên đo lại: `npx tsx tools/smoke.ts --runs 400 --size 1..2 --level 1 --seed <số mới>` (cỡ 3, 4 là 240 lượt), từng cặp cùng hạt giữa nhóm dùng lư và nhóm lờ nó. Mốc: nhanh hơn hoặc mất máu ít hơn từ 15% ở ít nhất 3 cỡ nhóm; quái là gà 8 đến 25% thời gian, người dưới 8%. `--floor` đi trọn tầng.
 
 ## Thử
