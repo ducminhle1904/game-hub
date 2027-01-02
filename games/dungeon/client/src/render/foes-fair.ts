@@ -27,11 +27,12 @@ function wear(bone: Bone, parts: readonly Part[], name = 'dress'): void {
     const b = bone(at), g = geos.get(node);
     if (!b || !g) continue;
     const m = new THREE.Mesh(g);
-    m.name = name; m.userData.skin = true; m.castShadow = false; m.scale.x = side; b.add(m);
+    m.name = name; m.userData.skin = true; m.userData.pelt = name === node; m.castShadow = false; m.scale.x = side; b.add(m);
   }
 }
 export const dressWrestler = (bone: Bone): void => wear(bone, WRESTLER);
-export const dressSinger = (bone: Bone): void => wear(bone, SINGER);
+/** tấm da cọp nằm sẵn trên người, chỉ hiện khi `Actor.cloak` gọi */
+export const dressSinger = (bone: Bone): void => { wear(bone, SINGER); wear(bone, [['head', 'singer_hood']], 'singer_hood'); wear(bone, [['chest', 'singer_cape']], 'singer_cape'); };
 /** mỗi con một mặt nạ, xoay vòng theo thứ tự dựng; lưới tên `mask` để ẩn lúc nó rơi */
 let turn = 0;
 export const dressMasker = (bone: Bone): void => { wear(bone, MASKER); wear(bone, [['head', MASKS[turn++ % MASKS.length]]], 'mask'); };

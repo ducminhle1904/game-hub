@@ -5,17 +5,18 @@ fox: Hồ Tinh chín đuôi · cub: con cáo nhỏ nó co lại thành · vixen:
 import math, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-from _beast import Tube, V, blob, chain, grow, mirror, skeleton, smooth, solid, spike, stripe, striped
+from _beast import Tube, V, blob, chain, grow, mirror, skeleton, smooth, solid, spike, spline, striped
 from _lib import lin
+from _pelt import flap, hide, mask
 from mathutils import Matrix
 
 B = skeleton('fox')
 NAPE = (0, 2.20, 1.16)
 # số đo của đuôi: trùng REST ở render/fox.ts và các xương tail* trong fox.json
-STEP, LEAN, LEN = 21, 35, 2.3
+STEP, LEAN, LEN = 21, 35, 2.5
 ON = {'skull': ['body'], 'jaw': ['skull'], 'nose': ['skull'], 'earL': ['skull'], 'earR': ['skull'], 'armL': ['body'], 'armR': ['body'], 'legL': ['body'], 'legR': ['body'],
       'pawFL': ['armL', 'ground'], 'pawFR': ['armR', 'ground'], 'pawBL': ['legL', 'ground'], 'pawBR': ['legR', 'ground'], **{f'tail{i}': ['body'] for i in range(1, 10)},
-      'pelt': ['mask'], 'claspL': ['pelt'], 'claspR': ['pelt']}
+      'mask': ['pelt'], 'masksnout': ['mask'], 'masknose': ['masksnout'], 'peltarmL': ['pelt'], 'peltarmR': ['pelt'], 'peltlegL': ['pelt'], 'peltlegR': ['pelt'], 'pelttail': ['pelt']}
 
 
 class Look:
@@ -25,8 +26,8 @@ class Look:
 
 
 FOX = Look(fur=0xece6f4, pale=0xfbf8ff, dark=0x6a4f9a, leg=0x6a4f9a, tip=0x5a3f8e, inner=0xb892d8, line=0x2c1c40, nose=0x2c1c40, fat=1.0, head=1.22, ruff=True, tail=1.0)
-CUB = Look(fur=0xf2edf4, pale=0xffffff, dark=0xc9bcd8, leg=0xd8cce4, tip=0xc4b4d8, inner=0xe8a8b4, line=0x4a3a58, nose=0x3a2a40, fat=0.84, head=1.46, ruff=False, tail=0.72)
-VIX = Look(fur=0xd8703a, pale=0xfff0dc, dark=0x3a2432, leg=0x3a2432, tip=0xfff0dc, inner=0x6a3a3c, line=0x241620, nose=0x241620, fat=1.12, head=1.46, ruff=False, tail=1.05)
+CUB = Look(fur=0xf2edf4, pale=0xffffff, dark=0xc9bcd8, leg=0xd8cce4, tip=0xc4b4d8, inner=0xe8a8b4, line=0x4a3a58, nose=0x3a2a40, fat=0.84, head=1.46, ruff=False, tail=0.85)
+VIX = Look(fur=0xd8703a, pale=0xfff0dc, dark=0x3a2432, leg=0x3a2432, tip=0xfff0dc, inner=0x6a3a3c, line=0x241620, nose=0x241620, fat=1.12, head=1.46, ruff=False, tail=1.45)
 
 
 def toward(a, b):
@@ -85,15 +86,15 @@ def limb(k, front):
         a, e, w = B['armL'], B['foreL'], B['handL']
         t = Tube([(a.x - 0.08, a.y + 0.20, a.z - 0.06, 0.12 * f, 0.18 * f), (a.x, a.y - 0.02, a.z - 0.06, 0.17 * f, 0.25 * f), (e.x, e.y + 0.10, e.z + 0.03, 0.125 * f, 0.15 * f), (e.x, e.y - 0.16, e.z + 0.02, 0.10 * f, 0.11 * f),
                   (w.x, w.y + 0.12, w.z - 0.01, 0.09 * f, 0.095 * f), (w.x, w.y - 0.05, w.z, 0.095 * f, 0.10 * f)], ref=(0, 0, 1))
-        pts, names = [a + V((0, 0.16, 0)), e, w, w + V((0, -0.25, 0))], [('chest', 0, 0), ('armL', 0.12, 0.14), ('foreL', 1, 0.28), ('handL', 2, 0.14)]
+        pts, names = [a + V((0, 0.16, 0)), e, w, w + V((0, -0.25, 0))], [('chest', 0, 0), ('armL', 0.12, 0.14), ('foreL', 1, 0.36), ('handL', 2, 0.14)]
     else:
         h, n, c, o = B['thighL'], B['shinL'], B['hockL'], B['footL']
         t = Tube([(h.x - 0.08, h.y + 0.20, h.z + 0.04, 0.12 * f, 0.22 * f), (h.x, h.y - 0.02, h.z + 0.08, 0.19 * f, 0.34 * f), (n.x, n.y + 0.10, n.z - 0.07, 0.165 * f, 0.24 * f), (n.x, n.y - 0.14, n.z - 0.30, 0.115 * f, 0.15 * f),
                   (c.x, c.y + 0.01, c.z + 0.04, 0.09 * f, 0.11 * f), (c.x, c.y - 0.20, c.z + 0.06, 0.085 * f, 0.09 * f), (o.x, o.y - 0.03, o.z, 0.095 * f, 0.10 * f)], ref=(0, 0, 1))
-        pts, names = [h + V((0, 0.16, 0)), n, c, o, o + V((0, -0.25, 0))], [('hips', 0, 0), ('thighL', 0.12, 0.14), ('shinL', 1, 0.3), ('hockL', 2, 0.2), ('footL', 3, 0.14)]
+        pts, names = [h + V((0, 0.16, 0)), n, c, o, o + V((0, -0.25, 0))], [('hips', 0, 0), ('thighL', 0.12, 0.14), ('shinL', 1, 0.38), ('hockL', 2, 0.2), ('footL', 3, 0.14)]
     m = toward(k.fur, k.leg)
     L = t.length
-    return striped('armL' if front else 'legL', t, 8, k.fur, [], k.line, chain(names, lambda v: nearest(pts, v)), extra=[L * x for x in (0.16, 0.34, 0.50, 0.64, 0.80)], shade=lambda v: blend(m, 1 - smooth(0.34, 0.74, v.y)))
+    return striped('armL' if front else 'legL', t, 8, k.fur, [], k.line, chain(names, lambda v: nearest(pts, v)), extra=[L * x for x in (0.18, 0.36, 0.46, 0.57, 0.78)], shade=lambda v: blend(m, 1 - smooth(0.34, 0.74, v.y)))
 
 
 def paw(k, name, at, bone):
@@ -133,9 +134,9 @@ def head(k):
         # ấn lửa đỏ giữa trán và vệt đuôi mắt: nét riêng của Hồ Tinh, thấy được từ trên
         for i, (a, l) in enumerate(((0, 0.15), (0.34, 0.11))):
             p, face = t.stuck(0.40, a, -18 if a else 0)
-            (left if a else out).append(blob('mark1L' if a else 'mark', p + face @ V((0, 0.02, 0.004)), (0.030, l, 0.018), 0xd23048, 'head', n=6, rings=4, rot=face, glow=0.12))
+            (left if a else out).append(blob('mark1L' if a else 'mark', p + face @ V((0, 0.02, -0.008 if a else 0.004)), (0.030, l, 0.018), 0xd23048, 'head', n=6, rings=4, rot=face, glow=0.12))
         p, face = t.stuck(0.40, 1.12, 52)
-        left.append(blob('slashL', p, (0.085, 0.018, 0.016), 0xd23048, 'head', n=5, rings=3, rot=face, glow=0.12))
+        left.append(blob('slashL', p + face @ V((0, 0, -0.010)), (0.085, 0.018, 0.016), 0xd23048, 'head', n=5, rings=3, rot=face, glow=0.12))
     left = left + [mirror(o, o.name[:-1] + 'R') for o in left]
     return grow(out + left, k.head, NAPE)
 
@@ -166,5 +167,23 @@ def animal(k, tails):
     return out
 
 
+def cloak():
+    """Tấm da cọp phủ lưng Hồ Tinh: đầu cọp trùm lên đầu cáo (mõm cáo thò ra dưới), hai tay vắt qua vai trước ngực, hai chân và đuôi buông bên hông."""
+    t = Tube(trunk(FOX, 0.055))
+    L = t.length
+    chest = chain(SPINE, lambda v: v.z)
+
+    def place(k, q):
+        s, a = L * (0.10 + 0.895 * k), q * 2.7
+        p = t.at(s, a)
+        return p, (p - V(spline(t.rings, t.t(s))[:3])).normalized()
+    out = [hide(place, L * 0.895, chest, n=12)]
+    o = flap('peltarmL', ((0.38, 1.74, 0.66), (0.49, 1.52, 0.94), (0.40, 1.20, 1.16), (0.33, 0.92, 1.20)), (0.21, 0.18, 0.15, 0.17), 'chest', (0.8, 0.2, 0.6), ((0.30, 0.06), (0.52, 0.055)))
+    out += [o, mirror(o, 'peltarmR')]
+    o = flap('peltlegL', ((0.30, 1.90, -0.46), (0.45, 1.66, -0.56), (0.54, 1.30, -0.62), (0.55, 0.98, -0.66)), (0.20, 0.19, 0.15, 0.17), 'hips', (1, 0.1, 0), ((0.36, 0.07), (0.58, 0.06)))
+    out += [o, mirror(o, 'peltlegR'), flap('pelttail', ((0.04, 1.98, -0.66), (0.26, 1.96, -0.98), (0.47, 1.50, -1.16), (0.48, 1.06, -1.16)), (0.08, 0.08, 0.07, 0.055), 'hips', (0.6, 0.6, -0.4), ((0.28, 0.08), (0.55, 0.08)), n=6, thick=0.05, paw=False)]
+    return out + mask((0, 2.57, 1.24), 1.28, 'head', 12)
+
+
 def build():
-    return {'fox': animal(FOX, range(1, 10)), 'cub': animal(CUB, (5,)), 'vixen': animal(VIX, (5,))}
+    return {'hide': cloak(), 'fox': animal(FOX, range(1, 10)), 'cub': animal(CUB, (5,)), 'vixen': animal(VIX, (5,))}

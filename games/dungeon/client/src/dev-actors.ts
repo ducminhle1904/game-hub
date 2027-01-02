@@ -11,6 +11,7 @@ import { createJuice } from '@hub/core/juice.ts';
 import { MOMENTS } from './feel.ts';
 import { Actors } from './render/actors.ts';
 import { Beasts, BEAST_CAP, type Beast, type BeastView } from './render/beasts3.ts';
+import { Hens, type HenView } from './render/hens.ts';
 import { SleepFx } from './render/foes-sleep.ts';
 import { TigerFx } from './render/foes-tiger.ts';
 import { World } from '../../shared/world.ts';
@@ -23,11 +24,12 @@ import { glow, MAT } from './render/materials.ts';
 const q = new URLSearchParams(location.search);
 const scene3 = q.get('scene') ?? 'heroes', shot = q.has('shot'), at = +(q.get('at') ?? 1);
 if (shot) document.body.classList.add('shot');
-/** thú bốn chân và mọi clip trong file của nó: `scene=beast&k=tiger&clip=roar`; `scene=hunt&k=&v=` cho đi vòng với tốc độ v (m/s), `&gait=stalk` đổi dáng đi */
-const BEASTS = { tiger: ['idle', 'walk', 'run', 'stalk', 'pounce', 'land', 'swipe', 'roar', 'stun', 'pant', 'hit', 'collapse', 'wait', 'bow', 'die'], boar: ['idle', 'walk', 'run', 'paw', 'charge', 'gore', 'hit', 'stun', 'die'] };
-const LOOPS = /^(idle|walk|run|stalk|stun|pant|wait|charge)$/;
+/** thú bốn chân và mọi clip trong file của nó: `scene=beast&k=tiger&clip=roar`; `scene=hunt&k=&v=` cho đi vòng với tốc độ v (m/s), `&gait=stalk` đổi dáng đi. Cáo: `&tails=6` số đuôi, `&cloak` khoác da cọp, `&small` dạng cáo nhỏ, `&vs=tiger` đặt thêm một con bên cạnh. `scene=cloak`: người áo trắng và Hồ Tinh khoác da, con cọp đứng cạnh để so; `scene=hens`: gà, `&row` đi ngang màn hình */
+const BEASTS = { tiger: ['idle', 'walk', 'run', 'stalk', 'pounce', 'land', 'swipe', 'roar', 'stun', 'pant', 'hit', 'collapse', 'wait', 'bow', 'die'], boar: ['idle', 'walk', 'run', 'paw', 'charge', 'gore', 'hit', 'stun', 'die'],
+  fox: ['idle', 'walk', 'run', 'stalk', 'pounce', 'land', 'sweep', 'toss', 'sing', 'stun', 'fall', 'down', 'rise', 'peek', 'cower', 'flee', 'hit', 'die'], vixen: ['idle', 'walk', 'run', 'hop', 'spit', 'hit', 'stun', 'flee', 'die'] };
+const LOOPS = /^(idle|walk|run|stalk|stun|pant|wait|charge|sing|down|peek|cower|flee)$/;
 const nav = document.getElementById('nav')!, stats = document.getElementById('stats')!;
-for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=b', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye', 'models&set=river', 'models&set=village', 'models&set=treant', 'models&set=gear', ...Object.entries(BEASTS).flatMap(([k, list]) => list.map((c) => `beast&k=${k}&clip=${c}`)), 'hunt&k=tiger&v=2', 'hunt&k=tiger&v=6', 'hunt&k=boar&v=3.4', 'hunt&k=boar&v=10', 'pounce', 'solids&f=forest', 'h2&m=ha', 'h2&m=hb', 'h2&m=hq', 'h2&m=hr', 'h2&m=oa', 'h2&m=ob', 'h2&m=oq', 'h2&m=or', 'h2&m=ma', 'h2&m=mb', 'h2&m=mq', 'h2&m=mr', 'h2&m=worst', 'h3&m=pa', 'h3&m=pb', 'h3&m=pq', 'h3&m=pr', 'h3&m=oa', 'h3&m=ob', 'h3&m=oq', 'h3&m=or', 'h3&m=ca', 'h3&m=cb', 'h3&m=cq', 'h3&m=cr', 'h3&m=apple', 'h3&m=worst', 'h3&m=worst&mix', 'beasts3', 'beasts3&row&v=2']) {
+for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=b', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye', 'models&set=river', 'models&set=village', 'models&set=treant', 'models&set=gear', ...Object.entries(BEASTS).flatMap(([k, list]) => list.map((c) => `beast&k=${k}&clip=${c}`)), 'hunt&k=tiger&v=2', 'hunt&k=tiger&v=6', 'hunt&k=boar&v=3.4', 'hunt&k=boar&v=10', 'hunt&k=fox&v=4.9', 'hunt&k=fox&v=4&gait=flee&small', 'hunt&k=vixen&v=4.2', 'cloak', 'hens', 'hens&row', 'pounce', 'pounce&k=fox', 'solids&f=forest', 'h2&m=ha', 'h2&m=hb', 'h2&m=hq', 'h2&m=hr', 'h2&m=oa', 'h2&m=ob', 'h2&m=oq', 'h2&m=or', 'h2&m=ma', 'h2&m=mb', 'h2&m=mq', 'h2&m=mr', 'h2&m=worst', 'h3&m=pa', 'h3&m=pb', 'h3&m=pq', 'h3&m=pr', 'h3&m=oa', 'h3&m=ob', 'h3&m=oq', 'h3&m=or', 'h3&m=ca', 'h3&m=cb', 'h3&m=cq', 'h3&m=cr', 'h3&m=apple', 'h3&m=worst', 'h3&m=worst&mix', 'beasts3', 'beasts3&row&v=2']) {
   const a = document.createElement('a'); a.href = `?scene=${s}`; a.textContent = s.replace('&', ' '); nav.append(a);
 }
 
@@ -85,6 +87,8 @@ const tele = (kind: TeleKind, shape: Shape, x: number, z: number, yaw: number, d
 const proj = (by: number, look: 'arrow' | 'charm' | 'light' | 'note' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone', x: number, z: number, yaw: number, speed = 19, range = 16) => emit({ k: 'proj', pid: ++pid, by, q: 0, look, x, z, yaw, speed, range });
 const zone = (kind: 'oil' | 'fire' | 'spring' | 'rain' | 'frost' | 'nest' | 'snare' | 'horse' | 'wine' | 'apple', x: number, z: number, r: number, dur: number) => emit({ k: 'zone', zid: ++zid, kind, x, z, r, until: T + dur });
 
+/** các nút bật của con cáo trên địa chỉ trang */
+const foxy = (id: number) => on(0.02, () => { if (q.has('tails')) actors.tails(id, +q.get('tails')!, true); if (q.has('cloak')) actors.cloak(id, 1); });
 const sleepFx = new SleepFx();
 scene.add(sleepFx.root);
 const scenes: Record<string, () => void> = {
@@ -108,7 +112,9 @@ const scenes: Record<string, () => void> = {
   beast() {
     dist = +(q.get('d') ?? 18); pitch = +(q.get('pitch') ?? 0.9);
     const k = (q.get('k') ?? 'tiger') as keyof typeof BEASTS, clip = q.get('clip') ?? 'idle', yaw = +(q.get('yaw') ?? 0.7);
-    const f = foe(k, 0, 0, yaw);
+    const f = foe(k, 0, 0, yaw, q.has('small') ? EF.HEN : 0);
+    if (q.has('vs')) foe(q.get('vs') as EnemyKind, +(q.get('vx') ?? 5), 0, yaw);
+    foxy(f[0]);
     if (!q.has('alone')) { hero('warrior', -3.4, 2.4, 2.4); hero('archer', 3.6, 1.6, -2.2); }
     const play = () => actors.act(f[0], clip, { loop: LOOPS.test(clip), hold: 0.6, fade: 0.01 });
     on(0.05, play);
@@ -116,13 +122,13 @@ const scenes: Record<string, () => void> = {
   },
   hunt() {
     dist = 24; pitch = 0.95;
-    const k = (q.get('k') ?? 'tiger') as EnemyKind, v = +(q.get('v') ?? 3), r = +(q.get('r') ?? 5.5), f = foe(k, -r, 0);
+    const k = (q.get('k') ?? 'tiger') as EnemyKind, v = +(q.get('v') ?? 3), r = +(q.get('r') ?? 5.5), f = foe(k, -r, 0, 0, q.has('small') ? EF.HEN : 0); foxy(f[0]);
     let gait = q.get('gait') ?? '', a = 0;
     tick = (dt) => { a += (v * dt) / r; f[2] = Math.cos(a) * -r; f[3] = Math.sin(a) * r * 1; f[4] = Math.atan2(Math.sin(a), Math.cos(a)); if (gait) { actors.gait(f[0], gait); gait = ''; } };
   },
   pounce() {
     dist = 26; pitch = 0.9;
-    const f = foe('tiger', -5, -2, 1.3); hero('warrior', 3.5, 0.5, -1.5);
+    const f = foe((q.get('k') ?? 'tiger') as EnemyKind, -5, -2, 1.3); hero('warrior', 3.5, 0.5, -1.5);
     on(0.3, () => { const t0 = T + 1, l = { id: f[0], tid: 90, fx: -5, fz: -2, x: 3, z: 0.3, t0, t1: t0 + 0.55, up: 2.2 }; emit({ k: 'tele', tid: 90, kind: 'danger', shape: { k: 'circle', r: 2.6 }, x: l.x, z: l.z, yaw: 0, t0: T, t1: l.t1 }); emit({ k: 'eatk', id: f[0], n: 1, dur: l.t1 - T }); emit({ k: 'leap', ...l }); });
     tick = () => { if (T > 1.9 && f[2] < 0) { f[2] = 3; f[3] = 0.3; } };
   },
@@ -462,6 +468,12 @@ scenes.h3 = () => {
   if (shot) on(0.3, go);
   (window as any).go = () => go();
 };
+// tấm da cọp phủ xuống người áo trắng rồi đứng yên; `&k=` giữ ở một mốc
+scenes.cloak = () => {
+  dist = +(q.get('d') ?? 17); pitch = +(q.get('pitch') ?? 0.85);
+  const s = foe('singer', -3.6, 1.4, +(q.get('yaw') ?? 0.5)), f = foe('fox', 1.2, -0.4, +(q.get('yaw') ?? 0.5)); if (!q.has('alone')) foe('tiger', 6, -0.4, +(q.get('yaw') ?? 0.5));
+  tick = () => { const k = q.has('k') ? +q.get('k')! : Math.min(1, Math.max(0, ((T % 4) - 0.4) / 1.1)); actors.cloak(s[0], k); actors.cloak(f[0], k); };
+};
 const va = new THREE.Vector3(), vb = new THREE.Vector3();
 
 /** cú nhảy như server phát: con quái `id` từ chỗ đang đứng bổ xuống (x,z), vị trí snapshot đi sau INTERP; `cut` = giây bị ngắt */
@@ -504,7 +516,7 @@ function loop(now: number): void {
 }
 
 // thú của Circe: đủ sức chứa đi vòng; `&row` mỗi loài một con đi thẳng ngang màn hình với tốc độ v
-const beasts = new Beasts();
+const beasts = new Beasts(), hens = new Hens();
 scenes.beasts3 = () => {
   const list: BeastView[] = [], row = q.has('row'), v = +(q.get('v') ?? 2.5);
   (Object.keys(BEAST_CAP) as Beast[]).forEach((kind, k) => {
@@ -521,7 +533,20 @@ scenes.beasts3 = () => {
     beasts.update(list, dt);
   };
 };
-await Promise.all([actors.load(ENEMY_KINDS, undefined, CLASS_IDS), beasts.load()]);
+// gà: bốn con mang màu ghế, số còn lại là quái; `&row` bốn dáng đi ngang màn hình với tốc độ v
+scenes.hens = () => {
+  const row = q.has('row'), v = +(q.get('v') ?? 3.4), seats = [0x4aa8ff, 0xffb347, 0x6fe08a, 0xff7ac0], list: HenView[] = Array.from({ length: row ? 4 : 12 }, (_, i) => ({ id: i + 1, x: 0, z: 0, yaw: 0, tint: i < 4 ? seats[i] : undefined, size: i < 4 || row ? 1 : 1 + (i % 3) * 0.15 }));
+  scene.add(hens.root); if (row) { dist = 12; pitch = 0.75; } else { dist = +(q.get('d') ?? 22); pitch = 0.9; hero('warrior', 0, 1.2, Math.PI); foe('minion', 2, -0.6, 0); }
+  tick = (dt) => {
+    list.forEach((h, i) => {
+      if (row) { const on = i % 2 === 0; h.x = on ? ((T * v + i * 2) % 11) - 5.5 : -1.5 + i; h.z = (i - 1.5) * 1.7; h.yaw = Math.PI / 2 - (on ? 0 : 1); h.flap = i === 3; return; }
+      const r = 3 + (i % 4) * 1.5, a = i * 2.1 + (T * v) / r, on = i % 5 !== 4;
+      h.x = Math.sin(on ? a : i) * r; h.z = Math.cos(on ? a : i) * r; h.yaw = (on ? a : i) + Math.PI / 2; h.flap = i % 6 === 1;
+    });
+    hens.update(list, dt);
+  };
+};
+await Promise.all([actors.load(ENEMY_KINDS, undefined, CLASS_IDS), beasts.load(), hens.load()]);
 if (scene3 === 'models') {
   const { showModels, dressModels } = await import('./dev-models.ts'), root = new THREE.Group();
   scene.add(root);

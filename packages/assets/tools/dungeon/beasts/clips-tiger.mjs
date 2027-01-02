@@ -8,7 +8,7 @@ const FOOT = { handL: 'IKFrontLeg.L', handR: 'IKFrontLeg.R', footL: 'IKBackLeg.L
 const S = Math.sin, TAU = Math.PI * 2;
 
 /** Tư thế của Wolf ở giây t, đặt lên xương cọp. k: nhân độ nhún và quãng chân. */
-const wolf = (src, clip, t, k = 1) => {
+export const wolf = (src, clip, t, k = 1) => {
   const f = src.at(clip, t), hips = f.shift('Back'), out = { q: new Map(Object.entries(TURN).map(([b, n]) => [b, f.turn(n)])), x: hips.x * 0.6, y: hips.y * k, z: hips.z * k };
   for (const [foot, n] of Object.entries(FOOT)) { const d = f.shift(n); Object.assign(out, { [`${foot}.x`]: d.x, [`${foot}.y`]: d.y * k, [`${foot}.z`]: d.z * k }); }
   return out;
@@ -18,7 +18,7 @@ const wolf = (src, clip, t, k = 1) => {
  * Bước chân của Wolf đặt lại cho lùi đều `speed` m/s khi chạm đất: clip gốc có chân trước và chân sau lùi khác tốc độ nên bàn chân trượt tới 40%.
  * Giữ nguyên lúc nào chân nào chạm đất, độ nhấc và dáng thân. hind: nhân độ nhấc chân sau, chân sói dài hơn nên nhấc y nguyên thì cổ chân cọp chạm háng, gối lật. Trả hàm(u) → kênh bàn chân, u từ 0 tới 1 trong một chu kỳ.
  */
-const planted = (src, clip, speed, hind = 1) => {
+export const planted = (src, clip, speed, hind = 1) => {
   const N = 120, dur = src.length(clip), path = Array.from({ length: N }, (_, i) => { const f = src.at(clip, (i / N) * dur); return Object.fromEntries(Object.entries(FOOT).map(([k, n]) => [k, f.shift(n)])); });
   const legs = Object.keys(FOOT).map((foot) => {
     const p = path.map((q) => q[foot]), low = Math.min(...p.map((v) => v.y)), down = p.map((v, i) => v.y < low + 0.045 && p[(i + 1) % N].z <= v.z + 1e-4);

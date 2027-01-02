@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { ClassId, EnemyKind } from '../../shared/types.ts';
 import { loadSolids } from './render/assets.ts';
+import { lined } from './render/stage-ball.ts';
 import { U } from './render/cutaway.ts';
 import type { Gfx } from './render/gfx.ts';
 import { LOOKS, type FloorLook } from './render/looks.ts';
@@ -23,7 +24,7 @@ interface At { y?: number; ry?: number; rx?: number; rz?: number; s?: number; sx
 export async function showModels4(h: Models4Host): Promise<{ yaw: number; dist: number; pitch: number }> {
   const { q, gfx } = h, id = q.get('id'), set = q.get('set') ?? 'fair', file = (id ? q.get('file') ?? 'fair' : set === 'gear' ? 'fair' : set) as Set4, st = q.get('st') ?? '', bare = q.has('bare');
   const geo = new Map<string, THREE.BufferGeometry>();
-  for (const f of set === 'gear' ? (['fair', 'pass', 'den'] as const) : [file]) for (const [name, g] of await loadSolids(f)) geo.set(name, g);
+  for (const f of set === 'gear' ? (['fair', 'pass', 'den'] as const) : [file]) for (const [name, g] of await loadSolids(f)) geo.set(name, name === 'hide' ? lined(g) : g);
   const looks = LOOKS as Record<string, FloorLook>, look = LOOK[file].find((l) => looks[l])!;
   gfx.setBiome({ look: look as never }); gfx.setQuality((q.get('q') ?? 'high') as never);
   const white = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); white.needsUpdate = true;

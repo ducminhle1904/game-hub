@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Plant } from '../client/src/render/plant.ts';
 
-/** thú giả: thân cao 1 m, bốn chân hai khúc 0,55 m, khớp gốc cách tâm 1 m ra trước hay sau */
-function beast() {
+/** thú giả: cỡ `scale`, khớp bàn chân cách đất `sole` lúc đứng; thân cao 1 m, bốn chân hai khúc 0,55 m, khớp gốc cách tâm 1 m ra trước hay sau */
+function beast(scale = 1, sole = 0) {
   const root = new THREE.Group(), model = new THREE.Group(), legs: THREE.Object3D[][] = [];
-  root.add(model);
+  root.add(model); root.scale.setScalar(scale);
   for (const [names, x, z] of [[['armL', 'foreL', 'handL'], 0.3, 1], [['armR', 'foreR', 'handR'], -0.3, 1], [['thighL', 'shinL', 'footL'], 0.3, -1], [['thighR', 'shinR', 'footR'], -0.3, -1]] as const) {
     const [a, b, c] = names.map((n) => { const o = new THREE.Object3D(); o.name = n; return o; });
-    a.position.set(x, 1, z); b.position.set(0, -0.5, 0.2); c.position.set(0, -0.5, -0.2);
+    a.position.set(x, 1 + sole, z); b.position.set(0, -0.5, 0.2); c.position.set(0, -0.5, -0.2);
     a.add(b.add(c)); model.add(a); legs.push([a, b, c]);
   }
   const at = (i: number) => { root.updateMatrixWorld(true); return legs[i][2].getWorldPosition(new THREE.Vector3()); };
@@ -25,6 +25,16 @@ describe('ghim bàn chân', () => {
       t.root.position.z = i * 0.02; t.root.rotation.y = i * 0.015;
       t.plant.restore(); t.plant.update(DT, true, t.root);
       for (let k = 0; k < 4; k++) { expect(flat(t.at(k), from[k]), `chân ${k} khung ${i}`).toBeLessThan(0.003); expect(Math.abs(t.at(k).y - from[k].y)).toBeLessThan(0.003); }
+    }
+  });
+  it('con nhỏ bằng nửa: bàn chân cao hơn đất vài cm lúc đứng vẫn tính là chạm đất, không lê theo thân', () => {
+    const t = beast(0.5, 0.15);
+    t.plant.update(DT, true, t.root);
+    const from = [0, 1, 2, 3].map(t.at);
+    for (let i = 1; i <= 6; i++) {
+      t.root.position.z = i * 0.01;
+      t.plant.restore(); t.plant.update(DT, true, t.root);
+      for (let k = 0; k < 4; k++) expect(flat(t.at(k), from[k]), `chân ${k} khung ${i}`).toBeLessThan(0.002);
     }
   });
   it('chân nhấc khỏi đất, hay thôi đi, thì trả dần về đúng dáng clip; `restore` trả đúng từng góc', () => {

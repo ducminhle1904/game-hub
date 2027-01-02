@@ -24,9 +24,11 @@ export class Plant {
   /** gọi lúc xương còn ở dáng nghỉ */
   constructor(model: THREE.Object3D) {
     model.updateMatrixWorld(true);
+    // thân đã mang cỡ của loài: con nhỏ phải chia lại, không thì `update` nhân cỡ hai lần và tưởng chân đang nhấc. Con to (cọp) giữ dư vài cm như cũ, dáng đi đã chỉnh theo nó
+    const size = Math.min(1, model.getWorldScale(v()).y);
     for (const names of LEGS) {
       const bones = names.map((n) => model.getObjectByName(n)) as Leg['bones'];
-      if (bones.every(Boolean)) this.legs.push({ bones, clip: [q(), q(), q()], rest: bones[2].getWorldPosition(v()).y, last: v(), off: v(), step: -1, from: v() });
+      if (bones.every(Boolean)) this.legs.push({ bones, clip: [q(), q(), q()], rest: bones[2].getWorldPosition(v()).y / size, last: v(), off: v(), step: -1, from: v() });
     }
   }
   reset(): void { this.restore(); this.fresh = true; for (const l of this.legs) { l.off.set(0, 0, 0); l.step = -1; } }

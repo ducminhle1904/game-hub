@@ -21,7 +21,8 @@
     "beasts": "node tools/build-beasts.mjs",
     "fair": "node tools/build-fair.mjs",
     "pass": "node tools/build-pass.mjs",
-    "den": "node tools/build-den.mjs"
+    "den": "node tools/build-den.mjs",
+    "hen": "node tools/build-hen.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
