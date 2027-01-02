@@ -6,7 +6,25 @@ import { PAST } from './mirror.ts';
 /** hình hạt */
 export const SH = { GLOW: 0, SPARK: 1, SHARD: 2, SMOKE: 3, RING: 4, STAR: 5, FLAME: 6, PLUS: 7 } as const;
 
+/** số đèn rọi vào khói */ const LAMPS = 8;
+/**
+ * Ánh sáng rọi vào khói, bụi: `post.ts` ghi mỗi khung, ở mọi mức, khi trang có bể hạt (`used`). Mỗi đèn một uniform riêng: không dùng mảng, GPU iPhone sập (issue #35).
+ * `at` = (toạ độ thế giới, tầm), `color` = màu nhân độ sáng, `sky` = ánh sáng chung, 1 = khói giữ đúng màu game đặt.
+ */
+export const LIT = {
+  used: false, at: Array.from({ length: LAMPS }, () => ({ value: new THREE.Vector4(0, 0, 0, 1) })), color: Array.from({ length: LAMPS }, () => ({ value: new THREE.Color(0) })), sky: { value: new THREE.Color(1, 1, 1) },
+};
+const EACH = LIT.at.map((_, i) => i);
+/** đèn rọi vào khói mạnh tới đâu */ const LIT_GAIN = 0.09;
+/** đèn kề sát cũng chỉ làm khói sáng gấp chừng này */ const MOST = 2.4;
+
 const VERT = /* glsl */ `
+#ifdef LIT_ON
+${EACH.map((i) => `uniform vec4 uPL${i}; uniform vec3 uPC${i};`).join(' ')} uniform vec3 uPSky;
+/** đám khói coi như quả cầu: phía quay về đèn sáng hơn phía kia, nên nhìn ra khối. Đèn rất gần thì cả đám cùng sáng */
+vec3 lampOn(vec4 L, vec3 C, vec3 at, vec3 n) { vec3 d = L.xyz - at; float q = dot(d, d), k = max(1. - q * q / (L.w * L.w * L.w * L.w), 0.); return C * k * k / (q + .6) * (.6 + .4 * dot(n, d) / sqrt(q + .05)); }
+#endif
+varying vec3 vLit;
 attribute vec4 iPos, iDir, iColor; attribute vec2 iSize;
 varying vec2 vUv; varying vec4 vColor; varying float vShape, vSeed; varying vec3 vEye;
 void main(){
@@ -22,11 +40,20 @@ void main(){
     float a = iDir.w * 6.2831; if (iPos.w > 0.5) { float c = cos(a), s = sin(a); p = mat2(c, s, -s, c) * p; }
   }
   mvPosition.xy += p; vEye = mvPosition.xyz;
+  vLit = vec3(1.);
+#ifdef LIT_ON
+  // tính ở bốn góc rồi nội suy: khói chồng nhiều lớp nên từng điểm ảnh không được làm gì nặng
+  if (abs(iPos.w - 3.) < .5) {
+    vec3 at = iPos.xyz, n = normalize(vec3(p, .35 * length(p)) * mat3(viewMatrix)); vLit = vec3(0.);
+${EACH.map((i) => `    vLit += lampOn(uPL${i}, uPC${i}, at, n);`).join('\n')}
+    vLit = uPSky + vLit * LIT_ON; float top = max(vLit.r, max(vLit.g, vLit.b)); vLit *= min(1., MOST / max(top, 1e-3));
+  }
+#endif
   gl_Position = projectionMatrix * mvPosition;
-}`;
+}`.replace('MOST', MOST.toFixed(1));
 const FRAG = /* glsl */ `
-varying vec2 vUv; varying vec4 vColor; varying float vShape, vSeed; varying vec3 vEye;
-uniform highp sampler2D tPastZ; uniform highp mat4 uPast; uniform float uPastOn;
+varying vec2 vUv; varying vec4 vColor; varying float vShape, vSeed; varying vec3 vEye, vLit;
+uniform highp sampler2D tPastZ; uniform highp mat4 uPast; uniform float uDeepOn;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
@@ -44,10 +71,10 @@ void main(){
   else { float d = min(max(abs(q.x)*3., abs(q.y)), max(abs(q.x), abs(q.y)*3.)); a = smoothstep(1., .75, d); }
   a *= smoothstep(1., .72, max(abs(q.x), abs(q.y)));
   a *= vColor.a;
-  // khói, lửa, quầng chạm sàn thì mờ dần chứ không bị sàn cắt thành vạch thẳng. Cần độ sâu khung trước nên chỉ có ở mức bật \`mirror\`
-  if (uPastOn > .5 && (s == 0 || s == 3 || s == 6)) { vec4 e = uPast * vec4(vEye, 1.); a *= clamp((textureLod(tPastZ, e.xy / e.w * .5 + .5, 0.).r - e.w) * 2.5, 0., 1.); }
+  // khói, lửa, quầng chạm sàn thì mờ dần chứ không bị sàn cắt thành vạch thẳng. Cần độ sâu khung trước: có ở mọi mức giữ độ sâu (che khuất, không khí, phản chiếu hay gộp khung)
+  if (uDeepOn > .5 && (s == 0 || s == 3 || s == 6)) { vec4 e = uPast * vec4(vEye, 1.); a *= clamp((textureLod(tPastZ, e.xy / e.w * .5 + .5, 0.).r - e.w) * 2.5, 0., 1.); }
   if (a < .003) discard;
-  gl_FragColor = vec4(c, a);
+  gl_FragColor = vec4(c * vLit, a);
 }`;
 
 /** Một lô tấm instanced, dựng lại nội dung mỗi khung: begin, push..., end. */
@@ -58,13 +85,16 @@ export class Sprites {
   private n = 0; private cap: number;
   /** `patch`: game vá thêm vào vật liệu (uốn cong thế giới chẳng hạn), qua `#include <project_vertex>` */
   constructor(cap: number, additive: boolean, order = 10, patch: <M extends THREE.Material>(m: M) => M = (m) => m) {
-    this.cap = cap;
+    this.cap = cap; LIT.used = true;
+    // lửa, tia, quầng (cộng sáng) tự phát sáng nên không ăn đèn
+    const uniforms: Record<string, THREE.IUniform> = { tPastZ: PAST.tPastZ, uPast: PAST.uPast, uDeepOn: PAST.uDeepOn };
+    if (!additive) { uniforms.uPSky = LIT.sky; for (const i of EACH) { uniforms[`uPL${i}`] = LIT.at[i]; uniforms[`uPC${i}`] = LIT.color[i]; } }
     const q = new THREE.PlaneGeometry(1, 1);
     this.geo.index = q.index; this.geo.setAttribute('position', q.attributes.position);
     const make = (name: string, size: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * size), size); a.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute(name, a); return a; };
     this.pos = make('iPos', 4); this.dir = make('iDir', 4); this.col = make('iColor', 4); this.size = make('iSize', 2);
     this.geo.instanceCount = 0;
-    this.mesh = new THREE.Mesh(this.geo, patch(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tPastZ: PAST.tPastZ, uPast: PAST.uPast, uPastOn: PAST.uPastOn }, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending })));
+    this.mesh = new THREE.Mesh(this.geo, patch(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, ...(additive ? {} : { defines: { LIT_ON: LIT_GAIN.toFixed(3) } }), transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending })));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.userData.quick = `abs(vShape - ${SH.SPARK}.) < .5`;
   }
   begin(): void { this.n = 0; }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { vivid } from '@hub/core/render/env.ts';
 import { gloss, type Gloss } from '@hub/core/render/mirror.ts';
 import { moonLit } from './moon.ts';
+import { STONE } from './stone.ts';
 import { DITHER_MAIN, DITHER_PARS, LOWER_PARS, lowerVert, U } from './cutaway.ts';
 
 export const FIELD_PARS = /* glsl */ `
@@ -48,13 +49,37 @@ outgoingLight = roomShade(outgoingLight, vWp);
   m.customProgramCacheKey = () => `dg${wall === 'rim' ? 2 : wall === 'brick' ? 3 : wall ? 1 : 0}${rim}${keep < 1 ? keep : ''}`;
   return m;
 }
+/**
+ * Độ hạt của mặt đá, mặt gỗ dựng bằng code: nhám và nghiêng nhẹ theo toạ độ thế giới, nên ánh đuốc vỡ thành đốm li ti thay vì một mảng bóng phẳng. Chỉ đổi cách bắt sáng, không đổi màu.
+ * Đồ đã có vân đá (`stone`) thì khỏi. Hạt nhỏ hơn điểm ảnh thì tự tắt, mức Thấp bỏ hẳn nhánh này.
+ */
+export function grit<M extends THREE.MeshStandardMaterial>(m: M, rough = 0.16, tilt = 0.09): M {
+  const patch = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    patch.call(m, s, r);
+    s.uniforms.uStone = STONE;
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform float uStone;
+vec3 gritH(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx) - .5; }
+vec3 gritN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); const vec2 e = vec2(0., 1.);
+  return mix(mix(mix(gritH(i), gritH(i + e.yxx), f.x), mix(gritH(i + e.xyx), gritH(i + e.yyx), f.x), f.y), mix(mix(gritH(i + e.xxy), gritH(i + e.yxy), f.x), mix(gritH(i + e.xyy), gritH(i + e.yyy), f.x), f.y), f.z); }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+float gritK = uStone * clamp(1.6 - length(fwidth(vWp)) * 11., 0., 1.); vec3 gritV = vec3(0.);
+if (gritK > 0.) { gritV = (gritN(vWp * 3.1) * .6 + gritN(vWp * 8.7 + 5.) * .7) * gritK; roughnessFactor = clamp(roughnessFactor + gritV.x * ${(rough * 2).toFixed(3)}, .08, 1.); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+normal = normalize(normal + (viewMatrix * vec4(gritV, 0.)).xyz * ${(tilt * 2).toFixed(3)});`);
+  };
+  m.customProgramCacheKey = () => `${key}|grit${rough},${tilt}`;
+  return m;
+}
 export const surface = (p: THREE.MeshStandardMaterialParameters, wall: Wall = false, fresh = 1.3): THREE.MeshStandardMaterial =>
   vivid(patch(new THREE.MeshStandardMaterial({ roughness: 0.68, metalness: 0, ...p }), wall), fresh);
 
 /** Vật liệu chung cho hình dựng bằng code (tô màu đỉnh), sống suốt trang nên không tính vào tài nguyên của tầng. */
 export const MAT = {
-  solid: surface({ vertexColors: true }),
-  wall: surface({ vertexColors: true }, true),
+  solid: grit(surface({ vertexColors: true })),
+  wall: grit(surface({ vertexColors: true }, true)),
   metal: surface({ vertexColors: true, roughness: 0.34, metalness: 0.55 }),
   wallMetal: surface({ vertexColors: true, roughness: 0.34, metalness: 0.55 }, true),
   /** tán cây đang che quái */ thin: vivid(patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0 }), false, 0.16, 0.3), 1.3),

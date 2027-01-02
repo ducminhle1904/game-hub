@@ -41,7 +41,7 @@ Số khởi điểm là ba hàng ngày, chiều, đêm của `MOODS` trong `asse
 
 ## Che khuất và ánh sáng dội
 Tham số `ao`. Lớp tốn nhất của engine, nên Hầm Ngục và Đường Về tắt ở `medium`.
-- `radius` 1,1 đến 1,8 m, `power` 1,5 đến 1,9. `lamps` 0,7 (Hầm Ngục 0,9): độ đậm bóng của đèn. `maps: { count: 2, height: 4.2, flame: 0.45 }` cùng `maps: 1024` ở preset cho hai ngọn sáng nhất bóng thật, dài và mềm dần.
+- `radius` 1,1 đến 1,8 m, `power` 1,5 đến 1,9. `lamps` 0,7 (Hầm Ngục 0,9): độ đậm bóng của đèn. `maps: { count: 3, height: 4.2, flame: 0.45 }` cùng `maps: 1024` ở preset cho ba ngọn sáng nhất bóng thật, dài và mềm dần.
 - `reach` 3 m, `bounce` 0,35: tường đỏ hắt đỏ xuống sàn. Sảnh dùng 6 và 1,2 vì đảo to, nhìn từ xa.
 - `thickness` 0,6 m. Nhiều cành, cọc mảnh thì hạ (Đường Về 0,12), không thì sau cành cây có mảng tối.
 - `edge` 0,5: mép lồi sáng nhẹ. `water`: độ cao mặt nước, để vật chìm không có bóng khuất đậm.

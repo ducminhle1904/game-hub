@@ -15,7 +15,7 @@ export class Temporal {
   readonly motion: Motion;
   /** hai bộ đệm cỡ canvas thay phiên: hình đã gộp tới khung trước, và chỗ ghi khung này; alpha = đã gộp mấy khung */ readonly kept: readonly [Target, Target];
   /** nửa độ phân giải: vận tốc để nhoè; từng ô: nhanh nhất và chậm nhất trong ô, rồi trong chín ô quanh nó */ readonly flow: Target; readonly tile: Target; readonly spread: Target;
-  /** độ nhích của khung này theo phần của khung hình */ readonly nudge = new THREE.Vector2();
+  /** độ nhích của khung này theo phần của khung hình */ readonly nudge = new THREE.Vector2(); /** của khung trước */ readonly nudged = new THREE.Vector2();
   /** số khung đã vẽ */ frame = 0;
   private r: THREE.WebGLRenderer; private gl: WebGL2RenderingContext; private camera: THREE.PerspectiveCamera; private use: Use; private draw: () => void;
   /** ma trận chiếu chưa nhích: của khung này, của khung đã gộp gần nhất; và phép đổi từ khung này về khung đó */ private eye = new THREE.Matrix4(); private was = new THREE.Matrix4(); private back = new THREE.Matrix4();
@@ -39,14 +39,18 @@ export class Temporal {
     camera.updateMatrixWorld(); eye.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); at.setFromMatrixPosition(camera.matrixWorld);
     this.cut = this.old < 0 || at.distanceTo(this.last) > CUT; if (this.cut) this.was.copy(eye);
     this.back.copy(eye).invert().premultiply(this.was);
-    this.lens = [e[8], e[9]]; this.px = nudgeAt(this.frame++, W / w); this.nudge.set(this.px[0] / w, this.px[1] / h);
+    this.lens = [e[8], e[9]]; this.px = nudgeAt(this.frame++, W / w); this.nudged.copy(this.nudge); this.nudge.set(this.px[0] / w, this.px[1] / h);
     e[8] -= this.nudge.x * 2; e[9] -= this.nudge.y * 2;
     this.motion.begin();
   }
+  /** khung này vừa chuyển cảnh: đừng lấy gì của khung trước */
+  get fresh(): boolean { return this.cut; }
   /** trả ống kính về chỗ cũ */
   release(): void { const e = this.camera.projectionMatrix.elements; [e[8], e[9]] = this.lens; }
   /** Đo vận tốc các vật tự động đậy. Gọi ngay sau khi vẽ cảnh, lúc three còn cầm GL. */
   measure(scene: THREE.Object3D, depth: THREE.Texture): void { this.motion.draw(scene, depth, this.camera.near, this.camera.far, this.eye, this.was); }
+  /** những gì `AO_KEEP` cần để lần về chỗ cũ của từng điểm */
+  track(s: Shader): void { const c = this.camera; s.tex('tVel', rawTexture(this.r, this.motion.texture)).set('uBack', this.back).num('uNF', c.near * c.far, c.far, c.far - c.near).num('uNudge', this.nudge.x, this.nudge.y, this.nudged.x, this.nudged.y); }
   /** những gì bước đắp sáng cần để ghi kèm vận tốc từng điểm */
   trail(s: Shader): void { s.tex('tVel', rawTexture(this.r, this.motion.texture)).tex('tPast', rawTexture(this.r, this.motion.past)).set('uBack', this.back).num('uNudge', this.nudge.x, this.nudge.y); }
   /** Gộp khung này (`lit`: đã có bóng khuất, ánh sáng dội, không khí; lớp kèm là vận tốc) vào hình cũ. Trả hình cỡ canvas. */

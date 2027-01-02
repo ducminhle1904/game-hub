@@ -30,7 +30,8 @@ Cảnh mới giữ dưới **5 ms ở `high`, 4 ở `medium`, 2,5 ở `low`, 60 
 | Mờ mép (`tilt`) | 0,07 |
 | Gộp khung (`taa`) ở Hầm Ngục, đã tính cả phần bớt nhờ bỏ `msaa` | 0,65 đến 0,95 |
 | Nhoè chuyển động (`shutter`) | 0,25 đến 0,28 |
-| Bóng thật của hai ngọn đuốc (`ao.maps`) | 0,05 đến 0,17 |
+| Bóng thật của hai ngọn đuốc (`ao.maps`), Hầm Ngục nay dùng ba | 0,05 đến 0,17 |
+| Đợt 02/01/2027 (bóng chạm, gộp bóng khuất, tháp độ sâu, không khí lọc theo độ sâu, ngọn đuốc thứ ba, hạt của mặt đá) | Hầm Ngục thêm 0,9 đến 1,1, Câu Cá và sảnh thêm chừng 0,5 |
 
 Hạ `ao` từ 4 xuống 3 chỉ bớt 0 đến 0,14 ms: muốn rẻ hẳn thì phải tắt. Phần còn lại, thường quá nửa, là vẽ chính cảnh của game.
 

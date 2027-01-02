@@ -15,6 +15,7 @@ Chỉ chứa thứ ít nhất hai game cần, hoặc hạ tầng nhiều ngườ
 | `render/shake.ts` | `pipe.shaker`: rung, giật, bật góc nhìn bằng ma trận chiếu rồi trả lại, nên phép ngắm và nhãn tên không lệch |
 | `render/flare.ts` | `pipe.flare`: ánh chớp hắt lên cảnh và sóng méo hình, tính ở bước cuối của hậu kỳ. Không phải đèn thật |
 | `render/particles.ts` | Bể hạt vẽ bằng shader: 8 hình (`SH`), 2 lệnh vẽ cho tất cả, trống thì không vẽ |
+| `render/webgpu.ts`, `webgpu-pipeline.ts`, `webgpu-particles.ts` | Backend WebGPU: dò máy, chọn backend, hậu kỳ TSL, hạt bay bằng compute shader. Mục WebGPU |
 | `render/governor.ts` | Thuần: từ nhịp khung hình quyết định độ phân giải động và đề nghị mức (`suggest`) cho chế độ Tự động |
 | `render/loss.ts` | Thuần: mất WebGL context thì chờ bao lâu, hạ mức nào, khi nào báo |
 | `render/geometry.ts` | Dựng hình low poly tô màu đỉnh, pháp tuyến mượt theo góc |
@@ -54,17 +55,26 @@ Dịch một shader mất tới 80 ms, cả cảnh từng làm trang đứng g�
 - Bộ đệm giữ màu tuyến tính HDR. `ShaderMaterial` tự viết ghi thẳng màu tuyến tính, đừng nén sáng hay đổi sang sRGB.
 - Trời vẽ sau cùng (`renderOrder` lớn), nằm ở mặt cắt xa (`gl_Position = (...).xyww`), để chỉ tô chỗ còn trống.
 - Quầng sáng lấy mọi `PointLight` trong cảnh. Đèn không có thân đèn thì `light.userData.halo = 0`, số khác là hệ số. Đèn game tự tính trong shader thì khai ở `air.extra`.
-- `gloss()` và `vivid()` bọc ngoài `onBeforeCompile`: gọi sau khi đã vá xong. Mặt nước tự viết thì chỉ gọi `mirror()` ở chỗ tia có thể trúng vật, như `uSolid` ở `apps/hub/scene/sea.ts`: mỗi tia tới 20 lượt đọc độ sâu. `mirror()` coi mọi thứ ngang hoặc thấp hơn gốc tia là chính mặt gương nên bỏ qua: chỉ dùng cho mặt nằm ngang.
+- `gloss()` và `vivid()` bọc ngoài `onBeforeCompile`: gọi sau khi đã vá xong. Mặt nước tự viết thì chỉ gọi `mirror()` ở chỗ tia có thể trúng vật, như `uSolid` ở `apps/hub/scene/sea.ts`: mỗi tia tới vài chục lượt đọc độ sâu. Tia nhảy qua khoảng trống nhờ tháp độ sâu (`MIN_Z`, `HIZ` bậc trong `tPastZ`). `mirror()` coi mọi thứ ngang hoặc thấp hơn gốc tia là chính mặt gương nên bỏ qua: chỉ dùng cho mặt nằm ngang.
 - **Gộp khung** (`taa: true` ở preset, `temporal.ts`): ống kính nhích dưới một điểm ảnh mỗi khung rồi trộn với các khung trước. Hết răng cưa và lấm tấm, nét hơn cỡ bộ đệm vẽ, nên để `msaa: 0` và hạ `dpr` được. Mới có Hầm Ngục dùng, ở `high` và `ultra`. Bật cho game khác thì xem bốn chỗ hay hỏng:
   - Vật trong suốt bám theo nhân vật (vòng dưới chân) bị coi là nằm trên sàn nên kéo vệt: khai `mesh.userData.drift` như `fx-decals.ts` của Hầm Ngục. Vật đặc, vật có xương, lô gộp thì core tự đo (`motion.ts`).
   - Vật mảnh một hai điểm ảnh mà bay nhanh (mưa, tia lửa) bị coi là nhiễu rồi biến mất, không báo lỗi gì: đặt `mesh.userData.quick = 'true'`, hoặc một điều kiện trên varying. Hạt `SPARK` của `particles.ts` đã khai sẵn. Nửa bề rộng vạch phải cỡ một điểm ảnh, không thì đứt đoạn.
   - Hoa văn cắt bằng `step()` thì gãy khi chuyển động: dùng `smoothstep` rộng một `fwidth`; nét mảnh hơn hai điểm ảnh thì vẽ rộng ra và nhạt đi.
   - Hoa văn chấm để nhìn xuyên phải đổi ô mỗi khung (`SIFT` ở `gfx.ts` của Hầm Ngục), không thì chấm đứng yên và không trộn được.
 - **Nhoè chuyển động** (`shutter`, giây; cần `taa`): vật tự đi nhoè trọn, camera dời chỉ nhoè 40%. Người chơi chọn giảm chuyển động thì đặt `pipe.calm = true`.
-- **Bóng thật của đuốc** (`ao.maps`, cần `maps` ở preset): hai ba ngọn sáng nhất gần chỗ đang nhìn, tự đổi ngọn khi người chơi đi. Đèn gắn tường phải có `light.userData.shade = [x, z]` để mắt nhìn của bản đồ dời ra khỏi mũ tường.
+- **Bóng thật của đuốc** (`ao.maps`, cần `maps` ở preset): tối đa ba ngọn sáng nhất gần chỗ đang nhìn, tự đổi ngọn khi người chơi đi. Đèn gắn tường phải có `light.userData.shade = [x, z]` để mắt nhìn của bản đồ dời ra khỏi mũ tường.
+- **Bóng chạm** (`ao.contact`): vài bước dò ngắn trên màn hình về phía nắng, trăng, chỉ thêm ở chỗ bản đồ bóng còn để sáng. Bóng khuất, ánh dội, bóng đèn gộp qua các khung khi có `taa` (`AO_KEEP`).
+- **Khói ăn đèn** (`LIT` ở `particles.ts`): hạt `SMOKE` trộn thường nhận tám đèn đáng kể nhất, ở mọi mức; hạt cộng sáng thì không. Shader cần độ sâu khung trước mà không cần ảnh soi thì hỏi `PAST.uDeepOn`, đừng hỏi `uPastOn`.
 - `soften()` ở `geometry.ts`: mép vát trông như bo tròn mà không thêm tam giác. Làm lúc món được dùng lần đầu, làm cả kho một lượt thì đứng trang.
 - Lớp nào chỉ hiện ở một vùng (gần bờ, ban đêm, ở xa) thì đặt trong `if` của đúng vùng đó. Đạo hàm (`fwidth`, `dFdx`) phải lấy ngoài mọi nhánh.
 - Tam giác nhỏ hơn vài điểm ảnh làm mỗi điểm bị tô nhiều lần khi khử răng cưa 4 mẫu: lưới đất, nước phải thưa dần theo khoảng cách.
+
+## WebGPU
+`await openPipeline({ ...như createPipeline, gpu: { grade }, chosen })`: vẽ bằng `WebGPURenderer` khi máy có và cảnh hợp, không thì trả đúng `createPipeline`. Phân biệt bằng `pipe.backend`.
+- **Bốn game và sảnh đang chạy WebGL2**, kể cả trên máy có WebGPU: `WebGPURenderer` không đọc GLSL, mà `onBeforeCompile`, `ShaderMaterial`, `gloss`, `vivid`, cỏ và hậu kỳ của core đều là GLSL. `unfit()` thấy một vật liệu như vậy là chọn WebGL2. Muốn chuyển một game thì viết lại các vật liệu đó bằng TSL.
+- Bản WebGPU chưa có quầng đèn, sương, mặt soi, gộp khung. Hạt: `pipe.particles(n)`, cùng `Spec` và cùng công thức với `Particles`; sửa đường bay bên này thì sửa bên kia.
+- Phải quyết định trước khi đụng canvas. WebGPU hỏng giữa lúc dựng thì canvas bị thay bằng bản sao: lấy lại ở `pipe.renderer.domElement`.
+- Thử ở `/packages/core/dev-gpu.html?want=auto|webgpu|webgl2` (`&glsl`, `&break`); `await dev.check()` so đường bay tính bằng GPU với CPU.
 
 ## Khoảnh khắc
 Cú nổ, cú đánh, trùm gục. Game khai bảng `MOMENTS` ở `client/src/feel.ts` (Câu Cá: `src/feel.ts`), rồi gọi `fire` ngay chỗ đang phát tiếng và tung hạt của sự kiện đó. Muốn chỉnh một cú thì sửa một dòng trong bảng.

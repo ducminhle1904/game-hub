@@ -97,7 +97,7 @@ void main(){ vec3 ray = vW - cameraPosition; ray /= max(-ray.y, 1e-3);
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.Float32BufferAttribute(shafts, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); sg.setAttribute('aKind', new THREE.Float32BufferAttribute(kinds, 1)); sg.setAttribute('aBase', new THREE.Float32BufferAttribute(base, 3));
     const lean = { value: new THREE.Vector3(lx, SHAFT_H, lz) };
-    const uni = { uRev: U.rev, uTime: U.time, ...FIELD_UNI, uRay: U.ray, uSpark: U.spark, uDust: U.dust, uLean: lean, tPastZ: PAST.tPastZ, uPastOn: PAST.uPastOn };
+    const uni = { uRev: U.rev, uTime: U.time, ...FIELD_UNI, uRay: U.ray, uSpark: U.spark, uDust: U.dust, uLean: lean, tPastZ: PAST.tPastZ, uDeepOn: PAST.uDeepOn };
     const shaft = add(sg, new THREE.ShaderMaterial({
       uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: `attribute float aKind; attribute vec3 aBase; uniform vec3 uLean; varying float vKind, vZ, vSeed; varying vec2 vUv; varying vec3 vWp;
@@ -105,7 +105,7 @@ void main(){ vKind = aKind; vUv = uv; vec3 p = position; vSeed = fract(aBase.x *
   if (aKind < .5) { p = vec3(aBase.x, 0., aBase.y) + uLean * uv.y;
     p += normalize(cross(uLean, cameraPosition - p)) * uv.x * aBase.z * mix(2.9, 1.25, uv.y); }
   vWp = p; vec4 mv = viewMatrix * vec4(p, 1.); vZ = -mv.z; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `varying float vKind, vZ, vSeed; varying vec2 vUv; varying vec3 vWp; uniform float uTime, uPastOn; uniform vec3 uRay, uSpark; uniform highp sampler2D tPastZ; ${NOISE} ${FIELD_PARS}
+      fragmentShader: `varying float vKind, vZ, vSeed; varying vec2 vUv; varying vec3 vWp; uniform float uTime, uDeepOn; uniform vec3 uRay, uSpark; uniform highp sampler2D tPastZ; ${NOISE} ${FIELD_PARS}
 void main(){
   if (vKind > .5) { vec2 g = vWp.xz * 7., c = floor(g); float r = h(c), tw = pow(max(sin(uTime * (1.2 + r) + r * 40.), 0.), 8.);
     float spark = step(.93, r) * tw * smoothstep(.3, .05, length(fract(g) - .5)) * smoothstep(1., .4, length(vUv));
@@ -116,7 +116,7 @@ void main(){
   float bell = exp(-x * x * 4.6) * (1. - smoothstep(.55, 1., abs(x))), fall = smoothstep(.02, .3 + .45 * wide, y) * (1. - smoothstep(.45, .98, y));
   float k = bell * fall * rays * smoke;
   // mờ khi sát vật phía sau (độ sâu khung trước, mét)
-  if (uPastOn > .5) k *= smoothstep(0., 1.6, textureLod(tPastZ, gl_FragCoord.xy / (vec2(textureSize(tPastZ, 0)) * 2.), 0.).r - vZ);
+  if (uDeepOn > .5) k *= smoothstep(0., 1.6, textureLod(tPastZ, gl_FragCoord.xy / (vec2(textureSize(tPastZ, 0)) * 2.), 0.).r - vZ);
   gl_FragColor = vec4(roomShade(uRay * k * .42, vWp), 1.); }`,
     }));
     shaft.renderOrder = 6; shaft.frustumCulled = false;

@@ -7,8 +7,10 @@ export const PAST = {
   tPast: { value: new THREE.ExternalTexture() }, tPastZ: { value: new THREE.ExternalTexture() },
   /** lớp bloom của khung trước: chỉ còn lửa, phép, đèn, đã nhoè sẵn */ tGlow: { value: new THREE.ExternalTexture() },
   /** không gian camera bây giờ -> khung hình trước */ uPast: { value: new THREE.Matrix4() }, uEyeW: { value: new THREE.Matrix4() }, uPastOn: { value: 0 },
+  /** 1 = có độ sâu khung trước (`tPastZ`, `uPast`), kể cả ở mức không bật `mirror`: hạt, luồng sáng mờ dần khi chạm vật */ uDeepOn: { value: 0 },
   /** 0..1, mỗi khung một số: có gộp khung (`taa`) thì tia soi lệch ngẫu nhiên, trộn lại thành nhoè mềm. 0 = không lệch */ uStir: { value: 0 },
 };
+/** số bậc của tháp độ sâu trong `tPastZ`: post.ts dựng đúng chừng này */ export const HIZ = 6;
 /** tia lệch nhiều nhất chừng này (tang của góc) khi `blur` = 1 */ const SCATTER = 0.16;
 
 /** Cho shader tự viết: thêm `PAST` vào uniform rồi gọi. `at`, `dir` ở không gian camera, `blur` 0 = gương. Trả màu tuyến tính và độ tin 0..1. */
@@ -33,28 +35,42 @@ vec4 mirror(vec3 at, vec3 dir, float near, float far, float fade, float blur) {
   vec4 A = uPast * vec4(at, 1.), D = uPast * vec4(dir, 0.); float a = near; bool behind = false;
   // mắt cao hơn mặt gương bao nhiêu, tia dốc lên bao nhiêu, một điểm của bản đồ độ sâu rộng bao nhiêu ở cách mắt 1 m
   vec3 up = (vec4(0., 1., 0., 0.) * uEyeW).xyz; float eye = -dot(at, up), rise = dot(dir, up), px = 2. / (length(vec3(uPast[0].y, uPast[1].y, uPast[2].y)) * float(textureSize(tPastZ, 0).y));
+  // Dò theo tháp độ sâu (Hi-Z). Mỗi chặng hỏi bậc mà bốn ô phủ kín cả chặng: điểm gần mắt nhất trong đó còn nằm sau tia thì chắc chắn trống, đi tiếp ngay.
+  // Chặng có vật mới dò kỹ từng khúc ở bậc nhỏ nhất, nên cột, lan can mảnh không lọt giữa hai bước như khi bước thưa. Chia chặng theo độ dài chứ không nhảy theo ô:
+  // nhảy theo ô thì hai điểm kề nhau trên mặt nước dừng ở hai chỗ khác nhau, ảnh soi thành lấm tấm, mà tia đi sát mặt thì hết lượt trước khi tới đâu.
+  vec2 full = vec2(textureSize(tPastZ, 0)); float from = near; vec4 c0 = A + D * near; vec2 p0 = (c0.xy / c0.w * .5 + .5) * full;
   for (int i = 1; i <= MIRROR_STEPS; i++) {
-    float k = float(i) / float(MIRROR_STEPS), b = near + (far - near) * k * k, step = b - a; vec4 c = A + D * b;
-    vec2 u = c.xy / c.w * .5 + .5;
+    float k = float(i) / float(MIRROR_STEPS), b = near + (far - near) * k * k, span = b - from, begin = from; vec4 c = A + D * b;
+    vec2 u = c.xy / c.w * .5 + .5, p1 = u * full, lo2 = min(p0, p1), hi2 = max(p0, p1); float deep = max(c0.w, c.w), wide = max(hi2.x - lo2.x, hi2.y - lo2.y);
     if (c.w <= 0. || u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) break;
+    p0 = p1; c0 = c; from = b;
+    int lod = int(ceil(log2(max(wide, 1.))));
+    if (lod < ${HIZ}) {
+      ivec2 top = textureSize(tPastZ, lod) - 1, q0 = clamp(ivec2(lo2) >> lod, ivec2(0), top), q1 = clamp(ivec2(hi2) >> lod, ivec2(0), top);
+      float z = min(min(texelFetch(tPastZ, q0, lod).r, texelFetch(tPastZ, q1, lod).r), min(texelFetch(tPastZ, ivec2(q0.x, q1.y), lod).r, texelFetch(tPastZ, ivec2(q1.x, q0.y), lod).r));
+      if (deep <= z) { a = b; behind = false; continue; }
+    }
+   for (int n = 1; n <= 2; n++) {
+    float e = begin + span * float(n) / 2., step = e - a; c = A + D * e; u = c.xy / c.w * .5 + .5;
     float z = textureLod(tPastZ, u, 0.).r, gap = c.w - z;
     // Bản đồ độ sâu có cả chính mặt gương. Nhìn xiên thì một điểm của nó trải dài cả gang tay, tia đi sát mặt bị tính là đã lún và cả mặt nước thành sọc ngang.
     // Nên hỏi độ cao của thứ vừa đọc được: ngang mặt gương thì đó là mặt gương, tia vẫn thoáng.
-    if (gap <= 0. || eye + (rise * b - eye) * z / c.w < c.w * px + .01) { a = b; behind = false; continue; } // đã lún nhẹ thì giữ mốc trước đó, để bước dò đôi còn khoanh đúng chỗ cắt
+    if (gap <= 0. || eye + (rise * e - eye) * z / c.w < c.w * px + .01) { a = e; behind = false; continue; } // đã lún nhẹ thì giữ mốc trước đó, để bước dò đôi còn khoanh đúng chỗ cắt
     // chừa sai số của độ sâu nửa độ phân giải, không thì tia vừa rời mặt sàn đã "chạm" chính sàn
     if (behind || gap < .02 + c.w * .002 || gap > step * 1.2 + .3) continue;
-    float lo = a, hi = b;
-    for (int j = 0; j < 6; j++) { float m = (lo + hi) * .5; c = A + D * m; u = c.xy / c.w * .5 + .5; if (c.w > pastZ(u)) hi = m; else lo = m; }
+    float lo = a, hi = e;
+    for (int j = 0; j < 5; j++) { float m = (lo + hi) * .5; c = A + D * m; u = c.xy / c.w * .5 + .5; if (c.w > pastZ(u)) hi = m; else lo = m; }
     // Đi thêm vài phân: chạm thật thì tia vẫn sát mặt vật; hở hẳn ra tức là nó chui SAU rìa vật (gầm bàn, sau ghế), camera không thấy chỗ đó nên không được bịa.
     // Hỏi ngay tại chỗ chạm thì không phân biệt được: nội suy biến rìa vật thành một dốc liền.
     // ngưỡng nới theo sai số của bước dò: tia đi xa bước dài cả chục mét, ngưỡng cứng thì điểm trúng điểm trượt thành lấm tấm
-    float slack = step / 40.; c = A + D * (hi + .05); u = c.xy / c.w * .5 + .5;
+    float slack = span / 40.; c = A + D * (hi + .05); u = c.xy / c.w * .5 + .5;
     vec4 part, z4 = pastQuad(u, part); float real = 1. - smoothstep(.07 + slack, .2 + slack * 2., c.w - dot(z4, part));
     if (real <= 0.) { behind = true; continue; }
     // sát rìa vật thì vài điểm trong bốn điểm đã là nền phía sau: mờ dần theo phần còn trúng, không thì rìa ảnh soi là bậc thang
     real *= clamp(dot(vec4(lessThan(abs(c.w - z4), vec4(.2 + slack * 2. + c.w * .012))), part) * 2. - 1., 0., 1.);
-    vec2 e = smoothstep(vec2(0.), vec2(.1), u) * smoothstep(vec2(0.), vec2(.1), 1. - u);
-    return vec4(textureLod(tPast, u, blur * log2(1. + hi * 4.)).rgb, e.x * e.y * max(1. - b / fade, 0.) * real);
+    vec2 rim = smoothstep(vec2(0.), vec2(.1), u) * smoothstep(vec2(0.), vec2(.1), 1. - u);
+    return vec4(textureLod(tPast, u, blur * log2(1. + hi * 4.)).rgb, rim.x * rim.y * max(1. - hi / fade, 0.) * real);
+   }
   }
   return vec4(0.);
 }

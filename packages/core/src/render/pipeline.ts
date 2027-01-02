@@ -12,6 +12,8 @@ import { alphaProbe } from './probe.ts';
 import { Shaker } from './shake.ts';
 import { CLOUD, patchSun } from './shadow.ts';
 import { Stream } from './stream.ts';
+import { plan, probeGpu, type Backend } from './webgpu.ts';
+import type { GpuPart, GpuPipe } from './webgpu-pipeline.ts';
 
 export interface Preset {
   /** mật độ vẽ cảnh, không quá mật độ màn hình */ dpr: number; /** canvas lớn hơn bộ đệm vẽ nhiều nhất chừng này lần, bước cuối phóng nét lên. Mặc định 1,6; 1 = bỏ bước đó, để trình duyệt phóng */ grow?: number;
@@ -170,7 +172,7 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   }, { signal: off.signal });
 
   const api = {
-    renderer,
+    /** đang vẽ bằng gì, xem `openPipeline` */ backend: 'webgl2' as const, renderer,
     /** rung, giật, bật góc nhìn; thường gọi qua `juice.ts` */ shaker, /** ánh chớp, sóng ép; thường gọi qua `juice.ts` */ flare,
     /** người chơi không muốn hình nhoè khi chuyển động */ calm: false,
     get level() { return level; }, get preset() { return preset; }, get scale() { return gov.scale; },
@@ -247,4 +249,33 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   };
   // công cụ quay phim, chụp ảnh không biết trang nào giữ pipeline ở đâu: tìm qua canvas để chờ `settle`
   return Object.assign(o.canvas, { pipe: api }).pipe;
+}
+export type Pipe<Q extends string, P extends Preset> = ReturnType<typeof createPipeline<Q, P>>;
+
+/**
+ * Như `createPipeline`, nhưng vẽ bằng WebGPU khi máy có và cảnh hợp; không thì trả đúng `createPipeline` trên canvas chưa ai đụng tới.
+ * Bày xong vật liệu của cảnh rồi mới gọi: cảnh còn vật liệu GLSL (`ShaderMaterial`, `gloss`, `vivid`, cỏ) là dùng WebGL2. `gpu`: phần viết bằng TSL, không có cũng dùng WebGL2.
+ * `chosen` báo đã chọn gì, và vì sao không phải WebGPU.
+ */
+export async function openPipeline<Q extends string, P extends Preset>(o: PipelineOptions<Q, P> & { backend?: Backend; gpu?: GpuPart; chosen?(backend: 'webgpu' | 'webgl2', why: string | null): void }): Promise<Pipe<Q, P> | GpuPipe<Q, P>> {
+  let why = plan(o.backend ?? 'auto', !!o.gpu, o.scene);
+  if (why === null) {
+    const got = await probeGpu();
+    if (got.ok) {
+      try {
+        const { createGpuPipeline } = await import('./webgpu-pipeline.ts');
+        const pipe = await createGpuPipeline(o, o.gpu!, got.device, (reason) => {
+          if (o.failed) o.failed(); else showLost(`WebGPU: ${reason}`, () => { o.save?.(); location.reload(); });
+        });
+        o.chosen?.('webgpu', null);
+        return pipe;
+      } catch (e) {
+        got.device.destroy(); why = `không dựng được WebGPU: ${(e as Error).message}`;
+        // canvas đã nhận context WebGPU thì không quay lại WebGL2 được: thay bằng canvas mới y hệt ở đúng chỗ đó (`pipe.renderer.domElement`). Hỏi bằng đúng thuộc tính three sẽ xin, vì hỏi là tạo luôn
+        if (!o.canvas.getContext('webgl2', { alpha: true, depth: false, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false })) { const fresh = o.canvas.cloneNode() as HTMLCanvasElement; o.canvas.replaceWith(fresh); o = { ...o, canvas: fresh }; }
+      }
+    } else why = got.why;
+  }
+  o.chosen?.('webgl2', why);
+  return createPipeline(o);
 }
