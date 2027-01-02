@@ -14,11 +14,11 @@ import { addZone, ignite } from './zones.ts';
 export interface Flight { obj: ObjDef; by: Player; at: number; to: V2; from: V2 }
 
 const CARRY: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'lantern']);
-const USABLE: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'chest', 'camp', 'stairs', 'lever', 'mirror', 'altar', 'brazier', 'cloth', 'glass', 'candle', 'pylon', 'valve', 'lantern', 'stalk', 'drum', 'censer', 'burrow']);
+const USABLE: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'chest', 'camp', 'stairs', 'lever', 'mirror', 'altar', 'brazier', 'cloth', 'glass', 'candle', 'pylon', 'valve', 'lantern', 'stalk', 'drum', 'censer', 'burrow', 'turn']);
 /** món mà đòn đánh chạm tới được */
-const STRUCK: ReadonlySet<ObjKind> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree', 'ball', 'censer']);
-/** cây chỉ trúng đòn khi còn đứng, quả cầu khi còn trên sân, lư hương khi đang sẵn sàng */
-export const solidTarget = (o: ObjDef): boolean => (o.kind === 'tree' || o.kind === 'ball' || o.kind === 'censer' ? o.st === 0 : o.st !== 2);
+const STRUCK: ReadonlySet<ObjKind> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree', 'ball', 'censer', 'turn']);
+/** cây chỉ trúng đòn khi còn đứng, quả cầu khi còn trên sân, lư hương khi đang sẵn sàng, mâm đá khi còn xoay được */
+export const solidTarget = (o: ObjDef): boolean => (o.kind === 'tree' || o.kind === 'ball' || o.kind === 'censer' || o.kind === 'turn' ? o.st === 0 : o.st !== 2);
 /** bán kính món lúc xét trúng đòn */
 export const girth = (o: ObjDef, usual: number): number => (o.kind === 'ball' ? BALL.r : o.kind === 'censer' ? SMOKE.body : usual);
 
@@ -35,6 +35,7 @@ function nearest(g: Game, p: Player): ObjDef | null {
     if (o.kind === 'stalk' && o.st !== 1 && o.st !== 4) continue;
     if (o.kind === 'drum' && o.st !== 1) continue;
     if (o.kind === 'censer' && o.st !== 0) continue;
+    if (o.kind === 'turn' && o.st !== 0) continue;
     if ((o.kind === 'glass' && o.st === 2) || (o.kind === 'candle' && o.st !== 1)) continue;
     // khăn đang đeo: bấm E lúc không gần món nào thì cởi ra
     if (o.kind === 'cloth' && o.st !== 0) { if (o.st === 1 && o.v === p.id && !best) best = o; continue; }

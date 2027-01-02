@@ -1,20 +1,22 @@
 // ?trick=objs|veil: dựng các món mới của trò tách người cạnh chỗ xuất hiện (&st=0|1|2, &ev=knock|crackOpen|snuff|guide).
 // ?ch=3&n=2&raft=<0|1|2>[&dist=m][&off=m][&go=m/giây][&end=m][&hint=1|2][&red][&calm]: bè của chặng đó đang trôi, người đứng giữa bè.
+// ?ch=4&n=2&kieu=<chặng 0..9>[&dist=m][&go=m/giây][&mood=go|stop|back][&route=0|1][&open=0..100][&fate=saved|slain]: kiệu ở đúng chỗ đó, người đứng cạnh. dev.rope(), dev.rock(), dev.kieu('roar') bật từng chuyện.
 // Trang xem thử cảnh: ?n=1&seed=7&size=2[&ch=2|3][&q=high][&shot]. WASD đi, Space lướt, chuột phải xoay, lăn chuột zoom, phím 1..9 đổi trạng thái món đồ.
 import * as THREE from 'three';
 import { CHAPTER_IDS } from '../../shared/chapters.ts';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { newMove, step, World } from '../../shared/world.ts';
-import { BAMBOO, DT, FELL, SMOKE } from '../../shared/config.ts';
+import { BAMBOO, DT, FELL, KIEU, SMOKE } from '../../shared/config.ts';
 import { bandOf } from '../../shared/bamboo.ts';
 import { potRest } from '../../shared/smoke.ts';
 import { crushZone, fellYaw } from '../../shared/fell.ts';
-import { BTN, type ObjKind, type ObjState, type GameEvent, type FloorData, type SnapEnemy } from '../../shared/types.ts';
+import { BTN, EF, ENEMY_KINDS, type EnemyKind, type Fate, type ObjKind, type ObjState, type GameEvent, type FloorData, type SnapEnemy } from '../../shared/types.ts';
 import { Fx } from './render/fx.ts';
 import type { FxCtx } from './contracts.ts';
 import { createJuice } from '@hub/core/juice.ts';
 import { MOMENTS } from './feel.ts';
 import { trace } from '../../shared/beam.ts';
+import { boulderLane } from '../../shared/kieu.ts';
 import { course, midOf } from '../../shared/raft.ts';
 import { Gfx, HOT, IsoRig } from './render/gfx.ts';
 import { Stage } from './render/stage.ts';
@@ -135,6 +137,38 @@ function raftFrame(dt: number): void {
   r.view = t; r.crew = { people: [move], foes: q.has('red') ? [{ x: move.x + 8, z: move.z }] : [], calm: q.has('calm') };
 }
 
+// ── Kiệu không cần server ──
+const walk = { dist: +(q.get('dist') ?? 0), v: +(q.get('go') ?? 0) }, puppets: SnapEnemy[] = [];
+function kieuFrame(dt: number): void {
+  const k = stage.kieu; if (!k || !q.has('kieu')) return;
+  walk.dist = Math.min(k.track.len, Math.max(0, walk.dist + walk.v * dt)); k.push(t, [walk.dist, walk.v]); k.update(dt, now, t, puppets);
+}
+const kieuSay = (what: 'go' | 'stop' | 'back' | 'roar'): void => stage.kieu!.event({ k: 'kieu', what, obj: floor.kieu!.kieu, n: 1 }, now);
+const puppet = (kind: EnemyKind, x: number, z: number): SnapEnemy => { const a = stage.kieu!.at, e: SnapEnemy = [900 + puppets.length, ENEMY_KINDS.indexOf(kind), x, z, Math.atan2(a.x - x, a.z - z), 1000, 0, 0, 0]; puppets.push(e); return e; };
+/** quăng dây trong `dur` giây, trúng thì kéo lùi, `hold` giây sau thì đứt */
+function rope(dur = 0.9, hold = 1.5): void {
+  const a = stage.kieu!.at, e = puppet('snatcher', a.x + 5, a.z + 2.5), say = (d: number) => ({ k: 'eatk', id: e[0], n: 1, dur: d }) as GameEvent;
+  setTimeout(() => stage.kieu!.event(say(dur), now), 50);
+  setTimeout(() => { e[6] = EF.OPEN; walk.v = -0.6; kieuSay('back'); }, dur * 1000); setTimeout(() => { e[6] = 0; walk.v = 1.2; kieuSay('go'); }, (dur + hold) * 1000);
+}
+/** nhấc đá `up` giây rồi lăn `len` m về phía kiệu */
+function rock(up = 1, len = 16): void {
+  const a = stage.kieu!.at, e = puppet('roller', a.x + 11, a.z + 4), t0 = now + 0.05;
+  setTimeout(() => stage.kieu!.event({ k: 'eatk', id: e[0], n: 1, dur: up } as GameEvent, now), 50);
+  const lane = (tid: number, t1: number, roll?: number): void => fx.event({ k: 'tele', tid, kind: 'danger', shape: boulderLane(len), x: e[2], z: e[3], yaw: e[4], t0: now, t1, roll } as GameEvent, ctx);
+  lane(8000, t0 + up); setTimeout(() => { fx.event({ k: 'teleEnd', tid: 8000, hit: true }, ctx); lane(8001, now + len / KIEU.boulder.speed - 0.4, KIEU.boulder.speed); }, up * 1000 + 50);
+  setTimeout(() => stage.kieu!.event({ k: 'kieu', what: 'rock', obj: e[0], x: e[2], z: e[3], yaw: e[4], t: now, len } as GameEvent, now), up * 1000 + 50);
+}
+function kieuStart(): void {
+  const k = stage.kieu!, leg = +q.get('kieu')!, K = floor.kieu!, route = +(q.get('route') ?? 0);
+  k.onDust = (x, z, a) => fx.dust(x, z, a); k.onBreak = (x, z) => { fx.thud(x, z, true); fx.dust(x, z, 1); };
+  for (const r of floor.rooms) reveal(r.id, true);
+  for (const o of floor.objs) if (o.kind === 'door') set(o.id, 0, undefined, true);
+  set(K.kieu, leg, route, true); if (q.has('open')) set(K.gate.stairs, 0, +q.get('open')!, true);
+  if (q.has('mood')) kieuSay(q.get('mood') as 'go'); k.push(t, [walk.dist, walk.v]); for (let i = 0; i < 90; i++) k.update(1 / 30, now, t, puppets);
+  gfx.dawn(k.track.progress, true); go(k.at.x + 2.6, k.at.z + 1);
+}
+
 /** quái giả đang bị kẹp, để xem tre chụm */
 const pinned: SnapEnemy[] = [];
 let last = performance.now(), acc = 0, fps = 60, seq = 0, t = 0, ms = 0;
@@ -150,7 +184,7 @@ function frame(stamp: number): void {
   }
   body.position.set(move.x, 1.05, move.z); body.rotation.y = move.yaw;
   for (const r of floor.rooms) if (!seen.has(r.id) && move.x > r.x0 - 1 && move.x < r.x1 + 1 && move.z > r.z0 - 1 && move.z < r.z1 + 1) reveal(r.id);
-  raftFrame(dt);
+  raftFrame(dt); kieuFrame(dt);
   rig.update(gfx.camera, move, dt);
   now += dt; settle();
   setHeroes([move], gfx.camera); stage.update(dt, t, move, gfx.camera);
@@ -182,9 +216,11 @@ function go(x: number, z: number, yaw = rig.yawTo, dist = rig.distTo): void {
   move = newMove({ x, z }, move.yaw); rig.yawTo = yaw; rig.distTo = dist; rig.snap(move);
 }
 function beam() { const p = floor.rooms.find((r) => r.puzzle?.kind === 'mirrors')?.puzzle; return p?.kind === 'mirrors' ? trace(world, floor.objs[p.src], p.mirrors.map((i) => floor.objs[i]), floor.objs[p.crystal]) : null; }
-Object.assign(window, { dev: { ride, get now() { return now; }, get move() { return move; }, get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, knock, puff, pinned, hot: HOT, beam, body, fx, fell, hit, emit: (e: GameEvent) => { stage.treant?.event(e, now); fx.event(e, ctx); } } });
+Object.assign(window, { dev: { ride, walk, rope, rock, kieu: kieuSay, puppets, get now() { return now; }, get move() { return move; }, get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, knock, puff, pinned, hot: HOT, beam, body, fx, fell, hit, emit: (e: GameEvent) => { stage.treant?.event(e, now); fx.event(e, ctx); } } });
 
+if (q.has('fate')) stage.fate = q.get('fate') as Fate;
 await load();
 if (q.has('trick')) await trick(q.get('trick')!);
 if (q.has('raft') && floor.raft) { const r = floor.rooms[floor.raft.rooms[+q.get('raft')!]]; go((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2); reveal(r.id, true); }
+if (q.has('kieu') && floor.kieu) kieuStart();
 requestAnimationFrame(() => { requestAnimationFrame((now) => { last = now; frame(now); if (q.has('shot')) setTimeout(() => { document.title = 'ready'; }, 700); }); });

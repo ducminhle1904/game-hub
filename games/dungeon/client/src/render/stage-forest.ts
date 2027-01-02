@@ -57,20 +57,30 @@ function noise(seed: number): (x: number, z: number) => number {
 
 interface Item { g: string; x: number; y: number; z: number; r: number; s: [number, number, number]; c: THREE.Color }
 /** cây rìa của một tầng: chỗ, cỡ, loại; thuần để test được khoảng lùi của tán */
-export function plantRim(wild: Wild, rim: Rim, seed: number, /** phần cây lớn thay bằng bụi tre */ bamboo = 0, /** phần cây sát sân thay bằng anh đào */ sakura = 0): { kind: number; x: number; z: number; s: number; yaw: number }[] {
+export function plantRim(wild: Wild, rim: Rim, seed: number, /** phần cây lớn thay bằng bụi tre */ bamboo = 0, /** phần cây sát sân thay bằng anh đào */ sakura = 0, /** đèo: cây rìa là thông, xen chừng này phần phong đỏ */ maple = 0): { kind: number; x: number; z: number; s: number; yaw: number }[] {
   const rand = rng(seed), out: { kind: number; x: number; z: number; s: number; yaw: number }[] = [], G = 2.35;
   for (let j = 0; j * G < rim.h - 1; j++) for (let i = 0; i * G < rim.w - 1; i++) {
     const x = rim.x0 + (i + 0.2 + rand() * 0.6) * G, z = rim.z0 + (j + 0.2 + rand() * 0.6) * G, s = 0.85 + rand() * 0.35, pick = Math.floor(rand() * 3), skip = rand();
     const d = rim.at(x, z) - 0.6; // 0,5 của `Rim.at`, 0,1 bù nội suy
     if (d > 17 || skip < (d > 8 ? 0.3 : 0.06)) continue;
     // tán phải nằm trọn ngoài khoảng lùi; không vừa cây lớn thì cây non
-    const kind = [...(bamboo && rand() < bamboo ? [4 + Math.floor(rand() * 2)] : []), ...(sakura && d < 6.5 && rand() < sakura ? [6] : []), pick, 0, 3].find((k) => d >= SETBACK + (TREES[k].r + Math.hypot(TREES[k].x, TREES[k].z)) * s * TREES[k].k);
+    const kind = (maple ? [rand() < maple ? 8 : 7, 7, 9] : [...(bamboo && rand() < bamboo ? [4 + Math.floor(rand() * 2)] : []), ...(sakura && d < 6.5 && rand() < sakura ? [6] : []), pick, 0, 3]).find((k) => d >= SETBACK + (TREES[k].r + Math.hypot(TREES[k].x, TREES[k].z)) * s * TREES[k].k);
     if (kind === undefined || wild.posts.some((p) => Math.hypot(p.x - x, p.z - z) < 1.6)) continue;
     out.push({ kind, x, z, s: s * TREES[kind].k, yaw: rim.yaw(x, z) + (rand() - 0.5) * 0.7 });
   }
   return out;
 }
 
+/** Đèo: chỗ kiệu qua mép phòng mà không có cửa thì cũng dựng một cổng. */
+function mouths(f: FloorData): { x: number; z: number; r: number; g: string }[] {
+  const out: { x: number; z: number; r: number; g: string }[] = [];
+  for (const l of f.kieu!.legs) if (l.room < 0) for (const p of [l.routes[0][0], l.routes[0].at(-1)!]) {
+    const r = f.rooms.find((q) => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1); if (!r) continue;
+    const z = Math.abs(p.z - r.z0) < Math.abs(p.z - r.z1) ? r.z0 : r.z1;
+    if (Math.abs(p.z - z) < 4 && !f.objs.some((o) => o.kind === 'door' && Math.hypot(o.x - p.x, o.z - z) < 1)) out.push({ x: p.x, z, r: 0, g: 'pass_torii' });
+  }
+  return out;
+}
 const CLUMP_H: Record<ClumpKind, number> = { bush: 0.95, rock: 0.85, boulder: 1.75, log: 0.72, stump: 0.72 };
 
 export class Forest {
@@ -83,8 +93,14 @@ export class Forest {
   /** band: chỉ dựng phần đất có z trong khoảng này (bến bè: hai đầu là sông) */
   constructor(f: FloorData, private band: readonly [number, number] = [-Infinity, Infinity]) {
     this.root.add(this.land);
-    const wild = f.wild!, look = LOOKS[f.look].wild!, seed = f.seed * 77 + f.n * 13, rim = new Rim(wild, f.bounds), hall = f.bamboo?.hall, rand = rng(seed), n1 = noise(seed % 91);
-    const high = (x: number, z: number) => { const d = rim.at(x, z); return d <= 0.5 ? 0 : smooth(0.5, 5, d) * (n1(x * 0.35, z * 0.35) * 0.55 + d * 0.035); };
+    const wild = f.wild!, look = LOOKS[f.look].wild!, seed = f.seed * 77 + f.n * 13, rim = new Rim(wild, f.bounds), hall = f.bamboo?.hall, decor = f.kieu?.decor ?? f.ball?.decor ?? [], rand = rng(seed), n1 = noise(seed % 91);
+    // đèo: phía gần camera là mép vực, đất tụt xuống; phía xa là sườn núi cao dần
+    const pass = !!f.kieu, drop = (x: number, z: number) => { const a = rim.yaw(x, z); return smooth(0.3, 0.8, (Math.sin(a) + Math.cos(a)) * 0.707); };
+    const high = (x: number, z: number) => {
+      const d = rim.at(x, z); if (d <= 0.5) return 0;
+      const up = smooth(0.5, 5, d) * (n1(x * 0.35, z * 0.35) * 0.55 + d * 0.035); if (!pass) return up;
+      const k = drop(x, z); return (up + smooth(4, 12, d) * 2.5) * (1 - k) - smooth(1, 4.5, d) * (5 + n1(x * 0.2, z * 0.2) * 3) * k;
+    };
     this.soil(rim, look, high, n1, seed, this.yardNear(f));
     const tint = (hex: number, k = 0.12) => { const c = new THREE.Color(hex), v = 1 + (rand() - 0.5) * k * 2; return c.multiplyScalar(v); };
 
@@ -94,14 +110,15 @@ export class Forest {
     const sun = LOOKS[f.look].sun ?? [0, 1, 0], around = this.yardNear(f), idle = (x: number, z: number, T: (typeof TREES)[number], s: number) => {
       const k = (T.y * s) / sun[1]; return around(x, z) && rim.at(x - sun[0] * k, z - sun[2] * k) > T.r * s + 0.8;
     };
-    for (const t of plantRim(wild, rim, seed + 1, f.bamboo ? 0.6 : 0, LOOKS[f.look].sakura)) {
+    for (const t of plantRim(wild, rim, seed + 1, f.bamboo ? 0.6 : 0, LOOKS[f.look].sakura, pass ? 0.16 : 0)) {
       if (t.z < band[0] + 1.2 || t.z > band[1] - 1.2) continue;
       if (hall && Math.hypot(t.x - hall.x, t.z - hall.z) < 5.5) continue;
-      if (f.ball?.decor.some((d) => !d.y && Math.hypot(t.x - d.x, t.z - d.z) < (d.m === 'torii' ? 5 : 2.6))) continue;
+      if (decor.some((d) => !d.y && d.m !== 'ledge' && Math.hypot(t.x - d.x, t.z - d.z) < (f.ball && d.m === 'torii' ? 5 : 2.6))) continue;
       if (around(t.x, t.z) && rim.at(t.x, t.z) > THIN.tree) continue;
       const T = TREES[t.kind], trees = rim.at(t.x, t.z) < CAST && !idle(t.x, t.z, T, t.s) ? close : deep, y = high(t.x, t.z), s: Item['s'] = [t.s, t.s, t.s], c = Math.cos(t.yaw), sn = Math.sin(t.yaw);
       if (!T.trunk) { trees.push({ g: T.crown, x: t.x, y: y + T.y, z: t.z, r: t.yaw, s, c: tint(0xc8d0c8, 0.14) }); continue; }
-      const own = T.crown === 'sakura_crown', bark = tint(own ? 0xffffff : look.bark);
+      // anh đào, phong mang màu sẵn
+      const own = T.crown === 'sakura_crown' || T.trunk === 'maple', bark = tint(own ? 0xffffff : look.bark);
       trees.push({ g: T.trunk, x: t.x, y, z: t.z, r: t.yaw, s, c: bark }, { g: `${T.trunk}_over`, x: t.x, y: y + OVER * t.s, z: t.z, r: t.yaw, s, c: bark });
       trees.push({ g: T.crown, x: t.x + (T.x * c + T.z * sn) * t.s, y: y + T.y * t.s, z: t.z + (T.z * c - T.x * sn) * t.s, r: t.yaw, s, c: tint(own ? 0xffffff : look.leaf[Math.floor(rand() * 3)], 0.14) });
     }
@@ -130,8 +147,8 @@ export class Forest {
     const den = wild.sets.find((o) => o.kind === 'den'), tall = (c: (typeof wild.clumps)[number]) => CLUMP_H[c.kind] * (den && c.kind === 'bush' && Math.hypot(c.x - den.x, c.z - den.z) < 5 ? 0.7 : 1);
     const solid: Item[] = wild.clumps.map((c) => ({ g: c.kind, x: c.x, y: 0, z: c.z, r: (c.r * Math.PI) / 180, s: [c.hx * 1.06, tall(c), c.hz * 1.08], c: tint(c.kind === 'bush' ? look.leaf[Math.floor(rand() * 3)] : c.kind === 'log' || c.kind === 'stump' ? look.bark : look.stone) }));
     // cổng và khung cửa rễ có sẵn hai gốc đúng chỗ hai trụ; lối thông trống mới dùng trụ rời
-    const white = new THREE.Color(0xffffff), frames = [...wild.gates.map((g) => ({ ...g, g: 'gate' })), ...f.objs.filter((o) => o.kind === 'door' && !wild.gates.some((g) => Math.hypot(g.x - o.x, g.z - o.z) < 1)).map((o) => ({ x: o.x, z: o.z, r: o.r, g: 'roots_frame' }))];
-    for (const o of frames) for (const [g, y] of [[o.g, 0], [`${o.g}_over`, OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
+    const white = new THREE.Color(0xffffff), frames = [...wild.gates.map((g) => ({ ...g, g: pass ? 'pass_torii' : 'gate' })), ...(pass ? mouths(f) : []), ...f.objs.filter((o) => o.kind === 'door' && !wild.gates.some((g) => Math.hypot(g.x - o.x, g.z - o.z) < 1)).map((o) => ({ x: o.x, z: o.z, r: o.r, g: pass ? 'pass_torii' : 'roots_frame' }))];
+    for (const o of frames) for (const [g, y] of [[o.g, 0], [`${o.g}_over`, OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: pass ? [0.94, 1, 1] : [1, 1, 1], c: white });
     if (hall) {
       const r = (hall.r * Math.PI) / 180, c = new THREE.Color(0xffffff), one: Item['s'] = [1, 1, 1];
       solid.push({ g: 'hall_roof', x: hall.x, y: 2.25, z: hall.z, r, s: one, c });
@@ -139,11 +156,11 @@ export class Forest {
     }
     for (const p of wild.posts) if (!frames.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 2.5)) solid.push({ g: 'post', x: p.x, y: 0, z: p.z, r: rand() * 6.283, s: [1, 0.9 + rand() * 0.25, 1], c: tint(look.bark) });
     for (const o of wild.sets) for (const [g, y] of [[o.kind, 0], [`${o.kind}_over`, o.kind === 'den' ? DEN_OVER : OVER]] as const) solid.push({ g, x: o.x, y, z: o.z, r: (o.r * Math.PI) / 180, s: [1, 1, 1], c: white });
-    for (const d of f.ball?.decor ?? []) {
+    for (const d of decor) {
       if (d.m === 'kieu') continue;
-      const r = (d.r * Math.PI) / 180, y = d.y ?? 0;
-      solid.push({ g: `fair_${d.m}`, x: d.x, y, z: d.z, r, s: [1, 1, 1], c: white });
-      if (!d.y) solid.push({ g: `fair_${d.m}_over`, x: d.x, y: y + OVER, z: d.z, r, s: [1, 1, 1], c: white });
+      const r = (d.r * Math.PI) / 180, y = d.y ?? 0, k = 's' in d && d.s ? d.s : 1, s: Item['s'] = [k, k, k], name = `${pass ? 'pass' : 'fair'}_${d.m}`;
+      solid.push({ g: name, x: d.x, y, z: d.z, r, s, c: white });
+      if (!d.y && d.m !== 'ledge') solid.push({ g: `${name}_over`, x: d.x, y: y + OVER * k, z: d.z, r, s, c: white });
     }
     for (const p of f.props) if (p.m === LANTERN) solid.push({ g: LANTERN_NODE, x: p.x, y: p.y ?? 0, z: p.z, r: (p.r * Math.PI) / 180, s: [p.s ?? 1, p.s ?? 1, p.s ?? 1], c: white });
     this.batch(solid, MAT.wall, true);

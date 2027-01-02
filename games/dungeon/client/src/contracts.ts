@@ -209,6 +209,7 @@ export type SoundKey =
   | 'surge' | 'flood' | 'charge' | 'bell' | 'taken' | 'back' | 'cueDrip' | 'cueChain' | 'cueFire' | 'cueWind' | 'cueRat' | 'cueChoir' | 'gateOk' | 'gateBad' | 'guide' | 'knock' | 'coffinBreak' | 'snuff' | 'unmask' | 'puff' | 'swap' | 'clothOn' | 'clothOff' | 'cross' | 'grate' | 'whisper' | 'heartbeat'
   | 'hush' | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'rootDig' | 'woodCreak' | 'fruitRoll' | 'fruitBonk' | 'heartOpen' | 'soulTurn' | 'soulHome'
   /** Hội Cầu: gậy nện cầu gỗ, cầu dội, trống hội vang, cáo cười, người áo trắng hát */ | 'ballHit' | 'ballKnock' | 'goalDrum' | 'foxLaugh' | 'whiteSong'
+  /** Đèo Rước Dâu: chuông suzu treo trên kiệu, đá nặng lăn dọc dốc, cửa đá nghiến */ | 'suzu' | 'rockRoll' | 'stoneGrind'
   /** Hang Cáo: lư hương rung, lư phun, cục tác lúc hoá gà, gáy lúc trở lại, tiếng hát nhắm vào một người, cáo con nhổ lửa */ | 'censer' | 'smoke' | 'cluck' | 'crow' | 'lureSong' | 'foxSpit'
   /** Orpheus: một nốt (cao độ theo `rate`), một hợp âm đàn; Medusa: rắn rít, hoá đá */ | 'note' | 'lyre' | 'snake' | 'petrify'
   /** Perseus: gió mũ, kính vang, rít bổ; Odysseus: dây bật, gỗ kẽo kẹt; Circe: lợn, sói; táo rơi */ | 'cloak' | 'parry' | 'plunge' | 'snap' | 'creak' | 'pig' | 'growl' | 'apple'

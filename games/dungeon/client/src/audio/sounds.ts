@@ -115,6 +115,11 @@ export const SOURCES: Record<SoundKey, Source> = {
   foxLaugh: { synth: [0, 0.13, 0.25, 0.36, 0.47].map((at, i): Layer => ({ w: 'saw', f: 620 + i * 70, to: 430 + i * 40, at, dur: 0.11, a: 0.015, d: 9, g: 0.24, lp: 2200, vib: [26, 0.07] })), max: 1 },
   whiteSong: { synth: [[587, 0, 0.9], [659, 0.8, 0.5], [784, 1.25, 1.2], [659, 2.35, 0.5], [587, 2.8, 0.5], [494, 3.25, 1.5]].map(([f, at, dur]): Layer => ({ w: 'sine', f: f * 0.985, to: f, at, dur, a: 0.18, d: 0.9, g: 0.2, vib: [5.2, 0.014] })), max: 1 },
 
+  // Đèo Rước Dâu: chùm chuông đồng nhỏ lắc nhẹ; đá tảng lăn ì ầm nhỏ dần; đá nghiến đá
+  suzu: { synth: [0, 0.07, 0.15, 0.26].map((at, i): Layer => ({ w: 'sine', f: [1760, 2093, 1976, 2349][i], to: [1750, 2080, 1965, 2335][i], at, dur: 0.5, d: 9, g: 0.13, vib: [34, 0.006] })), max: 1 },
+  rockRoll: { synth: [hiss(1.7, 260, 0.9, 1.1, 90, 0.05), ...[0, 0.16, 0.33, 0.52, 0.74, 1, 1.3].map((at, i): Layer => ({ w: 'sine', f: 86 - i * 4, to: 40, at, dur: 0.2, d: 12, g: 0.6 - i * 0.05 }))], max: 2 },
+  stoneGrind: { synth: [hiss(0.9, 420, 0.5, 2, 140, 0.08), { w: 'saw', f: 58, to: 50, dur: 0.8, a: 0.08, d: 2, g: 0.22, lp: 300, vib: [17, 0.05] }], max: 1 },
+
   // Hang Cáo: nắp lư lách cách rồi phụt khói; gà cục tác; khúc hát ngắn hơn bài ở tầng 1, leo dần cho thấy sắp trọn
   censer: { synth: [...rattle(6, 0.11, 1250, 0.2), hiss(0.8, 1800, 0.22, 0.8, 500, 0.6)], max: 3 },
   smoke: { synth: [hiss(0.75, 1500, 0.65, 4, 120, 0.02), { w: 'sine', f: 170, to: 60, dur: 0.3, d: 9, g: 0.5 }], max: 3 },

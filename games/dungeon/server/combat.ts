@@ -1,5 +1,6 @@
 // Sát thương, hồi máu, trạng thái và phản ứng, đòn báo trước, đạn.
 import { CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, PERSEUS, CIRCE, LEVEL, MEND_HARD, MOVE, REACTS, SCALE, SLEEP, SMOKE, STAGGER, STATUS, hardOf } from '../shared/config.ts';
+import { wardOf } from '../shared/kieu.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import { fangOf } from './fate.ts';
@@ -161,6 +162,7 @@ const shields = (p: Player, from: V2) => p.blocking && facing(p, from);
 export function hurtPlayer(g: Game, p: Player, dmg: number, o: HurtOpts = {}): number {
   if (!p.active || (!o.pure && g.now < p.invulnUntil)) return 0;
   if (!o.raw) dmg *= LEVEL.dmg[g.level] * SCALE.dmg[g.size - 1];
+  if (g.kieu && !o.pure) dmg *= wardOf(g.kieu, p.m);
   const heel = CLASSES[p.cls].heel;
   if (heel && !o.pure && o.from && Math.abs(angDiff(yawTo(p.m.x, p.m.z, o.from.x, o.from.z), p.m.yaw)) > HEEL_ARC) dmg *= heel;
   // da sư tử: đỡ phần lớn sát thương, không choáng không đẩy
@@ -251,7 +253,7 @@ export function tickTeles(g: Game): void {
 
 // ── Đạn ──
 /** đạn của người chơi có thể trúng những món này */
-const STRIKABLE: ReadonlySet<ObjDef['kind']> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree', 'ball', 'censer']);
+const STRIKABLE: ReadonlySet<ObjDef['kind']> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree', 'ball', 'censer', 'turn']);
 
 /** khoảng cách dọc theo đoạn bay tới chỗ chạm vòng (x,z,r), -1 = trượt */
 function along(q: Proj, len: number, x: number, z: number, r: number): number {

@@ -58,11 +58,17 @@ export const LOOKS: Record<LookId, FloorLook> = {
     shaft: { ray: [0.16, 0.22, 0.42], pool: [0.035, 0.05, 0.1], spark: [1, 0.8, 0.5], dust: [1, 0.82, 0.55], bars: 0 },
     wild: { earth: 0x4c5468, moss: 0x405262, far: 0x2e3c48, bark: 0x54483f, leaf: [0x4f6a6c, 0x5e7a70, 0x455c62], low: 0x4c6a62, stone: 0x6c7484 },
   },
-  // Đèo đá lúc trời sắp sáng: lạnh, sương, chân trời ửng
+  // Đường lên đền cáo: vào đèo còn đêm lam, tới miệng hang thì sương ửng hồng. Trời đổi theo quãng đường kiệu đã đi (`gfx.dawn`)
   pass: {
-    sky: 0xb4c6e6, ground: 0x3a3c4c, moon: 0xd0dcf4, sun: [0.55, 0.8, 0.3], hemi: 1.05, key: 1.4, fog: [0x66758f, 30, 62], shade: [0.012, 0.02, 0.036], tint: [1, 1, 1.01], mist: [0.2, 0.25, 0.34, 0.6, -0.5, 1.1], lamps: 0.7, abyss: 0x34465e,
-    horizon: 0x8c88a0, envSun: 0xffc8a0, rim: [0.56, 0.66, 0.86], cap: [0.24, 0.22, 0.22], unseen: [0.4, 0.44, 0.54],
-    wild: { earth: 0x565e6e, moss: 0x48586a, far: 0x46525e, bark: 0x5e544e, leaf: [0x4e6e66, 0x5c7c70, 0x42605c], low: 0x58766c, stone: 0x868e9c },
+    sky: 0x90a8dc, ground: 0x2e2e42, moon: 0xb8ccf4, sun: [0.55, 0.8, 0.3], hemi: 0.95, key: 1.3, fog: [0x2b3650, 30, 62], shade: [0.014, 0.024, 0.052], tint: [1.01, 1, 1], mist: [0.08, 0.11, 0.19, 0.7, -1.4, 1.6], lamps: 1, abyss: 0x2a3a58,
+    horizon: 0x58608a, envSun: 0xffb884, rim: [0.5, 0.62, 0.95], cap: [0.2, 0.18, 0.2], unseen: [0.34, 0.38, 0.5], leaves: [0.16, 3],
+    shaft: { ray: [0.14, 0.2, 0.36], pool: [0.03, 0.045, 0.085], spark: [1, 0.8, 0.5], dust: [1, 0.84, 0.6], bars: 0 },
+    wild: { earth: 0x565e6e, moss: 0x48586a, far: 0x46525e, bark: 0x6a5248, leaf: [0x4e7468, 0x5c8272, 0x42665e], low: 0x58766c, stone: 0x868e9c },
+    after: {
+      sky: 0xd8cede, ground: 0x4c4450, moon: 0xffd8bc, hemi: 1.1, key: 1.65, fog: [0x9a8c9c, 32, 64], shade: [0.02, 0.02, 0.03], tint: [1.02, 1, 0.98], mist: [0.34, 0.27, 0.3, 0.6, -1.4, 1.6],
+      horizon: 0xe0a898, envSun: 0xffc8a0, rim: [0.95, 0.76, 0.72], cap: [0.3, 0.25, 0.24], unseen: [0.48, 0.46, 0.52], leaves: [0.28, 3],
+      shaft: { ray: [0.5, 0.38, 0.3], pool: [0.1, 0.075, 0.055], spark: [1, 0.85, 0.65], dust: [1, 0.86, 0.68], bars: 0 },
+    },
   },
   // Hang ngọc lam, nến cưới đỏ, khói tím
   foxden: { sky: 0x7ccfc4, ground: 0x341a30, moon: 0x94dcd6, shade: [0.02, 0.05, 0.06], tint: [1.04, 0.99, 0.99], hemi: 0.95, key: 1.45, mist: [0.09, 0.05, 0.15, 1.2, -0.9, 1.5], lamps: 0.85, abyss: 0x1c5050 },

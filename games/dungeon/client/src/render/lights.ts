@@ -151,6 +151,14 @@ void main(){ float d = length(vUv - .5) * 2.; float a = max(0., 1. - d); gl_Frag
     this.floor?.lights.forEach((l, i) => { if (l.obj === id) { this.target[i] = lit ? 1 : 0; if (snap) this.on[i] = this.target[i]; } });
     this.flames.forEach((fl, i) => { if (fl.obj === id && this.info) { this.info.setY(i, lit ? 1 : 0); this.info.needsUpdate = true; } });
   }
+  /** Đèn đi theo một món (kiệu hoa): dời cả đèn lẫn vệt giả của nó. */
+  move(id: number, x: number, z: number): void {
+    this.floor?.lights.forEach((l, i) => {
+      if (l.obj !== id) return;
+      l.x = x; l.z = z;
+      if (this.glows) { this.glows.getMatrixAt(i, AT); AT.setPosition(x, AT.elements[13], z); this.glows.setMatrixAt(i, AT); this.glows.instanceMatrix.needsUpdate = true; }
+    });
+  }
   update(dt: number, t: number, focus: THREE.Vector3): void {
     const f = this.floor;
     if (!f) return;
@@ -207,4 +215,4 @@ void main(){ float d = length(vUv - .5) * 2.; float a = max(0., 1. - d); gl_Frag
     for (const s of this.pool) { s.i = -1; s.w = 0; s.l.intensity = 0; }
   }
 }
-const COL = new THREE.Color();
+const COL = new THREE.Color(), AT = new THREE.Matrix4();

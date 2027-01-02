@@ -149,6 +149,8 @@ export class Gfx implements GfxApi {
   }
   /** Trời đổi sang `after` của diện mạo (hạ trùm thì tạnh mưa, hửng nắng): chỉ đổi số, không dịch lại shader. */
   clearUp(on: boolean, snap = false): void { this.turnTo = on && this.after ? 1 : 0; if (snap) { this.turn = this.turnTo; this.applySky(); this.applyLight(); } }
+  /** Trời đổi dần theo quãng đường, 0..1 (Đèo Rước Dâu: từ đêm sang mờ sáng). */
+  dawn(k: number, snap = false): void { this.turnTo = this.after ? Math.min(1, Math.max(0, k)) : 0; if (snap && this.turn !== this.turnTo) { this.turn = this.turnTo; this.applySky(); this.applyLight(); } }
   get cleared(): boolean { return this.turnTo === 1; }
   /** Đẩy sương ra xa thêm `far` mét, từ từ: phòng trùm rộng thì camera lùi xa vẫn thấy rõ cả sân. 0 = sương của diện mạo. */
   private airy = 0; private airyTo = 0;
@@ -210,7 +212,7 @@ export class Gfx implements GfxApi {
   }
   resize(): void { this.w = window.innerWidth; this.h = window.innerHeight; this.pipe.resize(); }
   render(dt: number, focus: THREE.Vector3, dist: number): void {
-    if (this.turn !== this.turnTo) { this.turn = Math.min(1, Math.max(0, this.turn + Math.sign(this.turnTo - this.turn) * dt / CLEAR_UP)); this.applySky(); this.applyLight(); }
+    if (this.turn !== this.turnTo) { const d = this.turnTo - this.turn; this.turn = Math.abs(d) <= dt / CLEAR_UP ? this.turnTo : this.turn + Math.sign(d) * dt / CLEAR_UP; this.applySky(); this.applyLight(); }
     if (this.airy !== this.airyTo) { const d = this.airyTo - this.airy; this.airy = Math.abs(d) < 0.05 ? this.airyTo : this.airy + d * damp(1.5, dt); this.applySky(); }
     if (this.dark !== this.darkTo) {
       this.dark += (this.darkTo - this.dark) * damp(3, dt);

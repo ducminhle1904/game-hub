@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MATTER } from './actor-material.ts';
 import { loadSolids } from './assets.ts';
 
-type Bone = (name: string) => THREE.Object3D | undefined;
+export type Bone = (name: string) => THREE.Object3D | undefined;
 type Part = [bone: string, node: string, side?: number];
 const mirror = (bone: string, node: string): Part[] => [[`${bone}.l`, node, 1], [`${bone}.r`, node, -1]];
 const WRESTLER: Part[] = [['chest', 'wrestler_torso'], ['hips', 'wrestler_cloth'], ['head', 'wrestler_head'], ...mirror('upperarm', 'wrestler_arm'), ...mirror('lowerarm', 'wrestler_fore'), ...mirror('upperleg', 'wrestler_leg'), ...mirror('lowerleg', 'wrestler_leg')];
@@ -13,16 +13,16 @@ const MASKS = ['mask_jolly', 'mask_ogre', 'mask_fox'];
 
 const geos = new Map<string, THREE.BufferGeometry>();
 /** nạp hình và thêm kênh màu thứ tư (loại bề mặt) mà vật liệu nhân vật đọc */
-const gear = (file: string) => async (): Promise<void> => {
+export const gear = (file: string) => async (): Promise<void> => {
   for (const [n, src] of await loadSolids(file)) {
-    if (geos.has(n) || !/^(wrestler|masker|mask|singer)_/.test(n)) continue;
+    if (geos.has(n) || !/^(wrestler|masker|mask|singer|snatcher|roller)_/.test(n)) continue;
     const g = src.clone(), c = src.attributes.color, rgba = new Float32Array(c.count * 4), kind = n.startsWith('mask_') ? MATTER.leather : /^wrestler_(torso|arm|fore|leg|head)/.test(n) ? MATTER.skin : MATTER.cloth;
     for (let k = 0; k < c.count; k++) rgba.set([c.getX(k), c.getY(k), c.getZ(k), kind], k * 4);
     g.setAttribute('color', new THREE.BufferAttribute(rgba, 4)); geos.set(n, g);
   }
 };
 export const fairGear = gear('fair'), denGear = gear('den');
-function wear(bone: Bone, parts: readonly Part[], name = 'dress'): void {
+export function wear(bone: Bone, parts: readonly Part[], name = 'dress'): void {
   for (const [at, node, side = 1] of parts) {
     const b = bone(at), g = geos.get(node);
     if (!b || !g) continue;
