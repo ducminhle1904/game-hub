@@ -66,10 +66,13 @@ function lesson(k: Kit, r: Room): void {
   censer(k, r, 0, -1.5);
   k.smoke!.row = [[-2.1, -2], [0, -3.8], [2.1, -2]].map(([x, z]) => at(r, x, z));
   deco(k, r, 'stalac_b', -7.6, -5.4, 20); deco(k, r, 'stalac_a', 7.6, -5.6);
-  deco(k, r, 'crystal_a', -8, 4.6, 40); deco(k, r, 'crystal_b', 8.3, 2.5, -70); deco(k, r, 'crystal_a', 8, -1.8, -60);
+  // cổng đền sau lưng người vừa vào; cạnh đó mà quay về camera thì cổng bị hạ, nên dời sang cạnh bên ở phía xa, pha lê nhường chỗ
+  const near = k.sz > 0, t = near ? k.sx : 1;
+  deco(k, r, 'crystal_a', -8 * t, 4.6, 40); deco(k, r, 'crystal_b', 8.3 * t, 2.5, -70); deco(k, r, 'crystal_a', 8 * t, -1.8, -60);
+  if (near) deco(k, r, 'torii', -9.2 * k.sx, 0, 90); else deco(k, r, 'torii', 0, 7.3);
   for (const s of [-1, 1]) { deco(k, r, 'candle', s * 3.4, -7.15); deco(k, r, 'toro', s * 4.4, 6.9); deco(k, r, 'kitsunebi', s * 6.2, -6.6, 0, { y: 2.1 }); }
-  // cổng đền ở lối vào, sau lưng người chơi; dây thừng thiêng trên cửa hang
-  deco(k, r, 'torii', 0, 7.3); deco(k, r, 'shimenawa', 0, -7.35, 0, { y: 4.3 });
+  // dây thừng thiêng trên cửa hang
+  deco(k, r, 'shimenawa', 0, -7.35, 0, { y: 4.3 });
   deco(k, r, 'higanbana', -6.6, 6.6); deco(k, r, 'higanbana', 6.9, 6.3, 70); deco(k, r, 'higanbana', -9, -3.2, 20);
 }
 /** Tiệc Cưới Cáo: ba lư hương thành tam giác, bàn tiệc nằm giữa, hai cột đá che tên. */
@@ -114,10 +117,11 @@ function aisle(k: Kit, r: Room): void {
   paper(k, r, [-6.4, 6.4], [-7.3, 0, 7.3]);
   for (const x of [-1, 1]) { deco(k, r, 'higanbana', x * 9.1, 12.9); deco(k, r, 'kitsunebi', x * 8.7, -9.2 * x, 0, { y: 2.3 }); }
 }
-/** Bờ Đầm: ra khỏi hang, cổng đền đứng sát mép nước. */
+/** Bờ Đầm: ra khỏi hang, cổng đền đứng sát mép nước, luôn ở cạnh xa camera. */
 function shore(k: Kit, r: Room): void {
-  deco(k, r, 'torii', 0, -5.2);
-  for (const x of [-1, 1]) { deco(k, r, 'toro', x * 4.9, -4.6); deco(k, r, 'higanbana', x * 5, 1.5 * x); }
+  const side = k.sz < 0;
+  if (side) deco(k, r, 'torii', -5.2 * k.sx, 0, 90); else deco(k, r, 'torii', 0, -5.2);
+  for (const x of [-1, 1]) { if (side) deco(k, r, 'toro', -4.9 * k.sx, x * 4.6); else deco(k, r, 'toro', x * 4.9, -4.6); deco(k, r, 'higanbana', x * 5, 1.5 * x); }
 }
 function stock(k: Kit, r: Room): void {
   const p = at(r, 6.6, -4.2);
