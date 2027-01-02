@@ -2,8 +2,8 @@
 
 | Node | Gốc | Ghi chú |
 |---|---|---|
-| tea_stall, tea_stall_glow | giữa nền quán | quán nước bà cụ: mái tranh một dốc, chõng tre bày ấm giỏ, bát, nải chuối, chum nước; rộng 3,4, sâu 2,4, cao 2,7 m; glow là bếp than và ngọn đèn dầu |
-| wayside, wayside_glow | chân bệ | miếu nhỏ trên trụ đá cao 2,2 m, mái cong, bát hương; glow là đèn trong lòng miếu |
+| tea_stall, tea_stall_glow | giữa nền quán | quán trà bên đường: mái tranh một dốc có rèm noren, cây dù giấy đỏ che nửa kia, chõng trải nỉ đỏ bày ấm giỏ, bát, chuối, chum nước; rộng 3,4, sâu 2,4, cao 2,7 m; glow là bếp than và ngọn đèn dầu |
+| wayside, wayside_glow | chân bệ | miếu nhỏ hokora trên trụ đá cao 2,4 m: thân đỏ son, mái đồng xanh có sừng chéo hai đầu, dây thiêng, bát hương; glow là đèn trong lòng miếu |
 | cave_mouth, cave_mouth_glow | giữa ngưỡng hang | cửa hang hình mõm cáo: rộng 12, cao 8,6, sâu 5,5 m; miệng rộng 4,6, cao 4 m, nanh đá hai bên; glow là đôi mắt xếch |
 """
 import sys
@@ -13,26 +13,35 @@ from _c4 import *
 from forest._wood import lump, thatch
 from village.place import roof
 
+COPPER, COPPER_L = 0x4a8078, 0x66a396
 ROCK, ROCK_D, ROCK_L, CAVE = 0x7d8798, 0x5e677b, 0x9aa5b6, 0x141522
 SNOUT, PALE_ROCK = 0xa08f98, 0xd3d8e2
 ON = {**{f'tpost{i}': ['ground'] for i in range(4)}, 'tbar0': ['tpost0', 'tpost1'], 'tbar1': ['tpost2', 'tpost3'], 'rafter0': ['tbar0', 'tbar1', 'thatch0', 'thatch1', 'thatch2'], 'bed': ['bleg0', 'bleg1', 'bleg2', 'bleg3'], **{f'bleg{i}': ['ground'] for i in range(4)}, 'basket': ['bed'], 'jar': ['ground'],
-      'pil': ['ground', 'tray'], 'tray': ['nook_l', 'nook_r'], 'eave': ['nook_l', 'nook_r', 'wayside_roof_under'], 'muzzle': ['brow'], 'nose': ['muzzle']}
+      'brolly': ['dome'], 'pil': ['ground', 'tray'], 'tray': ['nook_l', 'nook_r'], 'eave': ['nook_l', 'nook_r', 'wayside_roof_under'], 'muzzle': ['brow'], 'nose': ['muzzle']}
 
 
 def tea_stall():
     out, W = [], 1.45
-    for i, (x, y, h) in enumerate(((-W, -0.75, 2.35), (W, -0.75, 2.35), (-W, 1.0, 1.85), (W, 1.0, 1.85))):
+    E = 0.42  # mái tranh che nửa trái tới đây, nửa phải là cây dù
+    for i, (x, y, h) in enumerate(((-W, -0.75, 2.35), (E, -0.75, 2.35), (-W, 1.0, 1.85), (E, 1.0, 1.85))):
         out += bamboo((x, y, 0), (x, y, h), 0.07, name=f'tpost{i}', step=1.1)
     for i, (y, z) in enumerate(((-0.75, 2.32), (1.0, 1.82))):
-        out.append(named(f'tbar{i}', limb([(-W - 0.2, y, z), (W + 0.2, y, z)], [0.06, 0.06], 5, BAM_D)))
+        out.append(named(f'tbar{i}', limb([(-W - 0.2, y, z), (E + 0.2, y, z)], [0.06, 0.06], 5, BAM_D)))
     at = lambda y: 2.34 - (y + 0.75) * 0.286
-    out += thatch('thatch', 3.5, [(a, at(a) + 0.13 + 0.03 * (3 - i), b, at(b) + 0.1) for i, (a, b) in enumerate(((0.35, 1.3), (-0.35, 0.6), (-0.98, -0.1)))][::1], seed=9, n=8)
-    for i, x in enumerate((-1.2, 1.2)):
+    roof_ = thatch('thatch', 2.45, [(a, at(a) + 0.13 + 0.03 * (3 - i), b, at(b) + 0.1) for i, (a, b) in enumerate(((0.35, 1.3), (-0.35, 0.6), (-0.98, -0.1)))][::1], seed=9, n=6)
+    for o in roof_:
+        o.location.x = -0.525
+    out += roof_
+    for i, x in enumerate((-1.25, 0.25)):
         out.append(named(f'rafter{i}', limb([(x, -1.0, at(-1.0) + 0.03), (x, 1.25, at(1.25) + 0.03)], [0.065, 0.065], 5, BAM_D)))
+    out += noren(-1.36, 0.34, -0.755, 2.3, 0.38, 4, (NAVY,), CREAM)
+    # dù giấy đỏ: nón thấp, vành ngà
+    cx, cy, rr, m = 0.95, -0.2, 0.82, 10
+    dome = lambda u, v: (cx + rr * (1 - v) * math.cos(2 * math.pi * u), cy + rr * (1 - v) * math.sin(2 * math.pi * u), 2.16 + 0.42 * v)
+    out += [named('brolly', limb([(cx, cy, 0), (cx, cy, 2.6)], [0.045, 0.035], 5, LACQ)), named('dome', grid(m, 3, dome, lambda i, p: (SON, PAPER, SON)[i // m] if i % 2 else (SON_L, PAPER, SON_L)[i // m], wrap=True, back=0x8a4a3a, angle=12)), lathe([(0.1, 2.5), (0.04, 2.63)], 6, LACQ, at=(cx, cy, 0), angle=30)]
     # chõng tre
     out.append(named('bed', box((2.3, 0.95, 0.07), (-0.2, -0.35, 0.56), BAM)))
-    for i in range(6):
-        out.append(box((0.03, 0.96, 0.02), (-1.15 + i * 0.38, -0.35, 0.602), BAM_D))
+    out += [box((1.9, 0.98, 0.02), (-0.2, -0.35, 0.602), SON), box((1.9, 0.02, 0.2), (-0.2, -0.835, 0.51), SON_D)]  # nỉ đỏ
     for i, (x, y) in enumerate(((-1.25, -0.74), (0.85, -0.74), (-1.25, 0.04), (0.85, 0.04))):
         out.append(named(f'bleg{i}', limb([(x, y, 0), (x, y, 0.55)], [0.05, 0.05], 5, BAM_D)))
     # ấm giỏ: giỏ tre ủ ấm sứ
@@ -44,8 +53,6 @@ def tea_stall():
         out.append(limb([(0.45, -0.12, 0.61), (0.45 + 0.12 * math.cos(a), -0.12 + 0.12 * math.sin(a), 0.7), (0.45 + 0.17 * math.cos(a), -0.12 + 0.17 * math.sin(a), 0.83)], [0.03, 0.045, 0.012], 4, 0xe3d05c))
     out += [named('jar', lathe([(0.22, 0), (0.36, 0.22), (0.38, 0.46), (0.25, 0.66), (0.29, 0.72)], 9, 0x8a5a48, at=(1.05, 0.5, 0), bottom=True, top=False, angle=45)), lathe([(0.24, 0.66), (0.001, 0.66)], 9, 0x3a6a8a, at=(1.05, 0.5, 0), top=False), limb([(1.05, 0.5, 0.68), (1.3, 0.35, 0.95)], [0.03, 0.025], 4, WOOD_L)]
     out += [lathe([(0.2, 0), (0.24, 0.3), (0.18, 0.34)], 7, 0xa8583e, at=(1.1, -0.45, 0), bottom=True, angle=30), ball(0.17, (1.1, -0.45, 0.44), 0x4c4a58, s=(1, 1, 0.8), n=7, m=4), limb([(1.24, -0.48, 0.46), (1.36, -0.5, 0.56)], [0.035, 0.022], 4, 0x4c4a58)]
-    for x, c in ((-0.55, 0x9ccf6a), (-0.2, RED), (0.15, 0xe3d05c)):  # gói kẹo lạc, chùm treo dưới xà
-        out += [limb([(x, -0.75, 2.3), (x, -0.75, 2.06)], [0.012, 0.012], 3, INK), ball(0.1, (x, -0.75, 1.98), c, s=(0.8, 0.8, 1.2), n=5, m=3)]
     out += [limb([(1.0, -0.75, 2.3), (1.0, -0.75, 2.1)], [0.014, 0.014], 3, INK), lathe([(0.1, 2.06), (0.12, 2.1), (0.05, 2.14)], 6, BRONZE, at=(1.0, -0.75, 0), bottom=True, angle=30), lathe([(0.1, 1.86), (0.1, 1.9)], 6, BRONZE, at=(1.0, -0.75, 0), bottom=True, angle=30)]
     glow = [lathe([(0.07, 1.9), (0.095, 1.98), (0.07, 2.06)], 6, WHITE, at=(1.0, -0.75, 0), shade=FLAT), prism([(-0.09, 0), (0.09, 0), (0.05, 0.1), (0, 0.05), (-0.04, 0.12)], 0.03, WHITE, at=(1.1, -0.67, 0.08), shade=FLAT)]
     return out, glow
@@ -53,9 +60,16 @@ def tea_stall():
 
 def wayside(rand):
     out = [named('pil', lathe([(0.5, 0), (0.46, 0.2), (0.24, 0.3), (0.22, 0.9), (0.4, 1.0)], 4, lambda i, p: STONE_D if p.z < 0.25 else STONE, phase=0.5, bottom=True, angle=25)), named('tray', box((1.0, 0.86, 0.12), (0, 0, 1.05), STONE_L)),
-           named('nook_l', box((0.1, 0.6, 0.56), (-0.38, 0.06, 1.38), RED)), named('nook_r', box((0.1, 0.6, 0.56), (0.38, 0.06, 1.38), RED)), box((0.8, 0.08, 0.56), (0, 0.34, 1.38), RED_D), named('eave', box((0.9, 0.66, 0.12), (0, 0.06, 1.7), RED_D)), box((0.16, 0.16, 0.16), (0, -0.26, 1.19), BRONZE)]
+           named('nook_l', box((0.1, 0.6, 0.56), (-0.38, 0.06, 1.38), SON)), named('nook_r', box((0.1, 0.6, 0.56), (0.38, 0.06, 1.38), SON)), box((0.8, 0.08, 0.56), (0, 0.34, 1.38), SON_D), named('eave', box((0.9, 0.66, 0.12), (0, 0.06, 1.7), SON_D)), box((0.16, 0.16, 0.16), (0, -0.26, 1.19), BRONZE)]
     r = roof(0.72, 0.6, 0.42, 0.18, 0.04, 'wayside_roof', rand, rows=2, cols=4)
+    for i, o in enumerate(r):  # mái đồng lên rỉ xanh
+        paint(o, lambda p: lin(COPPER_L if p.index % 3 == 0 else COPPER))
     out += put(r, (0, 0.04, 1.66))
+    for s in (-1, 1):
+        for t in (-1, 1):
+            out.append(box((0.05, 0.06, 0.42), (s * 0.27, 0.04 + t * 0.06, 2.2), SON, rot=(t * 0.6, 0, 0)))
+        out.append(limb([(s * 0.1, -0.1, 2.16), (s * 0.1, 0.18, 2.16)], [0.045, 0.045], 5, GOLD))
+    out += [rope([(-0.4, -0.27, 1.62), (-0.2, -0.29, 1.56), (0, -0.3, 1.54), (0.2, -0.29, 1.56), (0.4, -0.27, 1.62)], [0.03, 0.045, 0.055, 0.045, 0.03])] + [shide((x + 0.01, -0.31, 1.54), 0.3) for x in (-0.15, 0.15)]
     for dx in (-0.04, 0.04):
         out.append(limb([(dx * 0.5, -0.26, 1.25), (dx * 1.6, -0.27, 1.5)], [0.012, 0.01], 3, RED))
     for s in (-1, 1):
