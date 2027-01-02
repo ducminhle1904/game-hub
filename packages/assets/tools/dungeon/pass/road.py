@@ -7,7 +7,7 @@
 | turn_straight, turn_straight_glow | tâm mâm | mâm xoay bán kính 1,95 m, rãnh đi thẳng theo trục X; glow là lòng rãnh |
 | turn_curve, turn_curve_glow | tâm mâm | cùng mâm, rãnh cong nối -X với +Z của game; xoay mâm quanh Y từng nấc 90 độ |
 | boulder | tâm tảng | tảng đá lăn bán kính 1 m, mảng rêu, mảng bạc và mảng sẫm lệch nhau nên lăn là thấy |
-| cliff_a, cliff_b | giữa chân vách | vách đá rộng 6 m, cao 4,6 và 5,6 m, lưng phẳng ở z = -1; xếp so le cho hết lặp |
+| cliff_a, cliff_b | giữa chân vách | sườn đá rộng chừng 8,5 m, cao 4,6 và 5,6 m, sâu 1,5 m ra trước, 3,5 m ra sau; xếp cách nhau 6 m thì lồng vào nhau, so le cho hết lặp |
 | ledge | giữa mép | mép đèo rộng 6 m: mặt trên ngang y = 0, đá tụt xuống 3,2 m về phía +Z |
 | pine, pine_top | gốc cây | thông núi cao 7 m, tán bốn tầng. Tô trắng xám như cây rìa ở forest.glb: nhân màu vỏ, màu lá của tầng |
 Mâm dày 0,1 m trên mặt sàn: người đi ngang như đi trên sàn, không cần hộp chắn.
@@ -66,34 +66,47 @@ def boulder():
     return [o]
 
 
-def cliff(seed, H, w=6.0):
-    """Vách đá: lưới nửa cột nửa khối, bậc nhô ra dần xuống chân, đỉnh gồ ghề phủ rêu sương."""
+def crag(r, x, y, rx, ry, h, lean=0.0, n=6):
+    """Mỏm đá: chân rộng chìm dưới đất, thân thắt dần từng khúc không đều, đỉnh vát xiên. Mặt ngửa lên phủ rêu hay đá sáng."""
+    turn, tilt, rows = r.uniform(0, 6.28), r.uniform(0, 6.28), []
+    for z, k in ((-0.3, 1.18), (h * r.uniform(0.34, 0.5), r.uniform(0.9, 1.0)), (h * 0.86, r.uniform(0.62, 0.78))):
+        ring = []
+        for i in range(n):
+            a = turn + 2 * math.pi * (i + r.uniform(-0.22, 0.22)) / n
+            q = k * r.uniform(0.86, 1.12)
+            slope = (math.cos(a - tilt) * 0.13 * h + r.uniform(-0.05, 0.05) * h) if z > 0 else 0
+            ring.append((x + rx * q * math.cos(a) + lean * max(z, 0), y + ry * q * math.sin(a), z + slope))
+        rows.append(ring)
+    tip = (x + lean * h + rx * 0.2 * math.cos(tilt), y + ry * 0.2 * math.sin(tilt), h)
+    v, f = [p for ring in rows for p in ring] + [tip], []
+    for a in (0, n):
+        for i in range(n):
+            b, c, d, e = a + i, a + (i + 1) % n, a + n + (i + 1) % n, a + n + i
+            f += [(b, c, d), (b, d, e)] if r.random() < 0.5 else [(b, c, e), (c, d, e)]
+    f += [(2 * n + i, 2 * n + (i + 1) % n, 3 * n) for i in range(n)]
+    o = mesh(v, f, ROCK, angle=8, shade=(0.62, 1.12))
+    tones = [r.uniform(0.86, 1.1) for _ in f]
+    def tone(p):
+        up, k = p.normal.z, tones[p.index] * (0.7 + 0.42 * min(1, max(0, (p.center.z + 0.3) / 4)))
+        return [c * k for c in lin(0x7f9280 if up > 0.72 else 0xa4a69f if up > 0.45 else 0x8b8d8b if up > 0.2 else 0x777a7c)]
+    paint(o, tone)
+    return o
+
+
+def cliff(seed, H, peaks):
+    """Sườn núi đá: các mỏm chồng vào nhau, cao ở giữa, thấp dần rồi chìm xuống đất ở hai đầu; đá lăn rải chân. Rộng hơn bước xếp 6 m nên hai vách cạnh nhau lồng vào nhau thành dãy."""
     r = random.Random(seed)
-    nu, nv = 7, 5
-    off = [[r.uniform(-0.3, 0.3) for _ in range(nu + 1)] for _ in range(nv + 1)]
-    top = [r.uniform(-0.6, 0.5) for _ in range(nu + 1)]
-    for row in off:
-        row[0], row[-1] = 0.0, 0.0
-    top[0] = top[-1] = 0.0
-    def f(u, v):
-        i, j = round(u * nu), round(v * nv)
-        x = -w / 2 + w * u + (r_x[j][i] if 0 < i < nu else 0)
-        return (x, 0.95 * (v ** 0.8) - 0.75 + off[j][i] * (1 if j else 0.6), (H + top[i]) * v)
-    r_x = [[r.uniform(-0.2, 0.2) for _ in range(nu + 1)] for _ in range(nv + 1)]
-    tone = [r.choice((ROCK, ROCK_D, ROCK, ROCK_L)) for _ in range(nu * nv)]
-    out = [named('wall', grid(nu, nv, f, lambda i, p: [c * k for c, k in zip(lin(tone[i]), (1, 1, 1))], angle=10, shade=(0.6, 1.15)))]
-    edge = [f(i / nu, 1) for i in range(nu + 1)]
-    back = [(x, 1.0, z - 0.15) for x, y, z in edge]
-    v = edge + back + [(edge[0][0], 1.0, 0), (edge[-1][0], 1.0, 0)]
-    out.append(mesh(v, [(i, i + 1, i + nu + 2, i + nu + 1) for i in range(nu)], lambda i, p: (MOSS, 0x718a78)[i % 2], angle=10))
-    for s, col in ((0, 0), (1, nu)):  # hai má hông
-        ring = [f(col / nu, j / nv) for j in range(nv + 1)]
-        q = ring + [(ring[-1][0], 1.0, ring[-1][2] - 0.15), (ring[0][0], 1.0, 0)]
-        out.append(mesh(q, [tuple(range(len(q))) if s else tuple(reversed(range(len(q))))], ROCK_D, angle=10))
-    for i in range(3):
-        x = -w / 2 + 1.0 + i * 2.0 + r.uniform(-0.4, 0.4)
-        out.append(rock(r, (x, -0.82, -0.05), (r.uniform(0.9, 1.5), r.uniform(0.8, 1.1), r.uniform(0.5, 1.1)), ROCK, n=6, m=4, jag=0.2, top=MOSS if i % 2 else ROCK_L))
+    out = [crag(r, x, y, rx, ry, H * k, lean) for x, y, rx, ry, k, lean in peaks]
+    out[0].name = 'wall'
+    for x in (-3.3, -2.1, -0.5, 0.9, 2.3, 3.4):
+        q = r.uniform(0.5, 1.05)
+        out.append(rock(r, (x + r.uniform(-0.3, 0.3), -1.05 + r.uniform(-0.2, 0.25), -0.12), (q * 1.25, q, q * 0.75), (0xa4a69f, 0x8b8d8b)[r.random() < 0.5], n=5, m=3, jag=0.22))
     return out
+
+
+# x, y (sau là dương), nửa rộng, nửa sâu, cao so với đỉnh, nghiêng. Mỏm cuối là sống đá dài nối chân các mỏm, thiếu nó thì trông như mấy tảng rời
+CLIFF_A = ((-0.9, 0.9, 2.1, 1.5, 1.0, 0.03), (1.5, 0.7, 1.7, 1.3, 0.72, 0.05), (-2.9, 0.5, 1.3, 1.1, 0.5, -0.06), (0.5, -0.2, 1.2, 0.8, 0.38, 0.0), (3.2, 0.7, 1.2, 1.1, 0.36, 0.08), (0.8, 2.1, 2.5, 1.4, 1.08, 0.0), (0.0, 0.9, 4.6, 1.2, 0.46, 0.0))
+CLIFF_B = ((1.0, 1.0, 2.0, 1.5, 1.0, -0.04), (-1.3, 0.7, 1.8, 1.3, 0.76, -0.03), (2.9, 0.5, 1.3, 1.1, 0.42, 0.06), (-3.3, 0.6, 1.2, 1.1, 0.34, -0.06), (-0.1, -0.25, 1.1, 0.75, 0.3, 0.03), (-0.8, 2.1, 2.5, 1.4, 0.84, 0.0), (0.0, 0.9, 4.6, 1.2, 0.36, 0.0))
 
 
 def ledge():
@@ -135,4 +148,4 @@ def build():
     m, mg = marker()
     base, (s, sg), (c, cg) = turn()
     p, pt = pine()
-    return {'marker': m, 'marker_glow': mg, 'turn_base': base, 'turn_straight': s, 'turn_straight_glow': sg, 'turn_curve': c, 'turn_curve_glow': cg, 'boulder': boulder(), 'cliff_a': cliff(51, 4.6), 'cliff_b': cliff(52, 5.6), 'ledge': ledge(), 'pine': p, 'pine_top': pt}
+    return {'marker': m, 'marker_glow': mg, 'turn_base': base, 'turn_straight': s, 'turn_straight_glow': sg, 'turn_curve': c, 'turn_curve_glow': cg, 'boulder': boulder(), 'cliff_a': cliff(51, 4.6, CLIFF_A), 'cliff_b': cliff(52, 5.6, CLIFF_B), 'ledge': ledge(), 'pine': p, 'pine_top': pt}

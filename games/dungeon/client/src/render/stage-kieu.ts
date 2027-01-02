@@ -10,7 +10,7 @@ import { EF, ENEMY_KINDS } from '../../../shared/types.ts';
 import type { Fate, FloorData, GameEvent, PassProp, SnapEnemy, V2 } from '../../../shared/types.ts';
 import { KieuTrack } from '../kieu-track.ts';
 import { U } from './cutaway.ts';
-import { lend, lendTall } from './forest-shapes.ts';
+import { lend, lendCrag, lendTall } from './forest-shapes.ts';
 import { Litter } from './litter.ts';
 import { glow, MAT, surface } from './materials.ts';
 import { gifts, ink, litPart, STRIP, strip } from './stage-ball.ts';
@@ -18,18 +18,19 @@ import { fadeOver } from './tele.ts';
 
 type Geos = Map<string, THREE.BufferGeometry>;
 export type Mood = 'wait' | 'go' | 'stop' | 'back';
-const TALL: PassProp[] = ['cliff_a', 'cliff_b', 'tea_stall', 'wayside', 'torii', 'torii_small', 'toro', 'fox_statue'];
-/** Kéo màu từng mặt về gần màu chung: vách núi để nguyên thì các ô sáng tối xen nhau trông như tường lát gạch. `to`: đổi luôn màu chung sang màu này. */
-function calm(src: THREE.BufferGeometry, keep = 0.4, to?: THREE.Color): THREE.BufferGeometry {
+const TALL: PassProp[] = ['tea_stall', 'wayside', 'torii', 'torii_small', 'toro', 'fox_statue'];
+/** Kéo màu từng mặt về gần màu chung, rồi đổi màu chung sang `to`. */
+function calm(src: THREE.BufferGeometry, keep: number, to: THREE.Color): THREE.BufferGeometry {
   const g = src.clone(), c = g.attributes.color, m = [0, 0, 0], k = [1, 1, 1];
   for (let i = 0; i < c.count; i++) for (let j = 0; j < 3; j++) m[j] += c.getComponent(i, j) / c.count;
-  to?.toArray().forEach((v, j) => { k[j] = v / m[j]; });
+  to.toArray().forEach((v, j) => { k[j] = v / m[j]; });
   for (let i = 0; i < c.count; i++) for (let j = 0; j < 3; j++) c.setComponent(i, j, (m[j] + (c.getComponent(i, j) - m[j]) * keep) * k[j]);
   return g;
 }
 /** Cho lô vỏ rừng mượn hình của đèo: cây rìa là thông và phong, đồ bày ở `f.kieu.decor`. */
 export function lendPass(pass: Geos): void {
-  for (const n of TALL) lendTall(`pass_${n}`, merge([n.startsWith('cliff') ? calm(pass.get(n)!) : pass.get(n)!, ...(litPart(pass, n) ?? [])]));
+  for (const n of TALL) lendTall(`pass_${n}`, merge([pass.get(n)!, ...(litPart(pass, n) ?? [])]));
+  for (const n of ['cliff_a', 'cliff_b']) lendCrag(`pass_${n}`, pass.get(n)!, new THREE.Color(0x5e6460));
   lendTall('pass_maple', merge([pass.get('maple')!, pass.get('maple_top')!]));
   lend('pass_ledge', pass.get('ledge')!); lend('pass_shimenawa', pass.get('shimenawa')!);
   for (const [n, x, y, z] of [['pine', -0.18, 4.1, 0], ['maple', -0.05, 3.9, -0.11]] as const) { lendTall(n, pass.get(n)!); lend(`${n}_top`, pass.get(`${n}_top`)!.clone().translate(-x, -y, -z)); }
