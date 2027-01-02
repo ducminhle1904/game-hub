@@ -155,7 +155,7 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - Đổi số thì chạy `npx tsx tools/treant.ts --runs 42 --level 0|1|2 --fate saved|slain --seed <số mới>`, chỉnh trên một bộ hạt rồi lấy số cuối trên bộ khác, và `--tactic trunk` để so với nhóm chỉ đánh thân. Hai số phận phải lệch nhau dưới 15% thời gian: chỉnh bằng `TIGER.fang`.
 
 ## Chương 4: Núi Cáo (còn ẩn)
-Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; `pass` hiện là phòng đá tạm, trùm của `foxden` còn là lớp tạm. Mã đã giữ chỗ hết ở `types.ts`, số ở `BALL`, `KIEU`, `SMOKE`, `FOX`; chỗ ghi TẠM là số hay hình mượn.
+Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; trùm của `foxden` còn là lớp tạm. Mã đã giữ chỗ hết ở `types.ts`, số ở `BALL`, `KIEU`, `SMOKE`, `FOX`; chỗ ghi TẠM là số hay hình mượn.
 - **Số phận con cọp đi vào chương này** (`debtOf` ở `server/fate.ts`), chốt lúc bắt đầu lượt: đi tiếp từ chương 3 thì theo lượt vừa xong, không thì theo số đông `Player.tiger`. Hồ sơ đi kèm tin `cls` lúc vừa vào phòng. Không ai từng gặp cọp thì `fate` để trống: đó là một nhánh riêng, đừng coi là `saved`.
 - `sim.savers` là tên những người từng cứu cọp, có cả trong tin `floor`; không có ai thì tin không mang trường này.
 - Phần thưởng tách theo chương: `fangOf`, `heartOf` nhận thêm chương, số của chương 4 ở `FOX.debt`. Chương 4 không ghi `tigerLast`.
@@ -172,6 +172,18 @@ Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; `p
 - Đưa Cầu (`server/puzzle-putt.ts`): mọi cú cùng một lực, hụt hay vào cầu đều về chỗ đặt nên không có ngõ cụt. Đổi sân (`PUTT` ở `ch4-fair.ts`) thì hố nào cũng phải dội một hay hai lần mới tới, không đánh thẳng vào được (có test).
 - Người áo trắng và cảnh cuối tầng không phải quái: server chỉ báo bằng sự kiện `fox` (`server/fair.ts`), chỗ đứng là hàm của giờ (`shared/fair-scene.ts`), client đưa vào `actors` như quái giả. Cảnh không khoá chân ai.
 - Hình ở `render/stage-ball.ts`, đồ đeo ở `render/foes-fair.ts`. Món trang trí khai ở `ball.decor` của tầng, gộp chung lô với vỏ rừng. Anh đào là cây rìa (`sakura` ở `looks.ts`: phần cây sát sân), nên tán tự lùi khỏi sân và tự hạ ở cạnh gần camera; cánh hoa bay ở `render/stage-petals.ts`. Tầng bị lật theo hạt: món cao như torii phải chọn cạnh xa camera bằng `k.sx`, `k.sz`, xem `quay`.
+
+### Đèo Rước Dâu (tầng `pass`)
+- **Kiệu chỉ là một số mét trên tuyến có sẵn** (`FloorData.kieu.legs`, toán ở `shared/kieu.ts`), không có máu, không chặn chân ai. Cả tầng là một chuỗi chặng: chặng có `room >= 0` theo luật của phòng, chặng nối (`room` = -1) và Quán Nghỉ thì kiệu tự đi, nên không ai phải quay lại kéo nó. Luật ở `server/kieu.ts`, số ở `KIEU`.
+- Snapshot chỉ mang `[mét, m/giây]`; chặng và nhánh đi bằng `st`, `v` của món `kieu`. Client vẽ bằng `client/src/kieu-track.ts` theo `net.time`, như quả cầu. Đổi chặng thì mét đếm lại từ 0: đổi `setObj` và `push` phải đi cùng một gói.
+- Quái đợt tới theo mét đường (`legs[].waves`, mỗi nhánh một lịch), đứng trước cửa hang thì giây giữ cửa tính tiếp như mét. Kiệu chưa vào phòng thì không gọi đợt nào.
+- Người đi chặn quái vẫn có phần: trong ánh đèn kiệu (`ward.r`) thì đỡ đau, hồi máu lúc kiệu đi và được tính vào tốc độ, miễn là có một người ở sát (`near`). Chưa có phần này thì đi một mình theo kiệu mất máu gấp khoảng 1,5 lần người chỉ lo đánh, có rồi còn khoảng 1,2.
+- Đổi `KIEU`, đợt quái hay tuyến thì đo lại: `npx tsx tools/kieu.ts --level 1 --seed <số mới>`, từng cặp cùng hạt giữa nhóm chia việc (`share`) và nhóm đánh con gần nhất (`near`). Mốc: nhanh hơn từ 20% ở ít nhất 3 cỡ nhóm, kiệu bị bám 15 đến 45% thời gian, lùi dưới 10% đường. `--floor --fate all` đi trọn tầng.
+- Ngã Rẽ Đá (`server/puzzle-turntable.ts`): mâm sai thì kiệu đi vào khúc cụt rồi tự lùi về trước mâm, nên không có ngõ cụt (test đi hết 64 cách xoay trên bốn kiểu lật). Nấc nào nối cạnh nào là `joins`, tuyến đang nối tới đâu là `linkOf`, server, bot và hình gọi chung.
+- Đá của Kẻ Lăn Đá chỉ trúng trong `boulderLane`, cũng là vùng báo; vùng báo rút theo đá bằng `tele.roll`.
+- Hình ở `render/stage-kieu.ts`, kiệu dùng chung với tầng `fair` ở `render/litter.ts`, đồ đeo ở `render/foes-pass.ts`. Vầng kiệu mỗi trạng thái khác cả hoa văn lẫn màu (chấm, mũi tên tới, vòng đứt sọc chéo, hai vòng mũi tên lùi): thêm trạng thái thì giữ luật đó cho mắt mù màu. Món trang trí khai ở `kieu.decor`, ngẫu nhiên riêng để không đổi chỗ đá che đạn.
+- Trời sáng dần theo quãng đường bằng `gfx.dawn(0..1)`, chỉ đổi số. Miệng hang cao 11 m nên chỉ hiện khi kiệu đã rời Đèo Gió, không thì che mép sân đang đánh.
+- Xem riêng: `dev-stage.html?ch=4&n=2&kieu=<chặng 0..9>&dist=<m>&go=<m/giây>&mood=go|stop|back`, trong trang có `dev.rope()`, `dev.rock()`, `dev.kieu('roar')`.
 
 ### Hang Cáo (tầng `foxden`)
 - **Khói hoá gà:** số ở `SMOKE`, phần dùng chung ở `shared/smoke.ts`, luật ở `server/smoke.ts`. Lư trúng đòn hay được bấm E thì 0,8 giây sau phun; vòng báo là đúng `inSmoke`, chỉ xét tâm người và quái. Lư hồi nhanh hơn khi đông người: luôn lấy giờ hồi qua `potRest`, `potReady`, đừng đọc thẳng `cd`.

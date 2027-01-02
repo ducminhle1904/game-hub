@@ -59,7 +59,7 @@ export interface ObjView {
   /** tầng tự dựng khung cửa (stage-den.ts): bỏ đà đá đầu lâu */ bare?: boolean;
 }
 
-const MARK: Partial<Record<ObjKind, number>> = { glass: 1.5, candle: 1.3, cloth: 1.1, door: 2.2, crack: 2.2, stairs: 2.1, camp: 1.4, chest: 1.3, altar: 1.3, plate: 1.4 };
+const MARK: Partial<Record<ObjKind, number>> = { glass: 1.5, candle: 1.3, cloth: 1.1, door: 2.2, crack: 2.2, stairs: 2.1, camp: 1.4, chest: 1.3, altar: 1.3, plate: 1.4, turn: 1.7 };
 type Build = (v: ObjView) => void;
 /** hệ số bám 0..1 theo trạng thái, snap thì tới ngay */
 function follow(v: ObjView, rate: number, target: () => number, apply: (k: number, t: number, dt: number) => void): void {
@@ -314,7 +314,9 @@ const WILD: Partial<Record<ObjKind, (v: ObjView, look: WildLook, alt: boolean) =
     const wings = [mesh(wood('roots_l'), MAT.wall, v.root, -2), mesh(wood('roots_r'), MAT.wall, v.root, 2)];
     follow(v, 7, () => (v.st === 1 ? 1 : 0), (k) => { for (const m of wings) { m.scale.x = Math.max(0.05, k); m.visible = k > 0.02; } });
   },
-  stairs: (v) => {
+  // `alt`: lối ra là miệng hang do stage-kieu.ts vẽ
+  stairs: (v, _look, alt) => {
+    if (alt) return;
     const S = 0.8, add = (k: string, mat: THREE.Material, y = 0) => { const m = mesh(wood(k), mat, v.root, 0, y * S); m.scale.setScalar(S); return m; };
     add('exit', MAT.wall); add('exit_over', MAT.wall, OVER);
     const block = add('exit_block', MAT.solid), veil = add('exit_glow', glow(0xffe2a0, 1.3));

@@ -2,7 +2,7 @@
 import raw from '@hub/assets/kaykit.json' with { type: 'json' };
 import { BAMBOO, CELL } from '../config.ts';
 import { rng } from '@hub/core/math.ts';
-import type { BallDef, SmokeDef, BambooDef, BambooRow, Box, Brook, EnemyKind, FellDef, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets, Wild } from '../types.ts';
+import type { BallDef, SmokeDef, BambooDef, BambooRow, Box, Brook, EnemyKind, FellDef, Groove, FloorData, FloorRoom, KieuDef, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets, Wild } from '../types.ts';
 
 export const SIZES = raw as unknown as Record<string, { s: [number, number, number]; t: number }>;
 const DEG = 180 / Math.PI;
@@ -30,6 +30,7 @@ export class Kit {
   /** luật cây đổ của tầng */ fell: FellDef | null = null;
   /** luật tre của tầng 3 chương 3 */ bamboo?: BambooDef;
   /** luật quả cầu của tầng 1 chương 4 */ ball?: BallDef;
+  /** luật kiệu của tầng 2 chương 4 */ kieu?: KieuDef;
   /** luật khói của tầng 3 chương 4 */ smoke?: SmokeDef;
   private cells = new Map<string, number>();
   private opened = new Set<string>();
@@ -345,11 +346,12 @@ export class Kit {
     const q = this.ball, ball: BallDef | undefined = q && {
       rooms: q.rooms, gate: q.gate, row: q.row.map(pos), decor: q.decor.map(angled), white: q.white.map(pos), scene: { room: q.scene.room, kieu: angled(q.scene.kieu), path: q.scene.path.map(pos) },
     };
+    const road = this.kieu, kieu: KieuDef | undefined = road && { ...road, start: { ...road.start, dummy: pos(road.start.dummy) }, legs: road.legs.map((l) => ({ ...l, routes: l.routes.map((r) => r.map(pos)) })), decor: road.decor.map(angled) };
     const h = this.smoke, smoke: SmokeDef | undefined = h && {
       rooms: h.rooms, gate: h.gate, row: h.row.map(pos), decor: h.decor.map(angled), hall: { room: h.hall.room, ball: pos(h.hall.ball), route: h.hall.route.map(pos), perches: h.hall.perches.map(pos) },
     };
     return {
-      ...(tide && { tide }), ...(fell && { fell }), ...(wild && { wild }), ...(bamboo && { bamboo }), ...(ball && { ball }), ...(smoke && { smoke }),
+      ...(tide && { tide }), ...(fell && { fell }), ...(wild && { wild }), ...(bamboo && { bamboo }), ...(ball && { ball }), ...(kieu && { kieu }), ...(smoke && { smoke }),
       n, seed, size, name, floor, props, solids: this.solids.map(angled), lights: this.lights.map(pos), rooms, objs,
       spawn: spawn.map(pos), pockets, bounds: { x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1 },
     };

@@ -61,6 +61,7 @@ export class Game implements Sim {
   lamp: Sim['lamp'] = null;
   raft: Sim['raft'] = null;
   ball: Sim['ball'] = null;
+  kieu: Sim['kieu'] = null; /** phần kiệu của snapshot vừa gửi, '' = gửi lại cho mọi người */ private kieuSent = '';
   fate?: Fate; savers: string[] = [];
   projs: Proj[] = []; teles: Tele[] = []; zones: Zone[] = []; flights: Flight[] = [];
   draft: Draft | null = null;
@@ -220,7 +221,7 @@ export class Game implements Sim {
     else if (f === 'win' || f === 'lose') this.later(2, () => this.finish(f === 'win'));
   }
   stop(): void {
-    this.phase = 'lobby'; this.draft = null; this.over = null; this.fate = undefined; this.savers = []; this.active = null; this.lamp = null; this.raft = null; this.ball = null;
+    this.phase = 'lobby'; this.draft = null; this.over = null; this.fate = undefined; this.savers = []; this.active = null; this.lamp = null; this.raft = null; this.ball = null; this.kieu = null;
     this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = []; this.pets = []; this.pigCrates = [];
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear(); this.fakes.clear(); this.dreams.clear();
     for (const p of this.players()) { p.heart = 0; p.freshen(); p.ready = false; p.boons = []; }
@@ -235,7 +236,7 @@ export class Game implements Sim {
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear();
     this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = []; this.pets = []; this.pigCrates = [];
     this.fakes.clear(); this.dreams.clear();
-    this.active = null; this.wipeAt = 0; this.lamp = null; this.raft = null; this.ball = null;
+    this.active = null; this.wipeAt = 0; this.lamp = null; this.raft = null; this.ball = null; this.kieu = null; this.kieuSent = '';
     for (const o of floor.objs) this.objs.set(o.id, { ...o });
     this.players().forEach((p, i) => {
       p.heart = this.heart;
@@ -297,6 +298,7 @@ export class Game implements Sim {
   }
   /** người vừa nối lại */
   resend(p: Player): void {
+    this.kieuSent = '';
     if (this.phase === 'lobby') return;
     if (this.phase === 'over') { p.out?.(JSON.stringify({ t: 'over', ...this.over })); return; }
     this.sendFloor(p); this.sendMind(p);
@@ -540,7 +542,9 @@ export class Game implements Sim {
     });
     const o: ObjState[] = [];
     for (const id of this.dirty) { const d = this.objs.get(id)!; o.push([d.id, d.st, d.v, d.x, d.z]); }
-    const objs = (this.lamp ? `,"lamp":${json([this.lamp.x, this.lamp.z, this.lamp.r])}` : '') + (this.raft ? `,"raft":${json([this.raft.dist, this.raft.off, this.raft.end])}` : '') + (this.ball ? `,"ball":${json([this.ball.x, this.ball.z, this.ball.vx, this.ball.vz, this.ball.obj])}` : '') + (o.length ? `,"o":${json(o)}` : '');
+    // kiệu đứng yên thì không gửi lại
+    const kieu = this.kieu ? `,"kieu":${json([Math.round(this.kieu.dist * 100) / 100, Math.round(this.kieu.v * 100) / 100])}` : '';
+    const objs = (this.lamp ? `,"lamp":${json([this.lamp.x, this.lamp.z, this.lamp.r])}` : '') + (this.raft ? `,"raft":${json([this.raft.dist, this.raft.off, this.raft.end])}` : '') + (this.ball ? `,"ball":${json([this.ball.x, this.ball.z, this.ball.vx, this.ball.vz, this.ball.obj])}` : '') + (kieu !== this.kieuSent ? kieu : '') + (o.length ? `,"o":${json(o)}` : '');
     // phần giống nhau chỉ mã hoá một lần: người, quái và sự kiện khác nhau tuỳ cõi và trò đang dính
     const cache = new Map<string, string>(), once = (k: string, make: () => unknown) => { let s = cache.get(k); if (s === undefined) cache.set(k, (s = json(make()))); return s; };
     const loose = this.events.some((q) => q.realm >= 0 || q.to);
@@ -553,7 +557,7 @@ export class Game implements Sim {
       const pets = this.pets.length ? once(`a${p.realm}`, () => petSnap(this, p.realm)) : '[]';
       p.out(`{"t":"s","now":${json(now)},"ack":${p.ack},"me":{"m":${fine(p.m)},"cd":${json(p.cd)},"guard":${json(p.guard)},"boons":${json(p.boons)}},"p":${pl},"e":${e}${pets === '[]' ? '' : `,"pets":${pets}`}${objs}${ev === '[]' ? '' : `,"ev":${ev}`}}`);
     }
-    this.events = []; this.dirty.clear();
+    this.events = []; this.dirty.clear(); this.kieuSent = kieu;
   }
 
   /** class đầu tiên chưa ai cầm */

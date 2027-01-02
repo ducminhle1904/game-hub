@@ -5,7 +5,8 @@ import type { GameEvent, Shape, TeleKind } from '../../../shared/types.ts';
 
 const MAX = 48;
 const KIND: Record<TeleKind, number> = { danger: 0, stack: 1, spread: 2, ally: 3 };
-type Tele = Extract<GameEvent, { k: 'tele' }>;
+/** roll: m/giây của vật đang lăn dọc vùng này (đá của Kẻ Lăn Đá): vùng ngắn dần từ phía sau, chỉ còn khúc nó sắp lăn tới */
+export type Tele = Extract<GameEvent, { k: 'tele' }> & { roll?: number };
 
 const VERT = /* glsl */ `
 attribute vec4 iA, iB, iC;
@@ -192,16 +193,18 @@ export class Teles {
       A[k] = it.x; A[k + 1] = it.z; A[k + 2] = e.yaw; A[k + 3] = n * 0.0015;
       B[k] = s.k === 'line' ? s.l : s.k === 'ring' ? s.r0 : s.r;
       B[k + 1] = s.k === 'cone' ? s.a : s.k === 'line' ? s.w : s.k === 'ring' ? s.r1 : 0;
+      if (e.roll && s.k === 'line') { const at = Math.min(s.l - 0.5, Math.max(0, (now - e.t0) * e.roll)); A[k] += Math.sin(e.yaw) * at; A[k + 1] += Math.cos(e.yaw) * at; B[k] = s.l - at; }
       C[k] = s.k === 'circle' ? 0 : s.k === 'cone' ? 1 : s.k === 'line' ? 2 : 3;
       // đường xe Helios: vệt nắng vàng thay cho màu phe mình
       C[k + 1] = e.kind === 'ally' && e.el === 'fire' ? 4 : KIND[e.kind];
       // dưới 0,92 thì vòng không nhấp nháy sáng như sắp nổ
       if (!it.out) it.k = Math.min(1, Math.max(0, (now - e.t0) / Math.max(0.05, e.t1 - e.t0)));
+      if (e.roll) it.k = 0.9;
       C[k + 2] = it.out > 0 ? (it.hit ? 1 : Math.min(0.9, it.k)) : it.k;
       C[k + 3] = Math.min(1, Math.max(0, (now - e.t0) / 0.1 + 0.2)) * Math.max(0, 1 - it.out / fade) ** (it.hit ? 1 : 2);
       // đã đánh xuống thì thôi nhường ngay: cú trúng phải sáng hết cỡ
       if (e.kind === 'ally' || (it.out && it.hit) || near >= NEAR) continue;
-      ZONES.uTeleA.value[near].set(it.x, it.z, Math.cos(e.yaw), Math.sin(e.yaw)); ZONES.uTeleB.value[near].fromArray(B, k); ZONES.uTeleC.value[near++].fromArray(C, k);
+      ZONES.uTeleA.value[near].set(A[k], A[k + 1], Math.cos(e.yaw), Math.sin(e.yaw)); ZONES.uTeleB.value[near].fromArray(B, k); ZONES.uTeleC.value[near++].fromArray(C, k);
     }
     this.geo.instanceCount = n; ZONES.uTeleN.value = near;
     upload(this.a, n); upload(this.b, n); upload(this.c, n);

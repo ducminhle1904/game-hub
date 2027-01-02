@@ -35,6 +35,8 @@ import { Treant } from './treant.ts';
 import { Wrestler } from './wrestler.ts';
 import { Masker } from './masker.ts';
 import { Putt } from './puzzle-putt.ts';
+import { Kieu } from './kieu.ts';
+import { Turntable } from './puzzle-turntable.ts';
 import { Burrow } from './puzzle-burrow.ts';
 import { Singer } from './singer.ts';
 import { Smoke } from './smoke.ts';
@@ -79,15 +81,16 @@ export function createParts(s: Sim): Parts {
   encounters.home.eel = (r) => tide.spot(r);
   const raft = s.floor.raft ? new Raft(s, foes, encounters) : undefined;
   if (bamboo) encounters.place = (r) => bamboo.spot(r);
+  const kieu = s.floor.kieu && new Kieu(s, foes, encounters);
   // combat không có đường báo cho Part nên nghe ké sự kiện trúng đòn
   const emit = base.get(s) ?? s.ev.bind(s);
   base.set(s, emit);
-  s.ev = (e) => { emit(e); if (e.k === 'hit') { foes.onHit(e); mimic.onHit(e); tranh.onHit(e); masker.onHit(e); singer?.onHit(e); } };
+  s.ev = (e) => { emit(e); if (e.k === 'hit') { foes.onHit(e); mimic.onHit(e); tranh.onHit(e); masker.onHit(e); singer?.onHit(e); kieu?.onHit(e); } };
   // Điện Ngủ nghe ké chiêu, đạn, đòn trúng để tính tiếng ồn
   const heard = s.ev, sleep = new Sleep(s, foes);
   s.ev = (e) => { heard(e); sleep.hear(e); };
   sleep.open();
   bamboo?.open();
   // đèn đứng cuối: quái vừa thả trong tick này được xét sáng tối ngay
-  return { brains: foes.brains, nav, spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : []), ...(bamboo ? [bamboo, guide!] : []), ...(balls ? [balls, putt!, new Fair(s)] : []), ...(smoke ? [smoke, singer!, new Burrow(s)] : [])] };
+  return { brains: foes.brains, nav, spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : []), ...(bamboo ? [bamboo, guide!] : []), ...(balls ? [balls, putt!, new Fair(s)] : []), ...(kieu ? [kieu, new Turntable(s, kieu)] : []), ...(smoke ? [smoke, singer!, new Burrow(s)] : [])] };
 }

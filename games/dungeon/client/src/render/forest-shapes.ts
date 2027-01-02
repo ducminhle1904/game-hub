@@ -198,4 +198,6 @@ export const TREES = [
   // bụi tre của tầng làng: một khối, không thân riêng
   { trunk: '', crown: 'bamboo_tall_a', x: 0, y: TALL_Y, z: 0, r: 2.45, k: 1 }, { trunk: '', crown: 'bamboo_tall_b', x: 0, y: TALL_Y, z: 0, r: 2.25, k: 1 },
   /** anh đào của fair.glb, đã tô màu thật */ { trunk: 'sakura', crown: 'sakura_crown', x: 0.02, y: 4.13, z: -0.05, r: 2.75, k: 1 },
+  // đèo: thông, phong lá đỏ (pass.glb, `lendPass`), thông non
+  { trunk: 'pine', crown: 'pine_top', x: -0.18, y: 4.1, z: 0, r: 1.75, k: 1 }, { trunk: 'maple', crown: 'maple_top', x: -0.05, y: 3.9, z: -0.11, r: 2.45, k: 0.9 }, { trunk: 'pine', crown: 'pine_top', x: -0.18, y: 4.1, z: 0, r: 1.75, k: 0.55 },
 ] as const;

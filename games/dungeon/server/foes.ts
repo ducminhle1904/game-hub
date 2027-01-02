@@ -46,6 +46,7 @@ export class Foes implements Part {
   private nav: Nav;
   /** loài do bộ phận của tầng lái: thay cho phần cá tính bên dưới, vẫn được lo choáng, hất và chen nhau */
   readonly brains = new Map<EnemyKind, (f: Foe, p: Player | null, dt: number) => void>();
+  /** luật của tầng kéo quái thường tới một chỗ thay vì đuổi người (kiệu hoa); null = đánh người như mọi khi */ drawn?: (f: Foe, p: Player | null) => V2 | null;
   constructor(s: Sim, nav: Nav) { this.s = s; this.nav = nav; }
 
   /** quiet: không báo sự kiện hiện hình (kẻ đội lốt, bóng ẩn) */
@@ -248,6 +249,13 @@ export class Foes implements Part {
     if (f.kind === 'skull') return this.skull(f, p, dt);
     if (f.kind === 'guard') f.block = ai.state === 'idle';
     if (this.busy(f)) return;
+    const prize = this.drawn?.(f, p);
+    if (prize) {
+      f.act = ACT.IDLE;
+      if (Math.hypot(prize.x - f.x, prize.z - f.z) > 1.6 + f.r) { const v = this.path(f, prize); this.step(f, v.x, v.z, 1, dt); }
+      this.turn(f, prize.x, prize.z, 8, dt);
+      return;
+    }
     if (!p) { f.act = ACT.IDLE; return; }
     const d = Math.hypot(p.m.x - f.x, p.m.z - f.z), def = ENEMIES[f.kind], ready = s.now >= ai.next;
     const yaw = yawTo(f.x, f.z, p.m.x, p.m.z);

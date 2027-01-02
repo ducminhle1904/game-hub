@@ -10,7 +10,7 @@ import { damp } from '@hub/core/math.ts';
 import { openPads } from '@hub/core/pad/screen.ts';
 import { trace } from '../../shared/beam.ts';
 import { CHAPTERS, lastFloor, testEntry, type ChapterId } from '../../shared/chapters.ts';
-import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, INPUT_BATCH, INTERP, LANTERN, MOVE, RAFT, SLEEP, TIGER, TREANT, soulsOf } from '../../shared/config.ts';
+import { CLASSES, CLASS_IDS, COMBO_GAP, DT, ENEMIES, INPUT_BATCH, INTERP, KIEU, LANTERN, MOVE, RAFT, SLEEP, TIGER, TREANT, soulsOf } from '../../shared/config.ts';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { stepOpts } from '../../shared/pace.ts';
 import { inWater } from '../../shared/tide.ts';
@@ -31,7 +31,7 @@ import { Controls } from './controls.ts';
 import { Early, keepFor, tapsB } from './early.ts';
 import type { Cast } from './early.ts';
 import { LocalNet } from './local.ts';
-import { findUse, REST } from './use.ts';
+import { findUse, REST, TURNS } from './use.ts';
 import { fallText, helpFor } from './fallen.ts';
 import { BOSS_UI } from './ui/bosses.ts';
 import { createMarks } from './couch/marks.ts';
@@ -55,6 +55,7 @@ import type { Keep, Lens } from './boss-cam.ts';
 import type { FateView } from './ui/fate.ts';
 import type { Sign } from './ui/signs.ts';
 import { SCENE } from '../../shared/fair-scene.ts';
+import { boulderLane, linkOf } from '../../shared/kieu.ts';
 import { foesLeft as leftIn } from './foes-left.ts';
 import { Gfx, IsoRig } from './render/gfx.ts';
 import { SleepFx } from './render/foes-sleep.ts';
@@ -166,6 +167,11 @@ async function showFloor(f: FloorData, kinds: EnemyKind[], onP: (p: number) => v
   if (next.bamboo) next.bamboo.onRise = (at, row) => fx.soil(at, row);
   if (next.ball) { next.ball.onDust = (x, z, k) => { fx.dust(x, z, k); if (k === 0.8) audio.play('ballKnock', { x, z }, { vol: 0.8 }); }; next.ball.onBeat = (act) => fairBeat(act); }
   if (next.den) next.den.onPuff = (x, z) => fx.censer(x, z);
+  if (next.kieu) {
+    next.kieu.onDust = (x, z, k) => fx.dust(x, z, k);
+    next.kieu.onBreak = (x, z) => { fx.thud(x, z, true); fx.dust(x, z, 1); audio.play('timberFall', { x, z }, { vol: 0.6, rate: 1.5 }); juice.fire('heavy', { at: { x, z } }); };
+  }
+  TURNS.puzzle = f.rooms.find((r) => r.puzzle?.kind === 'turntable')?.id ?? -1;
   if (next.treant) next.treant.onBurst = (x, z, small) => fx.sprout(x, z, small);
   if (next.tide) next.tide.aim = (id) => foes.at(id, net.view);
   sleepFx.floor(f, w);
@@ -179,7 +185,7 @@ async function showFloor(f: FloorData, kinds: EnemyKind[], onP: (p: number) => v
 const loadProps = () => Promise.all(propsFor(roomCast(room?.players ?? [])).map(loadSolids));
 actors.now = ctx.now; actors.onSplash = (x, z) => { fx.splash(x, z); audio.play('spring', { x, z }, { vol: 0.6, rate: 0.7 }); };
 actors.relics((id) => (id === me ? self?.boons : info(id)?.boons) ?? []);
-function clearView(): void { LAMP.on = false; lampTo = null; gfx.shaker.clear(); gfx.flare.clear(); marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); beasts.clear(); pigCrates.clear(); actors.pets([]); actors.deck = null; raftCam.reset(rig); fx.clear(); sleepFx.clear(); stage?.bamboo?.clear(); stage?.treant?.clear(); learned.clear(); if (bossCam) { rig.distTo = bossCam.dist; bossCam = null; } tigerFx.clear(); endVote(); vote = null; hushAt = 0; mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; raged = false; }
+function clearView(): void { LAMP.on = false; lampTo = null; gfx.shaker.clear(); gfx.flare.clear(); marks.set([]); mind = CALM; trick = null; gfx.sight(0, false); gfx.shade('none'); audio.muffle(false); actors.clear(); beasts.clear(); pigCrates.clear(); actors.pets([]); actors.deck = null; raftCam.reset(rig); fx.clear(); sleepFx.clear(); stage?.bamboo?.clear(); stage?.treant?.clear(); learned.clear(); if (bossCam) { rig.distTo = bossCam.dist; bossCam = null; } tigerFx.clear(); endVote(); vote = null; hushAt = 0; mates.clear(); foes.clear(); predicted.clear(); alias.clear(); bashes.clear(); here = -1; active = null; bossPhase = 1; raged = false; told.clear(); lean2.x = lean2.z = 0; }
 /** tiếng nền của màn kết đang mở */ let endBed: ReturnType<typeof bedOf> = null;
 /** trại trước cổng hầm: nền của menu và sảnh, nạp một lần rồi giữ suốt trang */
 let camping = false, campAt: CampView = 'menu', campReady: Promise<void> | null = null, faced = false;
@@ -276,6 +282,7 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
   late.forEach((s, i) => snapshot(s, i < late.length - 1));
   // tầng bè: mở màn nhìn từ đuôi bè về mũi, vì nửa trên màn hình thấy xa hơn, đá và cửa sông tới từ đó. Sang tầng khác thì trả lại
   rig.yawTo -= spun; spun = f.raft && Math.cos(rig.yawTo) * f.raft.dir > 0 ? Math.PI : 0; rig.yawTo += spun;
+  if (stage!.kieu) { stage!.kieu.update(0, ctx.now(), net.time, NO_FOES); gfx.dawn(stage!.kieu.track.progress, true); }
   const p = mine(); if (p) rig.snap(p);
   groupCam.reset();
 }
@@ -385,10 +392,10 @@ function snapshot(m: Extract<ServerMsg, { t: 's' }>, silent = false): void {
   if (couch.on) { /* không dự đoán: luật chạy ngay trong trang */ } else if (first) pred.reset(m.me.m); else pred.reconcile(m.me.m, m.ack, world!, pace(mine()));
   // trùm ra mắt, quái vừa hiện đã nhảy lên bè: cùng gói tin với sự kiện của nó; dựng hình trước, không thì dáng gầm, ánh chớp và sóng ép không có chỗ đặt nên mất hết
   if (!silent && m.ev?.some((e) => (e.k === 'boss' && e.what === 'intro') || e.k === 'leap')) sync(couch.on ? null : mine());
-  for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); else if (e.k === 'tide') onTide(e); else if (e.k === 'fate') onFate(e, true); else if (e.k === 'drift') stage?.drift(e.obj, e.path, e.dur); else if (e.k === 'fell') stage?.fell(e); else if (e.k === 'raft') onRaft(e); else if (e.k === 'bamboo') stage?.bamboo?.warn(e, m.now); else if (e.k === 'treant') stage?.treant?.event(e, ctx.now()); else if (e.k === 'ball' || e.k === 'fox') stage?.ball?.event(e, ctx.now()); else if (e.k === 'tiger') actors.event({ ...e, t: e.t ?? m.now }); else if (e.k === 'tele' && e.t1 > net.time) fx.event(e, ctx); } else { if (e.k === 'bamboo') stage?.bamboo?.warn(e, m.now); onEvent(e); } }
+  for (const e of m.ev ?? []) { if (silent) { if (e.k === 'obj') addObj(e.o); else if (e.k === 'room') onRoom(e, true); else if (e.k === 'tide') onTide(e); else if (e.k === 'fate') onFate(e, true); else if (e.k === 'drift') stage?.drift(e.obj, e.path, e.dur); else if (e.k === 'fell') stage?.fell(e); else if (e.k === 'raft') onRaft(e); else if (e.k === 'bamboo') stage?.bamboo?.warn(e, m.now); else if (e.k === 'kieu' && e.what !== 'roar') stage?.kieu?.event(e, m.now); else if (e.k === 'treant') stage?.treant?.event(e, ctx.now()); else if (e.k === 'ball' || e.k === 'fox') stage?.ball?.event(e, ctx.now()); else if (e.k === 'tiger') actors.event({ ...e, t: e.t ?? m.now }); else if (e.k === 'tele' && e.t1 > net.time) fx.event(e, ctx); } else { if (e.k === 'bamboo') stage?.bamboo?.warn(e, m.now); onEvent(e); } }
   // sau khi xử lý sự kiện: vừa bước vào phòng là đếm theo phòng đó ngay
   foesLeft = active ? leftIn(active, floor!.rooms, m.e) : m.e.length;
-  stage?.raft?.push(m.now, active?.id ?? null, m.raft ?? null); stage?.ball?.push(m.now, m.ball ?? null);
+  stage?.raft?.push(m.now, active?.id ?? null, m.raft ?? null); stage?.ball?.push(m.now, m.ball ?? null); stage?.kieu?.push(m.now, m.kieu);
 }
 const at = (id: number, foe: boolean): V2 | null => (foe ? foes.at(id, net.view) : id === me && self ? pred.view : mates.at(id, net.view));
 /** chiêu và đạn đã diễn trước ở máy mình, theo số thứ tự input */
@@ -396,7 +403,7 @@ const predicted = new Set<number>();
 /** đạn server → đạn đã vẽ trước của mình */
 const alias = new Map<number, number>();
 fx.crateAt = (id) => objs.get(id);
-function show(e: GameEvent): void { stage?.ball?.event(e, ctx.now()); stage?.den?.event(e); sleepFx.event(e); tigerFx.event(e); actors.event(e); stage?.treant?.event(e, ctx.now()); fx.event(e, ctx); audio.event(e, clsOf, at, me); ui.event(e, { me, nameOf }); }
+function show(e: GameEvent): void { stage?.ball?.event(e, ctx.now()); stage?.kieu?.event(e, ctx.now()); stage?.den?.event(e); sleepFx.event(e); tigerFx.event(e); actors.event(e); stage?.treant?.event(e, ctx.now()); fx.event(e, ctx); audio.event(e, clsOf, at, me); ui.event(e, { me, nameOf }); }
 function onEvent(e: GameEvent): void {
   // gửi lại cho người vừa vào lại: chỉ dựng lại dáng, tiếng và chữ đã qua rồi
   if (e.k === 'tiger' && e.t !== undefined) return actors.event(e);
@@ -454,6 +461,7 @@ function onEvent(e: GameEvent): void {
     case 'down': ui.toast(fallText(e.id, me, [...mates.latest.values()], room?.souls ?? 0, nameOf(e.id), couch.on ? 'nút Cứu' : 'E'), 'bad'); break;
     case 'ghost': if (e.id === me) ui.toast('Bạn là hồn ma: chuột trái thổi chậm quái, qua phòng là sống lại.', 'info'); break;
     case 'goal': if (active?.puzzle?.kind !== 'putt') ui.toast(e.v ? 'Hố cáo: quái được hồi máu.' : here === 0 ? 'Cổng hội mở.' : 'Hố hội: quái choáng, dồn đòn!', e.v ? 'bad' : 'good'); break;
+    case 'kieu': onKieu(e); break;
     case 'wipe': stage?.ball?.clear(); stage?.den?.clear(); ui.announce('Cả nhóm gục', `Còn ${e.souls} lửa hồn`, 'bad'); active = null; if (floor?.look === 'sleep') audio.track('sleep'); break;
     case 'mark': { const w = nameOf(e.id); if (e.id !== me) ui.toast(e.e ? `${w}: đánh con này!` : `${w}: lại chỗ này!`, 'info'); break; }
     case 'boss': {
@@ -466,6 +474,14 @@ function onEvent(e: GameEvent): void {
       break;
     }
   }
+}
+/** số lần đã nhắc từng việc của kiệu ở tầng này: nói vài lần đầu, sau đó vầng kiệu và tiếng đã đủ */
+const told = new Map<string, number>();
+function onKieu(e: Extract<GameEvent, { k: 'kieu' }>): void {
+  if (e.what === 'rock') { fx.event({ k: 'tele', tid: -1e6 - e.obj, kind: 'danger', shape: boulderLane(e.len), x: e.x, z: e.z, yaw: e.yaw, t0: e.t, t1: e.t + e.len / KIEU.boulder.speed - 0.4, roll: KIEU.boulder.speed } as GameEvent, ctx); return; }
+  if (e.what === 'roar') { ui.toast('Cọp gầm trong kiệu: quái bám kiệu choáng hết!', 'good'); juice.fire('slam', { at: stage!.kieu!.at, k: 0.8 }); return; }
+  const say = ({ stop: active?.puzzle ? '' : 'Quái đang giữ kiệu: đuổi nó ra khỏi vòng sáng!', back: 'Kiệu đang bị kéo lùi: chém đứt dây!' } as Record<string, string>)[e.what], n = told.get(e.what) ?? 0;
+  if (say && n < 2) { told.set(e.what, n + 1); ui.toast(say, 'bad'); }
 }
 /** trả về món vừa vớt được */
 function onRaft(e: Extract<GameEvent, { k: 'raft' }>): GoodsKind | null {
@@ -511,7 +527,7 @@ function onRoom(e: Extract<GameEvent, { k: 'room' }>, silent: boolean): void {
   if (e.what === 'hint' && !silent) ui.toast(r.puzzle?.kind === 'fork' && e.n === 2 ? 'Cây trôi đã bịt hai cửa sai, nước đưa bè vào cửa đúng.' : r.puzzle?.kind === 'shadow' && e.n === 2 ? 'Ổ thứ ba đã mở, chỉ cần đặt đèn cho gần đúng.' : r.puzzle?.kind === 'burrow' && e.n! > 2 ? BURROW_NUDGE[e.n as 3] : HINTS[r.puzzle?.kind ?? 'plates'], 'info');
 }
 const TRACKS: Partial<Record<FloorRoom['kind'], Track>> = { fight: 'fight', puzzle: 'puzzle', boss: 'boss', camp: 'camp', secret: 'explore' };
-const HINTS: Record<PuzzleKind, string> = { putt: 'Vệt sáng là đường lăn vào hố: đứng sau quả cầu rồi đánh theo hướng đó.', turntable: 'Xoay mâm đá cho đường nối liền.', burrow: 'Theo vết chân gà: đánh lư hương, đứng trong khói, rồi chui lỗ sang giẫm phiến đá.', ford: 'Đốn cây cho thân nằm gác lên khấc đá thành cầu.', fork: 'Đàn hạc bay về cửa nào thì lái bè sang cửa đó.', guide: 'Vệt vàng là đường hồn sắp bay. Gõ ống tre khi đường đó không dẫn tới miếu, hoặc đứng chắn cho hồn quay đầu.', shadow: 'Đặt đèn vào vòng tròn: bóng hai tượng sẽ chỉ đúng ổ khoá.', plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', sluice: 'Chỉ van sang bên phiến còn trống trước khi thùng trôi tới.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.', lure: 'Gây tiếng ở song, ngay trước phiến sáng, rồi nép sang bên. Bắn hay ném qua song cũng được.' };
+const HINTS: Record<PuzzleKind, string> = { putt: 'Vệt sáng là đường lăn vào hố: đứng sau quả cầu rồi đánh theo hướng đó.', turntable: 'Mâm có vòng vàng đang sai: xoay cho vệt sáng chạy liền tới cửa.', burrow: 'Theo vết chân gà: đánh lư hương, đứng trong khói, rồi chui lỗ sang giẫm phiến đá.', ford: 'Đốn cây cho thân nằm gác lên khấc đá thành cầu.', fork: 'Đàn hạc bay về cửa nào thì lái bè sang cửa đó.', guide: 'Vệt vàng là đường hồn sắp bay. Gõ ống tre khi đường đó không dẫn tới miếu, hoặc đứng chắn cho hồn quay đầu.', shadow: 'Đặt đèn vào vòng tròn: bóng hai tượng sẽ chỉ đúng ổ khoá.', plates: 'Khiêng thùng đặt lên phiến đá cũng được tính như một người.', mirrors: 'Tia đi thẳng tới gương rồi bật ra vuông góc. Xoay từng gương theo đường tia.', seer: 'Một người đứng ở bàn thờ để thấy ô an toàn, đọc cho người đi.', sluice: 'Chỉ van sang bên phiến còn trống trước khi thùng trôi tới.', veil: 'Đeo khăn thì thấy cầu và bóng ẩn, nhưng không thấy quái thường. Người không đeo đứng che cho người đeo.', realms: 'Phiến đá bên này mở song sắt bên kia. Bóng mờ là đồng đội ở cõi kia.', lure: 'Gây tiếng ở song, ngay trước phiến sáng, rồi nép sang bên. Bắn hay ném qua song cũng được.' };
 /** đã giải thích làm gà là gì: một lần mỗi lượt mở trang */ let clucked = false;
 /** Chui Lỗ: nhắc đúng lỗi vừa mắc (`NUDGE` ở server/puzzle-burrow.ts) */
 const BURROW_NUDGE = { 3: 'Lỗ này chỉ gà mới chui lọt. Lư hương ở gần đây.', 4: 'Khói phun mà không ai đứng trong: lần sau đứng sát lư hương.', 5: 'Hết làm gà trước khi qua lỗ: lần sau chạy thẳng tới lỗ ngay.' } as const;
@@ -682,6 +698,7 @@ function goalText(): string | null {
   // phòng đầu dạy bằng một con lính đứng đúng tầm cây đổ
   if (floor!.fell?.dummy && here === 0 && !active && foesLeft && [...objs.values()].some((o) => o.kind === 'tree' && o.room === 0 && o.st === 0)) return 'Đánh vào cây cho đổ trúng nó';
   const r = active, B = floor!.ball;
+  if (floor!.kieu && (!r || !r.puzzle)) return kieuGoal();
   if (B && !r && here === B.rooms[0] && objs.get(B.gate)!.st === 1) return 'Đánh quả cầu lăn qua hàng lính, vào hố có vòng vàng';
   const D = floor!.smoke;
   if (D && !r && here === D.rooms[0] && objs.get(D.gate)!.st === 1) return 'Đánh vào lư hương: khói biến lính thành gà';
@@ -695,6 +712,7 @@ function goalText(): string | null {
   if (z?.kind === 'guide') { const on = z.souls.filter((i) => objs.get(i)!.st !== 2); const row = [...objs.values()].find((o) => o.kind === 'stalk' && o.room === r.id)?.v ?? 0; return `Đưa hồn lạc bay về miếu: ${couch.on ? 'bấm nút Gõ' : 'bấm E'} ở ống tre ${ROW_NAME[row]} để đổi chỗ hàng rào chắn đường nó · ${on.filter((i) => objs.get(i)!.st === 3).length}/${on.length}`; }
   if (z?.kind === 'burrow') return pred.m.hen || [...mates.latest.values()].some((q) => q.st & PF.HEN) ? 'Là gà thì chui lọt lỗ: chạy qua, giẫm phiến đá' : 'Đánh lư hương rồi đứng lại trong khói, thành gà thì chui lỗ';
   if (z?.kind === 'putt') return `Đánh quả cầu dội tường vào từng hố: ${z.goals.filter((i) => objs.get(i)!.st === 1).length}/${z.goals.length}`;
+  if (z?.kind === 'turntable') return z.turns.every((q) => linkOf(q, objs.get(q.obj)!.v) === 'right') ? 'Đường đã liền: đi cạnh kiệu đưa nó qua' : `Đánh vào mâm đá cho nó xoay, nối vệt sáng liền tới cửa: ${z.turns.filter((q) => linkOf(q, objs.get(q.obj)!.v) === 'right').length}/${z.turns.length}`;
   if (z?.kind === 'plates') return `Đè đủ ${z.plates.length} phiến đá: ${z.plates.filter((i) => objs.get(i)!.st === 1).length}/${z.plates.length}`;
   if (z?.kind === 'mirrors') return objs.get(z.src)!.st ? 'Xoay gương đưa tia sáng tới pha lê' : 'Cần một người đứng trên phiến đá để bật tia';
   if (z?.kind === 'seer') return room!.players.length > 1 ? 'Một người đứng ở bàn thờ soi đường, người kia đi tới cần gạt' : 'Nhớ đường an toàn khi nó sáng lên, đi tới cần gạt';
@@ -719,6 +737,22 @@ function goalText(): string | null {
   if (pylon && objs.get(pylon.id)!.st === 1) return 'Đánh vào Trụ Sấm để giật quái đang ướt';
   if (pylon && foesLeft) return `Dụ quái xuống rãnh chờ nước lên · còn ${foesLeft}`;
   return foesLeft ? `Còn ${foesLeft} quái` : null;
+}
+/** Việc của kiệu ngay lúc này; chỗ không còn việc gì thì để trống. */
+function kieuGoal(): string | null {
+  const k = stage?.kieu, K = floor!.kieu!, left = foesLeft ? ` · còn ${foesLeft} quái` : '';
+  if (!k) return null;
+  if (!active) {
+    // ở trại kiệu không chờ ai đứng cạnh: nói ra, vì phòng đầu vừa dạy ngược lại
+    if (floor!.rooms[here]?.kind === 'camp' && k.track.room === here) return 'Nghỉ chân, mở rương · nhóm đi tiếp thì kiệu tự theo';
+    if (here !== K.rooms[0] || objs.get(K.start.gate)!.st !== 1) return null;
+    return k.mood === 'stop' ? 'Lính đứng trong vòng sáng thì kiệu không đi được: hạ nó' : 'Đứng trong vòng sáng cạnh kiệu cho nó đi tới cổng';
+  }
+  if (k.mood === 'back') return `Kiệu bị kéo lùi: chém đứt dây${left}`;
+  if (k.mood === 'stop') return `Đuổi quái ra khỏi vòng sáng${left}`;
+  if (k.fork !== null) return `Đánh cọc tiêu đổi đường · đang chọn ${k.fork ? 'đường vòng có rương' : 'đường tắt nhiều quái'}`;
+  if (k.gate !== null) return `Giữ quái xa kiệu cho cửa hang mở: ${Math.round(k.gate * 100)}%${left}`;
+  return k.mood === 'wait' ? `Lại gần kiệu để nó đi tiếp${left}` : `Đi trong ánh đèn kiệu thì đỡ đau, hồi máu${left}`;
 }
 /** đèn giả ở ngã hai đã lên màn hình chưa: chưa thấy mà đã nhắc thì người chơi đi tìm mãi không ra */ let lampSeen = false;
 function raftGoal(l: NonNullable<NonNullable<Stage['raft']>['leg']>): string {
@@ -767,6 +801,13 @@ function ballSigns(by: V2): Sign[] {
 function denSigns(): Sign[] {
   const q = stage?.den?.singing, o = q && at(q.id, true);
   return o ? signsOf([{ o, h: 2.4, name: q.who === me ? 'Đánh để ngắt tiếng hát!' : `Đang hát vào ${nameOf(q.who)}` }]) : [];
+}
+/** Kiệu nằm ngoài khung thì có mũi tên chỉ về nó; ở câu đố thì chỉ thêm mâm đang sai. */
+function kieuSigns(): Sign[] {
+  const k = stage?.kieu;
+  if (!k || (!active && here !== floor!.kieu!.rooms[0])) return [];
+  const p = screen(k.at.x, 1.6, k.at.z);
+  return p && p.x > innerWidth * 0.04 && p.x < innerWidth * 0.96 && p.y > innerHeight * 0.05 && p.y < innerHeight * 0.86 ? [] : signsOf([{ o: k.at, h: 1.6, name: k.mood === 'go' ? 'Kiệu' : k.mood === 'wait' ? 'Kiệu đang chờ' : 'Kiệu đang bị giữ' }]);
 }
 function signsOf(list: readonly { o: V2; h: number; name: string }[]): Sign[] {
   const w = innerWidth, h = innerHeight, side = w * 0.07, top = h * 0.17, low = h * 0.24;
@@ -831,7 +872,7 @@ function hud(s: SnapPlayer): void {
   ui.hud({
     floor: floor!.n, floors: lastFloor(floor!.ch), room: r?.name ?? floor!.name, souls: room?.souls ?? 0, soulsMax: soulsMax(),
     me: { cls: s.cls, hp: s.hp, mhp: s.mhp, sh: s.sh, st: s.st, guard: self!.guard / 100, el: s.el ?? null, dash: 1 - pred.m.dashCd / MOVE.dashCd, carry: s.carry ?? null, hen: pred.m.hen ?? 0, boons: self!.boons, down: s.down ?? 0, up: s.up ?? 0, help: helpFor(me, mates.latest.values()) },
-    skills, mates: mateList, boss, prompt, fate, signs: [...guideSigns(p), ...ballSigns(p), ...denSigns()], goal: goalText(), ping: net.ping, fps,
+    skills, mates: mateList, boss, prompt, fate, signs: [...guideSigns(p), ...ballSigns(p), ...kieuSigns(), ...denSigns()], goal: goalText(), ping: net.ping, fps,
   });
 }
 
@@ -859,6 +900,7 @@ function lampFrame(dt: number, s: SnapPlayer | null): void {
     audio.play('drum', null, { vol: Math.max(0.12, 0.7 - d / 30) });
   }
 }
+/** phần tâm nhìn đang lệch về phía kiệu */ const lean2: V2 = { x: 0, z: 0 };
 const cam: V2 = { x: 0, z: 0 }, view: ViewPlayer[] = [], foeView: SnapEnemy[] = [], a3 = new THREE.Vector3(), b3 = new THREE.Vector3();
 function sync(s: SnapPlayer | null): void {
   view.length = foeView.length = 0;
@@ -921,6 +963,12 @@ function aimRing(s: SnapPlayer): void {
   }
   const d = Math.hypot(aim.x - p.x, aim.z - p.z), f = d > k.range ? k.range / d : 1;
   fx.aim({ x: p.x + (aim.x - p.x) * f, z: p.z + (aim.z - p.z) * f, r: sh.r, ok });
+}
+/** Kiệu trong trận tính như một người nữa của nhóm để camera luôn giữ nó trong khung; xa quá thì thôi, đã có mũi tên. */
+function kieuAnchor(list: readonly V2[]): { id: number; x: number; z: number } | null {
+  const k = stage?.kieu;
+  if (!k || !list.length || (!active && here !== floor!.kieu!.rooms[0])) return null;
+  return list.some((q) => Math.hypot(q.x - k.at.x, q.z - k.at.z) < 20) ? { id: -1, x: k.at.x, z: k.at.z } : null;
 }
 /** một khung trong tầng khi chơi chung: camera ôm nhóm, ai cũng có vòng, nhãn tên */
 /** bảng tên đứng sát nhau thì xếp chồng lên, không đè */
@@ -993,7 +1041,8 @@ function couchFrame(dt: number): CouchHud {
   const here3 = view.filter((q) => !q.ho && !q.re), anchors = here3.filter((q) => !(q.st & PF.AWAY));
   const fresh = groupCam.dist;
   const fight = active;
-  groupCam.update(anchors.length ? anchors : here3, dt, rig.yaw, innerWidth / innerHeight, { foes: fight ? [...foes.latest.values()].filter(({ e }) => !(ENEMY_KINDS[e[1]] === 'tiger' && e[6] & EF.IMMUNE)).map(({ e }) => ({ x: e[2], z: e[3] })) : [], room: fight, zoom: ZOOM[couch.zoom] * (leanFrom ? 0.85 : 1) });
+  const lead = kieuAnchor(anchors.length ? anchors : here3);
+  groupCam.update(lead ? [...(anchors.length ? anchors : here3), lead] : anchors.length ? anchors : here3, dt, rig.yaw, innerWidth / innerHeight, { foes: fight ? [...foes.latest.values()].filter(({ e }) => !(ENEMY_KINDS[e[1]] === 'tiger' && e[6] & EF.IMMUNE)).map(({ e }) => ({ x: e[2], z: e[3] })) : [], room: fight, zoom: ZOOM[couch.zoom] * (leanFrom ? 0.85 : 1) });
   cam.x = groupCam.x; cam.z = groupCam.z;
   if (couch.skipping) skipped = true;
   const pick = fateShot(groupCam, groupCam.dist, { ...lens, top: 0.97 - 2 * fateLow() }, here3) ?? fairShot(groupCam, groupCam.dist, lens, here3);
@@ -1027,7 +1076,7 @@ function couchFrame(dt: number): CouchHud {
   const boss = foeTags();
   ui.tags(tagList);
   const r = floor!.rooms.find((q) => q.id === here);
-  return { arrows, now: net.time, floor: `Tầng ${floor!.n}/${lastFloor(floor!.ch)} · ${r?.name ?? floor!.name}`, souls: room?.souls ?? 0, soulsMax: soulsMax(), goal: couch.seeing ? `${couch.seeing} đang thấy đường, nghe ${couch.seeing} chỉ` : goalText()?.replace('giữ E', 'giữ nút') ?? null, fate: fateView(null), signs: [...guideSigns(groupCam), ...ballSigns(groupCam)], boss, players: [...mates.latest.values()] };
+  return { arrows, now: net.time, floor: `Tầng ${floor!.n}/${lastFloor(floor!.ch)} · ${r?.name ?? floor!.name}`, souls: room?.souls ?? 0, soulsMax: soulsMax(), goal: couch.seeing ? `${couch.seeing} đang thấy đường, nghe ${couch.seeing} chỉ` : goalText()?.replace('giữ E', 'giữ nút') ?? null, fate: fateView(null), signs: [...guideSigns(groupCam), ...ballSigns(groupCam), ...kieuSigns()], boss, players: [...mates.latest.values()] };
 }
 function frame(t: number): void {
   requestAnimationFrame(frame);
@@ -1042,6 +1091,9 @@ function frame(t: number): void {
     if (!local.paused) { pick(); playInput(dt, s); }
     const p = pred.view, dx = aim.x - p.x, dz = aim.z - p.z, l = Math.hypot(dx, dz) || 1, lead = Math.min(1.8, l * 0.14);
     cam.x = p.x + (dx / l) * lead; cam.z = p.z + (dz / l) * lead;
+    // kéo tâm nhìn về phía kiệu, trượt chậm để không lắc theo nó; ở xa thì thôi, mũi tên chỉ đường
+    const near2 = kieuAnchor([p]), kx = near2 ? near2.x - p.x : 0, kz = near2 ? near2.z - p.z : 0, kl = Math.hypot(kx, kz), pull = near2 ? Math.min(3.6, kl * 0.4) * Math.min(1, (20 - kl) / 5) / (kl || 1) : 0;
+    lean2.x += (kx * pull - lean2.x) * damp(2.2, dt); lean2.z += (kz * pull - lean2.z) * damp(2.2, dt); cam.x += lean2.x; cam.z += lean2.z;
     const yard = bossView();
     let wide = 0;
     // tự lăn gần lại thì thôi, còn không thì lùi vừa đủ cho HUD khỏi che mặt trùm
@@ -1080,6 +1132,7 @@ function frame(t: number): void {
   sleepFx.update(dt, camping ? NO_FOES : sleepFeed); tigerFx.update(dt, camping ? NO_FOES : sleepFeed, view, actors);
   if (!camping && stage?.den) stage.den.update(dt, ctx.now(), active?.id ?? null, (id, foe, out) => !!actors.head(id, foe, out) && (out.y -= foe ? 0.5 : 0.6, true));
   if (!camping && stage?.ball) { stage.ball.update(dt, ctx.now(), net.time); const at = stage.ball.singing; if (at && net.time >= songAt) { songAt = net.time + 6; audio.play('whiteSong', at, { vol: 0.8 }); } }
+  if (!camping && stage?.kieu) { stage.kieu.update(dt, ctx.now(), net.time, sleepFeed); gfx.dawn(stage.kieu.track.progress); }
   if (!camping) { stage?.bamboo?.update(dt, ctx.now(), net.time, sleepFeed); stage?.treant?.update(dt, ctx.now(), sleepFeed, rig.yaw); stage?.treant?.point(active?.boss === 'treant' ? treantGoal(active)?.at ?? [] : [], ctx.now()); }
   gfx.render(dt, camping ? camp.focus : rig.focus, camping ? camp.dist : rig.dist);
   // hai khung đầu của cảnh mới còn khựng vì shader: vẽ sau màn đen rồi mới mở

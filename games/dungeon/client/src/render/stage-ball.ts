@@ -12,13 +12,14 @@ import { BallTrack } from '../ball-track.ts';
 import type { ActorsApi } from '../contracts.ts';
 import { U } from './cutaway.ts';
 import { lend, lendTall } from './forest-shapes.ts';
+import { Litter } from './litter.ts';
 import { glow, MAT } from './materials.ts';
 import { fadeOver, inkStd } from './tele.ts';
 
 type Geos = Map<string, THREE.BufferGeometry>;
 /** món của hội có node riêng trong GLB; `post` dựng bằng code */
 const DECOR: FairProp[] = ['stall_toy', 'stall_food', 'stall_lamp', 'lanterns', 'flagpole', 'pennant', 'fair_gate', 'mask_rack', 'hide_rack', 'drum_big', 'tea_stall', 'torii', 'torii_small', 'toro', 'fox_statue'];
-const tinted = (src: THREE.BufferGeometry, r: number, g: number, b: number): THREE.BufferGeometry => {
+export const tinted = (src: THREE.BufferGeometry, r: number, g: number, b: number): THREE.BufferGeometry => {
   const o = src.index ? src.toNonIndexed() : src.clone(), c = o.attributes.color;
   for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * r, c.getY(i) * g, c.getZ(i) * b);
   return o;
@@ -29,9 +30,11 @@ function lampPost(): THREE.BufferGeometry {
   return merge([place(box(1, 0.42, 0x7c8494), 0, 0.21, 0), place(box(0.72, 0.16, 0x98a0ae), 0, 0.5, 0), place(cyl(0.1, 0.13, 0.6, 7, 0x6a4630), 0, 0.86, 0),
     place(box(0.5, 0.07, 0x5a3420), 0, 1.16, 0), tinted(place(cyl(0.2, 0.2, 0.36, 8, 0xffb860), 0, 1.37, 0), 2.2, 2, 1.5), place(cyl(0.06, 0.34, 0.16, 8, 0x8a2f26), 0, 1.63, 0)]);
 }
+/** phần tự sáng của món, tô quá 1 cho bloom bắt */
+export const litPart = (from: Geos, n: string): THREE.BufferGeometry[] | undefined => { const g = from.get(`${n}_glow`); return g && [tinted(g, 2.3, 1.55, 0.8)]; };
 /** Cho lô vỏ rừng mượn hình của hội; phần tự sáng tô quá 1 rồi gộp luôn vào món nên hạ cùng nhau và không tốn thêm lệnh vẽ. */
 export function lendFair(fair: Geos, pass: Geos): void {
-  const lit = (n: string) => { const g = fair.get(`${n}_glow`) ?? pass.get(`${n}_glow`); return g ? [tinted(g, 2.3, 1.55, 0.8)] : []; };
+  const lit = (n: string) => litPart(fair, n) ?? litPart(pass, n) ?? [];
   for (const m of DECOR) { const g = fair.get(m) ?? pass.get(m); if (g) lendTall(`fair_${m}`, merge([g, ...lit(m), ...(m === 'flagpole' && fair.has('flag') ? [fair.get('flag')!.clone().translate(0, 5, 0)] : [])]), m === 'lanterns'); }
   lendTall('fair_post', lampPost());
   // gốc tán đặt ở giữa tán để cả khối co mất khi cây hạ
@@ -39,21 +42,21 @@ export function lendFair(fair: Geos, pass: Geos): void {
 }
 
 // ── Vật liệu ──
-const ink = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
+export const ink = (m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
   const c = m.clone(), base = m.onBeforeCompile; inkStd(c); const over = c.onBeforeCompile;
   c.onBeforeCompile = (s, r) => { base.call(c, s, r); over.call(c, s, r); }; c.customProgramCacheKey = () => `${m.customProgramCacheKey()}-ink`;
   return c;
 };
 const BALL_MAT = ink(MAT.solid);
 /** đai của quả cầu: lăn nhanh thì ấm, Đô Vật vừa đánh thì đỏ rực */ const WARM = glow(0xffd890, 1.1), HOT = glow(0xff2a1a, 2.1);
-const STRIP = (frag: string) => fadeOver(new THREE.ShaderMaterial({
+export const STRIP = (frag: string) => fadeOver(new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: U.time, k: { value: 1 }, c: { value: new THREE.Color(0xffe0a0) } },
   vertexShader: 'attribute vec2 uvw; varying vec2 q; void main(){ q = uvw; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `uniform float t, k; uniform vec3 c; varying vec2 q; void main(){ ${frag} }`,
 }), '(modelMatrix * vec4(position, 1.)).xyz');
 
 /** Dải phẳng trên sàn đi qua các điểm; q.x = -1..1 ngang dải, q.y = mét tính từ đầu. */
-function strip(points: readonly V2[], w: number): THREE.BufferGeometry {
+export function strip(points: readonly V2[], w: number): THREE.BufferGeometry {
   const pos: number[] = [], uv: number[] = [];
   let m = 0;
   for (let i = 1; i < points.length; i++) {
@@ -99,7 +102,7 @@ class Wake {
 }
 
 /** mâm lễ vật trước kiệu (nhánh chưa từng gặp cọp): mâm bồng, quả, bánh, hai nén nhang */
-function gifts(): THREE.BufferGeometry {
+export function gifts(): THREE.BufferGeometry {
   const r = rng(7), tray = (x: number, z: number, hex: number) => [place(cyl(0.16, 0.26, 0.34, 8, 0xa83a2c), x, 0.17, z), place(cyl(0.46, 0.34, 0.08, 10, 0xd8a840), x, 0.38, z),
     ...[0, 1, 2, 3, 4].map((i) => place(blob(0.15, 1, hex, r, 0.08), x + Math.sin(i * 1.5) * (i ? 0.22 : 0), 0.53 + (i ? 0 : 0.18), z + Math.cos(i * 1.5) * (i ? 0.22 : 0)))];
   return merge([...tray(-0.75, 0, 0xe8823a), ...tray(0.05, 0.35, 0xc83a4a), ...tray(0.8, 0, 0x8fb048)]);
@@ -139,7 +142,7 @@ export class BallView {
   /** bụi lăn và dội: main.ts nối sang fx */ onDust: (x: number, z: number, k: number) => void = () => {};
   private balls: Ball[] = []; private holes = new Map<number, { lit: THREE.Mesh; pop: number; st: number }>();
   private hints: { goal: number; first: THREE.Mesh; rest: THREE.Mesh }[] = []; private hintLevel = 0; private tee = -1;
-  private curtains: THREE.Mesh[] = []; private tail: THREE.Mesh; private hide: THREE.Mesh; private rack: { at: THREE.Vector3; a: number } | null = null; private gift: THREE.Mesh; private granny: THREE.Mesh; private kieu: THREE.Group;
+  private hide: THREE.Mesh; private rack: { at: THREE.Vector3; a: number } | null = null; private gift: THREE.Mesh; private granny: THREE.Mesh; private litter: Litter;
   private song: { x: number; z: number; t: number; end: number } | null = null;
   /** cảnh cuối tầng đã bắt đầu lúc nào (giờ server), chỗ kiệu */ scene: { t: number; dur: number; x: number; z: number } | null = null; private told = '';
   private act = ''; private own: { dispose(): void }[] = []; private q = new THREE.Quaternion(); private axis = new THREE.Vector3();
@@ -163,10 +166,7 @@ export class BallView {
         this.hints.push({ goal: s.goal, first: mk(s.points.slice(0, 2)), rest: mk(s.points.slice(1)) });
       }
     }
-    const k = B.scene.kieu, kieu = (this.kieu = new THREE.Group()); kieu.position.set(k.x, 0.35, k.z); kieu.rotation.y = (k.r * Math.PI) / 180; this.root.add(kieu);
-    add(pass.get('kieu'), MAT.solid, kieu); add(pass.get('kieu_glow'), glow(0xffb050, 1.7), kieu, false);
-    for (const s of [1, -1]) { const c = add(pass.get('kieu_curtain'), MAT.solid, kieu); c.position.set(s * 0.86, 2, 0.96); c.userData.s = s; this.curtains.push(c); }
-    this.tail = add(pass.get('kieu_tail'), MAT.solid, kieu); this.tail.visible = false;
+    const k = B.scene.kieu, kieu = (this.litter = new Litter(pass)).root; kieu.position.set(k.x, 0.35, k.z); kieu.rotation.y = (k.r * Math.PI) / 180; this.root.add(kieu);
     const rack = B.decor.find((d) => d.m === 'hide_rack'), stall = B.decor.find((d) => d.m === 'tea_stall');
     const fur = fate === 'slain' ? fair.get('hide') : undefined, pelt = fur && lined(fur); if (pelt) this.own.push(pelt);
     this.hide = add(pelt, MAT.solid); this.hide.visible = fate === 'slain' && !!rack; if (rack) { this.rack = { at: new THREE.Vector3(rack.x, 0, rack.z), a: (rack.r * Math.PI) / 180 }; this.hide.position.copy(this.rack.at); this.hide.rotation.y = this.rack.a; }
@@ -260,10 +260,8 @@ export class BallView {
     // cứu cọp: rèm vén sẵn, nó vào rồi mới buông
     const beat = !this.scene || this.told === 'end' ? '' : p?.act === 'bow' || p?.act === 'wear' || p?.act === 'in' ? p.act : !this.fate && age > 0.6 ? 'tale' : '';
     if (beat && beat !== this.told) { this.told = beat === 'in' || beat === 'tale' ? 'end' : beat; this.onBeat(beat); }
-    const open = saved ? 1 - Math.min(1, Math.max(0, (age - dur + 0.1) / 0.5)) : 0, sway = Math.sin(t * 1.3) * 0.015;
-    for (const c of this.curtains) { c.scale.x = c.userData.s * (1 - open * 0.78); c.rotation.z = sway * c.userData.s; }
-    this.kieu.rotation.z = saved && age > dur - 0.5 ? Math.sin((age - dur + 0.5) * 9) * 0.045 * Math.exp(-(age - dur + 0.5) * 1.6) : 0;
-    this.tail.visible = saved && age > dur - 0.1; this.tail.rotation.y = Math.sin(t * 1.7) * 0.12;
+    this.litter.pose(t, saved ? 1 - Math.min(1, Math.max(0, (age - dur + 0.1) / 0.5)) : 0, saved && age > dur - 0.1);
+    this.litter.root.rotation.z = saved && age > dur - 0.5 ? Math.sin((age - dur + 0.5) * 9) * 0.045 * Math.exp(-(age - dur + 0.5) * 1.6) : 0;
     this.granny.rotation.x = this.granny.visible ? Math.sin(t * 2.1) * 0.02 * (age >= 0 && age < dur ? 3 : 1) : 0;
     if (this.fate !== 'slain' || !this.scene) return;
     if (!p) { this.hide.visible = false; return; }

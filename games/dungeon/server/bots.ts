@@ -9,6 +9,7 @@ import { Nav } from './nav.ts';
 import type { Player } from './player.ts';
 import { hotZone, play as playBall, strike as strikeBall } from './botplay/ball.ts';
 import { beat as puffBeat, play as playSmoke, puffs, strike as strikeSmoke } from './botplay/smoke.ts';
+import { escorting, leash, play as playKieu, rockLanes, stroll, weigh } from './botplay/kieu.ts';
 import { chop, play as playFell, wayOut } from './botplay/fell.ts';
 import { play as playBamboo } from './botplay/bamboo.ts';
 import { play as playLantern } from './botplay/lantern.ts';
@@ -41,7 +42,7 @@ export class Bot {
   private want = -1; private wantAt = 0; private skip = new Set<number>();
   private jam = 0; private stuckAt = 0; private last: V2 = { x: 0, z: 0 }; private sideUntil = 0; private side = 1;
   /** lối đang lách qua khe cây, đích đang muốn tới */ private way: V2[] = []; private wayUntil = 0; private aim: V2 = { x: 0, z: 0 }; /** con giơ khiên đang đánh: đứng ở đâu, bao nhiêu máu, từ lúc nào */ private wall = { x: 0, z: 0, hp: 0, at: 0 }; /** ngoài trận: cứ bước mà vẫn quanh chỗ này, từ lúc nào */ private loop = { x: 0, z: 0, at: 0 };
-  /** biết lái bè; tắt để đo phần lợi của việc lái. helm = bên đang muốn lái */ steer = true; helm: -1 | 0 | 1 = 0; helmAt = 0; /** giờ thôi chờ trên bè chưa chịu đi, 0 = chưa lên */ boardAt = 0;
+  /** biết lái bè; tắt để đo phần lợi của việc lái. helm = bên đang muốn lái */ steer = true; helm: -1 | 0 | 1 = 0; helmAt = 0; /** giờ thôi chờ trên bè chưa chịu đi, 0 = chưa lên */ boardAt = 0; /** lần cuối bỏ đánh để chạy đi nhặt tim: lúc đó không bị giữ chân cạnh kiệu */ fetchAt = -1;
   /** người yếu máu nhất theo lần liếc gần nhất */ private frail = { who: null as Player | null, k: 1, at: 0 };
   /** đang cứu ai, bắt đầu từ lúc nào; cứu mãi không xong thì tới giờ `off` mới cứu tiếp */ private aid = { id: 0, at: 0, seen: 0, off: 0 };
   /** ép phiếu cho số phận con cọp; trống = xen kẽ theo hạt */ vote?: Fate; /** biết nấp sau cây lúc cọp rình */ hide = false;
@@ -73,14 +74,14 @@ export class Bot {
     if (!g.active) this.seen.clear();
     o.q = ++this.q; o.mx = o.mz = o.b = 0; o.yaw = p.m.yaw;
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
-    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playTreant(this) || playLantern(this) || playTiger(this) || playFell(this) || playRaft(this) || playBamboo(this) || playBall(this) || playSmoke(this))) { /* trò tách người tự lo */ }
+    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playTreant(this) || playLantern(this) || playTiger(this) || playFell(this) || playRaft(this) || playBamboo(this) || playBall(this) || playSmoke(this) || playKieu(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
     else if (p.life === 'shade') this.follow();
     else if (p.life === 'up' && p.skyUntil <= g.now && !this.parry() && !this.dodge() && !this.revive()) {
       const r = g.active;
       if (!r) this.travel();
       else if (r.puzzle) this.puzzle(r);
-      else this.fight(r);
+      else { this.fight(r); leash(this, r); }
     }
     this.unstick();
     this.avert();
@@ -161,8 +162,7 @@ export class Bot {
       hot.push({ x: j.x, z: j.z, shape: { k: 'line', l: 9, w: 0.8 }, yaw: Math.atan2(j.dx, j.dz) });
       soon = Math.min(soon, now + f / j.speed); from = j.foe;
     }
-    const red = hotZone(g);
-    if (red) { hot.push(red); if (inShape(red.shape, red.x, red.z, red.yaw, m.x, m.z, pad)) soon = Math.min(soon, now + red.sec(m)); }
+    for (const red of [hotZone(g), ...rockLanes(g)]) if (red) { hot.push(red); if (inShape(red.shape, red.x, red.z, red.yaw, m.x, m.z, pad)) soon = Math.min(soon, now + red.sec(m)); }
     for (const h of puffs(this)) { hot.push(h); if (inShape(h.shape, h.x, h.z, h.yaw, m.x, m.z, pad)) soon = Math.min(soon, h.t1); }
     if (soon === Infinity) return false;
     const safe = (x: number, z: number) => hot.every((h) => !inShape(h.shape, h.x, h.z, h.yaw, x, z, pad));
@@ -320,6 +320,7 @@ export class Bot {
       const still = this.statue(f);
       if (still && this.p.cls === 'medusa') s -= 6;
       else if (still && CLASSES[this.p.cls].melee && CLASSES[this.p.cls].skills.q.heavy && this.ready('q')) s -= 4;
+      s += weigh(this, f);
       if (s < bs && !this.g.world.los(m, f)) s += 10;
       if (s < bs) { bs = s; best = f; }
     }
@@ -435,9 +436,10 @@ export class Bot {
       }
       if (this.ready('q') && lowHp < 0.8 && dist(low.m, m) < 11) { this.tap(BTN.Q); this.face(low.m.x + this.err.x, low.m.z + this.err.z); return; }
     }
-    if (p.hp < p.mhp * 0.5) for (const h of g.objs.values()) if (h.kind === 'heart' && h.st !== 2 && dist(h, m) < 9 && this.nav.clear(m.x, m.z, h.x, h.z)) { this.go(h.x, h.z, 0.3); return; }
+    if (p.hp < p.mhp * 0.5) for (const h of g.objs.values()) if (h.kind === 'heart' && h.st !== 2 && dist(h, m) < 9 && this.nav.clear(m.x, m.z, h.x, h.z)) { this.go(h.x, h.z, 0.3); this.fetchAt = g.now; return; }
     // sau phần hồi máu, cứu bạn: đánh cầu không gấp bằng
     if (strikeBall(this, r) || strikeSmoke(this, r)) return;
+    if (!f && escorting(g, r)) { stroll(this); return; }
     if (!f) { this.go((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, 4); return; }
     // con vướng sau thân cây, hay lính khiên đỡ hết: đứng bắn mãi thì không xong, phải vòng tới tận nơi
     const w = this.wall, hid = !g.world.los(m, f);
@@ -489,7 +491,7 @@ export class Bot {
     let mx = 0, mz = 0;
     if (bait && d > 2.4) { this.go(f.x, f.z, 2.2); mx = o.mx; mz = o.mz; }
     else if (bait) {/* đứng chờ, né lo phần còn lại */}
-    else if (!see || d > 12) { this.go(f.x, f.z, see ? 9 : 2); mx = o.mx; mz = o.mz; }
+    else if (!see || d > 12) { /* tầng kiệu có đá rải giữa sân: cách 2 m mà còn khuất góc đá thì phải áp sát hẳn */ this.go(f.x, f.z, see ? 9 : g.kieu ? 0.9 : 2); mx = o.mx; mz = o.mz; }
     else if (close) {
       // lùi vòng theo tâm phòng để không bị dồn góc
       const dx = m.x - close.x, dz = m.z - close.z, l = Math.hypot(dx, dz) || 1;

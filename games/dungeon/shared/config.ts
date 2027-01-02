@@ -215,7 +215,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   // Chương 4. TẠM: số khởi điểm lấy theo loài cùng vai ở chương 3, PR của từng tầng chỉnh
   wrestler: { name: 'Đô Vật', hp: 220, speed: 3, r: 0.75, dmg: 30, windup: 0.9, reach: 2.6, cd: 2.5, mass: 3, few: true },
   masker: { name: 'Kẻ Đeo Mặt Nạ', hp: 90, speed: 3.2, r: 0.5, dmg: 20, windup: 0.8, reach: 2.2, cd: 2, mass: 1, few: true },
-  snatcher: { name: 'Kẻ Cướp Dâu', hp: 110, speed: 3.6, r: 0.5, dmg: 18, windup: 0.7, reach: 1.9, cd: 1.6, mass: 1, few: true },
+  snatcher: { name: 'Kẻ Cướp Dâu', hp: 190, speed: 3.6, r: 0.5, dmg: 18, windup: 0.7, reach: 1.9, cd: 1.6, mass: 1, few: true },
   roller: { name: 'Kẻ Lăn Đá', hp: 160, speed: 2.4, r: 0.65, dmg: 30, windup: 1.1, reach: 12, cd: 4, mass: 2, few: true },
   vixen: { name: 'Cáo Con', hp: 100, speed: 4.2, r: 0.55, dmg: 20, windup: 0.7, reach: 5, cd: 2.2, mass: 1, few: true },
   singer: { name: 'Bóng Áo Trắng', hp: 80, speed: 2.4, r: 0.5, dmg: 0, windup: 2.5, reach: 11, cd: 6, mass: 1, few: true },
@@ -461,9 +461,19 @@ export const BALL = {
 } as const;
 /** Kẻ Đeo Mặt Nạ (server/masker.ts). Còn mặt nạ ăn `hard` sát thương, rơi rồi thì `weak`; rơi khi trúng đòn nặng, choáng, hay máu dưới `half`, rồi ngớ ra `dazed` giây. Múa cách người `ring` m, quay `turn` rad/giây; xoay quét vòng `spin`, hai con cách nhau ít nhất `gap` giây. */
 export const MASKER = { hard: 0.7, weak: 1.3, half: 0.5, dazed: 0.8, ring: 3.8, turn: 0.7, spin: { r: 2.4, windup: 0.9 }, gap: 1.1 } as const;
-/** Kiệu hoa (server/kieu.ts). Có người trong `near` m và không có quái trong `foe` m thì đi `speed` m/giây, mỗi người thêm nhanh hơn `more` phần; không ai giữ mà có từ `crowd` quái thì lùi `back` m/giây. */
+/** Kiệu hoa (server/kieu.ts). Có người trong `near` m và không có quái trong `foe` m thì đi `speed` m/giây; thêm mỗi người trong ánh đèn (`ward.r`) thì nhanh hơn `more` phần; không ai giữ mà có từ `crowd` quái thì lùi `back` m/giây. */
 export const KIEU = {
-  near: 4, foe: 3.5, speed: 1.2, more: 0.15, crowd: 2, back: 0.6, /** nhóm không phải đứng không quá chừng này giây */ idle: 4, /** TẠM: phần máu tối đa hồi mỗi giây trong quầng kiệu đang đi */ heal: 0.01,
+  near: 4, foe: 3.5, speed: 1.35, more: 0.15, crowd: 2, back: 0.6, /** nhóm không phải đứng không quá chừng này giây */ idle: 4, /** kiệu đang đi thì ai trong ánh đèn (`ward.r`) hồi chừng này phần máu tối đa mỗi giây */ heal: 0.015, /** Đèn kiệu che chở: kiệu đang đi thì ai trong `r` m chỉ chịu `go` phần sát thương, kiệu đứng thì chỉ người trong quầng và chịu `stay` phần. Không có nó thì nhóm chia người giữ kiệu mất máu gấp 2 đến 3 lần nhóm bỏ mặc kiệu (tools/kieu.ts) */ ward: { r: 12, go: 0.3, stay: 0.5 },
+  /** đổi tốc độ nhanh nhất chừng này m/giây mỗi giây; lối nối giữa hai phòng thì tự lướt `glide` m/giây */ accel: 4, glide: 5,
+  /** dây của Kẻ Cướp Dâu: quăng từ `range` m, kéo lùi `pull` m/giây kể cả khi có người giữ; đứt khi trúng đòn nặng hay `hits` đòn thường, rồi ngớ ra `dazed` giây, `cd` giây sau mới quăng lại */
+  rope: { range: 5, pull: 0.25, hits: 2, dazed: 0.8, cd: 4 },
+  /** quái cận chiến không có ai trong `guard` m và không bị đánh trong `mad` giây vừa qua thì bỏ người, tới bám kiệu */ lust: { guard: 3, mad: 2.5 },
+  /** quái hiện ra cách kiệu chừng này m, dọc theo tuyến hai phía */ spawn: [11, 15], /** ở đường tắt của ngã rẽ thì phục sẵn sát đường hơn */ ambush: [7, 10], /** quái bắn xa đứng gác ven đường phía trước, cách kiệu từ chừng này m */ post: 20,
+  /** Kẻ Lăn Đá: đá bán kính `r` lăn `speed` m/giây, xa nhất `len` m, vùng báo rộng `w`; quái bị đè mất `foe` máu nhân `SCALE.hp`, văng `push`, người văng `shove` */
+  boulder: { r: 1, speed: 10, len: 20, w: 2.4, foe: 70, push: 8, shove: 9 },
+  /** Ngã Rẽ Đá: không có quái nên đi nhanh gấp `pace`; đứng chờ cách tâm mâm `wait` m; vào đường cụt thì tự lùi `back` m/giây; mâm xoay xong `cd` giây mới xoay tiếp */
+  turn: { pace: 2, wait: 3.4, back: 3, cd: 0.35 },
+  /** Cửa Hang: cửa đá mở hết sau `sec` giây có một người giữ kiệu mà không quái nào bám, thêm người thì nhanh hơn như lúc đi */ gate: { sec: 40 },
 } as const;
 /** Khói hoá gà (server/smoke.ts). Lư hương trúng đòn thì `delay` giây sau phun khói vòng `r` m, hồi `cd` giây. */
 export const SMOKE = {

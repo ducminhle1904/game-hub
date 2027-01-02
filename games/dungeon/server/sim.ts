@@ -99,6 +99,7 @@ export interface Sim {
   /** đèn rước của tầng, bán kính 0 = tắt; null = tầng không có đèn */ lamp: { x: number; z: number; r: number } | null;
   /** bè của chặng đang chạy (server/raft.ts), null = không ở chặng nào */ raft: RaftState | null;
   /** quả cầu đang lăn (server/ball.ts), null = không có quả nào đang lăn; obj = id món */ ball: { x: number; z: number; vx: number; vz: number; obj: number } | null;
+  /** kiệu hoa (server/kieu.ts): chỗ đứng, m/giây đang đi (âm = lùi), mét đã đi trong chặng; null = tầng không có kiệu */ kieu: { x: number; z: number; v: number; dist: number } | null;
   /** (x,z) có nằm trong ánh đèn không; tầng không có đèn thì chỗ nào cũng sáng */ lit(x: number, z: number): boolean;
 }
 /** Đòn trúng món đồ: nặng hay không, đánh từ đâu tới (thiếu = chỗ người đánh đang đứng), hướng của đòn (chỉ quả cầu đọc). */
