@@ -5,6 +5,8 @@ export const SLOTS: Slot[] = ['a', 'b', 'q', 'r'];
 export const SLOT_KEY: Record<Slot, string> = { a: 'Chuột trái', b: 'Chuột phải', q: 'Q', r: 'R' };
 export const ELEM_NAME: Record<Elem, string> = { fire: 'Lửa', ice: 'Băng', shock: 'Sét' };
 export const LEVEL_NAME = ['Dễ', 'Vừa', 'Khó'] as const;
+/** câu báo ở sảnh khi `MEND_HARD` có hiệu lực, không thì rỗng */
+export const mendNote = (level: number, players: readonly { cls: ClassId }[]): string => (level === 2 && players.length > 1 && players.some((p) => p.cls === 'healer') ? 'Mức Khó, đi nhóm: Asclepius hồi máu yếu hơn' : '');
 export const KEYS: [string, string][] = [
   ['WASD', 'Di chuyển'], ['Chuột trái', 'Đánh thường'], ['Chuột phải', 'Chiêu phụ'], ['Q', 'Chiêu'], ['R', 'Tuyệt chiêu'],
   ['Space, Shift', 'Lướt'], ['E', 'Tương tác, cứu đồng đội'], ['G', 'Đánh dấu cho đồng đội'], ['T', 'Biểu cảm (giữ)'],

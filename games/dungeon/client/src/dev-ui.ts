@@ -1,5 +1,5 @@
 // Trang xem từng màn với dữ liệu giả: ?s=menu|lobby|hud|boss|down|draft|over|pause|trick (&shot, &bench).
-// menu: &trong = không có phòng nào. lobby: &n=1..4 số người (1 = chơi một mình).
+// menu: &trong = không có phòng nào. lobby: &n=1..4 số người (1 = chơi một mình), &cls=<tướng của mình>, &level=0..2.
 // hud: &mood=hurt|weak|down|ghost, &lose1 = mất một lửa hồn sau 1 giây, &carry, &boss đánh choáng bằng &groggy. draft: &n=3|4 thẻ (4 có lời thì thầm), &pick. over: &n=1|4, &lose, &ch=3&fate=saved|slain.
 // s=loading (&floor=1..3), wheel, announce (&a=boss|wipe|solved), keys
 // s=trick&c=ally|led|cell|maze|coffin|coffinally|crypt|cryptally|glass|blind|mute|deaf|dream|cloth|realm|whisper
@@ -49,6 +49,9 @@ const n = Math.max(1, Math.min(4, Number(q.get('n') ?? 4) || 4));
 if (s === 'lobby') {
   room.players.length = n;
   if (n > 2) room.players[2].away = true;
+  const cls = q.get('cls') as ClassId | null, other = room.players.find((p) => p.cls === cls);
+  if (cls) { if (other) other.cls = room.players[0].cls; room.players[0].cls = cls; }
+  room.settings.level = Number(q.get('level') ?? 1) as 0 | 1 | 2;
 }
 ui.room(room, 1, s === 'lobby' && n === 1);
 ui.portraits(Object.fromEntries(CLASS_IDS.map((id) => [id, `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 50"><circle cx="20" cy="16" r="11" fill="#f2c9a0"/><path d="M5 50c0-30 30-30 30 0z" fill="#${CLASSES[id].color.toString(16).padStart(6, '0')}" stroke="#2A1F3D" stroke-width="2"/></svg>`)}`])) as Record<ClassId, string>);

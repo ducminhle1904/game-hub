@@ -128,6 +128,25 @@ describe('trị liệu', () => {
     t.run(2.5);
     expect(landed).toBe(false);
   });
+  it('mức Khó: đi nhóm thì cả bốn chiêu hồi ít hơn mức Vừa, ba chiêu hồi thật vẫn còn ít nhất một nửa; đi một mình thì như nhau', () => {
+    /** máu hồi được của từng chiêu, lần lượt tia, dây, suối, chọc giận Zeus */
+    const healed = (level: 1 | 2, mates: 0 | 1 | 3) => [BTN.A, BTN.B, BTN.Q, BTN.R].map((b) => {
+      const t = setup(['healer', ...(['warrior', 'mage', 'archer'] as const).slice(0, mates)], { level }), [h] = t.players;
+      t.players.forEach((p, i) => { t.place(p, i * 1.5, 0); p.hp = 10; });
+      t.foe('brute', 0, 6);
+      if (b === BTN.B) t.hold(h, b, 1.2, { x: 2, z: 0 }); else { t.press(h, b, b === BTN.Q ? { x: 0, z: 0.5 } : undefined); t.run(0.9); }
+      return h.stats.heal;
+    });
+    const alone = healed(1, 0);
+    // dây cần có bạn để nối
+    expect(alone.map((n) => n > 0)).toEqual([true, false, true, true]);
+    expect(healed(2, 0)).toEqual(alone);
+    for (const mates of [1, 3] as const) {
+      const normal = healed(1, mates), hard = healed(2, mates).map((n, i) => n / normal[i]);
+      for (const k of hard) { expect(k).toBeGreaterThan(0); expect(k).toBeLessThan(0.9); }
+      for (const k of hard.slice(1)) expect(k).toBeGreaterThanOrEqual(0.499);
+    }
+  });
 });
 
 describe('cung thủ', () => {

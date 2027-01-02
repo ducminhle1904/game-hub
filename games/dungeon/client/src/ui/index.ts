@@ -17,7 +17,7 @@ import { pic, setPic, skillPic } from './pics.ts';
 import { createTricks } from './tricks.ts';
 import { titles } from './titles.ts';
 export { titles };
-import { COMBOS, KEYS, LEVEL_NAME, SLOTS, SLOT_KEY } from './text.ts';
+import { COMBOS, KEYS, LEVEL_NAME, SLOTS, SLOT_KEY, mendNote } from './text.ts';
 
 const STORE = 'dungeon.prefs', CHAPTER = 'dungeon.chapter', LEVEL = 'dungeon.level';
 /** chương và độ khó đã chọn lần trước ở menu */
@@ -236,7 +236,7 @@ export function createUI(h: UIHandlers): UIApi {
       s.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)`;
     }
   }
-  const lobbyLevel = levels((l) => h.settings({ level: l }));
+  const lobbyLevel = levels((l) => h.settings({ level: l })), levelNote = el('span', 'lbl');
   const lobbyChapter = chapterPick(btn, (c) => h.settings({ chapter: c }));
   let ready = false;
   const readyBtn = btn('big', () => h.ready(!ready), 'Sẵn sàng');
@@ -265,7 +265,7 @@ export function createUI(h: UIHandlers): UIApi {
       el('div', 'card board',
         el('div', 'classes', ...classCards.map((c) => c.card)),
         el('div', 'kit-side', kit, kitInfo),
-        el('div', 'stack go', el('span', 'lbl', 'Độ khó'), lobbyLevel.box, readyBtn, startBtn))),
+        el('div', 'stack go', levelNote, lobbyLevel.box, readyBtn, startBtn))),
     el('div', 'card lobby-chap', lobbyChapter.box),
     chatBox, signLayer);
 
@@ -286,6 +286,9 @@ export function createUI(h: UIHandlers): UIApi {
     showKit(mine?.cls ?? CLASS_IDS[0]);
     renderCombos();
     lobbyLevel.set(r.settings.level, !isHost);
+    const note = mendNote(r.settings.level, r.players);
+    text(levelNote, note || 'Độ khó');
+    levelNote.classList.toggle('note', !!note);
     lobbyChapter.set(r.settings.chapter, !isHost);
     renderOffer();
     ready = !!mine?.ready;

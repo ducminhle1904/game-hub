@@ -74,6 +74,10 @@ function report(all: RunResult[]): void {
   }
   const solo = all.filter((r) => r.size === 1);
   if (solo.length && process.argv.includes('--all')) console.log('\nđi một mình:', CLASS_IDS.map((c) => { const g = solo.filter((r) => r.stats[0].cls === c); return `${c} ${g.filter((r) => r.win).length}/${g.length}`; }).join(', '));
+  if (process.argv.includes('--all')) for (let size = Math.max(lo, 2); size <= hi; size++) {
+    const g = all.filter((r) => r.size === size), rate = (l: RunResult[]) => `${l.filter((r) => r.win).length}/${l.length}`, has = (r: RunResult, c: ClassId) => r.stats.some((s) => s.cls === c);
+    console.log(`\nnhóm ${size} người, thắng khi có | không có:`, CLASS_IDS.map((c) => `${c} ${rate(g.filter((r) => has(r, c)))} | ${rate(g.filter((r) => !has(r, c)))}`).join(', '));
+  }
   console.log('\nclass      sát thương  hồi máu  đóng góp  bị đánh  gục');
   for (const cls of CLASS_IDS) {
     const l = all.flatMap((r) => r.stats.filter((s) => s.cls === cls && r.size > 1));

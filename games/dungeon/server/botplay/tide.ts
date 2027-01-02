@@ -68,7 +68,7 @@ function boss(b: Bot, r: FloorRoom, k: Foe): void {
   }
   const d = dist(m, k), stunned = k.stun > g.now || k.groggy > g.now, wet = stepAt(g.tides.get(r.id), g.now) === 'flood';
   const behind = Math.abs(angDiff(yawTo(k.x, k.z, m.x, m.z), k.yaw)) > TIDE.turtle.shell;
-  const low = team.reduce((a, q) => (q.hp / q.mhp < a.hp / a.mhp ? q : a), p), frail = low.hp / low.mhp;
+  const { who: low, k: frail } = b.weakest();
   // chiêu không gây sát thương thẳng nên vòng chọn chiêu bên dưới bỏ sót: thú đi cắn, giáp cả nhóm, da sư tử, khúc hồi máu
   const back = () => {
     if (!b.ready('r')) return;
