@@ -3,6 +3,8 @@
 # danh-sach.json (đường dẫn tính từ chỗ file đó):
 #   {"title": "...", "intro": "...", "groups": [{"name": "Nhạc", "kind": "music", "items": [
 #      {"code": "N1", "where": "Đánh quái", "old": "cu/fight.wav", "new": "moi/fight.mp3", "src": "Tên bài", "author": "...", "url": "https://...", "license": "CC0"}]}]}
+#   Ngoài "groups" có thể thêm "links": [{"for": "Nhạc trùm", "title": "...", "url": "https://opengameart.org/content/...", "why": "..."}]:
+#   gợi ý để người dùng tự tải nếu muốn, hiện ở cuối trang.
 # kind: music = trích tối đa 60 giây, mọi bản về cùng -18 LUFS để so chất chứ không so độ to.
 #       sfx   = giữ nguyên chênh to nhỏ giữa cũ và mới, cả nhóm cùng nâng một mức cho dễ nghe.
 # Dùng file tải bằng source.py thì thay bốn trường src, author, url, license bằng "from": ["raw/a.ogg", ...]: lấy từ sources.json cạnh file đó.
@@ -52,6 +54,11 @@ for g in data['groups']:
         rows += f'<tr><td><b>{e(it["code"])}</b></td><td>{e(it["where"])}{note}</td><td>{cell["old"]}</td><td>{cell["new"]}<small>{who}</small></td></tr>'
     body += (f'<h2>{e(g["name"])}</h2><div class="w"><table><tr><th>Mã</th><th>Ở đâu</th><th>Đang có</th><th>Đề xuất</th></tr>{rows}</table></div>'
              f'<p><small>{"Mọi bản đã về cùng độ to, để so chất nhạc." if music else "Giữ nguyên chênh lệch to nhỏ giữa cũ và mới."}</small></p>')
+if data.get('links'):
+    rows = ''.join(f'<tr><td>{e(k["for"])}</td><td><a href="{e(k["url"])}" target="_blank" rel="noopener">{e(k["title"])}</a></td><td>{e(k["why"])}</td></tr>' for k in data['links'])
+    body += ('<h2>Muốn có thêm lựa chọn?</h2><p>Không bắt buộc, các bản ở trên đã đủ dùng. Những trang này không cho máy tự tải, nên mình chỉ tìm được link, chưa nghe và chưa xem giấy phép.</p>'
+             f'<div class="w"><table><tr><th>Cho chỗ nào</th><th>Link</th><th>Vì sao gợi ý</th></tr>{rows}</table></div>'
+             '<p>Bài nào thích: xem ô <b>License</b> có ghi <b>CC0</b> không, tải về, bỏ vào thư mục <code>git/game-assets-raw/&lt;đuôi link&gt;/</code> trong thư mục người dùng của máy, rồi nhắn mình link đó. Mình lo phần còn lại.</p>')
 with open(os.path.join(out, 'index.html'), 'w', encoding='utf-8', newline='\n') as fp:
     fp.write(f'''<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{e(data["title"])}</title><style>
 :root{{color-scheme:light dark}}body{{font:16px/1.5 system-ui;max-width:1040px;margin:32px auto;padding:0 16px}}h1{{margin-bottom:4px}}h2{{margin-top:36px}}table{{border-collapse:collapse;width:100%}}td,th{{text-align:left;padding:8px;border-bottom:1px solid #8884;vertical-align:top}}audio{{width:280px;height:36px;display:block}}small{{display:block;opacity:.75}}.w{{overflow-x:auto}}</style>
