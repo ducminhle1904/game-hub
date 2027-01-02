@@ -238,13 +238,12 @@ export const SCALE = { count: [1, 1.55, 2.55, 3.6], hp: [1, 1.25, 1.7, 2.2], bos
 /** lửa hồn: cả nhóm gục hết thì mất một, chơi lại từ cửa phòng đang đánh với `hp` máu. start = số lúc đầu lượt, chương và mức nào khác thì ghi ở `CHAPTER_HARD` */
 export const SOULS = { start: 3, hp: 0.6 };
 const FULL = [SOULS.start, SOULS.start, SOULS.start];
-/** Độ khó riêng của từng chương. hp, cd: máu quái và hồi chiêu nhân thêm vào `LEVEL` ở mức Khó, theo số người 1..4; mid: như vậy ở mức Vừa, thiếu = 1. souls: lửa hồn đầu lượt theo mức 0..2. Không tăng sát thương, không thêm quái. */
-export const CHAPTER_HARD: Record<ChapterId, { hp: number[]; cd: number[]; souls: number[]; mid?: { hp: number[]; cd: number[] } }> = {
+/** Độ khó riêng của từng chương. hp, cd: máu quái và hồi chiêu nhân thêm vào `LEVEL` ở mức Khó, theo số người 1..4; mid: như vậy ở mức Vừa, thiếu = 1. floor: máu quái ở Khó nhân thêm theo tầng, thiếu = 1. souls: lửa hồn đầu lượt theo mức 0..2. Không tăng sát thương, không thêm quái. */
+export const CHAPTER_HARD: Record<ChapterId, { hp: number[]; cd: number[]; souls: number[]; floor?: number[]; mid?: { hp: number[]; cd: number[] } }> = {
   1: { hp: [1, 0.93, 0.7, 0.75], cd: [1, 1.15, 0.9, 1.6], souls: FULL },
   2: { hp: [1.08, 1.18, 0.85, 0.83], cd: [1, 0.75, 0.6, 1.55], souls: FULL },
   3: { hp: [1, 1.1, 1.3, 1.4], cd: [1, 0.46, 0.28, 0.28], souls: FULL, mid: { hp: [1.05, 1.1, 1.2, 1.25], cd: [1.4, 0.7, 0.58, 0.42] } },
-  // TẠM: số chương 3 trước khi cân lại cho đủ mười tướng, đo lại khi đủ ba tầng
-  4: { hp: [1, 1.1, 1.2, 1.25], cd: [1, 0.46, 0.38, 0.34], souls: FULL, mid: { hp: [1.05, 1.1, 1.2, 1.25], cd: [1.4, 0.7, 0.58, 0.42] } },
+  4: { hp: [1.45, 1.95, 1.8, 1.75], cd: [0.4, 0.2, 0.15, 0.2], floor: [1, 1.25, 1], souls: FULL, mid: { hp: [1.35, 1.7, 1.55, 1.5], cd: [0.4, 0.2, 0.15, 0.2] } },
 };
 /** Sát thương của một loài nhân riêng theo chương: đồ tể đánh 73,7% máu class yếu nhất, quá trần 70%; chương 1 và 2 giữ số cũ. */
 export const CHAPTER_DMG: Partial<Record<ChapterId, Partial<Record<EnemyKind, number>>>> = { 3: { brute: 0.94 }, 4: { brute: 0.94 } };
@@ -465,12 +464,12 @@ export const BALL = {
 export const MASKER = { hard: 0.7, weak: 1.3, half: 0.5, dazed: 0.8, ring: 3.8, turn: 0.7, spin: { r: 2.4, windup: 0.9 }, gap: 1.1 } as const;
 /** Kiệu hoa (server/kieu.ts). Có người trong `near` m và không có quái trong `foe` m thì đi `speed` m/giây; thêm mỗi người trong ánh đèn (`ward.r`) thì nhanh hơn `more` phần; không ai giữ mà có từ `crowd` quái thì lùi `back` m/giây. */
 export const KIEU = {
-  near: 4, foe: 3.5, speed: 1.35, more: 0.15, crowd: 2, back: 0.6, /** nhóm không phải đứng không quá chừng này giây */ idle: 4, /** kiệu đang đi thì ai trong ánh đèn (`ward.r`) hồi chừng này phần máu tối đa mỗi giây */ heal: 0.015, /** Đèn kiệu che chở: kiệu đang đi thì ai trong `r` m chỉ chịu `go` phần sát thương, kiệu đứng thì chỉ người trong quầng và chịu `stay` phần. Không có nó thì nhóm chia người giữ kiệu mất máu gấp 2 đến 3 lần nhóm bỏ mặc kiệu (tools/kieu.ts) */ ward: { r: 12, go: 0.3, stay: 0.5 },
+  near: 4, foe: 3.5, speed: 1.35, more: 0.15, crowd: 2, back: 0.6, /** nhóm không phải đứng không quá chừng này giây */ idle: 4, /** kiệu đang đi thì ai trong ánh đèn (`ward.r`) hồi chừng này phần máu tối đa mỗi giây, theo mức */ heal: [0.015, 0.015, 0.005], /** Đèn kiệu che chở: kiệu đang đi thì ai trong `r` m chỉ chịu `go` phần sát thương, kiệu đứng thì chỉ người trong quầng và chịu `stay` phần. Không có nó thì nhóm chia người giữ kiệu mất máu gấp 2 đến 3 lần nhóm bỏ mặc kiệu (tools/kieu.ts) */ ward: { r: 12, go: 0.3, stay: 0.5 },
   /** đổi tốc độ nhanh nhất chừng này m/giây mỗi giây; lối nối giữa hai phòng thì tự lướt `glide` m/giây */ accel: 4, glide: 5,
   /** dây của Kẻ Cướp Dâu: quăng từ `range` m, kéo lùi `pull` m/giây kể cả khi có người giữ; đứt khi trúng đòn nặng hay `hits` đòn thường, rồi ngớ ra `dazed` giây, `cd` giây sau mới quăng lại */
   rope: { range: 5, pull: 0.25, hits: 2, dazed: 0.8, cd: 4 },
   /** quái cận chiến không có ai trong `guard` m và không bị đánh trong `mad` giây vừa qua thì bỏ người, tới bám kiệu */ lust: { guard: 3, mad: 2.5 },
-  /** quái hiện ra cách kiệu chừng này m, dọc theo tuyến hai phía */ spawn: [11, 15], /** ở đường tắt của ngã rẽ thì phục sẵn sát đường hơn */ ambush: [7, 10], /** quái bắn xa đứng gác ven đường phía trước, cách kiệu từ chừng này m */ post: 20,
+  /** quái hiện ra cách kiệu chừng này m, dọc theo tuyến hai phía */ spawn: [11, 15], /** ở đường tắt của ngã rẽ thì phục sẵn sát đường hơn */ ambush: [7, 10], /** đợt quái tới ở chừng này phần số mét đã hẹn, theo mức: ở Khó các đợt dồn lên nhau, vẫn từng ấy con */ rush: [1, 0.5, 0.25], /** quái bắn xa đứng gác ven đường phía trước, cách kiệu từ chừng này m */ post: 20,
   /** Kẻ Lăn Đá: đá bán kính `r` lăn `speed` m/giây, xa nhất `len` m, vùng báo rộng `w`; quái bị đè mất `foe` máu nhân `SCALE.hp`, văng `push`, người văng `shove` */
   boulder: { r: 1, speed: 10, len: 20, w: 2.4, foe: 70, push: 8, shove: 9 },
   /** Ngã Rẽ Đá: không có quái nên đi nhanh gấp `pace`; đứng chờ cách tâm mâm `wait` m; vào đường cụt thì tự lùi `back` m/giây; mâm xoay xong `cd` giây mới xoay tiếp */
@@ -491,7 +490,7 @@ export const SINGER = { keep: [6.5, 10], hen: 3, dazed: 1, /** cả phòng mỗi
  * phases = mốc máu, mỗi đoạn mất ba đuôi; chưa hở thì ăn `fur` sát thương; làm đúng việc của đoạn thì hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại. crack, more, rest, alone, calm, ripe: như TREANT */
 export const FOX = {
   phases: [0.66, 0.33], tails: 9, hp: [1.21, 1.35, 1.26, 1.3], fur: 0.5, crack: { from: 20, rate: 0.22 }, heart: { open: 6, mul: 1.6, rest: 6, more: 1.5 },
-  rest: [0.8, 0.95, 0.4, 0.25], alone: 2.1, calm: 2, ripe: [1, 1, 1, 1],
+  rest: [0.8, 0.95, 0.4, 0.25], alone: 2.1, calm: 2, /** quả hồi máu rơi ra mỗi lần hở, theo mức */ ripe: [1, 0, 0], /** nhân quãng thu đòn (`rest` của từng đòn), theo mức */ recover: [1, 0.45, 0.45],
   /** vồ: bay theo cung tới vòng đã báo; thân đáp hụt lại `short` m trước tâm vòng, không thì nó đè kín người đang đứng đó */ pounce: { r: 2.4, short: 1.3, warn: 1, dmg: 30, push: 5, rest: 0.45 },
   /** lửa ma trơi: quạt `a` rad */ fire: { r: 9, a: (50 * Math.PI) / 180, warn: 0.9, dmg: 24, rest: 0.45 },
   /** quét đuôi khi có người dưới `near` m */ sweep: { r: 4, near: 3.4, warn: 0.9, dmg: 24, push: 9, rest: 0.5 },
@@ -501,8 +500,8 @@ export const FOX = {
   ball: { first: 1.2, lob: 1.1, snap: 0.16, ease: 0.1, most: 0.6, rapt: 6, kick: { every: [15, 13, 11, 10], chase: 3, run: 2, windup: 1.1 } },
   /** Rước dâu: kiệu đi nhanh gấp `pace` so với ở đèo, về cửa bằng `glide` m/giây. Bóng giả: lượt đầu sau `first` giây, rồi cứ `every` giây khi không còn con nào, yên ít nhất `calm` giây sau khi tan hết; mỗi lượt `ghosts` con, hiện ra cách kiệu `far` m, đứng `show` giây rồi chạy tới bằng `run` tốc độ, trúng `hits` đòn là tan. rim: bán kính vòng nó lượn [x, z]. leap: giây nhảy từ rìa xuống bệ */
   bride: { pace: 1.5, glide: 7, first: 1.5, every: [11, 10, 9, 9], calm: 5, ghosts: [2, 2, 3, 4], far: 7, show: 0.7, run: 1, hits: 2, hp: 100000, rim: [11, 11], leap: 0.9 },
-  /** đoạn hiện nguyên hình: nhảy tới cạnh lư hương, cách nó `side` m, bay `fly` giây; ở mỗi chỗ ra `stay` đòn, khói hụt nó thì lần sau thêm một, không quá `more`; nghỉ nhân `quick`; đốm lửa thứ hai: vòng `r`, sau đòn chính `gap` giây */
-  hop: { side: 1.9, fly: 0.75, stay: 2, more: 2, quick: 0.8, wisp: { r: 1.9, gap: 0.25, dmg: 17 } },
+  /** đoạn hiện nguyên hình: nhảy tới cạnh lư hương, cách nó `side` m, bay `fly` giây; ở mỗi chỗ ra `stay` đòn, khói hụt nó thì lần sau thêm một, không quá `more`; nghỉ nhân `quick`; đốm lửa thứ hai: vòng `r`, sau đòn chính `gap` giây; more: mỗi đòn ở đoạn nào cũng thêm mấy đốm, theo mức 0..2 rồi số người, mỗi đốm một người, cách nhau `gap` giây */
+  hop: { side: 1.9, fly: 0.75, stay: 2, more: 2, quick: 0.8, wisp: { r: 1.9, gap: 0.25, dmg: 17, more: [[0, 0, 0, 0], [0, 0, 2, 3], [0, 0, 2, 3]] } },
   /** rad/giây: đứng tại chỗ thì xoay chậm vừa đủ cho chân bước kịp, trên không thì vặn mình nhanh; near: sắp ra đòn mà còn xa hơn ngần này (m) thì chạy vòng về phía người bị nhắm. Dùng cho cả con cọp */ turn: { stand: 1.7, air: 14, near: 4 },
   /** co nhỏ thì chạy lúp xúp bằng chừng này tốc độ */ small: 0.4,
   /** thua: co rúm `cower` giây rồi chạy ra cửa sau bằng `pace` tốc độ, cửa mở lúc `open` */ flee: { cower: 1, pace: 2, open: 1.6, most: 6 },

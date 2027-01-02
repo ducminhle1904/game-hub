@@ -142,7 +142,7 @@ export class Fox implements BossPart {
     k.frail = H.mul; k.ai.efx = EF.HEART | (by === BY.smoke ? EF.HEN : 0); k.ai.next = this.openUntil + 0.6;
     this.live.set('heart', this.say(k, 'open', open, k, by));
     if (by === BY.ball) this.toss(this.readyAt);
-    for (let i = 0, n = FOX.ripe[s.size - 1]; i < n; i++) { const a = footing(s, k, k.x + (i - (n - 1) / 2) * 3, k.z + this.hall.f * 3.4, k); s.addObj({ kind: 'heart', ...a, r: 0, st: 0, v: 0, room: this.hall.room.id }); }
+    for (let i = 0, n = FOX.ripe[s.level]; i < n; i++) { const a = footing(s, k, k.x + (i - (n - 1) / 2) * 3, k.z + this.hall.f * 3.4, k); s.addObj({ kind: 'heart', ...a, r: 0, st: 0, v: 0, room: this.hall.room.id }); }
     return true;
   }
   private shut(k: Foe): void {
@@ -267,7 +267,7 @@ export class Fox implements BossPart {
     if (this.debt.cloaked && this.n % 3 === 2) this.debt.roar(k);
     // vừa đáp cạnh lư thì phun lửa trước, cú vồ để sau: kịp đốt lư lúc nó còn đứng đó
     else if (!this.rapt && (this.phase === 3 ? this.stay <= 0 : this.n % 2 === 0)) this.pounce(k, foe); else this.fire(k, foe.m);
-    if (this.phase === 3) this.wisp(k, up[(up.indexOf(foe) + 1) % up.length], foe);
+    for (let i = 0, n = Number(this.phase === 3) + FOX.hop.wisp.more[s.level][s.size - 1]; i < n; i++) this.wisp(k, up[(up.indexOf(foe) + 1 + i) % up.length], foe, i);
     this.n++;
   }
   /** người gần hướng mặt nó nhất */
@@ -296,28 +296,29 @@ export class Fox implements BossPart {
     // lùi khỏi người gần nhất, lệch dần về giữa điện cho khỏi kẹt góc
     this.run(k, { x: k.x + Math.sin(a) * 2 + Math.sin(c), z: k.z + Math.cos(a) * 2 + Math.cos(c) }, FOX.small, dt);
   }
+  private recover(sec: number): number { return sec * FOX.recover[this.s.level]; }
   private sweep(k: Foe): void {
     const W = FOX.sweep;
-    this.foes.attack(k, 0, { shape: { k: 'circle', r: W.r }, x: k.x, z: k.z, delay: W.warn, dmg: W.dmg, push: W.push }, W.rest);
+    this.foes.attack(k, 0, { shape: { k: 'circle', r: W.r }, x: k.x, z: k.z, delay: W.warn, dmg: W.dmg, push: W.push }, this.recover(W.rest));
     this.last = 'sweep';
   }
   /** chỗ thân đáp khi vồ vào `at` */
   brink(k: Foe, at: V2): V2 { const l = dist(at, k), q = Math.max(0, 1 - FOX.pounce.short / (l || 1)); return footing(this.s, k, k.x + (at.x - k.x) * q, k.z + (at.z - k.z) * q, at); }
   pounce(k: Foe, p: Player): void {
-    const s = this.s, P = FOX.pounce, yaw = k.yaw, at = footing(s, k, p.m.x, p.m.z, k), { tid, delay } = pounceAt(this.foes, k, at, { windup: P.warn, rest: P.rest, hit: P });
+    const s = this.s, P = FOX.pounce, yaw = k.yaw, at = footing(s, k, p.m.x, p.m.z, k), { tid, delay } = pounceAt(this.foes, k, at, { windup: P.warn, rest: this.recover(P.rest), hit: P });
     springTo(s, k, this.brink(k, at), tid, delay); k.yaw = yaw; this.face = null; this.last = 'pounce';
   }
   private fire(k: Foe, at: V2): void {
     const F = FOX.fire, yaw = yawTo(k.x, k.z, at.x, at.z);
     this.face = { x: at.x, z: at.z };
-    this.foes.attack(k, 2, { shape: { k: 'cone', r: F.r, a: F.a }, x: k.x, z: k.z, yaw, delay: F.warn, dmg: F.dmg }, F.rest);
+    this.foes.attack(k, 2, { shape: { k: 'cone', r: F.r, a: F.a }, x: k.x, z: k.z, yaw, delay: F.warn, dmg: F.dmg }, this.recover(F.rest));
     this.last = 'fire';
   }
   /** Đốm lửa thứ hai của đoạn cuối: chỗ người khác đứng, một mình thì chặn đầu hướng đang chạy. */
-  private wisp(k: Foe, p: Player, main: Player): void {
+  private wisp(k: Foe, p: Player, main: Player, i: number): void {
     const s = this.s, W = FOX.hop.wisp, ahead = p === main ? 0.7 : 0, r = this.hall.room;
     const x = Math.min(r.x1 - 1, Math.max(r.x0 + 1, p.m.x + p.m.vx * ahead)), z = Math.min(r.z1 - 1, Math.max(r.z0 + 1, p.m.z + p.m.vz * ahead));
-    s.tele({ kind: 'danger', shape: { k: 'circle', r: W.r }, x, z, delay: FOX.fire.warn * LEVEL.windup[s.level] + W.gap, dmg: W.dmg, foe: k });
+    s.tele({ kind: 'danger', shape: { k: 'circle', r: W.r }, x, z, delay: FOX.fire.warn * LEVEL.windup[s.level] + W.gap * (i + 1), dmg: W.dmg, foe: k });
   }
 
   // ── Thua ──

@@ -55,15 +55,21 @@ function hall(classes: ClassId[] = ['warrior'], o: { fate?: Fate; level?: 0 | 1 
 }
 
 describe('ba việc của ba đoạn', () => {
-  it('đoạn 1: ăn nửa sát thương; cầu lăn đủ nhanh trúng nó thì hở 6 giây, ăn gấp 1,6, rơi tim; khép 6 giây mới hở lại', () => {
+  it('đoạn 1: ăn nửa sát thương; cầu lăn đủ nhanh trúng nó thì hở 6 giây, ăn gấp 1,6; khép 6 giây mới hở lại', () => {
     const t = hall();
     const shut = t.hit();
     t.roll(); expect(t.until(() => t.fox.open, 3)).toBe(true);
     t.run(0.1); expect(t.acts('open').at(-1)).toMatchObject({ n: 1, dur: FOX.heart.open });
     t.run(0.1); expect(t.hit() / shut).toBeCloseTo(FOX.heart.mul / FOX.fur);
-    expect([...t.g.objs.values()].filter((o) => o.kind === 'heart' && o.st === 0).length).toBe(FOX.ripe[0]);
     t.run(FOX.heart.open); expect(t.fox.open).toBe(false);
     expect(t.fox.ready).toBe(false); t.run(FOX.heart.rest - 0.5); expect(t.fox.ready).toBe(false); t.run(0.6); expect(t.fox.ready).toBe(true);
+  });
+  it('hở thì rơi tim ở mức Dễ, không rơi ở Vừa và Khó', () => {
+    const hearts = ([0, 1, 2] as const).map((level) => { const t = hall(['warrior'], { level }); t.fox.bare(1); return [...t.g.objs.values()].filter((o) => o.kind === 'heart').length; });
+    expect(hearts).toEqual([1, 0, 0]);
+  });
+  it('nhóm từ 3 người ở Vừa và Khó: mỗi đòn có thêm một đốm cho từng người còn lại, không quá một vùng cho mỗi người ở hai đoạn đầu', () => {
+    for (const row of FOX.hop.wisp.more) row.forEach((n, i) => expect(n).toBeLessThanOrEqual(i));
   });
   it('cầu lăn quá chậm thì không hở', () => { const t = hall(); t.roll(BALL.hit.from - 1); t.run(3); expect(t.acts('open')).toHaveLength(0); });
   it('đoạn 2: có người cạnh thì kiệu đi, tới bệ thì nó nhảy xuống vén rèm và hở; xong kiệu về cửa', () => {

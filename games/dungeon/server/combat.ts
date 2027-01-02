@@ -1,5 +1,5 @@
 // Sát thương, hồi máu, trạng thái và phản ứng, đòn báo trước, đạn.
-import { CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, PERSEUS, CIRCE, LEVEL, MEND_HARD, MOVE, REACTS, SCALE, SLEEP, SMOKE, STAGGER, STATUS, hardOf } from '../shared/config.ts';
+import { CHAPTER_HARD, CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, PERSEUS, CIRCE, LEVEL, MEND_HARD, MOVE, REACTS, SCALE, SLEEP, SMOKE, STAGGER, STATUS, hardOf } from '../shared/config.ts';
 import { wardOf } from '../shared/kieu.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { WHISPER } from '../shared/tricks.ts';
@@ -68,7 +68,7 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   if ((f.hen ?? 0) > now) dmg *= SMOKE.foe.mul;
   if (f.back && h.from && Math.abs(angDiff(yawTo(f.x, f.z, h.from.x, h.from.z), f.yaw)) > Math.PI / 2) dmg *= f.back;
   // mức khó áp vào sát thương nhận để quái không cần biết mức khó
-  dmg /= LEVEL.hp[g.level] * hardOf('hp', g.chapter, g.level, g.size);
+  dmg /= LEVEL.hp[g.level] * hardOf('hp', g.chapter, g.level, g.size) * ((g.level === 2 && CHAPTER_HARD[g.chapter].floor?.[g.n - 1]) || 1);
   // trùm quỵ chứ không chết (cọp): giữ lại đúng 1 máu, bộ phận của nó lo tiếp
   const lost = Math.min(f.hp, dmg);
   f.hp = f.ai.kneel ? Math.max(1, f.hp - dmg) : f.hp - dmg;

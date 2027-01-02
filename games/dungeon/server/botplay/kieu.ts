@@ -42,7 +42,7 @@ export function stroll(b: Bot): boolean {
 /** Sau khi đã chọn đòn: người giữ kiệu không bước ra khỏi quầng; đang đứng ngoài thì quay lại. Yếu máu chạy đi nhặt tim thì thả cho đi, không thì nó đứng khựng ở mép mãi. */
 export function leash(b: Bot, r: FloorRoom): void {
   const g = b.g, k = g.kieu;
-  if (TACTIC.mode === 'near' || !k || !escorting(g, r) || !keeps(b) || b.fetchAt === g.now) return;
+  if (TACTIC.mode === 'near' || !k || !escorting(g, r) || !keeps(b) || b.fetchAt === g.now || g.now < b.looseUntil) return;
   // kiệu đang bị giữ thì đứng chôn chân cạnh nó cũng vô ích: được bước ra xa hơn mà đánh và né, miễn chưa đủ quái để kéo nó lùi
   const held = ruleOf(g).clinging();
   // bắn xa mà đi một mình: không có ai đỡ phía trước nên không đứng chắn, và lùi xa hơn lúc kiệu bị giữ
@@ -55,7 +55,10 @@ export function leash(b: Bot, r: FloorRoom): void {
   else {
     const nx = (m.x - k.x) / (d || 1), nz = (m.z - k.z) / (d || 1), out = o.mx * nx + o.mz * nz;
     o.mx -= out * nx; o.mz -= out * nz;
-    if (!g.world.free(m.x + o.mx * 0.5, m.z + o.mz * 0.5, MOVE.radius)) o.mx = o.mz = 0;
+    if (!g.world.free(m.x + o.mx * 0.5, m.z + o.mz * 0.5, MOVE.radius)) {
+      // một mình mà con kéo dây khuất sau đá, lối vòng lại nằm ngoài quầng: thả cho đi vòng, không thì đứng chôn chân mãi
+      if (lone && free) { b.looseUntil = g.now + 3; o.mx += out * nx; o.mz += out * nz; } else o.mx = o.mz = 0;
+    }
   }
   o.ax = ax; o.az = az; o.yaw = yaw;
 }

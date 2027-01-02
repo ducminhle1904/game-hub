@@ -97,6 +97,11 @@ describe('mức Khó theo chương', () => {
     const hp = f.hp; g.hurtFoe(f, { by: null, dmg: 10 });
     return { lost: hp - f.hp, wait: f.ai.haste as number };
   };
+  it('chương 4, tầng 2 ở Khó: máu quái nhân thêm theo tầng; tầng khác và mức khác thì không', () => {
+    const lost = (level: Level, n: number) => { const { g } = setupRun(['warrior'], 1000, level, `c4:${n}:none`, false, 4), f = g.spawn('minion', 0, 0, g.floor.rooms[0].id), hp = f.hp; f.spawn = 0; g.hurtFoe(f, { by: null, dmg: 10 }); return hp - f.hp; };
+    expect(lost(2, 1) / lost(2, 2)).toBeCloseTo(CHAPTER_HARD[4].floor![1]);
+    expect(lost(1, 1) / lost(1, 2)).toBeCloseTo(1);
+  });
   it.each([1, 2, 3, 4])('%i người: máu và hồi chiêu ở Khó theo bảng riêng của chương; Dễ, và Vừa của chương 1 với 2, không nhân gì', (size) => {
     const at = size - 1;
     for (const chapter of [1, 2, 3] as const) for (const level of [0, 1, 2] as const) {
