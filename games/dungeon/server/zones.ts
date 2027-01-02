@@ -1,5 +1,5 @@
 // Vùng dưới đất: dầu, lửa, suối, mưa tên, sương giá.
-import { MEDUSA, ODYSSEUS, PROPS, STATUS, ZONES } from '../shared/config.ts';
+import { ATALANTA, MEDUSA, ODYSSEUS, PROPS, STATUS, ZONES } from '../shared/config.ts';
 import { burst, lure, trip } from './heroes3.ts';
 import type { GameEvent, ZoneKind } from '../shared/types.ts';
 import { heal, hurtFoe, hurtPlayer } from './combat.ts';
@@ -9,12 +9,12 @@ import type { Player } from './player.ts';
 
 export interface Zone {
   zid: number; kind: ZoneKind; x: number; z: number; r: number; until: number;
-  /** null = của quái, hại người */ by: Player | null; next: number; storm: number; /** hồi máu mỗi giây của suối */ heal: number;
+  /** null = của quái, hại người */ by: Player | null; next: number; storm: number; /** hồi máu mỗi giây của suối */ heal: number; /** hướng nón của ngựa gỗ */ yaw?: number;
 }
-export const zoneEvent = (z: Zone): Extract<GameEvent, { k: 'zone' }> => ({ k: 'zone', zid: z.zid, kind: z.kind, x: z.x, z: z.z, r: z.r, until: z.until });
+export const zoneEvent = (z: Zone): Extract<GameEvent, { k: 'zone' }> => ({ k: 'zone', zid: z.zid, kind: z.kind, x: z.x, z: z.z, r: z.r, until: z.until, ...(z.yaw === undefined ? {} : { yaw: z.yaw }) });
 
-export function addZone(g: Game, kind: ZoneKind, x: number, z: number, r: number, dur: number, by: Player | null): Zone {
-  const zone: Zone = { zid: g.nextId(), kind, x, z, r, until: g.now + dur, by, next: kind === 'snare' ? g.now + ODYSSEUS.arm : g.now, storm: g.now + 2, heal: 0 };
+export function addZone(g: Game, kind: ZoneKind, x: number, z: number, r: number, dur: number, by: Player | null, yaw?: number): Zone {
+  const zone: Zone = { zid: g.nextId(), kind, x, z, r, until: g.now + dur, by, next: kind === 'snare' ? g.now + ODYSSEUS.arm : g.now, storm: g.now + 2, heal: 0, yaw };
   g.zones.push(zone);
   g.ev(zoneEvent(zone));
   return zone;
@@ -31,6 +31,16 @@ export function ignite(g: Game, x: number, z: number, r: number, by: Player | nu
     endZone(g, i);
     addZone(g, 'fire', o.x, o.z, o.r, PROPS.oilDur * (g.anyHas('duoOil') ? 1 : 0.5), o.by ? by ?? o.by : null);
   }
+}
+/** Mưa tên đuổi dấu Máu đầu: quái mang dấu ngoài vòng, gần tâm nhất, cũng ăn tên. */
+function chase(g: Game, z: Zone): void {
+  const d = (f: { x: number; z: number }) => Math.hypot(f.x - z.x, f.z - z.z);
+  const out = [...g.foes.values()]
+    .filter((f) => !f.dead && f.mark > g.now && d(f) > z.r + f.r && f.spawn <= g.now && !f.ai.ward && !f.immune && g.realmOf(f.room) === z.by!.realm)
+    .sort((a, b) => d(a) - d(b)).slice(0, ATALANTA.max);
+  if (!out.length) return;
+  g.ev({ k: 'chase', at: out.map((f) => ({ x: f.x, z: f.z })) });
+  for (const f of out) hurtFoe(g, f, { by: z.by, dmg: ATALANTA.dmg });
 }
 export function tickZones(g: Game): void {
   const now = g.now;
@@ -63,6 +73,7 @@ export function tickZones(g: Game): void {
       }
     }
     if (!tick) continue;
+    if (z.kind === 'rain' && z.by) chase(g, z);
     // lửa làm thùng nổ phát nổ
     if (z.kind === 'fire') for (const o of g.objs.values()) if (o.kind === 'barrel' && o.st === 0 && inside(o.x, o.z, 0.4)) explode(g, o, z.by);
     for (const p of g.up()) {

@@ -158,7 +158,7 @@ export class Heroes2 {
       if (o !== undefined) this.owner.set(b.a.id, o);
     }
     // nón nguy hiểm: Orpheus có bóng đi theo đang nhìn đâu thì bóng của họ ở đó sẽ bị trả về; xa đúng bằng tầm server tính
-    for (const o of this.orphei) if (this.shades.some((b) => this.owner.get(b.a.id) === o.a.id)) this.floor.push(o.x, 0.07, o.z, reach, DE.CONE, 0xfff0ff, 0.32, 0, -o.yaw, ORPHEUS.half);
+    for (const o of this.orphei) if (this.shades.some((b) => this.owner.get(b.a.id) === o.a.id)) this.floor.push(o.x, 0.07, o.z, reach / 0.93, DE.CONE, 0xfff0ff, 0.28, -1, -o.yaw, ORPHEUS.half);
     for (const b of this.shades) {
       const a = b.a, o = this.orphei.find((k) => k.a.id === this.owner.get(a.id));
       a.shadeT += this.dt;

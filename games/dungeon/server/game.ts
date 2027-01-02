@@ -23,8 +23,8 @@ import { landing } from './raft.ts';
 import { newStats } from './player.ts';
 import type { Player, Stats } from './player.ts';
 import type { Foe, Hit, Sim, TeleOpts } from './sim.ts';
-import { release, tickBeats, tickGazes, tickHeld, tickRides, tickShades, tickTethers, useSkills } from './skills.ts';
-import type { Ride } from './skills.ts';
+import { release, tickBeats, tickCasts, tickGazes, tickHeld, tickRides, tickShades, tickTethers, useSkills } from './skills.ts';
+import type { Lullaby, Ride, Trench } from './skills.ts';
 import { petSnap, tickPets, tickPigCrates } from './heroes3.ts';
 import type { Pet, PigCrate } from './heroes3.ts';
 import { addZone, endZone, ignite, tickZones, zoneEvent } from './zones.ts';
@@ -67,6 +67,7 @@ export class Game implements Sim {
   draft: Draft | null = null;
   private timers: { at: number; fn: () => void }[] = [];
   /** xe rồng đang chạy */ rides: Ride[] = [];
+  /** hào của Achilles, sóng ru của Orpheus */ trenches: Trench[] = []; lullabies: Lullaby[] = [];
   /** thú của Circe, thùng đang hoá lợn */ pets: Pet[] = []; pigCrates: PigCrate[] = [];
   /** realm = -1: mọi người; to: chỉ một người */
   private events: { e: GameEvent; realm: number; to: number }[] = [];
@@ -222,7 +223,7 @@ export class Game implements Sim {
   }
   stop(): void {
     this.phase = 'lobby'; this.draft = null; this.over = null; this.fate = undefined; this.savers = []; this.active = null; this.lamp = null; this.raft = null; this.ball = null; this.kieu = null;
-    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = []; this.pets = []; this.pigCrates = [];
+    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.trenches = []; this.lullabies = []; this.timers = []; this.events = []; this.pets = []; this.pigCrates = [];
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear(); this.fakes.clear(); this.dreams.clear();
     for (const p of this.players()) { p.heart = 0; p.freshen(); p.ready = false; p.boons = []; }
     this.changed();
@@ -234,7 +235,7 @@ export class Game implements Sim {
     const floor = this.build(n, this.seed, this.size, this.chapter);
     this.floor = floor; this.world = new World(floor);
     this.foes.clear(); this.objs.clear(); this.done.clear(); this.tides.clear(); this.dirty.clear();
-    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.timers = []; this.events = []; this.pets = []; this.pigCrates = [];
+    this.projs = []; this.teles = []; this.zones = []; this.flights = []; this.rides = []; this.trenches = []; this.lullabies = []; this.timers = []; this.events = []; this.pets = []; this.pigCrates = [];
     this.fakes.clear(); this.dreams.clear();
     this.active = null; this.wipeAt = 0; this.lamp = null; this.raft = null; this.ball = null; this.kieu = null; this.kieuSent = '';
     for (const o of floor.objs) this.objs.set(o.id, { ...o });
@@ -432,7 +433,7 @@ export class Game implements Sim {
     for (const t of this.teles) this.ev({ k: 'teleEnd', tid: t.tid, hit: false });
     while (this.zones.length) endZone(this, 0);
     for (const f of this.flights) this.setObj(f.obj, 0, 0);
-    this.teles = []; this.projs = []; this.flights = []; this.rides = []; this.timers = []; this.pets = []; this.pigCrates = [];
+    this.teles = []; this.projs = []; this.flights = []; this.rides = []; this.trenches = []; this.lullabies = []; this.timers = []; this.pets = []; this.pigCrates = [];
     for (const p of this.players()) { dropCarry(this, p); release(this, p); }
     const r = this.active;
     for (const part of this.parts.list) part.wiped?.();
@@ -482,6 +483,7 @@ export class Game implements Sim {
     combat.tickProjs(this, dt);
     combat.tickTeles(this);
     tickZones(this);
+    tickCasts(this);
     tickTethers(this);
     tickRides(this);
     tickHeld(this);

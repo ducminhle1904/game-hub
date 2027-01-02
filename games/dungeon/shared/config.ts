@@ -126,7 +126,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       a: { name: 'Cung Ithaca', desc: 'Mũi tên nặng, xuyên qua tối đa ba quái.', cd: 0.74, dmg: 37, speed: 24, range: 20 },
       b: { name: 'Vò Dầu', desc: 'Ném vò dầu làm quái chậm lại. Dầu gặp lửa thì bùng cháy lan rộng.', cd: 6, dmg: 0, range: 12, dur: 9, shape: { k: 'circle', r: 2.8 } },
       q: { name: 'Bẫy Dây', desc: 'Gài bẫy dưới sàn, một con giẫm phải là cả đám quanh đó bị trói.', cd: 6, dmg: 13, range: 8, dur: 30, shape: { k: 'circle', r: 1.6 } },
-      r: { name: 'Ngựa Gỗ', desc: 'Dựng ngựa gỗ dụ quái xúm lại rồi nổ tung.', cd: 20, dmg: 110, range: 8, dur: 4, heavy: true, shape: { k: 'circle', r: 4 } },
+      r: { name: 'Ngựa Gỗ', desc: 'Dựng ngựa gỗ dụ quái xúm lại rồi nổ tung về phía trước.', cd: 20, dmg: 110, range: 8, dur: 4, heavy: true, shape: { k: 'circle', r: 4 } },
     },
   },
   circe: {
@@ -148,17 +148,19 @@ export const GUARD = { arc: 2.4, cut: 0.85, cost: 0.9, regen: 14, broken: 3, cov
 /** nhịp ba của giáo: quét nón, đòn nặng, sát thương nhân `mul` */ export const SWEEP = { shape: CLASSES.warrior.sweep!, mul: CLASSES.warrior.finish! };
 /** Asclepius ở mức Khó khi đi nhóm: phần máu còn hồi được của Tia sáng (`a`) và của ba chiêu kia. Cả nhóm chỉ mất 5 đến 10 máu mỗi giây, để nguyên thì nhóm có Asclepius gần như không thể thua, nhóm thiếu gần như không thể thắng */ export const MEND_HARD = { a: 0.15, rest: 0.5 };
 /** Heracles: `grab` tầm nhấc phía trước (nửa góc `arc`), không trúng gì thì hồi `miss`, `punch` đấm quái lớn; `lion` phần sát thương còn nhận khi khoác da sư tử; `stagger` thanh choáng của Bổ chùy; phép Búa núi: vòng rộng `maulR`, làm chậm `maulSlow` giây */
-export const HERCULES = { grab: 2.2, arc: 1.2, miss: 0.5, punch: 20, up: 2.4, lion: 0.4, stagger: 25, maulR: 1.3, maulSlow: 3 };
+export const HERCULES = { grab: 2.2, arc: 1.2, miss: 0.5, punch: 20, up: 2.4, lion: 0.4, stagger: 25, maulR: 1.3, maulSlow: 3, /** giữ quái lớn (khi khoác da) tối đa từng này giây */ bigHold: 1.2 };
+/** Achilles: hào trước mặt `l` × `w` m, `dur` giây; quái đứng trong chạy chậm theo `STATUS.chillSlow` */ export const ACHILLES = { l: 6, w: 1.2, dur: 4 };
+/** Atalanta: trong lúc mưa tên, tối đa `max` quái mang dấu đứng ngoài vòng chịu `dmg` mỗi nhịp mưa */ export const ATALANTA = { dmg: 7, max: 4 };
 /** Orpheus: nốt nhạc nảy trong `bounce` m; giữ nhịp cho hồi chiêu nhanh thêm `haste`; ru: tinh nhuệ ngủ `elite` giây, trùm cộng `boss` choáng; bóng theo sau: `grace` giây đầu chưa tính, nhìn quá `look` giây trong nửa góc `half` thì bóng trở về */
-export const ORPHEUS = { bounce: 5, haste: 0.2, elite: 1.5, boss: 15, grace: 0.6, look: 0.35, half: (35 * Math.PI) / 180 };
+export const ORPHEUS = { bounce: 5, haste: 0.2, elite: 1.5, boss: 15, grace: 0.6, look: 0.35, half: (35 * Math.PI) / 180, /** sóng ru đi hết tầm trong từng này giây */ wave: 0.8 };
 /** Medusa: nọc `venom` mỗi giây trong `venomDur` giây (phép Nọc đặc nhân `venomMul`); nhìn đủ `need` giây thì hoá đá (tinh nhuệ `elite` giây), trùm cộng `bossGaze` choáng mỗi giây, Tháo khăn cộng `bossR` */
-export const MEDUSA = { venom: 8, venomDur: 3, venomMul: 1.5, need: 0.9, elite: 2.5, bossGaze: 20, bossR: 60 };
+export const MEDUSA = { venom: 8, venomDur: 3, venomMul: 1.5, need: 0.9, elite: 2.5, bossGaze: 20, bossR: 60, /** Tháo khăn: quay mặt xong mới đá */ turn: 0.45 };
 /** Perseus: `front` nửa góc mặt trước của quái (ngoài đó là đánh lưng); `ambush` nhân sát thương đòn ra khỏi Mũ Hades; gương bật đạn nhân `reflect` (phép Khiên Athena: `aegis`, giơ thêm `aegisDur` giây), đỡ đòn gần trong `reach` m còn `cut` sát thương, choáng kẻ đánh `stun` giây, trùm cộng `boss` choáng */
-export const PERSEUS = { front: Math.PI / 3, ambush: 2, reflect: 2, aegis: 3, aegisDur: 0.6, reach: 3.5, cut: 0.5, stun: 0.8, boss: 15 };
+export const PERSEUS = { front: Math.PI / 3, ambush: 2, reflect: 2, aegis: 3, aegisDur: 0.6, reach: 3.5, cut: 0.5, stun: 0.8, boss: 15, /** hố đáp: quái trong vòng chạy chậm từng này giây */ slow: 2 };
 /** Odysseus: bẫy sập được sau `arm` giây, quái vào `trip` m thì trói `hold` giây (tinh nhuệ `elite`), trùm cộng `boss` choáng, tối đa `max` cái; ngựa gỗ dụ trong `pull` m; phép Mười hai rìu cộng `axe` mỗi con đã xuyên */
-export const ODYSSEUS = { arm: 0.4, trip: 1.1, hold: 2, elite: 1, boss: 20, max: 2, pull: 9, axe: 0.25 };
+export const ODYSSEUS = { arm: 0.4, trip: 1.1, hold: 2, elite: 1, boss: 20, max: 2, pull: 9, axe: 0.25, /** ngựa nổ thành nón phía trước: tầm, góc cả nón (rad) */ cone: { k: 'cone', r: 6, a: 1.8 } as const };
 /** Circe: lợn tinh nhuệ `elite` giây, trùm cộng `boss` choáng, mất `heal` phần máu tối đa thì trở lại; thú chạy `speed` m/giây; phép Bầy đông ở lâu thêm `herd` giây; `crate` tốc độ thùng lợn */
-export const CIRCE = { elite: 1.5, boss: 15, heal: 0.3, speed: 6, herd: 3, crate: 2.5, wolf: { dmg: 13, cd: 0.8 }, lion: { dmg: 26, cd: 1.2 } };
+export const CIRCE = { elite: 1.5, boss: 15, heal: 0.3, speed: 6, herd: 3, crate: 2.5, wolf: { dmg: 13, cd: 0.8 }, lion: { dmg: 26, cd: 1.2 }, /** sư tử vồ cú đầu: báo từng này giây rồi mới trúng */ pounce: 0.5, /** lợn trong vũng rượu của chính mình lâu thêm */ wine: 1.5 };
 /** Xe rồng Helios: mũi xe chạy `speed` m/giây, cứ `gap` mét để lại một vùng lửa */ export const HELIOS = { speed: 28, gap: 3.6, fireR: 1.75, fireDur: 2.5 };
 /** sét của Chọc giận Zeus */ export const ZEUS = { r: 4 };
 

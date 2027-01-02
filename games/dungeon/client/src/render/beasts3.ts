@@ -12,6 +12,16 @@ const OFFSET = [0, 0.5, 0.5, 0];
 /** thời gian hiện ra, biến mất, và một nhịp cắn (giây) */
 const GROW = 0.15, BITE = 0.3;
 
+/** Cú vồ của sư tử: fx báo, `Beasts` đưa con sư tử gần nhất bay theo cung; `at` là chỗ thân đang ở, để vẽ bóng. */
+export interface Pounce { x: number; z: number; tx: number; tz: number; dur: number; t: number; id?: number; ox: number; oz: number; at: { x: number; y: number; z: number } }
+const pounces: Pounce[] = [];
+export function pounceBeast(x: number, z: number, tx: number, tz: number, dur: number): Pounce {
+  const p: Pounce = { x, z, tx, tz, dur, t: 0, ox: x, oz: z, at: { x, y: 0, z } };
+  pounces.push(p);
+  return p;
+}
+const HIGH = 1.6, SHORT = 0.9, SETTLE = 0.15;
+
 interface State { kind: Beast; x: number; z: number; yaw: number; dist: number; move: number; size: number; bite: number; biting: boolean; seen: number; big: number }
 interface Rig { body: THREE.InstancedMesh; legs: THREE.InstancedMesh; hips: number[][]; n: number }
 
@@ -56,6 +66,12 @@ export class Beasts {
       s.biting = v.bite; s.kind = v.kind; s.x = v.x; s.z = v.z; s.yaw = v.yaw; s.seen = frame; s.big = v.size ?? 1;
     }
     for (const k of KINDS) { const r = this.rigs[k]; if (r) r.n = 0; }
+    for (let i = pounces.length - 1; i >= 0; i--) if ((pounces[i].t += dt) >= pounces[i].dur + SETTLE) pounces.splice(i, 1);
+    for (const p of pounces) {
+      if (p.id !== undefined) continue;
+      let near = 2.5;
+      for (const [id, s] of this.all) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (s.kind === 'lion' && d < near) { near = d; p.id = id; p.ox = s.x; p.oz = s.z; } }
+    }
     for (const [id, s] of this.all) {
       const gone = s.seen !== frame;
       s.size = Math.max(0, Math.min(1, s.size + (gone ? -dt : dt) / GROW));
@@ -64,7 +80,20 @@ export class Beasts {
       const r = this.rigs[s.kind];
       if (!r || r.n >= BEAST_CAP[s.kind]) continue;
       const i = r.n++;
-      M.compose(P.set(s.x, 0, s.z), Q.setFromEuler(E.set(0, s.yaw, 0)), S.setScalar(s.size * s.big));
+      let x = s.x, y = 0, z = s.z, yaw = s.yaw, tilt = 0;
+      const p = pounces.find((q) => q.id === id);
+      if (p) {
+        // server dừng sư tử sát con quái, còn snapshot đi trễ: tự tính đường bay rồi trả dần về snapshot
+        const u = Math.min(1, p.t / p.dur), dx = p.tx - p.ox, dz = p.tz - p.oz, d = Math.hypot(dx, dz) || 1, k = Math.max(0, d - SHORT) / d;
+        const back = Math.max(0, (p.t - p.dur) / SETTLE);
+        x = p.ox + dx * k * u; z = p.oz + dz * k * u; y = Math.sin(u * Math.PI) * HIGH;
+        x += (s.x - x) * back; z += (s.z - z) * back;
+        yaw = Math.atan2(dx, dz); tilt = u < 1 ? -Math.cos(u * Math.PI) * 0.45 : 0;
+        p.at.x = x; p.at.y = y; p.at.z = z;
+      }
+      const air = y > 0.01;
+      if (air) s.move = 0;
+      M.compose(P.set(x, y, z), Q.setFromEuler(E.set(tilt, yaw, 0, 'YXZ')), S.setScalar(s.size * s.big));
       const snap = s.bite > 0 ? Math.sin((1 - s.bite / BITE) * Math.PI) : 0;
       // cắn: chỉ thân chồm tới, chân đứng yên tại chỗ
       L.compose(P.set(0, snap * 0.06, snap * 0.22), Q.setFromEuler(E.set(snap * 0.18, 0, 0)), S.setScalar(1));
@@ -76,7 +105,8 @@ export class Beasts {
         const z = (p < 0.5 ? a * (1 - 4 * p) : a * (4 * p - 3)) * s.move;
         const lift = p < 0.5 ? 0 : Math.sin((p - 0.5) * 2 * Math.PI) * 0.22 * s.move;
         const len = Math.hypot(z, hy) / hy;
-        L.compose(P.set(hx, hy, hz), Q.setFromEuler(E.set(-Math.atan2(z, hy), 0, 0)), S.set(1, len * (1 - lift), 1));
+        // trên không: chân trước vươn tới, chân sau duỗi ra sau, không đạp
+        L.compose(P.set(hx, hy, hz), Q.setFromEuler(E.set(air ? (hz > 0 ? -0.9 : 0.9) : -Math.atan2(z, hy), 0, 0)), S.set(1, len * (1 - lift), 1));
         r.legs.setMatrixAt(i * 4 + j, L.premultiply(M));
       }
     }
