@@ -31,9 +31,9 @@ const num = (e: Cached, v: number) => { const n = Math.ceil(v); if (changed(e, '
 const CARRY: Record<string, string> = { crate: 'thùng gỗ', oil: 'bình dầu', barrel: 'thùng nổ', lantern: 'đèn rước' };
 const STATUS: [number, IconName, string][] = [[EF.WET, 'spring', 'wet'], [EF.OILED, 'oil', 'oiled'], [EF.BURN, 'fire', 'burn'], [EF.FROZEN, 'ice', 'frozen'], [EF.MARKED, 'mark', 'marked'], [EF.STUN | EF.GROGGY, 'stun', 'stun'], [EF.IMMUNE, 'shield', 'immune']];
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
-const LOST: [number, IconName, string][] = [[PF.BLIND, 'eyeOff', 'Mù'], [PF.MUTE, 'mouthOff', 'Câm: khoá nhắn tin và biểu cảm'], [PF.DEAF, 'earOff', 'Điếc']];
+const LOST: [number, IconName, string][] = [[PF.BLIND, 'eyeOff', 'Mù'], [PF.MUTE, 'mouthOff', 'Câm: không nhắn tin, không biểu cảm được'], [PF.DEAF, 'earOff', 'Điếc']];
 
-const MOOD_NAME: Record<Mood, string> = { idle: 'ổn', hurt: 'vừa trúng đòn', weak: 'sắp gục', down: 'đang gục', ghost: 'hồn ma' };
+const MOOD_NAME: Record<Mood, string> = { idle: 'khoẻ mạnh', hurt: 'vừa trúng đòn', weak: 'nguy kịch', down: 'đã gục', ghost: 'hồn ma' };
 /** chân dung đổi theo tình trạng: tự so máu với khung trước để biết vừa trúng đòn hay được hồi */
 function portrait(cls: string) {
   const img = pic('face_warrior_idle') as Cached, box = el('span', `port ${cls}`, img, el('b', 'flash')) as Cached;
@@ -151,7 +151,7 @@ export function createHud() {
         miles = mileAt(); setPic(bossFace, bossUi.face);
       }
       text(bossName, h.boss.name);
-      text(bossNote, h.boss.immune ? bossUi.immune : h.boss.stagger >= 1 ? 'Đang choáng, dồn sức!' : h.boss.phase > 1 ? `Đoạn ${h.boss.phase}` : '');
+      text(bossNote, h.boss.immune ? bossUi.immune : h.boss.stagger >= 1 ? 'Đang choáng — dồn sát thương!' : h.boss.phase > 1 ? `Giai đoạn ${h.boss.phase}` : '');
       fill(bossHp.i, h.boss.hp); fill(bossSt.i, h.boss.stagger);
       flag(boss, 'immune', h.boss.immune);
       flag(boss, 'groggy', h.boss.stagger >= 1);
@@ -191,7 +191,7 @@ export function createHud() {
     if (lost) {
       if (changed(senseIc, 'ic', lost[1])) senseIc.innerHTML = svg(lost[1]);
       text(senseName, lost[2]);
-      text(senseNote, h.mates.length ? 'Chạm vào đồng đội để đổi' : 'Chờ một lúc sẽ tự đổi');
+      text(senseNote, h.mates.length ? 'Chạm vào đồng đội để đổi' : 'Chờ một lúc rồi sẽ tự đổi');
     }
     self.set(0, me.cls, me.st, me.hp, me.mhp, me.down > 0, now);
     fill(hpBar.i, me.hp / me.mhp); fill(hpBar.lag, me.hp / me.mhp); fill(hpBar.sh, me.sh / me.mhp);
@@ -209,7 +209,7 @@ export function createHud() {
     const hen = (me.hen ?? 0) > 0;
     show(carry, hen || !!me.carry); flag(carry, 'hen', hen); flag(root as Cached, 'hen', hen);
     if (hen) {
-      text(carryText, `Bạn là gà: còn ${Math.ceil(me.hen!)} giây`);
+      text(carryText, `Đang hoá gà: còn ${Math.ceil(me.hen!)} giây`);
     } else if (me.carry) {
       text(carryText, `Đang khiêng ${CARRY[me.carry] ?? 'đồ'}`);
       if (changed(carryPic, 'carry', me.carry)) setPic(carryPic, me.carry === 'lantern' ? 'soul_on' : `carry_${me.carry}`);
@@ -248,7 +248,7 @@ export function createHud() {
     if (isDown) {
       text(downTitle, me.up > 0 ? 'Đang được cứu' : 'Bạn đã gục');
       const sec = Math.ceil(me.down);
-      text(downNote, me.up > 0 ? 'Nằm yên nhé' : me.help ? `Còn ${sec} giây trước khi thành hồn ma` : `Không còn ai cứu, ${NO_HELP(h.souls)}`);
+      text(downNote, me.up > 0 ? 'Nằm yên nhé, sắp dậy được rồi' : me.help ? `Còn ${sec} giây nữa là thành hồn ma` : `Không còn ai cứu, ${NO_HELP(h.souls)}`);
       fill(downBar.i, me.up > 0 ? me.up : me.down / DOWN.bleed);
       flag(down, 'saving', me.up > 0);
     }

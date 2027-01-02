@@ -62,7 +62,7 @@ export function createCouchScreen(net: CouchNet, on: { leave(): void; settings(s
       }
       if (phase === 'draft') {
         // chỉ ai xong, ai đang chọn: không lộ ai được thì thầm
-        const left = Math.max(0, Math.ceil(net.draftEnds - net.time)), who = info!.players.map((p) => [net.colorOf(p.id) ?? '', p.name, net.picked(p.id) ? 'đã xong' : 'đang chọn']);
+        const left = Math.max(0, Math.ceil(net.draftEnds - net.time)), who = info!.players.map((p) => [net.colorOf(p.id) ?? '', p.name, net.picked(p.id) ? 'đã chọn' : 'đang chọn']);
         const key = JSON.stringify([left, who]);
         if (draft.dataset.key !== key) {
           draft.dataset.key = key;
@@ -93,7 +93,7 @@ export function createCouchScreen(net: CouchNet, on: { leave(): void; settings(s
         c.box.hidden = !p;
         if (!s || !p) return;
         text(c.name, s.name);
-        text(c.cls, p.st & PF.AWAY ? 'Mất kết nối' : p.st & PF.GHOST ? 'Hồn ma' : p.st & PF.DOWN ? (p.up ? 'Đang được cứu' : `Gục ${Math.ceil(p.down ?? 0)}s`) : p.st & PF.HEN ? 'Là gà' : `${CLASSES[p.cls].name} ${Math.ceil(p.hp)}`);
+        text(c.cls, p.st & PF.AWAY ? 'Mất kết nối' : p.st & PF.GHOST ? 'Hồn ma' : p.st & PF.DOWN ? (p.up ? 'Đang được cứu' : `Gục ${Math.ceil(p.down ?? 0)}s`) : p.st & PF.HEN ? 'Đang hoá gà' : `${CLASSES[p.cls].name} ${Math.ceil(p.hp)}`);
         c.bar.style.width = `${Math.round((p.hp / p.mhp) * 100)}%`;
         setPic(c.face, `face_${p.cls}_${p.st & PF.GHOST ? 'ghost' : p.st & PF.DOWN ? 'down' : p.hp < p.mhp * 0.3 ? 'weak' : 'idle'}`);
         // chấm tuyệt chiêu: sáng khi đã hồi xong

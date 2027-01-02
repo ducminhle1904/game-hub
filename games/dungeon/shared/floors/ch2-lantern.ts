@@ -7,12 +7,12 @@ const VIOLET = 0x8a78ff, PAPER = 0xffa04a;
 
 export function lantern(k: Kit): Plan {
   const start = k.room('start', 'Cổng', -2, 0, 3, 3);
-  const hall = k.room('fight', 'Hành lang tượng', -2, -8, 4, 6);
-  const court = k.room('puzzle', 'Bóng in cửa', -4, -15, 6, 5);
-  const yard = k.room('fight', 'Sân rước', -4, -23, 7, 6);
-  const camp = k.room('camp', 'Nhà nghỉ', -2, -28, 4, 3);
+  const hall = k.room('fight', 'Hành Lang Tượng', -2, -8, 4, 6);
+  const court = k.room('puzzle', 'Bóng In Cửa', -4, -15, 6, 5);
+  const yard = k.room('fight', 'Sân Rước', -4, -23, 7, 6);
+  const camp = k.room('camp', 'Nhà Nghỉ', -2, -28, 4, 3);
   const shore = k.room('boss', 'Bến Hồn', -4, -37, 7, 7, 0, { boss: 'keeper' });
-  k.room('exit', 'Cầu thang xuống', -2, -42, 3, 3);
+  k.room('exit', 'Cầu Thang Xuống', -2, -42, 3, 3);
   for (const z of [-2, -10, -17, -25, -30, -39]) k.corridor(-1, z, 1, 2);
   const gate = k.open([-1, 0], [-1, -1], true);
   k.open([-1, -2], [-1, -3], true);
@@ -52,7 +52,7 @@ export function lantern(k: Kit): Plan {
   const b = mid(shore);
   for (const [x, z] of [[-9, -9], [9, -9], [-9, 9], [9, 9]]) k.obj('hook', b.x + x, b.z + z, 0, shore.id);
   for (const x of [-12, 12]) k.light(b.x + x, 3, b.z, VIOLET, 3, 11);
-  return { name: 'Đường rước đèn', spawn: spawnAt(start), themes: ['tomb', 'fight', null, 'fight', 'camp', 'shrine', 'shrine'], extra: ['shade'] };
+  return { name: 'Đường Rước Đèn', spawn: spawnAt(start), themes: ['tomb', 'fight', null, 'fight', 'camp', 'shrine', 'shrine'], extra: ['shade'] };
 }
 
 /** Đèn đặt đúng chỗ (L) thì bóng tượng trái chỉ vào ổ 1, tượng phải vào ổ 2; ổ 3 cần một người đứng hoặc một cái thùng. */

@@ -30,9 +30,9 @@ export function tide(k: Kit): Plan {
   const hall = k.room('fight', 'Sảnh Triều', -3, -7, 6, 5);
   const sluice = k.room('puzzle', 'Phòng Cống', -3, -13, 6, 4);
   const long = k.room('fight', 'Hồ Dài', -4, -20, 7, 5);
-  k.room('secret', 'Kho giấu', 3, -19, 2, 2);
+  k.room('secret', 'Kho Giấu', 3, -19, 2, 2);
   const pond = k.room('boss', 'Đầm Rùa', -3, -28, 7, 6, 0, { boss: 'turtle' });
-  k.room('exit', 'Cầu thang xuống', -1, -33, 3, 3);
+  k.room('exit', 'Cầu Thang Xuống', -1, -33, 3, 3);
   for (const z of [-2, -9, -15, -22, -30]) k.corridor(0, z, 1, 2);
   k.open([0, 0], [0, -1]); k.open([0, -2], [0, -3], true);
   k.open([0, -7], [0, -8], true); k.open([0, -9], [0, -10], true);

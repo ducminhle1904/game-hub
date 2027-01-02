@@ -98,7 +98,7 @@ export function createUI(h: UIHandlers): UIApi {
       createBtn,
       btn('', () => h.couch(), 'Chơi chung một màn hình'),
       el('div', 'row join-row', codeIn, joinBtn)),
-    el('div', 'menu-tools', btn('small', () => open('keys'), icon('help'), 'Bảng phím'), btn('small', () => open('settings'), icon('gear'), 'Cài đặt')),
+    el('div', 'menu-tools', btn('small', () => open('keys'), icon('help'), 'Phím điều khiển'), btn('small', () => open('settings'), icon('gear'), 'Cài đặt')),
     roomsCard);
   let roomCount = 0;
   const roomsHead = () => text(roomsTitle, !roomCount ? 'Chưa có phòng nào' : lanUrls.length ? 'Phòng trong mạng LAN' : 'Phòng đang mở');
@@ -260,7 +260,7 @@ export function createUI(h: UIHandlers): UIApi {
   const chatBox = el('div', 'lobby-chat', lobbyLog, lobbyChat.box);
   const lobby = el('section', 'screen lobby',
     el('header', 'lobby-top', btn('back small', () => h.leave(), 'Thoát'), lobbyTitle, codeBox, invite, el('span', 'grow'),
-      btn('small', () => open('keys'), icon('help'), 'Bảng phím'), btn('small', () => open('settings'), icon('gear'), 'Cài đặt')),
+      btn('small', () => open('keys'), icon('help'), 'Phím điều khiển'), btn('small', () => open('settings'), icon('gear'), 'Cài đặt')),
     el('footer', 'lobby-bottom', comboBar,
       el('div', 'card board',
         el('div', 'classes', ...classCards.map((c) => c.card)),
@@ -318,7 +318,7 @@ export function createUI(h: UIHandlers): UIApi {
   path.setAttribute('role', 'progressbar');
   const loading = el('section', 'screen loading', el('div', 'load-box', loadNum, loadName, el('p', 'tip', tipPic, loadTip), path));
   /** hình đi kèm mẹo, dò theo từ khoá */
-  const TIP_PICS: [RegExp, string][] = [[/thùng nổ/i, 'carry_barrel'], [/dầu/i, 'carry_oil'], [/băng/i, 'elem_ice'], [/khiên/i, 'skill_warrior_b'], [/boss/i, 'king'], [/gục/i, 'heart']];
+  const TIP_PICS: [RegExp, string][] = [[/thùng nổ/i, 'carry_barrel'], [/dầu/i, 'carry_oil'], [/băng/i, 'elem_ice'], [/khiên/i, 'skill_warrior_b'], [/trùm/i, 'king'], [/gục/i, 'heart']];
 
   // ───── CHỌN PHÉP ─────
   const draftTime = el('strong', 'draft-time'), draftCards = el('div', 'boon-cards'), draftFaces = el('div', 'draft-faces');
@@ -382,10 +382,10 @@ export function createUI(h: UIHandlers): UIApi {
     againBtn.classList.toggle('primary', nextBtn.hidden);
     if (!next) return;
     text(nextBtn, `Đi tiếp: ${CHAPTERS[next].name}`);
-    text(overNote, host ? `Đi tiếp là lượt mới: chọn lại phép, đủ ${soulsOf(next, room?.settings.level ?? 1)} lửa hồn, tính giờ từ đầu.` : `Chủ phòng có thể đi tiếp sang ${CHAPTERS[next].name}.`);
+    text(overNote, host ? `Đi tiếp là bắt đầu lượt mới: chọn lại phép, đủ ${soulsOf(next, room?.settings.level ?? 1)} lửa hồn, tính giờ lại từ đầu.` : `Chủ phòng có thể đi tiếp sang ${CHAPTERS[next].name}.`);
   }
-  const showTable = (on: boolean) => { overTable.hidden = !on; tableBtn.textContent = on ? 'Ẩn bảng số' : 'Bảng đủ số'; tableBtn.setAttribute('aria-expanded', String(on)); };
-  const tableBtn = btn('', () => showTable(!!overTable.hidden), 'Bảng đủ số');
+  const showTable = (on: boolean) => { overTable.hidden = !on; tableBtn.textContent = on ? 'Ẩn chi tiết' : 'Xem chi tiết'; tableBtn.setAttribute('aria-expanded', String(on)); };
+  const tableBtn = btn('', () => showTable(!!overTable.hidden), 'Xem chi tiết');
   tableBtn.setAttribute('aria-controls', 'dg-table');
   const over = el('section', 'screen over', el('header', 'over-head', overTitle, overSub, overEnd, overNote), overTable,
     el('div', 'over-bottom', overCards, el('div', 'row actions', nextBtn, againBtn, btn('big', () => { location.href = '/'; }, 'Về sảnh game'), tableBtn)));
@@ -409,7 +409,7 @@ export function createUI(h: UIHandlers): UIApi {
   const tricksView = createTricks(hudView.gone, {
     announce: (title, sub, kind) => api.announce(title, sub, kind),
   });
-  const mutedToast = () => api.toast('Bạn đang câm: không nhắn, không biểu cảm được. Chạm đồng đội để đổi.', 'bad');
+  const mutedToast = () => api.toast('Bạn đang bị câm, không nhắn tin hay biểu cảm được. Chạm vào đồng đội để đổi.', 'bad');
   const hurtEdge = el('div', 'hurt-edge');
   const toasts = el('div', 'toasts');
   toasts.setAttribute('role', 'status');
@@ -452,7 +452,7 @@ export function createUI(h: UIHandlers): UIApi {
   };
   const toggle = (label: string, key: 'calm' | 'showFps') => {
     const b = btn('small', () => { prefs[key] = !prefs[key]; save(); paint(); });
-    const paint = () => { b.textContent = prefs[key] ? 'Đang bật' : 'Đang tắt'; b.classList.toggle('on', prefs[key]); b.setAttribute('aria-pressed', String(prefs[key])); };
+    const paint = () => { b.textContent = prefs[key] ? 'Bật' : 'Tắt'; b.classList.toggle('on', prefs[key]); b.setAttribute('aria-pressed', String(prefs[key])); };
     paint();
     return setting(label, b);
   };
@@ -461,7 +461,7 @@ export function createUI(h: UIHandlers): UIApi {
     const list = q.map(([k, n]) => btn('seg', () => { prefs.quality = k; save(); mark(); }, n));
     const mark = () => list.forEach((b, i) => { b.classList.toggle('on', q[i][0] === prefs.quality); b.setAttribute('aria-pressed', String(q[i][0] === prefs.quality)); });
     mark();
-    return [setting('Chất lượng', el('div', 'segs', ...list)), slider('Âm lượng chung', 'master'), slider('Nhạc', 'music'), slider('Hiệu ứng', 'sfx'),
+    return [setting('Đồ hoạ', el('div', 'segs', ...list)), slider('Âm lượng chung', 'master'), slider('Nhạc', 'music'), slider('Hiệu ứng', 'sfx'),
       slider('Rung màn hình', 'shake'), toggle('Giảm chuyển động', 'calm'), toggle('Hiện FPS', 'showFps')];
   }
   const KEY_SLOT: Record<string, Slot | 'dash'> = { 'Chuột trái': 'a', 'Chuột phải': 'b', Q: 'q', R: 'r', 'Space, Shift': 'dash' };
@@ -483,13 +483,13 @@ export function createUI(h: UIHandlers): UIApi {
   function open(k: 'pause' | 'settings' | 'keys') {
     overlay = k;
     dialog.hidden = false;
-    text(dialogTitle, k === 'pause' ? 'Tạm dừng' : k === 'settings' ? 'Cài đặt' : 'Bảng phím');
+    text(dialogTitle, k === 'pause' ? 'Tạm dừng' : k === 'settings' ? 'Cài đặt' : 'Phím điều khiển');
     dialogBody.replaceChildren(...(k === 'settings' ? settingsBody() : k === 'keys' ? [keyList()]
-      : [el('p', '', solo ? 'Trận đang dừng chờ bạn.' : 'Đồng đội vẫn đang chơi, nhanh tay nhé.')]));
+      : [el('p', '', solo ? 'Trận đấu đang dừng chờ bạn.' : 'Đồng đội vẫn đang chiến đấu, quay lại sớm nhé.')]));
     const first = k === 'pause'
       ? btn('primary', () => { close(); h.resume(); }, 'Chơi tiếp')
       : btn('primary back', () => (paused ? open('pause') : close()), 'Xong');
-    dialogFoot.replaceChildren(first, ...(k === 'pause' ? [btn('', () => open('settings'), 'Cài đặt'), btn('', () => open('keys'), 'Bảng phím'), btn('back', () => { close(); h.leave(); }, 'Rời trận')] : []));
+    dialogFoot.replaceChildren(first, ...(k === 'pause' ? [btn('', () => open('settings'), 'Cài đặt'), btn('', () => open('keys'), 'Phím điều khiển'), btn('back', () => { close(); h.leave(); }, 'Rời trận')] : []));
     first.focus?.();
   }
   const close = () => { overlay = null; paused = false; dialog.hidden = true; };
@@ -618,7 +618,7 @@ export function createUI(h: UIHandlers): UIApi {
           if (b.duo) {
             const face = el('span', 'port mini', pic(`face_${b.duo}_idle`));
             face.style.setProperty('--c', hex(CLASSES[b.duo].color));
-            duo = el('span', 'duo-note', face, `Phép đôi: hợp với ${mate ?? CLASSES[b.duo].name}`);
+            duo = el('span', 'duo-note', face, `Phép đôi: phối hợp với ${mate ?? CLASSES[b.duo].name}`);
           }
           return spot(i, btn(`boon ${b.duo ? 'duo' : ''}`, () => pick(i),
             el('kbd', '', String(i + 1)), el('strong', '', b.name), el('span', '', b.desc), duo));

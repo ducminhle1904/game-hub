@@ -91,7 +91,7 @@ else if (s !== 'menu') {
     ui.relics(Array.from({ length: count }, (_, i) => ({ i, x: innerWidth * (0.5 + (i - (count - 1) / 2) * 0.21), y: innerHeight * 0.56, tx: 0, ty: 0, w: innerWidth * 0.21 })));
   }
   if (s === 'wheel') ui.wheel(true);
-  if (s === 'keys') { ui.pause(); [...document.querySelectorAll<HTMLButtonElement>('.dialog-card button')].find((b) => b.textContent === 'Bảng phím')?.click(); }
+  if (s === 'keys') { ui.pause(); [...document.querySelectorAll<HTMLButtonElement>('.dialog-card button')].find((b) => b.textContent === 'Phím điều khiển')?.click(); }
   if (s === 'announce') {
     const a = q.get('a') ?? 'boss';
     if (a === 'wipe') ui.announce('Cả nhóm gục', 'Còn 2 lửa hồn', 'bad');
