@@ -33,18 +33,18 @@ import { animateFrog } from './foes-raft.ts';
 import { loadRiver } from './river.ts';
 import { fangGeo } from './forest-shapes.ts';
 
-interface Skill { clip: string; /** giây diễn */ dur: number; /** bỏ qua phần giơ tay đầu clip */ from?: number }
-const sk = (clip: string, dur: number, from = 0): Skill => ({ clip, dur, from });
+interface Skill { clip: string; /** giây diễn */ dur: number; /** bỏ qua phần giơ tay đầu clip */ from?: number; /** giây trong clip lúc vũ khí đã chạm */ hit?: number }
+const sk = (clip: string, dur: number, from = 0, hit = 0): Skill => ({ clip, dur, from, ...(hit ? { hit } : {}) });
 const SKILLS: Record<ClassId, { a: Skill[]; b?: Skill; q: Skill; r: Skill }> = {
-  warrior: { a: [sk('1H_Melee_Attack_Stab', 0.38, 0.3), sk('1H_Melee_Attack_Stab', 0.38, 0.3), sk('1H_Melee_Attack_Slice_Horizontal', 0.5, 0.22)], q: sk('Block_Attack', 0.45), r: sk('Cheer', 1.0, 0.15) },
+  warrior: { a: [sk('1H_Melee_Attack_Stab', 0.38, 0.3, 0.5), sk('1H_Melee_Attack_Stab', 0.38, 0.3, 0.5), sk('1H_Melee_Attack_Slice_Horizontal', 0.5, 0.22)], q: sk('Block_Attack', 0.45), r: sk('Cheer', 1.0, 0.15) },
   mage: { a: [sk('Spellcast_Shoot', 0.42, 0.1)], b: sk('Use_Item', 0.3, 0.4), q: sk('Spellcast_Raise', 0.65, 0.4), r: sk('Spellcast_Long', 1.2, 0.3) },
   healer: { a: [sk('Spellcast_Shoot', 0.42, 0.1)], q: sk('Spellcast_Raise', 0.65, 0.4), r: sk('Spellcast_Long', 1.2, 0.3) },
-  archer: { a: [sk('2H_Ranged_Shoot', 0.36, 0.05)], b: sk('Throw', 0.5, 0.35), q: sk('2H_Ranged_Shoot', 0.45), r: sk('Spellcast_Raise', 0.8, 0.4) },
-  heracles: { a: [sk('2H_Melee_Attack_Slice', 0.55, 0.2), sk('2H_Melee_Attack_Chop', 0.6, 0.4)], b: sk('Throw', 0.5, 0.35), q: sk('2H_Melee_Attack_Chop', 0.7, 0.4), r: sk('Cheer', 1.0, 0.15) },
+  archer: { a: [sk('2H_Ranged_Shoot', 0.36, 0.05, 0.3)], b: sk('Throw', 0.5, 0.35), q: sk('2H_Ranged_Shoot', 0.45), r: sk('Spellcast_Raise', 0.8, 0.4) },
+  heracles: { a: [sk('2H_Melee_Attack_Slice', 0.55, 0.2, 0.5), sk('2H_Melee_Attack_Chop', 0.6, 0.4, 0.8)], b: sk('Throw', 0.5, 0.35), q: sk('2H_Melee_Attack_Chop', 0.7, 0.4), r: sk('Cheer', 1.0, 0.15) },
   orpheus: { a: [sk('2H_Melee_Idle', 0.42, 0.1)], q: sk('Spellcast_Raise', 0.65, 0.4), r: sk('Spellcast_Long', 1.2, 0.3) },
   medusa: { a: [sk('Spellcast_Shoot', 0.38, 0.1)], q: sk('Spellcast_Raise', 0.65, 0.4), r: sk('Spellcast_Long', 1.2, 0.3) },
   perseus: { a: [sk('1H_Melee_Attack_Slice_Diagonal', 0.28, 0.2)], q: sk('Block', 0.6), r: sk('1H_Melee_Attack_Jump_Chop', 0.9) },
-  odysseus: { a: [sk('2H_Ranged_Shoot', 0.5, 0.05)], b: sk('Throw', 0.5, 0.35), q: sk('PickUp', 0.5), r: sk('Spellcast_Raise', 0.8, 0.4) },
+  odysseus: { a: [sk('2H_Ranged_Shoot', 0.5, 0.05, 0.3)], b: sk('Throw', 0.5, 0.35), q: sk('PickUp', 0.5), r: sk('Spellcast_Raise', 0.8, 0.4) },
   circe: { a: [sk('Spellcast_Shoot', 0.42, 0.1)], b: sk('Throw', 0.5, 0.35), q: sk('Spellcast_Raise', 0.65, 0.4), r: sk('Spellcast_Long', 1.2, 0.3) },
 };
 /** sáu biểu cảm theo thứ tự EMOTES, dáng như tấm ảnh emote_*: clip, bắt đầu từ giây, tốc độ, giây diễn */
@@ -600,13 +600,13 @@ export class Actors implements ActorsApi {
       a.up!.play(c, 0.05, rate, true, true, s.from);
       a.full = !moving && e.s !== 'a';
       if (a.full) a.low!.play(c, 0.08, rate, true, true, s.from);
-      a.busy = s.dur; a.emo = 0;
+      a.busy = s.dur; a.emo = 0; a.atkHit = s.hit ?? 0;
     } else if (e.k === 'dash') {
       const a = this.ps.get(e.id);
       if (!a) return;
       const c = Math.cos(a.yaw), n = Math.sin(a.yaw), fwd = a.vx * n + a.vz * c, side = a.vx * c - a.vz * n;
       a.both(Math.abs(side) > Math.abs(fwd) ? (side > 0 ? 'Dodge_Left' : 'Dodge_Right') : fwd < -0.5 ? 'Dodge_Backward' : 'Dodge_Forward', 0.04, 1.5, true, true);
-      a.busy = 0.27; a.full = true; a.emo = 0;
+      a.busy = 0.27; a.full = true; a.emo = 0; a.atkHit = 0;
     } else if (e.k === 'eatk') {
       const a = this.fs.get(e.id), atk = a?.def.atk;
       if (a?.def.make) { a.wind = a.windDur = e.dur; a.atk = e.n; return; }
@@ -657,8 +657,8 @@ export class Actors implements ActorsApi {
       const a = this.ps.get(e.id);
       if (!a) return;
       a.flash = 0.8;
-      if (e.blocked) { a.up?.play('Block_Hit', 0.04, 1.6, true, true); a.busy = 0.3; a.full = false; }
-      else if (a.busy <= 0) { a.up?.play('Hit_A', 0.04, 1.4, true, true); a.busy = 0.35; a.full = false; }
+      if (e.blocked) { a.up?.play('Block_Hit', 0.04, 1.6, true, true); a.busy = 0.3; a.full = false; a.atkHit = 0; }
+      else if (a.busy <= 0) { a.up?.play('Hit_A', 0.04, 1.4, true, true); a.busy = 0.35; a.full = false; a.atkHit = 0; }
     } else if (e.k === 'up') {
       const a = this.ps.get(e.id);
       if (a) { a.down = false; a.both('Lie_StandUp', 0.1, 2.6, true, true, 0.5); a.busy = 0.7; a.full = true; }
@@ -679,7 +679,7 @@ export class Actors implements ActorsApi {
       const m = EMOTE[e.n];
       if (!a || !m || a.down || (a.busy > 0 && a.emo <= 0)) return;
       const [clip, at, rate, dur] = m;
-      a.both(clip, 0.2, rate, clip !== 'Sit_Floor_Idle', true, at); a.busy = a.emo = dur; a.emoN = e.n; a.full = true;
+      a.both(clip, 0.2, rate, clip !== 'Sit_Floor_Idle', true, at); a.busy = a.emo = dur; a.emoN = e.n; a.full = true; a.atkHit = 0;
     }
   }
   /** việc cọp đang làm dở lúc mình vào lại, tới trước khi có hình của nó */ private missed: Extract<GameEvent, { k: 'tiger' }> | null = null;
@@ -924,7 +924,7 @@ export class Actors implements ActorsApi {
     a.emo = Math.max(0, a.emo - dt);
     // Cheer nhìn từ trên gần như đứng yên (đầu to che tay): thêm hai cú nhảy cho đọc được
     a.body.position.y = a.emoN === 4 && a.emo > 0.4 ? Math.abs(Math.sin(((1.4 - a.emo) * Math.PI) / 0.5)) * 0.45 : 0;
-    if (down && !a.down) { a.down = true; a.busy = 0; a.both('Death_A', 0.1, 1.2, true, true); }
+    if (down && !a.down) { a.down = true; a.busy = 0; a.atkHit = 0; a.both('Death_A', 0.1, 1.2, true, true); }
     else if (!down && a.down) { a.down = false; a.both('Idle', 0.2); }
     const hold = a.holding!;
     if (a.carrying && !hold.asked && !hold.tossing && !down) { a.bend(); hold.lower(); }
@@ -950,6 +950,12 @@ export class Actors implements ActorsApi {
     }
     this.heroes2.pose(a, s);
     a.animate(dt); hold.apply(dt, a.root, a.yaw);
+    // Qua khung chạm. Đòn chậm hơn 1,5 thì đuổi phần còn lại, cùng cách với quái. Đòn đã nhanh thì đoạn sau không còn nhúc nhích: giữ bốn khung rồi về.
+    if (a.atkHit && a.up!.time >= a.atkHit) {
+      if (a.up!.rate < 1.5) { a.up!.rate = 1.5; if (a.full && a.low) a.low.rate = 1.5; }
+      else a.busy = Math.min(a.busy, 0.07);
+      a.atkHit = 0;
+    }
     this.heroes2.player(a, s, this.glow);
     // vừa đội mũ: quái quanh đó mất dấu
     const cloaking = s.st & PF.HIDDEN && this.t - a.hidT > 0.25;
