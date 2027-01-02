@@ -248,10 +248,10 @@ describe('Mẹ Gai và trúng đòn', () => {
     t.foes.raid(14, false);
     expect(t.foes.list).toHaveLength(24);
     t.run(2);
-    const start = performance.now();
-    t.run(20);
+    // lấy đoạn nhanh nhất: máy bận việc khác thì có đoạn bị chen ngang, code chậm thật thì đoạn nào cũng chậm
+    const ms = Array.from({ length: 10 }, () => { const start = performance.now(); t.run(2); return (performance.now() - start) / 120; });
     // máy CI dùng chung, chậm và thất thường hơn máy mình nên chỉ chặn chỗ chậm hẳn
-    expect((performance.now() - start) / 1200).toBeLessThan(process.env.CI ? 1 : 0.3);
+    expect(Math.min(...ms)).toBeLessThan(process.env.CI ? 1 : 0.3);
   });
 });
 
