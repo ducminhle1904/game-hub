@@ -312,6 +312,10 @@ html, body { background: #1b1230; }
 .dg .skill kbd { margin-top: -.7em; position: relative; z-index: 1; font-size: .72em; }
 .dg .skill small { max-width: 100%; font-weight: 700; font-size: .7em; text-align: center; line-height: 1.2; color: var(--cream); text-shadow: 0 0 3px #000, 0 0 3px #000; /* tên dài xuống hai dòng, giữ chỗ hai dòng cho bốn ô thẳng hàng */ height: 2.4em; text-wrap: balance; }
 .dg .hud.ghostly .skills { opacity: .45; }
+/* đang là gà: chiêu khoá, chỉ còn nút lướt */
+.dg .hud.hen .skill { opacity: .35; filter: saturate(.3); }
+.dg .carry.hen { background: #e2c8ff; font-size: .95em; padding: .2em .7em; }
+.dg .carry.hen .pic, .dg .carry.hen kbd { display: none; }
 .dg .downed { position: absolute; left: 50%; bottom: 10.5em; translate: -50%; display: flex; flex-direction: column; align-items: center; gap: .3em; min-width: 22em; background: var(--bad) !important; }
 .dg .downed.saving { background: var(--ok) !important; }
 .dg .downed strong { font: 800 1.5em var(--display); }

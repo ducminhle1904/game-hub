@@ -164,6 +164,17 @@ export class Fx implements FxApi {
     }
   }
   thud(x: number, z: number, hard: boolean): void { this.puff(SH.SMOKE, x, 0.15, z, hard ? 14 : 7, 0.45, 0xa89a88, 0x4a4038, hard ? 0.6 : 0.42, hard ? 0.7 : 0.5, { out: hard ? 3 : 1.6, add: false, a: hard ? 0.5 : 0.35 }); }
+  /** Người hay quái vừa thành gà (on) hay trở lại: một cái "bụp" ngắn, lông bay. Khói của lư hương do stage-den.ts vẽ. */
+  hen(x: number, z: number, on: boolean): void {
+    this.puff(SH.SMOKE, x, 0.6, z, on ? 9 : 6, 0.4, 0xf0e0ff, 0x6a4090, 0.75, 0.42, { out: 2, add: false, a: 0.6 });
+    this.puff(SH.STAR, x, 0.9, z, 1, 0, 0xffffff, 0xc070ff, on ? 1.5 : 1, 0.16);
+    this.chips(x, 0.8, z, this.soft ? 4 : on ? 10 : 5, 3.6, 0xfff4e4, 0.1);
+  }
+  /** lư hương phun: cột khói ngắn từ nắp, phần là là trên sàn ở stage-den.ts */
+  censer(x: number, z: number): void {
+    this.puff(SH.SMOKE, x, 1.7, z, 12, 0.25, 0xe8c8ff, 0x5a2a90, 0.8, 0.7, { up: 2.4, out: 1.2, add: false, a: 0.5 });
+    this.sparks(x, 1.6, z, 8, 4, 0xffc890, 0xb050ff, 0.07);
+  }
   dust(x: number, z: number, k: number): void { this.puff(SH.SMOKE, x, 0.12, z, Math.round(2 + 7 * k), 0.35 + 0.3 * k, 0xb0a494, 0x4c463e, 0.38 + 0.25 * k, 0.45 + 0.2 * k, { out: 0.8 + 2.2 * k, add: false, a: 0.3 + 0.15 * k }); if (k > 0.7) this.chips(x, 0.5, z, 4, 3.5, 0xa8744a, 0.07); }
   /** Hội Cầu Đêm: cầu vào hố hội thì pháo giấy tung và một vòng ấm loang khắp sân; vào hố cáo thì khói tím; người áo trắng tan vào khói tím */
   private fair(e: Extract<GameEvent, { k: 'goal' | 'fox' }>): void {

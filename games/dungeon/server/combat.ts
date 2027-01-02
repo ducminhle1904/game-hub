@@ -1,5 +1,5 @@
 // Sát thương, hồi máu, trạng thái và phản ứng, đòn báo trước, đạn.
-import { CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, PERSEUS, CIRCE, LEVEL, MEND_HARD, MOVE, REACTS, SCALE, SLEEP, STAGGER, STATUS, hardOf } from '../shared/config.ts';
+import { CLASSES, CRIT, DOWN, HERCULES, ORPHEUS, DUO, GUARD, HEEL_ARC, HEART, HEAVY_STAGGER, INTERP, PERSEUS, CIRCE, LEVEL, MEND_HARD, MOVE, REACTS, SCALE, SLEEP, SMOKE, STAGGER, STATUS, hardOf } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { WHISPER } from '../shared/tricks.ts';
 import { fangOf } from './fate.ts';
@@ -19,7 +19,7 @@ export interface Proj {
 export interface Tele { tid: number; o: TeleOpts; t1: number }
 
 /** choáng, băng, gục: không ra đòn được */
-const helpless = (f: Foe, now: number) => f.dead || f.stun > now || f.frozen > now || f.groggy > now || (f.lull ?? 0) > now || (f.pig ?? 0) > now;
+const helpless = (f: Foe, now: number) => f.dead || f.stun > now || f.frozen > now || f.groggy > now || (f.lull ?? 0) > now || (f.pig ?? 0) > now || (f.hen ?? 0) > now;
 
 export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   // phòng chưa vào, hoặc lính canh của câu đố: không đụng được
@@ -64,6 +64,7 @@ export function hurtFoe(g: Game, f: Foe, h: Hit): number {
   }
   if (f.groggy > now) dmg *= STAGGER.more;
   if (f.frail) dmg *= f.frail;
+  if ((f.hen ?? 0) > now) dmg *= SMOKE.foe.mul;
   if (f.back && h.from && Math.abs(angDiff(yawTo(f.x, f.z, h.from.x, h.from.z), f.yaw)) > Math.PI / 2) dmg *= f.back;
   // mức khó áp vào sát thương nhận để quái không cần biết mức khó
   dmg /= LEVEL.hp[g.level] * hardOf('hp', g.chapter, g.level, g.size);
@@ -202,7 +203,7 @@ export function hurtPlayer(g: Game, p: Player, dmg: number, o: HurtOpts = {}): n
   if (p.hp < 0.5) {
     p.hp = 0;
     if (g.fell(p)) return lost;
-    p.life = 'down'; p.hiddenUntil = p.mirrorUntil = p.skyUntil = 0; p.tie = 0; p.blocking = false; p.sh = 0; p.revive = 0; p.charge = 0;
+    p.life = 'down'; p.m.hen = 0; p.hiddenUntil = p.mirrorUntil = p.skyUntil = 0; p.tie = 0; p.blocking = false; p.sh = 0; p.revive = 0; p.charge = 0;
     p.downUntil = g.now + DOWN.bleed; p.stats.downs++;
     dropCarry(g, p);
     g.ev({ k: 'down', id: p.id });
@@ -250,7 +251,7 @@ export function tickTeles(g: Game): void {
 
 // ── Đạn ──
 /** đạn của người chơi có thể trúng những món này */
-const STRIKABLE: ReadonlySet<ObjDef['kind']> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree', 'ball']);
+const STRIKABLE: ReadonlySet<ObjDef['kind']> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree', 'ball', 'censer']);
 
 /** khoảng cách dọc theo đoạn bay tới chỗ chạm vòng (x,z,r), -1 = trượt */
 function along(q: Proj, len: number, x: number, z: number, r: number): number {

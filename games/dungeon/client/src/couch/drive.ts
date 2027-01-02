@@ -80,7 +80,7 @@ export class Drive {
         if (this.ballot === k) b |= k === PAD.b ? BTN.SAVE : BTN.SLAY;
         continue;
       }
-      const slot = SLOT_AT[k], placed = slot && !me.carry && !(me.st & PF.GHOST) && def[slot].range !== undefined;
+      const slot = SLOT_AT[k], placed = slot && !me.carry && !(me.st & (PF.GHOST | PF.HEN)) && def[slot].range !== undefined;
       if (placed) {
         let a = this.armed.get(k);
         if (fresh && !a) this.armed.set(k, (a = { x: 0, y: 0, cancel: false }));
@@ -104,7 +104,7 @@ export class Drive {
       } else if (view.held(k)) b |= BITS[k];
     }
     if (!c.vote) this.ballot = -1;
-    const free = !me.carry && !(me.st & (PF.DOWN | PF.STUN | PF.STUCK | PF.GHOST));
+    const free = !me.carry && !(me.st & (PF.DOWN | PF.STUN | PF.STUCK | PF.GHOST | PF.HEN));
     const cast = this.early.take(this.t, (s) => free && !(this.last & BIT[s]) && (c.ready?.(s) ?? true));
     if (cast) b |= BIT[cast];
     this.last = b;

@@ -28,6 +28,7 @@ import { Field } from './stage-field.ts';
 import { SeerGrid, VeilGrid } from './stage-grid.ts';
 import { Carry } from './stage-carry.ts';
 import { BallView, lendFair } from './stage-ball.ts';
+import { DenView } from './stage-den.ts';
 import { BambooView } from './stage-bamboo.ts';
 import { TideView } from './stage-tide.ts';
 import { FloodView } from './stage-flood.ts';
@@ -59,6 +60,7 @@ export class Stage implements StageApi {
   get flow(): -1 | 0 | 1 { return this.raft?.dir ?? 0; }
   /** Sông Bạch Hạc: nước, bè, hai bờ, các bến */ raft: RaftView | null = null;
   /** Làng Trong Luỹ Tre: vách tre, gốc gõ, hồn lạc */ bamboo: BambooView | null = null;
+  /** Hang Cáo: lư hương, khói, lỗ chui, đồ trong hang */ den: DenView | null = null;
   /** Hội Cầu Đêm: quả cầu, hố, kiệu, cảnh cuối tầng */ ball: BallView | null = null; /** số phận con cọp, đặt trước khi dựng tầng */ fate: Fate | undefined;
   /** Gốc Chiên Đàn: thân Mộc Tinh và rễ của nó */ treant: TreantView | null = null; flood: FloodView | null = null;
   private lamp: LampStage | null = null;
@@ -82,7 +84,7 @@ export class Stage implements StageApi {
     this.dispose();
     const token = ++this.token;
     const props = f.wild ? f.props.filter((p) => p.m !== LANTERN) : f.props, kit = needsKit(f);
-    const [, , solids, , village, wood, river, , fair, pass] = await Promise.all([kit ? loadModels(onProgress) : onProgress?.(1), loadObjs(), Debris.load(), f.wild && loadWood(), f.bamboo && loadSolids('village'), f.bamboo?.treant && loadSolids('treant'), f.bamboo?.treant && loadSolids('river'), f.raft && loadRiver(), f.ball && loadSolids('fair'), f.ball && loadSolids('pass')]);
+    const [, , solids, , village, wood, river, , fair, pass, denSet] = await Promise.all([kit ? loadModels(onProgress) : onProgress?.(1), loadObjs(), Debris.load(), f.wild && loadWood(), f.bamboo && loadSolids('village'), f.bamboo?.treant && loadSolids('treant'), f.bamboo?.treant && loadSolids('river'), f.raft && loadRiver(), f.ball && loadSolids('fair'), (f.ball || f.smoke) && loadSolids('pass'), f.smoke && loadSolids('den')]);
     if (token !== this.token) return;
     this.data = f;
     const g = (this.floor = new THREE.Group());
@@ -107,6 +109,7 @@ export class Stage implements StageApi {
     for (const o of f.objs) this.addObj(o);
     if (f.fell) { this.fellView = new FellView(f, () => this.objs.values()); g.add(this.fellView.root); }
     if (fair && pass) { this.ball = new BallView(f, fair, pass, this.fate); g.add(this.ball.root); }
+    if (denSet && pass) { this.den = new DenView(f, denSet, pass); g.add(this.den.root); }
     if (f.tide) { this.tide = new TideView(f); g.add(this.tide.root); }
     if (village) { this.bamboo = new BambooView(f, village); g.add(this.bamboo.root); }
     if (village && wood && river && this.forest) { this.flood = new FloodView(f, yardOf(f)!, this.forest, river); this.treant = new TreantView(f, wood, village, this.flood); g.add(this.treant.root, this.flood.root); }
@@ -156,7 +159,7 @@ export class Stage implements StageApi {
 
   addObj(o: ObjDef): void {
     if (this.objs.has(o.id) || !this.floor) return;
-    const f = this.data!, v = createObj({ ...o }, this.forest || this.raft ? LOOKS[f.look].wild : undefined, !!f.fell && (o.kind === 'camp' || f.fell.hide.includes(o.id)));
+    const f = this.data!, v = createObj({ ...o }, this.forest || this.raft ? LOOKS[f.look].wild : undefined, !!f.fell && (o.kind === 'camp' || f.fell.hide.includes(o.id)), !!f.smoke);
     if (isTree(v)) this.plant(v, f);
     this.objs.set(o.id, v);
     (this.raft?.home(o.z) ?? this.floor).add(v.root);
@@ -184,7 +187,7 @@ export class Stage implements StageApi {
     if (this.raft) (st === 1 && (kind === 'crate' || kind === 'oil' || kind === 'barrel') ? this.floor! : this.raft.home(z)).add(v.root);
     if (!this.moves.set(v, st, x, z, snap, gone(kind, st))) v.root.position.set(x, 0, z);
     if (!snap && was !== st && gone(kind, st)) this.debris?.burst(kind, x, z);
-    this.bamboo?.setObj(id, st, val, x, z, snap); this.ball?.setObj(id, st, val, x, z, snap);
+    this.bamboo?.setObj(id, st, val, x, z, snap); this.ball?.setObj(id, st, val, x, z, snap); this.den?.setObj(id, st, val, snap);
     if (this.flood && id === this.data!.bamboo!.treant!.brink) this.flood.miss = val;
     if (kind === 'brazier') this.lights.setObj(id, st === 1, snap);
     if (kind === 'camp') this.lights.setObj(id, true, snap);
@@ -240,7 +243,7 @@ export class Stage implements StageApi {
     this.batches.length = 0;
     for (const g of this.grids.values()) g.dispose();
     this.grids.clear(); for (const g of this.veils.values()) g.dispose(); this.veils.clear(); OBJ_AT.clear(); KNOCKS.clear(); this.objs.clear(); this.moves.clear();
-    this.tide?.dispose(); this.tide = null; this.bamboo?.dispose(); this.bamboo = null; this.ball?.dispose(); this.ball = null; this.treant?.dispose(); this.treant = null; this.flood?.dispose(); this.flood = null;
+    this.tide?.dispose(); this.tide = null; this.bamboo?.dispose(); this.bamboo = null; this.ball?.dispose(); this.ball = null; this.den?.dispose(); this.den = null; this.treant?.dispose(); this.treant = null; this.flood?.dispose(); this.flood = null;
     this.objBatch?.dispose(); this.objBatch = null;
     this.debris?.dispose(); this.debris = null;
     this.critters?.dispose(); this.critters = null;

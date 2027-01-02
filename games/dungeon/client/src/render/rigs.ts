@@ -100,7 +100,7 @@ export const FOES: Record<EnemyKind, Def> = {
   masker: foe('foe_bones', 0.94, 0xff7a5a, [spin, chop], { rim: 0xc06040, gear: fairGear, dress: dressMasker }),
   snatcher: foe('foe_bones', 0.94, 0xff5a7a, [slash], { rim: 0xc04060 }),
   roller: foe('foe_bones', 1.05, 0xc8d0e0, [{ clip: 'Throw', hit: 0.55 }], { rim: 0x8090b0 }),
-  vixen: beast('fox', 0.56, 0xffd070, [{ clip: 'spit', hit: 0.5 }], { part: 'vixen', tails: 1, head: 2.1, blob: 0.75, rim: 0xffb080, plant: true }),
+  vixen: beast('fox', 0.56, 0xffd070, [{ clip: 'spit', hit: 0.5 }, { clip: 'hop', hit: 0.35, rest: 0 }], { part: 'vixen', tails: 1, head: 2.1, blob: 0.75, rim: 0xffb080, plant: true }),
   singer: foe('foe_bones', 0.94, 0xe0f0ff, [{ clip: 'Spellcast_Raise', hit: 1.1 }], { rim: 0xa0b8e0, fade: 0.4, walk: 'Walking_D_Skeletons', idle: 'Idle', gear: denGear, dress: dressSinger }),
   fox: beast('fox', 1.12, 0xffe08a, [{ clip: 'sweep', hit: 0.62 }, { clip: 'pounce', hit: 0.95, low: 0.45, off: 0.62, land: 'land' }, { clip: 'toss', hit: 0.6 }], { part: 'body', more: ['cub', 'hide'], tails: 9, head: 3.7, blob: 1.5, rim: 0xc8b0ff, call: 'sing', large: true, plant: true }),
 };

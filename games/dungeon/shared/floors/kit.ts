@@ -2,13 +2,13 @@
 import raw from '@hub/assets/kaykit.json' with { type: 'json' };
 import { BAMBOO, CELL } from '../config.ts';
 import { rng } from '@hub/core/math.ts';
-import type { BallDef, BambooDef, BambooRow, Box, Brook, EnemyKind, FellDef, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets, Wild } from '../types.ts';
+import type { BallDef, SmokeDef, BambooDef, BambooRow, Box, Brook, EnemyKind, FellDef, Groove, FloorData, FloorRoom, Light, ObjDef, ObjKind, Placed, Puzzle, PuzzleKind, RoomKind, V2, Pockets, Wild } from '../types.ts';
 
 export const SIZES = raw as unknown as Record<string, { s: [number, number, number]; t: number }>;
 const DEG = 180 / Math.PI;
 export const TORCH = 0xff8a36, CANDLE = 0xffb865, FIRE = 0xff7a28;
 
-export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind; /** bộ dựng tự bày đồ phòng đánh */ own?: boolean; /** vỏ rừng: số ô mép bị gặm cho phòng khỏi vuông */ rough?: number; /** mặt bè: không có đất, tầng tự bày */ deck?: boolean; /** trại, lối ra có rương */ gift?: boolean; /** vỏ rừng: chỗ đặt tảng đá che đạn của phòng tự bày */ rocks?: V2[]; /** vỏ rừng: mép phẳng, không bụi hay đá lồi ra (sân cầu) */ bare?: boolean }
+export interface Room extends FloorRoom { cx: number; cz: number; w: number; d: number; /** số ô cắt ở mỗi góc */ cut: number; /** câu đố sẽ bày trong phòng */ make?: PuzzleKind; /** bộ dựng tự bày đồ phòng đánh */ own?: boolean; /** vỏ rừng: số ô mép bị gặm cho phòng khỏi vuông */ rough?: number; /** mặt bè: không có đất, tầng tự bày */ deck?: boolean; /** trại, lối ra có rương; phòng đánh `false` = không rương */ gift?: boolean; /** vỏ rừng: chỗ đặt tảng đá che đạn của phòng tự bày */ rocks?: V2[]; /** vỏ rừng: mép phẳng, không bụi hay đá lồi ra (sân cầu) */ bare?: boolean }
 /** stone: tường, trụ, gạch của hầm · forest: hàng cây, bụi, đất; hộp va chạm giữ vai trò cũ */
 export type Shell = 'stone' | 'forest';
 /** Một đoạn tường nhìn từ trong phòng: (x,z) giữa mặt tường, (nx,nz) pháp tuyến quay vào phòng. */
@@ -30,6 +30,7 @@ export class Kit {
   /** luật cây đổ của tầng */ fell: FellDef | null = null;
   /** luật tre của tầng 3 chương 3 */ bamboo?: BambooDef;
   /** luật quả cầu của tầng 1 chương 4 */ ball?: BallDef;
+  /** luật khói của tầng 3 chương 4 */ smoke?: SmokeDef;
   private cells = new Map<string, number>();
   private opened = new Set<string>();
   private doorAt = new Map<string, number>();
@@ -119,6 +120,7 @@ export class Kit {
       case 'stalk': box(0.35, 0.35, true); break;
       case 'shrine': box(1.1, 0.95, true); break;
       case 'drum': box(0.85, 0.85, true); break;
+      case 'censer': box(0.75, 0.75, true); break;
       case 'valve': box(0.4, 0.4, true); break;
       // World.setObj dời hộp theo món khi bị ném
       case 'crate': box(0.45, 0.45, true); break;
@@ -343,8 +345,11 @@ export class Kit {
     const q = this.ball, ball: BallDef | undefined = q && {
       rooms: q.rooms, gate: q.gate, row: q.row.map(pos), decor: q.decor.map(angled), white: q.white.map(pos), scene: { room: q.scene.room, kieu: angled(q.scene.kieu), path: q.scene.path.map(pos) },
     };
+    const h = this.smoke, smoke: SmokeDef | undefined = h && {
+      rooms: h.rooms, gate: h.gate, row: h.row.map(pos), decor: h.decor.map(angled), hall: { room: h.hall.room, ball: pos(h.hall.ball), route: h.hall.route.map(pos), perches: h.hall.perches.map(pos) },
+    };
     return {
-      ...(tide && { tide }), ...(fell && { fell }), ...(wild && { wild }), ...(bamboo && { bamboo }), ...(ball && { ball }),
+      ...(tide && { tide }), ...(fell && { fell }), ...(wild && { wild }), ...(bamboo && { bamboo }), ...(ball && { ball }), ...(smoke && { smoke }),
       n, seed, size, name, floor, props, solids: this.solids.map(angled), lights: this.lights.map(pos), rooms, objs,
       spawn: spawn.map(pos), pockets, bounds: { x0: x0 - 1, z0: z0 - 1, x1: x1 + 1, z1: z1 + 1 },
     };

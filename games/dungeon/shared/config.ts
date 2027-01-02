@@ -218,7 +218,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   snatcher: { name: 'Kẻ Cướp Dâu', hp: 110, speed: 3.6, r: 0.5, dmg: 18, windup: 0.7, reach: 1.9, cd: 1.6, mass: 1, few: true },
   roller: { name: 'Kẻ Lăn Đá', hp: 160, speed: 2.4, r: 0.65, dmg: 30, windup: 1.1, reach: 12, cd: 4, mass: 2, few: true },
   vixen: { name: 'Cáo Con', hp: 100, speed: 4.2, r: 0.55, dmg: 20, windup: 0.7, reach: 5, cd: 2.2, mass: 1, few: true },
-  singer: { name: 'Bóng Áo Trắng', hp: 80, speed: 2.4, r: 0.5, dmg: 16, windup: 1.2, reach: 11, cd: 4, mass: 1, few: true },
+  singer: { name: 'Bóng Áo Trắng', hp: 80, speed: 2.4, r: 0.5, dmg: 0, windup: 2.5, reach: 11, cd: 6, mass: 1, few: true },
   fox: { name: 'Hồ Tinh', hp: 4500, speed: 4.4, r: 1.3, dmg: 32, windup: 1, reach: 4, cd: 1.6, mass: 30, elite: true, boss: true },
 };
 /** Thanh choáng đầy 100 thì gục `groggy` giây và ăn thêm `more` sát thương. Chỉ quái elite. */
@@ -467,8 +467,14 @@ export const KIEU = {
 } as const;
 /** Khói hoá gà (server/smoke.ts). Lư hương trúng đòn thì `delay` giây sau phun khói vòng `r` m, hồi `cd` giây. */
 export const SMOKE = {
-  delay: 0.8, r: 3.5, cd: 12, /** quái làm gà mấy giây, tinh nhuệ, ăn đòn gấp `mul` */ foe: { dur: 5, elite: 2.5, mul: 1.5 }, /** người làm gà mấy giây, hệ số tốc độ */ hero: { dur: 4, pace: 1.25 },
+  /** bán kính thân lư, để xét trúng đòn */ body: 0.45, delay: 0.8, r: 3.5, cd: [12, 9, 7, 6], /** khói còn hoá gà được mấy giây sau lúc phun */ stay: 0.8, /** vừa bị hoá gà thì ngần này giây mới bị lại */ again: 6,
+  /** quái làm gà mấy giây, tinh nhuệ, ăn đòn gấp `mul`; chạy loạn bằng `pace` tốc độ thường */ foe: { dur: 5, elite: 2.5, mul: 1.5, pace: 0.5 }, /** người làm gà mấy giây, hệ số tốc độ, giây để chạy nhanh dần lên */ hero: { dur: 4, pace: 1.25, ramp: 0.45, /** bán kính thân gà, nhỏ hơn người cho dễ chui lỗ */ r: 0.3 },
+  /** lỗ chui: nửa bề ngang, nửa bề dày của gò đá; nửa bề rộng miệng lỗ */ hole: { hx: 2, hz: 1.3, mouth: 0.6 },
 } as const;
+/** Cáo Con (server/vixen.ts): giữ khoảng `keep` m; nhảy né ngang `hop.dur` giây nhanh gấp `hop.pace` rồi nhổ lửa hình quạt `spit`. Khói sắp phun hay đang phun cách nó dưới `fear.near` m thì sau `fear.react` giây nó bỏ chạy, hết khói còn run `fear.calm` giây, lúc đó không đánh. */
+export const VIXEN = { keep: [3, 4.6], hop: { dur: 0.35, pace: 2.2 }, spit: { r: 5.4, a: 0.8 }, fear: { near: 5, react: 0.3, calm: 3, pace: 1.35 } } as const;
+/** Bóng Áo Trắng (server/singer.ts): hát `ENEMIES.singer.windup` giây vào một người, hát trọn thì người đó thành gà `hen` giây. Trúng đòn hay mất dấu thì ngắt, ngớ ra `dazed` giây. */
+export const SINGER = { keep: [6.5, 10], hen: 3, dazed: 1, /** cả phòng mỗi lúc chỉ chừng này con hát */ at: 1 } as const;
 /** Hồ Tinh (server/fox.ts). phases = mốc máu, mỗi đoạn mất ba đuôi; làm đúng việc của đoạn thì hở `open` giây ăn gấp `mul`, khép rồi `rest` giây mới hở lại. */
 export const FOX = {
   phases: [0.66, 0.33], tails: 9, heart: { open: 6, mul: 1.6, rest: 6 },

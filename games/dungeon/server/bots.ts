@@ -8,6 +8,7 @@ import type { Game } from './game.ts';
 import { Nav } from './nav.ts';
 import type { Player } from './player.ts';
 import { hotZone, play as playBall, strike as strikeBall } from './botplay/ball.ts';
+import { beat as puffBeat, play as playSmoke, puffs, strike as strikeSmoke } from './botplay/smoke.ts';
 import { chop, play as playFell, wayOut } from './botplay/fell.ts';
 import { play as playBamboo } from './botplay/bamboo.ts';
 import { play as playLantern } from './botplay/lantern.ts';
@@ -72,7 +73,7 @@ export class Bot {
     if (!g.active) this.seen.clear();
     o.q = ++this.q; o.mx = o.mz = o.b = 0; o.yaw = p.m.yaw;
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
-    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playTreant(this) || playLantern(this) || playTiger(this) || playFell(this) || playRaft(this) || playBamboo(this) || playBall(this))) { /* trò tách người tự lo */ }
+    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playTreant(this) || playLantern(this) || playTiger(this) || playFell(this) || playRaft(this) || playBamboo(this) || playBall(this) || playSmoke(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
     else if (p.life === 'shade') this.follow();
     else if (p.life === 'up' && p.skyUntil <= g.now && !this.parry() && !this.dodge() && !this.revive()) {
@@ -162,6 +163,7 @@ export class Bot {
     }
     const red = hotZone(g);
     if (red) { hot.push(red); if (inShape(red.shape, red.x, red.z, red.yaw, m.x, m.z, pad)) soon = Math.min(soon, now + red.sec(m)); }
+    for (const h of puffs(this)) { hot.push(h); if (inShape(h.shape, h.x, h.z, h.yaw, m.x, m.z, pad)) soon = Math.min(soon, h.t1); }
     if (soon === Infinity) return false;
     const safe = (x: number, z: number) => hot.every((h) => !inShape(h.shape, h.x, h.z, h.yaw, x, z, pad));
     for (const d of [1, 2, 3, 4, 5.5, 7]) {
@@ -273,8 +275,10 @@ export class Bot {
     const g = this.g, m = this.p.m, hp = this.p.hp / this.p.mhp;
     let goal: ObjDef | null = null;
     if (this.toss()) return;
+    // song của Chui Lỗ chưa mở thì mọi thứ phía sau không có đường tới
+    const shut = g.floor.rooms.find((r) => r.puzzle?.kind === 'burrow' && !g.done.has(r.id));
     for (const o of g.objs.values()) {
-      if (this.skip.has(o.id)) continue;
+      if (this.skip.has(o.id) || (shut && o.room > shut.id)) continue;
       if (o.kind === 'heart' && o.st !== 2 && hp < 0.8 && dist(o, m) < 8 && this.nav.clear(m.x, m.z, o.x, o.z)) { this.go(o.x, o.z, 0.3); return; }
       if (o.kind === 'camp' && o.st === 0 && this.team().some((q) => q.hp < q.mhp * 0.8)) goal = o;
       else if (o.kind === 'chest' && o.st === 0 && !goal && (g.done.has(o.room) || ['camp', 'exit'].includes(g.room(o.room).kind))) goal = o;
@@ -287,8 +291,8 @@ export class Bot {
       const next = g.floor.rooms.find((r) => (r.kind === 'fight' || r.kind === 'puzzle' || r.kind === 'boss') && !g.done.has(r.id));
       if (next) {
         const z = next.puzzle;
-        // hành lang chông: dừng trước lưới, đừng đi vào giữa phòng
-        const mz = z?.kind === 'seer' ? (z.dir === 1 ? next.z0 + 1.8 : next.z1 - 1.8) : (next.z0 + next.z1) / 2 + (this.nth > 2 ? 1.2 : 0);
+        // hành lang chông: dừng trước lưới, đừng đi vào giữa phòng; Chui Lỗ: giữa phòng là vách, chỉ nửa có lư hương là tới được
+        const mz = z?.kind === 'seer' ? (z.dir === 1 ? next.z0 + 1.8 : next.z1 - 1.8) : z?.kind === 'burrow' ? g.obj(z.censer).z : (next.z0 + next.z1) / 2 + (this.nth > 2 ? 1.2 : 0);
         this.go((next.x0 + next.x1) / 2 + (this.nth % 2 ? 1 : -1), mz, z?.kind === 'seer' ? 0.4 : 1);
         return;
       }
@@ -311,11 +315,12 @@ export class Bot {
       // đang ngủ: để dành cho người đánh nặng; đã hoá đá: ai đánh nặng được thì đập trước
       if (((f.lull ?? 0) > this.g.now || (f.pig ?? 0) > this.g.now) && !this.heavyNext() && this.hammer()) s += 12;
       if ((f.pig ?? 0) > this.g.now && this.heavyNext()) s -= 4;
+      s -= puffBeat(this, f);
       // tượng: Medusa luôn cắn trước cho kịp lúc còn đứng yên, người khác cần sẵn đòn nặng
       const still = this.statue(f);
       if (still && this.p.cls === 'medusa') s -= 6;
       else if (still && CLASSES[this.p.cls].melee && CLASSES[this.p.cls].skills.q.heavy && this.ready('q')) s -= 4;
-      if (!this.g.world.los(m, f)) s += 10;
+      if (s < bs && !this.g.world.los(m, f)) s += 10;
       if (s < bs) { bs = s; best = f; }
     }
     return best;
@@ -432,7 +437,7 @@ export class Bot {
     }
     if (p.hp < p.mhp * 0.5) for (const h of g.objs.values()) if (h.kind === 'heart' && h.st !== 2 && dist(h, m) < 9 && this.nav.clear(m.x, m.z, h.x, h.z)) { this.go(h.x, h.z, 0.3); return; }
     // sau phần hồi máu, cứu bạn: đánh cầu không gấp bằng
-    if (strikeBall(this, r)) return;
+    if (strikeBall(this, r) || strikeSmoke(this, r)) return;
     if (!f) { this.go((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, 4); return; }
     // con vướng sau thân cây, hay lính khiên đỡ hết: đứng bắn mãi thì không xong, phải vòng tới tận nơi
     const w = this.wall, hid = !g.world.los(m, f);

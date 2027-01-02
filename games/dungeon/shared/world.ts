@@ -1,11 +1,12 @@
 // Va chạm phẳng của một tầng và bước di chuyển, client và server chạy cùng một hàm nên dự đoán khớp.
 import { BTN } from './types.ts';
 import type { Box, FloorData, Input, MoveState, ObjDef, ObjState, V2 } from './types.ts';
-import { DT, MOVE } from './config.ts';
+import { DT, MOVE, SMOKE } from './config.ts';
 import { trunkBox } from './fell.ts';
+import { henPace, tickHen } from './smoke.ts';
 import { grooveAt } from './tide.ts';
 
-export interface Solid { x: number; z: number; hx: number; hz: number; c: number; s: number; low: boolean; obj: number; on: boolean; stamp: number }
+export interface Solid { x: number; z: number; hx: number; hz: number; c: number; s: number; low: boolean; obj: number; on: boolean; stamp: number; /** bịt miệng lỗ chui: gà đi lọt */ hole?: boolean }
 const CELL = 4, key = (cx: number, cz: number) => (cx + 512) * 1024 + (cz + 512);
 /** Thân bán kính r ở (x,z) có chạm hộp không. */
 export const touches = (o: Solid, x: number, z: number, r: number): boolean => {
@@ -29,6 +30,7 @@ export class World {
   private add(b: Box): Solid {
     const a = (b.r * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
     const o: Solid = { x: b.x, z: b.z, hx: b.hx, hz: b.hz, c, s, low: !!b.low, obj: b.obj ?? -1, on: true, stamp: 0 };
+    if (this.floor.smoke && o.obj >= 0 && this.floor.objs.find((q) => q.id === o.obj)?.kind === 'burrow') o.hole = true;
     this.solids.push(o);
     this.place(o);
     return o;
@@ -89,12 +91,13 @@ export class World {
     for (const o of this.query(x, z, r)) if (touches(o, x, z, r)) return false;
     return true;
   }
-  /** Đẩy thân ra khỏi vật cản, bỏ phần vận tốc đâm vào tường. Trả true nếu có chạm. */
-  push(m: { x: number; z: number; vx: number; vz: number }, r: number): boolean {
+  /** Đẩy thân ra khỏi vật cản, bỏ phần vận tốc đâm vào tường. Trả true nếu có chạm. hen = đang là gà, chui lọt lỗ. */
+  push(m: { x: number; z: number; vx: number; vz: number }, r: number, hen = false): boolean {
     let hit = false;
     for (let it = 0; it < 3; it++) {
       let moved = false;
       for (const o of this.query(m.x, m.z, r + 0.05)) {
+        if (hen && o.hole) continue;
         const rx = m.x - o.x, rz = m.z - o.z, lx = rx * o.c - rz * o.s, lz = rx * o.s + rz * o.c;
         const qx = Math.min(o.hx, Math.max(-o.hx, lx)), qz = Math.min(o.hz, Math.max(-o.hz, lz));
         let nx = lx - qx, nz = lz - qz, d = nx * nx + nz * nz, out: number;
@@ -158,7 +161,8 @@ export function step(w: World, m: MoveState, i: Input, o: StepOpts): StepOut {
   if (l > 1) { wx /= l; wz /= l; }
   const pressed = still ? 0 : i.b & ~m.held;
   m.held = i.b;
-  const speed = MOVE.speed * o.pace * (m.slow > 0 ? MOVE.slow : 1);
+  if (m.hen || m.flap) tickHen(m);
+  const hen = (m.hen ?? 0) > 0, speed = MOVE.speed * o.pace * (m.slow > 0 ? MOVE.slow : 1) * henPace(m);
   if (pressed & BTN.DASH && m.dashCd <= 0 && !o.noDash) {
     const dx = l > 0.1 ? wx / Math.hypot(wx, wz) : Math.sin(m.yaw), dz = l > 0.1 ? wz / Math.hypot(wx, wz) : Math.cos(m.yaw);
     m.vx = dx * MOVE.dashSpeed; m.vz = dz * MOVE.dashSpeed; m.dash = MOVE.dashTime; m.dashCd = MOVE.dashCd * o.dashCd; m.kx = m.kz = 0;
@@ -174,7 +178,7 @@ export function step(w: World, m: MoveState, i: Input, o: StepOpts): StepOut {
   const damp = Math.max(0, 1 - MOVE.knockDamp * DT);
   // chia bước con để cú lướt và cú hất không xuyên tường
   const dx = (m.vx + m.kx) * DT, dz = (m.vz + m.kz) * DT, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (MOVE.radius * 0.7)));
-  for (let k = 0; k < n; k++) { m.x += dx / n; m.z += dz / n; w.push(m, MOVE.radius); }
+  for (let k = 0; k < n; k++) { m.x += dx / n; m.z += dz / n; w.push(m, hen ? SMOKE.hero.r : MOVE.radius, hen); }
   m.kx *= damp; m.kz *= damp;
   if (Math.abs(m.kx) + Math.abs(m.kz) < 0.05) m.kx = m.kz = 0;
   return out;

@@ -205,8 +205,12 @@ export function createHud() {
     // dash: 0..1, 1 = lướt được
     turn(dash, me.dash);
     flag(dash, 'ready', me.dash >= 1);
-    show(carry, !!me.carry);
-    if (me.carry) {
+    // đang là gà thì tay không: dùng chung ô với món đang khiêng
+    const hen = (me.hen ?? 0) > 0;
+    show(carry, hen || !!me.carry); flag(carry, 'hen', hen); flag(root as Cached, 'hen', hen);
+    if (hen) {
+      text(carryText, `Bạn là gà: còn ${Math.ceil(me.hen!)} giây`);
+    } else if (me.carry) {
       text(carryText, `Đang khiêng ${CARRY[me.carry] ?? 'đồ'}`);
       if (changed(carryPic, 'carry', me.carry)) setPic(carryPic, me.carry === 'lantern' ? 'soul_on' : `carry_${me.carry}`);
     }

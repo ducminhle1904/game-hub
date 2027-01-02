@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { CHAPTER_IDS } from '../../shared/chapters.ts';
 import { buildFloor } from '../../shared/floors/index.ts';
 import { newMove, step, World } from '../../shared/world.ts';
-import { BAMBOO, DT, FELL } from '../../shared/config.ts';
+import { BAMBOO, DT, FELL, SMOKE } from '../../shared/config.ts';
 import { bandOf } from '../../shared/bamboo.ts';
+import { potRest } from '../../shared/smoke.ts';
 import { crushZone, fellYaw } from '../../shared/fell.ts';
 import { BTN, type ObjKind, type ObjState, type GameEvent, type FloorData, type SnapEnemy } from '../../shared/types.ts';
 import { Fx } from './render/fx.ts';
@@ -45,6 +46,7 @@ async function load(n = floor.n, seed = floor.seed, size = floor.size): Promise<
   await stage.build(floor, world);
   if (stage.bamboo) stage.bamboo.onRise = (at, row) => fx.soil(at, row);
   if (stage.treant) stage.treant.onBurst = (x, z, small) => fx.sprout(x, z, small);
+  if (stage.den) stage.den.onPuff = (x, z) => fx.censer(x, z);
   reveal(0, true);
   rig.snap(move);
 }
@@ -152,7 +154,7 @@ function frame(stamp: number): void {
   rig.update(gfx.camera, move, dt);
   now += dt; settle();
   setHeroes([move], gfx.camera); stage.update(dt, t, move, gfx.camera);
-  stage.bamboo?.update(dt, now, now, pinned); stage.treant?.update(dt, now, pinned, rig.yaw); fx.update(dt, now, gfx.camera, gfx.pixelRatio);
+  stage.bamboo?.update(dt, now, now, pinned); stage.treant?.update(dt, now, pinned, rig.yaw); stage.den?.update(dt, now, floor.rooms.find((r) => r.puzzle?.kind === 'burrow')?.id ?? null, () => false); smokes(); fx.update(dt, now, gfx.camera, gfx.pixelRatio);
   gfx.render(dt, rig.focus, rig.dist);
   ms += (performance.now() - start - ms) * 0.05;
   fps += (1 / Math.max(dt, 1e-3) - fps) * 0.05;
@@ -171,12 +173,16 @@ function knock(room: number): void {
   setTimeout(() => { for (const w of walls) { set(w.obj, w.row === row ? 1 : 0); fx.event({ k: 'teleEnd', tid: 5000 + w.obj, hit: true }, ctx); } for (const o of posts) set(o.id, 3, up); }, BAMBOO.warn * 1000);
   setTimeout(() => { for (const o of posts) set(o.id, 1, up); }, BAMBOO.cd * 1000);
 }
+/** đánh lư hương như server: sắp phun, phun, hồi; bỏ trống thì mọi lư trong tầng */
+const pots: { id: number; st: number; at: number }[] = [];
+function puff(id?: number): void { for (const o of floor.objs) if (o.kind === 'censer' && (id === undefined || o.id === id)) { set(o.id, 1, now + SMOKE.delay); pots.push({ id: o.id, st: 4, at: now + SMOKE.delay }, { id: o.id, st: 3, at: now + SMOKE.delay + SMOKE.stay }, { id: o.id, st: 0, at: now + SMOKE.delay + SMOKE.stay + potRest(floor.size) }); } }
+function smokes(): void { for (const q of pots.splice(0)) { if (now < q.at) pots.push(q); else set(q.id, q.st, q.at + (q.st === 4 ? SMOKE.stay : potRest(floor.size))); } }
 /** đặt người tại (x,z), xoay camera, mở sáng phòng quanh đó */
 function go(x: number, z: number, yaw = rig.yawTo, dist = rig.distTo): void {
   move = newMove({ x, z }, move.yaw); rig.yawTo = yaw; rig.distTo = dist; rig.snap(move);
 }
 function beam() { const p = floor.rooms.find((r) => r.puzzle?.kind === 'mirrors')?.puzzle; return p?.kind === 'mirrors' ? trace(world, floor.objs[p.src], p.mirrors.map((i) => floor.objs[i]), floor.objs[p.crystal]) : null; }
-Object.assign(window, { dev: { ride, get now() { return now; }, get move() { return move; }, get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, knock, pinned, hot: HOT, beam, body, fx, fell, hit, emit: (e: GameEvent) => { stage.treant?.event(e, now); fx.event(e, ctx); } } });
+Object.assign(window, { dev: { ride, get now() { return now; }, get move() { return move; }, get floor() { return floor; }, gfx, rig, stage, stats, load, go, set, toggle, reveal, knock, puff, pinned, hot: HOT, beam, body, fx, fell, hit, emit: (e: GameEvent) => { stage.treant?.event(e, now); fx.event(e, ctx); } } });
 
 await load();
 if (q.has('trick')) await trick(q.get('trick')!);

@@ -66,7 +66,7 @@ export function padUi(c: PadCtx): PadUi {
   const s = c.s, self = c.self;
   if (!s || !self) return note('Nhìn lên màn hình lớn');
   // trong tầng bố cục đứng yên: luôn đủ main a b c d, nút không dùng được thì mờ, chỉ đổi nhãn và hình
-  const down = !!(s.st & PF.DOWN), ghost = !!(s.st & PF.GHOST), boxed = s.ho === 'coffin';
+  const down = !!(s.st & PF.DOWN), ghost = !!(s.st & PF.GHOST), boxed = s.ho === 'coffin', hen = !down && !ghost && !!(s.st & PF.HEN);
   const mood: Mood = down ? 'down' : ghost ? 'ghost' : c.hurt ? 'hurt' : s.hp < s.mhp * 0.3 ? 'weak' : 'idle';
   // chạm chân dung: nhân vật tự chỉ chỗ mình trên màn hình lớn
   const who = { name: c.name, pic: pic(`face_${s.cls}_${mood}`), bar: s.hp / s.mhp, i: PAD.where };
@@ -78,13 +78,15 @@ export function padUi(c: PadCtx): PadUi {
   const dashCd = MOVE.dashCd * (self.boons.includes('swift') ? 0.65 : 1);
   let keys: PadButton[] = [skill(PAD.main, 'main', 'a'), { i: PAD.dash, slot: 'a', label: 'Lướt', pic: pic('dash'), cd: { left: self.m.dashCd * 1000, total: dashCd * 1000 } }, skill(PAD.b, 'b', 'b'), skill(PAD.q, 'c', 'q'), skill(PAD.r, 'd', 'r')];
   const only = down ? null : boxed ? { label: 'Gõ nắp', pic: undefined } : ghost ? { label: 'Thổi', pic: pic(`face_${s.cls}_ghost`) } : s.carry ? { label: 'Ném', pic: pic(s.carry === 'lantern' ? 'soul_on' : `carry_${s.carry}`) } : undefined;
-  if (only !== undefined || down) keys = keys.map((b) => (only && b.slot === 'main' ? { i: b.i, slot: b.slot, aim: b.aim, ...only } : { ...b, cd: undefined, off: true }));
-  if (c.chop && !c.vote && !down && only === undefined) keys[0] = { ...keys[0], label: 'Đốn' };
-  if (c.vote && only === undefined && !down) keys = keys.map((b) => (b.i === PAD.b ? { i: b.i, slot: b.slot, label: 'Cứu', note: FATE_TEXT.saved.short } : b.i === PAD.q ? { i: b.i, slot: b.slot, label: 'Giết', note: FATE_TEXT.slain.short } : b.i === PAD.dash ? b : { ...b, cd: undefined, off: true }));
-  const act = down ? (s.up ? 'Đang được cứu' : c.lone ? 'Không còn ai cứu' : 'Chờ đồng đội cứu') : ghost || boxed ? null : s.carry ? 'Đặt xuống' : c.use;
+  // gà không có tay: chỉ còn nút lướt
+  if (hen) keys = keys.map((b) => (b.i === PAD.dash ? b : { ...b, cd: undefined, off: true }));
+  else if (only !== undefined || down) keys = keys.map((b) => (only && b.slot === 'main' ? { i: b.i, slot: b.slot, aim: b.aim, ...only } : { ...b, cd: undefined, off: true }));
+  if (c.chop && !c.vote && !down && !hen && only === undefined) keys[0] = { ...keys[0], label: 'Đốn' };
+  if (c.vote && only === undefined && !down && !hen) keys = keys.map((b) => (b.i === PAD.b ? { i: b.i, slot: b.slot, label: 'Cứu', note: FATE_TEXT.saved.short } : b.i === PAD.q ? { i: b.i, slot: b.slot, label: 'Giết', note: FATE_TEXT.slain.short } : b.i === PAD.dash ? b : { ...b, cd: undefined, off: true }));
+  const act = down ? (s.up ? 'Đang được cứu' : c.lone ? 'Không còn ai cứu' : 'Chờ đồng đội cứu') : ghost || boxed ? null : hen ? `Là gà: còn ${Math.ceil(self.m.hen ?? 0)} giây` : s.carry ? 'Đặt xuống' : c.use;
   // số đếm ghi trong nhãn: vòng hồi chiêu của nút này sẽ đè lên chữ
   const wait = act === c.use ? c.wait : undefined;
-  if (act) keys.push({ i: PAD.act, slot: 'act', label: wait ? `${act}: ${Math.max(1, Math.ceil(wait.left))}` : act, off: down || !!wait });
+  if (act) keys.push({ i: PAD.act, slot: 'act', label: wait ? `${act}: ${Math.max(1, Math.ceil(wait.left))}` : act, off: down || hen || !!wait });
   return play(keys, { who, stick: 'all', menu: PAD.menu, grid: c.grid });
 }
 
