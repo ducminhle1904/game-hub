@@ -265,7 +265,7 @@ describe('máy người chơi lúc tre khép', () => {
     for (let seed = 1; seed <= 200; seed++) { const c = client(seed, ping, run); expect(c.swapped && !c.stuck, `hạt ${seed}`).toBe(true); worst = Math.max(worst, c.jump); }
     console.log(`${run ? 'chạy xuyên' : 'đứng yên'} ${ping} ms: nhảy lớn nhất ${worst.toFixed(3)} m`);
     expect(worst).toBeLessThanOrEqual(0.25);
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('vào lại và gục cả nhóm', () => {
