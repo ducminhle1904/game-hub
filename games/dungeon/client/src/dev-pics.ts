@@ -587,8 +587,12 @@ function shot(name: string): Shot {
     return { objs: [a.root, add(wood('bush'), green(0x3f8a62), [-0.2, 0, 2.1], undefined, 1.15), add(wood('bush'), green(0x35785a), [-1.5, 0, 0.9], [0, 1, 0], 0.9), add(wood('fern'), green(0x58a070), [0.9, 0, 1.1], undefined, 1.3)], dir: [0.55, 0.28, -0.9] };
   }
   if (name === 'fang') { const m = new THREE.Mesh(fang, solidMat); m.rotation.z = -0.35; return { objs: [m], dir: [0.3, 0.1, 1] }; }
-  // Hồ Tinh: chín đuôi xoè sau đầu
-  if (name === 'fox') return { objs: [actor(FOES.fox, 'fox/sing', 0.6).root], cut: 2.55, dir: [0.16, 0.1, 1] };
+  if (name === 'fox') {
+    // chín đuôi dựng thành quạt sau đầu; quạt rộng gấp năm lần đầu nên phóng đầu lên cho còn đọc được mặt ở cỡ nhỏ
+    const a = actor(FOES.fox, 'fox/idle', 0.01);
+    a.tails!.reset(); a.tails!.update(0.001, 'fox/toss', 0, a.root); a.root.getObjectByName('head')!.scale.setScalar(1.75);
+    return { objs: [a.root], cut: 1.3, dir: [0.1, 0, 1] };
+  }
   if (name === 'tiger_bow') return { objs: [actor(FOES.tiger, 'tiger/bow', 2.4).root], dir: [0.75, 0.22, 0.8] };
   if (name === 'hide') return { objs: [add(spread(fair.get('hide')!), bark, [0, 0, 0], [0.95, 0, 0])], dir: [0.12, 0.2, 1] };
   if (name === 'lake') {

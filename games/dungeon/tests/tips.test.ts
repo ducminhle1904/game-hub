@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bedOf, BEDS } from '../client/src/audio/bed.ts';
+import { bedOf, BEDS, endBedOf } from '../client/src/audio/bed.ts';
 import { render } from '../client/src/audio/synth.ts';
 import { COMMON, OF_FLOOR, tipFor } from '../client/src/tips.ts';
 import { CHAPTER_IDS, CHAPTERS, type ChapterId } from '../shared/chapters.ts';
@@ -29,18 +29,25 @@ describe('mẹo màn tải', () => {
       expect(hit / 400).toBeGreaterThan(0.7);
     }
   });
-  it('tầng nào của chương 3 cũng có ít nhất hai mẹo riêng, mỗi mẹo đọc kịp', () => {
-    for (const { look } of floors.filter((f) => f.ch === 3)) expect(OF_FLOOR[look]?.length, look).toBeGreaterThanOrEqual(2);
+  it('tầng nào của chương 3, 4 cũng có ít nhất hai mẹo riêng, mỗi mẹo đọc kịp', () => {
+    for (const { look } of floors.filter((f) => f.ch > 2)) expect(OF_FLOOR[look]?.length, look).toBeGreaterThanOrEqual(2);
     for (const t of Object.values(OF_FLOOR).flat()) expect(t!.length, t).toBeLessThanOrEqual(100);
   });
 });
 
-describe('tiếng nền chương 3', () => {
-  it('ba tầng có tiếng riêng, chương cũ thì không; cọp chết thì im chim, tạnh mưa thì thôi mưa', () => {
-    for (const { ch, look } of floors) expect(!!bedOf(look, false, false), look).toBe(ch === 3);
+describe('tiếng nền chương 3, 4', () => {
+  it('tầng nào cũng có tiếng riêng, hai chương đầu thì không; cọp chết thì im chim, tạnh mưa thì thôi mưa', () => {
+    for (const { ch, look } of floors) expect(!!bedOf(look, false, false), look).toBe(ch > 2);
     expect(['grove', 'river', 'village'].map((l) => bedOf(l as never, false, false))).toEqual(['dawn', 'river', 'rain']);
     expect([bedOf('grove', true, false), bedOf('village', false, true), bedOf('village', true, true)]).toEqual(['hush', 'dawn', 'hush']);
     expect(BEDS.hush.calls).toEqual([]);
+  });
+  it('chương 4 mỗi tầng một tiếng, số phận con cọp không làm đổi; màn kết không mượn tiếng mưa của chương 3', () => {
+    const beds = CHAPTERS[4].floors.map((f) => bedOf(f.look, false, false));
+    expect(new Set(beds).size).toBe(3);
+    expect(CHAPTERS[4].floors.map((f) => bedOf(f.look, true, true))).toEqual(beds);
+    expect([endBedOf(3, true, false), endBedOf(3, true, true), endBedOf(3, false, false)]).toEqual(['dawn', 'hush', 'rain']);
+    for (const slain of [true, false]) { expect(endBedOf(4, true, slain)).toBe('lake'); expect(endBedOf(4, false, slain)).toBe('den'); }
   });
   it('mọi tiếng kêu phát được và không vỡ', () => {
     for (const b of Object.values(BEDS)) for (const c of b.calls) for (const v of c.voices) {

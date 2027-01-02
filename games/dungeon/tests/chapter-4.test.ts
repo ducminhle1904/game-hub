@@ -4,6 +4,8 @@ import type { Pad, PadHost } from '@hub/core/pad/screen.ts';
 import { lane } from '@hub/core/server/lane.ts';
 import { PadView } from '@hub/core/pad/wire.ts';
 import { CouchNet } from '../client/src/couch/net.ts';
+import { BOSS_UI } from '../client/src/ui/bosses.ts';
+import { PICS } from '../client/src/ui/pics.ts';
 import { cloudSave, lastFate, padCard, progress, recordRun } from '../hub/progress.ts';
 import { makeDungeon } from '../server/def.ts';
 import { fangOf } from '../server/fate.ts';
@@ -203,6 +205,12 @@ describe('phần thưởng của chương 3 không tràn sang', () => {
     const all = FATES.flatMap((fate) => [true, false].map((win) => endOf({ chapter: 4, win, fate })?.text));
     expect(all).not.toContain(undefined);
     expect(new Set(all).size).toBe(6);
+  });
+  it('ảnh kết, ảnh trùm có ô thật trong tấm icon và không mượn của chương 3', () => {
+    const own = [CHAPTERS[4].node!, BOSS_UI.fox!.face, ...FATES.map((fate) => endOf({ chapter: 4, win: true, fate })!.pic)];
+    const old = [CHAPTERS[3].node!, BOSS_UI.treant!.face, BOSS_UI.tiger!.face, ...(['saved', 'slain'] as const).map((fate) => endOf({ chapter: 3, win: true, fate })!.pic)];
+    for (const p of own) { expect(PICS, p).toContain(p); expect(old, p).not.toContain(p); }
+    expect(new Set(own.slice(2)).size).toBe(3);
   });
 });
 
