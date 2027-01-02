@@ -110,8 +110,12 @@ function scenery(k: Kit, r: Room): void {
       if (!back) { const p = spot(0.75); if (off(p) > 4.6 && !inside(p, 0.3)) put('ledge', p.x, p.z, face, { y: -0.3 }); continue; }
       const p = spot(2.6, (rand() - 0.5)), pick = rand();
       if (off(p) < 6.5 || inside(p, 1.5) || K.decor.some((d) => (d.m === 'tea_stall' || d.m === 'wayside') && Math.hypot(d.x - p.x, d.z - p.z) < 5)) continue;
-      if (pick < 0.62) put(pick < 0.34 ? 'cliff_a' : 'cliff_b', p.x, p.z, face);
-      else if (pick < 0.8) { const q = spot(3.2); put('maple', q.x, q.z, Math.floor(rand() * 360)); }
+      // lệch góc, lệch cỡ lấy từ chính `pick`: gọi thêm rand() là mọi món phía sau đổi chỗ
+      if (pick < 0.62) {
+        put(pick < 0.34 ? 'cliff_a' : 'cliff_b', p.x, p.z, face + ((pick * 31) % 1) * 30 - 15, { s: 0.86 + ((pick * 53) % 1) * 0.14 });
+        // lớp vách cao phía sau, so le nửa bước: lấp khe giữa các cụm, không thì trông như mấy tảng đá rời
+        for (const slip of [-3, 3]) { const q = spot(5.2, slip); if (off(q) > 7 && !inside(q, 3.5) && !k.rooms.some((o) => o !== r && q.x > o.x0 - 7 && q.x < o.x1 + 7 && q.z > o.z0 - 7 && q.z < o.z1 + 7) && !K.decor.some((d) => Math.hypot(d.x - q.x, d.z - q.z) < 2)) put('cliff_b', q.x, q.z, face + slip * 4); }
+      } else if (pick < 0.8) { const q = spot(3.2); put('maple', q.x, q.z, Math.floor(rand() * 360)); }
       else { const q = spot(1.3); put(pick < 0.9 ? 'fox_statue' : 'toro', q.x, q.z, face); if (pick >= 0.9) k.light(q.x, 1.6, q.z, 0xffb060, 3, 8); }
     }
   }

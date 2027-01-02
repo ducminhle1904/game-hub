@@ -106,7 +106,7 @@ function part(name: string, over: boolean): THREE.BufferGeometry {
   return over ? out.translate(0, -OVER, 0) : out;
 }
 /** Hang cọp là nhiều tảng đá chồng nhau, một mặt phẳng cắt ngang cả cụm thì hở ruột (`part` chỉ bịt được từng chân rời). Ở đây cắt từng tảng ở dưới mức hạ một chút rồi khép bằng chỏm đá thấp: hạ xuống còn một cụm đá đặc, chưa hạ thì chỏm nằm khuất trong tảng. */
-function crag(name: string, over: boolean): THREE.BufferGeometry {
+function crag(name: string, over: boolean, tone = CRAG.tone): THREE.BufferGeometry {
   const g = model(name), data = [g.attributes.position, g.attributes.normal, g.attributes.color], rows: number[][] = [];
   const verts = Array.from({ length: data[0].count }, (_, i) => data.flatMap((a) => [a.getX(i), a.getY(i), a.getZ(i)])), up = new Map<string, string>();
   const root = (k: string): string => { let r = k; while (up.get(r)! !== r) r = up.get(r)!; up.set(k, r); return r; }, keys = verts.map((v) => v.slice(0, 3).map((c) => Math.round(c * 500)).join());
@@ -139,7 +139,7 @@ function crag(name: string, over: boolean): THREE.BufferGeometry {
     const inner = Array.from({ length: n }, (_, i) => { const v = rim[Math.floor(((i + 0.5) * rim.length) / n)], k = 0.6; return [mx + (v[0] - mx) * k, H + (top - H) * (0.7 + rand() * 0.22), mz + (v[2] - mz) * k]; });
     const face = (...p: number[][]) => {
       const [a, b, c] = p.map((v) => V(v[0], v[1], v[2])), up = b.clone().sub(a).cross(c.clone().sub(a)).normalize(), k = 0.9 + rand() * 0.2;
-      for (const v of p) rows.push([v[0], v[1], v[2], up.x, up.y, up.z, CRAG.tone.r * k, CRAG.tone.g * k, CRAG.tone.b * k]);
+      for (const v of p) rows.push([v[0], v[1], v[2], up.x, up.y, up.z, tone.r * k, tone.g * k, tone.b * k]);
     };
     rim.forEach((a, i) => {
       const j = (i + 1) % rim.length, s = Math.floor((i * n) / rim.length), t = Math.floor((j * n) / rim.length);
@@ -183,6 +183,11 @@ export function lendTall(name: string, g: THREE.BufferGeometry, hung = false): v
   if (made.has(name)) return;
   if (hung) { lend(name, g); return; }
   glb.set(name, g); made.set(name, part(name, false)); made.set(`${name}_over`, part(name, true));
+}
+/** Như `lendTall`, cho cụm đá nhiều tảng chồng nhau (gốc phần trên ở `DEN_OVER`): cắt từng tảng như hang cọp, hạ xuống thì còn cụm đá thấp chứ không lộ nắp cắt màu gỗ. tone: màu chỏm, nên gần màu đá để lúc hạ dở không hiện thành viền. */
+export function lendCrag(name: string, g: THREE.BufferGeometry, tone: THREE.Color): void {
+  if (made.has(name)) return;
+  glb.set(name, g); made.set(name, crag(name, false, tone)); made.set(`${name}_over`, crag(name, true, tone));
 }
 /** Hình theo tên, dựng một lần rồi dùng chung mọi tầng. */
 export function wood(name: string): THREE.BufferGeometry {

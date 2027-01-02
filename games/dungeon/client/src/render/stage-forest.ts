@@ -160,7 +160,7 @@ export class Forest {
       if (d.m === 'kieu') continue;
       const r = (d.r * Math.PI) / 180, y = d.y ?? 0, k = 's' in d && d.s ? d.s : 1, s: Item['s'] = [k, k, k], name = `${pass ? 'pass' : 'fair'}_${d.m}`;
       solid.push({ g: name, x: d.x, y, z: d.z, r, s, c: white });
-      if (!d.y && d.m !== 'ledge') solid.push({ g: `${name}_over`, x: d.x, y: y + OVER * k, z: d.z, r, s, c: white });
+      if (!d.y && d.m !== 'ledge') solid.push({ g: `${name}_over`, x: d.x, y: y + (d.m.startsWith('cliff') ? DEN_OVER : OVER) * k, z: d.z, r, s, c: white });
     }
     for (const p of f.props) if (p.m === LANTERN) solid.push({ g: LANTERN_NODE, x: p.x, y: p.y ?? 0, z: p.z, r: (p.r * Math.PI) / 180, s: [p.s ?? 1, p.s ?? 1, p.s ?? 1], c: white });
     this.batch(solid, MAT.wall, true);
