@@ -10,7 +10,8 @@
     "start": "pnpm --filter @hub/server start",
     "play": "pnpm build && pnpm start",
     "typecheck": "pnpm -r --parallel typecheck",
-    "test": "pnpm -r --parallel test"
+    "test": "pnpm -r --parallel test",
+    "test:deploy": "node tools/test-deploy.mjs"
   },
   "devDependencies": {
     "@types/node": "catalog:",
