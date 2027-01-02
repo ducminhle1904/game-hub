@@ -24,6 +24,7 @@ const shore = (x: number) => -4.7 + Math.sin(x * 0.45 + 0.6) * 0.35 - smooth(6.5
 /** mặt nước thấp hơn bờ */ const LEVEL = -0.16;
 /** cổng lệch trái, Núi Cáo lệch phải: giữa màn hình là tên trận và lời kết */ const GATE = { x: -7.7, z: -24, tall: 5 }, /** mặt trời mọc ở hõm núi, thẳng sau lưng cổng */ SUN = { x: -12.4, y: 3, z: -47 }, PEAK = 15, PETALS = 120, LAMPS = 9;
 /** cọp: đứng, cúi đầu, rồi đi (giây) */ const BOW = 2.4, GO = 6.6, PACE = 1.55;
+/** cọp cúi đầu về phía này (x, z): chếch ra người xem, không thì đội bốn người có người che mất mặt nó */ const FACE = [3.9, 3.1] as const;
 /** đường cọp về rừng; điểm đầu là chỗ đứng cúi đầu */
 const TRAIL: [number, number][] = [[7.5, -4.6], [9.1, -5.6], [11, -8.2], [13.4, -12.4], [15.5, -17]];
 
@@ -190,7 +191,7 @@ export class LakeEnd implements EndScene {
     const a = this.tiger!, was = this.age - dt, pass = (at: number) => was < at && this.age >= at, near = Math.min(0, this.half - 1.9 - TRAIL[0][0]);
     if (pass(BOW)) a.both('tiger/bow', 0.35, 0.72, true, true, 1.35);
     if (pass(GO)) a.both('tiger/walk', 0.4, PACE / 1.5);
-    let [x, z] = TRAIL[0], yaw = Math.atan2(-x, 1.5 - z);
+    let [x, z] = TRAIL[0], yaw = Math.atan2(FACE[0] - x, FACE[1] - z);
     if (this.age > GO) {
       let left = (this.walked = (this.age - GO) * PACE), i = 0;
       while (i < this.legs.length - 1 && left > this.legs[i]) left -= this.legs[i++];
