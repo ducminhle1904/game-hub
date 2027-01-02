@@ -33,7 +33,7 @@ export function foxden(k: Kit): Plan {
   for (const [x, z] of [[-2, -1], [-2, -8], [-2, -15], [-2, -24], [-2, -29], [6, -39]]) k.light(x, 3, (z + 0.5) * 4, JADE, 2.4, 8);
   a.waves = [{ minion: 5 }, { guard: 2, minion: 3 }, { vixen: 1, shooter: 2, minion: 1 }, { guard: 2, vixen: 1, minion: 2 }];
   a.early = [0.5, 0.7];
-  b.waves = [{ singer: 1, minion: 3 }, { vixen: 1, guard: 1, shooter: 1 }, { singer: 1, vixen: 1, minion: 2 }];
+  b.waves = [{ singer: 1, minion: 3 }, { vixen: 1, guard: 1, shooter: 1 }, { singer: 1, vixen: 1, minion: 1 }];
   return { name: 'Hang Cáo', spawn: spawnAt(start).map((p) => ({ x: p.x, z: p.z + 3.4 })), themes: [], extra: ['minion'] };
 }
 const at = (r: Room, x: number, z: number): V2 => { const c = mid(r); return { x: c.x + x, z: c.z + z }; };

@@ -196,6 +196,13 @@ describe('người là gà', () => {
 });
 
 describe('mặt bằng', () => {
+  it('1 người: mỗi đợt tối đa 6 quái, cả tầng 24 đến 32 con kể cả ba lính ở Cửa Hang; không đòn nào quá trần sát thương', () => {
+    const f = buildFloor(3, 5, 1, 4), waves = f.rooms.flatMap((r) => r.waves ?? []).map((w) => Object.values(w).reduce((a, b) => a + b!, 0)), total = waves.reduce((a, b) => a + b, f.smoke!.row.length);
+    expect(Math.max(...waves)).toBeLessThanOrEqual(6);
+    expect(total).toBeGreaterThanOrEqual(24); expect(total).toBeLessThanOrEqual(32);
+    const weakest = Math.min(...Object.values(CLASSES).map((c) => c.hp)), kinds = new Set(f.rooms.flatMap((r) => r.waves ?? []).flatMap((w) => Object.keys(w) as EnemyKind[]));
+    for (const level of [0, 1, 2] as const) for (const k of kinds) expect((ENEMIES[k].dmg * LEVEL.dmg[level]) / weakest, `${k} mức ${level}`).toBeLessThanOrEqual([0.5, 0.7, 0.75][level]);
+  });
   it('60 hạt: mở hết cửa thì người đi được từ chỗ vào tới lối xuống, qua mọi phòng; không món nào chắn cửa', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const f = buildFloor(3, seed, 1 + (seed % 4), 4), w = new World(f), step = 0.4, r = MOVE.radius + 0.02, key = (i: number, j: number) => i * 4096 + j, seen = new Set<number>(), todo: [number, number][] = [[Math.round(f.spawn[0].x / step), Math.round(f.spawn[0].z / step)]], rooms = new Set<number>();
