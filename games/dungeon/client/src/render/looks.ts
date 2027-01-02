@@ -7,6 +7,7 @@ export interface Look { sky: number; ground: number; moon: number; shade: number
   /** luồng sáng, vệt của nó trên sàn, lấp lánh, bụi bay; bars = độ rõ bóng chấn song */ shaft?: { ray: V3; pool: V3; spark: V3; dust: V3; bars: number };
   /** vệt trăng, nắng xuyên kẽ trong sương: độ đặc mỗi mét (0 = tắt), viền sáng của vệt */ beam?: [density: number, glow: number];
   /** bóng lá trên sàn: phần nắng bị che (tối đa 0,6), cỡ đám (m) */ leaves?: [cover: number, size: number];
+  /** vùng báo của quái: [đặc tới đâu, ngả sáng bao nhiêu], để trống là như mọi tầng (`BOLD` ở tele.ts) */ bold?: [fill: number, light: number];
   /** 0..1 lượng mưa */ rain?: number;
   /** hoa anh đào: phần cây sát sân là anh đào, kèm cánh hoa bay */ sakura?: number }
 type V3 = [number, number, number];
@@ -72,5 +73,5 @@ export const LOOKS: Record<LookId, FloorLook> = {
     },
   },
   // Hang ngọc lam, nến cưới đỏ, khói tím
-  foxden: { beam: [0, 0], sky: 0x7ccfc4, ground: 0x341a30, moon: 0x94dcd6, shade: [0.02, 0.05, 0.06], tint: [1.04, 0.99, 0.99], hemi: 0.95, key: 1.45, mist: [0.09, 0.05, 0.15, 1.2, -0.9, 1.5], lamps: 0.85, abyss: 0x1c5050 },
+  foxden: { bold: [1, 0.5], beam: [0, 0], sky: 0x7ccfc4, ground: 0x341a30, moon: 0x94dcd6, shade: [0.02, 0.05, 0.06], tint: [1.04, 0.99, 0.99], hemi: 0.95, key: 1.45, mist: [0.09, 0.05, 0.15, 1.2, -0.9, 1.5], lamps: 0.85, abyss: 0x1c5050 },
 };

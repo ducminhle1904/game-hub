@@ -199,9 +199,16 @@ export function pave(floor: Placed[], seed: number): THREE.BufferGeometry[] {
     return b;
   };
   const mortar = scale(FLOOR_RGB, 0.28);
+  // lớp vữa phẳng lì nên dồn các ô liền nhau trong mảng thành tấm lớn: hình không đổi mà bớt hai tam giác mỗi ô nửa mét
+  const laid = new Set<string>(), free = (i: number, j: number) => mask.has(`${i},${j}`) && !laid.has(`${i},${j}`), edge = (i: number) => (Math.floor((i * CELL) / 12) + 1) * (12 / CELL);
   for (const key of mask) {
-    const [i, j] = key.split(',').map(Number);
-    flat(chunk(i * CELL, j * CELL), i * CELL, j * CELL, (i + 1) * CELL, (j + 1) * CELL, MORTAR_Y, mortar);
+    const [i, j] = key.split(',').map(Number), i1 = edge(i), j1 = edge(j);
+    if (!free(i, j)) continue;
+    let w = 1, h = 1;
+    while (i + w < i1 && free(i + w, j)) w++;
+    while (j + h < j1 && Array.from({ length: w }, (_, k) => free(i + k, j + h)).every(Boolean)) h++;
+    for (let a = i; a < i + w; a++) for (let b = j; b < j + h; b++) laid.add(`${a},${b}`);
+    flat(chunk(i * CELL, j * CELL), i * CELL, j * CELL, (i + w) * CELL, (j + h) * CELL, MORTAR_Y, mortar);
   }
   for (const s of layout(mask, seed)) {
     const b = chunk(s.x + s.w / 2, s.z + s.d / 2), color = scale(FLOOR_RGB, 1 + (rand() - 0.5) * 0.26, (rand() - 0.5) * 0.08);

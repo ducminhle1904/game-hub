@@ -74,14 +74,21 @@ vec4 teleInk(vec2 p, vec3 e, vec4 B, vec4 C, float aa, float t){
   if (kind == 4) a = max(a, border * .8);
   return vec4(col, max(a, sh) * C.w);
 }`;
+/** (vùng báo của đòn quái đặc tới đâu, ngả sáng bao nhiêu), 0 = như thường; `Gfx` đặt theo diện mạo của tầng (`Look.bold`) */
+export const BOLD = { value: new THREE.Vector2() };
 const FRAG = /* glsl */ `
-uniform float uTime;
+uniform float uTime; uniform vec2 uBold;
 varying vec2 p; varying vec4 vB, vC;
 ${INK}
 void main(){
   vec3 e = teleEdge(p, vB, int(vC.x + .5)); float aa = fwidth(e.x) * 1.2 + .001;
   vec4 o = teleInk(p, e, vB, vC, aa, uTime);
   if (o.a <= 0.) discard;
+  // mắt mù đỏ thấy cam ra vàng tối, gần bằng sàn đá ngả lục: cả vùng phải đặc và sáng hơn mới tách ra. Kẽ cũng đặc theo sọc: sọc sáng hơn kẽ quá 0,1 thì lúc máy lia, sọc lướt qua bị tính là nháy
+  if (uBold.x > 0. && vC.y < .5) {
+    float in_ = smoothstep(aa, -aa, e.x + .13) * (1. - .8 * smoothstep(.07, 0., abs(e.y - vC.z))), s = telePat(p, e, vB, vC, uTime);
+    o.rgb = mix(o.rgb, vec3(1.3, .5, .06), in_ * mix(.5, 1., s) * uBold.y); o.a = max(o.a, in_ * uBold.x * mix(.6, 1., s) * (e.y < vC.z ? 1. : .8) * vC.w);
+  }
   // sàn dưới đuốc sáng và ngả cam gần bằng sọc: tối nền trong vùng đi thì sọc mới nổi
   if (vC.y < 3.5) { float a = o.a / vC.w, deep = 1. - (1. - a) * (1. - .34 * smoothstep(aa, -aa, e.x)); o = vec4(o.rgb * a / deep, deep * vC.w); }
   gl_FragColor = o;
@@ -164,7 +171,7 @@ export class Teles {
     this.a = make('iA'); this.b = make('iB'); this.c = make('iC');
     this.geo.instanceCount = 0;
     this.mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTime: this.time }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTime: this.time, uBold: BOLD }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
     }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 8;

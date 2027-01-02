@@ -24,6 +24,8 @@ const at = (x: number, y: number, z: number, yaw = 0, s = 1, tilt = 0) => M.comp
 
 /** món dựng cao hay ép tường: hạ theo tường khi đứng giữa camera và người, nên phần sáng phải gộp luôn vào thân cho hạ cùng nhau */
 const TALL: ReadonlySet<string> = new Set(['shoji', 'stalac_a', 'stalac_b', 'couplet', 'lamp_hy', 'torii', 'shimenawa', 'byobu', 'maple', 'door_beam']);
+/** không đổ bóng: món nhỏ hay nằm bẹp thì bóng lọt trong bóng khuất dưới chân, tinh thể thì tự là đèn; vẽ bóng tốn bốn lượt (trăng và ba ngọn đuốc) */
+const SMALL: ReadonlySet<string> = new Set(['candle', 'higanbana', 'tatami', 'crystal_a', 'crystal_b']);
 /** dầm cửa, gốc ở tâm: xà đỏ son, mũ sơn đen, hai đầu bịt vàng; bề ngang vừa ô cửa như đà đá cũ */
 const doorBeam = (): THREE.BufferGeometry => merge([box(3.9, 0.46, 0.8, 0xc8331e, 0.05), place(box(4.1, 0.2, 0.36, 0x1c1620, 0.05), 0, 0.33, 0), ...[-1, 1].map((s) => place(box(0.16, 0.52, 0.86, 0xd8a23a, 0.05), s * 1.6, 0, 0))]);
 function litUp(body: THREE.BufferGeometry, shine: THREE.BufferGeometry | undefined): THREE.BufferGeometry {
@@ -33,14 +35,14 @@ function litUp(body: THREE.BufferGeometry, shine: THREE.BufferGeometry | undefin
   for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 2.3, c.getY(i) * 1.75, c.getZ(i) * 1.1);
   return merge([body, g]);
 }
-/** Một lô cho mọi món cùng vật liệu: cả hang chỉ tốn một lệnh vẽ cho đồ đặc và một cho phần tự sáng. */
+/** Một lô cho mọi món cùng vật liệu, tách theo đổ bóng hay không và có động đậy hay không: lô nào có một món nhúc nhích thì engine vẽ lại cả lô để đo chuyển động. */
 class Lot {
   readonly mesh: THREE.BatchedMesh; private ids = new Map<string, number>();
   constructor(geos: [string, THREE.BufferGeometry][], n: number, mat: THREE.Material, shadow: boolean) {
     let v = 0, ix = 0;
     for (const [, g] of geos) { v += g.attributes.position.count; ix += g.index?.count ?? 0; }
     this.mesh = new THREE.BatchedMesh(n, v, Math.max(1, ix), mat);
-    this.mesh.castShadow = shadow; this.mesh.receiveShadow = shadow; this.mesh.sortObjects = false; this.mesh.frustumCulled = false;
+    this.mesh.castShadow = shadow; this.mesh.receiveShadow = !(mat instanceof THREE.MeshBasicMaterial); this.mesh.sortObjects = false; this.mesh.frustumCulled = false;
     if (shadow) cullShadow(this.mesh);
     for (const [name, g] of geos) this.ids.set(name, this.mesh.addGeometry(g));
   }
@@ -123,7 +125,7 @@ interface Pot { o: ObjDef; /** lúc đổi trạng thái, giờ đang vẽ */ si
 export class DenView {
   readonly root = new THREE.Group();
   /** lư vừa phun: main.ts nối sang hạt và tiếng */ onPuff: (x: number, z: number) => void = () => {};
-  private pots = new Map<number, Pot>(); private solid: Lot; private tall: Lot; private lit: Lot; private baked: THREE.BufferGeometry[] = []; private flats = new Flats(); private beam = ribbon(); private flames: { id: number; x: number; y: number; z: number }[] = [];
+  private pots = new Map<number, Pot>(); private solid: Lot; private small: Lot | null; /** nắp và khói của lư */ private loose: Lot; private tall: Lot; private lit: Lot; private baked: THREE.BufferGeometry[] = []; private flats = new Flats(); private beam = ribbon(); private flames: { id: number; x: number; y: number; z: number }[] = [];
   private song: { id: number; who: number; t: number; dur: number; end: number } | null = null;
   private trail: { x: number; z: number; yaw: number }[] = []; private gap = -1; private hintLevel = 0; private hintRoom = -1; private now = 0; private size: number;
   constructor(f: FloorData, den: Geos, pass: Geos) {
@@ -132,16 +134,18 @@ export class DenView {
     const own = f.objs.filter((o) => o.kind === 'censer' || o.kind === 'burrow'), body = [...names].flatMap((n): [string, THREE.BufferGeometry][] => { const g = geo(n); return g && !TALL.has(n) ? [[n, g]] : []; }), glow = [...names].flatMap((n): [string, THREE.BufferGeometry][] => { const g = geo(`${n}_glow`); return g && !TALL.has(n) ? [[n, g]] : []; });
     const high = [...names].filter((n) => TALL.has(n) && geo(n)).map((n): [string, THREE.BufferGeometry] => { const g = litUp(geo(n)!, geo(`${n}_glow`)); this.baked.push(g); return [n, g]; });
     const has = new Set(body.map(([n]) => n)), shines = new Set(glow.map(([n]) => n));
-    this.solid = new Lot(body, D.decor.length + own.length * 3, MAT.solid, true);
+    const LOOSE = ['censer_lid', 'censer_smoke'], pick = (on: (n: string) => boolean) => body.filter(([n]) => on(n)), small = pick((n) => SMALL.has(n));
+    this.solid = new Lot(pick((n) => !SMALL.has(n) && !LOOSE.includes(n)), D.decor.length + own.length, MAT.solid, true);
+    this.small = small.length ? new Lot(small, D.decor.length, MAT.solid, false) : null; this.loose = new Lot(pick((n) => LOOSE.includes(n)), own.length * 2, MAT.solid, false);
     this.tall = new Lot(high, D.decor.filter((d) => TALL.has(d.m)).length + doors.length * 3, MAT.wall, true);
     this.lit = new Lot(glow, D.decor.length + own.length, new THREE.MeshBasicMaterial(), false);
-    const put = (n: string, x: number, y: number, z: number, yaw: number, s: number): number => { at(x, y, z, yaw, s); if (TALL.has(n)) { this.tall.add(n); return -1; } if (has.has(n)) this.solid.add(n); return shines.has(n) ? this.lit.add(n, LIT[n] ?? [0xffb050, 1.6]) : -1; };
+    const put = (n: string, x: number, y: number, z: number, yaw: number, s: number): number => { at(x, y, z, yaw, s); if (TALL.has(n)) { this.tall.add(n); return -1; } if (has.has(n)) (SMALL.has(n) ? this.small! : this.solid).add(n); return shines.has(n) ? this.lit.add(n, LIT[n] ?? [0xffb050, 1.6]) : -1; };
     for (const d of D.decor) { const id = put(d.m, d.x, d.y ?? 0, d.z, d.r * RAD, d.s ?? 1); if (d.m === 'kitsunebi') this.flames.push({ id, x: d.x, y: d.y ?? 0, z: d.z }); }
     // khung cửa của hang: dầm sơn và dây thừng thiêng ở cả hai mặt, thay đà đá của hầm mộ. Song sắt báo khoá hay mở vẫn do stage-objs.ts
     for (const o of doors) { const yaw = o.r * RAD; put('door_beam', o.x, 3.78, o.z, yaw, 1); for (const s of [-1, 1]) put('shimenawa', o.x + Math.sin(yaw) * s * 0.5, 3.95, o.z + Math.cos(yaw) * s * 0.5, yaw, 0.74); }
     for (const o of own) {
       if (o.kind === 'burrow') { for (const lot of [this.solid, this.lit]) { at(o.x, 0, o.z); M.scale(MOUND); lot.add('burrow', lot === this.lit ? LIT.burrow : undefined); } continue; }
-      const lit = put('censer', o.x, 0, o.z, 0, 1), lid = this.solid.add('censer_lid'), curl = this.solid.add('censer_smoke');
+      const lit = put('censer', o.x, 0, o.z, 0, 1), lid = this.loose.add('censer_lid'), curl = this.loose.add('censer_smoke');
       this.pots.set(o.id, { o: { ...o }, since: -99, lid, lit, curl, warm: 1 });
     }
     for (const r of f.rooms) if (r.puzzle?.kind === 'burrow') {
@@ -149,7 +153,8 @@ export class DenView {
       this.gap = hole.id; this.hintRoom = r.id;
       for (let i = 1; i < way.length; i++) { const a = way[i - 1], b = way[i], l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.round(l / 0.75), yaw = Math.atan2(b.x - a.x, b.z - a.z); for (let k = 0; k < n; k++) { const u = (k + 0.5) / n, s = (k % 2 ? 1 : -1) * 0.16; if (i !== 2 || u < 0.18 || u > 0.82) this.trail.push({ x: a.x + (b.x - a.x) * u + Math.cos(yaw) * s, z: a.z + (b.z - a.z) * u - Math.sin(yaw) * s, yaw }); } }
     }
-    this.root.add(this.solid.mesh, this.tall.mesh, this.lit.mesh, this.flats.mesh, this.beam);
+    if (this.small) this.root.add(this.small.mesh);
+    this.root.add(this.solid.mesh, this.loose.mesh, this.tall.mesh, this.lit.mesh, this.flats.mesh, this.beam);
   }
   setObj(id: number, st: number, v: number, snap: boolean): void {
     if (id === this.gap) { this.hintLevel = v; return; }
@@ -178,8 +183,8 @@ export class DenView {
       p.warm += ((ready || warn || st === 4 ? 1 : 0) - p.warm) * Math.min(1, dt * 7);
       at(x + Math.sin(t * 61) * jig * 0.6, 0, z + Math.cos(t * 53) * jig * 0.6, 0, 1); this.lit.mesh.setMatrixAt(p.lit, M); this.lit.mesh.setVisibleAt(p.lit, p.warm > 0.04);
       this.lit.mesh.setColorAt(p.lit, C.setHex(0xff7a30).lerp(new THREE.Color(0xd080ff), k).multiplyScalar((1.5 + 0.4 * Math.sin(t * 3 + x)) * p.warm + k * 2));
-      at(x, LID.shut + (LID.open - LID.shut) * p.warm + Math.abs(Math.sin(t * 38)) * jig + Math.sin(jump * Math.PI) * 0.7, z, warn ? Math.sin(t * 29) * 0.1 : 0, 1, LID.tilt * p.warm); this.solid.mesh.setMatrixAt(p.lid, M);
-      at(x, 1.55 + 0.06 * Math.sin(t * 2 + z), z, t * 0.5 + x, ready ? 1 : 0.001); this.solid.mesh.setMatrixAt(p.curl, M); this.solid.mesh.setVisibleAt(p.curl, ready);
+      at(x, LID.shut + (LID.open - LID.shut) * p.warm + Math.abs(Math.sin(t * 38)) * jig + Math.sin(jump * Math.PI) * 0.7, z, warn ? Math.sin(t * 29) * 0.1 : 0, 1, LID.tilt * p.warm); this.loose.mesh.setMatrixAt(p.lid, M);
+      at(x, 1.55 + 0.06 * Math.sin(t * 2 + z), z, t * 0.5 + x, ready ? 1 : 0.001); this.loose.mesh.setMatrixAt(p.curl, M); this.loose.mesh.setVisibleAt(p.curl, ready);
       if (warn) F.push(x, z, SMOKE.r, 0, k, 1);
       else if (st !== 4) F.push(x, z, 0.95, 1, ready ? 1 : Math.min(0.99, potReady(v, now, this.size)), 0.9);
       // khói: bung ra trong 0,2 giây, còn hoá gà được thì còn đặc và còn viền, rồi tan trong nửa giây
@@ -200,6 +205,6 @@ export class DenView {
       if (!ok) { this.song = null; this.beam.visible = false; } else { this.beam.visible = true; u.k.value = Math.min(1, (now - q.t) / q.dur); u.o.value = Math.min(1, (now - q.t) / 0.25) * (1 - Math.max(0, gone)); }
     }
   }
-  dispose(): void { for (const g of this.baked) g.dispose(); this.solid.mesh.dispose(); this.tall.mesh.dispose(); this.lit.mesh.dispose(); (this.lit.mesh.material as THREE.Material).dispose(); this.flats.dispose(); this.beam.geometry.dispose(); this.beam.material.dispose(); this.root.removeFromParent(); }
+  dispose(): void { for (const g of this.baked) g.dispose(); this.solid.mesh.dispose(); this.small?.mesh.dispose(); this.loose.mesh.dispose(); this.tall.mesh.dispose(); this.lit.mesh.dispose(); (this.lit.mesh.material as THREE.Material).dispose(); this.flats.dispose(); this.beam.geometry.dispose(); this.beam.material.dispose(); this.root.removeFromParent(); }
 }
 export type { DenProp };

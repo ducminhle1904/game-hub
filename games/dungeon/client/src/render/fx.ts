@@ -554,7 +554,9 @@ export class Fx implements FxApi {
         this.fire('castS', e.x + fx * 2, e.z + fz * 2, 0x58a8ff);
       } else if (e.s === 'r') {
         // vòng co vào: kéo quái, không phải nổ
-        for (let i = 0; i < 2; i++) this.after(i * 0.2, () => this.mark(DE.SHOCK, e.x, e.z, 9, 1, 0.45, i ? 0xff7a30 : 0xffd060, 0.65));
+        // một vòng sáng co liền; nhịp giật thứ hai chỉ là nét mảnh: hai vòng sáng nối nhau quét sàn là hai lần nháy, cộng ánh chớp và đòn của trùm thì quá ngưỡng
+        this.mark(DE.SHOCK, e.x, e.z, 9, 1, 0.6, 0xffc050, 0.65);
+        this.after(0.2, () => this.mark(DE.RING, e.x, e.z, 7.5, 1, 0.45, 0xff7a30, 0.5));
         this.fire('castS', e.x, e.z, 0xffa030);
         this.mark(DE.RAYS, e.x, e.z, 3.5, 4.5, 1.2, 0xffa030, 0.45, true, 0.5, 1);
         this.puff(SH.FLAME, e.x, 0.3, e.z, 24, 1.2, 0xffd25a, 0xff4a0a, 0.8, 0.8, { up: 3.5 });

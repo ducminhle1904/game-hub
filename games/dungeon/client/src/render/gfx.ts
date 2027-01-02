@@ -11,7 +11,7 @@ import { VOID } from './stage-env.ts';
 import { DETAIL, U } from './cutaway.ts';
 import { LAMP } from './stage-lantern.ts';
 import { setStone } from './stone.ts';
-import { warned } from './tele.ts';
+import { BOLD, warned } from './tele.ts';
 
 type Preset = BasePreset & { shadow: number };
 const PRESETS: Record<Quality, Preset> = {
@@ -164,7 +164,7 @@ export class Gfx implements GfxApi {
     this.look = typeof f === 'string' ? SKIES[f] : LOOKS[f.look];
     this.after = typeof f === 'string' ? undefined : LOOKS[f.look].after;
     this.turn = this.turnTo = this.airy = this.airyTo = 0;
-    this.sunDir.fromArray(this.look.sun ?? BASE.sun).normalize();
+    this.sunDir.fromArray(this.look.sun ?? BASE.sun).normalize(); BOLD.value.fromArray(this.look.bold ?? [0, 0]);
     const skyOf = (l: Look): SkyLight => ({ sky: l.sky, horizon: l.horizon ?? BASE.horizon, ground: l.ground, sunColor: l.envSun ?? BASE.envSun, sunDir: [0.4, 0.5, 0.3] });
     this.skies = [skyOf(this.look), skyOf({ ...this.look, ...this.after })]; this.biome++;
     this.dark = this.darkTo = 0;
