@@ -38,21 +38,21 @@ export function play(b: Bot): boolean {
 /** Cổng còn khoá: người đầu tiên đánh cầu vào hố, người khác đứng tránh. */
 function teach(b: Bot): boolean {
   const g = b.g, B = g.floor.ball!;
-  if (g.obj(B.gate).st === 0 || g.done.size) return false;
+  if (B.gate < 0 || g.obj(B.gate).st === 0 || g.done.size) return false;
   const ball = ruleOf(g).of(B.rooms[0])!, hole = ball.goals[0];
   if (b.team()[0] !== b.p || ball.back) { b.go(ball.home.x + (b.p.id % 2 ? 1 : -1), ball.room.z0 + 2, 1); return true; }
   drive(b, ball, yawTo(ball.x, ball.z, hole.x, hole.z));
   return true;
 }
 /** tướng bắn xa đang thấy cầu trên đúng đường này: bắn luôn từ chỗ đứng */
-const lined = (b: Bot, ball: Play, yaw: number): boolean => {
+export const lined = (b: Bot, ball: Play, yaw: number): boolean => {
   const c = CLASSES[b.p.cls], m = b.p.m, d = dist(m, ball);
   return !c.melee && d < (c.skills.a.range ?? 14) - 1 && Math.abs(angDiff(yawTo(m.x, m.z, ball.x, ball.z), yaw)) < 0.1 && b.g.world.los(m, ball);
 };
 /** có quái còn đánh được trong `r` m quanh chỗ này */
 const risky = (g: Game, at: V2, r: number): boolean => [...g.foes.values()].some((f) => !f.dead && !helpless(f, g.now) && dist(f, at) < r + f.r);
 /** tới đứng sau cầu rồi đánh về hướng `yaw` */
-function drive(b: Bot, ball: Play, yaw: number, arm = ARM): void {
+export function drive(b: Bot, ball: Play, yaw: number, arm = ARM): void {
   const at = { x: ball.x - Math.sin(yaw) * arm, z: ball.z - Math.cos(yaw) * arm }, m = b.p.m, w = b.g.world;
   // sát vách thì đứng cạnh, miễn cầu còn trong tầm vung
   const ok = w.free(at.x, at.z, MOVE.radius), to = ok ? at : { x: ball.x - Math.sin(yaw + 1) * arm, z: ball.z - Math.cos(yaw + 1) * arm };
@@ -71,7 +71,8 @@ function drive(b: Bot, ball: Play, yaw: number, arm = ARM): void {
 /** Trong trận: cú nào đáng thì đánh. true = lượt này lo quả cầu. */
 export function strike(b: Bot, r: FloorRoom): boolean {
   const g = b.g, p = b.p, now = g.now;
-  if (TACTIC.mode === 'none' || !g.floor.ball?.rooms.includes(r.id) || p.held) return false;
+  // trận Hồ Tinh: botplay/fox.ts lo
+  if (TACTIC.mode === 'none' || r.boss || !g.floor.ball?.rooms.includes(r.id) || p.held) return false;
   const ball = ruleOf(g).of(r.id)!;
   let q = plans.get(b);
   if (!q) plans.set(b, (q = { look: 0, until: 0, yaw: null, stand: null, at: { x: 0, z: 0 } }));

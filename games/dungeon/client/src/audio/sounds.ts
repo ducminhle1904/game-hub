@@ -126,6 +126,10 @@ export const SOURCES: Record<SoundKey, Source> = {
   cluck: { synth: [0, 0.1, 0.19, 0.3].map((at, i): Layer => ({ w: 'saw', f: i === 3 ? 760 : 520, to: i === 3 ? 980 : 400, at, dur: i === 3 ? 0.2 : 0.06, a: 0.008, d: i === 3 ? 7 : 26, g: 0.24, lp: 2600, vib: [34, 0.06] })), max: 3 },
   crow: { synth: [{ w: 'saw', f: 430, to: 560, dur: 0.1, d: 10, g: 0.18, lp: 2400, vib: [30, 0.05] }, hiss(0.22, 2600, 0.25, 12, 400)], max: 2 },
   lureSong: { synth: [[587, 0, 0.5], [659, 0.45, 0.45], [784, 0.9, 0.45], [880, 1.35, 0.45], [988, 1.75, 0.8]].map(([f, at, dur]): Layer => ({ w: 'sine', f: f * 0.985, to: f, at, dur, a: 0.1, d: 1.2, g: 0.24, vib: [6, 0.018] })), max: 1 },
+  // Hồ Tinh: khúc hát của cảnh hoá gà (cao, rung sâu, hai bè lệch nhau), tiếng kêu lúc hở, rèm kiệu rách
+  foxSong: { synth: [[587, 0, 0.55], [698, 0.4, 0.4], [880, 0.7, 0.5], [1047, 1.05, 0.9]].flatMap(([f, at, dur]): Layer[] => [{ w: 'sine', f: f * 0.97, to: f, at, dur, a: 0.09, d: 1, g: 0.26, vib: [6.5, 0.022] }, { w: 'tri', f: f * 0.5, to: f * 0.505, at, dur, a: 0.14, d: 1, g: 0.12, vib: [4, 0.02] }]), max: 1 },
+  foxYelp: { synth: [{ w: 'saw', f: 720, to: 1180, dur: 0.1, a: 0.01, d: 6, g: 0.26, lp: 3000, vib: [30, 0.06] }, { w: 'saw', f: 1180, to: 420, at: 0.09, dur: 0.42, a: 0.01, d: 5, g: 0.3, lp: 2600, vib: [22, 0.1] }], max: 2 },
+  curtainRip: { synth: [hiss(0.34, 5200, 0.6, 7, 900, 0.01), { w: 'noise', at: 0.06, dur: 0.5, lp: 1500, hp: 200, d: 5, g: 0.5 }, { w: 'sine', f: 120, to: 44, dur: 0.5, d: 7, g: 0.7 }], max: 1 },
   foxSpit: { synth: [{ w: 'saw', f: 880, to: 540, dur: 0.14, a: 0.01, d: 10, g: 0.2, lp: 2600, vib: [28, 0.08] }, hiss(0.5, 2200, 0.3, 3, 300, 0.25)], max: 3 },
 
   // Giếng Ngập: nước ào dâng (báo trước), nước ập tới, trụ ngân điện

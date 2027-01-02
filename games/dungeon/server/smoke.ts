@@ -14,6 +14,7 @@ export class Smoke implements Part {
   readonly censers: ObjDef[];
   /** đếm cho máy đo: lần người đánh lư, lượt quái và lượt người hoá gà */ readonly tally = { lit: 0, foes: 0, heroes: 0 }; readonly by = new Set<number>();
   private hens = new Set<number>(); private taught = false;
+  /** trùm đứng trong khói: luật của nó tự lo (server/fox.ts) */ caught?: (f: Foe, o: ObjDef) => void;
   private s: Sim; private foes: Foes;
   constructor(s: Sim, foes: Foes) { this.s = s; this.foes = foes; this.censers = s.floor.objs.filter((o) => o.kind === 'censer').map((o) => s.obj(o.id)); }
 
@@ -47,7 +48,7 @@ export class Smoke implements Part {
       else if (o.st === 4 && now >= o.v) s.setObj(o, 3, now + potRest(s.size));
       else if (o.st === 3 && now >= o.v) s.setObj(o, 0, 0);
       if (!smoking(o)) continue;
-      for (const f of s.foes.values()) if (inSmoke(o, f)) this.foe(f);
+      for (const f of s.foes.values()) if (inSmoke(o, f)) { if (ENEMIES[f.kind].boss) this.caught?.(f, o); else this.foe(f); }
       for (const p of s.alive()) if (inSmoke(o, p.m)) this.hero(p);
     }
     for (const p of s.party()) {

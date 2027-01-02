@@ -1,6 +1,6 @@
 // Trong trận: HUD, nhãn bám theo người và quái, số bay. Cập nhật mỗi khung nên chỉ ghi DOM khi giá trị đổi.
 import { cooldown, el, text } from '@hub/core/ui/dom.ts';
-import { BOONS, CLASSES, DOWN, SOULS } from '../../../shared/config.ts';
+import { BOONS, CLASSES, DOWN, SMOKE, SOULS } from '../../../shared/config.ts';
 import { EF, PF, type ClassId } from '../../../shared/types.ts';
 import type { HudState, Tag, UIApi } from '../contracts.ts';
 import { icon, svg, type IconName } from './icons.ts';
@@ -209,7 +209,7 @@ export function createHud() {
     const hen = (me.hen ?? 0) > 0;
     show(carry, hen || !!me.carry); flag(carry, 'hen', hen); flag(root as Cached, 'hen', hen);
     if (hen) {
-      text(carryText, `Đang hoá gà: còn ${Math.ceil(me.hen!)} giây`);
+      text(carryText, me.hen! > SMOKE.hero.dur + 1 ? 'Đang hoá gà: chạy đi!' : `Đang hoá gà: còn ${Math.ceil(me.hen!)} giây`);
     } else if (me.carry) {
       text(carryText, `Đang khiêng ${CARRY[me.carry] ?? 'đồ'}`);
       if (changed(carryPic, 'carry', me.carry)) setPic(carryPic, me.carry === 'lantern' ? 'soul_on' : `carry_${me.carry}`);

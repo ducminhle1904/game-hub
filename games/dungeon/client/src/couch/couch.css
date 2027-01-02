@@ -27,7 +27,7 @@ body.couch .dg .hud { display: none; }
 .dg .couch-ui .cmate { position: relative; width: 14em; padding: .4em .7em; display: grid; grid-template-columns: auto 1fr; column-gap: .5em; align-items: center; border-bottom: .4em solid var(--c); }
 .dg .cmate small, .dg .cmate .cmeter { grid-column: 1 / -1; font-weight: 700; }
 .dg .cmate.down { background: #ffd2c6; }
-.dg .cmeter { display: block; height: .7em; background: var(--deep); border-radius: .4em; overflow: hidden; }
+.dg .cmeter { position: relative; display: block; height: .7em; background: var(--deep); border-radius: .4em; overflow: hidden; }
 .dg .cmeter i { display: block; height: 100%; background: var(--ok); }
 .dg .cpause { left: 50%; top: 50%; translate: -50% -50%; padding: 1.2em 2em; display: flex; flex-direction: column; align-items: center; gap: .7em; }
 

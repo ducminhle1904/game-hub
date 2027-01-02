@@ -58,7 +58,7 @@ scene.add(actors.root, fx.root);
 let T = 0;
 const classes = new Map<number, ClassId>();
 actors.now = () => T;
-const ctx: FxCtx = { actors, stage, juice, me: 1, clsOf: (id) => classes.get(id) ?? 'warrior', now: () => T, play: () => {} };
+const ctx: FxCtx = { actors, stage, juice, me: 1, people: () => [], clsOf: (id) => classes.get(id) ?? 'warrior', now: () => T, play: () => {} };
 const tigerFx = new TigerFx();
 scene.add(tigerFx.root);
 const emit = (e: GameEvent) => { tigerFx.event(e); actors.event(e); fx.event(e, ctx); };

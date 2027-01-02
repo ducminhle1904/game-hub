@@ -168,7 +168,7 @@ def animal(k, tails):
 
 
 def cloak():
-    """Tấm da cọp phủ lưng Hồ Tinh: đầu cọp trùm lên đầu cáo (mõm cáo thò ra dưới), hai tay vắt qua vai trước ngực, hai chân và đuôi buông bên hông."""
+    """Tấm da cọp phủ lưng Hồ Tinh: đầu cọp đội lùi sau gáy, ngửa lên cho lộ cả mặt cáo, hai tay vắt qua vai trước ngực, hai chân và đuôi buông bên hông."""
     t = Tube(trunk(FOX, 0.055))
     L = t.length
     chest = chain(SPINE, lambda v: v.z)
@@ -182,7 +182,7 @@ def cloak():
     out += [o, mirror(o, 'peltarmR')]
     o = flap('peltlegL', ((0.30, 1.90, -0.46), (0.45, 1.66, -0.56), (0.54, 1.30, -0.62), (0.55, 0.98, -0.66)), (0.20, 0.19, 0.15, 0.17), 'hips', (1, 0.1, 0), ((0.36, 0.07), (0.58, 0.06)))
     out += [o, mirror(o, 'peltlegR'), flap('pelttail', ((0.04, 1.98, -0.66), (0.26, 1.96, -0.98), (0.47, 1.50, -1.16), (0.48, 1.06, -1.16)), (0.08, 0.08, 0.07, 0.055), 'hips', (0.6, 0.6, -0.4), ((0.28, 0.08), (0.55, 0.08)), n=6, thick=0.05, paw=False)]
-    return out + mask((0, 2.57, 1.24), 1.28, 'head', 12)
+    return out + mask((0, 2.66, 0.94), 1.02, 'head', 26)
 
 
 def build():

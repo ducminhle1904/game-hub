@@ -9,11 +9,11 @@ export const MATTER = { cloth: 0, metal: 0.01, skin: 0.02, bone: 0.03, hair: 0.0
 
 export interface ActorUniforms {
   uTime: { value: number }; uFlash: { value: number }; uFrost: { value: number }; uBurn: { value: number }; uWet: { value: number }; uOil: { value: number };
-  uMark: { value: number }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uRim: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number }; uDull: { value: number }; /** đứng ngoài ánh đèn: chỉ còn bóng đen và đôi mắt */ uShade: { value: number }; /** hoá đá tới độ cao này (toạ độ xương), 0 = không */ uStone: { value: number }; /** thưa dần giữa hai mức cao này của hình gốc (x = mất hẳn, y = đặc) */ uFade: { value: THREE.Vector2 };
+  uMark: { value: number }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uRim: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number }; uDull: { value: number }; /** đứng ngoài ánh đèn: chỉ còn bóng đen và đôi mắt */ uShade: { value: number }; /** tự ấm lên ngần này, cho thú phe mình đứng dưới ánh đèn lạnh */ uWarm: { value: number }; /** hoá đá tới độ cao này (toạ độ xương), 0 = không */ uStone: { value: number }; /** thưa dần giữa hai mức cao này của hình gốc (x = mất hẳn, y = đặc) */ uFade: { value: THREE.Vector2 };
 }
 export const makeUniforms = (): ActorUniforms => ({
   uTime: { value: 0 }, uFlash: { value: 0 }, uFrost: { value: 0 }, uBurn: { value: 0 }, uWet: { value: 0 }, uOil: { value: 0 },
-  uMark: { value: 0 }, uDissolve: { value: 0 }, uGlow: { value: new THREE.Color(0xffffff) }, uRim: { value: new THREE.Color(0x5566aa) }, uGhost: { value: 0 }, uBlink: { value: 0 }, uDull: { value: 0 }, uShade: { value: 0 }, uStone: { value: 0 }, uFade: { value: new THREE.Vector2(-1e6, -1e5) },
+  uMark: { value: 0 }, uDissolve: { value: 0 }, uGlow: { value: new THREE.Color(0xffffff) }, uRim: { value: new THREE.Color(0x5566aa) }, uGhost: { value: 0 }, uBlink: { value: 0 }, uDull: { value: 0 }, uShade: { value: 0 }, uWarm: { value: 0 }, uStone: { value: 0 }, uFade: { value: new THREE.Vector2(-1e6, -1e5) },
 });
 
 export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStandardMaterial {
@@ -26,7 +26,7 @@ export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStanda
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vBind;
-uniform float uTime, uFlash, uFrost, uBurn, uWet, uOil, uMark, uDissolve, uGhost, uBlink, uDull, uShade, uStone;
+uniform float uTime, uFlash, uFrost, uBurn, uWet, uOil, uMark, uDissolve, uGhost, uBlink, uDull, uShade, uWarm, uStone;
 uniform vec2 uFade, uSift;
 uniform vec3 uGlow, uRim;
 float h3(vec3 p){ return fract(sin(dot(p, vec3(17.1, 113.5, 61.7))) * 43758.5); }
@@ -61,6 +61,7 @@ if (metalK > 0.) { vec3 r = inverseTransformDirection(reflect(-eyeV, normal), vi
 outgoingLight += skinK * vColor.rgb * vec3(1., .62, .5) * (.24 + .45 * fres) + eyeK * vColor.rgb * .3;
 outgoingLight += boneK * vColor.rgb * vec3(1., .82, .55) * fres * .35;
 if (hairK > 0.) { outgoingLight += hairK * (vColor.rgb * 1.1 + .03) * smoothstep(.3, 0., abs(wn.y - .55)) * .5; }
+outgoingLight += uWarm * vColor.rgb * vec3(1., .42, .1);
 outgoingLight += uRim * fres * .55;
 outgoingLight = mix(outgoingLight, outgoingLight * .07 + vec3(.006, .003, .016) + uRim * fres * .16, uShade);
 outgoingLight += vColor.rgb * glowK * uGlow * (2.6 + uShade * 2.) * (1. - stoneK);

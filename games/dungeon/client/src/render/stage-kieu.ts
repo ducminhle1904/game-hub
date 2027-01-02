@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { damp, rng } from '@hub/core/math.ts';
 import { blob, cyl, merge, place } from '@hub/core/render/geometry.ts';
-import type { Drift } from '@hub/core/render/motion.ts';
 import { KIEU } from '../../../shared/config.ts';
 import { hintOf, linkOf, notchOf, rolled, routeOf, spotAt } from '../../../shared/kieu.ts';
 import type { Track, TurnDef } from '../../../shared/kieu.ts';
@@ -12,13 +11,12 @@ import type { Fate, FloorData, GameEvent, PassProp, SnapEnemy, V2 } from '../../
 import { KieuTrack } from '../kieu-track.ts';
 import { U } from './cutaway.ts';
 import { lend, lendCrag, lendCrown, lendTall } from './forest-shapes.ts';
-import { Litter } from './litter.ts';
+import { Litter, Ride } from './litter.ts';
+import type { Mood } from './litter.ts';
 import { glow, MAT, surface } from './materials.ts';
 import { gifts, ink, litPart, STRIP, strip } from './stage-ball.ts';
-import { fadeOver } from './tele.ts';
 
 type Geos = Map<string, THREE.BufferGeometry>;
-export type Mood = 'wait' | 'go' | 'stop' | 'back';
 const TALL: PassProp[] = ['tea_stall', 'wayside', 'torii', 'torii_small', 'toro', 'fox_statue'];
 /** Kéo màu từng mặt về gần màu chung, rồi đổi màu chung sang `to`. */
 function calm(src: THREE.BufferGeometry, keep: number, to: THREE.Color): THREE.BufferGeometry {
@@ -36,36 +34,6 @@ export function lendPass(pass: Geos): void {
   lend('pass_ledge', pass.get('ledge')!); lend('pass_shimenawa', pass.get('shimenawa')!);
   for (const [n, x, y, z] of [['pine', -0.18, 4.1, 0], ['maple', -0.05, 3.9, -0.11]] as const) { lendTall(n, pass.get(n)!, false, true); lendCrown(`${n}_top`, pass.get(`${n}_top`)!, x, y, z); }
 }
-
-// ── Vầng kiệu ──
-const MOODS: Mood[] = ['wait', 'go', 'stop', 'back'];
-/** Mỗi trạng thái khác cả màu lẫn hoa văn: chờ là chấm trắng, đi là mũi tên xanh chạy tới, bị giữ là vòng đứt có sọc chéo đỏ hồng, lùi là hai vòng có mũi tên chạy ngược. Ánh ấm bên ngoài là vùng đèn kiệu đang che chở. */
-const AURA = () => fadeOver(new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, uniforms: { t: U.time, a: { value: 0 }, b: { value: 0 }, k: { value: 1 }, ward: { value: 4 }, roar: { value: 9 } },
-  vertexShader: 'varying vec2 p; void main(){ p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: /* glsl */ `
-uniform float t, a, b, k, ward, roar; varying vec2 p;
-const float R = ${KIEU.near.toFixed(1)};
-vec4 look(float m){
-  float r = length(p), an = atan(p.x, p.y), ring = smoothstep(.15, .07, abs(r - R)), band = smoothstep(2.5, 2.9, r) * smoothstep(R, R - .2, r);
-  if (m < .5) { float s = 6.2832 / 20., d = length(vec2((fract(an / s + t * .03) - .5) * s * R, r - R)); return vec4(.85, .92, 1., smoothstep(.2, .12, d) * (.6 + .25 * sin(t * 2.5))); }
-  if (m < 1.5) return vec4(.42, 1., .66, max(ring * .95, band * bars(.6, (p.y + abs(p.x) * .6) * .8 - t * 1.1) * .42));
-  if (m < 2.5) { float u = fract(an * 14. / 6.2832), dash = smoothstep(.27, .33, u) * smoothstep(1., .94, u), h = max(bars(.78, (p.x + p.y) * .8), bars(.78, (p.x - p.y) * .8)); return vec4(1., .22, .5, max(ring * dash, band * h * .5) * (.85 + .15 * sin(t * 5.))); }
-  return vec4(1., .3, .78, max(max(ring, smoothstep(.1, .05, abs(r - R - .4))), band * bars(.5, (abs(p.x) * .6 - p.y) * .5 - t * .9) * .75));
-}
-void main(){
-  vec4 x = look(a), y = look(b); x.a *= 1. - k; y.a *= k;
-  float r = length(p), w = smoothstep(ward, ward - 2.5, r) * .11 + smoothstep(.12, .03, abs(r - ward)) * .3 * step(R + .6, ward);
-  float al = max(x.a, y.a); vec3 c = mix(vec3(1., .72, .38), (x.rgb * x.a + y.rgb * y.a) / max(.001, x.a + y.a), smoothstep(0., .1, al));
-  float g = smoothstep(1.1, 0., abs(r - roar * 15.)) * smoothstep(.9, .2, roar);
-  gl_FragColor = vec4(mix(c, vec3(1., .78, .3), g) * (1. + al * .35), max(max(al, w), g * .8));
-}`,
-}), '(modelMatrix * vec4(position, 1.)).xyz');
-/** vòng của vầng đi theo kiệu, không thì kiệu chạy là nó nhoè; phần còn lại của tấm vẫn là sàn */
-const AURA_GO: Drift = {
-  vertex: 'uniform mat4 uWas; varying vec2 p; void main(){ p = position.xz; vec4 w = modelMatrix * vec4(position, 1.); gl_Position = projectionMatrix * viewMatrix * w; vNow = uEye * w; vOld = uEyeWas * (uWas * vec4(position, 1.)); }',
-  on: `varying vec2 p; bool on(){ return abs(length(p) - ${KIEU.near.toFixed(1)} - .15) < .4; }`,
-};
 
 // ── Đường mòn ──
 const ROAD = surface({ vertexColors: true, roughness: 0.95, transparent: true, depthWrite: false });
@@ -122,9 +90,9 @@ const A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(),
 
 export class KieuView {
   readonly root = new THREE.Group(); readonly track: KieuTrack;
-  mood: Mood = 'wait';
+  get mood(): Mood { return this.ride.mood; }
   /** bụi và đá vụn: main.ts nối sang fx và tiếng */ onDust: (x: number, z: number, k: number) => void = () => {}; onBreak: (x: number, z: number) => void = () => {};
-  private litter: Litter; private gift: THREE.Mesh; private aura: THREE.Mesh; private glowAt = 1; private fade = 1; private open = 0; private burst = 9; private tilt = 0; private shake = 0; private puff = 0;
+  private litter: Litter; private ride: Ride; private gift: THREE.Mesh; private open = 0; private burst = 9; private puff = 0;
   private ropes: THREE.InstancedMesh; private knots: THREE.InstancedMesh; private throws = new Map<number, { t: number; dur: number }>();
   private rocks: Rock[] = []; private stone: THREE.BufferGeometry; private kinds = new Map<number, string>();
   private turns: Turn[] = []; private link: THREE.Mesh; private linked = ''; private sign: { body: THREE.Group; v: number; st: number; paths: THREE.Mesh[] } | null = null;
@@ -138,7 +106,7 @@ export class KieuView {
     const way = add(keep(road(f)), ROAD); way.castShadow = false; way.renderOrder = 1; way.name = 'đường kiệu';
     this.litter = new Litter(pass); this.root.add(this.litter.root); this.litter.root.name = 'kiệu';
     this.gift = add(keep(gifts()), MAT.solid, this.litter.root); this.gift.position.set(0, 0.34, 0.25); /* sàn kiệu */ this.gift.scale.setScalar(0.62); this.gift.visible = !fate;
-    const mat = keep(AURA()); this.aura = add(keep(new THREE.PlaneGeometry(28, 28).rotateX(-Math.PI / 2)), mat, this.root, false); this.aura.renderOrder = 2; this.aura.name = 'vầng kiệu'; this.aura.userData.drift = AURA_GO;
+    this.ride = keep(new Ride(this.litter)); this.root.add(this.ride.aura);
     this.ropes = new THREE.InstancedMesh(keep(cyl(0.055, 0.055, 1, 5, 0xe8d6b4)), MAT.solid, ROPES * SEG); this.knots = new THREE.InstancedMesh(keep(new THREE.IcosahedronGeometry(0.19, 1)), glow(0xff3060, 1.7), ROPES);
     for (const m of [this.ropes, this.knots]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < m.count; i++) m.setMatrixAt(i, OFF); this.root.add(m); keep(m); }
     this.ropes.castShadow = true;
@@ -204,15 +172,9 @@ export class KieuView {
     if (e.k === 'hit' && e.kill) { this.throws.delete(e.id); this.drop(e.id); return; }
     if (e.k !== 'kieu') return;
     if (e.what === 'rock') { const r = this.rocks.find((q) => q.id === e.obj && q.t < 0) ?? this.rock(e.obj, now - 1, 1); Object.assign(r, { x: e.x, z: e.z, yaw: e.yaw, t: e.t, len: e.len }); return; }
-    if (e.what === 'roar') { this.burst = 0; (this.aura.material as THREE.ShaderMaterial).uniforms.roar.value = 0; return; }
+    if (e.what === 'roar') { this.burst = 0; this.ride.roar(); return; }
     const m = e.what === 'end' ? 'wait' : e.what; if (m === 'mark' || m === 'turn') return;
-    this.feel(m);
-  }
-  private feel(m: Mood): void {
-    if (m === this.mood) return;
-    const u = (this.aura.material as THREE.ShaderMaterial).uniforms; u.a.value = MOODS.indexOf(this.mood); u.b.value = MOODS.indexOf(m); this.fade = 0;
-    if (m === 'stop' || m === 'back') this.shake = 1;
-    this.mood = m;
+    this.ride.feel(m);
   }
   private rock(id: number, t0: number, dur: number): Rock {
     const mesh = new THREE.Mesh(this.stone, STONE); mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; this.root.add(mesh);
@@ -236,21 +198,13 @@ export class KieuView {
     this.pull(now, t, foes); this.roll(dt, now, foes); this.table(dt, t); this.mouth(dt, t);
   }
   private place(dt: number): void {
-    const k = this.track, t = U.time.value, v = Math.abs(k.v), g = this.litter.root, moving = Math.min(1, v / 1.2);
-    this.burst += dt; this.shake = Math.max(0, this.shake - dt * 2.2); this.fade = Math.min(1, this.fade + dt * 5);
-    // là là trên mặt đường, nhún theo nhịp bước lúc đi; bị giật thì nghiêng rồi lắc tắt dần
-    this.tilt += ((this.mood === 'back' || (this.mood === 'stop' && k.v < 0) ? -0.06 : 0.02 * moving) - this.tilt) * damp(4, dt);
-    g.position.set(k.x, 0.35 + Math.sin(t * 1.9) * 0.035 + Math.abs(Math.sin(t * 4.2)) * 0.05 * moving, k.z);
-    g.rotation.set(this.tilt + Math.sin(t * 26) * 0.02 * this.shake, k.yaw, Math.sin(t * 2.1) * 0.014 * moving + Math.sin(t * 22) * 0.035 * this.shake, 'YXZ');
+    const k = this.track, t = U.time.value, v = Math.abs(k.v);
+    this.burst += dt; this.ride.move(dt, k);
     // rèm hé cho thấy lễ vật khi không có cọp; cọp gầm thì rèm bật tung rồi khép lại
     const pop = this.burst < 1.1 ? Math.sin(Math.min(1, this.burst / 0.18) * 1.57) * (1 - Math.max(0, (this.burst - 0.5) / 0.6)) : 0;
     this.open += ((this.fate ? 0 : 0.75) - this.open) * Math.min(1, dt * 4);
-    this.litter.pose(t, Math.max(this.open, pop), this.fate === 'saved', Math.sin(t * 1.9) * (0.015 + 0.03 * moving) + this.shake * Math.sin(t * 19) * 0.08);
+    this.litter.pose(t, Math.max(this.open, pop), this.fate === 'saved', this.ride.sway);
     for (const c of this.litter.curtains) c.rotation.x = -pop * 0.9;
-    const lit = this.mood === 'stop' || this.mood === 'back' ? HELD : this.mood === 'go' ? GO : REST; if (this.litter.lamps.material !== lit) this.litter.lamps.material = lit;
-    const u = (this.aura.material as THREE.ShaderMaterial).uniforms, ward = this.mood === 'go' ? KIEU.ward.r : KIEU.near;
-    this.glowAt += (ward - this.glowAt) * damp(4, dt); u.k.value = this.fade; u.ward.value = this.glowAt; u.roar.value += dt;
-    this.aura.position.set(k.x, 0.085, k.z); this.aura.rotation.y = k.yaw;
     this.puff -= dt * v; if (this.puff < 0 && v > 0.4) { this.puff = 2.2; this.onDust(k.x - Math.sin(k.yaw) * 2, k.z - Math.cos(k.yaw) * 2, 0.15); }
   }
   /** dây: đang quăng thì bay theo cung tới kiệu, trúng rồi thì căng và rung theo nhịp giật */
@@ -325,4 +279,3 @@ export class KieuView {
   dispose(): void { this.link.geometry.dispose(); for (const o of this.own) o.dispose(); this.root.removeFromParent(); }
 }
 const STONE = ink(MAT.solid), ROPE = new THREE.Vector3();
-/** đèn kiệu: đi thì ấm và sáng, đứng chờ thì dịu, bị giữ thì đỏ */ const GO = glow(0xffc060, 2), REST = glow(0xffb050, 1.1), HELD = glow(0xff4860, 1.9);

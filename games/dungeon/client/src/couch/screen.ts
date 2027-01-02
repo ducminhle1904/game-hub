@@ -9,6 +9,7 @@ import { LEVEL_NAME, mendNote } from '../ui/text.ts';
 import { createFate, type FateView } from '../ui/fate.ts';
 import { createSigns, type Sign } from '../ui/signs.ts';
 import { chapterPick } from '../ui/chapter-pick.ts';
+import { BOSS_UI } from '../ui/bosses.ts';
 import { pic, setPic } from '../ui/pics.ts';
 import { TRICK_TEXT } from '../ui/tricks.ts';
 import type { CouchNet } from './net.ts';
@@ -24,7 +25,8 @@ export function createCouchScreen(net: CouchNet, on: { leave(): void; settings(s
   const chapters = chapterPick((cls, fn, ...kids) => button(cls, fn, ...kids), (chapter) => on.settings({ chapter }));
   const lobby = el('div', 'clobby card', qr, el('div', 'cinfo', el('h2', '', 'Chơi chung một màn hình'), hint, code, url, chapters.box, el('div', 'crow', ...levels, button('small back', on.leave, 'Thoát')), weak), list);
   const draft = el('div', 'cbanner card');
-  const where = el('strong'), souls = el('span', 'csouls'), goal = el('div', 'cgoal card'), bossName = el('strong'), bossBar = el('i'), boss = el('div', 'cboss card', bossName, el('span', 'cmeter', bossBar));
+  const where = el('strong'), souls = el('span', 'csouls'), goal = el('div', 'cgoal card'), bossName = el('strong'), bossBar = el('i'), bossMeter = el('span', 'cmeter', bossBar), boss = el('div', 'cboss card', bossName, bossMeter);
+  /** vạch chuyển đoạn đang vẽ là của loài này */ let milesOf: EnemyKind | null = null;
   const cards = SEAT_COLORS.map((color) => {
     const face = pic('face_warrior_idle', 'cface'), ult = el('i', 'cult'), name = el('strong'), cls = el('small'), bar = el('i'), box = el('div', 'cmate card', face, el('div', 'crow', name, ult), cls, el('span', 'cmeter', bar));
     box.style.setProperty('--c', color);
@@ -87,7 +89,7 @@ export function createCouchScreen(net: CouchNet, on: { leave(): void; settings(s
       goal.hidden = !h.goal; if (h.goal) text(goal, h.goal);
       fate.set(h.fate); signs.set(h.signs);
       top.classList.toggle('aside', h.boss?.kind === 'treant');
-      boss.hidden = !h.boss; if (h.boss) { text(bossName, h.boss.name); bossBar.style.width = `${Math.round(h.boss.hp * 100)}%`; }
+      boss.hidden = !h.boss; if (h.boss) { if (milesOf !== h.boss.kind) { milesOf = h.boss.kind; bossMeter.replaceChildren(bossBar, ...(BOSS_UI[milesOf]?.marks ?? []).map((at) => { const m = el('b', 'mile'); m.style.left = `${at * 100}%`; return m; })); } text(bossName, h.boss.name); bossBar.style.width = `${Math.round(h.boss.hp * 100)}%`; }
       cards.forEach((c, seat) => {
         const s = [...net.seats.values()].find((x) => x.seat === seat), p = s && h.players.find((q) => q.id === s.id);
         c.box.hidden = !p;

@@ -62,6 +62,16 @@ export function paceOf(guards: number, cling: number, ropes: number): number {
   if (cling) return !guards && cling >= KIEU.crowd ? -KIEU.back : 0;
   return guards ? KIEU.speed * (1 + KIEU.more * (guards - 1)) : 0;
 }
+/** số người góp tốc độ: phải có ít nhất một người trong quầng, rồi ai trong ánh đèn cũng tính, nên người đi chặn quái không bị coi như bỏ việc */
+export function crewOf(k: V2, people: readonly V2[]): number {
+  const within = (r: number) => people.filter((p) => Math.hypot(p.x - k.x, p.z - k.z) <= r).length;
+  return within(KIEU.near) ? within(KIEU.ward.r) : 0;
+}
+/** tốc độ nhịp sau khi muốn đi `want` m/giây; đang đi mà bị bám thì khựng ngay, không trôi thêm */
+export function easeOf(v: number, want: number, dt: number): number {
+  const to = v + Math.max(-KIEU.accel * dt, Math.min(KIEU.accel * dt, want - v));
+  return want <= 0 && to > 0 ? 0 : to;
+}
 /** phần sát thương người đứng ở `p` phải chịu nhờ đèn kiệu che */
 export function wardOf(k: V2 & { v: number }, p: V2): number {
   const d = Math.hypot(p.x - k.x, p.z - k.z), W = KIEU.ward;

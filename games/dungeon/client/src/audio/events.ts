@@ -1,6 +1,7 @@
 // Sự kiện trận đấu ra tiếng nào, ở đâu. Thuần để test được không cần loa.
 import type { SoundKey } from '../contracts.ts';
 import { atkSound, WEAPONS, type WeaponHits } from '../weapons.ts';
+import { DEBT, LITTER } from '../../../shared/fox.ts';
 import { CUES } from '../../../shared/tricks.ts';
 import type { ClassId, Elem, EnemyKind, GameEvent, Slot, V2 } from '../../../shared/types.ts';
 
@@ -28,6 +29,15 @@ export function skill(cls: ClassId, s: Slot, n: number, el: Elem | undefined): S
 const SCALE = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 3 / 2, 5 / 4, 9 / 8];
 const CUE_KEY: Record<(typeof CUES)[number]['id'], SoundKey> = { drip: 'cueDrip', chain: 'cueChain', fire: 'cueFire', wind: 'cueWind', rat: 'cueRat', choir: 'cueChoir' };
 
+/** kiệu đổi trạng thái: kêu như nhau ở đèo và ở trận Hồ Tinh */
+const KIEU_CUE: Record<'go' | 'stop' | 'back' | 'mark' | 'turn' | 'end' | 'roar' | 'wait', [SoundKey, number, number?] | null> = { go: ['suzu', 0.5], stop: ['woodCreak', 0.9, 0.8], back: ['cueChain', 0.8, 0.8], mark: ['suzu', 0.6, 1.25], turn: ['stoneGrind', 0.7], end: ['suzu', 1, 0.8], roar: ['roar', 1, 0.8], wait: null };
+const FOX_DEBT: Partial<Record<number, [SoundKey, number, number]>> = { [DEBT.sing]: ['foxSong', 1, 1], [DEBT.growl]: ['roar', 0.6, 1.5], [DEBT.lunge]: ['foxYelp', 0.8, 0.7], [DEBT.cloak]: ['cloak', 1, 0.8], [DEBT.fang]: ['solved', 0.9, 0.8], [DEBT.bow]: ['roar', 0.5, 0.75] };
+function foxCues(e: Extract<GameEvent, { k: 'fox' }>): Cue[] {
+  const p = { x: e.x, z: e.z };
+  if (e.what === 'debt') { if (e.n === DEBT.burst) return [['curtainRip', null, 1], ['lionRoar', null, 0.9]]; const q = FOX_DEBT[e.n]; return q ? [[q[0], e.n === DEBT.sing || e.n === DEBT.fang ? null : p, q[1], q[2]]] : []; }
+  if (e.what === 'kieu') { if (e.n === LITTER.home) return [['foxLaugh', null, 0.9]]; const k = KIEU_CUE[(['wait', 'go', 'stop', 'back'] as const)[e.n]]; return k ? [[k[0], p, k[1], k[2]]] : []; }
+  return ({ toss: [['foxLaugh', p, 0.7, 1.1]], open: [['foxYelp', p, 1]], ring: [['lionRoar', p, 1]], hide: [['smoke', p, 1, 1.3]], flee: [['foxYelp', p, 0.9, 1.4], ['flood', null, 0.8]] } as Partial<Record<typeof e.what, Cue[]>>)[e.what] ?? [];
+}
 export function cues(e: GameEvent, c: CueCtx): Cue[] {
   const xz = (x: number, z: number): V2 => ({ x, z });
   switch (e.k) {
@@ -123,11 +133,11 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'ball': return e.id ? [['ballHit', xz(e.x, e.z), e.hot ? 1 : 0.9, e.hot ? 0.8 : 1.12 - Math.min(0.24, Math.hypot(e.vx, e.vz) * 0.017)]] : [];
     case 'kieu': {
       if (e.what === 'rock') return [['rockRoll', xz(e.x, e.z)]];
-      const k = ({ go: ['suzu', 0.5], stop: ['woodCreak', 0.9, 0.8], back: ['cueChain', 0.8, 0.8], mark: ['suzu', 0.6, 1.25], turn: ['stoneGrind', 0.7], end: ['suzu', 1, 0.8], roar: ['roar', 1, 0.8], wait: null } as const)[e.what];
+      const k = KIEU_CUE[e.what];
       return k ? [[k[0], null, k[1], k[2]]] : [];
     }
     case 'goal': return e.v ? [['foxLaugh', null, 0.9]] : [['goalDrum', null, 0.9]];
-    case 'fox': return e.what === 'hush' ? [['puff', xz(e.x, e.z), 1, 0.7]] : e.what === 'song' && e.dur ? [['lureSong', e.n === c.me ? null : xz(e.x, e.z), 0.9]] : e.what === 'song' && e.n! > 0 ? [['puff', xz(e.x, e.z), 0.7, 1.4]] : [];
+    case 'fox': if (e.what !== 'hush' && e.what !== 'song' && e.what !== 'sing' && e.what !== 'scene') return foxCues(e); return e.what === 'hush' ? [['puff', xz(e.x, e.z), 1, 0.7]] : e.what === 'song' && e.dur ? [['lureSong', e.n === c.me ? null : xz(e.x, e.z), 0.9]] : e.what === 'song' && e.n! > 0 ? [['puff', xz(e.x, e.z), 0.7, 1.4]] : [];
     case 'hen': return [[e.until ? 'cluck' : 'crow', e.id === c.me ? null : c.at(Math.abs(e.id), e.id < 0), e.id > 0 ? 1 : 0.6]];
     case 'bell': return [['bell', xz(e.x, e.z)]];
     case 'keeper': return [[({ ring: 'bell', hand: 'boneRise', split: 'taken', burst: 'skullFuse', found: 'stagger', grab: 'foeSwing', turn: 'ping', bend: 'cueChain', got: 'snuff', call: 'bell' } as const)[e.what], xz(e.x, e.z)]];

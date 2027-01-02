@@ -17,6 +17,7 @@ import { play as playRaft } from './botplay/raft.ts';
 import { play as playKeeper } from './botplay/keeper.ts';
 import { play as playTiger } from './botplay/tiger.ts';
 import { play as playTreant } from './botplay/treant.ts';
+import { lure, play as playFox } from './botplay/fox.ts';
 import { play as playCapture } from './botplay/capture.ts';
 import { play as playMind } from './botplay/mind.ts';
 import { play as playRooms } from './botplay/rooms.ts';
@@ -74,7 +75,7 @@ export class Bot {
     if (!g.active) this.seen.clear();
     o.q = ++this.q; o.mx = o.mz = o.b = 0; o.yaw = p.m.yaw;
     o.ax = p.m.x + Math.sin(p.m.yaw) * 3; o.az = p.m.z + Math.cos(p.m.yaw) * 3;
-    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playTreant(this) || playLantern(this) || playTiger(this) || playFell(this) || playRaft(this) || playBamboo(this) || playBall(this) || playSmoke(this) || playKieu(this))) { /* trò tách người tự lo */ }
+    if (p.life !== 'ghost' && (playCapture(this) || playMind(this) || playRooms(this) || playTide(this) || playSleep(this) || playKeeper(this) || playTreant(this) || playFox(this) || playLantern(this) || playTiger(this) || playFell(this) || playRaft(this) || playBamboo(this) || playBall(this) || playSmoke(this) || playKieu(this))) { /* trò tách người tự lo */ }
     else if (p.life === 'ghost') this.ghost();
     else if (p.life === 'shade') this.follow();
     else if (p.life === 'up' && p.skyUntil <= g.now && !this.parry() && !this.dodge() && !this.revive()) {
@@ -315,7 +316,7 @@ export class Bot {
       // đang ngủ: để dành cho người đánh nặng; đã hoá đá: ai đánh nặng được thì đập trước
       if (((f.lull ?? 0) > this.g.now || (f.pig ?? 0) > this.g.now) && !this.heavyNext() && this.hammer()) s += 12;
       if ((f.pig ?? 0) > this.g.now && this.heavyNext()) s -= 4;
-      s -= puffBeat(this, f);
+      s -= puffBeat(this, f) + lure(this, f);
       // tượng: Medusa luôn cắn trước cho kịp lúc còn đứng yên, người khác cần sẵn đòn nặng
       const still = this.statue(f);
       if (still && this.p.cls === 'medusa') s -= 6;

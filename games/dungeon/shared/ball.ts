@@ -14,7 +14,7 @@ export function pitchOf(f: FloorData, room: number): Pitch {
   if (!m) cache.set(f, (m = new Map()));
   const had = m.get(room);
   if (had) return had;
-  const r = f.rooms.find((q) => q.id === room)!, R = BALL.r, fixed = new Set(f.objs.filter((o) => o.kind === 'chest').map((o) => o.id));
+  const r = f.rooms.find((q) => q.id === room)!, R = BALL.r, fixed = new Set(f.objs.filter((o) => o.kind === 'chest' || o.kind === 'censer').map((o) => o.id));
   const blocks = f.solids.filter((b) => (b.obj === undefined || fixed.has(b.obj)) && inside(r, b)).map((b) => { const a = (b.r * Math.PI) / 180; return { x: b.x, z: b.z, hx: b.hx, hz: b.hz, c: Math.cos(a), s: Math.sin(a) }; });
   const p = { x0: r.x0 + R, z0: r.z0 + R, x1: r.x1 - R, z1: r.z1 - R, blocks };
   m.set(room, p);

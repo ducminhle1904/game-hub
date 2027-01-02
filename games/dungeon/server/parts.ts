@@ -12,6 +12,7 @@ import { Balls } from './ball.ts';
 import { Boar } from './boar.ts';
 import { Fair } from './fair.ts';
 import { Fell } from './fell.ts';
+import { Fox } from './fox.ts';
 import { Ford } from './puzzle-ford.ts';
 import { Puzzles } from './puzzles.ts';
 import { Raft } from './raft.ts';
@@ -44,12 +45,13 @@ import { Vixen } from './vixen.ts';
 
 export interface Parts { spawn(kind: EnemyKind, x: number, z: number, room: number): Foe; list: Part[]; /** loài do bộ phận của tầng lái, và đường đi chung */ brains: ReadonlyMap<EnemyKind, unknown>; nav: Nav }
 /** bộ phận điều khiển theo loại trùm; hầm nến là null khi chơi chung */
-export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null, tide: Tide, lantern: Lantern | undefined, tranh: Tranh, fell: Fell, bamboo: Bamboo | undefined) => BossPart>> = {
+export const BOSSES: Partial<Record<EnemyKind, (s: Sim, foes: Foes, crypt: Crypt | null, tide: Tide, lantern: Lantern | undefined, tranh: Tranh, fell: Fell, bamboo: Bamboo | undefined, balls: Balls | undefined, smoke: Smoke | undefined) => BossPart>> = {
   king: (s, foes, crypt) => new Boss(s, foes, crypt),
   turtle: (s, foes, _crypt, tide) => new Turtle(s, foes, tide),
   keeper: (s, foes, _crypt, _tide, lantern) => new Keeper(s, foes, lantern!),
   tiger: (s, foes, _crypt, _tide, _lantern, tranh, fell) => new Tiger(s, foes, tranh, fell),
   treant: (s, foes, _crypt, _tide, _lantern, _tranh, fell, bamboo) => new Treant(s, foes, bamboo!, fell),
+  fox: (s, foes, _crypt, _tide, _lantern, _tranh, _fell, _bamboo, balls, smoke) => new Fox(s, foes, balls!, smoke!),
 };
 /** ev gốc của mỗi Sim, để sang tầng không bọc chồng lên nhau */
 const base = new WeakMap<Sim, Sim['ev']>();
@@ -69,7 +71,7 @@ export function createParts(s: Sim): Parts {
   const masker = new Masker(s, foes);
   const smoke = s.floor.smoke && new Smoke(s, foes), singer = smoke && new Singer(s, foes, smoke);
   new Vixen(s, foes, smoke);
-  const boss = BOSSES[kind]?.(s, foes, s.couch ? null : crypt, tide, lantern, tranh, fell, bamboo) ?? new IdleBoss(s, foes, kind); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
+  const boss = BOSSES[kind]?.(s, foes, s.couch ? null : crypt, tide, lantern, tranh, fell, bamboo, balls, smoke) ?? new IdleBoss(s, foes, kind); // hầm nến đưa một người đi chỗ khác: chung màn hình thì không
   const encounters = new Encounters(s, foes, (r) => {
     if (r.kind === 'boss') return boss.start(r);
     const k = r.puzzle?.kind;
@@ -92,5 +94,5 @@ export function createParts(s: Sim): Parts {
   sleep.open();
   bamboo?.open();
   // đèn đứng cuối: quái vừa thả trong tick này được xét sáng tối ngay
-  return { brains: foes.brains, nav, spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : []), ...(bamboo ? [bamboo, guide!] : []), ...(balls ? [balls, putt!, new Fair(s)] : []), ...(kieu ? [kieu, new Turntable(s, kieu)] : []), ...(smoke ? [smoke, singer!, new Burrow(s)] : [])] };
+  return { brains: foes.brains, nav, spawn: (kind, x, z, room) => foes.spawn(kind, x, z, room), list: [encounters, foes, puzzles, boss, veil, realms, new Director(s, tricks), ...tricks, tide, sleep, ...(s.floor.fell ? [fell, new Ford(s)] : []), ...(lantern ? [lantern] : []), ...(raft ? [raft] : []), ...(bamboo ? [bamboo, guide!] : []), ...(balls ? [balls, putt!, ...(s.floor.ball!.scene.path.length ? [new Fair(s)] : [])] : []), ...(kieu ? [kieu, new Turntable(s, kieu)] : []), ...(smoke ? [smoke, singer!, new Burrow(s)] : [])] };
 }

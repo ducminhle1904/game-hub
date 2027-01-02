@@ -143,6 +143,8 @@ function nine(k: Kit, r: Room): void {
   for (const x of [-1, 1]) { deco(k, r, 'couplet', x * 5.4, -15.35, 0, { y: 4.1 }); deco(k, r, 'fox_statue', x * 6.8, -13.6, 0); deco(k, r, 'lamp_hy', x * 5.4, -12.6, 0, { y: 4.8 }); deco(k, r, 'kitsunebi', x * 12.6, -10, 0, { y: 2.4 }); deco(k, r, 'higanbana', x * 13, 14.8); }
   deco(k, r, 'higanbana', -8.9, -15, 40); deco(k, r, 'higanbana', 4.6, -15.1, 10);
   paper(k, r, [-9.4], [-3, 5, 7.7]);
-  S.ball = at(r, 0, 2.2);
+  S.ball = at(r, 0, 2.2); k.ball = { rooms: [r.id], row: [], gate: -1, decor: [], white: [], scene: { room: -1, kieu: { x: 0, z: 0, r: 0 }, path: [] } };
+  // quả tú cầu: Hồ Tinh ném ra sân ở đoạn đầu
+  k.obj('ball', S.ball.x, S.ball.z, 0, r.id, 1);
   S.route = [[0, 14.4], [-4, 9], [-4, 1], [0, -4.8]].map(([x, z]) => at(r, x, z));
 }

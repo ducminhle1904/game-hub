@@ -101,7 +101,7 @@ const falls: { id: number; v: number; t1: number; broken: boolean }[] = [];
 function settle(): void {
   for (const q of falls.splice(0)) { if (now < q.t1) { falls.push(q); continue; } set(q.id, q.broken ? 2 : 3, q.v); fx.event({ k: 'teleEnd', tid: 7000 + q.id, hit: true }, ctx); }
 }
-const ctx: FxCtx = { actors: { head: (_i, _f, out) => out.set(move.x, 2.55, move.z) } as FxCtx['actors'], stage, juice, me: 1, clsOf: () => 'warrior', now: () => now, play: () => {} };
+const ctx: FxCtx = { actors: { head: (_i, _f, out) => out.set(move.x, 2.55, move.z) } as FxCtx['actors'], stage, juice, me: 1, people: () => [], clsOf: () => 'warrior', now: () => now, play: () => {} };
 const NEW: ObjKind[] = ['gate', 'coffin', 'candle', 'glass', 'cloth', 'grate'];
 async function trick(name: string): Promise<void> {
   const st = +(q.get('st') ?? 0), r = floor.rooms[0], cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
