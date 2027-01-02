@@ -1,5 +1,5 @@
 // Hợp đồng giữa main.ts (nối dây) và các phần: cảnh, nhân vật, hiệu ứng, giao diện, âm thanh.
-import type { ChapterId } from '../../shared/chapters.ts';
+import type { ChapterId, LookId } from '../../shared/chapters.ts';
 import type { Juice } from '@hub/core/juice.ts';
 import type { MomentName } from './feel.ts';
 import type * as THREE from 'three';
@@ -203,8 +203,8 @@ export type SoundKey =
   | 'uiHover' | 'uiClick' | 'uiBack' | 'uiOpen' | 'uiError' | 'uiReady' | 'chat' | 'pick'
   | 'swing' | 'swingHeavy' | 'shieldUp' | 'shieldHit' | 'shieldBreak' | 'bash' | 'bow' | 'light' | 'castFire' | 'castIce' | 'castShock' | 'swapElem' | 'sunCall' | 'rain' | 'spring' | 'dawn' | 'tether' | 'oil' | 'mark' | 'dash'
   | 'hitBone' | 'hitHeavy' | 'hitBlock' | 'crit' | 'freeze' | 'shatter' | 'conduct' | 'blaze' | 'boom' | 'burstFire' | 'burstIce' | 'burstShock' | 'chariot' | 'thunder'
-  | 'boneStep' | 'boneRise' | 'boneDie' | 'foeSwing' | 'foeShoot' | 'foeCast' | 'skullFuse' | 'stagger' | 'bossRoar' | 'roar' | 'bossSlam' | 'bossSplit' | 'bossJoin' | 'bossDie' | 'bossCrash' | 'bossBlast'
-  | 'hurt' | 'down' | 'ghost' | 'revive' | 'heal' | 'heart' | 'step'
+  | 'boneStep' | 'boneRise' | 'boneDie' | 'foeSwing' | 'foeShoot' | 'foeCast' | 'warn' | 'skullFuse' | 'stagger' | 'bossRoar' | 'roar' | 'bossSlam' | 'bossSplit' | 'bossJoin' | 'bossDie' | 'bossCrash' | 'bossBlast'
+  | 'hurt' | 'down' | 'ghost' | 'revive' | 'heal' | 'heart' | 'step' | 'stepGrass' | 'stepWood'
   | 'doorLock' | 'doorOpen' | 'plate' | 'mirror' | 'crystal' | 'lever' | 'brazier' | 'spike' | 'chest' | 'chop' | 'timberCrack' | 'timberFall' | 'sprout' | 'grunt' | 'carry' | 'throw' | 'break' | 'stairs' | 'solved' | 'roomClear' | 'wipe' | 'win' | 'ping' | 'camp'
   | 'surge' | 'flood' | 'charge' | 'bell' | 'taken' | 'back' | 'cueDrip' | 'cueChain' | 'cueFire' | 'cueWind' | 'cueRat' | 'cueChoir' | 'gateOk' | 'gateBad' | 'guide' | 'knock' | 'coffinBreak' | 'snuff' | 'unmask' | 'puff' | 'swap' | 'clothOn' | 'clothOff' | 'cross' | 'grate' | 'whisper' | 'heartbeat'
   | 'hush' | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'rootDig' | 'woodCreak' | 'fruitRoll' | 'fruitBonk' | 'heartOpen' | 'soulTurn' | 'soulHome'
@@ -218,11 +218,13 @@ export type Track = 'menu' | 'explore' | 'fight' | 'puzzle' | 'boss' | 'camp' | 
 /** tiếng nền chương 3: rừng sớm có chim, rừng im chỉ còn gió, sông, làng đêm mưa */
 export type Bed = 'dawn' | 'hush' | 'river' | 'rain' | 'fest' | 'pass' | 'den' | 'lake';
 export interface AudioApi {
-  /** gọi sau cử chỉ đầu tiên */ unlock(): void;
+  /** gọi ở mỗi cử chỉ */ unlock(): AudioContext;
   /** at = null: tiếng giao diện, không định vị */ play(k: SoundKey, at?: V2 | null, o?: { vol?: number; rate?: number }): void;
   /** ánh xạ sự kiện trận đấu sang tiếng, main.ts gọi cho mọi sự kiện */ event(e: GameEvent, clsOf: (id: number) => ClassId, at: (id: number, foe: boolean) => V2 | null, me: number): void;
-  track(t: Track): void; listener(p: V2, yaw: number): void; volume(p: Prefs): void;
+  /** `last`: trùm đã sang đoạn cuối */ track(t: Track, last?: boolean): void; listener(p: V2, yaw: number): void; volume(p: Prefs): void;
   /** tiếng nền đang chạy, null = không có; main.ts gọi mỗi khung */ bed(b: Bed | null): void;
+  /** diện mạo tầng đang chơi (null = ở ngoài tầng): chọn bài, vang, tiếng hang; `tracks` = các cảnh của tầng, để tải sẵn bài */ place(look: LookId | null, tracks?: Track[]): void;
+  /** tướng của chính mình đang ở `p` (null = không bước): phát tiếng chân */ walk(p: V2 | null): void;
   /** nhạc lùi còn `to` (0..1) trong `sec` giây */ duck(to: number, sec: number): void;
   /** mất tiếng báo đòn: nghe như bịt tai */ muffle(on: boolean): void;
 }

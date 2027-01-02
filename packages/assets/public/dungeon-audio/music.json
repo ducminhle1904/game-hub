@@ -1,0 +1,46 @@
+{
+  "greek": {
+    "start": 0.2,
+    "end": 101.143401
+  },
+  "calm": {
+    "start": 0.2,
+    "end": 196.8
+  },
+  "pursuit": {
+    "start": 0.2,
+    "end": 108.2
+  },
+  "qazi": {
+    "start": 0.2,
+    "end": 229.4
+  },
+  "greekBoss": {
+    "start": 0.2,
+    "end": 96.2
+  },
+  "epicBoss": {
+    "start": 0.2,
+    "end": 123.628594
+  },
+  "mystic": {
+    "start": 0.2,
+    "end": 113.702041
+  },
+  "temple": {
+    "start": 0.2,
+    "end": 82.7
+  },
+  "shrine": {
+    "start": 0.2,
+    "end": 51.1
+  },
+  "forest": {
+    "start": 0.2,
+    "end": 90.261859
+  },
+  "cave": {
+    "start": 0.2,
+    "end": 94.509751
+  }
+}

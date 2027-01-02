@@ -39,10 +39,10 @@ export class Music {
     const d = this.noise.getChannelData(0);
     for (let i = 0, lp = 0; i < d.length; i++) { lp += 0.04 * (Math.random() * 2 - 1 - lp); d[i] = lp * 3 * Math.min(1, i / 4000, (d.length - i) / 4000); }
   }
-  set(t: Track) {
+  /** null = im: nhạc thu sẵn đang lo */ set(t: Track | null) {
     if (t === this.track) return;
     this.track = t;
-    const c = this.c, now = c.currentTime, old = this.cur, song = SONGS[t];
+    const c = this.c, now = c.currentTime, old = this.cur;
     if (old) {
       old.out.gain.cancelScheduledValues(now);
       old.out.gain.setValueAtTime(old.out.gain.value, now);
@@ -50,7 +50,9 @@ export class Music {
       old.wind.stop(now + FADE);
       setTimeout(() => old.out.disconnect(), (FADE + 3) * 1000);
     }
-    const out = c.createGain();
+    this.cur = null;
+    if (!t) return;
+    const song = SONGS[t], out = c.createGain();
     out.gain.setValueAtTime(0, now); out.gain.linearRampToValueAtTime(1, now + FADE); out.connect(this.dest);
     const wind = c.createBufferSource(), wg = c.createGain(), bp = c.createBiquadFilter(), lfo = c.createOscillator(), depth = c.createGain();
     wind.buffer = this.noise; wind.loop = true; bp.type = 'bandpass'; bp.frequency.value = 380; bp.Q.value = 1.4;

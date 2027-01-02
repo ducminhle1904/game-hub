@@ -1,7 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { cues, type CueCtx } from '../client/src/audio/events.ts';
 import { createAudio } from '../client/src/audio/index.ts';
+import { Score, SONG_GAIN, songOf } from '../client/src/audio/score.ts';
+import type { LookId } from '../shared/chapters.ts';
 import { SOURCES } from '../client/src/audio/sounds.ts';
 import { render } from '../client/src/audio/synth.ts';
 import { fallOf } from '../shared/chapters.ts';
@@ -21,7 +23,7 @@ afterAll(() => vi.unstubAllGlobals());
 describe('âm thanh', () => {
   it('mọi SoundKey có nguồn phát được', () => {
     for (const [k, s] of Object.entries(SOURCES)) {
-      expect(s.file || s.synth, k).toBeTruthy();
+      expect(s.file || s.synth || s.own, k).toBeTruthy();
       if (s.file) expect(manifest[s.file]?.length, `${k} -> ${s.file}`).toBeGreaterThan(0);
       if (s.synth) {
         const data = render(s.synth, 22050);
@@ -86,34 +88,100 @@ describe('âm thanh', () => {
     for (const [kind, st] of quiet) expect(cues(o(kind, st), ctx), `${kind} ${st}`).toEqual([]);
   });
 
-  it('phát được khi đã mở tiếng', () => {
+  it('phát được khi đã mở tiếng', async () => {
     const node = (): any => new Proxy({ gain: param(), frequency: param(), Q: param(), pan: param(), playbackRate: param(), threshold: param(), ratio: param(), attack: param(), release: param() } as any, {
       get: (t, p) => (p in t ? t[p] : p === 'connect' ? (n: unknown) => n : () => {}), set: (t, p, v) => { t[p] = v; return true; },
     });
-    const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} });
+    const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, setValueCurveAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} });
     let started = 0;
     vi.stubGlobal('AudioContext', class {
       currentTime = 0; sampleRate = 8000; state = 'running'; destination = node();
       createBuffer(_: number, len: number, sr: number) { const d = new Float32Array(len); return { duration: len / sr, getChannelData: () => d, copyToChannel() {} }; }
       createBufferSource() { const n = node(); n.start = () => { started++; }; return n; }
-      createGain = node; createBiquadFilter = () => node(); createStereoPanner = node; createWaveShaper = node; createDynamicsCompressor = node; createOscillator = node;
+      createGain = node; createBiquadFilter = () => node(); createStereoPanner = node; createWaveShaper = node; createDynamicsCompressor = node; createOscillator = node; createConvolver = node;
+      decodeAudioData = async () => ({ duration: 1 });
     });
-    vi.stubGlobal('fetch', () => Promise.reject(new Error('không tải trong test')));
+    // chỉ file hiệu ứng riêng là tải được
+    vi.stubGlobal('fetch', async (url: string) => { if (!url.startsWith('/dungeon-audio/sfx/')) throw new Error('không tải trong test'); return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) }; });
     vi.useFakeTimers();
     const audio = createAudio();
     audio.unlock();
+    await vi.advanceTimersByTimeAsync(10);
     for (const t of ['menu', 'explore', 'fight', 'puzzle', 'boss', 'camp', 'dark'] as const) { audio.track(t); vi.advanceTimersByTime(400); }
     for (const e of events) expect(() => audio.event(e, () => 'mage', () => ({ x: 0, z: 0 }), 1)).not.toThrow();
     for (let i = 0; i < 10; i++) audio.play('solved');
     expect(started).toBeGreaterThan(20);
     const count = (fn: () => void) => { const n = started; fn(); return started - n; };
     audio.muffle(true);
-    for (const k of ['foeSwing', 'foeShoot', 'foeCast', 'skullFuse'] as const) expect(count(() => audio.play(k)), k).toBe(0);
+    for (const k of ['foeSwing', 'foeShoot', 'foeCast', 'warn', 'skullFuse'] as const) expect(count(() => audio.play(k)), k).toBe(0);
     expect(count(() => audio.event({ k: 'tele', tid: 5, kind: 'stack', shape, yaw: 0, t0: 0, t1: 1, ...base }, () => 'mage', () => null, 1))).toBe(0);
     expect(count(() => audio.play('bell'))).toBeGreaterThan(0);
     audio.muffle(false);
     expect(count(() => audio.play('foeCast'))).toBeGreaterThan(0);
+    // đủ 32 tiếng to đang kêu: tiếng thường nhỏ hơn bị từ chối, tiếng báo đòn thì không
+    for (const k of Object.keys(SOURCES) as SoundKey[]) if (!['foeSwing', 'foeShoot', 'foeCast', 'warn', 'skullFuse', 'mark'].includes(k)) for (let i = 0; i < 2; i++) audio.play(k, null, { vol: 2 });
+    expect(count(() => audio.play('mark', null, { vol: 0.1 }))).toBe(0);
+    expect(count(() => audio.play('warn', { x: 20, z: 0 }, { vol: 0.1 }))).toBeGreaterThan(0);
     vi.useRealTimers();
+  });
+});
+
+const LOOKS_ALL: LookId[] = ['crypt', 'rite', 'throne', 'tide', 'sleep', 'lantern', 'grove', 'river', 'village', 'fair', 'pass', 'foxden'];
+const TRACK_ALL = ['menu', 'camp', 'explore', 'fight', 'wake', 'sleep', 'puzzle', 'boss', 'dark'] as const;
+/** context giả đủ cho Score: ghi lại bài nào đã phát */
+function fakeScore(get: (url: string) => Promise<unknown>) {
+  const param = () => ({ value: 0, setValueCurveAtTime() {} }), started: string[] = [], synth: (string | null)[] = [];
+  const node = () => ({ gain: param(), connect: (n: unknown) => n, disconnect() {} });
+  const c = { currentTime: 0, createGain: node, createBufferSource: () => { const s = { ...node(), buffer: null as any, start() { started.push(s.buffer.name); }, stop() {} }; return s; }, decodeAudioData: async (b: any) => ({ name: b.name }) };
+  vi.stubGlobal('fetch', async (url: string) => {
+    await get(url);
+    const name = /([^/]+)\.mp3$/.exec(url)?.[1];
+    return { ok: true, json: async () => Object.fromEntries(Object.keys(SONG_GAIN).map((k) => [k, { start: 1, end: 9 }])), arrayBuffer: async () => ({ name, slice: () => ({ name }) }) };
+  });
+  return { score: new Score(c as unknown as AudioContext, node() as unknown as AudioNode, { set: (t) => { synth.push(t); } }), started, synth };
+}
+const settle = () => new Promise((r) => setTimeout(r, 5));
+
+describe('nhạc thu sẵn', () => {
+  it('mỗi diện mạo, mỗi cảnh ra đúng bài', () => {
+    const table = Object.fromEntries(LOOKS_ALL.map((l) => [l, TRACK_ALL.map((t) => songOf(t, l) ?? '-').join(' ')]));
+    const ch4 = 'greek greek - - - - - - -', row = (e: string, f: string) => `greek greek ${e} ${f} ${f} shrine mystic greekBoss -`;
+    expect(table).toEqual({
+      crypt: row('greek', 'pursuit'), rite: row('calm', 'pursuit'), throne: row('calm', 'pursuit'), tide: row('temple', 'qazi'), lantern: row('temple', 'qazi'),
+      sleep: row('shrine', 'pursuit'), grove: row('forest', 'pursuit'), river: row('forest', 'qazi'), village: row('forest', 'pursuit'), fair: ch4, pass: ch4, foxden: ch4,
+    });
+    expect([songOf('boss', 'crypt', true), songOf('boss', 'fair', true), songOf('menu', null), songOf('fight', null)]).toEqual(['epicBoss', null, 'greek', null]);
+    for (const l of LOOKS_ALL) for (const t of TRACK_ALL) for (const end of [false, true]) { const n = songOf(t, l, end); if (n) expect(SONG_GAIN[n], n).toBeGreaterThan(0); }
+  });
+
+  it('bài tải chậm mà cảnh đã đổi thì không phát', async () => {
+    let release = () => {};
+    const slow = new Promise<void>((r) => { release = r; });
+    const { score, started } = fakeScore((url) => (url.includes('pursuit') ? slow : Promise.resolve()));
+    score.set('fight', 'crypt');
+    score.set('puzzle', 'crypt');
+    await settle();
+    release();
+    await settle();
+    expect(started).toEqual(['mystic']);
+  });
+
+  it('tải hỏng thì phát nhạc tổng hợp, đang tải thì chưa', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { score, started, synth } = fakeScore((url) => (url.includes('greek.mp3') ? Promise.reject(new Error('mất mạng')) : Promise.resolve()));
+    score.set('menu', null);
+    expect(synth).toEqual([]);
+    await settle();
+    expect([started, synth]).toEqual([[], ['menu']]);
+    vi.restoreAllMocks();
+  });
+
+  it('báo đòn đi tiếng warn, và file riêng nào code gọi cũng có thật', () => {
+    const ctx: CueCtx = { clsOf: () => 'warrior', at: () => null, me: 1, foes: new Map(), teles: new Map() };
+    expect(cues({ k: 'tele', tid: 1, kind: 'danger', el: 'ice', shape: { k: 'circle', r: 2 }, x: 1, z: 2, yaw: 0, t0: 0, t1: 1 }, ctx)).toEqual([['warn', { x: 1, z: 2 }, 1, 1.3]]);
+    const has = (p: string) => existsSync(new URL(`../../../packages/assets/public/dungeon-audio/${p}`, import.meta.url));
+    for (const n of Object.values(SOURCES).flatMap((s) => s.own ?? [])) expect(has(`sfx/${n}.mp3`), n).toBe(true);
+    for (const n of Object.keys(SONG_GAIN)) expect(has(`music/${n}.mp3`), n).toBe(true);
   });
 });
 
