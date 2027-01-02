@@ -29,7 +29,7 @@ export class Debt {
   private s: Sim; private foes: Foes; private smoke: Smoke; private host: DebtHost;
   constructor(s: Sim, foes: Foes, smoke: Smoke, host: DebtHost) { this.s = s; this.foes = foes; this.smoke = smoke; this.host = host; }
 
-  clear(): void { this.busy = this.cloaked = false; this.cat = this.bite = this.walk = null; this.list = []; this.hensUntil = this.pinAt = this.glare = this.still = 0; this.nod = false; this.told = this.hide = null; }
+  clear(): void { this.busy = this.cloaked = false; this.cat = this.bite = this.walk = null; this.list = []; this.risen.clear(); this.hensUntil = this.pinAt = this.glare = this.still = 0; this.nod = false; this.told = this.hide = null; }
   private after(t: number, fn: () => void): void { this.list.push({ at: this.s.now + t, fn }); this.list.sort((a, b) => a.at - b.at); }
   private tell(k: Foe, n: number, dur: number, at: V2 = k): void { this.told = this.host.say(k, 'debt', dur, at, n); }
   private stage(x: readonly number[]): V2 { return spot(this.host.hall, x[0], x[1]); }

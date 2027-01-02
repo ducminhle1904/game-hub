@@ -158,6 +158,13 @@ describe('món nợ với con cọp', () => {
     t.until(() => t.players[0].life === 'up'); t.enter(); expect(t.king.hp).toBe(t.king.mhp);
     const n = steps(t).length; t.phase(3); t.until(() => !t.fox.debt.busy); t.run(0.1); expect(steps(t).slice(n)).toEqual([1, 2, 3, 4, 5, 8]);
   });
+  it('gục trong cảnh thì được dựng dậy một lần; gục hẳn rồi đánh lại thì lần sau vẫn được một lần', () => {
+    const t = hall(['warrior'], { fate: 'slain' }), p = t.players[0], drop = () => { p.invulnUntil = 0; t.g.hurtPlayer(p, 9999, { pure: true }); t.run(0.2); return p.life === 'up'; };
+    const hens = () => { const n = steps(t).length; t.phase(3); t.until(() => steps(t).slice(n).includes(DEBT.hens)); t.run(0.2); };
+    hens(); expect([drop(), drop()]).toEqual([true, false]);
+    expect(t.until(() => !t.fox.king, 12)).toBe(true); t.until(() => p.life === 'up'); t.enter();
+    hens(); expect(drop()).toBe(true);
+  });
   it('vào lại giữa cảnh: nhận đúng đoạn, đúng bước, đúng chỗ kiệu, với giờ gốc; không làm cảnh diễn lại', () => {
     const t = hall(['warrior', 'mage'], { fate: 'slain' }); t.phase(3); t.until(() => steps(t).includes(DEBT.cloak)); t.run(0.3);
     const got: Ev[] = []; const send = t.g.evTo.bind(t.g); t.g.evTo = (p, e) => { if (e.k === 'fox') got.push(e); send(p, e); }; t.fox.resync(t.players[1]);
