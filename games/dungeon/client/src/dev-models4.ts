@@ -17,14 +17,15 @@ const LOOK: Record<Set4, string[]> = { fair: ['fair', 'grove'], pass: ['pass', '
 /** màu của phần tự sáng, không ghi thì là màu đèn lồng */
 const LIT: Record<string, [number, number]> = {
   ball_glow: [0xffe2a0, 0.9], goal_fair_glow: [0xffc040, 1.5], goal_fox_glow: [0xc070ff, 1.7], cave_mouth_glow: [0xffb050, 2], turn_straight_glow: [0x8fe0ff, 1.4], turn_curve_glow: [0x8fe0ff, 1.4], marker_glow: [0xffd070, 1.6],
-  censer_glow: [0xff7a30, 2], burrow_glow: [0xffc070, 1.1], crystal_a_glow: [0x60e8ff, 1.5], crystal_b_glow: [0x60e8ff, 1.5], plinth_glow: [0xff6a80, 1.5], throne_glow: [0xc890ff, 1.5],
+  censer_glow: [0xff7a30, 2], burrow_glow: [0xffc070, 1.1], crystal_a_glow: [0x60e8ff, 1.5], crystal_b_glow: [0x60e8ff, 1.5], plinth_glow: [0xff6a80, 1.5], throne_glow: [0xc890ff, 1.5], shoji_glow: [0xffdca8, 0.75], kitsunebi_glow: [0x2f8cff, 1.15],
 };
 interface At { y?: number; ry?: number; rx?: number; rz?: number; s?: number; sx?: number; to?: THREE.Object3D; lit?: [number, number]; /** màu nhân cho lưới trắng xám */ tone?: number }
 
 export async function showModels4(h: Models4Host): Promise<{ yaw: number; dist: number; pitch: number }> {
   const { q, gfx } = h, id = q.get('id'), set = q.get('set') ?? 'fair', file = (id ? q.get('file') ?? 'fair' : set === 'gear' ? 'fair' : set) as Set4, st = q.get('st') ?? '', bare = q.has('bare');
   const geo = new Map<string, THREE.BufferGeometry>();
-  for (const f of set === 'gear' ? (['fair', 'pass', 'den'] as const) : [file]) for (const [name, g] of await loadSolids(f)) geo.set(name, name === 'hide' ? lined(g) : g);
+  for (const f of set === 'gear' ? (['fair', 'pass', 'den'] as const) : file === 'pass' ? [file] : [file, 'pass' as const]) // tầng nào cũng nạp pass.glb
+    for (const [name, g] of await loadSolids(f)) geo.set(name, name === 'hide' ? lined(g) : g);
   const looks = LOOKS as Record<string, FloorLook>, look = LOOK[file].find((l) => looks[l])!;
   gfx.setBiome({ look: look as never }); gfx.setQuality((q.get('q') ?? 'high') as never);
   const white = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); white.needsUpdate = true;
@@ -80,6 +81,7 @@ export async function showModels4(h: Models4Host): Promise<{ yaw: number; dist: 
     both('lanterns', -5, -4.6, { y: 4.2 }); both('lanterns', 5.6, -5, { y: 4.2 });
     add('flagpole', -11, -3.5); add('flag', -11, -3.5, { y: 5 }); add('pennant', 10.4, -5.4); add('pennant', -12.4, 1.5, { ry: 0.6 });
     add('drum_big', 10.2, -0.4, { ry: -0.45 }); add('mask_rack', -9.2, 1.6, { ry: 0.5 }); add('hide_rack', 9.6, 4.4, { ry: -0.5 }); if (st !== 'taken') add('hide', 9.6, 4.4, { ry: -0.5 });
+    for (const [x, z, ry] of [[-13, -7.5, 0], [11.4, -9, 2], [13.5, 2, 4]]) { add('sakura', x, z, { ry }); add('sakura_top', x, z, { ry }); }
     party([[-2.2, 3.4], [2.4, 3.6], [-4.6, 4], [0.4, 5]]);
     h.focus.set(0, 0.6, -1); return view(32);
   }
@@ -90,6 +92,9 @@ export async function showModels4(h: Models4Host): Promise<{ yaw: number; dist: 
     both('cave_mouth', 4.6, -7.5); for (const [n, x] of [['cliff_a', -13], ['cliff_b', -7], ['cliff_a', -1.6], ['cliff_b', 11.5]] as const) add(n, x, -7.6 - (n === 'cliff_b' ? 0.5 : 0));
     for (let i = -2; i <= 2; i++) add('ledge', i * 6, 9);
     for (const [x, z, s] of [[-11.5, -4, 1], [-3.2, -5, 0.8], [12.6, -3, 1.05], [-13, 5, 0.9]]) pine(x, z, s, x);
+    for (const [x, z, ry] of [[-9.6, -5.2, 0], [9.2, -4, 2.2]]) { add('maple', x, z, { ry }); add('maple_top', x, z, { ry }); }
+    add('torii', -3.4, -3.6, { ry: 0.5 }); for (let i = 0; i < 3; i++) add('torii_small', 13.4, 0.4 - i * 1.7); add('shimenawa', 4.6, -6.2, { y: 4.15 });
+    both('toro', 1.2, -3.2); both('toro', -12, 1.8); add('fox_statue', 2.4, -5.2); add('fox_statue', 7, -5.2, { sx: -1 });
     party([[-3.8, 2.6], [1.2, 2.2], [-0.6, 4], [3, 6.4]]);
     h.focus.set(0, 0.8, 0); return view(34);
   }
@@ -99,6 +104,9 @@ export async function showModels4(h: Models4Host): Promise<{ yaw: number; dist: 
     both('feast', 7, -3.6, { ry: -0.25 }); for (const s of [-1, 1]) { both('candle', s * 3.4, -6.6); both('candle', s * 2.9, -0.6, { s: 0.8 }); add('couplet', s * 5.2, -8.6, { y: 4.1 }); both('lamp_hy', s * 2.6, -7.8, { y: 4.6 }); }
     add('stalac_a', -7.2, -7.6); add('stalac_b', 8.6, -7.8); add('stalac_b', -11.6, 1.2, { ry: 2 }); both('crystal_a', -6.2, -5.2); both('crystal_b', 10.8, -1); both('crystal_b', -9, 3.4, { ry: 2 }); both('crystal_a', 5.6, -6.6, { s: 0.7, ry: 1 });
     add('trap_frame', -5.6, 5.4); add('trap_door', -5.6, 5.4 - 1.05, { y: 0.12, rx: -1.9 }); add('trap_water', -5.6, 5.4);
+    for (const x of [-9.2, -6.6, 6.6, 9.2]) both('shoji', x, -10.4); add('byobu', -5.4, -1.2, { ry: 0.5 }); add('shimenawa', 0, -8.3, { y: 5 });
+    for (let i = 0; i < 6; i++) add('tatami', 5.6 + (i % 2) * 1.9, 5.4 + Math.floor(i / 2) * 0.95);
+    for (const [x, z] of [[-7.6, 1.6], [4.6, -8.6], [-10.6, 5.6], [10.4, 0.8]]) add('higanbana', x, z); for (const [x, z] of [[-4.4, -4.4], [4.8, -1.4], [0.2, 5.6]]) add('kitsunebi_glow', x, z, { y: 1.3 });
     party([[-1, 3.2], [1.6, 3.6], [-3, 4.4], [4.4, 4.4]]);
     h.focus.set(0, 0.8, -1); return view(32);
   }

@@ -2,7 +2,7 @@
 
 | Node | Gốc | Ghi chú |
 |---|---|---|
-| marker, marker_glow | chân cọc | cọc tiêu đá cao 2 m, đầu đỏ, mũi tên đá chỉ +X; glow là nét khắc và viên ngọc, sáng lên khi kiệu đã qua mốc |
+| marker, marker_glow | chân cọc | cọc tiêu đá cao 2 m, chỏm mái đá đen, quấn dây thiêng treo giấy trắng, mũi tên đá chỉ +X; glow là nét khắc và viên ngọc, sáng lên khi kiệu đã qua mốc |
 | turn_base | tâm mâm | vành đá cố định bán kính 2,35 m, cao 0,14 m, có bốn khấc ngang cửa đường |
 | turn_straight, turn_straight_glow | tâm mâm | mâm xoay bán kính 1,95 m, rãnh đi thẳng theo trục X; glow là lòng rãnh |
 | turn_curve, turn_curve_glow | tâm mâm | cùng mâm, rãnh cong nối -X với +Z của game; xoay mâm quanh Y từng nấc 90 độ |
@@ -24,7 +24,8 @@ ON = {'foot': ['ground'], 'shaft': ['foot'], 'arrow': ['shaft'], 'ring': ['groun
 
 
 def marker():
-    out = [named('foot', rock(random.Random(3), (0, 0, -0.007), (0.95, 0.8, 0.36), STONE_D, n=7, top=MOSS)), named('shaft', lathe([(0.34, 0.2), (0.3, 1.1), (0.26, 1.16)], 4, STONE, phase=0.5, top=True, angle=25)), lathe([(0.31, 1.1), (0.33, 1.28), (0.05, 1.5)], 4, RED, phase=0.5, bottom=True, top=False, angle=25)]
+    out = [named('foot', rock(random.Random(3), (0, 0, -0.007), (0.95, 0.8, 0.36), STONE_D, n=7, top=MOSS)), named('shaft', lathe([(0.34, 0.2), (0.3, 1.1), (0.26, 1.16)], 4, STONE, phase=0.5, top=True, angle=25)), lathe([(0.34, 1.1), (0.42, 1.16), (0.38, 1.24), (0.05, 1.5)], 4, lambda i, p: LACQ if i < 4 else LACQ_L, phase=0.5, bottom=True, top=False, angle=25),
+           lathe([(0.3, 0.5), (0.38, 0.55), (0.3, 0.6)], 4, lambda i, p: STRAW if i % 2 else STRAW_D, phase=0.5, top=False, angle=25), shide((-0.13, -0.26, 0.55), 0.42), shide((0.15, -0.26, 0.55), 0.42)]
     out.append(named('arrow', prism([(-0.5, 0.72), (0.4, 0.72), (0.4, 0.62), (0.78, 0.83), (0.4, 1.04), (0.4, 0.94), (-0.5, 0.94), (-0.38, 0.83)], 0.12, STONE_L, at=(0, -0.26, 0), rot=(-0.06, 0, 0))))
     for s, r in ((-1, 0.2), (1, 0.15)):
         out.append(lump(f'pebble{s}', (s * 0.42, -0.3 * s, r * 0.5), (r * 1.3, r, r), (STONE_D, STONE, STONE_L), 20 + s, sub=0))
@@ -49,7 +50,7 @@ def turn():
     for q in range(4):  # bốn cọc thấp hai bên khấc, chỉ chỗ đường nối vào
         for d in (-0.34, 0.34):
             a = q * math.pi / 2 + d
-            base.append(lathe([(0.13, 0.1), (0.12, 0.34), (0.04, 0.44)], 5, lambda i, p: RED if p.z > 0.34 else STONE_L, at=(2.18 * math.cos(a), 2.18 * math.sin(a), 0), angle=25))
+            base.append(lathe([(0.13, 0.1), (0.12, 0.34), (0.04, 0.44)], 5, lambda i, p: SON if p.z > 0.34 else STONE_L, at=(2.18 * math.cos(a), 2.18 * math.sin(a), 0), angle=25))
     # stroke nằm ngửa: trục z của nét thành -y của Blender, tức +z của game
     straight = slab(1.95, [(-1.9, 0), (1.9, 0)])
     arc = [(-1.9, 0.0), (-1.45, 0.05), (-0.9, 0.3), (-0.3, 0.9), (-0.05, 1.45), (0.0, 1.9)]
