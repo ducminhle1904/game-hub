@@ -10,7 +10,7 @@ Mục lục: Ngân sách · Lớp nào tốn bao nhiêu · Tìm chỗ tốn · �
 | Sảnh | 2,2 đến 2,3 | không có | 1,0 | 21 đến 22 | 137 |
 | Câu Cá | 3,1 đến 4,0 | 2,4 đến 3,0 | 1,4 đến 2,0 | 36 đến 58 | 155 đến 222 |
 | Prop Hunt | 3,7 đến 4,7 | 3,1 đến 3,8 | 1,6 đến 1,8 | 43 đến 45 | 111 đến 279 |
-| Hầm Ngục | 3,8 đến 4,2 | 2,3 đến 2,7 | 2,1 đến 2,5 | 29 đến 34 | 107 đến 120 |
+| Hầm Ngục (02/01/2027) | 4,2 đến 5,1 | 2,3 đến 3,7 | 2,3 đến 3,1 | 44 đến 64 | 95 đến 233 |
 | Đường Về | 3,3 đến 3,5 | 1,8 đến 1,9 | 1,6 đến 1,7 | 29 đến 36 | 238 đến 274 |
 
 Cảnh mới giữ dưới **5 ms ở `high`, 4 ở `medium`, 2,5 ở `low`, 60 lệnh vẽ, 280 nghìn tam giác**; game nào ghi ngân sách riêng trong `CLAUDE.md` của nó thì theo đó. Lệnh vẽ và tam giác tính cả lượt vẽ bóng, không tính khoảng 19 lượt phủ màn hình của hậu kỳ. Đây là máy mạnh, máy người chơi chậm hơn nhiều lần: số chỉ để so cảnh này với cảnh kia, đừng đổi ra FPS. Máy khác thì đo lại vài cảnh có sẵn để lấy mốc.
@@ -28,6 +28,9 @@ Cảnh mới giữ dưới **5 ms ở `high`, 4 ở `medium`, 2,5 ở `low`, 60 
 | Quầng, vệt nắng, sương (`air`) | tới 0,16 |
 | Bloom | 0,02 đến 0,19 |
 | Mờ mép (`tilt`) | 0,07 |
+| Gộp khung (`taa`) ở Hầm Ngục, đã tính cả phần bớt nhờ bỏ `msaa` | 0,65 đến 0,95 |
+| Nhoè chuyển động (`shutter`) | 0,25 đến 0,28 |
+| Bóng thật của hai ngọn đuốc (`ao.maps`) | 0,05 đến 0,17 |
 
 Hạ `ao` từ 4 xuống 3 chỉ bớt 0 đến 0,14 ms: muốn rẻ hẳn thì phải tắt. Phần còn lại, thường quá nửa, là vẽ chính cảnh của game.
 
@@ -51,8 +54,9 @@ Lệnh thứ hai mất chừng 45 giây cho mỗi cảnh ở mỗi mức, nên c
 | Nhiều `PointLight` | three tính mọi đèn ở mọi điểm ảnh. Đèn nhỏ thay bằng vật tự sáng, hoặc tính trong shader rồi khai ở `air.extra` |
 | `ao` tốn ở `medium` | `ao: 0` ở mức đó, như Hầm Ngục và Đường Về |
 | `ao` tốn ở `high` | Tắt là mất cả bóng chân, ánh sáng dội và bóng của đèn, cảnh phẳng hẳn đi: để sau cùng, bớt ở vật tốn nhất trước |
-| Mật độ điểm ảnh tốn ở `high` | `dpr: 1` ở mức đó, đặt ảnh trước và sau cạnh nhau rồi mới chốt: chữ và mép vật mềm đi thấy được |
+| Mật độ điểm ảnh tốn ở `high` | Có `taa` thì hạ tới `dpr: 0.85` vẫn nét: màn Retina của Hầm Ngục từ 7,9 còn 4,1 ms. Không có thì `dpr: 1` ở mức đó, đặt ảnh trước và sau cạnh nhau rồi mới chốt: chữ và mép vật mềm đi thấy được |
 | Chậm dần khi chơi lâu | Rò: so `renderer.info.memory` sau vài lần đổi cảnh, tìm chỗ thiếu `dispose()` |
+| Hoa văn tính bằng nhiễu trong shader mà không đổi theo thời gian | Vẽ sẵn ra một ảnh lúc dựng cảnh, như vũng trăng ở `moon.ts` của Hầm Ngục: bớt 0,3 đến 0,6 ms |
 | Chỉ chậm lúc đánh nhau | Khói, hạt to sát camera: skill `game-vfx` |
 
 ## Đứng trang, hiện trễ
