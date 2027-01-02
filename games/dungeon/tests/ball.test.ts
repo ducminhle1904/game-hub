@@ -6,11 +6,12 @@ import { Balls } from '../server/ball.ts';
 import type { Play } from '../server/ball.ts';
 import { makeDungeon } from '../server/def.ts';
 import type { Game } from '../server/game.ts';
+import { useKey } from '../server/items.ts';
 import { Player } from '../server/player.ts';
 import { falls, goalsOf, hotLane, pitchOf, puttShot, puttYaw, shotsOf, speedOf, trace } from '../shared/ball.ts';
 import type { PuttDef } from '../shared/ball.ts';
 import { BALL, CLASS_IDS, CLASSES, DT, MOVE, PUZZLE } from '../shared/config.ts';
-import { SCENE, sceneTime, scenePose } from '../shared/fair-scene.ts';
+import { beatTime, SCENE, sceneTime, scenePose } from '../shared/fair-scene.ts';
 import { buildFloor } from '../shared/floors/index.ts';
 import { inShape } from '../shared/shapes.ts';
 import { BTN, EF } from '../shared/types.ts';
@@ -323,6 +324,44 @@ describe('cảnh cuối tầng', () => {
     expect(told).toEqual([`2 scene ${scenes[0].t}`]);
     expect(s.players.every((p) => !p.held && p.life === 'up')).toBe(true);
   });
+  /** đứng ngay cổng xuống tầng và bấm E liên tục; trả về số giây tới lúc sang được (null = không sang) */
+  const rush = (s: ReturnType<typeof fair>, sec: number, each: (t: number) => void = () => {}) => {
+    const gate = s.g.floor.objs.find((o) => o.kind === 'stairs')!, from = s.g.now; let out: number | null = null;
+    s.tick(sec, () => { if (out !== null) return; const t = s.g.now - from; each(t); const p = s.players[0]; if (p.life === 'up') { s.put(p, gate.x, gate.z + 1.2); useKey(s.g, p); } if (s.g.phase !== 'floor') out = t; });
+    return out as number | null;
+  };
+  it.each(['saved', 'slain'] as const)('%s: chạy trước đồng đội tới cổng bấm E liên tục cũng phải xem hết nhịp chính, xong là mở ngay chứ không bắt xem hết cảnh', (fate) => {
+    for (const team of [['warrior'], ['warrior', 'mage', 'healer', 'archer']] as ClassId[][]) {
+      const s = fair(3, 'Sân Cầu', team, fate), S = s.g.floor.ball!.scene, out = rush(s, 12);
+      const beat = s.events.find((e) => e.k === 'fox' && e.what === 'scene') as Extract<GameEvent, { k: 'fox' }>;
+      expect(scenePose(S, fate, beatTime(S, fate) - 0.01, s.c)?.act).toBe(fate === 'saved' ? 'bow' : 'wear');
+      expect(out!).toBeGreaterThanOrEqual(beatTime(S, fate) - 2 * DT);
+      expect(out!).toBeLessThan(beatTime(S, fate) + 0.3); expect(out!).toBeLessThan(sceneTime(S, fate)); expect(beat).toBeDefined();
+    }
+  });
+  it('chưa từng gặp cọp: cổng không chờ gì', () => { expect(rush(fair(3, 'Sân Cầu', ['warrior'], 'none'), 2)).toBeLessThan(0.2); });
+  it('gục rồi được cứu, rớt mạng rồi vào lại giữa cảnh: cổng vẫn mở đúng giờ', () => {
+    const s = fair(3, 'Bến Kiệu', ['warrior', 'mage'], 'saved'), [p, q] = s.players, beat = beatTime(s.g.floor.ball!.scene, 'saved');
+    const out = rush(s, 12, (t) => {
+      if (t < beat * 0.3) return;
+      if (t < beat * 0.6) { if (p.life === 'up') { p.hp = 0; p.life = 'down'; p.downUntil = s.g.now + 20; } s.g.resend(q); return; }
+      if (p.life !== 'up') s.g.standUp(p, 0.5, q);
+    });
+    expect(out!).toBeGreaterThan(beat - 1); expect(out!).toBeLessThan(beat + 0.3);
+  });
+  it('lượt đã lưu, tiếp tục từ đầu tầng: vẫn chờ nhịp chính rồi mở', () => {
+    const s = fair(3, 'Sân Cầu', ['warrior'], 'saved'); s.g.resumeRun(1, 3, 2, false, 4, 0, [], 'saved', ['Mận']);
+    for (const q of s.g.floor.rooms) s.g.done.add(q.id);
+    const beat = beatTime(s.g.floor.ball!.scene, 'saved'), out = rush(s, 12);
+    expect(out!).toBeGreaterThan(beat - 0.2); expect(out!).toBeLessThan(beat + 0.3);
+  });
+  it('bot đi trọn tầng, đủ ba số phận và bốn cỡ nhóm: không lượt nào kẹt ở cổng', () => {
+    for (const fate of ['saved', 'slain', 'none'] as const) for (const size of [1, 4]) {
+      const t = setupRun(CLASS_IDS.slice(0, size), 40 + size, 0, `c4:1:${fate}`, false, 4), g = t.g;
+      while (g.running && g.n === 1 && g.phase === 'floor' && t.clock.now < 500) { for (const p of g.players()) if (p.life === 'up') p.hp = p.mhp; t.tick(); t.events.length = 0; }
+      expect(g.phase, `${fate} ${size} người`).toBe('draft');
+    }
+  }, 60_000);
   it('người áo trắng không phải quái: hát ở rìa phòng, có người tới gần thì tan, không ai mất máu', () => {
     const s = fair(3, 'Sân Cầu'); s.put(s.players[0], s.c.x, s.c.z); s.tick(4);
     const song = s.events.find((e) => e.k === 'fox' && e.what === 'sing') as Extract<GameEvent, { k: 'fox' }>; expect(song).toBeDefined(); expect(s.g.foes.size).toBe(0);

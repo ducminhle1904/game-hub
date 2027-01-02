@@ -25,6 +25,23 @@ export class Litter {
   }
 }
 
+/** nón vàng chỉ xuống đầu những con đang giữ kiệu: nhìn là biết đánh con nào */
+export class Pins {
+  readonly mesh: THREE.InstancedMesh; private max: number;
+  constructor(max: number) {
+    this.max = max; this.mesh = new THREE.InstancedMesh(new THREE.ConeGeometry(0.42, 0.9, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe08a).multiplyScalar(1.7) }), max);
+    this.mesh.frustumCulled = false; this.mesh.count = 0;
+  }
+  /** `y` là chỗ mũi nón nhún quanh */
+  set(now: number, at: readonly { x: number; y: number; z: number }[]): void {
+    const n = (this.mesh.count = Math.min(this.max, at.length));
+    for (let i = 0; i < n; i++) this.mesh.setMatrixAt(i, PIN.makeRotationY(now * 1.5).setPosition(at[i].x, at[i].y + 0.3 * Math.sin(now * 5), at[i].z));
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+  dispose(): void { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); this.mesh.dispose(); }
+}
+const PIN = new THREE.Matrix4();
+
 // ── Vầng kiệu ──
 export type Mood = 'wait' | 'go' | 'stop' | 'back';
 const MOODS: Mood[] = ['wait', 'go', 'stop', 'back'];

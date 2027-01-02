@@ -108,6 +108,7 @@ export interface Blow { heavy?: boolean; from?: V2; yaw?: number }
 export interface Part {
   tick(dt: number): void;
   /** người chơi bấm E lên món đồ; true = đã xử lý */ use?(p: Player, o: ObjDef): boolean;
+  /** món chưa cho dùng lúc này: bấm E không ăn, máy người chơi tự nói vì sao */ bars?(o: ObjDef): boolean;
   /** bấm E khi đang khiêng; true = đã cất món theo cách riêng, khỏi đặt xuống */ putDown?(p: Player): boolean;
   /** món ném vừa chạm đất; true = đã lo */ landed?(o: ObjDef, by: Player): boolean;
   /** đạn hoặc đòn của người chơi trúng món đồ (cần gạt, chậu than, thùng nổ, tường nứt) */ struck?(o: ObjDef, by: Player | null, elem?: Elem, blow?: Blow): void;

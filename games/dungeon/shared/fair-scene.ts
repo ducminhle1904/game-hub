@@ -15,6 +15,8 @@ const legTime = (a: V2, b: V2, v: number) => Math.hypot(b.x - a.x, b.z - a.z) / 
 const tigerLegs = (s: BallDef['scene']) => { const [a, b, c] = s.path, T = SCENE.tiger; return [legTime(a, b, T.walk), T.turn, T.bow, legTime(b, c, T.walk), T.board]; };
 const singerLegs = (s: BallDef['scene']) => { const [a, b] = s.path, T = SCENE.singer; return [legTime(a, b, T.walk), T.take, T.wear, T.gone]; };
 export const sceneTime = (s: BallDef['scene'], fate: Fate | undefined): number => (fate === 'saved' ? tigerLegs(s) : fate === 'slain' ? singerLegs(s) : [SCENE.tale]).reduce((a, b) => a + b, 0);
+/** số giây từ đầu cảnh tới lúc xong nhịp chính: cọp cúi đầu xong, hay tấm da đã khoác lên vai. Cổng xuống tầng chờ tới lúc đó; 0 = không có gì phải chờ. */
+export const beatTime = (s: BallDef['scene'], fate: Fate | undefined): number => (!fate || !s.path.length ? 0 : (fate === 'saved' ? tigerLegs(s) : singerLegs(s)).slice(0, 3).reduce((a, b) => a + b, 0));
 
 /** Diễn viên của cảnh ở giây `t` kể từ lúc bắt đầu; null = chưa ra hay đã đi khuất. `crowd` là chỗ người chơi đứng, để nó cúi đầu về phía họ. */
 export function scenePose(s: BallDef['scene'], fate: Fate | undefined, t: number, crowd: V2): ScenePose | null {

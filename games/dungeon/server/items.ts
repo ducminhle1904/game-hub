@@ -68,7 +68,7 @@ export function useKey(g: Game, p: Player): void {
       if (q.life !== 'up') g.standUp(q, CAMP_HEAL, p);
       else heal(g, q, q.mhp * CAMP_HEAL, p);
     }
-  } else if (o.kind === 'stairs') g.nextFloor();
+  } else if (o.kind === 'stairs') { if (!g.parts.list.some((part) => part.bars?.(o))) g.nextFloor(); }
   else for (const part of g.parts.list) if (part.use?.(p, o)) break;
 }
 

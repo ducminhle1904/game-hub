@@ -5,9 +5,10 @@ export const COMMON = [
   'Quái đang ướt mà gặp băng thì đóng băng, bồi thêm đòn nặng là vỡ tan.',
   'Achilles giơ khiên che được cả người nấp ngay phía sau, nhưng gót chân sau lưng vẫn hở.',
   'Vũng dầu gặp lửa là bùng cháy lan rộng.',
-  'Có gục cũng đừng thoát: đồng đội giữ E để cứu, qua được phòng là bạn sống lại.',
   'Thanh vàng dưới máu trùm đầy là nó choáng, dồn đòn ngay lúc đó!',
 ];
+/** lúc gục thì làm gì: đi một mình không có ai cứu */
+export const FALLEN = { team: 'Có gục cũng đừng thoát: đồng đội giữ E để cứu, qua được phòng là bạn sống lại.', solo: 'Đi một mình mà gục thì tốn một lửa hồn để đứng dậy. Hết lửa hồn là hết lượt.' };
 export const OF_FLOOR: Partial<Record<LookId, string[]>> = {
   crypt: ['Bức tường nứt kia mà gặp thùng nổ thì sao nhỉ?'],
   tide: ['Nước lên thì Trụ Sấm nạp điện: đánh vào trụ là giật mọi quái đang ướt.', 'Nước rút là Cá Xương mắc cạn, đánh lúc đó đau gấp rưỡi.'],
@@ -45,9 +46,9 @@ export const OF_FLOOR: Partial<Record<LookId, string[]>> = {
 const OWN = 0.75;
 
 /** Mẹo cho tầng `n` của chương: phần lớn là mẹo của chính tầng, còn lại là mẹo chung và mẹo các tầng đã qua trong chương. */
-export function tipFor(ch: ChapterId, n: number, rand: () => number = Math.random): string {
+export function tipFor(ch: ChapterId, n: number, solo: boolean, rand: () => number = Math.random): string {
   const own = CHAPTERS[ch].floors.slice(0, n).map((f) => OF_FLOOR[f.look] ?? []), here = own[n - 1];
   // chỉ một mẹo thì để chung, kẻo lần nào cũng thấy đúng câu đó
-  const list = here.length > 1 && rand() < OWN ? here : [...COMMON, ...own.flat()];
+  const list = here.length > 1 && rand() < OWN ? here : [...COMMON, solo ? FALLEN.solo : FALLEN.team, ...own.flat()];
   return list[Math.floor(rand() * list.length)];
 }

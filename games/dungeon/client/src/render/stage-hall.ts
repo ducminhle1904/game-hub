@@ -8,7 +8,7 @@ import type { Fate, FloorData, GameEvent, V2 } from '../../../shared/types.ts';
 import type { ActorsApi } from '../contracts.ts';
 import { KieuTrack } from '../kieu-track.ts';
 import { U } from './cutaway.ts';
-import { CURTAIN, HOVER, Litter, Ride } from './litter.ts';
+import { CURTAIN, HOVER, Litter, Pins, Ride } from './litter.ts';
 import { surface } from './materials.ts';
 import { lined } from './stage-ball.ts';
 import { fadeOver } from './tele.ts';
@@ -48,7 +48,7 @@ export class HallView {
   /** cọp đồng minh: id, 0 = chưa có */ cat = 0;
   private box: Litter; private ride: Ride; private saved: boolean; private peek = 0; private home: V2; private dais: V2;
   private hide: THREE.Mesh | null = null; private pelt: THREE.BufferGeometry | null = null; private drop: { t: number; x: number; z: number; /** trượt bao xa */ dx: number; dz: number } | null = null; private torn: Fall[] = []; private burstAt = Infinity;
-  private fog: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; private water: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; private fires: THREE.InstancedMesh; private pins: THREE.InstancedMesh;
+  private fog: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; private water: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; private fires: THREE.InstancedMesh; private pins: Pins;
   private sungAt = -1; private clearAt = -1; private wonAt = -1; private phaseAt = -99; private cloakAt = -1; private burntAt = -1; private tone = new THREE.Color(TONE[0]);
   private moved = -1; private carried = false; private plan: { at: number; fn: (a: ActorsApi) => void }[] = []; private tailsSet = 0;
   constructor(f: FloorData, pass: Geos, fair: Geos, fate: Fate | undefined) {
@@ -68,15 +68,15 @@ export class HallView {
     const flame = new THREE.LatheGeometry([[0, -0.2], [0.13, -0.13], [0.18, 0.02], [0.13, 0.2], [0.05, 0.42], [0, 0.6]].map(([x, y]) => new THREE.Vector2(x, y)), 7), fp = flame.attributes.position;
     for (let i = 0; i < fp.count; i++) { const y = Math.max(0, fp.getY(i)); fp.setX(i, fp.getX(i) + 0.28 * y * y); }
     this.fires = new THREE.InstancedMesh(flame, new THREE.MeshBasicMaterial(), FIRES); this.fires.frustumCulled = false;
-    this.pins = new THREE.InstancedMesh(new THREE.ConeGeometry(0.42, 0.9, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe08a).multiplyScalar(1.7) }), PINS); this.pins.frustumCulled = false; this.pins.count = 0;
+    this.pins = new Pins(PINS);
     for (let i = 0; i < FIRES; i++) this.fires.setColorAt(i, C.setHex(TONE[0]));
-    this.root.add(this.box.root, this.ride.aura, this.fog, this.water, this.fires, this.pins);
+    this.root.add(this.box.root, this.ride.aura, this.fog, this.water, this.fires, this.pins.mesh);
     this.reset();
   }
   /** cả nhóm gục: như lúc chưa vào điện */
   reset(): void {
     this.king = this.step = this.cat = this.tailsSet = 0; this.phase = 1; this.at = null; this.plan = []; this.torn = []; this.burstAt = Infinity; this.drop = null; this.carried = false; this.moved = -1; this.hop = null;
-    this.sungAt = this.clearAt = this.wonAt = this.cloakAt = this.burntAt = -1; this.phaseAt = -99; this.pins.count = 0;
+    this.sungAt = this.clearAt = this.wonAt = this.cloakAt = this.burntAt = -1; this.phaseAt = -99; this.pins.set(0, []);
     Object.assign(this.litter, this.home, { yaw: this.hall.f > 0 ? Math.PI : 0 });
     this.mood = this.peek = 0; this.ride.feel('wait');
     // còn treo thì nằm khuất dưới mái: khỏi vẽ thêm ở ba lượt bóng
@@ -162,9 +162,7 @@ export class HallView {
     }
   }
   /** dấu chỉ tại chỗ, treo cao trên đầu món cần tới */ point(at: readonly V2[], now: number, y = 2.9): void {
-    this.pins.count = Math.min(PINS, at.length);
-    for (let i = 0; i < this.pins.count; i++) this.pins.setMatrixAt(i, M.compose(P.set(at[i].x, y + 0.3 * Math.sin(now * 5), at[i].z), Q.setFromEuler(E.set(0, now * 1.5, 0)), S.setScalar(1)));
-    this.pins.instanceMatrix.needsUpdate = true;
+    this.pins.set(now, at.map((p) => ({ x: p.x, y, z: p.z })));
   }
 
   /** now: giờ diễn đòn; t0: giờ server lúc này, kiệu theo giờ này để máy nào cũng thấy một chỗ */
@@ -232,7 +230,7 @@ export class HallView {
   /** chỗ bốn lư hương, `Stage` điền lúc dựng */ pots: V2[] = [];
   dispose(): void {
     this.ride.dispose(); this.pelt?.dispose(); for (const m of [this.fog, this.water]) { m.geometry.dispose(); m.material.dispose(); }
-    for (const m of [this.fires, this.pins]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); m.dispose(); }
+    this.fires.geometry.dispose(); (this.fires.material as THREE.Material).dispose(); this.fires.dispose(); this.pins.dispose();
     this.root.removeFromParent();
   }
 }
