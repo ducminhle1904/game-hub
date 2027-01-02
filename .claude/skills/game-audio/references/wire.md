@@ -4,7 +4,7 @@ Chỉ làm sau khi người dùng đã nghe và duyệt. Nạp `surgical-coding`
 
 ## File
 1. Script dựng vào `packages/assets/tools/build-<game>-audio.py`, mẫu là `build-dungeon-audio.py`, gọi được bằng một lệnh trong `packages/assets/package.json`. Nó nhận thư mục file gốc, ghi ra `packages/assets/public/<game>-audio/`. Chép các hàm cần dùng từ `kit.py` vào, đừng import từ `.claude/`.
-2. File gốc không vào git. `tools/<game>-audio/CREDITS.md` ghi từng file: tên gốc, tác giả, link, giấy phép. Ghi cả tiếng tự tạo.
+2. File gốc không vào git: ghi các mã của `source.py` ở đầu script dựng, để ai cũng tải lại được đúng file đó. `tools/<game>-audio/CREDITS.md` chép từ `sources.json`, ghi từng file: tên gốc, tác giả, link, giấy phép. Ghi cả tiếng tự tạo.
 3. Dựng hai lần, so từng byte. Nhạc 128 kbps khoảng 1 MB mỗi phút; tổng cỡ ghi vào PR.
 4. Đừng dựng lại hay sửa file của game khác.
 

@@ -6,6 +6,7 @@
 //          giây 0 chạy trước khi thu và chờ nạp xong file nhạc
 // --files  file mới, chưa có trong game: phát qua bàn trộn của core ở mức âm lượng mặc định (0,8; nhạc 0,6; tiếng 1), để so công bằng với tiếng cũ thu bằng --keys
 //          kèm --bus music cho nhạc, --gain 0.5 là hệ số game sẽ nhân. Câu Cá có bàn trộn riêng nên số chỉ gần đúng
+//          trên Git Bash viết đường dẫn kiểu C:/..., vì danh sách có dấu phẩy không được tự đổi
 // --setup  js chạy trước mọi thứ, ví dụ chọn tầng: a.place('crypt')
 // Số ngẫu nhiên bị khoá nên thu lại ra giống lần trước. Thoát mã 1 khi có tiếng im hẳn.
 import fs from 'node:fs';
@@ -60,7 +61,7 @@ async function take({ url, job, setup, GAP }) {
   a.unlock?.(); await a.ready;
   const run = (js) => new Function('a', js)(a);
   if (setup) run(setup);
-  const steps = job.list ? job.list.map((s) => [s.t, () => a.play(s.k, s.d ? { x: 0, y: 0, z: s.d } : null)]) : new Function(`return (${job.steps})`)().map(([t, js]) => [t, () => run(js)]);
+  const steps = job.list ? job.list.map((s) => [s.t, () => { try { a.play(s.k, s.d ? { x: 0, y: 0, z: s.d } : null); } catch (e) { throw new Error(`khoá '${s.k}' không có trong game, hoặc phát bị lỗi: ${e.message}`); } }]) : new Function(`return (${job.steps})`)().map(([t, js]) => [t, () => run(js)]);
   for (const [t, f] of steps) if (t <= 0) f();
   await quiet();
   const fail = [], times = new Map();

@@ -19,6 +19,7 @@ Từ khoá chỉ có ích khi dẫn tới một chỗ sửa và một con số �
 |---|---|---|
 | "bấm mà không ăn", "nhảy hụt", "chiêu không ra" | input buffering, coyote time | feel.md, mục Phím bấm |
 | "đánh chưa đã", "bắn như bắn vào không khí" | hitstop, impact flash, knockback, SFX layering | feel.md, mục Cú trúng |
+| "không có tiếng", "tiếng yếu", "nhạc chán", "không nghe thấy quái sắp đánh" | SFX layering, mixing, adaptive music | skill `game-audio` |
 | "rung chóng mặt", "nhìn mệt" | screen shake (trauma), reduced motion | feel.md, mục Rung |
 | "chết oan", "không biết né lúc nào" | telegraph, hitbox/hurtbox | feel.md, mục Công bằng |
 | "giật", "khựng", "máy yếu chạy chậm lại" | fixed timestep, delta time, object pooling | feel.md, mục Nền; do vẽ chậm thì skill `game-engine` |
@@ -37,7 +38,7 @@ Từ khoá chỉ có ích khi dẫn tới một chỗ sửa và một con số �
 ## Không dùng ở đây
 ECS, tilemap, navmesh, shader graph, spritesheet, texture baking, monetization. Repo dùng class thường, lưới A* hoặc trường khoảng cách, GLSL viết tay, màu đỉnh; game miễn phí cho nhóm bạn. Người dùng hỏi tới thì nói vì sao chưa cần rồi chỉ món tương đương, đừng tự thêm.
 
-Prompt cho model 3D: dùng skill `blender-model`.
+Prompt cho model 3D: dùng skill `blender-model`. Âm thanh, nhạc: dùng skill `game-audio`.
 
 ## Khi trả lời
 Nêu: từ khoá (kèm nghĩa một câu), số đo hiện nay, chỗ sửa, số khởi điểm, cách biết là đã khá hơn. Người dùng chỉ hỏi thì đừng sửa code.

@@ -5,6 +5,10 @@
 #      {"code": "N1", "where": "Đánh quái", "old": "cu/fight.wav", "new": "moi/fight.mp3", "src": "Tên bài", "author": "...", "url": "https://...", "license": "CC0"}]}]}
 # kind: music = trích tối đa 60 giây, mọi bản về cùng -18 LUFS để so chất chứ không so độ to.
 #       sfx   = giữ nguyên chênh to nhỏ giữa cũ và mới, cả nhóm cùng nâng một mức cho dễ nghe.
+# Dùng file tải bằng source.py thì thay bốn trường src, author, url, license bằng "from": ["raw/a.ogg", ...]: lấy từ sources.json cạnh file đó.
+#       Có trộn thêm lớp tự tạo thì thêm "made": true.
+# "note" của một mục: một câu vì sao chọn. "pick": true là bản đề nghị dùng. Nhiều bản cho một chỗ: mã N1a, N1b.
+# `old`, `new` nhận một file hoặc danh sách file (nhiều biến thể, nhiều bài đang dùng ở cùng chỗ).
 # `old` bỏ trống = đang không có tiếng. Tiếng tự tạo thì không cần url, ghi "license": "tự tạo".
 import html, json, os, sys
 from kit import fade, integrated, limit, load, momentary, save, SR
@@ -19,24 +23,33 @@ for g in data['groups']:
     for it in g['items']:
         if it['code'] in seen: raise SystemExit(f'trùng mã {it["code"]}')
         seen.add(it['code'])
+        if it.get('from'):
+            got = [json.load(open(os.path.join(base, os.path.dirname(f), 'sources.json'), encoding='utf-8'))[os.path.basename(f)] for f in it['from']]
+            uniq = list({(s['author'], s['url']): s for s in got}.values())
+            it['credit'] = ', '.join(f'<a href="{e(s["url"])}">{e(s["src"])}</a> ({e(s["author"])})' for s in uniq) + ', CC0' + (', thêm lớp tự tạo' if it.get('made') else '')
+            it.update(license='CC0', url=uniq[0]['url'], author=uniq[0]['author'])
         if not it.get('license'): raise SystemExit(f'{it["code"]} thiếu license')
         if it['license'] != 'tự tạo' and not (it.get('url') and it.get('author')): raise SystemExit(f'{it["code"]} thiếu url hoặc author')
         for side in ('old', 'new'):
-            if it.get(side): waves[it['code'], side] = load(os.path.join(base, it[side]), 0, 60 if music else None)
-    up = 0 if music else min(20, -17 - max(momentary(x) for x in waves.values()))  # tiếng to nhất nhóm lên -17
+            waves[it['code'], side] = [load(os.path.join(base, f), 0, 60 if music else None) for f in ([it[side]] if isinstance(it.get(side), str) else it.get(side) or [])]
+    up = 0 if music else min(20, -17 - max(momentary(x) for w in waves.values() for x in w))  # tiếng to nhất nhóm lên -17
     for it in g['items']:
         cell = {}
         for side in ('old', 'new'):
-            x = waves.get((it['code'], side))
-            if x is None: cell[side] = '<i>đang không có</i>'; continue
-            lufs = integrated(x) if music else momentary(x)
-            f = f'am/{it["code"]}-{side}.mp3'
-            save(os.path.join(out, f), limit(fade(x * 10**(((-18 - lufs) if music else up) / 20), .005, min(1.5 if music else .03, len(x) / SR / 4))))
-            cell[side] = f'<audio controls preload="metadata" src="{f}"></audio>' + ('' if music else f'<small>{lufs:.0f} LUFS</small>')
+            many = waves[it['code'], side]
+            cell[side] = '' if many else '<i>đang không có</i>'
+            for i, x in enumerate(many):
+                lufs = integrated(x) if music else momentary(x)
+                f = f'am/{it["code"]}-{side}{i + 1 if len(many) > 1 else ""}.mp3'
+                save(os.path.join(out, f), limit(fade(x * 10**(((-18 - lufs) if music else up) / 20), .005, min(1.5 if music else .03, len(x) / SR / 4))))
+                load(os.path.join(out, f), 0, 1)  # đọc lại được mới tính
+                cell[side] += f'<audio controls preload="metadata" src="{f}"></audio>' + ('' if music else f'<small>{lufs:.0f} LUFS</small>')
         name = e(it.get('src', ''))
         if it.get('url'): name = f'<a href="{e(it["url"])}">{name or e(it["url"])}</a>'
         who = ', '.join(x for x in (name, e(it.get('author', '')), e(it['license'])) if x)
-        rows += f'<tr><td><b>{e(it["code"])}</b></td><td>{e(it["where"])}</td><td>{cell["old"]}</td><td>{cell["new"]}<small>{who}</small></td></tr>'
+        who = it.get('credit', who)
+        note = (f'<small>{e(it["note"])}</small>' if it.get('note') else '') + ('<small><b>Đề nghị dùng</b></small>' if it.get('pick') else '')
+        rows += f'<tr><td><b>{e(it["code"])}</b></td><td>{e(it["where"])}{note}</td><td>{cell["old"]}</td><td>{cell["new"]}<small>{who}</small></td></tr>'
     body += (f'<h2>{e(g["name"])}</h2><div class="w"><table><tr><th>Mã</th><th>Ở đâu</th><th>Đang có</th><th>Đề xuất</th></tr>{rows}</table></div>'
              f'<p><small>{"Mọi bản đã về cùng độ to, để so chất nhạc." if music else "Giữ nguyên chênh lệch to nhỏ giữa cũ và mới."}</small></p>')
 with open(os.path.join(out, 'index.html'), 'w', encoding='utf-8', newline='\n') as fp:

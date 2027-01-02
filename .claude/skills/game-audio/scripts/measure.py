@@ -1,5 +1,6 @@
 # Đo file âm thanh và chỗ nối của bài lặp. Chạy bằng: uv run --no-project --with imageio-ffmpeg --with numpy python -B measure.py ...
 #   measure.py <file, thư mục hoặc mẫu **> ...      bảng số đo, mỗi file một dòng
+#   measure.py --music <file, thư mục> ...           nhịp, giọng, độ dày: để chọn nhạc khi không nghe được
 #   measure.py --seam <file> <start> <end>          chấm chỗ nối (giây, như loopStart, loopEnd); thoát mã 1 nếu hỏng
 #   measure.py --seam <music.json> <thư mục bài>    chấm mọi bài trong music.json {tên: {start, end}}
 #   measure.py --find <file>                        dò điểm lặp cho bài không ghi sẵn
@@ -29,6 +30,31 @@ def table(args):
         name = '/'.join(f.replace('\\', '/').split('/')[-2:])
         print(f'{name[-44:]:44} {len(x) / SR:7.2f} {integrated(x):6.1f} {M:6.1f} {20 * np.log10(abs(x).max() + 1e-9):6.1f} {100 * p[fr < 120].sum() / (p.sum() + 1e-12):5.0f} '
               f'{(p * fr).sum() / (p.sum() + 1e-12):7.0f} {side:5.1f} {thin:7.1f} {db((x[:edge]**2).mean()):5.0f} {db((x[-edge:]**2).mean()):5.0f}')
+
+NOTES = 'C C# D D# E F F# G G# A A# B'.split()
+MAJOR, MINOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
+def feel(x):
+    """(nhịp một phút, giọng, số tiếng gõ mỗi giây, độ dao động to nhỏ dB, % năng lượng trống và trầm theo bốn phần bài)."""
+    hop, win, m = 512, 2048, x.mean(1)
+    n = (len(m) - win) // hop
+    S = np.stack([np.abs(np.fft.rfft(m[i * hop:i * hop + win] * np.hanning(win))) for i in range(n)])
+    fr, fps = np.fft.rfftfreq(win, 1 / SR), SR / hop
+    flux = np.maximum(0, np.diff(np.log1p(50 * S / S.max()), axis=0)).sum(1)
+    flux -= np.convolve(flux, np.ones(43) / 43, 'same')
+    f = np.maximum(flux, 0)
+    ac = np.fft.irfft(np.abs(np.fft.rfft(f, 2 * len(f)))**2)[:len(f)]
+    bpm = np.arange(60, 181, .5)
+    at = lambda k: np.interp(60 * fps / bpm * k, np.arange(len(ac)), ac)
+    tempo = bpm[((at(1) + .5 * at(2) + .5 * at(4)) * np.exp(-.5 * (np.log2(bpm / 110) / .7)**2)).argmax()]
+    peaks = (f[1:-1] > f[:-2]) & (f[1:-1] >= f[2:]) & (f[1:-1] > f.std())
+    big, k = 16384, (np.fft.rfftfreq(16384, 1 / SR) > 100) & (np.fft.rfftfreq(16384, 1 / SR) < 2000)
+    C = np.sqrt(sum(np.abs(np.fft.rfft(m[i:i + big] * np.hanning(big)))**2 for i in range(0, max(1, len(m) - big), big)))[k]
+    pc = np.round(12 * np.log2(np.fft.rfftfreq(big, 1 / SR)[k] / 440) + 69).astype(int) % 12
+    c = np.bincount(pc, C, 12)
+    key = max((np.corrcoef(np.roll(t, r), c)[0, 1], NOTES[r] + s) for s, t in ((' trưởng', MAJOR), (' thứ', MINOR)) for r in range(12))[1]
+    lv = db((x[:len(x) // SR * SR].reshape(-1, SR * 2)**2).mean(1))
+    q = [db((p**2).mean()) for p in np.array_split(x, 4)]
+    return tempo, key, peaks.sum() / (len(m) / SR), np.percentile(lv, 90) - np.percentile(lv, 10), ' '.join(f'{v - max(q):+.0f}' for v in q)
 
 def seam(x, start, end):
     """(hỏng?, câu mô tả). So bước nhảy và chênh độ to ở chỗ nối với chính những gì có sẵn trong bài."""
@@ -85,6 +111,14 @@ if __name__ == '__main__':
         res = [(n, *seam(load(f), s, e)) for n, f, s, e in todo]
         for n, _, t in res: print(f'{os.path.basename(n):16} {t}')
         sys.exit(any(r[1] for r in res))
+    if a[0] == '--music':
+        print(f'{"file":60} {"giây":>5} {"LUFS":>6} {"nhịp":>5} {"giọng":9} {"gõ/giây":>7} {"lên xuống":>9} {"sáng Hz":>7}  bốn phần bài (dB so phần to nhất)')
+        for f in files(a[1:]):
+            x = load(f)
+            p = np.abs(np.fft.rfft(x.mean(1)))**2
+            t, key, rate_, sway, q = feel(x)
+            print(f'{os.path.basename(f)[:60]:60} {len(x) / SR:5.0f} {integrated(x):6.1f} {t:5.0f} {key:9} {rate_:7.1f} {sway:9.1f} {(p * np.fft.rfftfreq(len(x), 1 / SR)).sum() / p.sum():7.0f}  {q}')
+        sys.exit()
     if a[0] == '--find':
         x = load(a[1])
         for k, v, s, e in find(x):

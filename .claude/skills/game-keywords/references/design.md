@@ -13,13 +13,14 @@ Viết trước khi code game mới, gửi người dùng duyệt. Giữ dưới
 **Số người:** <min-max>; chơi một mình thì <bot, robot hay luật đổi>; có người rớt mạng thì <...>
 **Thắng / thua:** <điều kiện cụ thể>
 **Điều khiển:** <chuột phím>; <chạm, hoặc ghi rõ chưa có>
+**Nghe thế nào:** <nhạc cụ, chất liệu>; ba tiếng quan trọng nhất: <...>
 **Bản thử đầu tiên:** <một động từ, một phòng trống, khối xám> — đạt khi <quan sát được gì>
 **Chưa làm:** <danh sách>
 ```
 - "Một câu" không có động từ của người chơi thì chưa phải game.
 - Bản thử đầu chỉ trả lời "vòng 30 giây có vui không". Chưa vui với khối xám thì model đẹp không cứu được.
 - Hub đã có câu cá, trốn tìm, hầm ngục, sinh tồn. Liệt kê lại từ `games/*/game.json` trước khi viết "Khác gì".
-- Duyệt rồi thì làm theo mục "Thêm game" ở `CLAUDE.md` gốc, dựng cảnh theo skill `game-engine`.
+- Duyệt rồi thì làm theo mục "Thêm game" ở `CLAUDE.md` gốc, dựng cảnh theo skill `game-engine`, làm tiếng theo skill `game-audio`.
 
 ## Chơi một lúc là chán
 Tìm xem vòng nào đứt, đừng thêm nội dung vội:

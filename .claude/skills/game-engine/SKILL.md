@@ -38,7 +38,8 @@ Engine ở đây là **lớp vẽ**: nhận `scene` và `camera` của three.js 
    - Đồ chưa có trong cảnh lúc đó (món sẽ cầm, nơi sắp tới) thì đưa cho `pipe.guest(...)`, không thì lúc xuất hiện nó hiện trễ.
    - Người chơi bấm chọn mức thì `setQuality(q, true)`. Để Tự động thì hỏi `pipe.suggest()` khoảng 2 giây một lần.
 6. **Hiệu ứng, chuyển động**: skill `game-vfx`, khi cảnh đã ổn. Cú mạnh thì gọi `juice.fire`: `packages/core/CLAUDE.md`, mục Khoảnh khắc.
-7. **Nghiệm thu** theo bảng dưới, rồi thêm một hai cảnh tiêu biểu của game vào `SCENES` trong `scripts/scenes.mjs`: lần sau ai sửa engine sẽ không bỏ sót game này.
+7. **Âm thanh của cảnh**: nhạc và tiếng nền, skill `game-audio`.
+8. **Nghiệm thu** theo bảng dưới, rồi thêm một hai cảnh tiêu biểu của game vào `SCENES` trong `scripts/scenes.mjs`: lần sau ai sửa engine sẽ không bỏ sót game này.
 
 ## Làm đẹp cảnh đang có
 1. Chụp hiện trạng ở mọi mức, mở ảnh ra xem.
