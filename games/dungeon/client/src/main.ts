@@ -68,7 +68,7 @@ import { tipFor } from './tips.ts';
 import { createUI } from './ui/index.ts';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-const gfx = new Gfx(canvas), rig = new IsoRig(), fx = new Fx(), actors = new Actors(), audio = createAudio(), ctl = new Controls(canvas);
+const gfx = await Gfx.open(canvas), rig = new IsoRig(), fx = new Fx(), actors = new Actors(), audio = createAudio(), ctl = new Controls(canvas);
 const feelOf = { pipe: gfx, camera: gfx.camera, amount: () => ui.prefs.shake, calm: () => ui.prefs.calm };
 const juice = createJuice({ ...feelOf, moments: MOMENTS, ear: () => rig.focus, duck: (to, sec) => audio.duck(to, sec) });
 const camp = new Camp(fx, createJuice({ ...feelOf, moments: CAMP_MOMENTS, ear: () => rig.focus }));

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { vivid } from '@hub/core/render/env.ts';
 import { gloss, type Gloss } from '@hub/core/render/mirror.ts';
+import { SIFT } from '@hub/core/render/temporal.ts';
 import type { Env } from '../../../shared/types.ts';
 
 export type SurfaceMaterial = THREE.MeshStandardMaterial;
@@ -16,8 +17,8 @@ export const U = {
 /** độ dày cỏ theo mức chất lượng, gfx.ts đặt */
 export const DETAIL = { grass: 1 };
 const CUT_PARS = /* glsl */ `
-uniform vec4 uCut; uniform float uCutY; varying float vWorldY;
-float cutBayer(vec2 p){ ivec2 i = ivec2(mod(p, 4.0)); int k = i.x + i.y * 4;
+uniform vec4 uCut; uniform float uCutY; uniform vec2 uSift; varying float vWorldY;
+float cutBayer(vec2 p){ ivec2 i = ivec2(mod(p + uSift, 4.0)); int k = i.x + i.y * 4;
   float m[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); return (m[k] + .5) / 16.; }`;
 const CUT_MAIN = /* glsl */ `
 if (uCut.w > 0.0) {
@@ -33,7 +34,7 @@ export const VIVID = { model: 1.2, block: 1.1 };
 /** Thêm viền sáng nhẹ kiểu đồ chơi; cut = có khoét mờ. */
 export function patchSurface(m: THREE.MeshStandardMaterial, cut: boolean, extra?: { pars?: string; color?: string; vert?: string }): void {
   m.onBeforeCompile = (s) => {
-    s.uniforms.uCut = U.cut; s.uniforms.uCutY = U.cutY; s.uniforms.uRim = U.rim; s.uniforms.uTime = U.time; s.uniforms.uGround = U.ground; s.uniforms.uGroundAt = U.groundAt; s.uniforms.uSunAt = U.sunAt;
+    s.uniforms.uCut = U.cut; s.uniforms.uSift = SIFT; s.uniforms.uCutY = U.cutY; s.uniforms.uRim = U.rim; s.uniforms.uTime = U.time; s.uniforms.uGround = U.ground; s.uniforms.uGroundAt = U.groundAt; s.uniforms.uSunAt = U.sunAt;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vWorldY; varying vec3 vWp; uniform float uTime;')
       .replace('#include <project_vertex>', `${extra?.vert ?? ''}

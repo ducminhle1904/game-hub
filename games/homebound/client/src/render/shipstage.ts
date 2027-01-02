@@ -62,7 +62,7 @@ void main(){ vec3 transformed = position;
   gl_FragColor = vec4(${spark ? 'vec3(3., 1.8, .6)' : 'vec3(.09, .075, .09)'}, vA * uA * (1. - d * d)); }`,
   }), spark ? 'shipSpark' : 'shipSmoke', () => {}));
   const points = new THREE.Points(g, mat);
-  points.frustumCulled = false; points.renderOrder = spark ? 4 : 3;
+  points.frustumCulled = false; points.renderOrder = spark ? 4 : 3; if (spark) points.userData.quick = 'true';
   return { points, u, base };
 }
 

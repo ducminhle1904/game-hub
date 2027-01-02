@@ -10,6 +10,14 @@ const halton = (i: number, b: number): number => { let f = 1, r = 0; for (; i > 
 /** Độ nhích thứ `i` của ống kính, -0,5..0,5 điểm ảnh. `grow`: canvas lớn hơn bộ đệm vẽ mấy lần; phóng càng lớn càng cần nhiều chỗ đứng khác nhau. */
 export function nudgeAt(i: number, grow: number): [number, number] { const n = (i % Math.min(32, Math.ceil(8 * grow * grow))) + 1; return [halton(n, 2) - 0.5, halton(n, 3) - 0.5]; }
 
+/**
+ * Hoa văn chấm để nhìn xuyên (ma trận 4x4) phải đổi ô mỗi khung: mỗi điểm lần lượt qua đủ 16 ngưỡng, xen kẽ cao thấp, nên gộp khung trộn chấm thành trong mờ đều.
+ * Vật liệu cộng `SIFT.value` vào toạ độ điểm ảnh trước khi tra ma trận; hậu kỳ ghi mỗi khung, mức không gộp khung thì luôn là 0.
+ */
+export const SIFT = { value: new THREE.Vector2() };
+const ORDER = [0, 1, 5, 4, 2, 3, 7, 6, 10, 11, 15, 14, 8, 9, 13, 12];
+export const siftAt = (frame: number, out: THREE.Vector2): THREE.Vector2 => { const i = ORDER[frame & 15]; return out.set(i & 3, i >> 2); };
+
 type Use = (name: 'resolve' | 'flow' | 'tile' | 'spread') => Shader;
 export class Temporal {
   readonly motion: Motion;
@@ -22,8 +30,8 @@ export class Temporal {
   private at = new THREE.Vector3(); private last = new THREE.Vector3(); private cut = true; /** ô nào của `kept` là hình cũ, -1 = chưa có */ private old = -1;
   private lens: [number, number] = [0, 0]; private px: [number, number] = [0, 0];
 
-  constructor(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, use: Use, draw: () => void) {
-    this.r = r; this.gl = r.getContext() as WebGL2RenderingContext; this.camera = camera; this.use = use; this.draw = draw; this.motion = new Motion(r, camera);
+  constructor(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, use: Use, draw: () => void, bend = 0) {
+    this.r = r; this.gl = r.getContext() as WebGL2RenderingContext; this.camera = camera; this.use = use; this.draw = draw; this.motion = new Motion(r, camera, bend);
     this.kept = [new Target(this.gl, 'rgba'), new Target(this.gl, 'rgba')]; this.flow = new Target(this.gl, 'flow'); this.tile = new Target(this.gl, 'rgba'); this.spread = new Target(this.gl, 'rgba');
   }
   size(w: number, h: number, blur: boolean): void {

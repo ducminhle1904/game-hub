@@ -130,21 +130,23 @@ export async function buildTerrain(map: MapData): Promise<THREE.BatchedMesh> {
     s.fragmentShader = `uniform vec3 uPath; uniform vec2 uWave, uTrail[4]; uniform vec4 uSkid; uniform vec4 uPools[6]; varying float vPath, vStone; varying vec2 vW;
 float hn(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hn(i), hn(i+vec2(1,0)), f.x), mix(hn(i+vec2(0,1)), hn(i+vec2(1,1)), f.x), f.y); }
+// mép mảng màu rộng chừng một điểm ảnh: cắt cứng thì mép gãy khi camera đi. w: một điểm ảnh rộng bao nhiêu trên ô nhiễu
+float edge(float at, float n, float w){ w = clamp(w, .012, .3); return smoothstep(at - w, at + w, n); }
 ${s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-{ float fine = vn(vW * 2.6);
+{ float fine = vn(vW * 2.6), px = length(fwidth(vW));
   diffuseColor.rgb *= .92 + .16 * fine;
   // mép lối: lệch bằng hai tầng nhiễu rồi chuyển trong chừng 0,3 m. Nhiễu lệch nhiều nhất 0,53 m nên xa hơn 1,9 m chắc chắn không phải lối: khỏi tính năm tầng nhiễu
   if (vPath < 1.9) {
     float d = vPath + (vn(vW * 1.1) - .5) * .7 + (vn(vW * 4.3) - .5) * .35;
     float lane = 1. - smoothstep(1.05, 1.35, d);
-    vec3 pc = uPath * mix(.78, 1., step(.46, vn(vW * .75 + 7.))) ;
-    pc = mix(pc, uPath * vec3(1.14, 1.12, 1.08), (1. - smoothstep(.2, .6, d)) * step(.4, vn(vW * 1.9)));
+    vec3 pc = uPath * mix(.78, 1., edge(.46, vn(vW * .75 + 7.), px * .75));
+    pc = mix(pc, uPath * vec3(1.14, 1.12, 1.08), (1. - smoothstep(.2, .6, d)) * edge(.4, vn(vW * 1.9), px * 1.9));
     pc *= mix(1., .72, smoothstep(.75, 1.15, d)) * (.94 + .12 * vn(vW * 7.));
     diffuseColor.rgb = mix(diffuseColor.rgb, pc, lane * (1. - smoothstep(128., 138., length(vW))));
   }
   float yard = 1. - smoothstep(15., 19., length(vW));
   if (yard > 0.) {
-    diffuseColor.rgb *= 1. + yard * (step(.62, vn(vW * 1.6 + 3.)) * .09 - step(.66, vn(vW * .9 + 11.)) * .12);
+    diffuseColor.rgb *= 1. + yard * (edge(.62, vn(vW * 1.6 + 3.), px * 1.6) * .09 - edge(.66, vn(vW * .9 + 11.), px * .9) * .12);
     float print = 0.;
     for (int i = 0; i < 4; i++) { vec2 e = uTrail[i]; float len = length(e); vec2 f = e / len, q = vec2(dot(vW, f), dot(vW, vec2(-f.y, f.x)) + sin(dot(vW, f) * .7 + float(i)) * .35);
       if (q.x > 1.6 && q.x < len) { float n = floor(q.x / .42), side = mod(n, 2.) * .36 - .18; print = max(print, 1. - smoothstep(.7, 1., length(vec2((q.x - (n + .5) * .42) / .15, (q.y - side) / .09)))); } }
@@ -156,7 +158,7 @@ ${s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragmen
     across += (vn(vW * 1.3) - .5) * .7;
     float w = 2. * (1. - smoothstep(5., 16., along) * .75), k = abs(across) / w, ends = smoothstep(-1., .5, along) * (1. - smoothstep(12., 16., along));
     float burn = (1. - smoothstep(.7, 1., k)) * ends, berm = exp(-pow((k - 1.15) * 4., 2.)) * ends;
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.035, .022, .045) * (.6 + 1.6 * step(.6, vn(vW * 3.1))), burn * (.75 + .25 * fine));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.035, .022, .045) * (.6 + 1.6 * edge(.6, vn(vW * 3.1), px * 3.1)), burn * (.75 + .25 * fine));
     diffuseColor.rgb = mix(diffuseColor.rgb, uPath * .7, berm * .8);
   } }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 if (vStone > 0.) { // khối đá vát: ô Voronoi lệch nhau, mỗi ô nghiêng một phía

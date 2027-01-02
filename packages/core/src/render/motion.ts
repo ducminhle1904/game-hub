@@ -8,9 +8,18 @@ const STILL = 99; /** của vật mảnh bay nhanh (`userData.quick`): hiện th
 /** quá chừng này khung không thấy thì bỏ bản sao của bộ xương */ const FORGET = 300;
 /** một bản sao không thể đi xa hơn chừng này mét trong một khung */ const JUMP = 1;
 /** Vật trong suốt mặc định trôi theo bề mặt ở sau nó. Vật bám theo nhân vật (vòng dưới chân) thì tự khai ở `mesh.userData.drift`, không thì nhân vật chạy là nó nhoè. */
-export interface Drift { /** đặt gl_Position; vNow, vOld = chỗ đứng khung này, khung trước nhân với uEye, uEyeWas (đã khai báo sẵn). Dùng được uniform của chính vật, và `uWas` là ma trận của nó ở khung trước */ vertex: string; /** hàm `bool on()`: điểm này đủ đậm để đi theo vật */ on: string }
+export interface Drift { /** đặt gl_Position; vNow, vOld = chỗ đứng khung này, khung trước nhân với uEye, uEyeWas (đã khai báo sẵn). Dùng được uniform của chính vật, và `uWas` là ma trận của nó ở khung trước */ vertex: string; /** hàm `bool on()`: điểm này đủ đậm để đi theo vật */ on: string; /** uniform riêng của hai đoạn trên, khi vật liệu của vật không có sẵn */ uniforms?: Record<string, { value: unknown }>; /** vật vẽ đè lên mọi thứ (`depthTest: false`): đừng bỏ chỗ bị khuất */ front?: boolean }
+/** Cho lưới thường bám theo nhân vật: vòng dưới chân, mũi tên, tấm báo vùng. */
+export const FOLLOW: Drift = { vertex: 'void main() { vec4 w = vec4(position, 1.); vNow = uEye * (modelMatrix * w); vOld = uEyeWas * (uWas * w); gl_Position = projectionMatrix * (viewMatrix * (modelMatrix * w)); }', on: 'bool on() { return true; }' };
+/** Cho `Sprite` vẽ đè lên cảnh (bảng tên, dấu nổi): đi theo chỗ có hình, chỗ trong suốt thì vẫn theo nền. */
+export const tagDrift = (map: THREE.Texture, fixed = false): Drift => ({
+  front: true, uniforms: { tTag: { value: map } }, on: 'uniform sampler2D tTag; varying vec2 vTag; bool on() { return texture2D(tTag, vTag).a > .3; }',
+  vertex: `varying vec2 vTag;
+void main() { vTag = uv; vec4 mv = viewMatrix * modelMatrix[3]; vec2 k = vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz))${fixed ? ' * -mv.z' : ''}; vec4 side = projectionMatrix * vec4(position.xy * k, 0., 0.); vNow = uEye * modelMatrix[3] + side; vOld = uEyeWas * uWas[3] + side; mv.xy += position.xy * k; gl_Position = projectionMatrix * mv; }`,
+});
 
-const VERT = /* glsl */ `
+/** `bend`: thế giới uốn cong lúc vẽ (`PipelineOptions.bend`) thì vật phải uốn y như vậy, không thì bóng đo lệch khỏi vật ở xa */
+const VERT = (bend: number): string => /* glsl */ `
 #include <common>
 #include <batching_pars_vertex>
 #include <skinning_pars_vertex>
@@ -32,15 +41,17 @@ void main() {
   b += past(skinIndex.x) * p * skinWeight.x + past(skinIndex.y) * p * skinWeight.y + past(skinIndex.z) * p * skinWeight.z + past(skinIndex.w) * p * skinWeight.w;
   now = bindMatrixInverse * a; old = b;
 #endif
-  now = modelMatrix * now; vNow = uEye * now; vOld = uEyeWas * (uWas * old);
+  now = modelMatrix * now; old = uWas * old;${bend ? `
+  { vec2 a = now.xz - cameraPosition.xz, b = old.xz - cameraPosition.xz; now.y -= dot(a, a) * ${bend.toFixed(6)}; old.y -= dot(b, b) * ${bend.toFixed(6)}; }` : ''}
+  vNow = uEye * now; vOld = uEyeWas * old;
   gl_Position = projectionMatrix * (viewMatrix * now);
 }`;
 // so với độ sâu của cảnh đã vẽ: khuất thì bỏ, nên không cần bộ đệm độ sâu riêng
-const frag = (on = ''): string => /* glsl */ `
+const frag = (on = '', front = false): string => /* glsl */ `
 uniform highp sampler2D tScene; uniform vec3 uNF; varying vec4 vNow, vOld; ${on}
 void main() { ${on ? 'if (!on()) discard;' : ''}
   float me = uNF.x / (uNF.y - gl_FragCoord.z * uNF.z), z = uNF.x / (uNF.y - texelFetch(tScene, ivec2(gl_FragCoord.xy), 0).r * uNF.z);
-  if (me - z > .03 + fwidth(me) * 1.5) discard;
+  ${front ? '' : 'if (me - z > .03 + fwidth(me) * 1.5) discard;'}
   gl_FragColor = vec4((vNow.xy / vNow.w - vOld.xy / vOld.w) * .5, 0., 1.);
 }`;
 
@@ -68,12 +79,12 @@ export class Motion {
   private known = new WeakMap<THREE.Object3D, Mover>(); private bones = new Map<THREE.Skeleton, Bones>(); private moved: Mover[] = []; private seeds: THREE.Object3D[];
   private u = { uWas: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Matrix4() }, uEyeWas: { value: new THREE.Matrix4() }, tWas: { value: null as THREE.Texture | null }, tScene: { value: null as THREE.Texture | null }, uNF: { value: new THREE.Vector3() } };
   private coat = (vertexShader: string, fragmentShader: string) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader, fragmentShader, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
-  private mat = this.coat(VERT, frag()); /** của các vật tự khai */ private coats: THREE.ShaderMaterial[] = [];
+  private mat: THREE.ShaderMaterial; /** của các vật tự khai */ private coats: THREE.ShaderMaterial[] = [];
   /** RG16F, cùng cỡ bộ đệm vẽ: quãng đường đi từ khung trước, tính bằng phần của khung hình; x = 99 là vật đứng yên. `old`: bản đồ của khung trước, hai tấm thay phiên */
   private rt: THREE.WebGLRenderTarget | null = null; private old: THREE.WebGLRenderTarget | null = null; /** đã vẽ mấy tấm ở cỡ này */ private laid = 0;
 
-  constructor(r: THREE.WebGLRenderer, camera: THREE.Camera) {
-    this.r = r; this.ghost.background = new THREE.Color().setRGB(STILL, 0, 0); this.ghost.matrixWorldAutoUpdate = false;
+  constructor(r: THREE.WebGLRenderer, camera: THREE.Camera, bend = 0) {
+    this.r = r; this.mat = this.coat(VERT(bend), frag()); this.ghost.background = new THREE.Color().setRGB(STILL, 0, 0); this.ghost.matrixWorldAutoUpdate = false;
     this.stream = new Stream(r, this.ghost, camera);
     // mỗi kiểu lưới là một bản shader: giữ sẵn một tam giác ẩn mỗi kiểu để màn tải mồi luôn, con quái đầu tiên bước ra không phải chờ
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)).setIndex([0, 1, 2]), s = g.clone();
@@ -115,7 +126,7 @@ export class Motion {
   private look(o: THREE.Object3D): void {
     if (!o.visible) return;
     const d = o as Thing;
-    if (d.isMesh && (solid(d.material) || d.userData.drift || d.userData.quick)) this.track(d);
+    if (d.isMesh ? solid(d.material) || d.userData.drift || d.userData.quick : d.userData.drift || (d.userData.quick && (o as unknown as THREE.Points).isPoints)) this.track(d); // Points, Sprite chỉ đo khi tự khai
     for (let i = 0, c = o.children; i < c.length; i++) this.look(c[i]);
   }
   private track(d: Thing): void {
@@ -146,8 +157,10 @@ export class Motion {
   /** Bóng của vật gốc: mọi thứ (lưới, xương, danh sách vẽ) đọc thẳng từ vật gốc, chỉ thay vật liệu. */
   private dress(d: Thing): Thing {
     const twin = Object.create(d) as Thing, { u } = this, { drift, quick } = d.userData as { drift?: Drift; quick?: string }, own = d.material as THREE.ShaderMaterial; let mat = this.mat;
-    if (drift) { mat = this.coat(`uniform mat4 uEye, uEyeWas; varying vec4 vNow, vOld; ${drift.vertex}`, frag(drift.on)); mat.uniforms = { ...own.uniforms, ...u }; }
-    else if (quick) { mat = this.coat(own.vertexShader, flash(own.fragmentShader, quick)); mat.uniforms = { ...own.uniforms, tScene: u.tScene }; }
+    if (drift) { mat = this.coat(`uniform mat4 uEye, uEyeWas; varying vec4 vNow, vOld; ${drift.vertex}`, frag(drift.on, drift.front)); mat.uniforms = { ...own.uniforms, ...drift.uniforms, ...u } as never; }
+    else if (quick) { mat = this.coat(own.vertexShader, flash(own.fragmentShader, quick)); mat.uniforms = { ...own.uniforms, tScene: u.tScene };
+      // vật liệu có bản vá (uốn cong mặt đất) hay màu đỉnh: bản đánh dấu phải dựng y như vậy, không thì nằm lệch chỗ
+      mat.vertexColors = own.vertexColors; Object.assign(mat.defines, own.defines); if (Object.hasOwn(own, 'onBeforeCompile')) { mat.onBeforeCompile = own.onBeforeCompile; const key = own.customProgramCacheKey(); mat.customProgramCacheKey = () => `${key}|quick`; } }
     if (mat !== this.mat) this.coats.push(mat);
     // màu từng món không dùng tới: bỏ để mọi lô chung một bản shader đã mồi sẵn
     return Object.assign(twin, { material: mat, children: [], parent: this.ghost, castShadow: false, receiveShadow: false, instanceColor: null, _colorsTexture: null, onBeforeRender: () => {

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createPipeline, type Preset as BasePreset } from '@hub/core/render/pipeline.ts';
 import { damp } from '@hub/core/math.ts';
-import { createEnvMap, type EnvMap } from '@hub/core/render/env.ts';
+import { SkyBlend, skyProbe, type SkyLight } from '@hub/core/render/env.ts';
 import { CLOUD } from '@hub/core/render/shadow.ts';
 import type { Env } from '../../../shared/types.ts';
 import type { Quality } from '../contracts.ts';
@@ -14,8 +14,9 @@ const HEMI_KEEP = 0.25, SKY_LIGHT = 0.18;
 const PRESETS: Record<Quality, Preset> = {
   low: { dpr: 1, grow: 1, shadow: 1024, ao: 0, bloom: false, msaa: 2 },
   medium: { dpr: 1, shadow: 2048, ao: 3, bloom: true, msaa: 2 },
-  high: { dpr: 1.25, shadow: 2048, ao: 4, bloom: true, tilt: true, air: true, mirror: true, msaa: 4 },
-  ultra: { dpr: 2, shadow: 4096, ao: 6, bloom: true, tilt: true, air: true, mirror: true, msaa: 4 },
+  // gộp khung dựng lại chi tiết từ nhiều khung: vẽ ở mật độ 1 rồi phóng lên
+  high: { dpr: 1, grow: 1.9, shadow: 2048, ao: 4, bloom: true, tilt: true, air: true, mirror: true, msaa: 0, taa: true, maps: 768 },
+  ultra: { dpr: 2, shadow: 4096, ao: 6, bloom: true, tilt: true, air: true, mirror: true, msaa: 0, taa: true, maps: 1536 },
 };
 
 /** Chỉnh màu + tối góc trong một bước, luôn kẹp [0,1] để các pass làm mờ phía sau không gặp giá trị âm. */
@@ -36,7 +37,7 @@ export class Gfx {
   private sky: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private pipe: ReturnType<typeof createPipeline<Quality, Preset>>;
   private env: Env | null = null;
-  private sky2: EnvMap | null = null;
+  /** ánh sáng trời: sang map khác thì chuyển dần từ trời của map cũ */ private sky2: SkyBlend; private skies: readonly [SkyLight, SkyLight] | null = null; private trip = 0; private arrived = false;
   private sunDir = new THREE.Vector3(0.5, 1, 0.3).normalize();
   private mist = { base: 0, height: 1.2, density: 0, color: new THREE.Color(), size: 4 };
   w = 1; h = 1;
@@ -44,15 +45,15 @@ export class Gfx {
     this.pipe = createPipeline({
       canvas, scene: this.scene, camera: this.camera, presets: PRESETS, level: 'high', cssSize: false,
       size: () => [this.w, this.h],
-      ao: { color: 0x1b1230, radius: 1.5, power: 1.9, thickness: 0.6, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.7 },
+      ao: { color: 0x1b1230, radius: 1.5, power: 1.9, thickness: 0.6, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.7, maps: { count: 3, height: 3.6, flame: 0.35 } },
       bloom: { intensity: 0.75, threshold: 0.95, smoothing: 0.25, radius: 0.72 },
       air: { lamps: 0.005, sun: { light: this.sun, density: 0.01, far: 90, top: 5, thin: 0.2, focus: 0.2, glow: 0.05 }, mist: this.mist }, clarity: 0.12,
       grade: { glsl: GRADE_GLSL, uniforms: GRADE },
       // "Cực cao" chỉ do người chơi chọn, không tự lên
       adapt: { minScale: 0.55, hold: 0, levels: ['low', 'medium', 'high'] },
-      restored: () => this.skyLight(),
+      restored: () => { this.sky2.reset(); this.skyLight(); },
     });
-    this.renderer = this.pipe.renderer;
+    this.renderer = this.pipe.renderer; this.sky2 = new SkyBlend(skyProbe(this.renderer), 0.5);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
     this.sky = new THREE.Mesh(g, new THREE.ShaderMaterial({
@@ -73,11 +74,8 @@ export class Gfx {
     this.mist.density = e.mist?.density ?? 0; this.mist.color.set(e.mist?.color ?? 0);
     this.sun.color.set(e.sun.color); this.sun.intensity = e.sun.power; this.sunDir.set(...e.sun.dir).normalize(); U.sunAt.value.set(e.sun.dir[0], e.sun.dir[2]).normalize();
     this.hemi.color.set(e.hemi.sky); this.hemi.groundColor.set(e.hemi.ground);
-    this.sky2?.dispose();
-    this.sky2 = createEnvMap(this.renderer, {
-      sky: e.hemi.sky, horizon: new THREE.Color(e.skyBottom).lerp(new THREE.Color(e.hemi.sky), 0.8), ground: e.hemi.ground,
-      sunColor: e.sun.color, sunDir: e.sun.dir,
-    });
+    const to: SkyLight = { sky: e.hemi.sky, horizon: new THREE.Color(e.skyBottom).lerp(new THREE.Color(e.hemi.sky), 0.8), ground: e.hemi.ground, sunColor: e.sun.color, sunDir: e.sun.dir };
+    this.skies = [this.skies?.[1] ?? to, to]; this.trip++; this.arrived = false;
     this.skyLight();
     this.grade(); // không dựng lại composer mỗi map: dispose() của các pass không trả hết render target
   }
@@ -85,9 +83,15 @@ export class Gfx {
   private skyLight(): void {
     const on = this.pipe.level !== 'low', power = this.env?.hemi.power ?? 1;
     this.hemi.intensity = power * (on ? HEMI_KEEP : 1);
-    this.scene.environment = on ? this.sky2?.texture ?? null : null;
+    this.scene.environment = on && this.skies ? this.blend(0) : null;
     this.scene.environmentIntensity = power * SKY_LIGHT;
     CLOUD.w = on ? this.env?.clouds ?? 0 : 0; DETAIL.grass = { low: 0, medium: 0.5, high: 1, ultra: 1 }[this.pipe.level];
+  }
+  /** Mỗi map mới là một chuyến: bắt đầu ở trời cũ rồi đi tới trời mới. */
+  private blend(dt: number): THREE.Texture {
+    const t = this.sky2.update(...this.skies!, this.arrived ? 1 : 0, dt, `${this.trip}`, !this.arrived);
+    if (dt > 0) this.arrived = true;
+    return t;
   }
   private grade(): void {
     this.renderer.toneMappingExposure = this.env?.exposure ?? 1;
@@ -127,6 +131,7 @@ export class Gfx {
   }
   render(dt: number, focus: THREE.Vector3, dist: number): void {
     this.followSun(focus, Math.min(46, 10 + dist * 0.6));
+    if (this.scene.environment) this.blend(dt);
     this.pipe.render(dt);
   }
 }

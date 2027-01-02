@@ -1,5 +1,6 @@
 // Người chơi: nhân vật có xương (tách lớp thân trên/dưới), lớp giả dạng, vũ khí, nhãn tên, tàng hình, lộ diện.
 import * as THREE from 'three';
+import { FOLLOW, tagDrift } from '@hub/core/render/motion.ts';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { F } from '../../../shared/types.ts';
 import type { Team } from '../../../shared/types.ts';
@@ -105,7 +106,7 @@ function nameTag(text: string, color: number): THREE.Sprite {
   c.width = 512; c.height = 96; g.font = '700 46px "Baloo 2", "Be Vietnam Pro", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = 'rgba(42,31,61,.92)'; g.strokeText(text, 256, 50); g.fillStyle = '#' + new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.35).getHexString(); g.fillText(text, 256, 50);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, fog: false })); s.scale.set(4.4, 0.82, 1); s.renderOrder = 20;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, fog: false })); s.userData.drift = tagDrift(t); s.scale.set(4.4, 0.82, 1); s.renderOrder = 20;
   return s;
 }
 
@@ -133,7 +134,7 @@ export class Actor {
   constructor(s: ActorState) {
     this.s = s; this.px = s.x; this.pz = s.z;
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));
-    this.ring.renderOrder = 3;
+    this.ring.renderOrder = 3; this.ring.userData.drift = FOLLOW; // không thì người chạy là vòng kéo vệt
     this.root.add(this.body, this.guise, this.ring);
   }
   private async loadLook(key: string): Promise<void> {

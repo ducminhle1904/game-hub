@@ -56,7 +56,7 @@ export function dropMoon(f: MoonFloor): void {
   use();
 }
 
-const MOON_PARS = /* glsl */ `
+export const MOON_PARS = /* glsl */ `
 uniform sampler2D tMoon; uniform vec4 uMoonBox; uniform vec2 uMoonK;
 // rọi dọc tia trăng xuống y = 0 như cloudShade của core: vũng leo lên người và đồ đúng hướng trăng
 float moonPool(vec3 at, vec3 toSun){

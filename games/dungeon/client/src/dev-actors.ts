@@ -34,7 +34,7 @@ for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3
 }
 
 // ── Cảnh: dùng đúng renderer, đèn và hậu kỳ của game ──
-const gfx = new Gfx(document.getElementById('c') as HTMLCanvasElement);
+const gfx = await Gfx.open(document.getElementById('c') as HTMLCanvasElement);
 gfx.setBiome({ look: (q.get('look') ?? 'crypt') as FloorData['look'] });
 addEventListener('resize', () => gfx.resize());
 const scene = gfx.scene, camera = gfx.camera;

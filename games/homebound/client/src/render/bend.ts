@@ -1,6 +1,7 @@
 // Uốn cong thế giới lúc vẽ: càng xa camera càng thấp, trông như đứng trên hành tinh nhỏ. Luật chơi vẫn phẳng.
 // Mọi vật liệu trong cảnh (trừ trời) phải qua bend(); điểm chiếu ra màn hình qua bendPoint(); ngắm bằng tia thì đi theo flatAt().
 import * as THREE from 'three';
+import { SIFT } from '@hub/core/render/temporal.ts';
 import { BEND } from '../../../shared/config.ts';
 
 /** Vá vào vật liệu. Gọi sau các bản vá khác, trước vivid(). `clone()` không chép hook. */
@@ -27,15 +28,15 @@ export function seeThrough<M extends THREE.Material>(m: M, body = false): M {
   const patch = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     patch.call(m, s, r);
-    s.uniforms.uSee = SEE;
+    s.uniforms.uSee = SEE; s.uniforms.uSift = SIFT;
     // fog_vertex đứng sau project_vertex: mvPosition lúc này đã trừ độ cong
     s.vertexShader = `varying vec3 vSee;\n${s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvSee = mvPosition.xyz;')}`;
     // cách tia camera tới ngực dưới chừng 1 m, và gần camera hơn ngực quá 0,8 m
     const between = `(1. - smoothstep(.75, 1.25, length(vSee - uSee.xyz * (dot(vSee, uSee.xyz) / dot(uSee.xyz, uSee.xyz))))) * (1. - smoothstep(-1.1, -.6, dot(vSee, normalize(uSee.xyz)) - length(uSee.xyz)))`;
     // thân người thêm: dưới 0,6 m thì mất hẳn, từ 1,1 m là đủ
     const gone = body ? `max(1. - smoothstep(.6, 1.1, length(vSee)), ${between})` : between;
-    s.fragmentShader = `uniform vec4 uSee; varying vec3 vSee;\n${s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-if (uSee.w > .5) { ivec2 q = ivec2(gl_FragCoord.xy) & 3; int a = q.x ^ q.y;
+    s.fragmentShader = `uniform vec4 uSee; uniform vec2 uSift; varying vec3 vSee;\n${s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (uSee.w > .5) { ivec2 q = ivec2(gl_FragCoord.xy + uSift) & 3; int a = q.x ^ q.y;
   float bayer = (float(8 * (a & 1) + 4 * (q.y & 1) + 2 * ((a >> 1) & 1) + ((q.y >> 1) & 1)) + .5) / 16.;
   if (${gone} > bayer) discard; }`)}`;
   };

@@ -25,7 +25,7 @@ import type { Quality } from './contracts.ts';
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('view') as HTMLCanvasElement, hud = document.getElementById('ui')!;
-const gfx = new Gfx(canvas), rig = new IsoRig(), stage = new Stage();
+const gfx = await Gfx.open(canvas), rig = new IsoRig(), stage = new Stage();
 const quality = (q.get('q') ?? 'high') as Quality;
 gfx.setQuality(quality);
 gfx.scene.add(stage.root);

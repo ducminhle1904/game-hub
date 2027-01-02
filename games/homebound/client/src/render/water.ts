@@ -44,7 +44,7 @@ void main(){
   float foam = (1. - smoothstep(.03, .13, vDeep + .05 * sin(uT * 1.5 + vn(vW.xz * 1.7) * 6.))) * smoothstep(.3, .55, vn(vW.xz * 3.2 + uT * .15));
   c = mix(c, mix(vec3(.85, .9, 1.), vec3(.35, .45, .8), uNight), foam * .8);
   // đêm: đốm lân tinh
-  c += vec3(.1, .9, .7) * uNight * step(.985, hn(floor(vW.xz * 5.))) * (.5 + .5 * sin(uT * 2. + hn(floor(vW.xz * 5.) + 3.) * 20.));
+  c += vec3(.1, .9, .7) * uNight * step(.985, hn(floor(vW.xz * 5.))) * smoothstep(.5, .3, length(fract(vW.xz * 5.) - .5)) * (.5 + .5 * sin(uT * 2. + hn(floor(vW.xz * 5.) + 3.) * 20.));
   gl_FragColor = vec4(c, max(mix(.45, .95, thick), foam));
   #include <tonemapping_fragment>
   #include <fog_fragment>

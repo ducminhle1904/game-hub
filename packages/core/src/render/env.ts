@@ -1,5 +1,6 @@
 // Ánh sáng môi trường dựng từ màu trời của từng cảnh (không tải file) và bù độ tươi cho vật liệu.
 import * as THREE from 'three';
+import { damp } from '../math.ts';
 import { Shader, rawTexture, takeOver } from './gl.ts';
 
 export interface SkyLight {
@@ -90,6 +91,34 @@ export function rebuildEnvMaps(renderer: THREE.WebGLRenderer, scene: THREE.Scene
     redo();
     if (used) scene.environment = env.texture;
   }
+}
+
+/** Trời nằm giữa hai trời: `k` = 0 là `a`, 1 là `b`. Hướng nắng đi theo đường ngắn nhất, hai hướng ngược hẳn nhau thì giữ của bên gần hơn. */
+export function mixSky(a: SkyLight, b: SkyLight, k: number): SkyLight {
+  const c = (x: THREE.ColorRepresentation, y: THREE.ColorRepresentation) => new THREE.Color(x).lerp(new THREE.Color(y), k), d = new THREE.Vector3(...a.sunDir).normalize().lerp(new THREE.Vector3(...b.sunDir).normalize(), k);
+  if (d.lengthSq() < 1e-4) d.set(...(k < 0.5 ? a : b).sunDir);
+  return { sky: c(a.sky, b.sky), horizon: c(a.horizon, b.horizon), ground: c(a.ground, b.ground), sunColor: c(a.sunColor, b.sunColor), sunDir: d.normalize().toArray() };
+}
+/** số nấc giữa hai trời: dựng lại ánh sáng trời là vẽ lại 24 mặt nhỏ, mà lệch dưới một nấc thì mắt không thấy */ const SHADES = 24;
+/**
+ * Ánh sáng môi trường của chỗ người chơi đang đứng, chuyển êm giữa hai vùng (ngoài trời và trong nhà, hang, tầng đã đổi trời).
+ * Ghi vào đúng một texture nên không vật liệu nào phải dịch lại. `k` là chỗ đang đứng giữa hai vùng lúc này: nhân cường độ của game theo nó để màu và độ sáng đi cùng nhau.
+ */
+export class SkyBlend {
+  /** 0 = vùng đầu, 1 = vùng sau */ k = 0;
+  private probe: SkyProbe; private sec: number; private at = ''; private fresh = true;
+  constructor(probe: SkyProbe, /** giây để đi chừng hai phần ba quãng */ sec = 0.6) { this.probe = probe; this.sec = sec; }
+  /** Mỗi khung. `key`: đổi khi chính hai trời đổi (giờ, thời tiết, map). `snap`: sang cảnh khác, đừng chuyển dần. Trả texture để gán vào `scene.environment`. */
+  update(a: SkyLight, b: SkyLight, want: number, dt: number, key = '', snap = false): THREE.Texture {
+    this.k = this.fresh || snap ? want : this.k + (want - this.k) * damp(1 / this.sec, dt); this.fresh = false;
+    if (Math.abs(want - this.k) < 0.5 / SHADES) this.k = want;
+    const step = Math.round(this.k * SHADES), at = `${key}|${step}`;
+    if (at !== this.at || !this.probe.texture) { this.at = at; this.probe.update(mixSky(a, b, step / SHADES)); }
+    return this.probe.texture!;
+  }
+  /** mất context: bản đang giữ trống rỗng, lần `update` tới dựng lại từ đầu */
+  reset(): void { this.probe.dispose(); this.at = ''; }
+  dispose(): void { this.probe.dispose(); }
 }
 
 /**

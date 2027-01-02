@@ -60,6 +60,7 @@ void main(){
     fragmentShader: `uniform float uR; uniform vec3 uCol; varying vec2 vQ; varying float vK;
 void main(){ float r = length(vQ); gl_FragColor = vec4(uCol * .9 + .15, smoothstep(.2, .02, abs(r - .8)) * (1. - vK) * uR * .7); }`,
   }));
+  drops.userData.quick = 'uSnow < .5'; // giọt mưa mảnh và rơi nhanh: gộp khung tưởng là nhiễu rồi xoá mất
   drops.frustumCulled = rings.frustumCulled = false; drops.renderOrder = 5; rings.renderOrder = 3;
   drops.visible = rings.visible = false;
   let last = 0;

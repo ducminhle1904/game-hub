@@ -91,6 +91,7 @@ export interface Gloss {
   /** 0 = gương, 1 = nhoè dần theo khoảng cách */ blur: number; /** tia đi xa nhất, mét. 0 = mặt nhám ướt: không soi hình, chỉ kéo vệt sáng của lửa và đèn */ far: number;
   /** 0 = bóng đều; lớn hơn = loang thành vũng, 1 là gần nửa sàn ướt */ wet?: number;
   /** mặt có vân sần: tia soi bỏ bớt độ gợn đó, 0..1, không thì ảnh soi vỡ thành mảnh vụn */ calm?: number;
+  /** số chặng dò của tia, mặc định 14. Mặt nhoè, tia ngắn mà có gộp khung thì 8 là đủ */ steps?: number;
   /** ngoài trời: tia không gặp gì thì soi trời, 0..1. Trong nhà để trống */ sky?: number;
   /** chỉ mặt thấp hơn độ cao này (mét) mới bóng: dùng khi sàn gộp chung lưới với đồ đạc */ under?: number;
 }
@@ -100,7 +101,7 @@ export function gloss<M extends THREE.MeshStandardMaterial>(m: M, o: Gloss): M {
   const f = (v: number) => v.toFixed(4);
   m.onBeforeCompile = (s, r) => {
     patch.call(m, s, r); Object.assign(s.uniforms, PAST);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${MIRROR_GLSL}
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.steps ? `#define MIRROR_STEPS ${o.steps}\n` : ''}${MIRROR_GLSL}
 float wetN(vec2 p) { vec2 i = floor(p), q = fract(p); q = q * q * (3. - 2. * q); vec4 h = fract(sin(vec4(dot(i, vec2(41.3, 289.1)), dot(i + vec2(1, 0), vec2(41.3, 289.1)), dot(i + vec2(0, 1), vec2(41.3, 289.1)), dot(i + vec2(1), vec2(41.3, 289.1)))) * 43758.5); return mix(mix(h.x, h.y, q.x), mix(h.z, h.w, q.x), q.y); }`)
       .replace('#include <opaque_fragment>', `if (uPastOn > .5) {
   vec3 up = (vec4(0., 1., 0., 0.) * uEyeW).xyz, view = normalize(vViewPosition), nrm = ${o.calm ? `normalize(mix(normal, up, ${f(o.calm)}))` : 'normal'}; float flatK = smoothstep(.8, .97, dot(nrm, up)), k = flatK;

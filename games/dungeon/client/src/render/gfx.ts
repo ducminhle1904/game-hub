@@ -1,7 +1,7 @@
 // Renderer, ánh trăng có bóng mềm, ánh sáng môi trường, chỉnh màu theo tầng và camera nhìn chéo.
 import * as THREE from 'three';
-import { createPipeline, type Preset as BasePreset } from '@hub/core/render/pipeline.ts';
-import { createEnvMap, type EnvMap } from '@hub/core/render/env.ts';
+import { createPipeline, openPipeline, type Pipe, type PipelineOptions, type Preset as BasePreset } from '@hub/core/render/pipeline.ts';
+import { SkyBlend, skyProbe, type SkyLight, type SkyProbe } from '@hub/core/render/env.ts';
 import { CLOUD } from '@hub/core/render/shadow.ts';
 import { damp } from '@hub/core/math.ts';
 import type { FloorData, V2 } from '../../../shared/types.ts';
@@ -18,7 +18,7 @@ const PRESETS: Record<Quality, Preset> = {
   low: { dpr: 1, grow: 1, shadow: 1024, ao: 0, bloom: false, msaa: 2 },
   medium: { dpr: 1, shadow: 1024, ao: 0, bloom: true, msaa: 2 },
   // gộp khung dựng lại chi tiết từ nhiều khung, nên vẽ ở 0,85 mà vẫn nét như vẽ đủ
-  high: { dpr: 0.85, grow: 1.88, shadow: 2048, ao: 4, bloom: true, air: true, mirror: true, msaa: 0, taa: true, shutter: 1 / 80, maps: 1024 },
+  high: { dpr: 0.85, grow: 1.88, shadow: 2048, ao: 3, bloom: true, air: true, mirror: true, msaa: 0, taa: true, shutter: 1 / 80, maps: 768 },
   ultra: { dpr: 2, shadow: 4096, ao: 6, bloom: true, air: true, mirror: true, msaa: 0, taa: true, shutter: 1 / 80, maps: 2048 },
 };
 /** trại đêm trước cổng hầm: trăng lạnh sau lưng cổng, lửa trại ấm phía trước */
@@ -101,38 +101,58 @@ void mainImage(const in vec4 i, const in vec2 uv, out vec4 o) {
 }`;
 const GU = { shade: { value: new THREE.Vector3() }, tint: { value: new THREE.Vector3(1, 1, 1) }, eyeAt: { value: new THREE.Vector3() }, meAt: U.me, unproj: { value: new THREE.Matrix4() }, ring: CUE.ring, ringColor: CUE.color, sightP: { value: new THREE.Vector4() }, tone: { value: new THREE.Vector4() }, lamp: { value: new THREE.Vector4() }, hotA: { value: HOT.a }, hotB: { value: HOT.b }, hotRad: { value: HOT.rad } };
 
+/** WebGPU đã hỏng trong tab này */ const NO_GPU = 'dungeon.no-gpu';
+interface Parts { scene: THREE.Scene; camera: THREE.PerspectiveCamera; moon: THREE.DirectionalLight; /** đọc lại mỗi khung */ beam: { light: THREE.DirectionalLight; density: number; far: number; top: number; thin: number; focus: number; glow: number }; restored(): void }
+const parts = (): Parts => { const moon = new THREE.DirectionalLight(0xa9c4ff, 1); return { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(28, 1, 4, 150), moon, beam: { light: moon, density: 0, far: 90, top: 3.2, thin: 0.9, focus: 0.15, glow: 0 }, restored() {} }; };
+const optionsOf = (canvas: HTMLCanvasElement, p: Parts): PipelineOptions<Quality, Preset> => ({
+  canvas, scene: p.scene, camera: p.camera, presets: PRESETS, level: 'high', cssSize: false,
+  size: () => [window.innerWidth, window.innerHeight],
+  ao: { color: 0x120c2a, radius: 1.3, power: 1.9, thickness: 0.6, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.9, maps: { count: 3, height: 4.2, flame: 0.45 }, contact: { length: 0.45, strength: 0.85, far: 70, thickness: 0.5 } },
+  bloom: { intensity: 0.85, threshold: 0.92, smoothing: 0.2, radius: 0.7 },
+  air: { lamps: 0.0022, mist: MIST, sun: p.beam }, clarity: 0.12,
+  grade: { glsl: GRADE, uniforms: GU },
+  adapt: { minScale: 0.6, hold: 0, levels: ['low', 'medium', 'high'] },
+  restored: () => p.restored(),
+});
+
 export class Gfx implements GfxApi {
   readonly renderer: THREE.WebGLRenderer;
-  readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(28, 1, 4, 150);
-  private moon = new THREE.DirectionalLight(0xa9c4ff, 1);
+  readonly scene: THREE.Scene;
+  readonly camera: THREE.PerspectiveCamera;
+  private moon: THREE.DirectionalLight;
   /** vệt trăng, nắng xuyên kẽ: độ đặc và độ sáng theo diện mạo, hậu kỳ đọc lại mỗi khung. Chỉ dày ở dưới tán và đỉnh tường */
-  private beam = { light: this.moon, density: 0, far: 90, top: 3.2, thin: 0.9, focus: 0.15, glow: 0 };
+  private beam: Parts['beam'];
   private hemi = new THREE.HemisphereLight(0x8fb4ff, 0x2a2346, 1);
-  private pipe: ReturnType<typeof createPipeline<Quality, Preset>>;
+  private pipe: Pipe<Quality, Preset>;
   private look: Look = LOOKS.crypt;
   private after: Partial<Look> | undefined; private turn = 0; private turnTo = 0;
   /** độ sáng trời, trăng */ private sky = [0.85, 1.35];
-  private envMap: EnvMap | null = null;
+  /** ánh sáng trời của diện mạo và của `after`, chuyển theo `turn` */ private air2: SkyBlend; private skies: readonly [SkyLight, SkyLight] | null = null;
   private dark = 0;
   private darkTo = 0;
   private sunDir = new THREE.Vector3(...BASE.sun).normalize();
-  private w = 1; private h = 1;
   private sightR = 4; private sightOn = 0; private sightBlack = 0; private sightTo = 0; private blackTo = 0;
   private shadeTo: (typeof SHADES)[number] = 'none';
-  private tone = [0, 0, 0]; /** độ mạnh thật của ba chớp */ private bolt = [0, 0, 0]; private clock = 0; private beat = 0;
+  private tone = [0, 0, 0]; /** độ mạnh thật của ba chớp */ private bolt = [0, 0, 0]; private clock = 0;
 
-  constructor(canvas: HTMLCanvasElement) {
-    this.pipe = createPipeline({
-      canvas, scene: this.scene, camera: this.camera, presets: PRESETS, level: 'high', cssSize: false,
-      size: () => [this.w, this.h],
-      ao: { color: 0x120c2a, radius: 1.3, power: 1.9, thickness: 0.6, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.9, maps: { count: 3, height: 4.2, flame: 0.45 }, contact: { length: 0.45, strength: 0.85, far: 70, thickness: 0.5 } },
-      bloom: { intensity: 0.85, threshold: 0.92, smoothing: 0.2, radius: 0.7 },
-      air: { lamps: 0.0022, mist: MIST, sun: this.beam }, clarity: 0.12,
-      grade: { glsl: GRADE, uniforms: GU },
-      adapt: { minScale: 0.6, hold: 0, levels: ['low', 'medium', 'high'] },
-    });
-    this.renderer = this.pipe.renderer;
+  /**
+   * Mở bằng WebGPU khi trang xin (`?gpu`) và máy chạy được, không thì WebGL2. Bản WebGPU chưa có ánh dội, bóng chạm, bóng thật của đuốc, nhoè chuyển động nên chưa phải mặc định.
+   * Hỏng giữa lúc dựng thì canvas bị thay bằng bản sao: trang lấy lại ở `renderer.domElement`.
+   */
+  static async open(canvas: HTMLCanvasElement): Promise<Gfx> {
+    // lần trước trong tab này WebGPU đã hỏng thì thôi
+    if (!new URLSearchParams(location.search).has('gpu') || sessionStorage.getItem(NO_GPU)) return new Gfx(canvas);
+    const p = parts(), pipe = await openPipeline({ ...optionsOf(canvas, p), gpu: { glsl: true, broken: () => { sessionStorage.setItem(NO_GPU, '1'); location.reload(); } }, chosen: (b, why) => { document.documentElement.dataset.backend = b; if (why) console.info(`Hầm Ngục vẽ bằng WebGL2: ${why}`); } });
+    if (pipe.backend !== 'webgpu') return new Gfx(canvas, p, pipe as Pipe<Quality, Preset>);
+    const { gpuSkyProbe, moonOnGpu } = await import('./gpu.ts'); moonOnGpu(p.moon as never, p.camera);
+    // hai bản cùng tên hàm, cùng cách gọi; renderer chỉ dùng phần chung (`info`, `toneMappingExposure`)
+    return new Gfx(canvas, p, pipe as unknown as Pipe<Quality, Preset>, gpuSkyProbe());
+  }
+  constructor(canvas: HTMLCanvasElement, p = parts(), pipe?: Pipe<Quality, Preset>, probe?: SkyProbe) {
+    this.scene = p.scene; this.camera = p.camera; this.moon = p.moon; this.beam = p.beam;
+    this.pipe = pipe ?? createPipeline(optionsOf(canvas, p));
+    p.restored = () => { this.air2.reset(); this.applySky(); };
+    this.renderer = this.pipe.renderer; this.air2 = new SkyBlend(probe ?? skyProbe(this.renderer));
     this.scene.background = new THREE.Color(VOID);
     this.scene.fog = new THREE.Fog(VOID, 38, 75);
     this.moon.castShadow = true;
@@ -145,9 +165,8 @@ export class Gfx implements GfxApi {
     this.after = typeof f === 'string' ? undefined : LOOKS[f.look].after;
     this.turn = this.turnTo = this.airy = this.airyTo = 0;
     this.sunDir.fromArray(this.look.sun ?? BASE.sun).normalize();
-    this.envMap?.dispose();
-    this.envMap = createEnvMap(this.renderer, { sky: this.look.sky, horizon: this.look.horizon ?? BASE.horizon, ground: this.look.ground, sunColor: this.look.envSun ?? BASE.envSun, sunDir: [0.4, 0.5, 0.3] });
-    this.scene.environment = this.envMap.texture;
+    const skyOf = (l: Look): SkyLight => ({ sky: l.sky, horizon: l.horizon ?? BASE.horizon, ground: l.ground, sunColor: l.envSun ?? BASE.envSun, sunDir: [0.4, 0.5, 0.3] });
+    this.skies = [skyOf(this.look), skyOf({ ...this.look, ...this.after })]; this.biome++;
     this.dark = this.darkTo = 0;
     this.applySky(); this.applyLight();
   }
@@ -160,10 +179,13 @@ export class Gfx implements GfxApi {
   private airy = 0; private airyTo = 0;
   airOut(far: number, snap = false): void { this.airyTo = far; if (snap && this.airy !== far) { this.airy = far; this.applySky(); } }
   /** Ghi mọi màu của diện mạo, hoà `turn` phần sang `after`. */
+  private biome = 0;
   private applySky(): void {
     const a = this.look, z = this.after ?? a, t = this.turn, fog = this.scene.fog as THREE.Fog;
     const num = (x: number, y = x) => x + (y - x) * t, hex = (o: THREE.Color, x: number, y = x) => o.set(x).lerp(TMP.set(y), t), vec = (o: THREE.Vector3, x: readonly number[], y: readonly number[] = x) => o.fromArray(x).lerp(TMV.fromArray(y), t);
     const fa = a.fog ?? [VOID, 38, 75], fz = z.fog ?? fa;
+    // `turn` tự nó đã đi êm nên đặt thẳng
+    if (this.skies) this.scene.environment = this.air2.update(...this.skies, t, 0, `${this.biome}`, true);
     hex(this.scene.background as THREE.Color, fa[0], fz[0]); hex(fog.color, fa[0], fz[0]); fog.near = num(fa[1], fz[1]) + this.airy; fog.far = num(fa[2], fz[2]) + this.airy;
     const m = a.mist.map((v, i) => num(v, z.mist?.[i]));
     MIST.color.setRGB(m[0], m[1], m[2]); MIST.density = m[3]; MIST.base = m[4]; MIST.height = m[5]; MIST.even = a.fog ? 0 : 0.75; // trong hầm sương nằm dưới vực: để nó cuộn thì nền loang lổ, tranh mắt với sàn
@@ -216,7 +238,7 @@ export class Gfx implements GfxApi {
     this.moon.shadow.map?.dispose(); this.moon.shadow.map = null;
     this.pipe.setQuality(q); this.resize();
   }
-  resize(): void { this.w = window.innerWidth; this.h = window.innerHeight; this.pipe.resize(); }
+  resize(): void { this.pipe.resize(); }
   render(dt: number, focus: THREE.Vector3, dist: number): void {
     if (this.turn !== this.turnTo) { const d = this.turnTo - this.turn; this.turn = Math.abs(d) <= dt / CLEAR_UP ? this.turnTo : this.turn + Math.sign(d) * dt / CLEAR_UP; this.applySky(); this.applyLight(); }
     if (this.airy !== this.airyTo) { const d = this.airyTo - this.airy; this.airy = Math.abs(d) < 0.05 ? this.airyTo : this.airy + d * damp(1.5, dt); this.applySky(); }
@@ -235,7 +257,6 @@ export class Gfx implements GfxApi {
     this.moon.position.copy(this.moon.target.position).addScaledVector(this.sunDir, 40);
     this.moon.target.updateMatrixWorld();
     this.fade(dt);
-    const i = this.pipe.preset.taa ? SIFT[this.beat++ & 15] : 0; U.sift.value.set(i & 3, i >> 2);
     // chớp rọi sáng kẽ của vùng báo làm mất sọc: sóng ép thì bẻ cong sọc. Nổ ngay cạnh vùng báo thì cả hai dịu đi, chỉ trong khung này
     const { lights, ring } = this.pipe.flare, k = ring.k;
     lights.forEach((l, i) => { this.bolt[i] = l.power; l.power *= 1 - warned(l.at.x, l.at.z); });
@@ -245,8 +266,6 @@ export class Gfx implements GfxApi {
   }
 }
 /** giây trời chuyển */ const CLEAR_UP = 5;
-/** Gộp khung thì hoa văn chấm đổi ô mỗi khung: mỗi điểm lần lượt qua đủ 16 ngưỡng, xen kẽ cao thấp, nên chấm trộn thành trong mờ đều. */
-const SIFT = [0, 1, 5, 4, 2, 3, 7, 6, 10, 11, 15, 14, 8, 9, 13, 12];
 const TMP = new THREE.Color(), TMV = new THREE.Vector3();
 const R = new THREE.Vector3(), Up = new THREE.Vector3();
 

@@ -41,6 +41,8 @@ void main(){ vec3 p = position; float t = uTime + seed*60.;
 }`,
     });
     this.points = new THREE.Points(g, m); this.points.frustumCulled = false; this.points.renderOrder = 5;
+    // hạt bay vài điểm ảnh mỗi khung: gộp khung tưởng là nhiễu rồi xoá mất
+    this.points.userData.quick = 'true';
   }
   update(focus: THREE.Vector3, cam: THREE.PerspectiveCamera, h: number): void { this.center.value.copy(focus); this.px.value = h / Math.tan((cam.fov * Math.PI) / 360); }
   dispose(): void { this.points.geometry.dispose(); (this.points.material as THREE.Material).dispose(); this.points.removeFromParent(); }

@@ -31,7 +31,7 @@ void main(){
   }
   float arm = fract(a * .4775 + r * 2.3 - uT * .28);
   float line = smoothstep(.34, .2, arm) * smoothstep(0., .08, arm);
-  float foam = step(.86, arm) * step(.35, sin(a * 11. + r * 23. - uT * 2.)) * step(.25, r);
+  float foam = smoothstep(.83, .89, arm) * smoothstep(.2, .5, sin(a * 11. + r * 23. - uT * 2.)) * smoothstep(.23, .27, r);
   float ring = smoothstep(.05, .02, abs(r - .93 - .03 * sin(a * 5. + uT * 1.4)));
   float edge = smoothstep(1., .8, r);
   vec3 col = mix(uCol * .28, uCol * (1.25 + uNight * .9), max(line, smoothstep(.3, 0., r) * (.6 + .4 * sin(uT * 2.))));
