@@ -172,6 +172,7 @@ export class Layer {
     this.cur = p; this.name = name;
   }
   get time(): number { return this.cur?.a.time ?? 0; }
+  get rate(): number { return this.cur?.a.timeScale ?? 1; }
   /** đang đứng ở khung do `seek` đặt */
   get held(): boolean { return this.cur?.a.timeScale === 0; }
   /** đặt clip đang phát đúng giây này và giữ ở đó */
