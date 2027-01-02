@@ -38,7 +38,7 @@ export const CHAPTERS: Record<ChapterId, ChapterDef> = {
     },
   },
   4: {
-    name: 'Núi Cáo', blurb: 'Đêm hội nào cũng có một người áo trắng hát rất hay, và sáng ra lại vắng vài người. Qua hội cầu, rước kiệu lên đèo, vào hang cáo.', hidden: true,
+    name: 'Núi Cáo', blurb: 'Đêm hội nào cũng có một người áo trắng hát rất hay, và sáng ra lại vắng vài người. Qua hội cầu, rước kiệu lên đèo, vào hang cáo.',
     floors: [{ look: 'fair', build: 'fair' }, { look: 'pass', build: 'pass' }, { look: 'foxden', build: 'foxden' }],
     boss: 'fox', won: 'Hạ Hồ Tinh', lost: 'Gục trong hang cáo', falls: ['Gục giữa đêm hội', 'Gục trên đèo rước dâu'], node: 'fox',
     ends: {

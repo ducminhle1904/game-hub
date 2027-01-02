@@ -11,7 +11,7 @@ Các game low poly chơi ngay trên trình duyệt, dựng bằng Three.js và T
 | ![Vịnh Hoàng Hôn](games/fishing/docs/images/bay.webp) | ![Prop Hunt](games/prop-hunt/docs/images/village.webp) |
 | [**Vịnh Hoàng Hôn**](games/fishing/README.md): câu cá góc nhìn thứ nhất, một mình hoặc 2 đến 4 người cùng đảo, cùng săn trùm riêng của từng đảo | [**Prop Hunt**](games/prop-hunt/README.md): trốn tìm giả dạng đồ vật, tối đa 12 người trong mạng LAN |
 | ![Hầm Ngục](games/dungeon/docs/images/throne.webp) | ![Đường Về](games/homebound/docs/images/bridge.webp) |
-| **Hầm Ngục**: 1 đến 4 người xuống hầm đánh xương, giải đố, qua ba chương với ba trùm. Mười tướng phối hợp chiêu với nhau | **Đường Về**: 1 đến 4 người dựng trại trên hành tinh lạ, chống bão và quái, ráp tàu bay về |
+| **Hầm Ngục**: 1 đến 4 người xuống hầm đánh xương, giải đố, qua bốn chương với bốn trùm. Mười tướng phối hợp chiêu với nhau | **Đường Về**: 1 đến 4 người dựng trại trên hành tinh lạ, chống bão và quái, ráp tàu bay về |
 
 ## Chơi ngay
 

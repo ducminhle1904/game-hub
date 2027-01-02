@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseUi } from '@hub/core/pad/ui.ts';
 import { padUi } from '../client/src/couch/pads.ts';
-import { CHAPTERS, CHAPTER_IDS, endOf, lastFloor, nextChapter, openChapters, testEntry } from '../shared/chapters.ts';
+import { CHAPTERS, CHAPTER_IDS, type ChapterId, endOf, lastFloor, nextChapter, openChapters, testEntry } from '../shared/chapters.ts';
 import { CLASS_IDS, SOULS } from '../shared/config.ts';
 import { EF, ENEMY_KINDS, PF } from '../shared/types.ts';
 import type { ServerMsg } from '../shared/types.ts';
@@ -89,11 +89,11 @@ describe('chương còn ẩn', () => {
   };
   it('người chơi thường không vào được bằng đường nào; bỏ cờ ẩn là mọi đường tự mở', () => {
     withHidden(true, () => {
-      expect(openChapters()).toEqual([1, 2]);
+      expect(openChapters()).toEqual([1, 2, 4]);
       expect(tries()).toEqual([1, 1, 1, 2]);
     });
     withHidden(false, () => {
-      expect([openChapters(), nextChapter(2)]).toEqual([[1, 2, 3], 3]);
+      expect([openChapters(), nextChapter(2)]).toEqual([[1, 2, 3, 4], 3]);
       expect(tries()).toEqual([3, 3, 3, 3]);
     });
   });
@@ -105,13 +105,13 @@ describe('chương còn ẩn', () => {
     withHidden(true, () => expect([back(), back('c3:2')]).toEqual([['lobby', 1], ['floor', 3]]));
     withHidden(false, () => expect(back()).toEqual(['floor', 3]));
   });
-  it.each([1, 2, 3])('?thu=c3:%i: bot đi từ đó tới màn kết thắng, đi tiếp không ra chương nào', (n) => {
+  it.each([1, 2, 3])('?thu=c3:%i: bot đi từ đó tới màn kết thắng, đi tiếp thì sang chương 4', (n) => {
     const t = enterBots(`c3:${n}`);
     expect([t.g.chapter, t.g.n]).toEqual([3, n]);
     for (let i = 0; i < 60 * 60 * 15 && t.g.running; i++) { for (const b of t.bots) b.p.hp = b.p.mhp; t.tick(); t.events.length = 0; }
     expect([t.g.phase, t.g.won]).toEqual(['over', true]);
     t.room.handle(t.bots[0].p, { t: 'next' });
-    expect(t.g.phase).toBe('over');
+    expect([t.g.phase, t.g.chapter]).toEqual(['floor', 4]);
   }, 120_000);
   it('bot đi trọn chương 3 ở mọi cỡ nhóm, không kẹt', () => {
     for (const size of [1, 2, 3, 4]) { const r = play(CLASS_IDS.slice(0, size), 1000, 0, 30 * 60, false, 3); expect([r.stuck, r.win], `${size} người`).toEqual(['', true]); }
@@ -170,7 +170,7 @@ describe('mã dùng chung', () => {
 
 describe('đi tiếp sang chương sau', () => {
   /** phòng hai người, thắng hoặc thua ở cuối chương `ch`; lượt đã tiêu phép, lửa hồn và thời gian */
-  const ended = (win: boolean, ch: 1 | 2 | 3 = 1) => {
+  const ended = (win: boolean, ch: ChapterId = 1) => {
     const clock = { now: 0 }, room = makeDungeon().room('TEST', clock, { level: 2, chapter: ch });
     const got: ServerMsg[][] = [[], []];
     const [host, guest] = got.map((list, i) => new Player(i + 1, `P${i + 1}`, 0, false, (s) => list.push(JSON.parse(s))));
@@ -216,9 +216,9 @@ describe('đi tiếp sang chương sau', () => {
     expect([room.game.phase, room.settings.chapter]).toEqual(['over', 1]);
   });
   it('thắng chương cuối là hết, không đi tiếp được', () => {
-    const { room, g, host } = ended(true, 3);
+    const { room, g, host } = ended(true, 4);
     room.handle(host, { t: 'next' });
-    expect([g.phase, g.chapter]).toEqual(['over', 3]);
+    expect([g.phase, g.chapter]).toEqual(['over', 4]);
   });
   it('nối lại ở màn kết vẫn nhận tổng kết thắng chương 1 và đi tiếp được', () => {
     const { room, g, host, got } = ended(true);
@@ -322,7 +322,7 @@ describe('thành tích theo chương', () => {
     check();
     expect(cloudSave.write(JSON.parse(save))).toBe(true);
     check();
-    expect(progress()!.badges).toHaveLength(8);
+    expect(progress()!.badges).toHaveLength(11);
   });
   it('huy hiệu chương 3 chỉ hiện ở sảnh khi chương đã mở, dù đã thắng ở chương ẩn', () => {
     store();
