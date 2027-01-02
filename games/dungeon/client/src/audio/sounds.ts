@@ -115,6 +115,14 @@ export const SOURCES: Record<SoundKey, Source> = {
   foxLaugh: { synth: [0, 0.13, 0.25, 0.36, 0.47].map((at, i): Layer => ({ w: 'saw', f: 620 + i * 70, to: 430 + i * 40, at, dur: 0.11, a: 0.015, d: 9, g: 0.24, lp: 2200, vib: [26, 0.07] })), max: 1 },
   whiteSong: { synth: [[587, 0, 0.9], [659, 0.8, 0.5], [784, 1.25, 1.2], [659, 2.35, 0.5], [587, 2.8, 0.5], [494, 3.25, 1.5]].map(([f, at, dur]): Layer => ({ w: 'sine', f: f * 0.985, to: f, at, dur, a: 0.18, d: 0.9, g: 0.2, vib: [5.2, 0.014] })), max: 1 },
 
+  // Hang Cáo: nắp lư lách cách rồi phụt khói; gà cục tác; khúc hát ngắn hơn bài ở tầng 1, leo dần cho thấy sắp trọn
+  censer: { synth: [...rattle(6, 0.11, 1250, 0.2), hiss(0.8, 1800, 0.22, 0.8, 500, 0.6)], max: 3 },
+  smoke: { synth: [hiss(0.75, 1500, 0.65, 4, 120, 0.02), { w: 'sine', f: 170, to: 60, dur: 0.3, d: 9, g: 0.5 }], max: 3 },
+  cluck: { synth: [0, 0.1, 0.19, 0.3].map((at, i): Layer => ({ w: 'saw', f: i === 3 ? 760 : 520, to: i === 3 ? 980 : 400, at, dur: i === 3 ? 0.2 : 0.06, a: 0.008, d: i === 3 ? 7 : 26, g: 0.24, lp: 2600, vib: [34, 0.06] })), max: 3 },
+  crow: { synth: [{ w: 'saw', f: 430, to: 560, dur: 0.1, d: 10, g: 0.18, lp: 2400, vib: [30, 0.05] }, hiss(0.22, 2600, 0.25, 12, 400)], max: 2 },
+  lureSong: { synth: [[587, 0, 0.5], [659, 0.45, 0.45], [784, 0.9, 0.45], [880, 1.35, 0.45], [988, 1.75, 0.8]].map(([f, at, dur]): Layer => ({ w: 'sine', f: f * 0.985, to: f, at, dur, a: 0.1, d: 1.2, g: 0.24, vib: [6, 0.018] })), max: 1 },
+  foxSpit: { synth: [{ w: 'saw', f: 880, to: 540, dur: 0.14, a: 0.01, d: 10, g: 0.2, lp: 2600, vib: [28, 0.08] }, hiss(0.5, 2200, 0.3, 3, 300, 0.25)], max: 3 },
+
   // Giếng Ngập: nước ào dâng (báo trước), nước ập tới, trụ ngân điện
   surge: { synth: [hiss(1.5, 1400, 0.55, 0.6, 120, 1.1), { w: 'sine', f: 70, to: 150, dur: 1.5, a: 0.8, g: 0.25 }], max: 1 },
   flood: { synth: [hiss(1.1, 2600, 0.5, 3, 200, 0.05), { w: 'sine', f: 120, to: 45, dur: 0.5, d: 6, g: 0.4 }], max: 1 },

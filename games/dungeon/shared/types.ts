@@ -176,7 +176,8 @@ export interface BallDef { rooms: number[]; row: V2[]; gate: number; decor: { m:
 /** Chương 4, giữ chỗ: PR của từng tầng khai thêm trường vào kiểu của mình. rooms = id phòng có luật đó. */
 export interface KieuDef { rooms: number[] }
 /** Đồ của hang cáo, tên node trong `den.glb`; hộp chắn nằm riêng ở `solids`. */
-export type DenProp = 'feast' | 'candle' | 'couplet' | 'lamp_hy' | 'stalac_a' | 'stalac_b' | 'crystal_a' | 'crystal_b' | 'plinth' | 'throne';
+export type DenProp = 'feast' | 'candle' | 'couplet' | 'lamp_hy' | 'stalac_a' | 'stalac_b' | 'crystal_a' | 'crystal_b' | 'plinth' | 'throne'
+  | 'shoji' | 'byobu' | 'tatami' | 'higanbana' | 'kitsunebi' | /** ở pass.glb */ 'torii' | 'torii_small' | 'toro' | 'fox_statue' | 'shimenawa' | 'maple';
 /** rooms: phòng có lư hương · row: lính đứng yên quanh lư ở Cửa Hang, gate: cửa mở khi chúng thành gà hay chết · decor: đồ của hang, t = nghiêng quanh trục x, độ
  * hall: chỗ đặt cho trận Hồ Tinh: chỗ thả quả cầu, đường kiệu đi từ cửa tới bệ, các chỗ cao ở rìa cho nó đậu (y = độ cao chân) */
 export interface SmokeDef { rooms: number[]; row: V2[]; gate: number; decor: { m: DenProp; x: number; z: number; /** độ */ r: number; y?: number; s?: number }[]; hall: { room: number; ball: V2; route: V2[]; perches: (V2 & { y: number })[] } }

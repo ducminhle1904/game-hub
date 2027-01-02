@@ -142,7 +142,7 @@ export interface HudSkill { slot: Slot; key: string; name: string; /** giây cò
 export interface HudMate { id: number; name: string; cls: ClassId; hp: number; mhp: number; sh: number; st: number; down: number; /** 0..1 đang được cứu */ up: number; ping: number; /** mũi tên ở mép màn hình khi ở ngoài khung: px và góc rad; null = đang thấy */ off: { x: number; y: number; a: number } | null }
 export interface HudState {
   floor: number; floors: number; room: string; souls: number; /** lửa hồn lúc đầu lượt */ soulsMax: number;
-  me: { cls: ClassId; hp: number; mhp: number; sh: number; st: number; guard: number; el: Elem | null; dash: number; carry: string | null; boons: string[]; down: number; up: number; /** còn đồng đội đứng để cứu */ help: boolean };
+  me: { cls: ClassId; hp: number; mhp: number; sh: number; st: number; guard: number; el: Elem | null; dash: number; carry: string | null; /** giây còn làm gà */ hen?: number; boons: string[]; down: number; up: number; /** còn đồng đội đứng để cứu */ help: boolean };
   skills: HudSkill[]; mates: HudMate[];
   boss: { kind: EnemyKind; name: string; hp: number; stagger: number; phase: number; immune: boolean } | null;
   /** gợi ý phím E cạnh món đồ; hold = 0..1 tiến độ giữ */ prompt: { key: string; text: string; hold: number } | null;
@@ -209,6 +209,7 @@ export type SoundKey =
   | 'surge' | 'flood' | 'charge' | 'bell' | 'taken' | 'back' | 'cueDrip' | 'cueChain' | 'cueFire' | 'cueWind' | 'cueRat' | 'cueChoir' | 'gateOk' | 'gateBad' | 'guide' | 'knock' | 'coffinBreak' | 'snuff' | 'unmask' | 'puff' | 'swap' | 'clothOn' | 'clothOff' | 'cross' | 'grate' | 'whisper' | 'heartbeat'
   | 'hush' | 'muyu' | 'wake' | 'stir' | 'drum' | 'bamboo' | 'rootDig' | 'woodCreak' | 'fruitRoll' | 'fruitBonk' | 'heartOpen' | 'soulTurn' | 'soulHome'
   /** Hội Cầu: gậy nện cầu gỗ, cầu dội, trống hội vang, cáo cười, người áo trắng hát */ | 'ballHit' | 'ballKnock' | 'goalDrum' | 'foxLaugh' | 'whiteSong'
+  /** Hang Cáo: lư hương rung, lư phun, cục tác lúc hoá gà, gáy lúc trở lại, tiếng hát nhắm vào một người, cáo con nhổ lửa */ | 'censer' | 'smoke' | 'cluck' | 'crow' | 'lureSong' | 'foxSpit'
   /** Orpheus: một nốt (cao độ theo `rate`), một hợp âm đàn; Medusa: rắn rít, hoá đá */ | 'note' | 'lyre' | 'snake' | 'petrify'
   /** Perseus: gió mũ, kính vang, rít bổ; Odysseus: dây bật, gỗ kẽo kẹt; Circe: lợn, sói; táo rơi */ | 'cloak' | 'parry' | 'plunge' | 'snap' | 'creak' | 'pig' | 'growl' | 'apple'
   /** vũ khí: tiếng ra đòn và tiếng trúng riêng từng tướng (`weapons.ts`) */ | 'spear' | 'spearSweep' | 'staff' | 'hunt' | 'club' | 'clubSmash' | 'fang' | 'harpe' | 'ithaca' | 'wand'

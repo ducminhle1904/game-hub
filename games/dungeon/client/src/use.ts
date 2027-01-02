@@ -6,14 +6,14 @@ import { ROW_NAME } from '../../shared/bamboo.ts';
 import { PF } from '../../shared/types.ts';
 import type { ObjDef, SnapPlayer, V2 } from '../../shared/types.ts';
 
-const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', brazier: 'Thắp lửa', candle: 'Dập nến', lantern: 'Khiêng đèn', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới', pylon: 'Phóng điện', valve: 'Xoay van', key: 'Giữ để trộm chìa khoá', bone: 'Giữ để rút xương, tha cho nó: cọp mở hang có rương tim', blade: 'Giữ để kết liễu: cả nhóm được Nanh Cọp, đánh đau hơn', stalk: 'Gõ tre', drum: 'Đánh trống hội' };
-const usable = (o: ObjDef) => !!USE_TEXT[o.kind] && (o.kind === 'stairs' ? o.st === 1 : o.kind === 'mirror' ? true : o.kind === 'candle' ? o.st === 1 : o.kind === 'glass' ? o.st !== 2 : o.kind === 'pylon' || o.kind === 'drum' ? o.st === 1 : o.kind === 'stalk' ? o.st !== 0 : o.kind === 'valve' ? true : o.kind === 'lantern' ? o.st !== 1 : o.st === 0);
+const USE_TEXT: Partial<Record<ObjDef['kind'], string>> = { crate: 'Khiêng thùng', oil: 'Khiêng bình dầu', barrel: 'Khiêng thùng nổ', mirror: 'Xoay gương', lever: 'Gạt cần', censer: 'Đánh lư hương', burrow: 'Lỗ nhỏ, chỉ gà chui lọt', brazier: 'Thắp lửa', candle: 'Dập nến', lantern: 'Khiêng đèn', cloth: 'Đeo Khăn Bịt Mắt', glass: 'Chạm vào gương', chest: 'Mở rương', camp: 'Nghỉ bên lửa', stairs: 'Xuống tầng dưới', pylon: 'Phóng điện', valve: 'Xoay van', key: 'Giữ để trộm chìa khoá', bone: 'Giữ để rút xương, tha cho nó: cọp mở hang có rương tim', blade: 'Giữ để kết liễu: cả nhóm được Nanh Cọp, đánh đau hơn', stalk: 'Gõ tre', drum: 'Đánh trống hội' };
+const usable = (o: ObjDef) => !!USE_TEXT[o.kind] && (o.kind === 'stairs' ? o.st === 1 : o.kind === 'mirror' ? true : o.kind === 'candle' ? o.st === 1 : o.kind === 'glass' ? o.st !== 2 : o.kind === 'pylon' || o.kind === 'drum' ? o.st === 1 : o.kind === 'censer' ? o.st === 0 : o.kind === 'stalk' ? o.st !== 0 : o.kind === 'valve' ? true : o.kind === 'lantern' ? o.st !== 1 : o.st === 0);
 
 /** gốc tre đang hồi: phòng → giây còn lại và tổng giây; lớp vẽ tre giữ, main nối vào */
 export const REST: { of: (room: number) => { left: number; total: number } | null } = { of: () => null };
 export interface Use { text: string; /** đang chờ hồi, giây */ wait?: { left: number; total: number }; /** 0..1 tiến độ giữ */ hold: number; /** món đang ở gần, để viền sáng */ obj: ObjDef | null }
 export function findUse(s: SnapPlayer, p: V2, mates: Iterable<SnapPlayer>, objs: Iterable<ObjDef>, nameOf: (id: number) => string): Use | null {
-  if (s.st & (PF.DOWN | PF.GHOST | PF.STUCK)) return null;
+  if (s.st & (PF.DOWN | PF.GHOST | PF.STUCK | PF.HEN)) return null;
   let out: Use | null = null;
   for (const q of mates) if (q.id !== s.id && q.st & PF.DOWN && Math.hypot(q.x - p.x, q.z - p.z) < USE_RANGE) out = { text: `Giữ để cứu ${nameOf(q.id)}`, hold: q.up ?? 0, obj: null };
   if (out) return out;

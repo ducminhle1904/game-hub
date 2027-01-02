@@ -87,6 +87,8 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
       if (kind === 'drummer' && e.n) return e.n === 1 ? [['muyu', p, 0.9, 1.15]] : [['hitBlock', p, 0.6]];
       // mặt nạ bung ra
       if (kind === 'masker' && e.n === 2) return [['break', p, 0.7, 1.5]];
+      // né ngang không kêu, nhổ lửa mới kêu
+      if (kind === 'vixen') return e.n ? [] : [['foxSpit', p]];
       if (kind === 'tiger') return e.n === 2 ? [['bossRoar', p, 1, 1.15]] : e.n === 1 ? [['foeSwing', p, 1, 0.7]] : [['swingHeavy', p, 0.8, 0.85]];
       return [[kind === 'boar' ? 'grunt' : kind === 'skull' ? 'skullFuse' : kind === 'caster' ? 'foeCast' : 'foeSwing', p]];
     }
@@ -101,6 +103,7 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
         : kind === 'door' ? (st === 1 ? null : 'doorOpen')
         : kind === 'crate' || kind === 'oil' || kind === 'barrel' ? (st === 1 ? 'carry' : st === 2 ? 'break' : null)
         : kind === 'lantern' ? (st === 1 ? 'carry' : st === 3 ? 'lever' : null) : kind === 'lock' ? (st === 1 ? 'plate' : null)
+        : kind === 'censer' ? (st === 1 ? 'censer' : st === 4 ? 'smoke' : null)
         : kind === 'mirror' ? 'mirror' : kind === 'heart' ? (st === 2 ? 'heart' : null) : kind === 'crack' ? (st === 1 ? 'break' : null)
         : st !== 1 ? null : kind === 'plate' ? 'plate' : kind === 'crystal' ? 'crystal' : kind === 'lever' ? 'lever' : kind === 'brazier' ? 'brazier'
         : kind === 'chest' ? 'chest' : kind === 'camp' ? 'camp' : kind === 'stairs' ? 'stairs' : null;
@@ -116,7 +119,8 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'treant': { const p = xz(e.x, e.z); return ({ rise: e.n ? [] : [['rootDig', p]], lash: [['woodCreak', p]], sweep: [['woodCreak', p, 0.8, 0.8]], shake: [['woodCreak', p, 0.9, 1.25]], roll: [['fruitRoll', p]], bounce: [['fruitBonk', p]], burst: [['break', p]], wave: [['surge', p]], rake: [['woodCreak', p, 1, 0.7]], open: [['heartOpen', null]], shut: [['grate', p, 0.5, 0.8]], gaze: [['drum', p]], debt: e.n === 1 ? [['roar', null, 1, 0.9]] : e.n === -1 ? [['hush', null]] : [] } satisfies Record<typeof e.what, Cue[]>)[e.what]; }
     case 'ball': return e.id ? [['ballHit', xz(e.x, e.z), e.hot ? 1 : 0.9, e.hot ? 0.8 : 1.12 - Math.min(0.24, Math.hypot(e.vx, e.vz) * 0.017)]] : [];
     case 'goal': return e.v ? [['foxLaugh', null, 0.9]] : [['goalDrum', null, 0.9]];
-    case 'fox': return e.what === 'hush' ? [['puff', xz(e.x, e.z), 1, 0.7]] : [];
+    case 'fox': return e.what === 'hush' ? [['puff', xz(e.x, e.z), 1, 0.7]] : e.what === 'song' && e.dur ? [['lureSong', e.n === c.me ? null : xz(e.x, e.z), 0.9]] : e.what === 'song' && e.n! > 0 ? [['puff', xz(e.x, e.z), 0.7, 1.4]] : [];
+    case 'hen': return [[e.until ? 'cluck' : 'crow', e.id === c.me ? null : c.at(Math.abs(e.id), e.id < 0), e.id > 0 ? 1 : 0.6]];
     case 'bell': return [['bell', xz(e.x, e.z)]];
     case 'keeper': return [[({ ring: 'bell', hand: 'boneRise', split: 'taken', burst: 'skullFuse', found: 'stagger', grab: 'foeSwing', turn: 'ping', bend: 'cueChain', got: 'snuff', call: 'bell' } as const)[e.what], xz(e.x, e.z)]];
     case 'tiger': { const k = ({ growl: ['roar', 0.9, 0.75], call: ['roar', 1, 0.6], point: ['hush', 1, 1], mute: ['hitBlock', 0.8, 1.3], lure: ['ping', 1, 0.7], crash: ['timberFall', 1, 1.15], fell: ['bossSlam', 0.5, 0.8], free: ['knock', 0.7, 1.3], bow: ['solved', 0.5, 0.8], dig: ['break', 0.8, 0.7], leave: ['puff', 0.8, 0.7], slay: ['swingHeavy', 1, 0.8], die: ['bossDie', 0.35, 0.7] } as Partial<Record<typeof e.what, [SoundKey, number, number]>>)[e.what]; return k ? [[k[0], xz(e.x, e.z), k[1], k[2]]] : []; }
