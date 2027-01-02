@@ -2,9 +2,10 @@
 // Hình tô trắng xám thì màu thật do bảng `LOOKS[..].wild` nhân vào từng món; cổng, cửa, lối ra mang màu sẵn.
 import * as THREE from 'three';
 import { rng } from '@hub/core/math.ts';
-import { blob, cyl, merge, paint, place } from '@hub/core/render/geometry.ts';
+import { blob, cyl, merge, place } from '@hub/core/render/geometry.ts';
 import { loadSolids } from './assets.ts';
-import { LOW_WALL } from './cutaway.ts';
+import { barked, fernClump, mossy, puff, soften, softenParts, stone, type Lobe } from './foliage.ts';
+import { DETAIL, LOW_WALL } from './cutaway.ts';
 
 const W = 0xffffff;
 /** độ cao đặt các phần `*_over`: trên mức cắt 1 m thì chỗ cắt đứng yên khi cây đung đưa (`lowerVert`) */
@@ -29,30 +30,32 @@ function limb(pts: THREE.Vector3[], r0: number, r1: number, hex: number, seg = 5
     return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
   });
 }
-function crown(parts: [x: number, y: number, z: number, r: number][], seed: number, flat = 0.78, /** số khối đầu được chia mịn */ fine = parts.length): THREE.BufferGeometry {
-  const rand = rng(seed);
-  return lit(merge(parts.map(([x, y, z, r], i) => place(blob(r, i < fine ? 1 : 0, W, rand, 0.13, 0.16), x, y, z, rand() * 6, [1, flat, 1]))), 0.55, 1.18);
-}
+const SHRUB: Lobe[] = [[0, 0.28, 0, 0.55], [0.5, 0.2, 0.2, 0.42], [-0.4, 0.18, -0.3, 0.44]];
+const BUSH: Lobe[] = [[-0.55, 0.42, 0.1, 0.62], [0.5, 0.46, -0.08, 0.66], [0, 0.5, 0.25, 0.6], [0.02, 0.4, -0.5, 0.5]];
+/** chùm lá của một cụm tán lớn. Hình dựng một lần rồi giữ, nên đổi mức giữa chừng thì tải lại trang mới đổi số lá */ const tuft = () => (DETAIL.grass >= 1 ? { budget: 320, leaves: 190, size: 0.2 } : { budget: 140, leaves: 60, size: 0.26 });
+/** tán của cây rìa, gốc dời về tâm tán */
+const top = (k: number) => { const t = TREES[k - 1]; return model(`edge${k}_top`).translate(-t.x, -t.y, -t.z); };
 const SHAPES: Record<string, () => THREE.BufferGeometry> = {
   // cây rìa: thân ở (0,0,0), tán dời gốc về tâm của nó để co lại đúng chỗ khi hạ
-  ...Object.fromEntries([1, 2, 3].flatMap((k) => [[`edge${k}`, () => part(`edge${k}`, false)], [`edge${k}_over`, () => part(`edge${k}`, true)], [`edge${k}_top`, () => { const t = TREES[k - 1]; return model(`edge${k}_top`).translate(-t.x, -t.y, -t.z); }]])),
+  ...Object.fromEntries([1, 2, 3].flatMap((k) => [[`edge${k}`, () => part(`edge${k}`, false)], [`edge${k}_over`, () => part(`edge${k}`, true)], [`edge${k}_top`, () => soften(top(k), { budget: 0, leaves: 0, size: 0.55 })], /** cây gần sân */ [`edge${k}_top_lush`, () => soften(top(k), { budget: 70, leaves: 34, size: 0.5 })]])),
   // tầng thấp, không có hộp chắn
-  // hàng trăm bụi một khung: chỉ khối giữa chia mịn
-  shrub: () => crown([[0, 0.28, 0, 0.55], [0.5, 0.2, 0.2, 0.42], [-0.4, 0.18, -0.3, 0.44]], 21, 0.85, 1),
-  fern: () => lit(merge(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * 6.283, s = Math.sin(a), c = Math.cos(a); return merge([leaf(V(s * 0.05, 0.05, c * 0.05), V(s * 0.45, 0.5, c * 0.45), 0.16), leaf(V(s * 0.45, 0.5, c * 0.45), V(s * 0.88, 0.3, c * 0.88), 0.13, 0.01)]); })), 0.8, 1.1),
-  pebble: () => lit(merge([place(blob(0.34, 0, W, rng(31), 0.2), 0, 0.1, 0, 0, [1.2, 0.75, 1]), place(blob(0.2, 0, W, rng(32), 0.2), 0.42, 0.06, 0.16)]), 0.7, 1.1),
+  // bản thường cho bụi ở xa và chỗ dựng hàng loạt, `_lush` cho bụi gần sân
+  shrub: () => puff(SHRUB, 21, { flat: 0.85, detail: [1, 0], leaves: 10, size: 0.34 }),
+  shrub_lush: () => puff(SHRUB, 21, { flat: 0.85, detail: [1, 0, 0], leaves: 40, size: 0.26 }),
+  fern: () => fernClump(4), fern_lush: () => fernClump(6),
+  pebble: () => mossy(merge([place(stone(0.34, 1, 31, [1.2, 0.75, 1]), 0, 0.1, 0), place(stone(0.2, 0, 32), 0.42, 0.06, 0.16)]), 0.32),
   shroom: () => lit(merge([[0, 0, 0.3, 1], [0.26, 0.1, 0.2, 0.7], [-0.16, 0.22, 0.16, 0.6]].flatMap(([x, z, h, s]) => [place(cyl(0.05, 0.07, h, 5, W), x, h / 2, z), place(cyl(0.02, 0.19, 0.14, 7, W), x, h + 0.04, z, 0, [s, 1, s])])), 0.8, 1.15),
   // vật có hộp chắn: vừa khít hộp x ±1, z ±1, cao 1
-  bush: () => crown([[-0.55, 0.42, 0.1, 0.62], [0.5, 0.46, -0.08, 0.66], [0, 0.5, 0.25, 0.6], [0.02, 0.4, -0.5, 0.5]], 41, 0.86),
-  rock: () => lit(merge([place(blob(0.85, 1, W, rng(42), 0.16, 0.1), -0.22, 0.34, 0, 0.4, [0.92, 0.72, 1.02]), place(blob(0.5, 1, W, rng(43), 0.16, 0.1), 0.62, 0.22, 0.2, 1, [0.9, 0.8, 1.2])]), 0.6, 1.12),
-  boulder: () => lit(merge([place(blob(0.98, 1, W, rng(44), 0.14, 0.1), 0, 0.42, 0, 0.3, [1.05, 0.66, 1.05]), place(blob(0.5, 1, W, rng(45), 0.16, 0.1), 0.45, 0.2, 0.55)]), 0.55, 1.12),
+  bush: () => puff(BUSH, 41, { flat: 0.86, detail: [2, 1], leaves: 70, size: 0.28 }),
+  rock: () => mossy(merge([place(stone(0.85, 2, 42, [0.92, 0.72, 1.02]), -0.22, 0.34, 0, 0.4), place(stone(0.5, 1, 43, [0.9, 0.8, 1.2]), 0.62, 0.22, 0.2, 1)]), 0.95),
+  boulder: () => mossy(merge([place(stone(0.98, 2, 44, [1.05, 0.66, 1.05]), 0, 0.42, 0, 0.3), place(stone(0.5, 1, 45), 0.45, 0.2, 0.55)]), 1.05),
   log: () => merge([lit(place(cyl(0.9, 0.95, 2.05, 8, W, 0.16), 0, 0.5, 0, 0, [0.52, 1, 1], 0, Math.PI / 2), 0.65, 1.12)]),
   stump: () => lit(merge([cyl(0.72, 0.86, 1, 8, W, 0.14).translate(0, 0.5, 0), place(cyl(0.6, 0.6, 0.04, 8, 0xfff0c8), 0, 1.01, 0), ...[0.4, 1.9, 3.6, 5.1].flatMap((a) => limb([V(Math.sin(a) * 0.6, 0.4, Math.cos(a) * 0.6), V(Math.sin(a) * 1.15, -0.05, Math.cos(a) * 1.15)], 0.28, 0.1, W, 4))]), 0.7, 1.1),
   // trụ hai bên lối: gốc to gãy ngang, có rễ
   post: () => lit(merge([...limb([V(0, -0.2, 0), V(0.05, 1.6, 0.04), V(-0.06, 3, 0)], 0.62, 0.4, W, 7), ...[0, 1.3, 2.5, 3.8, 5].flatMap((a) => limb([V(Math.sin(a) * 0.35, 0.8, Math.cos(a) * 0.35), V(Math.sin(a) * 1.05, -0.06, Math.cos(a) * 1.05)], 0.26, 0.08, W, 4)), ...limb([V(-0.1, 2.9, 0.1), V(-0.22, 3.5, 0.18)], 0.16, 0.02, W, 4), ...limb([V(0.16, 2.9, -0.1), V(0.24, 3.3, -0.12)], 0.14, 0.02, W, 4)]), 0.65, 1.12),
   // phần trên đầu của cổng, khung cửa, lối ra tách riêng, gốc ở OVER: món có gốc trên 0,5 m thì co mất khi hạ, chứ không bẹp thành tấm ván chắn lối
-  gate: () => part('gate', false), gate_over: () => merge([part('gate', true), lamp(model('gate_glow')).translate(0, -OVER, 0)]),
-  roots_frame: () => part('roots_frame', false), roots_frame_over: () => part('roots_frame', true),
+  gate: () => part('gate', false), gate_over: () => merge([softenParts(part('gate', true), tuft()), lamp(model('gate_glow')).translate(0, -OVER, 0)]),
+  roots_frame: () => part('roots_frame', false), roots_frame_over: () => softenParts(part('roots_frame', true), tuft()),
   exit: () => part('exit', false), exit_over: () => part('exit', true),
   /** đá bịt hang, màu sẵn vì không đi qua bảng màu của tầng */ den_rock: () => { const g = wood('boulder').clone(), c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 0.36, c.getY(i) * 0.42, c.getZ(i) * 0.42); return g; },
   hut: () => part('hut', false), hut_over: () => part('hut', true),
@@ -60,15 +63,9 @@ const SHAPES: Record<string, () => THREE.BufferGeometry> = {
   den: () => merge([crag('den', false), ...mounds('den')]), den_over: () => merge([crag('den', true), lamp(model('den_glow')).translate(0, -DEN_OVER, 0)]),
   // mâm cúng trước bếp: lá chuối, tảng thịt, bát cơm, ba nén nhang
   offering: () => merge([place(cyl(0.62, 0.66, 0.1, 9, 0x6a4a30, 0.12), 0, 0.05, 0), place(cyl(0.5, 0.52, 0.03, 8, 0x5c8a4a, 0.1), 0, 0.115, 0), place(blob(0.3, 1, 0xa8503c, rng(61), 0.14, 0.1), -0.1, 0.24, 0.04, 0.4, [1.15, 0.62, 0.8]), place(cyl(0.035, 0.035, 0.42, 5, 0xf0e6d0), 0.26, 0.28, 0.06, 0, [1, 1, 1], 0, 1.1), place(cyl(0.15, 0.09, 0.13, 8, 0xe8e2d4), 0.2, 0.19, -0.26), place(blob(0.13, 1, 0xffffff, rng(62), 0.06), 0.2, 0.27, -0.26, 0, [1, 0.6, 1]), ...[-0.08, 0, 0.08].map((x) => place(cyl(0.012, 0.012, 0.5, 4, 0xb03828), -0.3 + x, 0.36, -0.3, 0, [1, 1, 1], 0, x * 1.4))]),
-  ...Object.fromEntries(['bone', 'blade', 'kitchen', 'kitchen_glow', 'roots_l', 'roots_r', 'exit_block', 'exit_glow', 'tree_stump', 'tree_trunk', 'tree_top', 'tree_crack', 'notch', 'notch_glow', 'thorn', LANTERN_NODE].map((k) => [k, () => model(k)])),
+  tree_top: () => softenParts(model('tree_top'), tuft(), true),
+  ...Object.fromEntries(['bone', 'blade', 'kitchen', 'kitchen_glow', 'roots_l', 'roots_r', 'exit_block', 'exit_glow', 'tree_stump', 'tree_trunk', 'tree_crack', 'notch', 'notch_glow', 'thorn', LANTERN_NODE].map((k) => [k, () => model(k)])),
 };
-/** lá dẹt từ a tới b */
-function leaf(a: THREE.Vector3, b: THREE.Vector3, w0: number, w1 = w0): THREE.BufferGeometry {
-  const side = b.clone().sub(a).cross(V(0, 1, 0)).normalize(), p = [a.clone().addScaledVector(side, -w0), a.clone().addScaledVector(side, w0), b.clone().addScaledVector(side, w1), b.clone().addScaledVector(side, -w1)], g = new THREE.BufferGeometry();
-  // hai mặt: vật liệu chung chỉ vẽ mặt trước
-  g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0].flatMap((i) => p[i].toArray()), 3));
-  return paint(g, W, 0.12, rng(5));
-}
 let glb = new Map<string, THREE.BufferGeometry>();
 /** Nạp forest.glb; Stage chờ xong mới dựng tầng rừng. */
 export async function loadWood(): Promise<void> {
@@ -80,9 +77,11 @@ function model(name: string): THREE.BufferGeometry {
   if (!g) throw new Error(`Thiếu hình ${name} trong forest.glb`);
   return g.index ? g.toNonIndexed() : g.clone();
 }
-/** Nửa dưới (có mặt cắt bịt kín) hay nửa trên của model, cắt phẳng ở mức tường hạ. Bóp thẳng cả thân cong xuống mức đó thì mặt cắt rách thành mảnh. */
-function part(name: string, over: boolean): THREE.BufferGeometry {
-  const g = model(name), at = [g.attributes.position, g.attributes.normal, g.attributes.color], H = LOW_WALL - 0.002, rows: number[][] = [], ring: number[][] = [];
+/** vân gỗ của mặt cắt: cách tâm bao nhiêu phần, sáng tối; vòng ngoài cùng là vỏ */
+const RINGS = [[0, 0.7], [0.3, 1.15], [0.36, 0.72], [0.6, 1.2], [0.67, 0.78], [0.86, 1.25], [0.9, 0.5], [1, 0.4]] as const, /** đồ đóng bằng ván thì cắt ra một màu */ PLAIN = [[0, 1], [1, 1]] as const;
+/** Nửa dưới (có mặt cắt bịt kín) hay nửa trên của model, cắt phẳng ở mức tường hạ. log: thân cây, mặt cắt có vân gỗ. Bóp thẳng cả thân cong xuống mức đó thì mặt cắt rách thành mảnh. */
+function part(name: string, over: boolean, log = true): THREE.BufferGeometry {
+  const g = name.startsWith('edge') ? barked(model(name)) : model(name), at = [g.attributes.position, g.attributes.normal, g.attributes.color], H = LOW_WALL - 0.002, rows: number[][] = [], ring: number[][] = [];
   const side = (v: number[]) => (over ? v[1] - H : H - v[1]);
   for (let i = 0; i < at[0].count; i += 3) {
     const tri = [0, 1, 2].map((k) => at.flatMap((a) => [a.getX(i + k), a.getY(i + k), a.getZ(i + k)])), poly: number[][] = [];
@@ -97,9 +96,11 @@ function part(name: string, over: boolean): THREE.BufferGeometry {
   while (!over && ring.length) {
     const leg = [ring.pop()!];
     for (const a of leg) for (let k = ring.length - 1; k >= 0; k--) if (Math.hypot(ring[k][0] - a[0], ring[k][2] - a[2]) < 0.5) leg.push(...ring.splice(k, 1));
-    const cx = leg.reduce((t, v) => t + v[0], 0) / leg.length, cz = leg.reduce((t, v) => t + v[2], 0) / leg.length, top = (x: number, z: number) => [x, LOW_WALL + 0.002, z, 0, 1, 0, 0.5, 0.36, 0.22];
+    const cx = leg.reduce((t, v) => t + v[0], 0) / leg.length, cz = leg.reduce((t, v) => t + v[2], 0) / leg.length, top = ([x, , z]: number[], [f, tone]: readonly [number, number]) => [cx + (x - cx) * f, LOW_WALL + 0.002, cz + (z - cz) * f, 0, 1, 0, 0.5 * tone, 0.36 * tone, 0.22 * tone];
     leg.sort((a, b) => Math.atan2(b[2] - cz, b[0] - cx) - Math.atan2(a[2] - cz, a[0] - cx));
-    leg.forEach((a, k) => { const b = leg[(k + 1) % leg.length]; rows.push(top(cx, cz), top(a[0], a[2]), top(b[0], b[2])); });
+    // hai tam giác kề nhau cùng ghi một điểm của đường cắt: giữ cả hai thì nửa số mặt là mặt rỗng
+    const rim = leg.filter((a, k) => { const b = leg[(k + 1) % leg.length]; return Math.hypot(b[0] - a[0], b[2] - a[2]) > 0.002; }), bands = log ? RINGS : PLAIN;
+    rim.forEach((a, k) => { const b = rim[(k + 1) % rim.length]; for (let i = 1; i < bands.length; i++) { const q = bands[i - 1], r = bands[i]; if (i > 1) rows.push(top(a, q), top(b, r), top(b, q)); rows.push(top(a, q), top(a, r), top(b, r)); } });
   }
   const out = new THREE.BufferGeometry();
   ['position', 'normal', 'color'].forEach((k, c) => out.setAttribute(k, new THREE.Float32BufferAttribute(rows.flatMap((v) => v.slice(c * 3, c * 3 + 3)), 3)));
@@ -178,11 +179,18 @@ export function lend(name: string, g: THREE.BufferGeometry): void {
   const own = g.toNonIndexed(); if (name.includes('_tall')) own.translate(0, -TALL_Y, 0);
   made.set(name, own);
 }
-/** Như `lend`, cho món cao hơn 1 m: cắt đôi như đồ trong forest.glb. hung: món treo, để nguyên khối và co mất khi hạ. */
-export function lendTall(name: string, g: THREE.BufferGeometry, hung = false): void {
+/** Tán cây của model riêng từng tầng, làm mềm như tán rừng; (x, y, z) là tâm tán và thành gốc mới. Hoa, lá đỏ sáng màu nên lá phải nhỏ, to thì trông như mảnh vỡ. */
+const crown = (g: THREE.BufferGeometry, x: number, y: number, z: number, lush: boolean): THREE.BufferGeometry => soften((g.index ? g.toNonIndexed() : g.clone()).translate(-x, -y, -z), lush ? { budget: 160, leaves: 90, size: 0.26 } : { budget: 0, leaves: 0, size: 0 });
+/** Như `lend`, cho tán của cây rìa: kèm bản rậm cho cây gần sân. */
+export function lendCrown(name: string, g: THREE.BufferGeometry, x: number, y: number, z: number): void {
+  if (made.has(name)) return;
+  made.set(name, crown(g, x, y, z, false)); SHAPES[`${name}_lush`] = () => crown(g, x, y, z, true);
+}
+/** Như `lend`, cho món cao hơn 1 m: cắt đôi như đồ trong forest.glb. hung: món treo, để nguyên khối và co mất khi hạ. log: thân cây. */
+export function lendTall(name: string, g: THREE.BufferGeometry, hung = false, log = false): void {
   if (made.has(name)) return;
   if (hung) { lend(name, g); return; }
-  glb.set(name, g); made.set(name, part(name, false)); made.set(`${name}_over`, part(name, true));
+  glb.set(name, g); made.set(name, part(name, false, log)); made.set(`${name}_over`, part(name, true));
 }
 /** Như `lendTall`, cho cụm đá nhiều tảng chồng nhau (gốc phần trên ở `DEN_OVER`): cắt từng tảng như hang cọp, hạ xuống thì còn cụm đá thấp chứ không lộ nắp cắt màu gỗ. tone: màu chỏm, nên gần màu đá để lúc hạ dở không hiện thành viền. */
 export function lendCrag(name: string, g: THREE.BufferGeometry, tone: THREE.Color): void {

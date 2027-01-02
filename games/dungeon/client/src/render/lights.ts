@@ -17,7 +17,32 @@ const FLAMES: Record<string, number[][]> = {
   'hall/shrine_candles': [[-0.3, 1.0, 0.35, 0.16], [0.32, 0.9, 0.38, 0.16]], 'hall/skull_candle': [[0, 1.24, 0, 0.22]],
   'dun/shelf_small_candles': [[-0.22, 0.9, 0.02, 0.15], [0.2, 0.78, 0, 0.14]],
 };
-export interface Flame { x: number; y: number; z: number; s: number; wall: boolean; obj?: number }
+export interface Flame { x: number; y: number; z: number; s: number; wall: boolean; obj?: number; /** đuốc tường: hướng mặt tường (rad) */ face?: number }
+
+/** nhấp nháy chậm, không đều: hai lớp nhiễu giá trị; cùng công thức ở JS và GLSL */
+const FLICK = /* glsl */ `
+float fh(float i){ return fract(sin(i * 127.1) * 43758.5453); }
+float fn(float x){ float i = floor(x), f = fract(x); return mix(fh(i), fh(i + 1.), f * f * (3. - 2. * f)); }
+float flick(float t, float s){ return .8 + .27 * fn(t * 2.3 + s) + .13 * fn(t * 6.1 + s * 3.7); }`;
+const fh = (i: number) => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
+const fn = (x: number) => { const i = Math.floor(x), f = x - i; return fh(i) + (fh(i + 1) - fh(i)) * f * f * (3 - 2 * f); };
+const flick = (t: number, s: number) => 0.8 + 0.27 * fn(t * 2.3 + s) + 0.13 * fn(t * 6.1 + s * 3.7);
+
+/** quầng ấm hắt lên tường quanh đuốc: tấm áp tường, mép tan hẳn */
+const HALO_VERT = /* glsl */ `
+attribute vec4 aHalo; uniform float uTime; varying vec2 vUv; varying float vK; varying vec3 vWp;
+${LOWER_PARS}
+${FLICK}
+void main(){
+  vUv = position.xy / vec2(.75, .85); vK = flick(uTime, aHalo.x * 7.31 + aHalo.z * 3.17) * (1. - lowerK(aHalo.xyz));
+  vec3 p = aHalo.xyz + vec3(cos(aHalo.w), 0., -sin(aHalo.w)) * position.x * 2.4 + vec3(0., position.y * 2.5 + .15, 0.);
+  vWp = p + vec3(sin(aHalo.w), 0., cos(aHalo.w)) * .2; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+}`;
+const HALO_FRAG = /* glsl */ `
+varying vec2 vUv; varying float vK; varying vec3 vWp;
+${FIELD_PARS}
+void main(){ float d = length(vUv * vec2(1., .9)); float k = max(0., 1. - d); k = k * k * (.35 + .65 * k);
+  gl_FragColor = vec4(roomShade(vec3(.55, .22, .055) * k * vK, vWp), 1.); }`;
 
 const FLAME_VERT = /* glsl */ `
 attribute vec4 aFlame; attribute vec2 aInfo; uniform float uTime, uScale; varying vec2 vUv; varying float vSeed; varying vec3 vWp;
@@ -65,10 +90,11 @@ export class Lights {
   private info: THREE.InstancedBufferAttribute | null = null;
   private owned: { dispose(): void }[] = [];
   private floor: FloorData | null = null;
+  /** đuốc tường: mắt nhìn của bản đồ bóng dời ra khỏi tường chừng này (x, z), kẻo mũ tường che hết */ private shade: ([number, number] | undefined)[] = [];
   /** độ sáng đèn lửa theo diện mạo của tầng */ private gain = 1;
 
   constructor() {
-    for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 1.5); this.pool.push({ l, i: -1, w: 0 }); this.root.add(l); }
+    for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); this.pool.push({ l, i: -1, w: 0 }); this.root.add(l); }
   }
 
   build(f: FloorData, extra: Flame[]): void {
@@ -79,6 +105,7 @@ export class Lights {
     this.on.length = this.target.length = this.real.length = this.score.length = f.lights.length;
     this.flames = [...extra];
     for (const p of f.props) this.flamesOf(p);
+    this.shade = f.lights.map((l) => { const w = this.flames.find((fl) => fl.face !== undefined && Math.hypot(fl.x - l.x, fl.z - l.z) < 0.8); return w && [Math.sin(w.face!) * 0.7, Math.cos(w.face!) * 0.7]; });
     this.buildFlames();
     this.buildGlows(f);
   }
@@ -86,7 +113,7 @@ export class Lights {
     const list = FLAMES[p.m];
     if (!list) return;
     const a = (p.r * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), k = p.s ?? 1;
-    for (const [x, y, z, size] of list) this.flames.push({ x: p.x + (x * c + z * s) * k, y: (p.y ?? 0) + y * k, z: p.z + (z * c - x * s) * k, s: size * k, wall: !!p.wall });
+    for (const [x, y, z, size] of list) this.flames.push({ x: p.x + (x * c + z * s) * k, y: (p.y ?? 0) + y * k, z: p.z + (z * c - x * s) * k, s: size * k, wall: !!p.wall, face: p.wall && size > 0.4 ? a : undefined });
   }
   private quad(): THREE.InstancedBufferGeometry {
     const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1.5, 1.7);
@@ -96,6 +123,7 @@ export class Lights {
   private buildFlames(): void {
     const n = this.flames.length;
     if (!n) return;
+    this.buildHalos();
     const pos = new Float32Array(n * 4), info = new Float32Array(n * 2);
     this.flames.forEach((fl, i) => { pos.set([fl.x, fl.y, fl.z, fl.s], i * 4); info.set([fl.wall ? 1 : 0, fl.obj === undefined ? 1 : 0], i * 2); });
     const g = this.quad();
@@ -125,6 +153,19 @@ void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(roomShade
     const pts = new THREE.Points(eg, em); pts.frustumCulled = false;
     this.root.add(pts);
     this.owned.push(g, m, eg, em);
+  }
+  private buildHalos(): void {
+    const wall = this.flames.filter((fl) => fl.face !== undefined);
+    if (!wall.length) return;
+    const data = new Float32Array(wall.length * 4);
+    // mặt tường nằm sau ngọn lửa chừng 10 cm
+    wall.forEach((fl, i) => data.set([fl.x - Math.sin(fl.face!) * 0.05, fl.y, fl.z - Math.cos(fl.face!) * 0.05, fl.face!], i * 4));
+    const g = this.quad();
+    g.instanceCount = wall.length;
+    g.setAttribute('aHalo', new THREE.InstancedBufferAttribute(data, 4));
+    const m = new THREE.ShaderMaterial({ uniforms: { uTime: U.time, uHeroes: U.heroes, uCamDir: U.camDir, ...FIELD_UNI }, vertexShader: HALO_VERT, fragmentShader: HALO_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 3;
+    this.root.add(mesh); this.owned.push(g, m);
   }
   /** Vệt sáng cộng màu trên sàn (và quầng trên tường sau đuốc). */
   private buildGlows(f: FloorData): void {
@@ -193,16 +234,16 @@ void main(){ float d = length(vUv - .5) * 2.; float a = max(0., 1. - d); gl_Frag
     for (let j = 0; j < slots; j++) {
       const s = this.pool[j];
       if (s.i < 0) { s.l.intensity = 0; continue; }
-      const l = f.lights[s.i], fl = l.flicker ? 0.88 + 0.12 * Math.sin(t * 9 + s.i * 7) * Math.sin(t * 15.7 + s.i) : 1;
+      const l = f.lights[s.i], fl = l.flicker ? flick(t, s.i * 7.3) : 1;
       this.real[s.i] = s.w;
-      s.l.position.set(l.x, l.y, l.z); s.l.color.set(l.color); s.l.distance = l.range * 1.25; s.l.intensity = l.power * 2.7 * this.gain * s.w * this.on[s.i] * fl;
+      s.l.position.set(l.x, l.y, l.z); tone(s.l.color, l.color); s.l.userData.shade = this.shade[s.i]; s.l.distance = l.range * 0.72; s.l.intensity = l.power * 3.6 * this.gain * s.w * this.on[s.i] * fl * (cold(l.color) ? 0.75 : 1);
     }
     const g = this.glows;
     if (g?.instanceColor) {
       const a = g.instanceColor.array as Float32Array;
       for (let i = 0; i < n; i++) {
-        const l = f.lights[i], k = this.on[i] * this.gain * (0.04 + 0.2 * (1 - this.real[i])) * (0.93 + 0.07 * Math.sin(t * 8 + i * 3));
-        COL.set(l.color);
+        const l = f.lights[i], k = this.on[i] * this.gain * (0.03 + 0.17 * (1 - this.real[i])) * flick(t, i * 7.3) * (cold(l.color) ? 0.6 : 1);
+        tone(COL, l.color);
         a[i * 3] = COL.r * k; a[i * 3 + 1] = COL.g * k; a[i * 3 + 2] = COL.b * k;
       }
       g.instanceColor.needsUpdate = true;
@@ -215,4 +256,8 @@ void main(){ float d = length(vUv - .5) * 2.; float a = max(0., 1. - d); gl_Frag
     for (const s of this.pool) { s.i = -1; s.w = 0; s.l.intensity = 0; }
   }
 }
-const COL = new THREE.Color(), AT = new THREE.Matrix4();
+const COL = new THREE.Color(), AT = new THREE.Matrix4(), AMBER = new THREE.Color(0xffc88a);
+/** đèn lạnh (tím, lam) là đèn phụ: dịu đi để lửa ấm làm chủ */
+const cold = (hex: number): boolean => (hex & 255) > hex >> 16;
+/** lửa ngả vàng cam, đá dưới đuốc gần màu đá thật */
+const tone = (out: THREE.Color, hex: number): void => { out.set(hex); if (!cold(hex)) out.lerp(AMBER, 0.6); };

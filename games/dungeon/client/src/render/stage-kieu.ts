@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { damp, rng } from '@hub/core/math.ts';
 import { blob, cyl, merge, place } from '@hub/core/render/geometry.ts';
+import type { Drift } from '@hub/core/render/motion.ts';
 import { KIEU } from '../../../shared/config.ts';
 import { hintOf, linkOf, notchOf, rolled, routeOf, spotAt } from '../../../shared/kieu.ts';
 import type { Track, TurnDef } from '../../../shared/kieu.ts';
@@ -10,7 +11,7 @@ import { EF, ENEMY_KINDS } from '../../../shared/types.ts';
 import type { Fate, FloorData, GameEvent, PassProp, SnapEnemy, V2 } from '../../../shared/types.ts';
 import { KieuTrack } from '../kieu-track.ts';
 import { U } from './cutaway.ts';
-import { lend, lendCrag, lendTall } from './forest-shapes.ts';
+import { lend, lendCrag, lendCrown, lendTall } from './forest-shapes.ts';
 import { Litter } from './litter.ts';
 import { glow, MAT, surface } from './materials.ts';
 import { gifts, ink, litPart, STRIP, strip } from './stage-ball.ts';
@@ -31,9 +32,9 @@ function calm(src: THREE.BufferGeometry, keep: number, to: THREE.Color): THREE.B
 export function lendPass(pass: Geos): void {
   for (const n of TALL) lendTall(`pass_${n}`, merge([pass.get(n)!, ...(litPart(pass, n) ?? [])]));
   for (const n of ['cliff_a', 'cliff_b']) lendCrag(`pass_${n}`, pass.get(n)!, new THREE.Color(0x5e6460));
-  lendTall('pass_maple', merge([pass.get('maple')!, pass.get('maple_top')!]));
+  lendTall('pass_maple', pass.get('maple')!, false, true);
   lend('pass_ledge', pass.get('ledge')!); lend('pass_shimenawa', pass.get('shimenawa')!);
-  for (const [n, x, y, z] of [['pine', -0.18, 4.1, 0], ['maple', -0.05, 3.9, -0.11]] as const) { lendTall(n, pass.get(n)!); lend(`${n}_top`, pass.get(`${n}_top`)!.clone().translate(-x, -y, -z)); }
+  for (const [n, x, y, z] of [['pine', -0.18, 4.1, 0], ['maple', -0.05, 3.9, -0.11]] as const) { lendTall(n, pass.get(n)!, false, true); lendCrown(`${n}_top`, pass.get(`${n}_top`)!, x, y, z); }
 }
 
 // ── Vầng kiệu ──
@@ -48,9 +49,9 @@ const float R = ${KIEU.near.toFixed(1)};
 vec4 look(float m){
   float r = length(p), an = atan(p.x, p.y), ring = smoothstep(.15, .07, abs(r - R)), band = smoothstep(2.5, 2.9, r) * smoothstep(R, R - .2, r);
   if (m < .5) { float s = 6.2832 / 20., d = length(vec2((fract(an / s + t * .03) - .5) * s * R, r - R)); return vec4(.85, .92, 1., smoothstep(.2, .12, d) * (.6 + .25 * sin(t * 2.5))); }
-  if (m < 1.5) { float v = fract((p.y + abs(p.x) * .6) * .8 - t * 1.1); return vec4(.42, 1., .66, max(ring * .95, band * smoothstep(.55, .65, v) * .42)); }
-  if (m < 2.5) { float dash = step(.3, fract(an * 14. / 6.2832)), h = max(step(.78, fract((p.x + p.y) * .8)), step(.78, fract((p.x - p.y) * .8))); return vec4(1., .22, .5, max(ring * dash, band * h * .5) * (.85 + .15 * sin(t * 5.))); }
-  float v = fract((abs(p.x) * .6 - p.y) * .5 - t * .9); return vec4(1., .3, .78, max(max(ring, smoothstep(.1, .05, abs(r - R - .4))), band * smoothstep(.45, .55, v) * .75));
+  if (m < 1.5) return vec4(.42, 1., .66, max(ring * .95, band * bars(.6, (p.y + abs(p.x) * .6) * .8 - t * 1.1) * .42));
+  if (m < 2.5) { float u = fract(an * 14. / 6.2832), dash = smoothstep(.27, .33, u) * smoothstep(1., .94, u), h = max(bars(.78, (p.x + p.y) * .8), bars(.78, (p.x - p.y) * .8)); return vec4(1., .22, .5, max(ring * dash, band * h * .5) * (.85 + .15 * sin(t * 5.))); }
+  return vec4(1., .3, .78, max(max(ring, smoothstep(.1, .05, abs(r - R - .4))), band * bars(.5, (abs(p.x) * .6 - p.y) * .5 - t * .9) * .75));
 }
 void main(){
   vec4 x = look(a), y = look(b); x.a *= 1. - k; y.a *= k;
@@ -60,6 +61,11 @@ void main(){
   gl_FragColor = vec4(mix(c, vec3(1., .78, .3), g) * (1. + al * .35), max(max(al, w), g * .8));
 }`,
 }), '(modelMatrix * vec4(position, 1.)).xyz');
+/** vòng của vầng đi theo kiệu, không thì kiệu chạy là nó nhoè; phần còn lại của tấm vẫn là sàn */
+const AURA_GO: Drift = {
+  vertex: 'uniform mat4 uWas; varying vec2 p; void main(){ p = position.xz; vec4 w = modelMatrix * vec4(position, 1.); gl_Position = projectionMatrix * viewMatrix * w; vNow = uEye * w; vOld = uEyeWas * (uWas * vec4(position, 1.)); }',
+  on: `varying vec2 p; bool on(){ return abs(length(p) - ${KIEU.near.toFixed(1)} - .15) < .4; }`,
+};
 
 // ── Đường mòn ──
 const ROAD = surface({ vertexColors: true, roughness: 0.95, transparent: true, depthWrite: false });
@@ -88,7 +94,7 @@ function road(f: FloorData): THREE.BufferGeometry {
 }
 /** khúc tuyến từ mét `a` tới mét `b`, điểm thưa vừa đủ */
 const cut = (t: Track, a: number, b: number): V2[] => { const n = Math.max(1, Math.ceil((b - a) / 0.5)); return Array.from({ length: n + 1 }, (_, i) => { const s = spotAt(t, a + ((b - a) * i) / n); return { x: s.x, z: s.z }; }); };
-const ARROWS = 'float d = step(.45, fract((q.y + abs(q.x) * .25) * .7 - t * 1.3)); gl_FragColor = vec4(c, k * smoothstep(1., .7, abs(q.x)) * (.22 + .55 * d));';
+const ARROWS = 'float d = bars(.45, (q.y + abs(q.x) * .25) * .7 - t * 1.3); gl_FragColor = vec4(c, k * smoothstep(1., .7, abs(q.x)) * (.22 + .55 * d));';
 
 // ── Cửa đá ──
 const DOOR = { w: 6.6, h: 4.5 };
@@ -132,7 +138,7 @@ export class KieuView {
     const way = add(keep(road(f)), ROAD); way.castShadow = false; way.renderOrder = 1; way.name = 'đường kiệu';
     this.litter = new Litter(pass); this.root.add(this.litter.root); this.litter.root.name = 'kiệu';
     this.gift = add(keep(gifts()), MAT.solid, this.litter.root); this.gift.position.set(0, 0.34, 0.25); /* sàn kiệu */ this.gift.scale.setScalar(0.62); this.gift.visible = !fate;
-    const mat = keep(AURA()); this.aura = add(keep(new THREE.PlaneGeometry(28, 28).rotateX(-Math.PI / 2)), mat, this.root, false); this.aura.renderOrder = 2; this.aura.name = 'vầng kiệu';
+    const mat = keep(AURA()); this.aura = add(keep(new THREE.PlaneGeometry(28, 28).rotateX(-Math.PI / 2)), mat, this.root, false); this.aura.renderOrder = 2; this.aura.name = 'vầng kiệu'; this.aura.userData.drift = AURA_GO;
     this.ropes = new THREE.InstancedMesh(keep(cyl(0.055, 0.055, 1, 5, 0xe8d6b4)), MAT.solid, ROPES * SEG); this.knots = new THREE.InstancedMesh(keep(new THREE.IcosahedronGeometry(0.19, 1)), glow(0xff3060, 1.7), ROPES);
     for (const m of [this.ropes, this.knots]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < m.count; i++) m.setMatrixAt(i, OFF); this.root.add(m); keep(m); }
     this.ropes.castShadow = true;
@@ -150,7 +156,7 @@ export class KieuView {
       const to = this.turnYaw(t, notchOf(o.v)); disc.rotation.y = to; this.turns.push({ t, disc, ghost, ring, st: o.st, v: o.v, to });
       if (!t.stub) continue;
       // cuối khúc cụt: vạch chắn đỏ nằm ngang đường
-      const dead = routeOf(f, puzzle.leg, t.stub), e = spotAt(dead, dead.len), c = Math.cos(e.yaw) * 1.5, s = Math.sin(e.yaw) * 1.5, bar = add(keep(strip([{ x: e.x - c, z: e.z + s }, { x: e.x + c, z: e.z - s }], 0.22)), keep(STRIP('gl_FragColor = vec4(c, .85 * step(.5, fract(q.y * 1.6 + q.x * .3)));')), this.root, false);
+      const dead = routeOf(f, puzzle.leg, t.stub), e = spotAt(dead, dead.len), c = Math.cos(e.yaw) * 1.5, s = Math.sin(e.yaw) * 1.5, bar = add(keep(strip([{ x: e.x - c, z: e.z + s }, { x: e.x + c, z: e.z - s }], 0.22)), keep(STRIP('gl_FragColor = vec4(c, .85 * bars(.5, q.y * 1.6 + q.x * .3));')), this.root, false);
       (bar.material as THREE.ShaderMaterial).uniforms.c.value.setHex(0xff3a4a); bar.renderOrder = 3;
     }
     this.link = add(undefined, keep(STRIP(ARROWS)), this.root, false); this.link.renderOrder = 3; this.link.visible = false;

@@ -13,9 +13,11 @@ import type { Scout } from './raft-cam.ts';
 import { RaftTrack } from './raft-track.ts';
 import { river } from './river.ts';
 import { MAT, surface } from './materials.ts';
+import { WATER_GLSL, waterUniforms } from './water.ts';
 import { Env } from './stage-env.ts';
 import { Forest } from './stage-forest.ts';
 import { createObj, type ObjView } from './stage-objs.ts';
+import { BARS } from './tele.ts';
 
 const HALF = RAFT.d / 2, /** mép đất tính từ tâm bè */ EDGE = 8, WATER = -0.4;
 /** mép nước của hai bờ tính từ giữa dòng: ở chặng đánh và ở Ngã Ba Hạc */
@@ -53,21 +55,22 @@ void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec4 mvPosit
 }`;
 const WATER_FRAG = /* glsl */ `
 #include <fog_pars_fragment>
-uniform float uTime, uSpeed, uSide; uniform vec2 uFlow; uniform vec4 uRaft, uRaft2; uniform vec4 uBank; uniform vec3 uReef[6]; uniform vec3 uSun;
+uniform float uTime, uSpeed, uSide; uniform vec2 uFlow; uniform vec4 uRaft, uRaft2; uniform vec4 uBank; uniform vec3 uReef[6];
 varying vec3 vW;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 float lace(vec2 p){ vec2 q = mat2(.8, .6, -.6, .8) * p; return n(q * 2.1 - uTime * .35) * .55 + n(q.yx * 4.6 + uTime * .5) * .45; }
 float rect(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
+${WATER_GLSL}
 void main(){
   // p trôi cùng bờ: vệt nước kéo dài theo dòng
   vec2 p = vW.xz + uFlow, q = vec2(p.x * .55, p.y * .16);
-  float fit = clamp(1.6 - length(fwidth(vW.xz)) * 3., 0., 1.);
   float a = n(q + vec2(0., uTime * .05)), b = n(vec2(p.x * 1.3, p.y * .42 - uTime * .25) + a * 1.7);
   float streak = smoothstep(.62, .86, b) * smoothstep(.25, .7, a);
-  float glint = smoothstep(.8, .97, n(p * vec2(2.3, 1.1) + uTime * .5)) * fit;
-  vec3 c = mix(vec3(.012, .07, .075), vec3(.035, .15, .14), a * .7 + b * .3);
-  c += vec3(.07, .15, .12) * streak * .5 + uSun * glint * .22;
+  float bank = min(min(abs(vW.x - uBank.x), abs(vW.x - uBank.y)), min(abs(vW.z - uBank.z), abs(vW.z - uBank.w)));
+  vec3 c = nuoc(vW, uTime, -uFlow, .27, min(bank, max(rect(vW.xz - uRaft.xy, vec2(10.15, 8.1)), 0.)), vec3(.014, .13, .125), vec3(.002, .038, .052));
+  c += vec3(.07, .15, .12) * streak * .55;
+  float lines = bo(bank - .25, p, uTime);
   // bóng bè đổ xuống nước
   vec2 r = vW.xz - uRaft.xy; float lead = clamp(uSide * r.x / 9., 0., 1.5);
   c *= 1. - .5 * smoothstep(1.6, .2, rect(r + vec2(.9, .3), vec2(10.1, 8.2)));
@@ -80,7 +83,7 @@ void main(){
   foam = max(foam, smoothstep(.9, .0, abs(abs(r.x) - 10.3 - max(0., 8.5 - s) * .22) + wob * .8) * uSpeed * smoothstep(-14., 6., s) * step(s, 8.5) * .5);
   foam = max(foam, smoothstep(.5, .0, rect(vW.xz - uRaft2.xy, vec2(10.15, 8.1)) + wob - .1) * .55 * uRaft2.w);
   // bọt ở mép đất và quanh đá
-  foam = max(foam, smoothstep(.8, .1, min(min(abs(vW.x - uBank.x), abs(vW.x - uBank.y)), min(abs(vW.z - uBank.z), abs(vW.z - uBank.w))) + wob - .2) * .7);
+  foam = max(foam, lines);
   for (int i = 0; i < 6; i++) { vec2 e = vW.xz - uReef[i].xy; float k = length(e), tail = smoothstep(7., 1., -e.y * uRaft.z) * step(0., -e.y * uRaft.z) * smoothstep(1.4 + k * .12, .5, abs(e.x));
     foam = max(foam, step(.01, uReef[i].z) * max(smoothstep(.75, .1, abs(k - uReef[i].z) + wob - .2), tail * smoothstep(.45, .7, n(p * vec2(1.7, .5))) * uSpeed * .8)); }
   c = mix(c, vec3(.62, .78, .76), clamp(foam, 0., 1.) * .85);
@@ -90,7 +93,7 @@ void main(){
 
 // ── Vệt nước báo đá: trượt trên ván theo bè cho tới lúc chốt ──
 const WAKE_FRAG = /* glsl */ `
-uniform float uTime, uK, uDir, uLeft, uRight; varying vec2 vUv; varying vec3 vW;
+uniform float uTime, uK, uDir, uLeft, uRight; varying vec2 vUv; varying vec3 vW; ${BARS}
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 void main(){
@@ -98,7 +101,7 @@ void main(){
   float x = abs(vUv.x - .5) * 2., y = vUv.y * 15.;
   float edge = smoothstep(.14, .02, abs(x - .93)), run = n(vec2(vUv.x * 9., y * .55 - uTime * 7.));
   // mũi tên dồn từ mũi bè về đuôi
-  float v = step(.55, fract((y - x * 1.6) * .32 - uTime * 1.5)) * smoothstep(.95, .6, x);
+  float v = bars(.55, (y - x * 1.6) * .32 - uTime * 1.5) * smoothstep(.95, .6, x);
   float body = smoothstep(.52, .8, run) * smoothstep(1., .7, x);
   float reach = smoothstep(0., .25, uK * 1.25 - vUv.y);
   float a = (edge * .95 + body * .6 + v * .38) * reach * (.45 + .55 * uK);
@@ -443,7 +446,7 @@ export class RaftView {
       }
       this.root.add(g); this.lands.push({ root: g, forest, env, camp: sub.objs.find((o) => o.kind === 'camp')?.id ?? null });
     }
-    this.uni = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: U.time, uSpeed: { value: 0 }, uSide: { value: 0 }, uFlow: { value: this.flow }, uRaft: { value: new THREE.Vector4() }, uRaft2: { value: new THREE.Vector4() }, uBank: { value: new THREE.Vector4() }, uReef: { value: this.reef }, uSun: { value: new THREE.Color(look.moon) } };
+    this.uni = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...waterUniforms({ ...look, sky: 0x86c8c0, horizon: 0x2c6a62 }), uTime: U.time, uSpeed: { value: 0 }, uSide: { value: 0 }, uFlow: { value: this.flow }, uRaft: { value: new THREE.Vector4() }, uRaft2: { value: new THREE.Vector4() }, uBank: { value: new THREE.Vector4() }, uReef: { value: this.reef } };
     const wg = new THREE.PlaneGeometry(150, 150).rotateX(-Math.PI / 2), wm = new THREE.ShaderMaterial({ vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, uniforms: this.uni, fog: true });
     this.water = new THREE.Mesh(wg, wm); this.water.position.y = WATER; this.water.frustumCulled = false; this.water.name = 'nước';
     const kg = new THREE.PlaneGeometry(RAFT.rock.w, RAFT.d).rotateX(-Math.PI / 2), km = new THREE.ShaderMaterial({

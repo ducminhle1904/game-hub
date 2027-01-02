@@ -28,7 +28,7 @@ const SCENES = {
   'homebound/camp': '/homebound/dev-stage.html?go=camp&bar=0&q={q}', 'homebound/old': '/homebound/dev-stage.html?go=old&bar=0&clock=0.4&q={q}',
 };
 /** mức mà trang không có thì bỏ qua */ const HAS = { hub: ['high', 'low'], 'prop-hunt': ['ultra', 'high', 'medium', 'low'], dungeon: ['ultra', 'high', 'medium', 'low'] };
-/** từng lớp của engine và cách tắt nó ở preset */ const LAYERS = { ao: { ao: 0 }, bloom: { bloom: false }, air: { air: false }, mirror: { mirror: false }, tilt: { tilt: false }, 'ao còn 3': { ao: 3 }, 'msaa còn 2': { msaa: 2 }, 'mật độ còn 1': { dpr: 1 }, 'vẽ lại bóng': { still: true } };
+/** từng lớp của engine và cách tắt nó ở preset */ const LAYERS = { ao: { ao: 0 }, bloom: { bloom: false }, air: { air: false }, mirror: { mirror: false }, tilt: { tilt: false }, 'ao còn 3': { ao: 3 }, 'msaa còn 2': { msaa: 2 }, 'gộp khung': { taa: false }, 'nhoè': { shutter: 0 }, 'bóng đuốc': { maps: 0 }, 'mật độ còn 1': { dpr: 1 }, 'vẽ lại bóng': { still: true } };
 
 const add = opt('--add'), setup = opt('--setup'), old = opt('--old'), only = opt('--only', '').split(',').filter(Boolean), levels = opt('--levels', 'high,medium,low').split(','), engine = opt('--engine', 'chrome');
 const cost = flag('--cost'), layers = flag('--layers'), parts = flag('--parts'), first = flag('--open'), slow = cost || layers || parts, [W, H] = opt('--size', '1280x720').split('x').map(Number), dpr = +opt('--dpr', 1), [base, out] = args;

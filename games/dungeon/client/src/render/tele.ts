@@ -20,8 +20,11 @@ void main(){
   float c = cos(iA.z), s = sin(iA.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(iA.x + q.x*c + q.y*s, .07 + iA.w, iA.y - q.x*s + q.y*c, 1.);
 }`;
+/** GLSL: sọc lặp, sáng ở phần từ c tới 1 của mỗi nhịp x, mép mượt đúng một điểm ảnh */
+export const BARS = 'float bars(float c, float x){ float h = (1. - c)*.5, w = fwidth(x); return smoothstep(h + w, h - w, abs(fract(x - c*.5) - .5)); }';
 // B: tham số hình (r | r,a | l,w | r0,r1); C: x hình, y loại, z độ đầy, w hiện. Dùng chung cho tấm trên sàn và cho lửa, băng nằm đè lên nó.
 const INK = /* glsl */ `
+${BARS}
 vec3 teleEdge(vec2 p, vec4 B, int shape){ // (cách mép: âm là trong, phần đường từ gốc, quãng từ gốc)
   float r = length(p);
   if (shape == 0) return vec3(r - B.x, r / B.x, r);
@@ -31,17 +34,17 @@ vec3 teleEdge(vec2 p, vec4 B, int shape){ // (cách mép: âm là trong, phần 
 float telePat(vec2 p, vec3 e, vec4 B, vec4 C, float t){ // 1 = trên sọc, 0 = kẽ
   int shape = int(C.x + .5), kind = int(C.y + .5); float along = e.z, r = length(p);
   float pat = 0.;
-  if (kind == 0) pat = step(.55, fract((p.x + p.y) * 1.15 - t*.6));
-  else if (kind == 3) pat = step(.86, fract(along*1.4 - t));
-  else if (kind == 4) pat = step(.68, fract(p.x*2.2)) * .3 + step(.8, fract((along - abs(p.x))*.6)) * .6;
+  if (kind == 0) pat = bars(.55, (p.x + p.y) * 1.15 - t*.6);
+  else if (kind == 3) pat = bars(.86, along*1.4 - t);
+  else if (kind == 4) pat = bars(.68, p.x*2.2) * .3 + bars(.8, (along - abs(p.x))*.6) * .6;
   else {
     // mũi tên chữ V chạy vào tâm (stack) hoặc ra ngoài (spread)
     float an = atan(p.x, p.y), seg = 6.2832 / 6.;
     float side = (mod(an + seg*.5, seg) - seg*.5) * max(r, .001);
     float dir = kind == 1 ? -1. : 1.;
-    float v = fract((r*dir + abs(side)*.9*1.) * 1.25 - t*1.6);
+    float v = (r*dir + abs(side)*.9*1.) * 1.25 - t*1.6;
     float R = shape == 2 ? B.x : (shape == 3 ? B.y : B.x);
-    pat = step(.62, v) * step(abs(side), .42) * smoothstep(.3, .55, r) * step(r, R - .2);
+    pat = bars(.62, v) * smoothstep(.42 + fwidth(r), .42 - fwidth(r), abs(side)) * smoothstep(.3, .55, r) * step(r, R - .2);
   }
   return pat;
 }
@@ -62,8 +65,8 @@ vec4 teleInk(vec2 p, vec3 e, vec4 B, vec4 C, float aa, float t){
   float flash = kind == 4 ? 0. : step(.92, k) * (.5 + .5*sin(t*30.));
   col = mix(col, vec3(1.), flash*.35*filled);
   a = max(a, border);
-  col = mix(col, mix(c, vec3(1.), .45), border);
-  float sh = shadow * (1. - inside) * .55;
+  col = mix(col, mix(c, vec3(1.), .55) * 1.6, border);
+  float sh = shadow * (1. - inside) * .7;
   col = mix(col, vec3(0.), sh > 0. ? 1. : 0.);
   // dải 14 m của xe rồng phủ rộng: nhạt hơn vòng báo thường để lúc tắt không thành chớp
   // không có mép đầy quét qua: nó đổi sáng tối thêm một lượt trên cả dải
@@ -76,9 +79,11 @@ uniform float uTime;
 varying vec2 p; varying vec4 vB, vC;
 ${INK}
 void main(){
-  vec3 e = teleEdge(p, vB, int(vC.x + .5));
-  vec4 o = teleInk(p, e, vB, vC, fwidth(e.x) * 1.2 + .001, uTime);
+  vec3 e = teleEdge(p, vB, int(vC.x + .5)); float aa = fwidth(e.x) * 1.2 + .001;
+  vec4 o = teleInk(p, e, vB, vC, aa, uTime);
   if (o.a <= 0.) discard;
+  // sàn dưới đuốc sáng và ngả cam gần bằng sọc: tối nền trong vùng đi thì sọc mới nổi
+  if (vC.y < 3.5) { float a = o.a / vC.w, deep = 1. - (1. - a) * (1. - .34 * smoothstep(aa, -aa, e.x)); o = vec4(o.rgb * a / deep, deep * vC.w); }
   gl_FragColor = o;
 }`;
 

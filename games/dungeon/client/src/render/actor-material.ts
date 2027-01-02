@@ -1,6 +1,8 @@
 // Vật liệu nhân vật: màu nướng ở đỉnh, kênh alpha: dưới 0,1 là loại bề mặt (MATTER), từ 0,1 là độ tự phát sáng (mắt, đầu gậy).
 // Mọi trạng thái (loé trắng, băng, cháy, ướt, dầu, đánh dấu, tan biến) là uniform, không biên dịch lại.
 import * as THREE from 'three';
+import { U } from './cutaway.ts';
+import { moonLit } from './moon.ts';
 
 /** trùng bảng MATTER ở packages/assets/tools/dungeon/polish.mjs; đồ dựng bằng code ghi vào alpha của màu đỉnh */
 export const MATTER = { cloth: 0, metal: 0.01, skin: 0.02, bone: 0.03, hair: 0.04, leather: 0.05, eye: 0.06 } as const;
@@ -17,7 +19,7 @@ export const makeUniforms = (): ActorUniforms => ({
 export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0, transparent: ghost, depthWrite: !ghost });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u);
+    Object.assign(s.uniforms, u); s.uniforms.uSift = U.sift;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBind;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = position;');
@@ -25,7 +27,7 @@ export function actorMaterial(u: ActorUniforms, ghost = false): THREE.MeshStanda
       .replace('#include <common>', `#include <common>
 varying vec3 vBind;
 uniform float uTime, uFlash, uFrost, uBurn, uWet, uOil, uMark, uDissolve, uGhost, uBlink, uDull, uShade, uStone;
-uniform vec2 uFade;
+uniform vec2 uFade, uSift;
 uniform vec3 uGlow, uRim;
 float h3(vec3 p){ return fract(sin(dot(p, vec3(17.1, 113.5, 61.7))) * 43758.5); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -36,7 +38,7 @@ float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
 float glowK = vColor.a * step(.09, vColor.a), kind = floor(vColor.a * 100. + .5);
 float metalK = float(kind == 1.), skinK = float(kind == 2.), boneK = float(kind == 3.), hairK = float(kind == 4.), hideK = float(kind == 5.), eyeK = float(kind == 6.);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), uDull) * (1. - uDull * .6);
-if (vBind.y < uFade.y && h3(vec3(floor(gl_FragCoord.xy), 1.)) > smoothstep(uFade.x, uFade.y, vBind.y)) discard;
+if (vBind.y < uFade.y && h3(vec3(floor(gl_FragCoord.xy) + uSift * 7., 1.)) > smoothstep(uFade.x, uFade.y, vBind.y)) discard;
 float cut = 0.;
 if (uDissolve > 0.) { cut = n3(vBind*7.)*.7 + n3(vBind*19.)*.3; if (cut < uDissolve) discard; }
 if (uOil > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02, .014, .03), uOil * smoothstep(.35, .6, n3(vBind*4.5)));
@@ -75,6 +77,7 @@ else if (uGhost > 2.5) { outgoingLight = mix(outgoingLight, vec3(.18, .42, .9), 
 else if (uGhost > 1.5) { outgoingLight = mix(outgoingLight, vec3(.55, .5, .8), .35) + vec3(.6, .6, 1.) * fres * .6; diffuseColor.a = .36 + fres * .3; }
 else if (uGhost > 0.) { outgoingLight = mix(outgoingLight, vec3(.4, .75, 1.), .7) + vec3(.5, .85, 1.) * fres * 1.4; diffuseColor.a = .28 + fres * .6; }
 #include <opaque_fragment>`);
+    moonLit(s);
   };
   m.customProgramCacheKey = () => `dungeon-actor${ghost ? '-ghost' : ''}`;
   return m;

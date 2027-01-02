@@ -65,7 +65,7 @@ export class Camp implements CampApi {
   private lights: THREE.PointLight[];
   private sprites = new Sprites(700, true, 13);
   private mist = new Sprites(48, false, 9);
-  private rings = new Decals(8, true, 4);
+  private rings = new Decals(8, true, 4, true);
   private mat = surface({ vertexColors: true });
   private grille: THREE.Mesh | null = null;
   private sitting: THREE.Mesh | null = null;

@@ -430,7 +430,7 @@ export class Actors implements ActorsApi {
   /** quái mà model chưa về */ private blank = new StandIns();
   /** loại đã có hình mồi: dựng lại mỗi tầng thì mỗi hình thêm một texture xương, không ai trả */ private primed = new Set<string>();
   private blobs = new Decals(64, false, 2);
-  private rings = new Decals(40, true, 3);
+  private rings = new Decals(40, true, 3, true);
   private orbit = new Orbit();
   private hecate = new Hecate();
   private glow = new Sprites(500, true, 12);

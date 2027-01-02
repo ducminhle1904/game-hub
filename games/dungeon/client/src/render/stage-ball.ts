@@ -11,7 +11,7 @@ import type { FairProp, Fate, FloorData, GameEvent, ObjDef, SnapEnemy, V2 } from
 import { BallTrack } from '../ball-track.ts';
 import type { ActorsApi } from '../contracts.ts';
 import { U } from './cutaway.ts';
-import { lend, lendTall } from './forest-shapes.ts';
+import { lendCrown, lendTall } from './forest-shapes.ts';
 import { Litter } from './litter.ts';
 import { glow, MAT } from './materials.ts';
 import { fadeOver, inkStd } from './tele.ts';
@@ -38,7 +38,7 @@ export function lendFair(fair: Geos, pass: Geos): void {
   for (const m of DECOR) { const g = fair.get(m) ?? pass.get(m); if (g) lendTall(`fair_${m}`, merge([g, ...lit(m), ...(m === 'flagpole' && fair.has('flag') ? [fair.get('flag')!.clone().translate(0, 5, 0)] : [])]), m === 'lanterns'); }
   lendTall('fair_post', lampPost());
   // gốc tán đặt ở giữa tán để cả khối co mất khi cây hạ
-  lendTall('sakura', fair.get('sakura')!); lend('sakura_crown', fair.get('sakura_top')!.clone().translate(0, -4.13, 0));
+  lendTall('sakura', fair.get('sakura')!, false, true); lendCrown('sakura_crown', fair.get('sakura_top')!, 0, 4.13, 0);
 }
 
 // ── Vật liệu ──
@@ -162,7 +162,7 @@ export class BallView {
     for (const r of f.rooms) if (r.puzzle?.kind === 'putt') {
       this.tee = r.puzzle.ball;
       for (const s of shotsOf(f, r.id, r.puzzle)) {
-        const mk = (pts: V2[]) => { const g = strip(pts, 0.34), mat = STRIP('float d = step(.45, fract(q.y * .8 - t * .9)); gl_FragColor = vec4(c, k * smoothstep(1., .6, abs(q.x)) * (.25 + .5 * d));'), m = new THREE.Mesh(g, mat); m.renderOrder = 3; m.visible = false; this.root.add(m); this.own.push(g, mat); return m; };
+        const mk = (pts: V2[]) => { const g = strip(pts, 0.34), mat = STRIP('float d = bars(.45, q.y * .8 - t * .9); gl_FragColor = vec4(c, k * smoothstep(1., .6, abs(q.x)) * (.25 + .5 * d));'), m = new THREE.Mesh(g, mat); m.renderOrder = 3; m.visible = false; this.root.add(m); this.own.push(g, mat); return m; };
         this.hints.push({ goal: s.goal, first: mk(s.points.slice(0, 2)), rest: mk(s.points.slice(1)) });
       }
     }

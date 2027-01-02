@@ -13,6 +13,7 @@ import { U } from './cutaway.ts';
 import { LANTERN, LANTERN_NODE, OVER, TREES, wood } from './forest-shapes.ts';
 import { LOOKS } from './looks.ts';
 import { MAT, surface } from './materials.ts';
+import { WATER_GLSL, waterUniforms } from './water.ts';
 import type { Scout } from './raft-cam.ts';
 import type { Forest } from './stage-forest.ts';
 
@@ -39,14 +40,17 @@ varying vec3 vW;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 float rect(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
+${WATER_GLSL}
 void main(){
   // nước đi cùng bờ nên nhìn vệt nước là biết bãi đang trôi về đâu
   vec2 p = vec2(vW.x - uSlide, vW.z), r = vW.xz - uIsle.xy;
   float a = n(vec2(p.x * .2, p.y * .5 - uDir * uTime * .35)), b = n(vec2(p.x * .5, p.y * 1.25 - uDir * uTime * .8) + a * 1.8);
-  vec3 c = mix(vec3(.014, .05, .055), vec3(.05, .125, .12), a * .65 + b * .35);
-  c += vec3(.06, .11, .1) * smoothstep(.6, .85, b) * .6;
-  float wob = n(p * 1.8 + uTime * .8) * .6, lace = smoothstep(.35, .7, n(p * 2.6 - uTime * .6));
-  float d = rect(r, uIsle.zw), foam = smoothstep(.75, .05, abs(d + wob - .25)) * (.5 + .5 * lace);
+  // cách mép bãi và cách hai bờ bên (chúng trượt theo \`uSlide\`)
+  float shoreD = max(rect(r, uIsle.zw), 0.), side = abs(abs(r.x - uSlide) - (uIsle.z + ${MOAT.toFixed(1)}));
+  vec3 c = nuoc(vW, uTime, vec2(uSlide, uDir * uTime * .45), .19, min(shoreD, side), vec3(.04, .15, .12), vec3(.006, .034, .038));
+  c += vec3(.06, .11, .1) * smoothstep(.6, .85, b) * .3;
+  float lines = max(bo(rect(r, uIsle.zw) - .12, p, uTime), bo(side - .1, p, uTime) * .75);
+  float wob = n(p * 1.8 + uTime * .8) * .6, foam = lines;
   // quanh gốc cây nước xoáy trắng
   float k = length((vW.xz - uTree) * vec2(.8, 1.1)); foam = max(foam, smoothstep(.9, .1, abs(k - 3.1 + wob)) * .8);
   // con nước: một gờ trắng chạy từ sau lưng bãi tới gốc cây
@@ -142,7 +146,7 @@ export class FloodView {
     for (const o of items) { const id = this.trees.addInstance(geos.get(o.g)!); this.trees.setMatrixAt(id, M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(0, o.r, 0)), S.setScalar(o.s))); this.trees.setColorAt(id, o.c); }
     this.land.add(this.trees);
 
-    this.uni = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: U.time, uSlide: { value: 0 }, uDir: { value: y.f }, uCrest: { value: 99 }, uSwell: { value: 0 }, uIsle: { value: new THREE.Vector4(y.cx, y.cz + y.f * mid, hx, depth / 2) }, uTree: { value: new THREE.Vector2(y.x, y.z) } };
+    this.uni = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...waterUniforms(LOOKS[f.look]), uTime: U.time, uSlide: { value: 0 }, uDir: { value: y.f }, uCrest: { value: 99 }, uSwell: { value: 0 }, uIsle: { value: new THREE.Vector4(y.cx, y.cz + y.f * mid, hx, depth / 2) }, uTree: { value: new THREE.Vector2(y.x, y.z) } };
     this.water = new THREE.Mesh(keep(new THREE.PlaneGeometry(130, 130).rotateX(-Math.PI / 2)), keep(new THREE.ShaderMaterial({ vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, uniforms: this.uni, fog: true })));
     this.water.position.set(y.cx, 0, y.cz); this.water.frustumCulled = false; this.water.name = 'nước lên'; this.root.add(this.water);
     for (const s of [1, -1]) {

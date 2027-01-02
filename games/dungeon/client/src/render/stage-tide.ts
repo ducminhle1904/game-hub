@@ -1,15 +1,18 @@
 // Giếng Ngập phía hình: đáy rãnh và gờ đá, mặt nước gộp một lưới cả tầng, tia của Trụ Sấm, thùng trôi, cửa cống, Trụ Sấm và van.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { damp, rng } from '@hub/core/math.ts';
 import { merge, paint, place, smoothByAngle } from '@hub/core/render/geometry.ts';
 import { TIDE } from '../../../shared/config.ts';
 import { inRect, stepAt } from '../../../shared/tide.ts';
 import type { Brook, FloorData, Groove, TideState, V2 } from '../../../shared/types.ts';
-import { glow, MAT } from './materials.ts';
+import { LOOKS } from './looks.ts';
+import { glow, MAT, shiny, surface } from './materials.ts';
 import type { ObjView } from './stage-objs.ts';
+import { WATER_GLSL, waterUniforms } from './water.ts';
 
 /** mỗi phòng một mức nước, thêm một cho bệ giữa chìm */
-const SLOTS = 8, TOP = 0.11, ZAPS = 10;
+const SLOTS = 8, /** mặt nước đầy: thấp hơn gờ đá (0,09) cho rãnh đọc ra lõm */ TOP = 0.055, ZAPS = 10;
 const rand = rng(41);
 const STONE = 0x5d7a78, DARK = 0x14252a, BED = 0x1d363a, BRONZE = 0xc08a45, COPPER = 0x8a5a38, IRON = 0x3c4450, MOSS = 0x3f6a54;
 
@@ -29,25 +32,46 @@ export function cells(list: readonly (Brook | Groove)[], slot: number, skip: rea
 }
 const box = (w: number, h: number, d: number, hex: number, x: number, y: number, z: number) => place(paint(new THREE.BoxGeometry(w, h, d), hex, 0.1, rand), x, y, z);
 const flat = (c: Cell, y: number, hex: number) => place(paint(new THREE.PlaneGeometry(c.x1 - c.x0, c.z1 - c.z0).rotateX(-Math.PI / 2), hex, 0.03, rand), (c.x0 + c.x1) / 2, y, (c.z0 + c.z1) / 2);
-/** đáy rãnh: nền đá ướt tối, mép trong tối hơn như lõm xuống, gờ đá sáng thấp dọc bờ (chia khúc cho ra đá lát) */
-function bed(list: Cell[], kerb = true): THREE.BufferGeometry[] {
-  const out: THREE.BufferGeometry[] = [];
+const KERB = [1.35, 0.6, 0.95, 0.5, 1.15, 0.75];
+const kerbStone = (w: number, d: number, x: number, z: number) => place(paint(new RoundedBoxGeometry(w, 0.11, d, 1, 0.045), STONE, 0.14, rand), x, 0.035, z);
+/** đáy suối: nền tối, mép trong tối hơn như lõm xuống */
+function bed(list: Cell[]): THREE.BufferGeometry[] {
+  return list.flatMap((c) => [flat(c, 0.012, BED), ...strips(c, 0.4).map((r, i) => flat({ ...c, ...r }, 0.016 + i * 0.0005, DARK))]);
+}
+/** dải rộng `w` mét chạy dọc từng cạnh giáp bờ */
+function strips(c: Cell, w: number): { x0: number; x1: number; z0: number; z1: number; /** cạnh nào: tây, đông, bắc, nam */ side: number }[] {
+  const { x0, x1, z0, z1, edge } = c;
+  return [{ x0, x1: x0 + w, z0, z1, side: 0 }, { x0: x1 - w, x1, z0, z1, side: 1 }, { x0, x1, z0, z1: z0 + w, side: 2 }, { x0, x1, z0: z1 - w, z1, side: 3 }].filter((r) => edge[r.side]);
+}
+/** gờ đá bo mềm dọc bờ rãnh, khúc dài ngắn xen nhau */
+function kerbs(list: Cell[]): THREE.BufferGeometry[] {
+  return list.flatMap((c) => strips(c, 0.24).flatMap((r) => {
+    const out: THREE.BufferGeometry[] = [], tall = r.side < 2, len = tall ? c.z1 - c.z0 : c.x1 - c.x0, x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2, off = r.side % 2 ? 0.06 : -0.06, cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2;
+    for (let i = 0, done = 0; done < len - 0.01; i++) {
+      let l = KERB[(i + Math.abs(Math.round(cx + cz))) % KERB.length];
+      if (len - done - l < 0.5) l = len - done;
+      const t = done + l / 2 - len / 2; done += l;
+      out.push(tall ? kerbStone(0.24, l - 0.05, x + off, z + t) : kerbStone(l - 0.05, 0.24, x + t, z + off));
+    }
+    return out;
+  }));
+}
+/** Nước rút còn một lớp mỏng phủ lên phiến đá đáy rãnh: đá tối lại và bóng, soi được đuốc; càng sát bờ càng tối nên rãnh đọc ra lõm. Màu đỉnh có alpha. */
+const FILM = shiny(surface({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.5 }), { amount: 1, rim: 1.4, blur: 0.3, far: 7 });
+function film(list: Cell[]): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], ix: number[] = [], bedC = new THREE.Color(BED), dark = new THREE.Color(DARK);
+  const quad = (r: { x0: number; x1: number; z0: number; z1: number }, y: number, c: THREE.Color, alpha: (x: number, z: number) => number) => {
+    const n = pos.length / 3;
+    for (const [x, z] of [[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]]) { pos.push(x, y, z); nor.push(0, 1, 0); col.push(c.r, c.g, c.b, alpha(x, z)); }
+    ix.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  };
   for (const c of list) {
-    out.push(flat(c, 0.012, BED));
-    const w = c.x1 - c.x0, d = c.z1 - c.z0, cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2;
-    const run = (len: number, at: (t: number, s: number) => void) => { if (!kerb) return; const n = Math.max(1, Math.round(len / 0.9)); for (let i = 0; i < n; i++) at((i + 0.5) / n - 0.5, len / n - 0.06); };
-    for (const s of [0, 1]) if (c.edge[s]) {
-      const x = s ? c.x1 : c.x0, q = s ? -1 : 1;
-      out.push(flat({ ...c, x0: Math.min(x, x + q * 0.4), x1: Math.max(x, x + q * 0.4) }, 0.016, DARK));
-      run(d, (t, l) => out.push(box(0.2, 0.09, l, STONE, x - q * 0.06, 0.035, cz + t * d)));
-    }
-    for (const s of [0, 1]) if (c.edge[2 + s]) {
-      const z = s ? c.z1 : c.z0, q = s ? -1 : 1;
-      out.push(flat({ ...c, z0: Math.min(z, z + q * 0.4), z1: Math.max(z, z + q * 0.4) }, 0.017, DARK));
-      run(w, (t, l) => out.push(box(l, 0.09, 0.2, STONE, cx + t * w, 0.035, z - q * 0.06)));
-    }
+    quad(c, 0.018, bedC, () => 0.62);
+    for (const r of strips(c, 0.7)) quad(r, 0.02, dark, (x, z) => ([x === r.x0, x === r.x1, z === r.z0, z === r.z1][r.side] ? 0.94 : 0));
   }
-  return out;
+  const g = new THREE.BufferGeometry();
+  for (const [k, v, n] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 4]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
+  return g.setIndex(ix);
 }
 
 const VERT = /* glsl */ `
@@ -63,23 +87,40 @@ void main(){
 const FRAG = /* glsl */ `
 uniform float uTime;
 varying vec2 vAt, vSize, vUv; varying vec4 vEdge, vCorner, vRoom;
-void main(){
-  float level = vRoom.x, warn = vRoom.y;
-  if (level < .01 && warn < .01) discard;
-  // khoảng cách tới bờ gần nhất (m)
-  vec2 at = vUv * vSize; float d = 9.;
+${WATER_GLSL}
+// khoảng cách tới bờ gần nhất (m), âm = đã ra ngoài rãnh
+float shore(vec2 at){
+  float d = 9.;
   if (vEdge.x > .5) d = min(d, at.x); if (vEdge.y > .5) d = min(d, vSize.x - at.x);
   if (vEdge.z > .5) d = min(d, vSize.y - at.y); if (vEdge.w > .5) d = min(d, at.y);
   // góc lõm: thiếu nó thì bọt đứt thành ô vuông ở chỗ rãnh giao nhau (v = 1 là mép bắc)
   if (vCorner.x > .5) d = min(d, length(vec2(at.x, vSize.y - at.y))); if (vCorner.y > .5) d = min(d, length(vSize - at));
   if (vCorner.z > .5) d = min(d, length(at)); if (vCorner.w > .5) d = min(d, length(vec2(vSize.x - at.x, at.y)));
+  return d;
+}
+void main(){
+  float level = vRoom.x, warn = vRoom.y;
+  if (level < .01 && warn < .01) discard;
+  vec2 at = vUv * vSize; float d = shore(at);
   float a = sin(vAt.x*1.9 + uTime*1.7 + sin(vAt.y*1.3 + uTime)*1.4), b = sin(vAt.y*2.3 - uTime*2.1 + sin(vAt.x*1.7 - uTime*.8)*1.5);
-  float ripple = smoothstep(.72, 1., a*b);
   float wob = .09*sin(vAt.x*5. + uTime*3.) + .09*sin(vAt.y*4.3 - uTime*2.6);
-  float foam = smoothstep(.34, .06, d + wob);
-  vec3 col = mix(vec3(.02,.22,.25), vec3(.05,.42,.42), .5 + .25*a) + vec3(.35,.75,.72)*ripple*.55;
-  col = mix(col, vec3(.72,.93,.95), foam*.8);
-  float alpha = level * (.46 + .2*ripple + .4*foam);
+  vec3 W = vec3(vAt.x, mix(.025, ${TOP.toFixed(3)}, level), vAt.y);
+#ifdef BROOK
+  // suối rừng: nước xám lam trong, dòng chảy về một phía
+  vec3 col = nuoc(W, uTime, vec2(uTime*.55, uTime*.12), .2, d, vec3(.05,.135,.16), vec3(.01,.036,.056));
+  col = mix(col, vec3(.6,.72,.74), bo(d, vAt, uTime) * .75);
+  float alpha = mix(.78, .93, smoothstep(0., .9, d));
+#else
+  vec3 col = nuoc(W, uTime, vec2(0.), .13, d, vec3(.03,.22,.22), vec3(.003,.045,.07));
+  // lòng rãnh sâu hơn mặt sàn: lần theo tia nhìn xuống đáy, ra ngoài mép thì đang thấy vách đá chìm dưới nước
+  vec3 V = normalize(cameraPosition - W); vec2 off = -V.xz / max(V.y, .3) * .55;
+  float deep = shore(at + vec2(off.x, -off.y)), wall = 1. - smoothstep(-.015, .015, deep);
+  float joint = smoothstep(.0, .05, abs(fract((vAt.x + vAt.y) * .95) - .5)), top = 1. - clamp(-deep / max(length(off), .05), 0., 1.);
+  col = mix(col, mix(vec3(.002,.012,.018), vec3(.028,.095,.095) * (.6 + .4*joint), top*top), wall * .85);
+  float foam = bo(d, vAt, uTime);
+  col = mix(col, vec3(.6,.93,.9), foam*.85);
+  float alpha = level * max(mix(.74, .95, smoothstep(0., .8, d)), foam);
+#endif
   // báo trước: một mép bọt liền, gợn như mép nước ngập, bò dần từ bờ vào giữa rãnh
   if (warn > 0.) {
     float x = d + wob, front = mix(.2, 1.9, warn);
@@ -88,12 +129,6 @@ void main(){
     k *= vRoom.z;
     col = mix(col, vec3(.85,.97,1.), min(1., k*1.3)); alpha = max(alpha, k);
   }
-#ifdef BROOK
-  // suối rừng: nước xám lam trong, bọt mảnh, dòng chảy về một phía
-  float run = sin(vAt.x*.9 + vAt.y*.35 - uTime*1.6 + sin(vAt.y*1.9 + uTime*.5)*.9), glint = smoothstep(.86, 1., run * sin(vAt.y*3.1 + vAt.x*.6 + uTime*.7));
-  col = mix(vec3(.045,.1,.12), vec3(.1,.19,.2), .5 + .5*run) + vec3(.3,.38,.38)*glint*.5; col = mix(col, vec3(.55,.66,.66), smoothstep(.3, .0, d + wob*1.6)*.55);
-  alpha = .86;
-#endif
   gl_FragColor = vec4(col, alpha);
   #include <colorspace_fragment>
 }`;
@@ -126,10 +161,10 @@ function sluiceGate(): THREE.BufferGeometry {
 /** Mặt nước luôn đầy trên các dải này (suối ở rừng): đáy tối, bọt dọc bờ. */
 export interface Stream { root: THREE.Group; time(t: number): void; dispose(): void }
 export function stream(list: readonly Brook[]): Stream {
-  const flat = cells(list, 0), root = new THREE.Group(), floor = smoothByAngle(merge(bed(flat, false)), 35), top = water(flat), uTime = { value: 0 };
-  const mat = new THREE.ShaderMaterial({ defines: { BROOK: '' }, vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTime, uRoom: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4(1, 0, 0, 0)) } }, transparent: true, depthWrite: false });
+  const flat = cells(list, 0), root = new THREE.Group(), floor = smoothByAngle(merge(bed(flat)), 35), top = water(flat), uTime = { value: 0 };
+  const mat = new THREE.ShaderMaterial({ defines: { BROOK: '' }, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...waterUniforms(LOOKS.grove), uTime, uRoom: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4(1, 0, 0, 0)) } }, transparent: true, depthWrite: false });
   const ground = new THREE.Mesh(floor, MAT.solid), surface = new THREE.Mesh(top, mat);
-  ground.receiveShadow = true; surface.renderOrder = 1; root.add(ground, surface);
+  ground.receiveShadow = true; surface.renderOrder = 1; surface.name = 'nước suối'; root.add(ground, surface);
   return { root, time: (t) => { uTime.value = t % 1000; }, dispose: () => { floor.dispose(); top.dispose(); mat.dispose(); } };
 }
 
@@ -143,7 +178,7 @@ export class TideView {
   private slot = new Map<number, number>();
   private sunkSlot = -1; private sunkRoom = -1;
   private level = new Array<number>(SLOTS).fill(0);
-  private uniforms = { uTime: { value: 0 }, uRoom: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4()) } };
+  private uniforms = { ...waterUniforms(LOOKS.tide), uTime: { value: 0 }, uRoom: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4()) } };
   private drifts = new Map<number, Drift>();
   private zaps: Zap[] = [];
   private lines: THREE.InstancedMesh;
@@ -161,15 +196,15 @@ export class TideView {
       flat.push(...list); all.push(...list);
       if (low.length) { this.sunkSlot = rooms.length; this.sunkRoom = r; all.push(...cells(low, this.sunkSlot, base)); }
     }
-    const floor = smoothByAngle(merge(bed(flat)), 35);
-    const ground = new THREE.Mesh(floor, MAT.solid);
-    ground.receiveShadow = true;
+    const floor = smoothByAngle(merge(kerbs(flat)), 50), skin = film(flat);
+    const ground = new THREE.Mesh(floor, MAT.solid), bottom = new THREE.Mesh(skin, FILM);
+    ground.receiveShadow = bottom.receiveShadow = true; bottom.name = 'đáy rãnh';
     const wg = water(all);
     const wm = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: this.uniforms, transparent: true, depthWrite: false });
     const surface = new THREE.Mesh(wg, wm);
-    surface.frustumCulled = false; surface.renderOrder = 2;
-    this.root.add(ground, surface);
-    this.geos.push(floor, wg); this.mats.push(wm);
+    surface.frustumCulled = false; surface.renderOrder = 2; surface.name = 'nước rãnh';
+    this.root.add(ground, bottom, surface);
+    this.geos.push(floor, skin, wg); this.mats.push(wm);
     // hai cửa cống ở tường đầm
     const pond = f.rooms.find((r) => r.boss === 'turtle');
     if (pond) {

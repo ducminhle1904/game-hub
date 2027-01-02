@@ -71,7 +71,10 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Thêm tướng làm lệch chỉ số ô icon: chạy lại `tools/pics.mjs` (ra cả chân dung `/icons/dungeon-faces.webp`).
 
 - Không khí theo tầng ở bảng `LOOKS` của `client/src/render/looks.ts`, khoá là `FloorData.look` (`mist`: màu tuyến tính, độ đặc, đáy, bề dày). Đáy thấp hơn sàn để sương nằm ở vực; trong phòng đậm lên là che vòng báo đòn. Trại ngoài trời bật sương, các khu hầm tắt (`camp.ts`).
-- Vệt trăng trên sàn nằm chung mesh với luồng sáng ở `stage-env.ts` (thuộc tính `aKind`), không thêm lệnh vẽ.
+- Trăng rọi từ sau lưng cảnh (`BASE.sun`): bóng đổ về phía người xem nên khối nào cũng rõ. Vũng trăng trên sàn là ánh sáng thật, vẽ sẵn thành một ảnh cho cả tầng (`moon.ts`), vật liệu mới phải gọi `moonLit()` mới ăn.
+- Sàn và tường hầm không lấy mặt phẳng của model KayKit: `masonry.ts` lát phiến và xếp gạch lúc dựng tầng, `stone.ts` thêm vân đá. Tán lá ở `foliage.ts`, nước ở `water.ts`.
+- `high` vẽ ở mật độ 0,85 vì gộp khung dựng lại chi tiết: nâng lên 1,25 thì màn Retina thêm hơn 1 ms mà nhìn không khác.
+- Đổi sàn, đèn hay màu tầng thì đo lại độ nổi của vùng báo: viền so với sàn phải có ΔE76 từ 30, cả mắt thường lẫn mù đỏ, mù lục. Sàn dưới đuốc ngả cam gần bằng sọc, nên `tele.ts` tối nền trong vùng đi một phần ba.
 
 ## Thêm vào một chương
 - **Chương đang làm dở:** `hidden: true` ở `CHAPTERS`. Chỗ nào cho người chơi thấy hay chọn chương thì đọc `openChapters()`, không đọc `CHAPTER_IDS`. Bỏ cờ là mọi chỗ tự mở. Chương ẩn không ghi thành tích.
@@ -113,7 +116,7 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - Đặt vật có hộp chắn thì qua `Yard.add`: nó từ chối chỗ sinh khe 0,9 đến 1,9 m (lưới tìm đường bảo lọt mà quái to không lọt) và chỗ cắt rời góc sân. Phòng `own: true` để trống cho tầng tự bày.
 - Cây chỉ trồng ngoài mép, cạnh quay về camera luôn hạ. Món treo trên đầu đặt gốc cao hơn 0,5 m, không thì lúc hạ nó bẹp thành tấm ván chắn lối.
 - Màu của tầng nằm hết ở `LOOKS` (`render/looks.ts`). Đổi trời giữa tầng bằng `after` và `gfx.clearUp()`: chỉ đổi số, không dịch lại shader. Sàn giữ tối và ngả lam: vòng báo cần ΔE từ 30 với cả mắt mù đỏ.
-- Hình lấy qua `wood('<tên>')` ở `render/forest-shapes.ts`; model cao hơn 1 m được cắt đôi lúc nạp (`part`), nửa trên co mất khi hạ. Chỉ cây cách mép dưới 6,5 m đổ bóng.
+- Hình lấy qua `wood('<tên>')` ở `render/forest-shapes.ts`; model cao hơn 1 m được cắt đôi lúc nạp (`part`), nửa trên co mất khi hạ. Chỉ cây cách mép dưới 6,5 m đổ bóng. Cây riêng của một tầng: tán mượn qua `lendCrown` (có sẵn bản rậm cho cây gần sân), thân qua `lendTall(tên, hình, false, true)` để mặt cắt có vân gỗ.
 - Tầng chỉ chờ quái của hai đợt đầu, quái về sau và trùm tải ngầm (`foesOf` ở `render/cast.ts`). Model mới mà không cần ngay thì để rơi vào phần `later`, không thì vượt trần tải.
 - Màn kết ngoài trời: `render/camp-forest.ts`, bật bằng `camp.outdoors({ chapter, fate, floor })` trước khi sang `win`, `lose`; trời ở `SKIES` (`gfx.ts`). Xem riêng: `dev-camp.html?v=win&wild&fate=saved`.
 - Mẹo màn tải ghi theo tầng ở `client/src/tips.ts`. Tiếng nền tổng hợp bằng code ở `audio/bed.ts`, tầng nào nghe gì là `bedOf`, màn kết nào nghe gì là `endBedOf`. Tiếng có cao độ thì đặt `tuned` và lấy nốt theo giọng bài đi của tầng (mục Âm thanh).

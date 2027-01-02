@@ -1,13 +1,14 @@
 // Bể hạt chung: mọi hạt là một tấm vuông instanced, hình vẽ bằng shader (không texture): lửa, khói, quầng, tia, mảnh, sao.
 // Cả game chỉ tốn 2 draw call (cộng sáng và trộn thường), không có hạt thì không vẽ, không cấp phát khi đang chạy.
 import * as THREE from 'three';
+import { PAST } from './mirror.ts';
 
 /** hình hạt */
 export const SH = { GLOW: 0, SPARK: 1, SHARD: 2, SMOKE: 3, RING: 4, STAR: 5, FLAME: 6, PLUS: 7 } as const;
 
 const VERT = /* glsl */ `
 attribute vec4 iPos, iDir, iColor; attribute vec2 iSize;
-varying vec2 vUv; varying vec4 vColor; varying float vShape, vSeed;
+varying vec2 vUv; varying vec4 vColor; varying float vShape, vSeed; varying vec3 vEye;
 void main(){
   vUv = position.xy * 2.; vColor = iColor; vShape = iPos.w; vSeed = iDir.w;
   vec3 transformed = iPos.xyz;
@@ -20,11 +21,12 @@ void main(){
   } else {
     float a = iDir.w * 6.2831; if (iPos.w > 0.5) { float c = cos(a), s = sin(a); p = mat2(c, s, -s, c) * p; }
   }
-  mvPosition.xy += p;
+  mvPosition.xy += p; vEye = mvPosition.xyz;
   gl_Position = projectionMatrix * mvPosition;
 }`;
 const FRAG = /* glsl */ `
-varying vec2 vUv; varying vec4 vColor; varying float vShape, vSeed;
+varying vec2 vUv; varying vec4 vColor; varying float vShape, vSeed; varying vec3 vEye;
+uniform highp sampler2D tPastZ; uniform highp mat4 uPast; uniform float uPastOn;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
@@ -42,6 +44,8 @@ void main(){
   else { float d = min(max(abs(q.x)*3., abs(q.y)), max(abs(q.x), abs(q.y)*3.)); a = smoothstep(1., .75, d); }
   a *= smoothstep(1., .72, max(abs(q.x), abs(q.y)));
   a *= vColor.a;
+  // khói, lửa, quầng chạm sàn thì mờ dần chứ không bị sàn cắt thành vạch thẳng. Cần độ sâu khung trước nên chỉ có ở mức bật \`mirror\`
+  if (uPastOn > .5 && (s == 0 || s == 3 || s == 6)) { vec4 e = uPast * vec4(vEye, 1.); a *= clamp((textureLod(tPastZ, e.xy / e.w * .5 + .5, 0.).r - e.w) * 2.5, 0., 1.); }
   if (a < .003) discard;
   gl_FragColor = vec4(c, a);
 }`;
@@ -60,8 +64,8 @@ export class Sprites {
     const make = (name: string, size: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * size), size); a.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute(name, a); return a; };
     this.pos = make('iPos', 4); this.dir = make('iDir', 4); this.col = make('iColor', 4); this.size = make('iSize', 2);
     this.geo.instanceCount = 0;
-    this.mesh = new THREE.Mesh(this.geo, patch(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending })));
-    this.mesh.frustumCulled = false; this.mesh.renderOrder = order;
+    this.mesh = new THREE.Mesh(this.geo, patch(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tPastZ: PAST.tPastZ, uPast: PAST.uPast, uPastOn: PAST.uPastOn }, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending })));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.userData.quick = `abs(vShape - ${SH.SPARK}.) < .5`;
   }
   begin(): void { this.n = 0; }
   push(x: number, y: number, z: number, shape: number, w: number, h: number, r: number, g: number, b: number, a: number, seed = 0, dx = 0, dy = 0, dz = 0): void {

@@ -26,9 +26,9 @@ void main(){ vUv = uv; vKind = aKind; float on = step(aSeed.w, uRain);
   if (aKind < .5) {
     float speed = 15. + 5. * aSeed.z, fall = fract(aSeed.z + uTime * speed / ${TOP}.); p.xz = uAt + mod(o - uAt, ${BOX}.) - ${BOX / 2}.; p.y = ${TOP}. * (1. - fall);
     float len = .55 + .5 * aSeed.w; vec3 dir = normalize(vec3(.1, -1., .05)), eye = normalize(cameraPosition - p), side = normalize(cross(dir, eye));
-    p += dir * uv.y * len + side * uv.x * .011;
+    p += dir * uv.y * len + side * uv.x * .019; // nửa bề rộng chừng một điểm ảnh: hẹp hơn thì vạch đứt đoạn
     // thưa ở giữa sân, dày ở rìa khung để không che vòng báo đòn
-    vA = on * mix(.16, .42, smoothstep(4., 13., distance(p.xz, uAt)));
+    vA = on * mix(.13, .34, smoothstep(4., 13., distance(p.xz, uAt)));
   } else {
     float t = uTime * 1.5 + aSeed.z * 7., n = floor(t), k = fract(t); vec2 j = fract(aSeed.xy + vec2(n * .37, n * .61)) * ${BOX}.;
     p.xz = uAt + mod(j - uAt, ${BOX}.) - ${BOX / 2}.; p.y = .035; float r = .07 + .26 * k;
@@ -38,7 +38,7 @@ void main(){ vUv = uv; vKind = aKind; float on = step(aSeed.w, uRain);
       fragmentShader: `varying vec2 vUv; varying float vA, vKind;
 void main(){ float a = vKind < .5 ? (1. - abs(vUv.x)) * vUv.y : smoothstep(.22, 0., abs(length(vec2(vUv.x, vUv.y * 2. - 1.)) - .74)); gl_FragColor = vec4(vec3(.62, .7, .78), a * vA); }`,
     });
-    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.name = 'mưa';
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.name = 'mưa'; this.mesh.userData.quick = 'true';
   }
   update(at: { x: number; z: number }): void { this.at.value.set(at.x, at.z); }
   dispose(): void { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); this.mesh.removeFromParent(); }

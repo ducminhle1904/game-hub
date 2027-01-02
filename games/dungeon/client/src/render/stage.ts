@@ -1,14 +1,14 @@
 // Dựng cảnh một tầng: gộp model tĩnh bằng BatchedMesh, món đồ cử động riêng, lưới câu đố, mảnh vỡ, đèn lửa và không khí.
 import * as THREE from 'three';
 import { cullShadow } from './shadow-cull.ts';
-import { wetFloor } from './materials.ts';
 import { rng } from '@hub/core/math.ts';
 import { crushZone, fellYaw, trunkLen } from '../../../shared/fell.ts';
 import { yardOf } from '../../../shared/treant.ts';
 import type { Fate, FloorData, GameEvent, ObjDef, ObjKind, ObjState, Placed, V2 } from '../../../shared/types.ts';
 import type { World } from '../../../shared/world.ts';
 import type { StageApi, TimberFx } from '../contracts.ts';
-import { loadSolids, loadModels, partsOf } from './assets.ts';
+import { decoOf, loadSolids, loadModels, partsOf, pavingMat, warmParts } from './assets.ts';
+import { pave } from './masonry.ts';
 import { Critters } from './critters.ts';
 import { U, setHeroes } from './cutaway.ts';
 import { Debris } from './debris.ts';
@@ -86,6 +86,7 @@ export class Stage implements StageApi {
     const token = ++this.token;
     const props = f.wild ? f.props.filter((p) => p.m !== LANTERN) : f.props, kit = needsKit(f);
     const [, , solids, , village, wood, river, , fair, pass, denSet] = await Promise.all([kit ? loadModels(onProgress) : onProgress?.(1), loadObjs(), Debris.load(), f.wild && loadWood(), f.bamboo && loadSolids('village'), f.bamboo?.treant && loadSolids('treant'), f.bamboo?.treant && loadSolids('river'), f.raft && loadRiver(), f.ball && loadSolids('fair'), (f.ball || f.kieu || f.smoke) && loadSolids('pass'), f.smoke && loadSolids('den')]);
+    await warmParts(props.map((p) => p.m));
     if (token !== this.token) return;
     this.data = f;
     const g = (this.floor = new THREE.Group());
@@ -129,15 +130,26 @@ export class Stage implements StageApi {
     for (const o of f.objs) if (o.kind === 'brazier') this.lights.setObj(o.id, o.st === 1, true);
   }
 
-  /** Gộp theo vật liệu: mỗi nhóm một BatchedMesh, vẫn loại từng món ngoài khung. */
+  /** Gộp theo vật liệu: mỗi nhóm một BatchedMesh, vẫn loại từng món ngoài khung. Sàn (`shadows` = false) lát phiến đá, chỉ giữ phần nhô của model. */
   private batch(list: Placed[], shadows: boolean): void {
     type Item = { p: Placed; geo: THREE.BufferGeometry };
-    const groups = new Map<THREE.Material, Item[]>();
-    for (const p of list) for (const part of partsOf(p.m)) {
-      const mat = p.wall ? part.wall : shadows ? part.mat : wetFloor(part.mat);
+    const groups = new Map<THREE.Material, Item[]>(), flat = new Set<THREE.Material>();
+    if (!shadows && list.length) for (const geo of pave(list, list.length)) {
+      // mỗi mảng 12 m một BatchedMesh một món: dispose() chung với các nhóm khác
+      const bm = new THREE.BatchedMesh(1, geo.attributes.position.count, geo.index!.count, pavingMat());
+      bm.receiveShadow = true;
+      bm.addInstance(bm.addGeometry(geo));
+      geo.dispose();
+      this.batches.push(bm);
+      this.floor!.add(bm);
+    }
+    for (const p of list) for (const part of shadows ? partsOf(p.m) : decoOf(p.m)) {
+      const mat = p.wall ? part.wall : part.mat;
       let g = groups.get(mat);
       if (!g) groups.set(mat, (g = []));
-      g.push({ p, geo: part.geo });
+      if (part.flat) flat.add(mat);
+      const alt = part.alt, pick = alt ? Math.abs(Math.round(p.x * 7 + p.z * 13)) % alt.length : 0;
+      g.push({ p, geo: alt ? alt[pick] : part.geo });
     }
     const rand = rng(list.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
     for (const [mat, items] of groups) {
@@ -145,7 +157,7 @@ export class Stage implements StageApi {
       let v = 0, ix = 0;
       for (const { geo } of items) if (!ids.has(geo)) { ids.set(geo, -1); v += geo.attributes.position.count; ix += geo.index!.count; }
       const bm = new THREE.BatchedMesh(items.length, v, ix, mat);
-      bm.castShadow = shadows; cullShadow(bm); bm.receiveShadow = true; bm.sortObjects = false;
+      bm.castShadow = shadows && !flat.has(mat); cullShadow(bm); bm.receiveShadow = true; bm.sortObjects = false;
       for (const geo of ids.keys()) ids.set(geo, bm.addGeometry(geo));
       for (const { p, geo } of items) {
         const id = bm.addInstance(ids.get(geo)!), s = p.s ?? 1;

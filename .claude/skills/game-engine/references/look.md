@@ -18,9 +18,13 @@ Số khởi điểm là ba hàng ngày, chiều, đêm của `MOODS` trong `asse
 | Đêm như ban ngày vặn tối | Mọi thứ tối đều, một tông | Trăng lạnh, đèn ấm, sương xanh thẫm; giữ `exposure` quanh 1,1 |
 | Xa gần dính vào nhau | Thiếu sương xa | Cho `Fog` bắt đầu gần hơn, đúng màu chân trời |
 | Đèn cháy thành mảng trắng | Màu tự sáng vượt ngưỡng bloom quá xa | Hạ màu về 2 đến 3 lần ngưỡng |
+| Đồ góc cạnh, viền gãy từng đoạn | Mỗi mặt một pháp tuyến | `soften()` ở `geometry.ts`, đồ tròn thêm `round()`; không tốn tam giác ở mép vát |
+| Răng cưa, hạt lấm tấm khi camera đi | `msaa` chỉ lo mép vật, không lo ánh sáng | `taa: true`, `msaa: 0`; đọc mục Hình ở `packages/core/CLAUDE.md` trước |
+| Sàn, tường bẹt dù đèn đã đúng | Mặt phẳng dán ảnh, không có khe cho bóng bám | Dựng khe gạch thành hình thật như `masonry.ts` của Hầm Ngục, phủ vân đá mỏng |
 
 ## Nắng, bóng, trời
 - **Độ mềm**: `sun.shadow.radius` trên 4 thì mép bóng sắc ở chân, mờ dần theo khoảng cách tới vật che (10 ở Hầm Ngục, 4,5 ở Prop Hunt, 8 ở mẫu). Từ 4 trở xuống là mờ đều, rẻ hơn (2,5 ở Câu Cá, 3 ở Đường Về).
+- **Hướng trăng, nắng**: rọi từ sau lưng cảnh, lệch một bên, để bóng đổ về phía người xem. Rọi từ phía camera thì bóng nấp sau vật, hình bẹt.
 - **Bóng bám người chơi** phải nhích theo từng ô của bản đồ bóng, như `follow` trong mẫu, không thì mép rung khi đi.
 - **Ít thứ chuyển động** thì đặt `renderer.shadowMap.autoUpdate = false` và tự bật `needsUpdate`: Câu Cá mỗi 1/8 giây, sảnh chỉ khi cảnh đổi.
 - **Bóng mây**: `CLOUD.w` là phần nắng bị che (0,28 đến 0,3), `CLOUD.z` là 1 / cỡ đám mây tính bằng mét, `CLOUD.wind` là gió m/s. Dùng chung cho cả trang nên vào nhà, sang đêm phải tự đặt về 0.
@@ -37,14 +41,14 @@ Số khởi điểm là ba hàng ngày, chiều, đêm của `MOODS` trong `asse
 
 ## Che khuất và ánh sáng dội
 Tham số `ao`. Lớp tốn nhất của engine, nên Hầm Ngục và Đường Về tắt ở `medium`.
-- `radius` 1,1 đến 1,8 m, `power` 1,5 đến 1,9. `lamps` 0,7: độ đậm bóng của đèn.
+- `radius` 1,1 đến 1,8 m, `power` 1,5 đến 1,9. `lamps` 0,7 (Hầm Ngục 0,9): độ đậm bóng của đèn. `maps: { count: 2, height: 4.2, flame: 0.45 }` cùng `maps: 1024` ở preset cho hai ngọn sáng nhất bóng thật, dài và mềm dần.
 - `reach` 3 m, `bounce` 0,35: tường đỏ hắt đỏ xuống sàn. Sảnh dùng 6 và 1,2 vì đảo to, nhìn từ xa.
 - `thickness` 0,6 m. Nhiều cành, cọc mảnh thì hạ (Đường Về 0,12), không thì sau cành cây có mảng tối.
 - `edge` 0,5: mép lồi sáng nhẹ. `water`: độ cao mặt nước, để vật chìm không có bóng khuất đậm.
 
 ## Sương
 `air.mist`, đọc lại mỗi khung nên đổi theo giờ, theo map được.
-- `density`: 1,5 ở hầm, 0,9 ở trại đêm, 0,35 ở mẫu. `color` là màu tuyến tính, nên số nhỏ: `setRGB(0.035, 0.065, 0.17)` là xanh đêm.
+- `density`: 0,35 đến 0,6 ở hầm, 0,9 ở trại đêm, 0,35 ở mẫu. Nhìn xuống vực thấy loang lổ thì tăng `even` (Hầm Ngục 0,75). `color` là màu tuyến tính, nên số nhỏ: `setRGB(0.035, 0.065, 0.17)` là xanh đêm.
 - Trong phòng đánh nhau thì để đáy thấp hơn sàn (`base` -0,9 ở Hầm Ngục): sương nằm ở vực, không che vòng báo đòn.
 - Không dùng khi mặt đất bị uốn cong trong shader như Đường Về: lớp sương phẳng, đất thì không.
 
@@ -59,7 +63,8 @@ Số cho `gloss`:
 | Sàn tàu (Đường Về) | 0,4 | 0,85 | 0,35 | 6 | |
 | Đường ướt ngoài trời | 0,3 | 0,7 | 0,5 | 8 | `sky: 0.45` |
 | Ao nhỏ nhìn từ trên (Prop Hunt) | 0,32 | 0,9 | 0,25 | 9 | `sky: 0.4` |
-| Đá ẩm có vũng (Hầm Ngục) | 1 | 1,4 | 0 | 0 | `wet: 0.75`; `far` 0 là chỉ kéo vệt sáng, không soi hình |
+| Đá ẩm có vũng (Hầm Ngục) | 1 | 1,4 | 0,5 | 7 | `wet: 0.75`, `calm: 0.8`: mặt có vân sần thì tia soi bỏ bớt độ gợn, không thì ảnh soi vỡ vụn |
+| Mặt nhám ướt, rẻ | 1 | 1,4 | 0 | 0 | `far` 0 là chỉ kéo vệt sáng, không soi hình |
 
 - Chỉ mặt ngửa lên trời mới bóng. Sàn gộp chung lưới với đồ đạc thì thêm `under: <độ cao>`.
 - Ảnh soi lấy từ khung hình trước: thứ nằm ngoài màn hình không soi được, chỗ đó mờ dần. Lửa, phép, đèn vượt ngưỡng bloom tự kéo vệt sáng trên sàn.
@@ -85,6 +90,6 @@ Số cho `gloss`:
 | Engine | `msaa` 2, còn lại tắt, `grow: 1` | thêm bloom, `ao: 3` nếu còn sức | `dpr` 1,25, `msaa` 4, `ao: 4`, `air`, `mirror` |
 | Game | không cỏ, bóng 1024 | nửa cỏ, bóng 2048 | đủ cỏ, bóng 2048 |
 
-`ultra` (Prop Hunt, Hầm Ngục: `dpr` 2, `ao: 6`, bóng 4096) chỉ người chơi tự chọn, đừng đưa vào `adapt.levels`.
+Hầm Ngục ở `high` dùng `taa` thay `msaa` nên vẽ ở `dpr` 0,85 (`grow: 1.88`) mà vẫn nét. `ultra` (Prop Hunt, Hầm Ngục: `dpr` 2, `ao: 6`, bóng 4096) chỉ người chơi tự chọn, đừng đưa vào `adapt.levels`.
 
 Câu Cá và Prop Hunt bỏ luôn ánh sáng trời ở `low`, đèn bán cầu gánh phần sáng đó (`skyLight` ở `prop-hunt/client/src/render/gfx.ts`).

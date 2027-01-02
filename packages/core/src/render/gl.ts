@@ -79,8 +79,8 @@ export class Shader {
   }
 }
 
-/** kiểu bộ đệm: `ldr` 8 bit, `hdr` 32 bit không alpha, `rgba` 64 bit có alpha, `z` một số thực 32 bit, `one` một kênh 8 bit */
-export type Format = 'ldr' | 'hdr' | 'rgba' | 'z' | 'one';
+/** kiểu bộ đệm: `ldr` 8 bit, `hdr` 32 bit không alpha, `rgba` 64 bit có alpha, `z` một số thực 32 bit, `one` một kênh 8 bit, `flow` hai số thực 16 bit */
+export type Format = 'ldr' | 'hdr' | 'rgba' | 'z' | 'one' | 'flow';
 /** Máy vẽ được vào số thực 32 bit (`z`) và `hdr`. Không có thì hậu kỳ bỏ mọi thứ cần độ sâu. */
 export const hasFloat = (gl: GL): boolean => gl.getExtension('EXT_color_buffer_float') !== null;
 /** Số mẫu khử răng cưa nhiều nhất, không quá `want`, mà bộ đệm kiểu này chịu được; -1 = không vẽ vào kiểu này được. */
@@ -108,8 +108,8 @@ export class Target {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.side, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   }
   private make(format: Format, mips: number): WebGLTexture {
-    const { gl, w, h } = this, near = format === 'z', tex = gl.createTexture();
-    const inner = { ldr: gl.RGBA8, hdr: hasFloat(gl) ? gl.R11F_G11F_B10F : gl.RGBA16F, rgba: gl.RGBA16F, z: gl.R32F, one: gl.R8 }[format];
+    const { gl, w, h } = this, near = format === 'z' || format === 'flow', tex = gl.createTexture();
+    const inner = { ldr: gl.RGBA8, hdr: hasFloat(gl) ? gl.R11F_G11F_B10F : gl.RGBA16F, rgba: gl.RGBA16F, z: gl.R32F, one: gl.R8, flow: gl.RG16F }[format];
     const levels = Math.min(mips, Math.floor(Math.log2(Math.max(w, h))) + 1);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texStorage2D(gl.TEXTURE_2D, levels, inner, w, h);

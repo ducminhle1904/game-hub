@@ -10,21 +10,21 @@ export interface Look { sky: number; ground: number; moon: number; shade: number
   /** hoa anh đào: phần cây sát sân là anh đào, kèm cánh hoa bay */ sakura?: number }
 type V3 = [number, number, number];
 /** phần để trống của `Look`: màu của hầm */
-export const BASE = { horizon: 0x4a3c70, envSun: 0xffb070, rim: [0.45, 0.55, 1], cap: [0.05, 0.045, 0.09], unseen: [0.16, 0.17, 0.3], shaft: { ray: [0.42, 0.56, 1], pool: [0.08, 0.3, 0.95], spark: [0.6, 0.8, 1], dust: [0.75, 0.8, 1], bars: 1 }, leaves: [0, 14], rain: 0 } satisfies Partial<Look>;
+export const BASE = { /** trăng rọi từ sau lưng cảnh, bên trái: bóng đổ về phía người xem nên khối nào cũng đọc ra. Rọi từ phía camera thì bóng nấp sau vật, hình bẹt */ sun: [-0.62, 1, 0.16], horizon: 0x4a3c70, envSun: 0xffb070, rim: [0.45, 0.55, 1], cap: [0.05, 0.045, 0.09], unseen: [0.16, 0.17, 0.3], shaft: { ray: [0.42, 0.56, 1], pool: [0.08, 0.3, 0.95], spark: [0.6, 0.8, 1], dust: [0.75, 0.8, 1], bars: 1 }, leaves: [0, 14], rain: 0 } satisfies Partial<Look>;
 /** Màu của vỏ rừng. earth, moss: sàn đánh nhau, phải tối và ngả lam xám để vòng báo đòn nổi; far: đất ngoài sân */
 export interface WildLook { earth: number; moss: number; far: number; bark: number; leaf: [number, number, number]; /** bụi, cỏ */ low: number; stone: number; /** sàn ướt */ wet?: boolean }
 export interface FloorLook extends Look { /** hệ số độ sáng đèn lửa: tầng sâu nhiều nến, để nguyên thì cả phòng đỏ một màu, át ánh trăng */ lamps: number; /** màu sương dưới vực */ abyss: number; wild?: WildLook;
   /** trời đổi sang đây khi hạ trùm: chỉ đổi số nên không dịch lại shader */ after?: Partial<Look> }
 export const LOOKS: Record<LookId, FloorLook> = {
-  crypt: { sky: 0x8fb4ff, ground: 0x2a2346, moon: 0xa9c4ff, shade: [0.02, 0.045, 0.085], tint: [1.04, 1.0, 0.98], mist: [0.035, 0.065, 0.17, 1.5, -0.9, 1.5], lamps: 1, abyss: 0x1f3d6b },
-  rite: { sky: 0x92a8ff, ground: 0x2a1c46, moon: 0xaab4ff, shade: [0.04, 0.026, 0.092], tint: [1.04, 0.99, 1.0], mist: [0.065, 0.035, 0.17, 1.5, -0.9, 1.5], lamps: 1, abyss: 0x3a2a6c },
-  throne: { sky: 0x7f9cf0, ground: 0x2e1838, moon: 0x9fb8ff, shade: [0.045, 0.028, 0.09], tint: [1.04, 0.99, 0.99], hemi: 0.95, key: 1.65, mist: [0.1, 0.028, 0.1, 1.5, -0.9, 1.5], lamps: 0.75, abyss: 0x4c2250 },
+  crypt: { sky: 0x7fa6f8, ground: 0x1c1a36, moon: 0x86b4ff, shade: [0.012, 0.032, 0.075], tint: [1.05, 1.0, 0.96], hemi: 0.66, key: 1.9, mist: [0.025, 0.05, 0.13, 0.6, -0.9, 1.5], lamps: 1.0, abyss: 0x2a4c80 },
+  rite: { sky: 0x869cf8, ground: 0x1e1838, moon: 0x92a8ff, shade: [0.024, 0.022, 0.08], tint: [1.04, 1.0, 0.98], hemi: 0.66, key: 1.9, mist: [0.045, 0.03, 0.125, 0.55, -0.9, 1.5], lamps: 1.0, abyss: 0x45367c },
+  throne: { sky: 0x7c98e8, ground: 0x201830, moon: 0x8caaff, shade: [0.028, 0.018, 0.068], tint: [1.04, 1.0, 0.98], hemi: 0.72, key: 1.9, mist: [0.065, 0.022, 0.08, 0.6, -0.9, 1.5], lamps: 0.95, abyss: 0x5a2858 },
   // Giếng Ngập: đá lam lục lạnh, ánh hắt từ nước
-  tide: { sky: 0x86d8d0, ground: 0x14303a, moon: 0x9ce0e8, shade: [0.012, 0.06, 0.07], tint: [1.04, 1.0, 0.96], mist: [0.02, 0.11, 0.12, 1.4, -0.9, 1.5], lamps: 0.9, abyss: 0x145058 },
-  // Điện Ngủ: tím đậm và đỏ rượu, nến ấm, khói hương là là mặt sàn
-  sleep: { sky: 0x9a7ce0, ground: 0x3a1430, moon: 0xb09ae8, shade: [0.07, 0.018, 0.075], tint: [1.06, 0.95, 1.0], hemi: 0.9, key: 1.5, mist: [0.11, 0.035, 0.1, 0.55, -0.2, 0.9], lamps: 0.85, abyss: 0x45184a },
+  tide: { sky: 0x78d0cc, ground: 0x10262e, moon: 0x86dcea, shade: [0.006, 0.045, 0.058], tint: [1.04, 1.0, 0.96], hemi: 0.68, key: 1.9, mist: [0.014, 0.085, 0.095, 0.5, -0.9, 1.5], lamps: 0.95, abyss: 0x1c6a70 },
+  // Điện Ngủ: tím đậm và đỏ rượu ở bóng tối và nền, đá dưới nến gần màu thật, khói hương mỏng
+  sleep: { sky: 0x8a90dc, ground: 0x22142c, moon: 0x8ea4ff, shade: [0.038, 0.008, 0.052], tint: [1.04, 0.99, 0.98], hemi: 0.68, key: 1.9, mist: [0.045, 0.022, 0.07, 0.35, -0.2, 0.9], lamps: 0.9, abyss: 0x5a1c50 },
   // đêm tím của đám rước: trăng yếu để quầng đèn nổi hẳn
-  lantern: { sky: 0x9a86ff, ground: 0x2c1a48, moon: 0xb0a0ff, shade: [0.05, 0.02, 0.1], tint: [1.05, 0.98, 1.02], hemi: 0.95, key: 1.4, mist: [0.09, 0.03, 0.17, 1.4, -0.9, 1.5], lamps: 0.8, abyss: 0x40246c },
+  lantern: { sky: 0x8890f0, ground: 0x1e1638, moon: 0x909cff, shade: [0.026, 0.016, 0.08], tint: [1.04, 0.99, 1.0], hemi: 0.75, key: 1.9, mist: [0.05, 0.025, 0.12, 0.5, -0.9, 1.5], lamps: 0.95, abyss: 0x4c2c84 },
   // Chương 3. Sớm mù: lạnh, xám, sáng đều khắp sân
   grove: {
     sky: 0xd4e6ea, ground: 0x4c5654, moon: 0xe8f2f4, sun: [0.3, 1, 0.35], hemi: 1.2, key: 1.5, fog: [0xa8b8b6, 29, 58], shade: [0.012, 0.022, 0.026], tint: [1, 1, 1], mist: [0.3, 0.36, 0.36, 0.5, -0.5, 1.1], lamps: 0.5, abyss: 0x2c4a38,
@@ -36,7 +36,7 @@ export const LOOKS: Record<LookId, FloorLook> = {
   river: {
     sky: 0xa8c8b0, ground: 0x4a3a20, moon: 0xffdca8, sun: [0.75, 0.62, 0.25], hemi: 0.7, key: 2.2, fog: [0x4a5a34, 34, 70], shade: [0.008, 0.03, 0.026], tint: [1.03, 1, 0.96], mist: [0.2, 0.19, 0.08, 0.4, -0.5, 1], lamps: 0.5, abyss: 0x3a5048,
     horizon: 0x8a8a50, envSun: 0xffc070, rim: [1, 0.78, 0.4], cap: [0.42, 0.27, 0.12], unseen: [0.4, 0.46, 0.46], leaves: [0.6, 2.2],
-    shaft: { ray: [0.62, 0.45, 0.21], pool: [0.13, 0.095, 0.035], spark: [1, 0.8, 0.45], dust: [1, 0.82, 0.5], bars: 0 },
+    shaft: { ray: [0.3, 0.25, 0.13], pool: [0.13, 0.095, 0.035], spark: [1, 0.8, 0.45], dust: [1, 0.82, 0.5], bars: 0 },
     wild: { earth: 0x40506a, moss: 0x304a5c, far: 0x46562e, bark: 0x7a5436, leaf: [0x7d9a48, 0xa8a850, 0x5f8448], low: 0x6c8a40, stone: 0x7c8480 },
   },
   // Mưa đêm xám than; hạ trùm thì tạnh, trời hửng
