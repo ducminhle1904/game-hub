@@ -34,10 +34,10 @@ describe('kit.glb', () => {
 
 describe('quái phải tải', () => {
   const every = (ch: 1 | 2 | 3 | 4, n: number, seed: number) => { const f = buildFloor(n, seed, 1, ch), cut = foesOf(f, true), whole = foesOf(f, false); return { f, cut, whole }; };
-  it('chương 3 và Hang Cáo chỉ chờ quái của hai đợt đầu; phần hoãn cộng lại vẫn đủ cả tầng', () => {
+  it('chương 3 chỉ chờ quái của hai đợt đầu, Hang Cáo của một đợt; phần hoãn cộng lại vẫn đủ cả tầng', () => {
     for (const [ch, n] of [[3, 1], [3, 2], [3, 3], [4, 3]] as const) for (let seed = 1; seed <= 20; seed++) {
       const { f, cut, whole } = every(ch, n, seed), first = f.rooms.find((r) => r.waves?.length)!;
-      for (const k of first.waves!.slice(0, 2).flatMap((w) => Object.keys(w))) expect(cut.now, `chương ${ch} tầng ${n} thiếu ${k}`).toContain(k);
+      for (const k of first.waves!.slice(0, ch === 4 ? 1 : 2).flatMap((w) => Object.keys(w))) expect(cut.now, `chương ${ch} tầng ${n} thiếu ${k}`).toContain(k);
       expect(cut.later.length).toBeGreaterThan(0);
       expect([...cut.now, ...cut.later].sort()).toEqual([...whole.now].sort());
       const boss = f.rooms.find((r) => r.boss)?.boss; if (boss) expect(whole.now).toContain(boss);

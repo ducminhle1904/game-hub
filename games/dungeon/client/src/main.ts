@@ -154,7 +154,8 @@ async function showFloor(f: FloorData, kinds: EnemyKind[], onP: (p: number) => v
   next.onLand((kind, x, z, hard) => { fx.thud(x, z, hard); if (!hard || kind === 'crate') audio.play('carry', { x, z }, { vol: hard ? 1 : 0.6 }); if (hard && kind === 'crate') juice.fire('heavy', { at: { x, z } }); });
   next.fate = fateNow; next.now = ctx.now; next.onTimber((what, o) => fx.timber(what, o));
   await Promise.all([next.build(f, w, (p) => onP(p * 0.6)), actors.load(kinds, (p) => onP(0.6 + p * 0.4), roomCast(room?.players ?? [])), loadProps()]);
-  if (CHAPTERS[f.ch].ends) await actors.fangs();
+  // Nanh Cọp nằm trong forest.glb: tầng rừng đằng nào cũng tải, tầng khác thì tải ngầm và chỉ khi đã giết cọp
+  if (CHAPTERS[f.ch].ends) { if (f.wild) await actors.fangs(); else if (fateNow === 'slain') void actors.fangs(); }
   if (f.smoke) await actors.hens.load();
   await out();
   if (stageKey !== want) { next.dispose(); return false; }

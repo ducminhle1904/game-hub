@@ -20,14 +20,14 @@ export const roomCast = (players: readonly { cls: ClassId }[]): ClassId[] => [..
 /** Tầng có lấy gì ở kit.glb (0,65 MB) không. Tầng rừng không lát sàn đá, không tường nứt thì không; đèn đứng của nó vẽ bằng hình riêng. */
 export const needsKit = (f: Pick<FloorData, 'wild' | 'floor' | 'props' | 'objs'>): boolean => !f.wild || f.floor.length > 0 || f.props.some((p) => p.m !== LANTERN) || f.objs.some((o) => o.kind === 'crack');
 
-/** Quái của tầng: `now` phải có lúc hiện tầng, `later` tải ngầm khi đã vào trận. Chỉ tầng rừng và Hang Cáo mới chia, và chỉ khi vào từ đầu tầng: hai đợt đầu của phòng đánh đầu tiên là đủ cho nửa phút đầu. */
+/** Quái của tầng: `now` phải có lúc hiện tầng, `later` tải ngầm khi đã vào trận. Chỉ tầng rừng và Hang Cáo mới chia, và chỉ khi vào từ đầu tầng: hai đợt đầu của phòng đánh đầu tiên là đủ cho nửa phút đầu; Hang Cáo có phòng dạy đứng trước nên một đợt là đủ. */
 export function foesOf(f: Pick<FloorData, 'rooms' | 'extra' | 'wild' | 'ball' | 'smoke'>, fresh: boolean): { now: EnemyKind[]; later: EnemyKind[] } {
   // các trò tách người thả thêm quái ngoài đợt của phòng
-  const now = new Set<string>(['pile', 'minion', 'shooter', 'mimic', ...(f.extra ?? [])]), all = new Set(now), split = !!(f.wild || f.smoke) && fresh;
+  const now = new Set<string>(['pile', 'minion', 'shooter', 'mimic', ...(f.extra ?? [])]), all = new Set(now), split = !!(f.wild || f.smoke) && fresh, lead = f.smoke ? 1 : 2;
   const first = f.rooms.find((r) => r.waves?.length);
   for (const r of f.rooms) {
     if (r.puzzle?.kind === 'veil') all.add('lurker');
-    (r.waves ?? []).forEach((w, i) => { for (const k of Object.keys(w)) { all.add(k); if (r === first && i < 2) now.add(k); } });
+    (r.waves ?? []).forEach((w, i) => { for (const k of Object.keys(w)) { all.add(k); if (r === first && i < lead) now.add(k); } });
     if (r.boss) all.add(r.boss);
     if (r.boss === 'treant') all.add('tiger'); // cọp trả nợ hay hồn cọp đòi nợ
   }
