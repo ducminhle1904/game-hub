@@ -19,7 +19,7 @@ import { fadeOver, inkStd } from './tele.ts';
 type Geos = Map<string, THREE.BufferGeometry>;
 /** món của hội có node riêng trong GLB; `post` dựng bằng code */
 const DECOR: FairProp[] = ['stall_toy', 'stall_food', 'stall_lamp', 'lanterns', 'flagpole', 'pennant', 'fair_gate', 'mask_rack', 'hide_rack', 'drum_big', 'tea_stall', 'torii', 'torii_small', 'toro', 'fox_statue'];
-export const tinted = (src: THREE.BufferGeometry, r: number, g: number, b: number): THREE.BufferGeometry => {
+const tinted = (src: THREE.BufferGeometry, r: number, g: number, b: number): THREE.BufferGeometry => {
   const o = src.index ? src.toNonIndexed() : src.clone(), c = o.attributes.color;
   for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * r, c.getY(i) * g, c.getZ(i) * b);
   return o;

@@ -18,12 +18,12 @@ const ruleOf = (g: Game) => g.parts.list.find((x) => x.constructor.name === 'Kie
 export const escorting = (g: Game, r: FloorRoom | null): boolean => !!r && !!g.floor.kieu?.rooms.includes(r.id) && !!r.waves && !ruleOf(g).arrived;
 
 /** Người giữ kiệu: trị liệu hay tướng bắn xa trước, vì đứng yên một chỗ vẫn đánh được. */
-export function keeper(g: Game, team: readonly Player[]): Player | undefined {
+export function keeper(team: readonly Player[]): Player | undefined {
   const rank = (p: Player) => (CLASSES[p.cls].tie ? 0 : CLASSES[p.cls].melee ? 2 : 1);
   return [...team].sort((a, b) => rank(a) - rank(b) || a.id - b.id)[0];
 }
 /** Tướng bắn xa nào cũng đánh được ngay trong quầng nên đều ở lại cho kiệu đi nhanh; cả nhóm toàn cận chiến thì một người giữ. */
-const keeps = (b: Bot): boolean => !CLASSES[b.p.cls].melee || keeper(b.g, b.team()) === b.p;
+const keeps = (b: Bot): boolean => !CLASSES[b.p.cls].melee || keeper(b.team()) === b.p;
 /** điểm trừ thêm lúc chọn quái: con đang kéo dây, đang bám, sắp tới kiệu thì đánh trước */
 export function weigh(b: Bot, f: Foe): number {
   const k = b.g.kieu;
