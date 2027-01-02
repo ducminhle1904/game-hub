@@ -261,7 +261,7 @@ export type GameEvent =
   /** vùng báo trước, đánh xuống ở t1; follow = id người bị bám theo */
   | { k: 'tele'; tid: number; kind: TeleKind; shape: Shape; x: number; z: number; yaw: number; t0: number; t1: number; follow?: number; el?: Elem }
   | { k: 'teleEnd'; tid: number; /** false = bị huỷ (quái chết, bị ngắt) */ hit: boolean }
-  | { k: 'zone'; zid: number; kind: ZoneKind; x: number; z: number; r: number; until: number }
+  | { k: 'zone'; zid: number; kind: ZoneKind; x: number; z: number; r: number; until: number; /** hướng nón của ngựa gỗ */ yaw?: number }
   | { k: 'zoneEnd'; zid: number }
   /** quái mất máu; by = id người đánh hoặc 0; crit chữ to; kill = chết */
   | { k: 'hit'; id: number; dmg: number; by: number; x: number; z: number; crit?: boolean; heavy?: boolean; blocked?: boolean; kill?: boolean; el?: Elem }
@@ -282,7 +282,10 @@ export type GameEvent =
   | { k: 'keeper'; what: 'ring' | 'hand' | 'split' | 'burst' | 'found' | 'grab' | 'turn' | 'bend' | 'got' | 'call'; id: number; x: number; z: number; dur: number }
   /** món ném đi bay cung từ from tới to trong dur giây */
   | { k: 'throw'; obj: number; id: number; fx: number; fz: number; x: number; z: number; dur: number }
-  | { k: 'boom'; x: number; z: number; r: number }
+  /** có `yaw`, `a`: nổ thành nón (ngựa gỗ) */ | { k: 'boom'; x: number; z: number; r: number; yaw?: number; a?: number }
+  /** hào của Achilles */ | { k: 'trench'; x: number; z: number; yaw: number; l: number; w: number; dur: number }
+  /** tên đuổi dấu của Atalanta vừa cắm ở những chỗ này */ | { k: 'chase'; at: V2[] }
+  /** sư tử của Circe lấy đà vồ từ (x, z) tới (tx, tz), trúng sau `dur` giây */ | { k: 'pounce'; x: number; z: number; tx: number; tz: number; dur: number }
   /** thùng gỗ `obj` hoá lợn (on) hay thành thùng lại */
   | { k: 'hexbox'; obj: number; on: boolean }
   /** món mới sinh ra; món có sẵn đổi trạng thái thì server chỉ gửi ObjState, client tự phát sự kiện này */

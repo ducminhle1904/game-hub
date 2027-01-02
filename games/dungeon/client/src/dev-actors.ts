@@ -373,7 +373,7 @@ scenes.h2 = () => {
     const f = [foe('minion', -1.2, -1.8, 0), foe('minion', 1.5, -2.2, 0), foe('guard', 0, -3.4, 0)];
     if (m === 'oa') go = () => { skill(o, 'a', f[0][2], f[0][3]); proj(o.id, 'note', o.x, o.z, face(o.x, o.z, -1.2, -1.8), 13, 5); on(T + 0.36, () => { emit({ k: 'projEnd', pid, x: -1.2, z: -1.8, hit: true }); emit({ k: 'proj', pid: ++pid, by: o.id, q: -1, look: 'note', x: -1.2, z: -1.8, yaw: face(-1.2, -1.8, 1.5, -2.2), speed: 9, range: 2.7 }); }); };
     else if (m === 'ob') go = () => { o.st = PF.BEAT; skill(o, 'b', o.x, -3); };
-    else if (m === 'oq') go = () => { skill(o, 'q', 0, -3); on(T + 0.15, () => { for (const x of f) x[6] = EF.LULL; }); };
+    else if (m === 'oq') go = () => { skill(o, 'q', 0, -3); for (const x of f) on(T + (Math.hypot(x[2] - o.x, x[3] - o.z) / 7) * 0.8, () => { x[6] = EF.LULL; }); };
     else go = () => {
       w.st = PF.SHADE; a.st = PF.SHADE; w.x = -2; w.z = 3.6; a.x = 2; a.z = 4; o.z = 1; dist = 18; focus.z = 0.5;
       skill(o, 'r', o.x, -3);
@@ -386,7 +386,7 @@ scenes.h2 = () => {
     if (m === 'ma') go = () => { skill(me, 'a', 0, -2); on(T + 0.12, () => { f[0][6] = f[1][6] = EF.VENOM; }); };
     else if (m === 'mb') go = () => { me.st = PF.GAZE; on(T + 1.0, () => { for (const x of f) x[6] = EF.STONE | EF.FROZEN; }); on(T + 1.9, () => emit({ k: 'hit', id: f[0][0], dmg: 30, by: me.id, x: f[0][2], z: f[0][3], heavy: true })); };
     else if (m === 'mq') go = () => { skill(me, 'q', 0, -2); zone('nest', 0, -2, CLASSES.medusa.skills.q.shape!.k === 'circle' ? 2.8 : 0, 4); for (const x of f) x[6] = EF.VENOM; };
-    else if (m === 'mr') go = () => { skill(me, 'r', me.x, me.z); on(T + 0.1, () => { for (const x of f) x[6] = EF.STONE | EF.FROZEN; }); };
+    else if (m === 'mr') go = () => { skill(me, 'r', me.x, me.z); on(T + 0.45, () => { for (const x of f) x[6] = EF.STONE | EF.FROZEN; }); };
     else {
       // tệ nhất: bốn tướng mới và cũ, 24 quái cùng trạng thái
       players.length = foes.length = 0; dist = 30; pitch = 0.95;
@@ -458,11 +458,17 @@ scenes.h3 = () => {
     else if (m === 'oa') go = () => { skill(h, 'a', 0, -3); proj(h.id, 'arrow', h.x, h.z, Math.PI, 20, 8); on(T + 0.15, () => emit({ k: 'hit', id: f[1][0], dmg: 30, by: h.id, x: 0.2, z: -1.2 })); };
     else if (m === 'ob') go = () => { skill(h, 'b', 0, -2); on(T + 0.4, () => zone('oil', 0, -1.5, 1.8, 2.5)); };
     else if (m === 'oq') go = () => { skill(h, 'q', 0, 0); zone('snare', 0, 0, 1.15, 9); const id = zid; on(T + 1.6, () => { emit({ k: 'zoneEnd', zid: id }); f[0][2] = 0; f[0][3] = 0; f[0][6] = EF.SNARE; }); };
-    else if (m === 'or') go = () => { skill(h, 'r', 0, -2); zone('horse', 0, -2, 1, 3); const id = zid; for (const x of f) x[6] = EF.LURED; on(T + 3, () => { emit({ k: 'zoneEnd', zid: id }); for (const x of f) x[6] = 0; emit({ k: 'skill', id: h.id, s: 'r', n: 1, q: -1, x: h.x, z: h.z, ax: 0, az: -2 }); }); };
+    else if (m === 'or') go = () => { skill(h, 'r', 0, -2); emit({ k: 'zone', zid: ++zid, kind: 'horse', x: 0, z: -2, r: 1, until: T + 3, yaw: Math.PI }); const id = zid; for (const x of f) x[6] = EF.LURED; on(T + 3, () => { emit({ k: 'zoneEnd', zid: id }); for (const x of f) x[6] = 0; }); };
     else if (m === 'ca') go = () => { skill(h, 'a', 0, -1); proj(h.id, 'charm', h.x, h.z, face(h.x, h.z, -0.7, -1), 12, 3.4); };
     else if (m === 'cb') go = () => { skill(h, 'b', 0, -1.5); zone('wine', 0, -1.5, 2, 4); };
     else if (m === 'cq') go = () => { skill(h, 'q', 0, -1.6); on(T + 0.2, () => { for (const x of f) x[6] = EF.PIG; }); on(T + 2.4, () => { for (const x of f) x[6] = 0; }); };
-    else if (m === 'cr') go = () => { skill(h, 'r', h.x, h.z); let u = 0; pets = [-1, 0, 1].map((k) => ({ id: 500 + k, kind: k ? 'wolf' : 'lion', x: k * 1.4, z: 1.2, yaw: Math.PI, bite: false }) as Pet); run = (dt) => { u += dt; for (const p of pets) { if (p.z > -0.4) p.z -= dt * 2.4; else p.bite = true; } if (u > 2.5) pets = []; }; };
+    else if (m === 'cr') go = () => {
+      // sói chạy trên đất; sư tử đứng chờ, `vo()` bắn sự kiện vồ rồi dời nó như server
+      skill(h, 'r', h.x, h.z); let u = 0, v = -1;
+      pets = [-1, 0, 1].map((k) => ({ id: 500 + k, kind: k ? 'wolf' : 'lion', x: k ? 2.4 + k : -3, z: k ? 1.2 : 1.6, yaw: Math.PI, bite: false }) as Pet);
+      (window as any).vo = () => { v = 0; emit({ k: 'pounce', x: -3, z: 1.6, tx: 0, tz: -1.4, dur: 0.5 }); };
+      run = (dt) => { u += dt; if (v >= 0) v += dt; for (const p of pets) { if (p.kind === 'lion') { if (v >= 0) { const k = 0.79 * Math.min(1, v / 0.5); p.x = -3 + 3 * k; p.z = 1.6 - 3 * k; p.yaw = Math.atan2(3, -3); } p.bite = v > 0.5; } else if (p.z > -0.4) p.z -= dt * 2.4; else p.bite = true; } if (u > 4) pets = []; };
+    };
     else go = () => { skill(h, 'b', 0, -2); zone('apple', 0, -2, 5, 3); on(T + 0.3, () => { for (const x of f) x[6] = EF.LURED; }); };
   }
   if (shot) on(0.3, go);

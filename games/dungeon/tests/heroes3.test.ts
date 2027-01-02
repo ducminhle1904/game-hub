@@ -197,7 +197,7 @@ describe('Odysseus', () => {
     expect(f.snare).toBeGreaterThan(0);
   });
   it('ngựa gỗ dụ quái rồi nổ, đốt vũng dầu; không chặn đường', () => {
-    const t = field(['odysseus']), [o] = t.players, f = t.foe('minion', 6, 8);
+    const t = field(['odysseus']), [o] = t.players, f = t.foe('minion', 0, 10);
     t.g.zone('oil', 0, 8, 1.8, 10, o);
     t.press(0, BTN.R, AT(0, 8)); t.run(1);
     expect(f.lure).toBeDefined();
@@ -356,4 +356,59 @@ describe('với chương 3', () => {
 it('bit mới không trùng bit cũ', () => {
   for (const flags of [EF, PF]) expect(new Set(Object.values(flags)).size).toBe(Object.keys(flags).length);
   expect([EF.PIG, EF.SNARE, EF.LURED, PF.HIDDEN, PF.MIRROR, PF.SKY]).toEqual([1 << 27, 1 << 28, 1 << 29, 1 << 21, 1 << 22, 1 << 23]);
+});
+
+describe('tuyệt chiêu thành cảnh', () => {
+  it('Perseus: quái trong vòng đáp chạy chậm 2 giây, không thêm sát thương; ngoài vòng và người thì không', () => {
+    const t = setup(['perseus']), [p] = t.players, f = t.foe('brute', 0, 8), far = t.foe('brute', 6, 8);
+    f.hp = f.mhp = 500;
+    t.press(p, BTN.R, AT(0, 8)); t.run(def('perseus', 'r').dur!);
+    expect(f.chill - t.g.now).toBeGreaterThan(PERSEUS.slow - 0.1);
+    expect(f.chill - t.g.now).toBeLessThanOrEqual(PERSEUS.slow);
+    expect(500 - f.hp).toBeCloseTo(def('perseus', 'r').dmg);
+    expect(far.chill).toBe(0);
+    expect(p.m.slow).toBe(0);
+  });
+  it('Odysseus: ngựa nổ thành nón theo hướng ngắm; quái bên và sau không trúng, dầu ngoài nón không cháy', () => {
+    const t = setup(['odysseus']), [o] = t.players;
+    t.press(o, BTN.R, AT(0, 6));
+    t.run(def('odysseus', 'r').dur! - 0.2);
+    const ahead = t.foe('brute', 0, 11), side = t.foe('brute', 4, 6), back = t.foe('brute', 0, 3);
+    for (const f of [ahead, side, back]) { f.hp = f.mhp = 500; f.ai.hold = true; }
+    t.g.zone('oil', -5, 6, 1, 10, o);
+    t.run(0.4);
+    // lửa bám thêm vài máu sau cú nổ, nên đọc đúng số của cú trúng
+    expect(t.events().filter((e) => e.k === 'hit' && e.id === ahead.id).map((e) => e.k === 'hit' && e.dmg)[0]).toBe(def('odysseus', 'r').dmg);
+    expect([side.hp, back.hp]).toEqual([500, 500]);
+    expect(t.g.zones.map((z) => z.kind)).toEqual(['oil']);
+    expect(t.events().find((e) => e.k === 'boom')).toMatchObject({ r: ODYSSEUS.cone.r, a: ODYSSEUS.cone.a });
+  });
+  it('Circe: sư tử báo 0,5 giây rồi cú đầu mới trúng; cú sau như cũ', () => {
+    const t = setup(['circe']), [c] = t.players, f = t.foe('brute', 0, 3);
+    f.hp = f.mhp = 2000;
+    t.press(c, BTN.R);
+    t.g.pets = t.g.pets.filter((q) => q.kind === 1);
+    const lion = t.g.pets[0];
+    while (!lion.leap) t.tick();
+    const from = t.g.now;
+    t.run(CIRCE.pounce - 0.05);
+    expect(t.events().some((e) => e.k === 'pounce')).toBe(true);
+    expect(f.hp).toBe(2000);
+    t.run(0.1);
+    expect(2000 - f.hp).toBeCloseTo(CIRCE.lion.dmg);
+    expect(t.g.now - from).toBeLessThan(CIRCE.pounce + 0.1);
+    t.run(CIRCE.lion.cd + 0.1);
+    expect(2000 - f.hp).toBeCloseTo(CIRCE.lion.dmg * 2);
+    expect(t.events().filter((e) => e.k === 'pounce').length).toBeLessThanOrEqual(1);
+  });
+  it('Circe: lợn trong vũng rượu của chính mình lâu thêm 1,5 giây, ngoài vũng thì không; không thêm thú', () => {
+    const t = setup(['circe']), [c] = t.players, wet = t.foe('minion', 0, 8), dry = t.foe('minion', 5, 8), elite = t.foe('brute', 0.5, 8);
+    t.g.zone('wine', -0.5, 8, 1.2, 10, c);
+    t.press(c, BTN.Q, AT(0, 8));
+    expect(wet.pig! - t.g.now).toBeCloseTo(def('circe', 'q').dur! + CIRCE.wine, 1);
+    expect(elite.pig! - t.g.now).toBeCloseTo(CIRCE.elite + CIRCE.wine, 1);
+    c.cd.q = 0; t.press(c, BTN.Q, AT(5, 8));
+    expect(dry.pig! - t.g.now).toBeCloseTo(def('circe', 'q').dur!, 1);
+    expect(t.g.pets).toHaveLength(0);
+  });
 });

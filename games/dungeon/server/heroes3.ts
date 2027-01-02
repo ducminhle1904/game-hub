@@ -1,6 +1,6 @@
 // Perseus, Odysseus, Circe và táo vàng: dụ quái, bẫy, ngựa gỗ, hoá lợn, bầy thú.
 import { CIRCE, CLASSES, ODYSSEUS } from '../shared/config.ts';
-import { yawTo } from '../shared/shapes.ts';
+import { inShape, yawTo } from '../shared/shapes.ts';
 import { PF } from '../shared/types.ts';
 import type { SnapPet, V2 } from '../shared/types.ts';
 import { addStagger, foesIn, hurtFoe } from './combat.ts';
@@ -51,13 +51,14 @@ export function trip(g: Game, z: Zone): boolean {
   }
   return true;
 }
-/** ngựa gỗ hết giờ thì nổ */
+/** ngựa gỗ hết giờ thì nổ thành nón phía trước */
 export function burst(g: Game, z: Zone): void {
-  const def = CLASSES.odysseus.skills.r, shape = def.shape as { k: 'circle'; r: number }, at = { x: z.x, z: z.z };
-  g.ev({ k: 'boom', x: z.x, z: z.z, r: shape.r });
-  for (const f of foesIn(g, z.by, shape, z.x, z.z, 0)) hurtFoe(g, f, { by: z.by, dmg: def.dmg, heavy: true, elem: 'fire', from: at });
-  strikeArea(g, shape, z.x, z.z, 0, z.by, 'fire', { heavy: true, from: at });
-  ignite(g, z.x, z.z, shape.r, z.by);
+  const def = CLASSES.odysseus.skills.r, shape = ODYSSEUS.cone, at = { x: z.x, z: z.z }, yaw = z.yaw ?? 0;
+  g.ev({ k: 'boom', x: z.x, z: z.z, r: shape.r, yaw, a: shape.a });
+  for (const f of foesIn(g, z.by, shape, z.x, z.z, yaw)) hurtFoe(g, f, { by: z.by, dmg: def.dmg, heavy: true, elem: 'fire', from: at });
+  strikeArea(g, shape, z.x, z.z, yaw, z.by, 'fire', { heavy: true, from: at });
+  // chỉ đốt vũng dầu nằm trong nón
+  for (const o of g.zones.filter((q) => q.kind === 'oil' && inShape(shape, z.x, z.z, yaw, q.x, q.z, q.r))) ignite(g, o.x, o.z, 0, z.by);
 }
 
 // ── Circe: hoá lợn ──
@@ -67,7 +68,8 @@ export function hex(g: Game, p: Player, at: V2): void {
     if (f.dead || f.ai.ward || f.ai.sleep || f.immune || f.held || (f.hen ?? 0) > g.now || f.frozen > g.now || f.spawn > g.now || driven(g, f) || [...g.fakes.values()].includes(f)) continue;
     if (f.kind === 'lurker' && !(p.fx & (PF.VEIL | PF.EYE))) continue;
     if (g.foeMass(f) >= 30) { addStagger(g, f, CIRCE.boss); continue; }
-    f.pig = g.now + (g.foeElite(f) ? CIRCE.elite : def.dur!); f.pigBy = p.id; f.pigHurt = 0; f.lull = 0; f.lure = undefined;
+    const drunk = g.zones.some((z) => z.kind === 'wine' && z.by === p && Math.hypot(f.x - z.x, f.z - z.z) <= z.r + f.r);
+    f.pig = g.now + (g.foeElite(f) ? CIRCE.elite : def.dur!) + (drunk ? CIRCE.wine : 0); f.pigBy = p.id; f.pigHurt = 0; f.lull = 0; f.lure = undefined;
     g.cancel(f);
     f.ai.state = 'idle';
   }
@@ -108,7 +110,7 @@ export function tickPigCrates(g: Game, dt: number): void {
 }
 
 // ── Circe: bầy thú ──
-export interface Pet { id: number; by: Player; kind: 0 | 1; x: number; z: number; yaw: number; until: number; next: number; bit: number; realm: number }
+export interface Pet { id: number; by: Player; kind: 0 | 1; x: number; z: number; yaw: number; until: number; next: number; bit: number; realm: number; /** sư tử chưa vồ cú đầu */ fresh?: boolean; /** đang vồ: con nhắm và lúc trúng */ leap?: { id: number; at: number } }
 export function herd(g: Game, p: Player): void {
   const def = CLASSES[p.cls].skills.r, big = p.has('herd'), until = g.now + def.dur! + (big ? CIRCE.herd : 0);
   g.pets = g.pets.filter((q) => q.by !== p);
@@ -116,7 +118,7 @@ export function herd(g: Game, p: Player): void {
   kinds.forEach((kind, i) => {
     const a = p.m.yaw + (i - (kinds.length - 1) / 2) * 0.9, x = p.m.x + Math.sin(a), z = p.m.z + Math.cos(a);
     const at = g.world.free(x, z, 0.4) ? { x, z } : { x: p.m.x, z: p.m.z };
-    g.pets.push({ id: g.nextId(), by: p, kind, ...at, yaw: p.m.yaw, until, next: g.now + 0.4, bit: 0, realm: p.realm });
+    g.pets.push({ id: g.nextId(), by: p, kind, ...at, yaw: p.m.yaw, until, next: g.now + 0.4, bit: 0, realm: p.realm, fresh: kind === 1 });
   });
 }
 export function tickPets(g: Game, dt: number): void {
@@ -124,6 +126,21 @@ export function tickPets(g: Game, dt: number): void {
     const q = g.pets[i], p = q.by;
     if (g.now >= q.until || !p.active || p.realm !== q.realm) { g.pets.splice(i, 1); continue; }
     const room = g.floor.rooms.find((r) => p.m.x >= r.x0 && p.m.x <= r.x1 && p.m.z >= r.z0 && p.m.z <= r.z1);
+    if (q.leap) {
+      // đang vồ: lao ngang tới con nhắm, hết giờ mới trúng
+      const f = g.foes.get(q.leap.id), left = q.leap.at - g.now;
+      if (f && !f.dead) {
+        const k = Math.min(1, dt / Math.max(dt, left)), gap = Math.max(0, Math.hypot(f.x - q.x, f.z - q.z) - f.r - 0.6), a = yawTo(q.x, q.z, f.x, f.z);
+        const m = { x: q.x + Math.sin(a) * gap * k, z: q.z + Math.cos(a) * gap * k, vx: 0, vz: 0 };
+        g.world.push(m, 0.35);
+        q.x = m.x; q.z = m.z; q.yaw = a;
+      }
+      if (left > 0) continue;
+      q.leap = undefined;
+      if (f && !f.dead) { q.next = g.now + CIRCE.lion.cd; q.bit = g.now + 0.25; hurtFoe(g, f, { by: p, dmg: CIRCE.lion.dmg, from: { x: q.x, z: q.z } }); }
+      else q.fresh = true;
+      continue;
+    }
     // thú không đụng quái đang ngủ; lợn và tượng để cuối
     let best: Foe | null = null, bs = Infinity;
     for (const f of g.foes.values()) {
@@ -139,6 +156,11 @@ export function tickPets(g: Game, dt: number): void {
       if (dir.x || dir.z) q.yaw = Math.atan2(dir.x, dir.z);
     }
     if (best && d <= reach + 0.2 && g.now >= q.next) {
+      if (q.fresh) {
+        q.fresh = false; q.leap = { id: best.id, at: g.now + CIRCE.pounce }; q.yaw = yawTo(q.x, q.z, best.x, best.z);
+        g.ev({ k: 'pounce', x: q.x, z: q.z, tx: best.x, tz: best.z, dur: CIRCE.pounce });
+        continue;
+      }
       const bite = q.kind ? CIRCE.lion : CIRCE.wolf;
       q.next = g.now + bite.cd; q.bit = g.now + 0.25; q.yaw = yawTo(q.x, q.z, best.x, best.z);
       hurtFoe(g, best, { by: p, dmg: bite.dmg, from: { x: q.x, z: q.z } });

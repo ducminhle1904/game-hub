@@ -128,9 +128,8 @@ export class Heroes3 {
       const yaw = Math.sin(this.t * 31) * shake * 0.6;
       this.horse?.add(sx, y, sz, yaw, sc, sc, sc, 0xffffff, 1.35);
       this.eyes?.add(sx, y, sz, yaw, sc, sc, sc, 0xffa020, 0.25 + hot * (1.6 + 0.3 * Math.sin(this.t * (6 + hot * 20))));
-      const blast = (CLASSES.odysseus.skills.r.shape as { r: number }).r;
-      if (left <= 0.5) { this.floor.push(x, 0.07, z, blast, DE.RING, 0xff9020, 0.95); this.floor.push(x, 0.065, z, blast * (1 - left / 0.5), DE.SHOCK, 0xffb040, 0.5); }
-      else this.floor.push(x, 0.05, z, 1.4 + hot * 0.4, DE.RING, 0xffa830, 0.25 + hot * 0.4);
+      // vùng nổ là nón, do `fx.ts` vẽ; ở đây chỉ có vòng dưới chân ngựa
+      this.floor.push(x, 0.05, z, 1.4 + hot * 0.4, DE.RING, 0xffa830, 0.25 + hot * 0.4);
     } else {
       const u = Math.min(1, age / 0.35), ax = fx + (x - fx) * u, az = fz + (z - fz) * u, y = 0.25 + Math.sin(u * Math.PI) * 2.2;
       if (dying) return;

@@ -1,5 +1,5 @@
 // Chiêu của bốn class. Mọi chiêu kích từ nút trong Input.
-import { CLASSES, COMBO_GAP, DOWN, DT, ENEMIES, GUARD, HELIOS, HERCULES, MEDUSA, MOVE, ODYSSEUS, ORPHEUS, PERSEUS, ZEUS, cleave } from '../shared/config.ts';
+import { ACHILLES, CLASSES, COMBO_GAP, DOWN, DT, ENEMIES, GUARD, HELIOS, HERCULES, MEDUSA, MOVE, ODYSSEUS, ORPHEUS, PERSEUS, ZEUS, cleave } from '../shared/config.ts';
 import type { SkillDef } from '../shared/config.ts';
 import { angDiff, inShape, yawTo } from '../shared/shapes.ts';
 import { bash, dropSpot, soar } from '../shared/world.ts';
@@ -80,6 +80,8 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
           if (mass < 30) { const v = Math.min(9, d * 3) / Math.sqrt(mass); f.kx += (dx / d) * v; f.kz += (dz / d) * v; }
         }
         for (const q of g.up()) { q.sh = ROAR_SHIELD; q.shUntil = g.now + ROAR_SHIELD_DUR; }
+        g.trenches.push({ x: at.x, z: at.z, yaw, until: g.now + ACHILLES.dur });
+        g.ev({ k: 'trench', x: at.x, z: at.z, yaw, l: ACHILLES.l, w: ACHILLES.w, dur: ACHILLES.dur });
       }
       break;
     }
@@ -135,18 +137,13 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
           hurtFoe(g, f, { by: p, dmg: def.dmg, heavy: true, stagger: HERCULES.stagger, from: at });
         }
         strikeArea(g, shape, at.x, at.z, 0, p, undefined, { heavy: true, from: at });
-      } else p.lionUntil = g.now + def.dur!;
+      } else { p.lionUntil = g.now + def.dur!; p.lionLift = true; }
       break;
     }
     case 'orpheus': {
       if (s === 'a') shot(g, p, def, 'note', undefined, yaw, def.dmg).hops = p.has('encore') ? 2 : 1;
       else if (s === 'q') {
-        for (const f of foesIn(g, p, def.shape!, at.x, at.z, yaw)) {
-          if (f.ai.ward || f.ai.sleep || f.immune || f.held || !g.world.los(at, f)) continue;
-          if (g.foeMass(f) >= 30) { addStagger(g, f, ORPHEUS.boss); continue; }
-          f.lull = g.now + (g.foeElite(f) ? ORPHEUS.elite : def.dur!); f.lullBy = p.id;
-          g.cancel(f);
-        }
+        g.lullabies.push({ by: p, x: at.x, z: at.z, yaw, t0: g.now, hit: new Set() });
       } else if (s === 'r') lookBack(g, p, def);
       break;
     }
@@ -158,7 +155,7 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
         }
         strikeArea(g, def.shape!, at.x, at.z, yaw, p);
       } else if (s === 'q') addZone(g, 'nest', aim.x, aim.z, (def.shape as { r: number }).r, def.dur!, p);
-      else if (s === 'r') {
+      else if (s === 'r') g.later(MEDUSA.turn, () => {
         for (const f of foesIn(g, p, def.shape!, at.x, at.z, 0)) {
           if (f.ai.ward || !g.world.los(at, f)) continue;
           hurtFoe(g, f, { by: p, dmg: def.dmg });
@@ -166,7 +163,7 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
           if (g.foeMass(f) >= 30) addStagger(g, f, MEDUSA.bossR);
           else petrify(g, p, f, def.dur!);
         }
-      }
+      });
       break;
     }
     case 'perseus': {
@@ -185,7 +182,7 @@ function cast(g: Game, p: Player, i: Input, s: Slot): void {
         if (p.has('axes')) q.ramp = ODYSSEUS.axe;
       } else if (s === 'b') addZone(g, 'oil', aim.x, aim.z, (def.shape as { r: number }).r, def.dur!, p);
       else if (s === 'q') setTrap(g, p, aim);
-      else addZone(g, 'horse', aim.x, aim.z, ODYSSEUS.pull, def.dur!, p);
+      else addZone(g, 'horse', aim.x, aim.z, ODYSSEUS.pull, def.dur!, p, Math.hypot(i.ax - at.x, i.az - at.z) < 1e-3 ? yaw : yawTo(at.x, at.z, i.ax, i.az));
       break;
     }
     case 'circe': {
@@ -314,14 +311,15 @@ function dive(g: Game, p: Player, def: SkillDef, i: Input, mul: number): void {
     const at = { x: p.m.x, z: p.m.z }, shape: Shape = { k: 'circle', r };
     for (const f of foesIn(g, p, shape, at.x, at.z, 0)) hurtFoe(g, f, { by: p, dmg: def.dmg * mul, heavy: true, from: at });
     strikeArea(g, shape, at.x, at.z, 0, p, undefined, { heavy: true, from: at });
+    for (const f of foesIn(g, p, shape, at.x, at.z, 0)) f.chill = Math.max(f.chill, g.now + PERSEUS.slow);
   });
 }
 
 // ── Heracles: vật ──
 /** Quái đủ nhỏ và đang đứng trên đất, thấy được. */
-function grabbable(g: Game, p: Player, f: Foe): boolean {
+function grabbable(g: Game, p: Player, f: Foe, big = false): boolean {
   const d = ENEMIES[f.kind];
-  if (f.dead || d.elite || d.boss || d.mass >= 5 || f.immune || f.ai.ward || f.ai.hold || f.held || f.spawn > g.now) return false;
+  if (f.dead || d.boss || (big ? g.foeMass(f) >= 30 : d.elite || d.mass >= 5) || f.immune || f.ai.ward || f.ai.hold || f.held || f.spawn > g.now) return false;
   if (f.kind === 'moth' || (f.leap && g.now < f.leap.t1) || [...g.fakes.values()].includes(f)) return false;
   return f.kind !== 'lurker' || !!(p.fx & (PF.VEIL | PF.EYE));
 }
@@ -330,17 +328,22 @@ function wrestle(g: Game, p: Player, def: SkillDef, yaw: number): void {
   const near = [...g.foes.values()]
     .filter((f) => !f.dead && g.realmOf(f.room) === p.realm && Math.hypot(f.x - at.x, f.z - at.z) <= HERCULES.grab + f.r && Math.abs(angDiff(yawTo(at.x, at.z, f.x, f.z), yaw)) <= HERCULES.arc && g.world.los(at, f))
     .sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z));
-  const small = near.find((f) => grabbable(g, p, f));
+  const lion = g.now < p.lionUntil;
+  let small = near.find((f) => grabbable(g, p, f)), hold = def.dur!;
+  if (!small && lion && p.lionLift) {
+    small = near.find((f) => (g.foeElite(f) || g.foeMass(f) >= 5) && grabbable(g, p, f, true));
+    if (small) { p.lionLift = false; hold = HERCULES.bigHold; }
+  }
   if (small) {
     g.cancel(small);
     small.held = p.id; small.ai.state = 'idle'; small.ai.skull = undefined; small.ai.from = { x: small.x, z: small.z };
     small.block = false; small.leap = undefined; small.act = 0;
-    p.held = small.id; p.heldUntil = g.now + def.dur!;
+    p.held = small.id; p.heldUntil = g.now + hold;
     p.cd.b = 0; // hồi tính từ lúc ném
     return;
   }
   const big = near.find((f) => !f.ai.ward && (g.foeElite(f) || g.foeMass(f) >= 5));
-  if (big) hurtFoe(g, big, { by: p, dmg: HERCULES.punch, heavy: true, from: at });
+  if (big) hurtFoe(g, big, { by: p, dmg: HERCULES.punch, heavy: true, from: at, stagger: lion && g.foeMass(big) >= 30 ? HERCULES.stagger : undefined });
   else p.cd.b = g.now + HERCULES.miss;
 }
 /** Chỗ đặt quái xuống: lùi từ điểm ngắm về phía người ném tới chỗ có sàn, không vực, không rãnh nước, không qua tường. */
@@ -391,6 +394,31 @@ function hurl(g: Game, p: Player, ax: number, az: number): void {
     for (const o of hit) hurtFoe(g, o, { by: p, dmg: def.dmg, heavy: true, from: to });
     strikeArea(g, shape, to.x, to.z, 0, p, undefined, { heavy: true, from: to });
   });
+}
+
+// ── Achilles: hào; Orpheus: sóng ru ──
+export interface Trench { x: number; z: number; yaw: number; until: number }
+export interface Lullaby { by: Player; x: number; z: number; yaw: number; t0: number; /** quái sóng đã chạm */ hit: Set<number> }
+/** Chạy trước lúc quái bước: chậm chỉ kéo dài chừng nào còn đứng trong hào. */
+export function tickCasts(g: Game): void {
+  for (let n = g.trenches.length - 1; n >= 0; n--) {
+    const t = g.trenches[n];
+    if (g.now >= t.until) { g.trenches.splice(n, 1); continue; }
+    for (const f of g.foes.values()) if (!f.dead && inShape({ k: 'line', l: ACHILLES.l, w: ACHILLES.w }, t.x, t.z, t.yaw, f.x, f.z)) f.chill = Math.max(f.chill, g.now + 2 * DT);
+  }
+  const def = CLASSES.orpheus.skills.q, cone = def.shape as { k: 'cone'; r: number; a: number };
+  for (let n = g.lullabies.length - 1; n >= 0; n--) {
+    const w = g.lullabies[n], k = Math.min(1, (g.now - w.t0) / ORPHEUS.wave);
+    for (const f of foesIn(g, w.by, { ...cone, r: cone.r * k }, w.x, w.z, w.yaw)) {
+      if (w.hit.has(f.id)) continue;
+      w.hit.add(f.id);
+      if (f.ai.ward || f.ai.sleep || f.immune || f.held || !g.world.los(w, f)) continue;
+      if (g.foeMass(f) >= 30) { addStagger(g, f, ORPHEUS.boss); continue; }
+      f.lull = g.now + (g.foeElite(f) ? ORPHEUS.elite : def.dur!); f.lullBy = w.by.id;
+      g.cancel(f);
+    }
+    if (k >= 1) g.lullabies.splice(n, 1);
+  }
 }
 
 // ── Orpheus ──

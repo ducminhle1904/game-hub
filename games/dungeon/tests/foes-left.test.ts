@@ -7,7 +7,7 @@ import { setupRun } from '../tools/run.ts';
 
 describe('số quái báo trên màn hình', () => {
   /** tầng có quái đứng ngoài phòng đang đánh: lính mẫu chương 3, phòng ngủ kế tiếp ở Điện Ngủ, trò tách người ở chương 1; tầng bè để chắc không đếm thiếu con đang nhảy từ bờ. Hạt quyết định chương 1 có bốc trúng trò tách người lúc đang đánh không */
-  const floors: [string, ChapterId, boolean, number][] = [['c3:1', 3, true, 21], ['c3:3', 3, true, 21], ['c3:2', 3, false, 21], ['c2:2', 2, true, 21], ['c1:3', 1, true, 40]];
+  const floors: [string, ChapterId, boolean, number][] = [['c3:1', 3, true, 21], ['c3:3', 3, true, 21], ['c3:2', 3, false, 21], ['c2:2', 2, true, 21], ['c1:3', 1, true, 42]];
   it.each(floors)('%s: đúng bằng số quái của phòng đang đánh, từ lúc vào tới lúc sạch', (force, chapter, strays, seed) => {
     const t = setupRun(['warrior', 'archer'], seed, 1, force, false, chapter), g = t.g, n = g.n;
     let looked = 0, outside = 0, step = 0;

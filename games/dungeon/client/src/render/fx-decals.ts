@@ -57,7 +57,7 @@ void main(){
   else if (k == 14) { float m = noise(w*1.3 + vSeed*23. - q*vAge*1.5)*.65 + noise(w*3.1 + vec2(uTime*.4, 0.))*.35;
     a = smoothstep(1., .2, edge) * smoothstep(.22, .8, m); }
   else if (k == 13) { float h = abs(atan(q.x, q.y)); float e = line((h - vAge)*r*vR, .16);
-    a = step(h, vAge) * (.14 + .16*smoothstep(.2, 1., r) + line(r - .93, .03) + vSeed*pow(.5 + .5*sin(r*vR*4. - t*9.), 6.)*.7) + e*step(r, .96); a *= smoothstep(.04, .16, r); }
+    a = step(h, vAge) * ((vSeed < 0. ? 0. : .14 + .16*smoothstep(.2, 1., r)) + line(r - .93, .03) + max(vSeed, 0.)*pow(.5 + .5*sin(r*vR*4. - t*9.), 6.)*.7) + e*step(r, .96); a *= smoothstep(.04, .16, r); }
   else { a = line(r - .96, .03)*.8 + .12*smoothstep(1., .6, r);
     vec2 g = w*1.6; vec2 id = floor(g); float ph = fract(hash(id) - t*1.7); vec2 o = fract(g) - .5 - (vec2(hash(id+3.), hash(id+7.)) - .5)*.5;
     a += line(length(o) - ph*.45, .07) * (1. - ph) * step(r, .95); }

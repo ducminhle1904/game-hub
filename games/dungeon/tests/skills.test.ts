@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSES, DOWN, GUARD } from '../shared/config.ts';
+import { ACHILLES, ATALANTA, CLASSES, DOWN, GUARD } from '../shared/config.ts';
 import { BTN } from '../shared/types.ts';
 import { setup } from './fixture.ts';
 
@@ -201,4 +201,32 @@ it('gửi input dồn không chạy nhanh hơn', () => {
     t.tick(2);
   }
   expect(w.m.z).toBeLessThan(5.6 * (60 / 60) + 0.5);
+});
+
+describe('tuyệt chiêu thành cảnh', () => {
+  it('Achilles: hào chữ nhật trước mặt làm chậm khi còn đứng trong, không gây sát thương, 4 giây', () => {
+    const t = setup(['warrior']), [w] = t.players;
+    t.place(w, 0, 0, 0);
+    t.press(w, BTN.R);
+    const inside = t.foe('brute', 0, 5), beside = t.foe('brute', 1.2, 3), behind = t.foe('brute', 0, -3), past = t.foe('brute', 0, 7);
+    t.tick(2);
+    expect(inside.chill).toBeGreaterThan(t.g.now);
+    expect([beside.chill, behind.chill, past.chill]).toEqual([0, 0, 0]);
+    expect(inside.hp).toBe(inside.mhp);
+    inside.x = 3; t.tick(3);
+    expect(inside.chill).toBeLessThanOrEqual(t.g.now);
+    inside.x = 0; t.run(ACHILLES.dur); t.tick(3);
+    expect(inside.chill).toBeLessThanOrEqual(t.g.now);
+  });
+  it('Atalanta: mưa tên đuổi bốn con mang dấu ngoài vòng gần nhất; con trong vòng không bị cộng', () => {
+    const t = setup(['archer']), [a] = t.players, at = { x: 0, z: 8 };
+    const inner = t.foe('brute', 0, 8), marked = [6, 7, 8, 9, 10].map((x) => t.foe('brute', x, 8)), plain = t.foe('brute', -6, 8);
+    for (const f of [inner, ...marked, plain]) f.hp = f.mhp = 500;
+    for (const f of [inner, ...marked]) { f.mark = t.g.now + 10; f.markBy = a.id; }
+    t.press(a, BTN.R, at); t.run(3.2);
+    const d = dmg('archer', 'r');
+    expect(500 - inner.hp).toBeCloseTo(d * 6);
+    expect(marked.map((f) => Math.round(500 - f.hp))).toEqual([ATALANTA.dmg * 6, ATALANTA.dmg * 6, ATALANTA.dmg * 6, ATALANTA.dmg * 6, 0]);
+    expect(plain.hp).toBe(500);
+  });
 });
