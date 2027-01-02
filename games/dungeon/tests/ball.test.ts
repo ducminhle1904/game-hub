@@ -298,13 +298,21 @@ describe('cảnh cuối tầng', () => {
   const S = buildFloor(1, 3, 1, 4).ball!.scene, crowd = { x: S.path[1].x, z: S.path[1].z + 5 };
   const acts = (fate: Fate | undefined) => { const out: string[] = []; for (let t = 0; t < 12; t += DT) { const p = scenePose(S, fate, t, crowd); if (p && out.at(-1) !== p.act) out.push(p.act); } return out; };
   it('ba đường đúng bảng, không đường nào giữ camera quá 8 giây', () => {
-    expect([acts('saved'), acts('slain'), acts(undefined)]).toEqual([['walk', 'bow', 'walk', 'board', 'in'], ['walk', 'take', 'wear', 'gone'], []]);
+    expect([acts('saved'), acts('slain'), acts(undefined)]).toEqual([['walk', 'turn', 'bow', 'walk', 'board', 'in'], ['walk', 'take', 'wear', 'gone'], []]);
     expect(SCENE.hold).toBeLessThanOrEqual(8);
     expect(sceneTime(S, 'saved')).toBeLessThanOrEqual(9);
   });
   it.each(['saved', 'slain'] as const)('%s: đi liền một đường, không nhảy chỗ; chân bước đúng tốc độ thân', (fate) => {
     let was = scenePose(S, fate, 0, crowd)!;
     for (let t = DT; t < sceneTime(S, fate) - DT; t += DT) { const p = scenePose(S, fate, t, crowd)!, d = Math.hypot(p.x - was.x, p.z - was.z) / DT; expect(d, `giây ${t.toFixed(2)}`).toBeLessThan(7); if (p.act === 'walk' && was.act === 'walk') expect(d).toBeCloseTo(p.v, 1); was = p; }
+  });
+  it('saved: người đứng hướng nào thì cọp cũng quay từ từ cho chân bước kịp, lúc cúi có đứng yên nhìn về phía người', () => {
+    for (let a = 0; a < 12; a++) for (const seed of [1, 2, 4, 6]) {
+      const B = buildFloor(1, seed, 1, 4).ball!.scene, at = { x: B.path[1].x + Math.sin(a * Math.PI / 6) * 5, z: B.path[1].z + Math.cos(a * Math.PI / 6) * 5 }, turn = (p: number, q: number) => Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q)));
+      let was = scenePose(B, 'saved', 0, at)!, still = 0;
+      for (let t = DT; t < sceneTime(B, 'saved'); t += DT) { const p = scenePose(B, 'saved', t, at)!, w = turn(p.yaw, was.yaw) / DT; expect(w, `hướng ${a * 30} giây ${t.toFixed(2)}`).toBeLessThan(1.8); if (p.act === 'bow' && w < 0.01) still += DT; was = p; }
+      expect(still).toBeGreaterThan(0.8);
+    }
   });
   it.each(['saved', 'slain', 'none'] as const)('%s: bắt đầu một lần khi có người vào Bến Kiệu, người vào lại nhận đúng giờ bắt đầu, không chặn ai đi', (fate) => {
     const s = fair(3, 'Bến Kiệu', ['warrior', 'mage'], fate), told: string[] = [], evTo = s.g.evTo; s.tick(1);

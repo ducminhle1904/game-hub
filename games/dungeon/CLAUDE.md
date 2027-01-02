@@ -122,7 +122,7 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - `server/fell.ts` dò mỗi nhịp một hướng bằng `Nav.probe`, chốt xong mới báo; không hướng nào chừa đủ lối thì thân vỡ. Cây chắn phòng giấu (`fell.hide`) luôn vỡ. `tests/fell.test.ts` duyệt hết trạng thái câu đố.
 - Góc nghiêng (`lean` ở `render/stage-fell.ts`) là hàm của giờ server, đừng cộng dồn theo khung. Tán che quái thì đổi sang `MAT.thin` đã mồi sẵn.
 - Cọp (`server/tiger.ts`, số ở `TIGER`) đổi chỗ chỉ bằng chạy bộ hoặc cú `leap` đã báo. Hết máu thì quỵ (`EF.FELLED`) chứ không chết. Ma Trành (`server/tranh.ts`) là quái thường, không có cọp vẫn chạy.
-- Chân cọp ghim xuống đất bằng `client/src/render/plant.ts` (`plant` ở `rigs.ts`). Đo trượt chân phải đo trong trận thật: lúc né cây nó xoay 3 đến 5 rad/giây, trang thử đi vòng tròn đều không lộ.
+- Chân cọp ghim xuống đất bằng `client/src/render/plant.ts` (`plant` ở `rigs.ts`). Đo trượt chân phải đo trong trận thật: lúc né cây nó xoay 3 đến 5 rad/giây, trang thử đi vòng tròn đều không lộ. Đứng và cúi cũng ghim (`GROUND` ở `actors.ts`), nên cho nó quay tại chỗ thì quay dần, tối đa chừng 1,75 rad/giây như `turn` ở `shared/fair-scene.ts`. Cách đo: mục Trượt chân của skill `game-vfx`.
 - **Số phận con cọp** (`Game.fate`, bỏ phiếu ở `server/fate.ts`): phần thưởng suy từ `fate` (`fangOf`, `heartOf`), không lưu riêng, nên qua tầng, vào lại, dựng lại phòng đều còn. Thêm hậu quả mới thì đọc `fate`, đừng thêm trường. Lời kết ở `ends` của `shared/chapters.ts`, mọi màn hình lấy qua `endOf`. Hồ sơ nhớ lần chọn gần nhất: `lastFate()` ở `hub/progress.ts`, chương 4 đọc.
 
 ### Bè trên sông (tầng `river`)

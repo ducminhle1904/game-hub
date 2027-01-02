@@ -4,8 +4,8 @@ import * as THREE from 'three';
 
 /** khớp gốc, khớp gối, bàn chân */
 const LEGS = [['armL', 'foreL', 'handL'], ['armR', 'foreR', 'handR'], ['thighL', 'shinL', 'footL'], ['thighR', 'shinR', 'footR']] as const;
-/** cao hơn mặt đất chừng này (m) thì bàn chân bắt đầu buông, chừng này thì buông hẳn; lệch khỏi clip nhiều nhất; tốc độ trả về clip (1/giây) */
-const TOUCH = 0.02, FREE = 0.06, REACH = 0.36, BACK = 16;
+/** cao hơn mặt đất chừng này (m) thì bàn chân bắt đầu buông, chừng này thì buông hẳn; lệch khỏi clip nhiều nhất (con to, con nhỏ: chân con nhỏ với không tới nửa mét); tốc độ trả về clip (1/giây) */
+const TOUCH = 0.02, FREE = 0.06, REACH = 0.5, SHORT = 0.36, BACK = 16;
 /** lệch quá `want` m mà chưa chân nào khác đang bước thì bước lại, quá `must` thì bước ngay (nhiều nhất hai chân một lúc); một bước dài `sec` giây, nhấc cao `up` m; đặt chân đón trước `lead` giây quét, nhiều nhất `ahead` m */
 const STEP = { want: 0.2, must: 0.3, sec: 0.13, up: 0.13, lead: 0.12, ahead: 0.22 };
 interface Leg { bones: [THREE.Object3D, THREE.Object3D, THREE.Object3D]; clip: THREE.Quaternion[]; /** độ cao bàn chân lúc đứng, theo model */ rest: number; /** chỗ clip đặt bàn chân ở khung trước */ last: THREE.Vector3; /** đang lệch khỏi clip: ngang trên mặt đất, y là độ nhấc thêm */ off: THREE.Vector3; /** đang bước lại: 0..1, -1 = không; lệch lúc bắt đầu bước */ step: number; from: THREE.Vector3 }
@@ -46,6 +46,7 @@ export class Plant {
     // thân dời từ khung trước sang khung này; phần tiến thẳng thì clip đã lo
     M.copy(root.matrixWorld).invert().premultiply(this.was);
     const fx = Math.sin(root.rotation.y), fz = Math.cos(root.rotation.y), go = Math.hypot(root.position.x - this.was.elements[12], root.position.z - this.was.elements[14]);
+    const due: Leg[] = [];
     for (const l of this.legs) {
       F.setFromMatrixPosition(l.bones[2].matrixWorld);
       const high = F.y - root.position.y - l.rest * root.scale.y, hold = on ? 1 - THREE.MathUtils.smoothstep(high, TOUCH, FREE) : 0;
@@ -58,13 +59,14 @@ export class Plant {
         if (l.step === 1 || !on) l.step = -1;
       } else {
         if (!this.fresh) { l.off.x -= (F.x - l.last.x) * hold; l.off.z -= (F.z - l.last.z) * hold; }
-        l.off.sub(L).multiplyScalar(Math.exp(-BACK * (1 - hold) * dt)).add(L).clampLength(0, REACH);
-        const far = l.off.length();
-        if (hold > 0.5 && (far > STEP.must ? stepping < 2 : far > STEP.want && !stepping)) { l.step = 0; l.from.copy(l.off); stepping++; }
+        l.off.sub(L).multiplyScalar(Math.exp(-BACK * (1 - hold) * dt)).add(L).clampLength(0, root.scale.y < 1 ? SHORT : REACH);
+        if (hold > 0.5 && l.off.length() > STEP.want) due.push(l);
       }
       l.last.copy(F);
       if (l.off.lengthSq() > 1e-6) { busy = true; this.bend(l); }
     }
+    // chân lệch xa nhất bước trước: xét theo thứ tự cố định thì lúc xoay tại chỗ hai chân trước giành hết lượt, hai chân sau bị kéo lê
+    for (const l of due.sort((a, b) => b.off.lengthSq() - a.off.lengthSq())) if (stepping < (l.off.length() > STEP.must ? 2 : 1)) { l.step = 0; l.from.copy(l.off); stepping++; }
     this.was.copy(root.matrixWorld);
     this.fresh = !busy;
   }

@@ -64,6 +64,12 @@ r.sort((a, b) => a - b); console.log('chân chạm đất đi', r[r.length >> 1]
 ```
 Âm: clip nhanh hơn mặt đất. Dương: clip chậm hơn.
 
+Thú có ghim chân (`plant` ở `rigs.ts` của dungeon: cọp, cáo) thì đo khác, vì chân còn tự bước lại:
+- Chân đang tựa = khung này và khung trước đều có `actor.plant.legs[i].step < 0` và bàn chân cao không quá 3 cm so với lúc đứng. Chỉ nhìn độ cao thì đếm nhầm cả chân vừa nhấc hay sắp đặt: cảnh cọp quay người ở Bến Kiệu ra p95 1,1 tới 5,8 m/giây trong khi chân tựa đứng yên.
+- Chân tựa mà cao quá 3 cm thì đếm riêng: duỗi hết cỡ nên hổng khỏi đất cũng là lỗi, mà phép đo trên bỏ qua.
+- Lấy vị trí sau khi `animate` chạy xong, chia theo từng đoạn (đi, quay tại chỗ, đứng, đổi clip) ở 30, 60, 144 khung/giây. Gộp cả cảnh hay chỉ đo lúc đi thẳng thì không thấy lỗi lúc quay.
+- Đạt: lúc đi, chân tựa dời không quá 15% tốc độ thân; lúc thân đứng hay quay tại chỗ, p95 không quá 0,3 m/giây. Cọp bước kịp tới khoảng 1,75 rad/giây khi quay tại chỗ; xoay thẳng một phát là chân bị quét theo.
+
 ## Trước và sau
 Cảnh phải dựng bằng `--setup`, chỉ cú bật nằm trong `--do`. Dựng cảnh trong `--do` thì lượt đối chứng là một cảnh khác, mọi số và cả mục `HỎNG` shader đều vô nghĩa.
 
