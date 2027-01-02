@@ -361,7 +361,7 @@ export class Actor implements Creature {
     this.low!.update(dt); this.up!.update(dt);
     this.plant?.restore();
     this.mixer.update(dt);
-    this.plant?.update(dt, !this.leap && WALK.test(this.low!.name), this.root);
+    this.plant?.update(dt, !this.leap && GROUND.test(this.low!.name), this.root);
     this.tails?.update(dt, this.low!.name, this.id * 2.4, this.root);
     if (this.carry.length) {
       const on = CARRY.test(this.up!.name) ? 1 : 0;
@@ -374,8 +374,8 @@ export class Actor implements Creature {
 
 /** clip thân trên mà vũ khí được xoay theo `Def.carry` */
 const CARRY = /^(Idle|Unarmed_Idle|Walking_|Running_|Sit_|Hit_|2H_Melee_Idle)/;
-/** clip thú đi trên đất */
-const WALK = /\/(walk|run|stalk|flee)$/;
+/** clip thú đặt chân trên đất: đi, và đứng, cúi, vì đứng mà xoay thì chân cũng phải bước chứ không lê */
+const GROUND = /\/(walk|run|stalk|flee|idle|bow)$/;
 const tmpQ = new THREE.Quaternion();
 /** con cáo nhỏ bằng chừng này Hồ Tinh */
 const CUB = 0.5;

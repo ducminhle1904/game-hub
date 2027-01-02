@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Plant } from '../client/src/render/plant.ts';
 
-/** thú giả: cỡ `scale`, khớp bàn chân cách đất `sole` lúc đứng; thân cao 1 m, bốn chân hai khúc 0,55 m, khớp gốc cách tâm 1 m ra trước hay sau */
+/** thú giả: cỡ `scale`, khớp bàn chân cách đất `sole` lúc đứng; thân cao 1 m, bốn chân hai khúc 0,6 m (dài hơn tầm hông 1,2 lần, cọp thật 1,1 tới 1,4), khớp gốc cách tâm 1 m ra trước hay sau */
 function beast(scale = 1, sole = 0) {
   const root = new THREE.Group(), model = new THREE.Group(), legs: THREE.Object3D[][] = [];
   root.add(model); root.scale.setScalar(scale);
   for (const [names, x, z] of [[['armL', 'foreL', 'handL'], 0.3, 1], [['armR', 'foreR', 'handR'], -0.3, 1], [['thighL', 'shinL', 'footL'], 0.3, -1], [['thighR', 'shinR', 'footR'], -0.3, -1]] as const) {
     const [a, b, c] = names.map((n) => { const o = new THREE.Object3D(); o.name = n; return o; });
-    a.position.set(x, 1 + sole, z); b.position.set(0, -0.5, 0.2); c.position.set(0, -0.5, -0.2);
+    a.position.set(x, 1 + sole, z); b.position.set(0, -0.5, 0.33); c.position.set(0, -0.5, -0.33);
     a.add(b.add(c)); model.add(a); legs.push([a, b, c]);
   }
   const at = (i: number) => { root.updateMatrixWorld(true); return legs[i][2].getWorldPosition(new THREE.Vector3()); };
@@ -64,10 +64,26 @@ describe('ghim bàn chân', () => {
     expect(steps).toBeGreaterThan(8);
     expect(slid / swept).toBeLessThan(0.12);
   });
+  it('xoay tại chỗ ở 1,75 rad/giây (cọp quay người để cúi đầu): chân nào cũng tới lượt bước, không chân nào bị kéo lê', () => {
+    for (const fps of [30, 60, 144]) for (const side of [1, -1]) {
+      const t = beast(), low = t.at(0).y, slid = [0, 0, 0, 0], steps = [0, 0, 0, 0];
+      t.plant.update(1 / fps, true, t.root);
+      let was = [0, 1, 2, 3].map(t.at);
+      for (let i = 1; i <= fps * 2; i++) {
+        t.root.rotation.y = side * i * 1.75 / fps; t.plant.restore(); t.plant.update(1 / fps, true, t.root);
+        const now = [0, 1, 2, 3].map(t.at);
+        now.forEach((p, k) => { const up = p.y > low + 0.02, before = was[k].y > low + 0.02; if (up && !before) steps[k]++; if (!up && !before) slid[k] += flat(p, was[k]); });
+        was = now;
+      }
+      // thân quét mỗi chân 3,65 m trong hai giây
+      expect(Math.max(...slid), `${fps} khung/giây, lê từng chân ${slid.map((s) => s.toFixed(2))}`).toBeLessThan(0.15);
+      expect(Math.max(...steps) - Math.min(...steps), `số bước ${steps}`).toBeLessThanOrEqual(2);
+    }
+  });
   it('bị dời đi xa trong một khung thì chân không bị kéo theo chỗ cũ quá tầm với', () => {
     const t = beast();
     t.plant.update(DT, true, t.root);
     t.root.position.x = 6; t.plant.restore(); t.plant.update(DT, true, t.root);
-    expect(flat(t.at(0), new THREE.Vector3(6.3, 0, 1))).toBeLessThan(0.37);
+    expect(flat(t.at(0), new THREE.Vector3(6.3, 0, 1))).toBeLessThan(0.51);
   });
 });
