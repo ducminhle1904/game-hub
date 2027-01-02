@@ -94,7 +94,7 @@ describe('món đồ', () => {
 
 describe('phép', () => {
   it('có đúng 23 phép, lọc theo class và đồng đội', () => {
-    expect(Object.keys(BOONS)).toHaveLength(23);
+    expect(Object.keys(BOONS)).toHaveLength(24);
     const t = setup(['warrior', 'mage']), [w] = t.players;
     const l = pool(t.g, w);
     expect(l).toContain('duoHammer');

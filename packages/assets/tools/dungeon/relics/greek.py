@@ -136,8 +136,43 @@ def herd():
     return out, glow
 
 
+def lion():
+    """Da Sư Tử Nemea: đầu sư tử há miệng, bờm vàng, tấm da vắt xuống trước bệ, hai bàn chân buông hai bên."""
+    FUR, FUR_D, MANE, MANE_D = 0xe0a050, 0xb07434, 0xf6b428, 0xb86018
+    hz = 0.66
+    pelt = [(-0.25, 0.5), (0.25, 0.5), (0.3, 0.22), (0.2, 0.06), (0.11, 0.17), (0.0, 0.0), (-0.11, 0.17), (-0.2, 0.06), (-0.3, 0.22)]
+    out = [
+        named('pelt', prism(pelt, 0.07, FUR_D, at=(0, -0.05, 0), bevel=0.018)),
+        named('back', lathe([(0.3, 0), (0.27, 0.14), (0.17, 0.4), (0.12, 0.52)], 9, FUR_D, at=(0, 0.08, 0), angle=40)),
+        ball('head', 0.22, (0, -0.06, hz), FUR, scale=(1.05, 0.9, 1.0), n=10, rings=6, angle=35),
+        named('brow', box((0.31, 0.09, 0.075), (0, -0.23, hz + 0.085), FUR_D, bevel=0.025)),
+        named('bridge', box((0.11, 0.14, 0.09), (0, -0.28, hz + 0.02), FUR, bevel=0.028)),
+        ball('nose', 0.052, (0, -0.37, hz + 0.01), 0x4a2418, scale=(1.35, 0.8, 0.85), n=7, rings=4),
+        disc('maw', 0.125, 0.05, (0, -0.235, hz - 0.125), 0x5a1410, n=10, bevel=0.012),
+        named('jaw', box((0.2, 0.17, 0.065), (0, -0.25, hz - 0.255), FUR, bevel=0.028)),
+        ball('tongue', 0.062, (0, -0.31, hz - 0.205), 0xe8566a, scale=(1.1, 1.2, 0.4), n=8, rings=4),
+    ]
+    for s in (-1, 1):
+        out.append(ball(f'muzzle{s}', 0.078, (s * 0.064, -0.29, hz - 0.045), 0xffe6b8, scale=(1, 0.9, 0.82), n=8, rings=5))
+        out.append(gem(f'fang{s}', 0.028, 0.13, (s * 0.075, -0.335, hz - 0.115), 0xfff8e8, n=5))
+        out.append(gem(f'tooth{s}', 0.022, 0.09, (s * 0.065, -0.33, hz - 0.21), 0xfff8e8, n=5))
+        out.append(ball(f'ear{s}', 0.082, (s * 0.2, -0.08, hz + 0.23), FUR, scale=(1, 0.6, 1.05), n=8, rings=5))
+        out.append(ball(f'inner{s}', 0.042, (s * 0.2, -0.128, hz + 0.23), 0x6a3018, scale=(1, 0.5, 1), n=7, rings=4))
+        out.append(named(f'leg{s}', tube([(s * 0.22, 0.02, 0.5), (s * 0.34, -0.08, 0.34), (s * 0.35, -0.12, 0.12)], 0.062, 7, FUR)))
+        out.append(ball(f'paw{s}', 0.092, (s * 0.35, -0.14, 0.085), FUR, scale=(1, 1.1, 0.75), n=8, rings=5))
+        for k in (-1, 0, 1):
+            out.append(gem(f'claw{s}{k}', 0.018, 0.085, (s * 0.35 + k * 0.045, -0.23, 0.045), 0xfff8e8, n=4, rot=(math.pi / 2 + 0.5, 0, 0)))
+    # bờm: hai lớp tua nhọn so le quanh mặt
+    for layer, (n, r, y, w, h, c) in enumerate(((15, 0.3, 0.04, 0.095, 0.3, MANE_D), (13, 0.245, -0.045, 0.082, 0.24, MANE))):
+        for i in range(n):
+            a = math.pi * 2 * (i + 0.5 * layer) / n + math.pi / 2
+            out.append(gem(f'mane{layer}_{i}', w, h * (1.0 if i % 2 else 1.18), (r * math.cos(a), y, hz + r * math.sin(a)), c, n=5, rot=(0, math.pi / 2 - a, 0)))
+    glow = [ball(f'eye{s}', 0.034, (s * 0.088, -0.262, hz + 0.03), 0xffe860, scale=(1.25, 0.6, 0.75), n=7, rings=4) for s in (-1, 1)]
+    return out, glow
+
+
 def build():
     out = {}
-    for name, (solid, glow) in (('maul', maul()), ('encore', encore()), ('venom', venom()), ('aegis', aegis()), ('axes', axes()), ('herd', herd())):
+    for name, (solid, glow) in (('maul', maul()), ('encore', encore()), ('venom', venom()), ('aegis', aegis()), ('axes', axes()), ('herd', herd()), ('lion', lion())):
         out[f'boon_{name}'], out[f'boon_{name}Glow'] = grounded(solid, glow)
     return out

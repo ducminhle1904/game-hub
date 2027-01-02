@@ -81,13 +81,14 @@ export interface ActorsApi {
   /** ôm món trước ngực: ghi chỗ đáy món vào out, trả hướng mặt; gọi mỗi khung còn ôm. null = không thấy người này */ hold(player: number, kind: ObjKind, out: THREE.Vector3): number | null;
   /** nhún rồi hất món đi, sure = server đã báo ném; trả số giây nữa món rời tay */ heave(player: number, sure: boolean): number;
   /** tâm bè đang trôi: quái bị đá quét chết thì văng qua mạn gần nhất, chạm nước thì gọi `onSplash`; null = không có bè */ deck: number | null; /** bờ sông xê dịch khung này */ bank: V2; onSplash: (x: number, z: number) => void;
+  /** Orpheus: gảy một tiếng theo nhịp */ pluck(player: number): void;
   /** đỉnh đầu, để đặt tên và thanh máu */ head(id: number, foe: boolean, out: THREE.Vector3): THREE.Vector3 | null;
   foeAt(ray: THREE.Ray): number;
   update(dt: number, t: number, cam: THREE.Camera): void;
   clear(): void;
 }
 // ── render/fx.ts: class Fx implements FxApi ──
-export interface FxCtx { actors: ActorsApi; stage: StageApi; juice: Juice<MomentName>; me: number; /** chỗ đứng của mọi người chơi còn trên sân */ people(): V2[]; clsOf(id: number): ClassId; /** giờ server để vẽ */ now(): number; /** tiếng của cú nổ mà `fx.ts` tự hẹn giờ: phát cùng khung với hình */ play(k: SoundKey, at: V2): void }
+export interface FxCtx { actors: ActorsApi; stage: StageApi; juice: Juice<MomentName>; me: number; /** chỗ đứng của mọi người chơi còn trên sân */ people(): V2[]; clsOf(id: number): ClassId; /** giờ server để vẽ */ now(): number; /** đi được bao xa từ (x,z) theo hướng (dx,dz) trước khi đụng tường */ ray?(x: number, z: number, dx: number, dz: number, max: number): number; /** tiếng của cú nổ mà `fx.ts` tự hẹn giờ: phát cùng khung với hình */ play(k: SoundKey, at: V2): void }
 export interface FxApi {
   readonly root: THREE.Group;
   event(e: GameEvent, c: FxCtx): void;
@@ -219,14 +220,17 @@ export type SoundKey =
   /** vũ khí: tiếng ra đòn và tiếng trúng riêng từng tướng (`weapons.ts`) */ | 'spear' | 'spearSweep' | 'staff' | 'hunt' | 'club' | 'clubSmash' | 'fang' | 'harpe' | 'ithaca' | 'wand'
   | 'hitSpear' | 'hitFire' | 'hitIce' | 'hitZap' | 'hitBowl' | 'hitThud' | 'hitClub' | 'hitString' | 'hitBite' | 'hitSlice' | 'hitDeep' | 'hitPop'
   /** Hồ Tinh: hát hoá gà, kêu lúc hở, rèm kiệu rách */ | 'foxSong' | 'foxYelp' | 'curtainRip'
-  /** chiêu R và hai chiêu Circe tách riêng */ | 'warcry' | 'lionRoar' | 'echo' | 'pour' | 'hex';
+  /** chiêu R và hai chiêu Circe tách riêng */ | 'warcry' | 'lionRoar' | 'echo' | 'pour' | 'hex'
+  /** bộ chiêu mới của Heracles, Medusa, Orpheus */ | 'quake' | 'dome' | 'skyfall' | 'domeBlock' | 'tossUp' | 'tossDown' | 'fangLash' | 'asps' | 'unveil' | 'gorgon' | 'idolBreak' | 'beat' | 'beatRing' | 'river' | 'train'
+  /** phản ứng mới; `infuse`: đạn mang theo vùng */ | 'rupture' | 'resonate' | 'wire' | 'slam' | 'infuse';
 export type Track = 'menu' | 'explore' | 'fight' | 'puzzle' | 'boss' | 'camp' | 'dark' | 'sleep' | 'wake';
 /** tiếng nền chương 3: rừng sớm có chim, rừng im chỉ còn gió, sông, làng đêm mưa */
 export type Bed = 'dawn' | 'hush' | 'river' | 'rain' | 'fest' | 'pass' | 'den' | 'lake';
 export interface AudioApi {
   /** gọi ở mỗi cử chỉ */ unlock(): AudioContext;
   /** at = null: tiếng giao diện, không định vị */ play(k: SoundKey, at?: V2 | null, o?: { vol?: number; rate?: number }): void;
-  /** ánh xạ sự kiện trận đấu sang tiếng, main.ts gọi cho mọi sự kiện */ event(e: GameEvent, clsOf: (id: number) => ClassId, at: (id: number, foe: boolean) => V2 | null, me: number): void;
+  /** ánh xạ sự kiện trận đấu sang tiếng, main.ts gọi cho mọi sự kiện */ event(e: GameEvent, clsOf: (id: number) => ClassId, at: (id: number, foe: boolean) => V2 | null, me: number, /** giờ server */ now?: number): void;
+  /** tắt gọn tiếng kéo dài và tiếng hẹn giờ: đổi tầng, rời phòng */ hush(): void;
   /** `last`: trùm đã sang đoạn cuối */ track(t: Track, last?: boolean): void; listener(p: V2, yaw: number): void; volume(p: Prefs): void;
   /** tiếng nền đang chạy, null = không có; main.ts gọi mỗi khung */ bed(b: Bed | null): void;
   /** diện mạo tầng đang chơi (null = ở ngoài tầng): chọn bài, vang, tiếng hang; `tracks` = các cảnh của tầng, để tải sẵn bài */ place(look: LookId | null, tracks?: Track[]): void;

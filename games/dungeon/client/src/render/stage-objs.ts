@@ -14,6 +14,7 @@ import { buildNotch, buildThorn, buildTree } from './stage-fell.ts';
 import { buildPylon, buildValve } from './stage-tide.ts';
 import { buildKey, buildLurePlate, buildStand } from './stage-sleep.ts';
 import { LAMP_BUILD } from './stage-lantern.ts';
+import { buildIdol } from './epic/statue.ts';
 
 /** vị trí món theo id, cho hiệu ứng chỉ biết id (gõ nắp, tắt nến, chỉ cổng) */
 export const OBJ_AT = new Map<number, { x: number; z: number }>();
@@ -280,6 +281,8 @@ void main(){ float r = length(vec2(p.x, p.y - 2.75)), side = p.y > 2.75 ? r : ab
   // chương 3: tre, trống, đèn hồn do stage-bamboo.ts vẽ
   stalk: () => {}, bamboo: () => {}, soul: () => {}, shrine: () => {}, drum: () => {}, bone: stub(0.6, 0.3, 0.3, 0xf0e8d0), blade: stub(0.3, 1.1, 0.15, 0xb0b8c0), // dáng thật ở WILD, tầng có hai món này luôn là vỏ rừng
   // chương 4: stage-ball.ts, stage-kieu.ts, stage-smoke.ts vẽ
+  // tượng quái hoá đá: dáng con vừa chết
+  idol: buildIdol,
   ball: () => {}, goal: () => {}, kieu: () => {}, turn: () => {}, censer: () => {}, burrow: () => {},
 };
 /** món chọn số phận: lơ lửng xoay chậm trên vòng sáng màu riêng, vòng đầy dần khi có người giữ E */
@@ -335,7 +338,7 @@ const RAY = new THREE.ShaderMaterial({
 });
 
 /** Món mất hẳn ở trạng thái này. */
-const GONE: Partial<Record<ObjKind, number>> = { crate: 2, oil: 2, barrel: 2, heart: 2, crack: 1, coffin: 2, glass: 2, cloth: 2, soul: 2, bone: 2, blade: 2 };
+const GONE: Partial<Record<ObjKind, number>> = { crate: 2, oil: 2, barrel: 2, heart: 2, crack: 1, coffin: 2, glass: 2, cloth: 2, soul: 2, bone: 2, blade: 2, idol: 2 };
 /** Cây và bụi gai mất rồi vẫn còn gốc, còn vụn: tự lo phần hiện. */
 export const gone = (kind: ObjKind, st: number): boolean => GONE[kind] === st;
 

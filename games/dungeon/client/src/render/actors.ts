@@ -3,6 +3,7 @@ import { covered } from './blast.ts';
 import { Heroes2 } from './heroes2.ts';
 import { Heroes3, type Moment3, type PetView, type PropKind } from './heroes3.ts';
 import * as THREE from 'three';
+import { statueSource } from './epic/statue.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { damp } from '@hub/core/math.ts';
 import { angDiff } from '../../../shared/shapes.ts';
@@ -446,6 +447,8 @@ export class Actors implements ActorsApi {
   /** bàn tay xương nắm tay mình khi đang bị dắt đi */ private guide = new THREE.Mesh(boneHand(), BONE_MAT);
 
   constructor() {
+    // tượng đá (epic/statue.ts) chép dáng con vừa chết ở đó
+    statueSource.find = (x, z, kind) => { let best: Actor | null = null, near = 0.8; for (const a of [...this.fs.values(), ...this.dead]) { if (a.key !== kind) continue; const d = Math.hypot(a.x - x, a.z - z); if (d < near) { near = d; best = a; } } return best?.root ?? null; };
     this.root.add(this.blobs.mesh, this.rings.mesh, this.glow.mesh, this.dummies, this.blank.mesh, this.guide, this.orbit.root, this.hecate.mesh, this.heroes2.root, this.heroes3.root, this.hens.root);
     this.guide.visible = false; this.guide.frustumCulled = false; this.guide.scale.setScalar(1.3);
     const mats = [0, 1, 2].map(iconMaterial);
@@ -593,7 +596,8 @@ export class Actors implements ActorsApi {
   event(e: GameEvent): void {
     if (e.k === 'skill') {
       const a = this.ps.get(e.id);
-      if (!a || a.down) return;
+      // Tháo Khăn: tin thứ hai là lúc bóng mở mắt, không diễn lại
+      if (!a || a.down || (e.n && e.s === 'r' && a.cls === 'medusa')) return;
       if (e.s === 'r' && a.cls === 'orpheus') this.heroes2.called(e.id, e.x, e.z);
       if ((e.s === 'a' || e.s === 'r') && a.cls === 'perseus' && this.t - a.hidT < 0.4) this.heroes3.onMoment?.('ambush', a.x + Math.sin(a.yaw), a.z + Math.cos(a.yaw), 0);
       const set = SKILLS[a.cls], s = e.s === 'a' ? set.a[e.n % set.a.length] : set[e.s];
@@ -631,6 +635,9 @@ export class Actors implements ActorsApi {
       if (a) { a.atk = KEEPER_POSE[e.what]; a.wind = e.dur + 0.3; }
     } else if (e.k === 'tiger') {
       this.tiger(e);
+    } else if (e.k === 'react' && e.kind === 'slam') {
+      const a = this.fs.get(e.id);
+      if (a?.leap) this.drop(a);
     } else if (e.k === 'leap') {
       const a = this.fs.get(e.id);
       // nghe quá muộn (vào lại phòng) thì thôi, cứ theo vị trí trong snapshot
@@ -782,6 +789,7 @@ export class Actors implements ActorsApi {
     const a = (foe ? this.fs : this.ps).get(id);
     return a ? out.set(a.x, a.key !== 'fox' && a.hen ? HEN_HEAD * (foe ? henSize(a.def) : 1) : a.def.head + a.lift, a.z) : null;
   }
+  pluck(player: number): void { this.heroes2.pluck(player); }
   lift(foe: number): number { return this.fs.get(foe)?.lift ?? 0; }
   cloak(foe: number, k: number): void { this.fs.get(foe)?.cloak(k); }
   /** con thú này theo phe mình: viền lông ngả vàng ấm và một vòng vàng dưới chân, để không lẫn với trùm */

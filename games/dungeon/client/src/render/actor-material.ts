@@ -45,7 +45,9 @@ if (uOil > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02, .014, .03), uO
 if (uWet > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.45, .65, 1.), uWet);
 if (uFrost > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .66, .9) + .3*step(.72, n3(vBind*11.)), uFrost * .82);
 float stoneK = uStone > 0. ? 1. - smoothstep(uStone - .12, uStone + .02, vBind.y) : 0.;
-if (stoneK > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.4, .39, .34) * (.8 + .4*n3(vBind*9.)) * (1. - .45*step(.9, n3(vBind*17.))), stoneK);`)
+if (stoneK > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.4, .39, .34) * (.8 + .4*n3(vBind*9.)) * (1. - .45*step(.9, n3(vBind*17.))), stoneK);
+// tượng sắp vỡ: uStone 99..100 là mức nứt
+if (uStone > 99.) diffuseColor.rgb *= 1. - .85 * step(abs(n3(vBind*4.5) - .5), (uStone - 99.) * .045);`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness + .2 * float(kind == 0.) - .26 * metalK - .1 * skinK - .12 * hideK - .4 * eyeK;
 roughnessFactor = mix(roughnessFactor, .16, max(max(uWet, uOil), uFrost));
 if (stoneK > 0.) { roughnessFactor = mix(roughnessFactor, .95, stoneK); metalK *= 1. - stoneK; skinK *= 1. - stoneK; hairK *= 1. - stoneK; boneK *= 1. - stoneK; }`)

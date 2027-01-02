@@ -13,7 +13,7 @@ export const WEAPONS: Record<ClassId, Weapon> = {
   archer: { atk: 'hunt', hit: 'hitThud', look: 'stuck' },
   heracles: { atk: 'club', heavy: 'clubSmash', hit: 'hitClub', look: 'smash' },
   orpheus: { atk: 'note', hit: 'hitString', look: 'rings' },
-  medusa: { atk: 'fang', hit: 'hitBite', look: 'bite' },
+  medusa: { atk: 'fang', heavy: 'fangLash', hit: 'hitBite', look: 'bite' },
   perseus: { atk: 'harpe', hit: 'hitSlice', look: 'cut' },
   odysseus: { atk: 'ithaca', hit: 'hitDeep', look: 'hole' },
   circe: { atk: 'wand', hit: 'hitPop', look: 'pop' },

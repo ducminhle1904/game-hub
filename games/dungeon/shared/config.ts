@@ -81,32 +81,32 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   },
   heracles: {
     name: 'Heracles', role: 'Đấu sĩ', verb: 'Khiêng đồ vẫn chạy nhanh, ném cũng xa hơn', hp: 160, color: 0xc9512f,
-    melee: true, combo: 2, finish: 1.6, porter: 1.5,
+    melee: true, combo: 2, finish: 33 / 22, sweep: { k: 'cone', r: 3, a: 1.5 }, porter: 1.5,
     skills: {
-      a: { name: 'Chùy Gỗ Ô Liu', desc: 'Vung chùy quét rộng hai nhịp, nhịp hai là đòn nặng.', cd: 0.7, dmg: 26, shape: { k: 'cone', r: 2.8, a: 2.2 } },
-      b: { name: 'Quật Ngã', desc: 'Nhấc bổng một quái nhỏ rồi ném tới chỗ ngắm. Gặp quái lớn thì đấm một cú thật nặng.', cd: 5, dmg: 40, range: 9, dur: 3, heavy: true, shape: { k: 'circle', r: 1.2 } },
-      q: { name: 'Bổ Chùy', desc: 'Nện chùy xuống đất, giáng đòn nặng quanh mình. Quái lớn nhanh choáng gấp đôi.', cd: 7, dmg: 34, heavy: true, shape: { k: 'circle', r: 3.2 } },
-      r: { name: 'Da Sư Tử Nemea', desc: 'Trong sáu giây, giảm 60% sát thương nhận vào, không bị choáng hay đẩy lùi, đòn nào cũng là đòn nặng.', cd: 30, dmg: 0, dur: 6 },
+      a: { name: 'Chùy Gỗ Ô Liu', desc: 'Vung chùy quét rộng rồi bổ tiếp một nhịp nặng hất tung quái.', cd: 0.7, dmg: 22, shape: { k: 'cone', r: 2.8, a: 2.2 } },
+      b: { name: 'Quật Ngã', desc: 'Nhấc bổng quái nhỏ, quái đang đóng băng hay tượng đá rồi ném tới chỗ ngắm. Gặp quái lớn thì đấm một cú thật nặng.', cd: 5, dmg: 34, range: 9, dur: 3, heavy: true, shape: { k: 'circle', r: 1.6 } },
+      q: { name: 'Chẻ Núi', desc: 'Nện chùy cho đất nứt thẳng về phía ngắm, hất tung mọi quái trên đường. Quái lớn nhanh choáng.', cd: 8, dmg: 26, heavy: true, range: 9, shape: { k: 'line', l: 9, w: 2.4 } },
+      r: { name: 'Gánh Trời', desc: 'Đỡ lấy bầu trời: ai đứng dưới vòm không mất máu. Hết giờ trời sập xuống, quái trong vòm ăn đòn rất nặng.', cd: 36, dmg: 72, heavy: true, dur: 1.8, shape: { k: 'circle', r: 6.5 } },
     },
   },
   orpheus: {
     name: 'Orpheus', role: 'Hỗ trợ', verb: 'Bước khỏi phiến đá rồi, phiến vẫn lún thêm một lúc', hp: 105, color: 0xf08bb4,
     shot: 'note', beat: true, linger: 5,
     skills: {
-      a: { name: 'Nốt Nhạc', desc: 'Gảy nốt nhạc trúng quái rồi nảy sang con khác.', cd: 0.45, dmg: 21, speed: 20, range: 15 },
-      b: { name: 'Giữ Nhịp', desc: 'Giữ để gảy đàn, giúp đồng đội đứng gần hồi chiêu nhanh hơn.', cd: 0, dmg: 0, range: 7 },
-      q: { name: 'Khúc Ru Cerberus', desc: 'Ru ngủ quái phía trước. Đòn nặng đánh thức chúng sẽ chí mạng.', cd: 8, dmg: 0, dur: 4, shape: { k: 'cone', r: 7, a: 1.4 } },
-      r: { name: 'Đừng Ngoảnh Lại', desc: 'Hồi máu cả nhóm và gọi người gục đứng dậy theo sau như chiếc bóng. Nhớ đừng ngoảnh lại nhìn họ.', cd: 28, dmg: 0, heal: 45, dur: 4, shape: { k: 'circle', r: 12 } },
+      a: { name: 'Nốt Nhạc', desc: 'Gảy nốt nhạc trúng quái rồi nảy sang con khác.', cd: 0.45, dmg: 17, speed: 20, range: 15 },
+      b: { name: 'Giữ Nhịp', desc: 'Giữ để gảy đàn, giúp đồng đội đứng gần hồi chiêu nhanh hơn. Nhịp thứ tư toả sóng đánh quái quanh mình.', cd: 0, dmg: 0, range: 7 },
+      q: { name: 'Sông Lethe', desc: 'Dẫn sông quên chảy về phía ngắm. Quái chạm nước thì ngủ và bị trói chung một dây. Đòn nặng đánh thức chúng sẽ chí mạng.', cd: 9, dmg: 0, dur: 4, range: 9, shape: { k: 'line', l: 9, w: 2.4 } },
+      r: { name: 'Đừng Ngoảnh Lại', desc: 'Hồi máu cả nhóm, gọi người gục đứng dậy theo sau như chiếc bóng, kéo theo đoàn hồn đánh quái trên đường mình vừa đi. Nhớ đừng ngoảnh lại nhìn bạn.', cd: 30, dmg: 0, heal: 45, dur: 4, shape: { k: 'circle', r: 12 } },
     },
   },
   medusa: {
     name: 'Medusa', role: 'Khống chế', verb: 'Không cần khăn vẫn thấy mờ lối đi trong phòng Khăn Bịt Mắt', hp: 125, color: 0xa4c639,
-    melee: true, gaze: true, seePath: true,
+    melee: true, gaze: true, seePath: true, combo: 3, sweep: { k: 'line', l: 5.5, w: 1 },
     skills: {
-      a: { name: 'Rắn Cắn', desc: 'Bầy rắn trên đầu mổ tới trước, để lại nọc độc.', cd: 0.4, dmg: 20, shape: { k: 'cone', r: 3.4, a: 1.2 } },
-      b: { name: 'Hé Mắt', desc: 'Giữ để nhìn chằm chằm. Quái bị nhìn đủ lâu sẽ hoá đá.', cd: 0, dmg: 0, dur: 4, shape: { k: 'cone', r: 6, a: 0.9 } },
-      q: { name: 'Ổ Rắn', desc: 'Thả ổ rắn xuống đất, quái bước vào thì chậm lại và trúng độc.', cd: 6, dmg: 0, range: 11, dur: 5, shape: { k: 'circle', r: 2.8 } },
-      r: { name: 'Tháo Khăn', desc: 'Tháo khăn che mắt: mọi quái trong tầm nhìn quanh mình trúng đòn và hoá đá.', cd: 14, dmg: 30, dur: 3, shape: { k: 'circle', r: 8 } },
+      a: { name: 'Rắn Cắn', desc: 'Bầy rắn mổ hai nhịp để lại nọc độc, nhịp ba phóng thẳng xuyên qua cả hàng và làm nọc nổ tung.', cd: 0.4, dmg: 19, shape: { k: 'cone', r: 3.4, a: 1.2 } },
+      b: { name: 'Hé Mắt', desc: 'Giữ để nhìn chằm chằm. Quái bị nhìn đủ lâu sẽ hoá đá.', cd: 0, dmg: 0, dur: 3, shape: { k: 'cone', r: 7, a: 0.6 } },
+      q: { name: 'Ổ Rắn', desc: 'Thả rắn luồn dưới đất tới cắn bốn quái gần nhất: trúng độc và bị quấn chân.', cd: 8, dmg: 24, delay: 0.8, dur: 1.2, shape: { k: 'circle', r: 7.5 } },
+      r: { name: 'Tháo Khăn', desc: 'Tháo khăn che mắt: mọi quái trong tầm nhìn quanh mình trúng đòn và hoá đá. Quái nhỏ chết lúc hoá đá để lại tượng ném được.', cd: 18, dmg: 29, dur: 2.5, shape: { k: 'circle', r: 7.5 } },
     },
   },
   perseus: {
@@ -148,13 +148,24 @@ export const GUARD = { arc: 2.4, cut: 0.85, cost: 0.9, regen: 14, broken: 3, cov
 /** nhịp ba của giáo: quét nón, đòn nặng, sát thương nhân `mul` */ export const SWEEP = { shape: CLASSES.warrior.sweep!, mul: CLASSES.warrior.finish! };
 /** Asclepius ở mức Khó khi đi nhóm: phần máu còn hồi được của Tia sáng (`a`) và của ba chiêu kia. Cả nhóm chỉ mất 5 đến 10 máu mỗi giây, để nguyên thì nhóm có Asclepius gần như không thể thua, nhóm thiếu gần như không thể thắng */ export const MEND_HARD = { a: 0.15, rest: 0.5 };
 /** Heracles: `grab` tầm nhấc phía trước (nửa góc `arc`), không trúng gì thì hồi `miss`, `punch` đấm quái lớn; `lion` phần sát thương còn nhận khi khoác da sư tử; `stagger` thanh choáng của Bổ chùy; phép Búa núi: vòng rộng `maulR`, làm chậm `maulSlow` giây */
-export const HERCULES = { grab: 2.2, arc: 1.2, miss: 0.5, punch: 20, up: 2.4, lion: 0.4, stagger: 25, maulR: 1.3, maulSlow: 3, /** giữ quái lớn (khi khoác da) tối đa từng này giây */ bigHold: 1.2 };
+export const HERCULES = { grab: 2.2, arc: 1.2, miss: 0.5, punch: 17, up: 2.4, lion: 0.4, stagger: 13, maulR: 1.3, maulSlow: 3, /** giữ quái tinh nhuệ đóng băng, hoá đá tối đa từng này giây */ bigHold: 1.2, /** nhịp chùy thứ hai và Chẻ Núi hất tung từng này giây */ toss: 0.8, /** mũi khe nứt chạy từng này m/giây */ quake: 15 };
+/** Gánh Trời: đi còn `pace` tốc độ; trời sập hất tung `toss` giây, tinh nhuệ và trùm cộng `stagger` choáng */
+export const SKY = { pace: 0.35, toss: 1, stagger: 20};
+/** phép Da Sư Tử Nemea: máu dưới `under` thì tự khoác da `dur` giây, `cd` giây mới lại được */
+export const LION = { under: 0.35, dur: 5, cd: 40 };
+/** hất tung: bay cao `up` m, quái từ `heavy` trở lên không bay mà cộng `stagger` choáng */
+export const TOSS = { up: 1.7, heavy: 30, stagger: 15 };
 /** Achilles: hào trước mặt `l` × `w` m, `dur` giây; quái đứng trong chạy chậm theo `STATUS.chillSlow` */ export const ACHILLES = { l: 6, w: 1.2, dur: 4 };
 /** Atalanta: trong lúc mưa tên, tối đa `max` quái mang dấu đứng ngoài vòng chịu `dmg` mỗi nhịp mưa */ export const ATALANTA = { dmg: 7, max: 4 };
 /** Orpheus: nốt nhạc nảy trong `bounce` m; giữ nhịp cho hồi chiêu nhanh thêm `haste`; ru: tinh nhuệ ngủ `elite` giây, trùm cộng `boss` choáng; bóng theo sau: `grace` giây đầu chưa tính, nhìn quá `look` giây trong nửa góc `half` thì bóng trở về */
-export const ORPHEUS = { bounce: 5, haste: 0.2, elite: 1.5, boss: 15, grace: 0.6, look: 0.35, half: (35 * Math.PI) / 180, /** sóng ru đi hết tầm trong từng này giây */ wave: 0.8 };
+export const ORPHEUS = { bounce: 5, haste: 0.2, elite: 1.5, boss: 15, grace: 0.6, look: 0.35, half: (35 * Math.PI) / 180,
+  /** giữ đàn: mỗi `beat` giây một nhịp, nhịp thứ tư toả sóng `swell` */ beat: 0.6, swell: { r: 7, dmg: 14 },
+  /** Sông Lethe: chảy hết chiều dài trong `flow` giây */ flow: 0.4,
+  /** đoàn hồn: chờ `delay` giây, đi `dur` giây, mỗi `tick` giây đánh `dmg`, dải rộng `w` dài `len` m */ train: { delay: 0.8, dur: 5, tick: 0.5, dmg: 9, w: 2.6, len: 6 } };
 /** Medusa: nọc `venom` mỗi giây trong `venomDur` giây (phép Nọc đặc nhân `venomMul`); nhìn đủ `need` giây thì hoá đá (tinh nhuệ `elite` giây), trùm cộng `bossGaze` choáng mỗi giây, Tháo khăn cộng `bossR` */
-export const MEDUSA = { venom: 8, venomDur: 3, venomMul: 1.5, need: 0.9, elite: 2.5, bossGaze: 20, bossR: 60, /** Tháo khăn: quay mặt xong mới đá */ turn: 0.45 };
+export const MEDUSA = { venom: 7, venomDur: 3, venomMul: 1.5, need: 0.8, elite: 2.5, bossGaze: 20, bossR: 30, /** Tháo khăn: quay mặt xong mới đá */ turn: 1, /** sát thương nhịp ba (xuyên) */ pierce: 22, /** Ổ Rắn cắn tối đa từng này con; không có con nào thì hồi lại `miss` giây */ asps: 4, miss: 1 };
+/** tượng đá ném được: trúng `dmg` trong vòng `r` m, tồn tại `ttl` giây, tối đa `max` món mỗi phòng */
+export const IDOL = { dmg: 40, r: 2, ttl: 10, max: 3 };
 /** Perseus: `front` nửa góc mặt trước của quái (ngoài đó là đánh lưng); `ambush` nhân sát thương đòn ra khỏi Mũ Hades; gương bật đạn nhân `reflect` (phép Khiên Athena: `aegis`, giơ thêm `aegisDur` giây), đỡ đòn gần trong `reach` m còn `cut` sát thương, choáng kẻ đánh `stun` giây, trùm cộng `boss` choáng */
 export const PERSEUS = { front: Math.PI / 3, ambush: 2, reflect: 2, aegis: 3, aegisDur: 0.6, reach: 3.5, cut: 0.5, stun: 0.8, boss: 15, /** hố đáp: quái trong vòng chạy chậm từng này giây */ slow: 2 };
 /** Odysseus: bẫy sập được sau `arm` giây, quái vào `trip` m thì trói `hold` giây (tinh nhuệ `elite`), trùm cộng `boss` choáng, tối đa `max` cái; ngựa gỗ dụ trong `pull` m; phép Mười hai rìu cộng `axe` mỗi con đã xuyên */
@@ -173,12 +184,18 @@ export const REACTS: Record<ReactKind, ReactDef> = {
   shatter: { name: 'Vỡ Tan', dmg: 48, r: 2.6, stagger: 30 },
   blaze: { name: 'Bùng Cháy', dmg: 24, r: 3, stagger: 18 },
   crit: { name: 'Chí Mạng', dmg: 0, r: 0, stagger: 25 },
+  rupture: { name: 'Nổ Nọc', dmg: 18, r: 3, stagger: 18 },
+  resonate: { name: 'Ngân Vỡ', dmg: 26, r: 4, stagger: 20 },
+  wire: { name: 'Dẫn Dây', dmg: 16, r: 0, stagger: 15 },
+  slam: { name: 'Đập Rơi', dmg: 30, r: 2.6, stun: 0.6, stagger: 25 },
 };
+/** một con chỉ nổ nọc tối đa một lần mỗi `RUPTURE.gap` giây; con bị lan dính nọc `venom` giây */
+export const RUPTURE = { gap: 1, venom: 3 };
 /** Hai người khác nhau tạo và kích nổ thì nhân thêm. crit: nhân sát thương đòn nặng, hồi máu người đánh. */
 export const DUO = 1.5, CRIT = { mul: 2, heal: 15 };
 /** đòn nặng thường cộng thanh choáng */ export const HEAVY_STAGGER = 12;
 export const ZONES: Record<ZoneKind, { tick: number; dmg: number }> = {
-  oil: { tick: 0.4, dmg: 0 }, fire: { tick: 0.4, dmg: 5 }, spring: { tick: 0.5, dmg: 0 }, rain: { tick: 0.5, dmg: 14 }, frost: { tick: 0.5, dmg: 2 }, nest: { tick: 0.5, dmg: 0 }, snare: { tick: 0.1, dmg: 0 }, horse: { tick: 0.5, dmg: 0 }, wine: { tick: 0.5, dmg: 0 }, apple: { tick: 0.5, dmg: 0 },
+  oil: { tick: 0.4, dmg: 0 }, fire: { tick: 0.4, dmg: 5 }, spring: { tick: 0.5, dmg: 0 }, rain: { tick: 0.5, dmg: 14 }, frost: { tick: 0.5, dmg: 2 }, snare: { tick: 0.1, dmg: 0 }, horse: { tick: 0.5, dmg: 0 }, wine: { tick: 0.5, dmg: 0 }, apple: { tick: 0.5, dmg: 0 },
 };
 
 // ── Quái ──
@@ -338,7 +355,8 @@ export const BOONS: Record<string, BoonDef> = {
   twin: { name: 'Song Tinh', desc: 'Tia Đuốc Phép bắn kèm một tia nhỏ.', cls: 'mage' },
   bloom: { name: 'Hoa Nước', desc: 'Suối Epidaurus rộng hơn 25% và hồi máu mạnh hơn 30%.', cls: 'healer' },
   pierce: { name: 'Tên Xuyên', desc: 'Tên Săn xuyên qua một quái, bay tiếp tới con sau.', cls: 'archer' },
-  maul: { name: 'Búa Núi', desc: 'Bổ Chùy lan rộng hơn 30% và làm chậm quái trong 3 giây.', cls: 'heracles' },
+  maul: { name: 'Búa Núi', desc: 'Khe nứt của Chẻ Núi rộng hơn 30% và làm chậm quái trong 3 giây.', cls: 'heracles' },
+  lion: { name: 'Da Sư Tử Nemea', desc: 'Máu tụt dưới 35% thì tự khoác da 5 giây: giảm 60% sát thương nhận vào, không bị choáng hay đẩy lùi, đòn nào cũng nặng. 40 giây mới lại được.', cls: 'heracles' },
   encore: { name: 'Khúc Ngân', desc: 'Nốt Nhạc nảy thêm một lần.', cls: 'orpheus' },
   venom: { name: 'Nọc Đặc', desc: 'Nọc rắn độc gấp rưỡi.', cls: 'medusa' },
   aegis: { name: 'Khiên Athena', desc: 'Khiên Gương giơ lâu thêm 0,6 giây, đạn hất ngược đau gấp ba.', cls: 'perseus' },

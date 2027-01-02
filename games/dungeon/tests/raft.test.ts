@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DT, PUZZLE, RAFT, hardOf } from '../shared/config.ts';
 import { buildFloor } from '../shared/floors/index.ts';
-import { course, GATES, gateOf, middle } from '../shared/raft.ts';
+import { course, GATES, gateOf, middle, rockDmg } from '../shared/raft.ts';
 import { inShape } from '../shared/shapes.ts';
 import { BTN } from '../shared/types.ts';
 import type { ClassId, EnemyKind, GameEvent, ServerMsg } from '../shared/types.ts';
@@ -91,7 +91,7 @@ describe('đá ngầm', () => {
       expect(p.mhp - p.hp).toBeGreaterThan(0); expect(p.mhp - p.hp).toBeLessThanOrEqual(RAFT.rock.dmg);
       const hit = grid.filter((f) => f.hp < 1000);
       expect(hit.length).toBeGreaterThan(0);
-      for (const f of hit) expect(1000 - f.hp).toBeCloseTo(RAFT.rock.foe / hardOf('hp', 3, t.g.level, t.g.size));
+      for (const f of hit) expect(1000 - f.hp).toBeCloseTo(rockDmg(t.g.size) / hardOf('hp', 3, t.g.level, t.g.size));
       for (const f of grid) if (f.hp === 1000) expect(inShape(e.shape, e.x, e.z, e.yaw ?? 0, f.x, f.z, -0.5)).toBe(false);
     }
   });

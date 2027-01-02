@@ -94,7 +94,7 @@ export type ObjKind =
   | 'gate' | 'coffin' | 'candle' | 'glass' | 'cloth' | 'grate' | 'pylon' | 'valve'
   | 'key' | 'stand' | 'lureplate' | 'lantern' | 'hook' | 'statue' | 'lock'
   | 'tree' | 'notch' | 'thorn' | 'stalk' | 'bamboo' | 'soul' | 'shrine' | 'drum' | 'bone' | 'blade'
-  | 'ball' | 'goal' | 'kieu' | 'turn' | 'censer' | 'burrow';
+  | 'ball' | 'goal' | 'kieu' | 'turn' | 'censer' | 'burrow' | /** tượng quái hoá đá chết để lại, bê và ném được */ 'idol';
 /**
  * Món tương tác. `st` là trạng thái, `v` là giá trị phụ:
  * door: st 0 mở, 1 khoá · plate: st 1 đang bị đè · crate, oil, barrel: st 0 nằm đất, 1 đang được khiêng (v = id người), 2 mất
@@ -219,7 +219,7 @@ export const PF = { BLOCK: 1, DOWN: 2, GHOST: 4, STUN: 8, REVIVING: 16, AWAY: 32
   /** đang đeo khăn */ VEIL: 4096, /** Mắt Đêm */ EYE: 8192,
   /** đây là xương đội lốt người này: client bỏ bóng, không báo cho người chơi */ FAKE: 16384, /** đang thấy ảo giác */ DREAM: 32768, /** khiên đã nạp đầy: cú Húc kế tiếp choáng lâu hơn */ CHARGED: 65536,
   /** khoác da sư tử · đang đàn giữ nhịp · đang hé mắt · bóng đi theo Orpheus */ LION: 131072, BEAT: 262144, GAZE: 524288, SHADE: 1048576,
-  /** đội Mũ Hades · giơ khiên gương · đang bay để bổ xuống */ HIDDEN: 2097152, MIRROR: 4194304, SKY: 8388608, /** đang là gà */ HEN: 16777216 } as const;
+  /** đội Mũ Hades · giơ khiên gương · đang bay để bổ xuống */ HIDDEN: 2097152, MIRROR: 4194304, SKY: 8388608, /** đang là gà */ HEN: 16777216, /** đang Gánh Trời */ DOME: 33554432 } as const;
 export interface SnapPlayer {
   id: number; cls: ClassId; x: number; y: number; z: number; yaw: number;
   hp: number; mhp: number; /** giáp phép tạm thời */ sh: number; st: number;
@@ -247,8 +247,8 @@ export interface SelfState { m: MoveState; cd: Record<Slot, number>; /** sức k
 export type Shape = { k: 'circle'; r: number } | { k: 'cone'; r: number; /** rad, cả góc */ a: number } | { k: 'line'; l: number; w: number } | { k: 'ring'; r0: number; r1: number };
 /** danger: tránh ra · stack: chụm vào chia sát thương · spread: tản ra · ally: của phe mình */
 export type TeleKind = 'danger' | 'stack' | 'spread' | 'ally';
-export type ZoneKind = 'oil' | 'fire' | 'spring' | 'rain' | 'frost' | 'nest' | 'snare' | 'horse' | 'wine' | 'apple';
-export type ReactKind = 'conduct' | 'freeze' | 'shatter' | 'blaze' | 'crit';
+export type ZoneKind = 'oil' | 'fire' | 'spring' | 'rain' | 'frost' | 'snare' | 'horse' | 'wine' | 'apple';
+export type ReactKind = 'conduct' | 'freeze' | 'shatter' | 'blaze' | 'crit' | 'rupture' | 'resonate' | 'wire' | 'slam';
 
 export type GameEvent =
   /** dùng chiêu; n = nhịp chém 0..2 hoặc 0; q = Input.q để máy mình khỏi diễn lại; el = nguyên tố */
@@ -264,7 +264,7 @@ export type GameEvent =
   | { k: 'zoneEnd'; zid: number }
   /** quái mất máu; by = id người đánh hoặc 0; crit chữ to; kill = chết */
   | { k: 'hit'; id: number; dmg: number; by: number; x: number; z: number; crit?: boolean; heavy?: boolean; blocked?: boolean; kill?: boolean; el?: Elem }
-  | { k: 'react'; id: number; kind: ReactKind; x: number; z: number; /** hai người cùng làm ra */ duo: boolean; by: number; /** cú giật của Trụ Sấm: chỉ con đầu có vòng, nhãn, tiếng */ pylon?: 'first' | 'next' }
+  | { k: 'react'; id: number; kind: ReactKind; x: number; z: number; /** hai người cùng làm ra */ duo: boolean; by: number; /** cú giật của Trụ Sấm: chỉ con đầu có vòng, nhãn, tiếng */ pylon?: 'first' | 'next'; /** chỗ đứng những con bị lan */ to?: V2[] }
   /** (x,z) chỗ người bị đánh đứng; (fx,fz) chỗ đòn bay tới, không có = không rõ hướng */
   | { k: 'hurt'; id: number; dmg: number; x: number; z: number; fx?: number; fz?: number; blocked?: boolean }
   | { k: 'heal'; id: number; n: number; by: number }
@@ -273,7 +273,16 @@ export type GameEvent =
   /** quái ra đòn; n = số thứ tự đòn của loài đó, dur = giây gồng */
   | { k: 'eatk'; id: number; n: number; dur: number }
   /** quái nhảy bổ; `tid` là vòng báo của cú này, bị huỷ thì quái rơi xuống ngay */
-  | ({ k: 'leap'; id: number; tid: number } & Leap)
+  | ({ k: 'leap'; id: number; tid: number; /** bị hất tung: bay lên rồi rơi đúng chỗ cũ */ toss?: true } & Leap)
+  /** đạn `pid` bay qua vùng của phe người chơi và mang theo nó */ | { k: 'infuse'; pid: number; what: 'fire' | 'water' | 'oil' }
+  /** khe nứt của Heracles `id`: từ (x,z) theo yaw, dài l rộng w, mũi chạy speed m/giây */ | { k: 'quake'; id: number; x: number; z: number; yaw: number; l: number; w: number; speed: number }
+  /** vòm Gánh Trời, đi theo người gánh ((x,z) là chỗ lúc phát tin); until <= giờ hiện tại = bị huỷ */ | { k: 'dome'; id: number; x: number; z: number; r: number; until: number }
+  | { k: 'skyfall'; id: number; x: number; z: number; r: number }
+  /** Ổ Rắn: sau `dur` giây rắn trồi ở chỗ từng con trong `at` */ | { k: 'asps'; id: number; x: number; z: number; at: { id: number; x: number; z: number }[]; dur: number }
+  /** nhịp đàn của Orpheus, n = 0..3; nhịp 3 toả sóng */ | { k: 'beat'; id: number; n: number; x: number; z: number }
+  | { k: 'river'; id: number; x: number; z: number; yaw: number; l: number; w: number; until: number }
+  /** đoàn hồn đi từ t0 tới until, bám đường Orpheus `id` vừa đi (shared/trail.ts) */ | { k: 'train'; id: number; t0: number; until: number }
+  /** các con vừa bị trói vào sợi `knot` tới `until`; `rope`: dây thừng của bẫy, không thì nước sông */ | { k: 'bound'; knot: number; ids: number[]; until: number; rope?: true }
   | { k: 'stagger'; id: number; dur: number }
   /** xương phép dựng lại xác, boss chuyển đoạn: phase 1..3, 'split' rã xương, 'join' ghép lại */
   | { k: 'boss'; id: number; what: 'intro' | 'phase' | 'split' | 'join' | 'dead'; n: number }

@@ -3,7 +3,7 @@
 // ?scene=models: model chương 3, tham số ở dev-models.ts. ?scene=models4: model chương 4, tham số ở dev-models4.ts.
 import * as THREE from 'three';
 import { ENEMY_KINDS, ACT, EF, PF } from '../../shared/types.ts';
-import { CLASSES, CLASS_IDS, INTERP, LEAP } from '../../shared/config.ts';
+import { CLASSES, CLASS_IDS, HERCULES, INTERP, LEAP, MEDUSA, ORPHEUS } from '../../shared/config.ts';
 import { leapAt } from '../../shared/leap.ts';
 import type { ClassId, Elem, EnemyKind, FloorData, GameEvent, ReactKind, Shape, SnapEnemy, SnapPlayer, TeleKind } from '../../shared/types.ts';
 import type { FxCtx, StageApi } from './contracts.ts';
@@ -29,7 +29,7 @@ const BEASTS = { tiger: ['idle', 'walk', 'run', 'stalk', 'pounce', 'land', 'swip
   fox: ['idle', 'walk', 'run', 'stalk', 'pounce', 'land', 'sweep', 'toss', 'sing', 'stun', 'fall', 'down', 'rise', 'peek', 'cower', 'flee', 'hit', 'die'], vixen: ['idle', 'walk', 'run', 'hop', 'spit', 'hit', 'stun', 'flee', 'die'] };
 const LOOPS = /^(idle|walk|run|stalk|stun|pant|wait|charge|sing|down|peek|cower|flee)$/;
 const nav = document.getElementById('nav')!, stats = document.getElementById('stats')!;
-for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=b', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye', 'models&set=river', 'models&set=village', 'models&set=treant', 'models&set=gear', ...Object.entries(BEASTS).flatMap(([k, list]) => list.map((c) => `beast&k=${k}&clip=${c}`)), 'hunt&k=tiger&v=2', 'hunt&k=tiger&v=6', 'hunt&k=boar&v=3.4', 'hunt&k=boar&v=10', 'hunt&k=fox&v=4.9', 'hunt&k=fox&v=4&gait=flee&small', 'hunt&k=vixen&v=4.2', 'cloak', 'hens', 'hens&row', 'pounce', 'pounce&k=fox', 'solids&f=forest', 'h2&m=ha', 'h2&m=hb', 'h2&m=hq', 'h2&m=hr', 'h2&m=oa', 'h2&m=ob', 'h2&m=oq', 'h2&m=or', 'h2&m=ma', 'h2&m=mb', 'h2&m=mq', 'h2&m=mr', 'h2&m=worst', 'h3&m=pa', 'h3&m=pb', 'h3&m=pq', 'h3&m=pr', 'h3&m=oa', 'h3&m=ob', 'h3&m=oq', 'h3&m=or', 'h3&m=ca', 'h3&m=cb', 'h3&m=cq', 'h3&m=cr', 'h3&m=apple', 'h3&m=worst', 'h3&m=worst&mix', 'beasts3', 'beasts3&row&v=2']) {
+for (const s of ['heroes', 'foes', 'king&phase=1', 'king&phase=2', 'king&phase=3', 'skills&s=a', 'skills&s=b', 'skills&s=q', 'skills&s=r', 'elements&el=fire', 'elements&el=ice', 'elements&el=shock', 'reacts&r=conduct', 'reacts&r=freeze', 'reacts&r=shatter', 'reacts&r=blaze', 'reacts&r=crit', 'epic&k=heracles', 'epic&k=medusa', 'epic&k=orpheus', 'epic&k=reacts', 'tele', 'crowd', 'sleep', 'keeper&ev=bell', 'keeper&ev=taken', 'keeper&ev=back', 'people', 'led', 'skins', 'events&ev=unmask', 'events&ev=swap', 'events&ev=puff', 'events&ev=cloth', 'events&ev=cross', 'events&ev=gate', 'events&ev=cue', 'dark&sight=3.6', 'dark&sight=1.7&black', 'dark&shade=twin', 'dark&shade=veil', 'dark&shade=eye', 'models&set=river', 'models&set=village', 'models&set=treant', 'models&set=gear', ...Object.entries(BEASTS).flatMap(([k, list]) => list.map((c) => `beast&k=${k}&clip=${c}`)), 'hunt&k=tiger&v=2', 'hunt&k=tiger&v=6', 'hunt&k=boar&v=3.4', 'hunt&k=boar&v=10', 'hunt&k=fox&v=4.9', 'hunt&k=fox&v=4&gait=flee&small', 'hunt&k=vixen&v=4.2', 'cloak', 'hens', 'hens&row', 'pounce', 'pounce&k=fox', 'solids&f=forest', 'h2&m=ha', 'h2&m=hb', 'h2&m=hq', 'h2&m=hr', 'h2&m=oa', 'h2&m=ob', 'h2&m=oq', 'h2&m=or', 'h2&m=ma', 'h2&m=mb', 'h2&m=mq', 'h2&m=mr', 'h2&m=worst', 'h3&m=pa', 'h3&m=pb', 'h3&m=pq', 'h3&m=pr', 'h3&m=oa', 'h3&m=ob', 'h3&m=oq', 'h3&m=or', 'h3&m=ca', 'h3&m=cb', 'h3&m=cq', 'h3&m=cr', 'h3&m=apple', 'h3&m=worst', 'h3&m=worst&mix', 'beasts3', 'beasts3&row&v=2']) {
   const a = document.createElement('a'); a.href = `?scene=${s}`; a.textContent = s.replace('&', ' '); nav.append(a);
 }
 
@@ -85,7 +85,7 @@ const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x
 let tid = 0, pid = 0, zid = 0;
 const tele = (kind: TeleKind, shape: Shape, x: number, z: number, yaw: number, dur: number, el?: Elem) => { emit({ k: 'tele', tid: ++tid, kind, shape, x, z, yaw, t0: T, t1: T + dur, el }); const id = tid; on(T + dur, () => emit({ k: 'teleEnd', tid: id, hit: true })); };
 const proj = (by: number, look: 'arrow' | 'charm' | 'light' | 'note' | 'fire' | 'ice' | 'shock' | 'bolt' | 'bone', x: number, z: number, yaw: number, speed = 19, range = 16) => emit({ k: 'proj', pid: ++pid, by, q: 0, look, x, z, yaw, speed, range });
-const zone = (kind: 'oil' | 'fire' | 'spring' | 'rain' | 'frost' | 'nest' | 'snare' | 'horse' | 'wine' | 'apple', x: number, z: number, r: number, dur: number) => emit({ k: 'zone', zid: ++zid, kind, x, z, r, until: T + dur });
+const zone = (kind: 'oil' | 'fire' | 'spring' | 'rain' | 'frost' | 'snare' | 'horse' | 'wine' | 'apple', x: number, z: number, r: number, dur: number) => emit({ k: 'zone', zid: ++zid, kind, x, z, r, until: T + dur });
 
 /** các nút bật của con cáo trên địa chỉ trang */
 const foxy = (id: number) => on(0.02, () => { if (q.has('tails')) actors.tails(id, +q.get('tails')!, true); if (q.has('cloak')) actors.cloak(id, 1); });
@@ -224,11 +224,58 @@ const scenes: Record<string, () => void> = {
     if (el === 'fire') zone('fire', -5, -2.5, 2, 9);
     if (el === 'ice') zone('frost', -5, -2.5, 2, 9);
   },
+  // bộ chiêu mới: &k=heracles|medusa|orpheus|reacts, &s=a|b|q|r hay tên phản ứng; `go()` chạy lại
+  epic() {
+    dist = 24; pitch = 0.95;
+    const k = (q.get('k') ?? 'heracles') as 'heracles' | 'medusa' | 'orpheus' | 'reacts', s = q.get('s') ?? (k === 'reacts' ? 'rupture' : 'q');
+    const me = hero(k === 'reacts' ? 'medusa' : k, 0, 3, Math.PI), fs = ([[0, 0], [-1.6, -0.8], [1.6, -0.8], [0, -2.6], [-2.6, -2], [2.6, -2], [0, -4.6]] as const).map(([x, z]) => foe('minion', x, z, 0));
+    const at = (f: SnapEnemy) => ({ id: f[0], x: f[2], z: f[3] }), set = (st: number, list = fs) => { for (const f of list) f[6] = st; };
+    go = () => {
+      const t = T, def = k === 'reacts' ? null : CLASSES[k].skills[s as 'a'];
+      set(0); me.st = 0;
+      if (k === 'reacts') {
+        const kind = s as ReactKind;
+        set({ rupture: EF.VENOM, resonate: EF.FROZEN, wire: 0, slam: 0 }[kind as 'wire'] ?? 0);
+        if (kind === 'slam') emit({ k: 'leap', id: fs[0][0], tid: 0, toss: true, fx: 0, fz: 0, x: 0, z: 0, t0: t, t1: t + 0.8, up: 1.7 });
+        on(t + 0.4, () => { set(0); emit({ k: 'react', id: fs[0][0], kind, x: 0, z: 0, duo: false, by: me.id, to: fs.slice(1, kind === 'wire' ? 7 : 4).map((f) => ({ x: f[2], z: f[3] })) }); });
+      } else if (k === 'heracles') {
+        if (s === 'a') { skill(me, 'a', 0, -2, 0); on(t + 0.7, () => { skill(me, 'a', 0, -2, 1); emit({ k: 'leap', id: fs[0][0], tid: 0, toss: true, fx: 0, fz: 0, x: 0, z: 0, t0: T, t1: T + 0.8, up: 1.7 }); }); }
+        else if (s === 'q') { skill(me, 'q', 0, -6); emit({ k: 'quake', id: me.id, x: me.x, z: me.z, yaw: Math.PI, l: def!.range!, w: 2.4, speed: HERCULES.quake }); }
+        else if (s === 'r') { const r = (def!.shape as { r: number }).r; skill(me, 'r', 0, 0); me.st = PF.DOME; emit({ k: 'dome', id: me.id, x: me.x, z: me.z, r, until: t + def!.dur! }); on(t + def!.dur!, () => { me.st = 0; emit({ k: 'skyfall', id: me.id, x: me.x, z: me.z, r }); }); }
+        else skill(me, 'b', 0, 0);
+      } else if (k === 'medusa') {
+        if (s === 'a') [0, 1, 2].forEach((n) => on(t + n * 0.45, () => skill(me, 'a', 0, -2, n)));
+        else if (s === 'q') { skill(me, 'q', 0, 0); emit({ k: 'asps', id: me.id, x: me.x, z: me.z, at: fs.slice(0, 4).map(at), dur: def!.delay! }); on(t + def!.delay!, () => set(EF.VENOM, fs.slice(0, 4))); }
+        else if (s === 'r') { skill(me, 'r', me.x, me.z); on(t + MEDUSA.turn, () => { skill(me, 'r', me.x, me.z, 1); set(EF.STONE | EF.FROZEN); }); }
+        else { me.st = PF.GAZE; on(t + MEDUSA.need, () => set(EF.STONE | EF.FROZEN, [fs[0], fs[3], fs[6]])); }
+      } else if (s === 'a') {
+        // một nốt trúng rồi nảy hai lần
+        const way = [[me.x, me.z], [0, 0], [-1.6, -0.8], [1.6, -0.8]];
+        skill(me, 'a', 0, -2);
+        way.slice(1).reduce((when, [x, z], i) => {
+          const [ax, az] = way[i], d = Math.hypot(x - ax, z - az), pid = 900 + i;
+          on(when, () => emit({ k: 'proj', pid, by: me.id, q: i ? -1 : 0, look: 'note', x: ax, z: az, yaw: face(ax, az, x, z), speed: 20, range: 15 }));
+          on(when + d / 20, () => emit({ k: 'projEnd', pid, x, z, hit: true }));
+          return when + d / 20 + 0.02;
+        }, t);
+      }
+      else if (s === 'b') { me.st = PF.BEAT; [0, 1, 2, 3].forEach((n) => on(t + (n + 1) * ORPHEUS.beat, () => emit({ k: 'beat', id: me.id, n, x: me.x, z: me.z }))); }
+      else if (s === 'q') { skill(me, 'q', 0, -6); emit({ k: 'river', id: me.id, x: me.x, z: me.z, yaw: Math.PI, l: def!.range!, w: 2.4, until: t + ORPHEUS.flow + def!.dur! }); on(t + 0.3, () => { const hit = [fs[0], fs[3], fs[6]]; set(EF.LULL, hit); emit({ k: 'bound', knot: 1, ids: hit.map((f) => f[0]), until: t + ORPHEUS.flow + def!.dur! }); }); }
+      else {
+        const t0 = t + ORPHEUS.train.delay;
+        skill(me, 'r', 0, -3); emit({ k: 'train', id: me.id, t0, until: t0 + ORPHEUS.train.dur });
+        // đi một vòng cung cho vết đoàn hồn uốn theo
+        for (let i = 1; i <= 60; i++) on(t + i * 0.1, () => { me.x = Math.sin(i / 12) * 4; me.z = 3 - (1 - Math.cos(i / 12)) * 3; me.yaw = Math.atan2(Math.cos(i / 12), -Math.sin(i / 12)); });
+      }
+    };
+    on(0.3, () => go());
+    (window as any).go = () => go();
+  },
   reacts() {
     const r = (q.get('r') ?? 'conduct') as ReactKind, duo = q.get('duo') !== '0';
     dist = 18; pitch = 0.85;
     hero('warrior', -2.5, 4.5, 2.6); hero('mage', 2.5, 4.5, -2.6, { el: r === 'freeze' ? 'ice' : r === 'blaze' ? 'fire' : 'shock' });
-    const st = { conduct: EF.WET, freeze: EF.WET, shatter: EF.FROZEN, blaze: EF.OILED, crit: EF.MARKED }[r];
+    const st = { conduct: EF.WET, freeze: EF.WET, shatter: EF.FROZEN, blaze: EF.OILED, crit: EF.MARKED, rupture: 0, resonate: EF.FROZEN, wire: 0, slam: 0 }[r];
     const main = foe('guard', 0, 0, 0, st);
     foe('minion', -3, -1, 0.6, st); foe('minion', 3, -0.5, -0.6, st);
     on(at - +(q.get('lead') ?? 0.14), () => { if (r === 'freeze') { main[6] = EF.FROZEN; foes[1][6] = EF.FROZEN; } emit({ k: 'react', id: main[0], kind: r, x: 0, z: 0, duo, by: 2 }); });
@@ -385,7 +432,7 @@ scenes.h2 = () => {
     const f = [foe('minion', -0.6, -0.8, 0), foe('minion', 0.7, -1.2, 0), foe('guard', 0, -2.6, 0)];
     if (m === 'ma') go = () => { skill(me, 'a', 0, -2); on(T + 0.12, () => { f[0][6] = f[1][6] = EF.VENOM; }); };
     else if (m === 'mb') go = () => { me.st = PF.GAZE; on(T + 1.0, () => { for (const x of f) x[6] = EF.STONE | EF.FROZEN; }); on(T + 1.9, () => emit({ k: 'hit', id: f[0][0], dmg: 30, by: me.id, x: f[0][2], z: f[0][3], heavy: true })); };
-    else if (m === 'mq') go = () => { skill(me, 'q', 0, -2); zone('nest', 0, -2, CLASSES.medusa.skills.q.shape!.k === 'circle' ? 2.8 : 0, 4); for (const x of f) x[6] = EF.VENOM; };
+    else if (m === 'mq') go = () => { skill(me, 'q', 0, -2); emit({ k: 'asps', id: me.id, x: me.x, z: me.z, at: f.map((x) => ({ id: x[0], x: x[2], z: x[3] })), dur: 0.8 }); for (const x of f) x[6] = EF.VENOM; };
     else if (m === 'mr') go = () => { skill(me, 'r', me.x, me.z); on(T + 0.45, () => { for (const x of f) x[6] = EF.STONE | EF.FROZEN; }); };
     else {
       // tệ nhất: bốn tướng mới và cũ, 24 quái cùng trạng thái
@@ -397,7 +444,7 @@ scenes.h2 = () => {
         if (q.get('old')) return;
         ps[0].st = PF.LION; ps[1].st = PF.BEAT; ps[2].st = PF.GAZE; ps[3].st = PF.SHADE;
         all.forEach((x, i) => { x[6] = [EF.VENOM, EF.LULL, EF.STONE | EF.FROZEN][i % 3]; });
-        skill(ps[0], 'q', 0, 0); skill(ps[1], 'q', 0, -3); zone('nest', -4, 0, 2.8, 4); zone('nest', 4, 2, 2.8, 4); skill(ps[2], 'r', 0, 0); skill(ps[3], 'a', 0, -3);
+        skill(ps[0], 'q', 0, 0); skill(ps[1], 'q', 0, -3); skill(ps[2], 'r', 0, 0); skill(ps[3], 'a', 0, -3);
       };
     }
   }

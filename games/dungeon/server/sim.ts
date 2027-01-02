@@ -20,6 +20,8 @@ export interface Foe {
   /** vị trí các tick gần đây để bù trễ, do game.ts ghi */ hist: { t: number; x: number; z: number }[];
   /** bộ nhớ riêng của AI, game.ts không đụng vào */ ai: Record<string, any>;
   /** cú nhảy gần nhất; còn bay khi now < t1, bị ngắt thì bỏ */ leap?: Leap;
+  /** bị trói tới giờ nào, ai trói, mã sợi dây (chung cho cả đám một lần trói) */ bound?: number; boundBy?: number; knot?: number;
+  /** đang bị hất tung tới giờ nào, ai hất */ tossed?: number; tossedBy?: number;
   /** hệ số sát thương ăn thêm (Cá Xương mắc cạn) */ frail?: number; /** mai chắn mọi đòn trong nửa góc này phía trước (rad) */ shell?: number;
   /** hệ số sát thương của đòn đánh từ sau lưng (Kẻ Dắt Hồn đang quay đi) */ back?: number;
   /** hệ số tốc độ do luật của tầng (ngoài ánh đèn) */ pace?: number;
@@ -31,6 +33,7 @@ export interface Foe {
 }
 export interface Hit {
   by: Player | null; dmg: number; heavy?: boolean; elem?: Elem; stun?: number;
+  /** đòn xuyên, đòn âm: kích phản ứng riêng */ pierce?: boolean; sound?: boolean; /** đòn Tháo Khăn: quái nhỏ chết vì nó để lại tượng */ petrify?: boolean;
   /** hướng hất đơn vị và lực (m/giây), chia cho mass */ push?: { x: number; z: number; v: number };
   /** nơi đòn xuất phát, để xét khiên chắn phía trước */ from?: V2;
   /** thanh choáng cộng thay cho mức đòn nặng thường */ stagger?: number;

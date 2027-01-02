@@ -321,6 +321,8 @@ export class Bot {
       const still = this.statue(f);
       if (still && this.p.cls === 'medusa') s -= 6;
       else if (still && CLASSES[this.p.cls].melee && CLASSES[this.p.cls].skills.q.heavy && this.ready('q')) s -= 4;
+      // con bị trói: nốt nhạc vào là Ngân Vỡ
+      if (this.p.cls === 'orpheus' && (f.bound ?? 0) > this.g.now) s -= 8;
       s += weigh(this, f);
       if (s < bs && !this.g.world.los(m, f)) s += 10;
       if (s < bs) { bs = s; best = f; }
@@ -460,23 +462,28 @@ export class Bot {
       if (d <= reach + 0.5) {
         // giáo đâm thẳng: chọn hướng xiên được nhiều con nhất
         const beats = CLASSES[p.cls].combo ?? 1, next = p.combo === beats - 1 || g.now - p.comboAt > COMBO_GAP - 0.1 ? 0 : p.combo + 1;
-        const row = beats > 1 && next < beats - 1 ? this.lane(cleave(next, p.cls)) : null;
+        // nhịp ba của Medusa xuyên: con đang nhắm dính nọc thì đâm đúng nó
+        const row = beats > 1 && (next < beats - 1 || (p.cls === 'medusa' && !((f.venom ?? 0) > g.now))) ? this.lane(cleave(next, p.cls)) : null;
         if (row && row.n > 1) this.face(row.x, row.z);
         o.b |= BTN.A;
       }
-      const stone = (f.stone ?? 0) > g.now, crowd3 = this.around(m.x, m.z, 3.2);
+      const stone = (f.stone ?? 0) > g.now;
       // đang ngủ mà mình không đánh nặng được ngay thì chờ người khác
       if (((f.lull ?? 0) > g.now || (f.pig ?? 0) > g.now) && !this.heavyNext() && this.hammer()) o.b &= ~BTN.A;
       if (p.cls === 'perseus') return this.stalk(f, d, elite);
       if (p.cls === 'heracles') {
-        if (this.ready('q') && d < 3 && (crowd3 >= 2 || elite || stone)) this.tap(BTN.Q);
+        const row = this.ready('q') ? this.lane(CLASSES[p.cls].skills.q.shape!) : null;
+        if (row && (row.n >= 2 || elite || stone)) this.put(BTN.Q, row);
         if (this.ready('b') && d < 2.2 + f.r) this.tap(BTN.B);
-        if (this.ready('r') && (this.around(m.x, m.z, 6) >= 3 || p.hp < p.mhp * 0.5)) this.tap(BTN.R);
+        // vòm đỡ đòn: đông quái quanh mình, hay quái sắp bổ vào bạn đứng trong vòm
+        const reach = (CLASSES[p.cls].skills.r.shape as { r: number }).r;
+        const threat = [...g.foes.values()].some((e) => !e.dead && e.ai.state === 'wind' && team.some((q) => q !== p && q.id === e.ai.target && dist(q.m, m) < reach));
+        if (this.ready('r') && (this.around(m.x, m.z, reach) >= 2 || threat)) this.tap(BTN.R);
         return;
       }
       if (p.cls === 'medusa') {
         if (this.ready('r') && (this.around(m.x, m.z, 7) >= 3 || (elite && d < 7) || p.hp < p.mhp * 0.4)) this.tap(BTN.R);
-        else if (this.ready('q') && (this.around(f.x, f.z, 2.8) >= 2 || elite)) this.tap(BTN.Q);
+        else if (this.ready('q') && (this.around(m.x, m.z, CLASSES[p.cls].skills.q.range!) >= 2 || elite)) this.tap(BTN.Q);
         this.gaze(f);
         return;
       }
@@ -533,7 +540,12 @@ export class Bot {
       else if (this.ready('q') && (f.block || winding >= 2 || (elite && d < 8) || (close && dist(close, m) < 2.5))) this.put(BTN.Q, f);
       else if (this.ready('b') && crowd >= 2) this.put(BTN.B, f);
     } else if (p.cls === 'orpheus') {
-      if (this.ready('q') && see && d < 6.5 && (crowd >= 2 || elite || (close && dist(close, m) < 3))) this.tap(BTN.Q);
+      // sông đặt ngang bầy
+      const row = this.ready('q') ? this.lane(CLASSES[p.cls].skills.q.shape!) : null;
+      if (this.ready('r') && (crowd >= 4 || elite)) this.tap(BTN.R);
+      if (row && (row.n >= 2 || elite || (close && dist(close, m) < 3))) this.put(BTN.Q, row);
+      // đang có đoàn hồn: đi vòng quanh bầy cho vết chân cắt qua chúng
+      else if (p.train && see && d < 9) { const dx = (f.x - m.x) / (d || 1), dz = (f.z - m.z) / (d || 1), pull = d > 4.5 ? 0.6 : d < 3 ? -0.6 : 0; if (g.world.free(m.x - dz, m.z + dx, MOVE.radius)) { o.mx = -dz + dx * pull; o.mz = dx + dz * pull; } }
       // đàn khi đồng đội đang chờ hồi chiêu, xen với đánh
       else if (!close && Math.floor(g.now / 2) % 3 === 0 && team.some((q) => q !== p && dist(q.m, m) < 6.5 && (q.cd.q > g.now + 2 || q.cd.r > g.now + 4))) o.b = (o.b & ~BTN.A) | BTN.B;
     } else if (lowHp < 0.85 && low !== p && dist(low.m, m) < 10.5) { o.b |= BTN.B; o.ax = low.m.x; o.az = low.m.z; }

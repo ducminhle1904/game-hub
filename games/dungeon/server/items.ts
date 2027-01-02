@@ -1,20 +1,23 @@
 // Món đồ: nhặt, khiêng, ném, thùng nổ, tim, rương, lửa trại, và phím E.
-import { BALL, CAMP_HEAL, CLASSES, HEART, HEART_CHEST, LEVEL, MOVE, PROPS, SMOKE, THROW, USE_RANGE } from '../shared/config.ts';
+import { BALL, CAMP_HEAL, CLASSES, HEART, HEART_CHEST, IDOL, LEVEL, MOVE, PROPS, SMOKE, THROW, USE_RANGE } from '../shared/config.ts';
 import { useRank } from '../shared/lantern.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
+import { ENEMY_KINDS } from '../shared/types.ts';
 import type { Elem, Input, ObjDef, ObjKind, Shape, V2 } from '../shared/types.ts';
 import { heal, hurtFoe, hurtPlayer } from './combat.ts';
 import { giveRandomBoon } from './draft.ts';
 import type { Game } from './game.ts';
 import type { Player } from './player.ts';
-import type { Blow } from './sim.ts';
+import type { Blow, Foe } from './sim.ts';
+import { grooveAt } from '../shared/tide.ts';
+import { onRaft } from '../shared/raft.ts';
 import { aimAt } from './skills.ts';
 import { addZone, ignite } from './zones.ts';
 
 export interface Flight { obj: ObjDef; by: Player; at: number; to: V2; from: V2 }
 
-const CARRY: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'lantern']);
-const USABLE: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'chest', 'camp', 'stairs', 'lever', 'mirror', 'altar', 'brazier', 'cloth', 'glass', 'candle', 'pylon', 'valve', 'lantern', 'stalk', 'drum', 'censer', 'burrow', 'turn']);
+const CARRY: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'lantern', 'idol']);
+const USABLE: ReadonlySet<ObjKind> = new Set(['crate', 'oil', 'barrel', 'idol', 'chest', 'camp', 'stairs', 'lever', 'mirror', 'altar', 'brazier', 'cloth', 'glass', 'candle', 'pylon', 'valve', 'lantern', 'stalk', 'drum', 'censer', 'burrow', 'turn']);
 /** món mà đòn đánh chạm tới được */
 const STRUCK: ReadonlySet<ObjKind> = new Set(['lever', 'brazier', 'barrel', 'crack', 'coffin', 'candle', 'pylon', 'valve', 'tree', 'ball', 'censer', 'turn']);
 /** cây chỉ trúng đòn khi còn đứng, quả cầu khi còn trên sân, lư hương khi đang sẵn sàng, mâm đá khi còn xoay được */
@@ -104,6 +107,15 @@ export function tickItems(g: Game): void {
     g.flights.splice(i--, 1);
     land(g, f);
   }
+  for (const [id, until] of g.idols) {
+    const o = g.objs.get(id);
+    // đang bay thì để nó rơi xong
+    if (!o || o.st === 2) g.idols.delete(id);
+    else if (g.now >= until && !g.flights.some((f) => f.obj === o)) {
+      for (const p of g.players()) if (p.carry === id) p.carry = -1;
+      g.setObj(o, 2, 0); g.idols.delete(id);
+    }
+  }
   for (const o of g.objs.values()) {
     if (o.kind !== 'heart' || o.st === 2) continue;
     const p = g.up().find((q) => q.hp < q.mhp && Math.hypot(q.m.x - o.x, q.m.z - o.z) <= MOVE.radius + 0.5);
@@ -121,8 +133,29 @@ function land(g: Game, f: Flight): void {
     addZone(g, 'oil', o.x, o.z, PROPS.oilR, PROPS.oilDur, f.by);
     return;
   }
+  if (o.kind === 'idol') {
+    g.setObj(o, 2, 0);
+    for (const q of g.foes.values()) if (!q.dead && Math.hypot(q.x - o.x, q.z - o.z) <= IDOL.r + q.r) hurtFoe(g, q, { by: f.by, dmg: IDOL.dmg, heavy: true, from: f.to });
+    return;
+  }
   g.setObj(o, 0, 0);
   for (const q of g.foes.values()) if (!q.dead && Math.hypot(q.x - o.x, q.z - o.z) <= q.r + 0.7) hurtFoe(g, q, { by: f.by, dmg: PROPS.crateDmg, heavy: true });
+}
+
+/** món chặn lối hay phiến câu đố: tượng không mọc sát chúng */
+const KEEP_CLEAR: ReadonlySet<ObjKind> = new Set(['door', 'gate', 'grate', 'plate', 'lureplate', 'stairs', 'notch']);
+/** Quái nhỏ chết lúc hoá đá để lại tượng bê và ném được. Chỗ vướng rãnh nước, cửa, phiến câu đố thì thôi. */
+export function leaveIdol(g: Game, f: Foe): void {
+  if (g.foeElite(f) || g.foeMass(f) >= 5 || onRaft(g.floor, f.room) || !g.world.free(f.x, f.z, 0.4) || (g.floor.tide && grooveAt(g.floor, f.x, f.z))) return;
+  const z = g.room(f.room).puzzle;
+  if ((z?.kind === 'veil' || z?.kind === 'seer') && f.x > z.x0 && f.x < z.x0 + z.nx * z.size && f.z > z.z0 && f.z < z.z0 + z.nz * z.size) return;
+  let n = 0;
+  for (const o of g.objs.values()) {
+    if (o.kind === 'idol' && o.room === f.room && o.st !== 2) n++;
+    else if (KEEP_CLEAR.has(o.kind) && Math.hypot(o.x - f.x, o.z - f.z) < 1.5) return;
+  }
+  if (n >= IDOL.max) return;
+  g.idols.set(g.addObj({ kind: 'idol', x: f.x, z: f.z, r: (f.yaw * 180) / Math.PI, st: 0, v: ENEMY_KINDS.indexOf(f.kind), room: f.room }).id, g.now + IDOL.ttl);
 }
 
 export function explode(g: Game, o: ObjDef, by: Player | null): void {
