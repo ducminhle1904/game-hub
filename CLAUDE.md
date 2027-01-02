@@ -20,6 +20,7 @@ Chiều phụ thuộc: `games` → `core`, `assets`. Core không import từ `ga
 - Kiểm tra đúng gói vừa sửa: `pnpm --filter @hub/<fishing|prop-hunt|dungeon|homebound|core|cloud|server|hub> typecheck`, thêm `test` với sáu gói đầu. Sửa core thì chạy cả bốn game.
 - Chạy song song bản đang mở: đặt `PORT` và `SERVER_PORT` khác, `NO_HMR=1 pnpm exec vite --bypass-lock` nếu máy chơi thử. Tắt bằng đúng PID, đừng `pkill`: người dùng hoặc worker khác có thể đang chơi.
 - `pnpm build` ghi đè `dist/` mà server đang phục vụ. Có người đang chơi thì đừng build.
+- Claude Code có hook `.claude/hooks/test-before-git.mjs`: gặp `git commit` / `git push` thì chạy `pnpm test` ở checkout của lệnh đó và chặn nếu hỏng; nội dung đã xanh không chạy lại.
 
 ## Quy ước
 - **Mỗi game một trang riêng.** Game chạy ngay khi import và không có đường dọn dẹp, nên chuyển game là tải trang mới, đừng gộp thành một trang.
