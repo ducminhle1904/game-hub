@@ -2,21 +2,24 @@
 import * as THREE from 'three';
 import { createPipeline, type Preset as BasePreset } from '@hub/core/render/pipeline.ts';
 import { CLOUD } from '@hub/core/render/shadow.ts';
-import { skyProbe, type SkyProbe } from '@hub/core/render/env.ts';
+import { SkyBlend, skyProbe, type SkyLight } from '@hub/core/render/env.ts';
 import { damp } from '@hub/core/math.ts';
 import type { V3 } from '../../../shared/types.ts';
 import type { GfxApi, Quality, Sky } from '../contracts.ts';
+import { BEND } from '../../../shared/config.ts';
 import { SEE } from './bend.ts';
 import { FINE, U } from './materials.ts';
 import { createDome, newTone, toneAt, SKY, SUN } from './sky.ts';
 
 export { Rig } from './rig.ts';
 
-type Preset = BasePreset & { shadow: number; ext: number };
+/** `ext`: nửa bề rộng bản đồ bóng quanh người chơi (m), `soft`: bề rộng vùng nửa tối. Mức có `far` thì đồi xa nhận bóng từ tầng xa */
+type Preset = BasePreset & { shadow: number; ext: number; soft: number };
 const PRESETS: Record<Quality, Preset> = {
-  low: { dpr: 1, grow: 1, shadow: 1024, ext: 22, ao: 0, bloom: false, msaa: 2 },
-  medium: { dpr: 1, shadow: 2048, ext: 28, ao: 0, bloom: true, msaa: 2 },
-  high: { dpr: 1.25, shadow: 2048, ext: 30, ao: 4, bloom: true, air: true, mirror: true, msaa: 4 },
+  low: { dpr: 1, grow: 1, shadow: 1024, ext: 22, soft: 3, ao: 0, bloom: false, msaa: 2 },
+  medium: { dpr: 1, shadow: 2048, ext: 28, soft: 3, ao: 0, bloom: true, msaa: 2 },
+  // gộp khung dựng lại chi tiết từ nhiều khung: vẽ ở mật độ 1 rồi phóng lên
+  high: { dpr: 1, grow: 1.9, shadow: 2048, ext: 18, soft: 6, far: 2048, ao: 4, bloom: true, air: true, mirror: true, eye: true, msaa: 0, taa: true, maps: 768 },
 };
 /** bóng chỉ đổi hướng khi nắng lệch quá chừng này (rad), rồi trượt êm tới đó */
 const STEP = 0.035;
@@ -43,11 +46,11 @@ export class Gfx implements GfxApi {
   private fill = new THREE.DirectionalLight(0xffe8d6, 0);
   private dome = createDome();
   private pipe: ReturnType<typeof createPipeline<Quality, Preset>>;
-  private probe: SkyProbe;
+  /** ánh sáng môi trường ngoài trời và trong tàu, chuyển êm khi qua cửa */ private air2: SkyBlend; private out: SkyLight | null = null; private room: SkyLight | null = null; private envs = [0.25, 0.25];
   private tone = newTone();
   private beams = { light: this.sun, density: 0.03, far: 60, top: 8, thin: 0.1, focus: 0.6, glow: 0.05 };
   private shade = new THREE.Uniform(1);
-  private envAt = '';
+  private envAt = ''; private rooms = 0;
   private want = new THREE.Vector3(0, 1, 0);
   private aim = SUN.clone();
   private last = 0; private inside = false;
@@ -56,19 +59,22 @@ export class Gfx implements GfxApi {
     this.pipe = createPipeline({
       canvas, scene: this.scene, camera: this.camera, presets: PRESETS, level: 'high', cssSize: false,
       size: () => [window.innerWidth, window.innerHeight],
-      ao: { color: 0x241445, radius: 1.1, power: 1.9, thickness: 0.12, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.7 },
+      ao: { color: 0x241445, radius: 1.1, power: 1.9, thickness: 0.12, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.7, maps: { count: 2, height: 2.4, flame: 0.3 } },
       bloom: { intensity: 0.8, threshold: 1, smoothing: 0.2, radius: 0.7 },
       air: { lamps: 0.012, sun: this.beams },
-      clarity: 0.12,
+      clarity: 0.12, bend: BEND, farSun: { light: this.sun, ext: 80, every: 6 },
+      // trong tàu tối, ngoài đồi nắng: bước qua cửa thì mắt quen dần. Đêm vẫn phải ra đêm nên chặn hẹp
+      eye: { key: 0.42, amount: 0.25, min: 0.88, max: 1.12, brighten: 1.4, darken: 0.6 },
       grade: { glsl: GRADE, uniforms: { shade: this.shade } },
       adapt: { minScale: 0.6, hold: 0, levels: ['low', 'medium', 'high'] },
+      restored: () => this.air2.reset(),
     });
     this.renderer = this.pipe.renderer;
     this.renderer.toneMappingExposure = 1.06;
-    this.probe = skyProbe(this.renderer);
+    this.air2 = new SkyBlend(skyProbe(this.renderer), 0.5);
     this.scene.fog = this.fog;
     this.sun.castShadow = true;
-    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.06; this.sun.shadow.radius = 3;
+    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.06;
     this.scene.add(this.dome, this.sun, this.sun.target, this.hemi, this.rim, this.fill);
     this.sky({ clock: 0.56, night: 0, storm: 0, inside: false });
     this.setQuality('high');
@@ -103,10 +109,13 @@ export class Gfx implements GfxApi {
     // dựng lại môi trường theo bậc: mỗi khung thì tốn
     const key = `${Math.round(s.clock * 48)}|${Math.round(s.storm * 6)}|${inside}`;
     if (key !== this.envAt) {
-      this.envAt = key;
-      this.scene.environment = this.probe.update({ sky: t.mid, horizon: t.horizon, ground: t.hemiGround, sunColor: t.sun, sunDir: [SUN.x, SUN.y, SUN.z] });
+      this.envAt = key; this.rooms++;
+      const now: SkyLight = { sky: t.mid.clone(), horizon: t.horizon.clone(), ground: t.hemiGround.clone(), sunColor: t.sun.clone(), sunDir: [SUN.x, SUN.y, SUN.z] };
+      if (inside) this.room = now; else this.out = now;
     }
-    this.scene.environmentIntensity = inside ? 0.25 : t.envI;
+    this.envs[inside ? 1 : 0] = inside ? 0.25 : t.envI;
+    this.scene.environment = this.air2.update(this.out ?? this.room!, this.room ?? this.out!, inside ? 1 : 0, dt, `${this.rooms}`);
+    this.scene.environmentIntensity = this.envs[0] + (this.envs[1] - this.envs[0]) * this.air2.k;
   }
   get shaker() { return this.pipe.shaker; }
   get flare() { return this.pipe.flare; }
@@ -115,9 +124,10 @@ export class Gfx implements GfxApi {
   guest(put: () => (() => void) | null): void { void this.pipe.guest(put); }
   adapt(): void { this.pipe.adapt(); }
   setQuality(q: Quality): void {
-    const { shadow, ext } = PRESETS[q], c = this.sun.shadow.camera;
+    const { shadow, ext, soft } = PRESETS[q], c = this.sun.shadow.camera;
     this.sun.shadow.mapSize.set(shadow, shadow);
     this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
+    this.sun.shadow.radius = soft;
     c.left = c.bottom = -ext; c.right = c.top = ext; c.near = 1; c.far = 140; c.updateProjectionMatrix();
     this.pipe.setQuality(q); this.resize();
   }

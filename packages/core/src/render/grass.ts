@@ -16,9 +16,12 @@ export interface Grass {
   /** vẽ bớt đi: 1 = đủ, 0 = không có cỏ */ amount(k: number): void;
   dispose(): void;
 }
+/** Khóm còn thấy được: hình cầu quanh gốc chạm vào cả sáu mặt của khung nhìn. */
+export const inView = (planes: readonly THREE.Vector4[], x: number, y: number, z: number, r: number): boolean => planes.every((p) => p.x * x + p.y * y + p.z * z + p.w > -r);
 const BLADES = 3;
 
-export function buildGrass(o: GrassOptions): Grass {
+/** Rải khóm và dựng hình một khóm, chưa có vật liệu. `place` = (x, y, z, hướng), `look` = (màu, cỡ). Bản WebGPU (`webgpu-grass.ts`) dùng chung. */
+export function scatter(o: GrassOptions): { place: Float32Array; look: Float32Array; count: number; tuft: { position: number[]; tip: number[] } } {
   const src = o.on, pos = src.attributes.position, col = src.attributes.color, idx = src.index, rand = rng(o.seed);
   const V = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], C = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
   const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), at = new THREE.Vector3(), c = new THREE.Color(), out: number[][] = [];
@@ -49,11 +52,15 @@ export function buildGrass(o: GrassOptions): Grass {
     const a = (b * Math.PI * 2) / BLADES, x = Math.cos(a), z = Math.sin(a), r = o.width * 0.7, h = o.height * (1 - b * 0.16), half = o.width / 2;
     p.push(x * r - z * half, 0, z * r + x * half, x * r + z * half, 0, z * r - x * half, x * (r + h * 0.38), h, z * (r + h * 0.38)); tip.push(0, 0, 1);
   }
-  const geo = new THREE.InstancedBufferGeometry();
+  return { place, look, count: out.length, tuft: { position: p, tip } };
+}
+
+export function buildGrass(o: GrassOptions): Grass {
+  const { place, look, count, tuft: { position: p, tip } } = scatter(o), geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(tip.flatMap(() => [0, 1, 0]), 3));
   geo.setAttribute('aTip', new THREE.Float32BufferAttribute(tip, 1));
   geo.setAttribute('aPlace', new THREE.InstancedBufferAttribute(place, 4)); geo.setAttribute('aLook', new THREE.InstancedBufferAttribute(look, 4));
-  geo.instanceCount = out.length;
+  geo.instanceCount = count;
 
   const time = { value: 0 };
   // không ghi độ sâu: lá mảnh mà vào bản đồ độ sâu thì che khuất lốm đốm và nháy khi camera nhích. Bù lại cỏ ăn luôn bóng khuất của mặt đất dưới nó
@@ -78,8 +85,8 @@ normal = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); nonPerturbedNormal 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.renderOrder = -1; // trước mọi lớp mờ khác: vòng báo, vệt trên đất nằm trên cỏ
   return {
-    mesh, count: out.length, time,
-    amount(k) { geo.instanceCount = Math.round(out.length * k); mesh.visible = geo.instanceCount > 0; },
+    mesh, count, time,
+    amount(k) { geo.instanceCount = Math.round(count * k); mesh.visible = geo.instanceCount > 0; },
     dispose() { geo.dispose(); mat.dispose(); mesh.removeFromParent(); },
   };
 }

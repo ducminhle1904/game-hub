@@ -57,7 +57,7 @@ function lay(id: string, list: Part[]): void {
 }
 /** sàn lát phiến: đá ẩm, vũng nước soi được tường, đuốc và nhân vật */
 export function pavingMat(): THREE.Material {
-  return (paving ??= shiny(stone(surface({ vertexColors: true }), { crack: 1, bump: 0.55, amount: 1 }), { amount: 1, rim: 1.4, blur: 0.5, far: 7, wet: 0.75, calm: 0.8 }));
+  return (paving ??= shiny(stone(surface({ vertexColors: true }), { crack: 1, bump: 0.55, amount: 1 }), { amount: 1, rim: 1.4, blur: 0.5, far: 7, wet: 0.75, calm: 0.8, steps: 8 }));
 }
 /** cỏ, đá vụn nhô trên ô sàn của model */
 const decos = new Map<string, Part[]>();

@@ -23,7 +23,7 @@ Số khởi điểm là ba hàng ngày, chiều, đêm của `MOODS` trong `asse
 | Sàn, tường bẹt dù đèn đã đúng | Mặt phẳng dán ảnh, không có khe cho bóng bám | Dựng khe gạch thành hình thật như `masonry.ts` của Hầm Ngục, phủ vân đá mỏng |
 
 ## Nắng, bóng, trời
-- **Độ mềm**: `sun.shadow.radius` trên 4 thì mép bóng sắc ở chân, mờ dần theo khoảng cách tới vật che (10 ở Hầm Ngục, 4,5 ở Prop Hunt, 8 ở mẫu). Từ 4 trở xuống là mờ đều, rẻ hơn (2,5 ở Câu Cá, 3 ở Đường Về).
+- **Độ mềm**: `sun.shadow.radius` trên 4 thì mép bóng sắc ở chân, mờ dần theo khoảng cách tới vật che (10 ở Hầm Ngục, 4,5 ở Prop Hunt, 6 ở Câu Cá và Đường Về mức `high`, 8 ở mẫu). Từ 4 trở xuống là mờ đều, rẻ hơn (mức thấp của hai game đó).
 - **Hướng trăng, nắng**: rọi từ sau lưng cảnh, lệch một bên, để bóng đổ về phía người xem. Rọi từ phía camera thì bóng nấp sau vật, hình bẹt.
 - **Bóng bám người chơi** phải nhích theo từng ô của bản đồ bóng, như `follow` trong mẫu, không thì mép rung khi đi.
 - **Ít thứ chuyển động** thì đặt `renderer.shadowMap.autoUpdate = false` và tự bật `needsUpdate`: Câu Cá mỗi 1/8 giây, sảnh chỉ khi cảnh đổi.
@@ -90,6 +90,6 @@ Số cho `gloss`:
 | Engine | `msaa` 2, còn lại tắt, `grow: 1` | thêm bloom, `ao: 3` nếu còn sức | `dpr` 1,25, `msaa` 4, `ao: 4`, `air`, `mirror` |
 | Game | không cỏ, bóng 1024 | nửa cỏ, bóng 2048 | đủ cỏ, bóng 2048 |
 
-Hầm Ngục ở `high` dùng `taa` thay `msaa` nên vẽ ở `dpr` 0,85 (`grow: 1.88`) mà vẫn nét. `ultra` (Prop Hunt, Hầm Ngục: `dpr` 2, `ao: 6`, bóng 4096) chỉ người chơi tự chọn, đừng đưa vào `adapt.levels`.
+Bốn game ở `high` dùng `taa` thay `msaa`: Hầm Ngục vẽ ở `dpr` 0,85 (`grow: 1.88`), ba game kia ở 1 (`grow: 1.9`), vẫn nét. `ultra` (Prop Hunt, Hầm Ngục: `dpr` 2, `ao: 6`, bóng 4096) chỉ người chơi tự chọn, đừng đưa vào `adapt.levels`.
 
 Câu Cá và Prop Hunt bỏ luôn ánh sáng trời ở `low`, đèn bán cầu gánh phần sáng đó (`skyLight` ở `prop-hunt/client/src/render/gfx.ts`).

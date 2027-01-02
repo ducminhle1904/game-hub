@@ -31,7 +31,7 @@ void main(){ vec2 q = gl_PointCoord - .5; float d = length(vec2(q.x + q.y * .6, 
   gl_FragColor = vec4(c * 1.3, vA * (1. - d * d) * .9); }`,
   }), 'homeSpores', () => {}));
   const pts = new THREE.Points(geo, spores);
-  pts.frustumCulled = false; pts.renderOrder = 3;
+  pts.frustumCulled = false; pts.renderOrder = 3; pts.userData.quick = 'true'; // bào tử bay nhanh: gộp khung tưởng là nhiễu rồi xoá mất
 
   const domeGeo = new THREE.SphereGeometry(CAMP_R, 64, 14, 0, Math.PI * 2, 0, Math.PI / 2);
   domeGeo.scale(1, 0.55, 1); domeGeo.deleteAttribute('uv');

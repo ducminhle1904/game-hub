@@ -45,9 +45,10 @@ export function unfit(scene: THREE.Object3D): string | null {
 }
 
 /** Chọn backend theo thứ trang xin và thứ đã biết về cảnh, trước khi hỏi máy. `tsl`: trang có khai phần WebGPU (`gpu` của `openPipeline`). Trả lý do khi phải dùng WebGL2. */
-export function plan(want: Backend, tsl: boolean, scene: THREE.Object3D): string | null {
+export function plan(want: Backend, tsl: boolean, scene: THREE.Object3D, glsl = false): string | null {
   if (want === 'webgl2') return 'trang chọn WebGL2';
   if (!tsl) return 'trang chưa có bước chỉnh màu viết bằng TSL';
+  if (glsl) return null; // trang chịu cho vật liệu GLSL đi qua bộ dịch
   const bad = unfit(scene);
   return bad && `cảnh còn vật liệu GLSL (${bad})`;
 }

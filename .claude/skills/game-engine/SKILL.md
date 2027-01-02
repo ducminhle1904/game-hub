@@ -14,7 +14,8 @@ Engine ở đây là **lớp vẽ**: nhận `scene` và `camera` của three.js 
 | Che khuất, ánh sáng dội, bóng của đèn, bloom, khử răng cưa, theo từng mức | Cỏ (`buildGrass`), lá cho nắng xuyên (`LEAFY`), bóng mây (`CLOUD`) |
 | Máy thu hồi GPU thì tự dựng lại, hoặc báo người chơi | Ánh sáng trời (`createEnvMap`), độ tươi của màu (`vivid`) |
 | Rung, giật camera (`pipe.shaker`), ánh chớp và sóng ép (`pipe.flare`): không có cú nào thì không tốn gì | Bảng khoảnh khắc (`createJuice`): camera, chớp, nhạc cùng phản ứng với một cú |
-| | Gộp khung cho hết răng cưa (`taa`), nhoè chuyển động (`shutter`), bóng thật của đuốc (`ao.maps`): mới có Hầm Ngục dùng, ở `high` và `ultra` |
+| | Gộp khung cho hết răng cưa (`taa`), nhoè chuyển động (`shutter`), bóng thật của đuốc (`ao.maps`), ở `high` và `ultra` |
+| | Bóng nắng hai tầng (`farSun`), mắt quen sáng tối (`eye`), ánh sáng trời chuyển vùng (`SkyBlend`) |
 
 | Việc | Đọc |
 |---|---|

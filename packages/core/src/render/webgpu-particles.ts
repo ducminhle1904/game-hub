@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, cos, dot, exp, float, floor, fract, instanceIndex, instancedArray, int, length, max, min, mix, mod, positionGeometry, pow, select, sin, smoothstep, step, uint, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { SH, type Spec } from './particles.ts';
+import { veil } from './webgpu-material.ts';
 
 /** mỗi hạt năm vec4: (chỗ, tuổi) (vận tốc, đời) (rơi, cản, cỡ đầu, cỡ cuối) (màu đầu, độ đậm) (màu cuối, kiểu) */ const ROWS = 5;
 /** số hạt sinh nhiều nhất trong một khung; dư thì bỏ */ const BURST = 512;
@@ -40,7 +41,7 @@ export class GpuParticles {
     const A = pos.toAttribute(), V = vel.toAttribute(), F = form.toAttribute(), C0 = from.toAttribute(), C1 = to.toAttribute();
     const kind = floor(C1.w), seed = fract(C1.w).mul(1.0001), shape = mod(kind, 8), long = mod(floor(kind.div(8)), 2), u = A.w.div(max(V.w, 1e-4)).clamp(0, 1), live = V.w.greaterThan(0).and(A.w.greaterThanEqual(0));
     const q = varying(positionGeometry.xy.mul(2)), s = varying(shape), rnd = varying(seed);
-    const mat = new THREE.NodeMaterial(); mat.transparent = true; mat.depthWrite = false; mat.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending; mat.fog = false; mat.lights = false;
+    const mat = veil(new THREE.NodeMaterial()); mat.transparent = true; mat.depthWrite = false; mat.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending; mat.fog = false; mat.lights = false;
     mat.vertexNode = Fn(() => {
       const size = select(live, mix(F.z, F.w, u), float(0)), corner = positionGeometry.xy.mul(size).mul(vec2(1, attribute('aTall', 'float'))), view = cameraViewMatrix.mul(vec4(A.xyz, 1)).toVar(), d = cameraViewMatrix.mul(vec4(V.xyz, 0)).xy.toVar(), l = length(d).toVar(), a = seed.mul(6.2831), c = cos(a), n_ = sin(a);
       const dir = select(l.greaterThan(1e-4), d.div(max(l, 1e-4)), vec2(0, 1)), run = vec2(dir.y, dir.x.negate()).mul(corner.x).add(dir.mul(corner.y)), spun = vec2(c.mul(corner.x).sub(n_.mul(corner.y)), n_.mul(corner.x).add(c.mul(corner.y)));
@@ -50,7 +51,7 @@ export class GpuParticles {
     const fade = varying(vec4(mix(C0.xyz, C1.xyz, u), C0.w.mul(min(1, u.mul(12))).mul(float(1).sub(u.mul(u)))));
     const hash = (p: THREE.Node<'vec2'>) => fract(sin(dot(p, vec2(41.3, 289.1))).mul(43758.5));
     const noise = Fn(([p]: [THREE.Node<'vec2'>]) => { const i = floor(p), f = fract(p), k = f.mul(f).mul(float(3).sub(f.mul(2))); return mix(mix(hash(i), hash(i.add(vec2(1, 0))), k.x), mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), k.x), k.y); });
-    mat.fragmentNode = Fn(() => {
+    mat.outputNode = Fn(() => {
       const r_ = length(q), a = float(0).toVar(), c = fade.xyz.toVar(), k = int(s.add(0.5)).toVar(), x = abs(q.x), y = abs(q.y);
       If(k.equal(SH.GLOW), () => { a.assign(pow(max(0, float(1).sub(r_)), 2)); })
         .ElseIf(k.equal(SH.SPARK), () => { a.assign(pow(max(0, float(1).sub(x)).mul(max(0, float(1).sub(q.y.mul(q.y)))), 2)); c.addAssign(pow(a, 3).mul(0.6)); })

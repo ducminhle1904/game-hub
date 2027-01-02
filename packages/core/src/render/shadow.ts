@@ -1,6 +1,7 @@
 // Bóng nắng: mềm dần theo khoảng cách tới vật che (sát chân thì sắc, tán cây hay mái cao thì mờ) và bóng mây trôi trên mặt đất.
 // Vá đoạn tính nắng của three một lần cho cả trang, nên mọi vật liệu có sẵn đều được hưởng.
 import * as THREE from 'three';
+import { FAR_SUN } from './cascade.ts';
 
 /**
  * Bóng mây của đèn hướng có đổ bóng. Vật liệu giữ chung đúng object này nên ghi vào là ăn ngay, không biên dịch lại.
@@ -25,7 +26,8 @@ const SOFT = `
 			return s / 12.;
 		}
 `;
-const CLOUD_PARS = `
+/** `cloudShade(at, toSun)`: phần nắng còn lại sau bóng mây, bóng lá */
+export const CLOUD_PARS = `
 uniform vec4 uCloud; vec3 leafSun;
 float cloudHash( vec2 p ) { p = fract( p * vec2( .1031, .1137 ) ); p += dot( p, p.yx + 19.19 ); return fract( ( p.x + p.y ) * p.x ); }
 float cloudNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); return mix( mix( cloudHash( i ), cloudHash( i + vec2( 1., 0. ) ), f.x ), mix( cloudHash( i + vec2( 0., 1. ) ), cloudHash( i + 1. ), f.x ), f.y ); }
@@ -48,9 +50,30 @@ const LEAF_LIT = `		{ float shade = cloudShade( geometryPosition, directLight.di
 		#endif
 		}
 `;
+/** Tầng bóng xa (`cascade.ts`). `near`: kết quả và toạ độ trong bản đồ gần; sát mép bản đồ gần thì chuyển dần sang bản đồ xa, nên không thấy ranh giới. */
+const FAR_PARS = `
+uniform highp sampler2DShadow tFarSun; uniform mat4 uFarSun; uniform vec4 uFarOn;
+float farSun( float near, vec4 coord ) {
+	if ( uFarOn.x < .5 ) return near;
+	vec3 c = coord.xyz / coord.w, e = abs( c - .5 ) * 2.; float k = c.z > 1. ? 1. : smoothstep( .8, .97, max( e.x, e.y ) );
+	if ( k <= 0. ) return near;
+	vec3 f = ( uFarSun * vec4( c, 1. ) ).xyz; e = abs( f - .5 ) * 2.;
+	if ( f.z > 1. || max( e.x, e.y ) >= 1. ) return mix( near, 1., k );
+	float s = 0., px = uFarOn.y * 1.3; f.z -= uFarOn.z;
+	s += texture( tFarSun, f ) * 2. + texture( tFarSun, f + vec3( px, px * .4, 0. ) ) + texture( tFarSun, f + vec3( - px * .4, px, 0. ) ) + texture( tFarSun, f - vec3( px, px * .4, 0. ) ) + texture( tFarSun, f - vec3( - px * .4, px, 0. ) );
+	return mix( near, mix( s / 6., 1., smoothstep( .9, 1., max( e.x, e.y ) ) ), k );
+}
+`;
+/** chỉ đèn hướng đầu tiên có bóng là nắng; ngoặc riêng vì three trải vòng lặp ra thành nhiều bản liền nhau */
+const cascade = (line: string): string => `{ ${line.trim().replace('directLight.color *=', 'float sunIn =')}
+		#if UNROLLED_LOOP_INDEX == 0
+			if ( receiveShadow ) sunIn = farSun( sunIn, vDirectionalShadowCoord[ i ] );
+		#endif
+		directLight.color *= sunIn; }
+`;
 type Chunks = Pick<typeof THREE.ShaderChunk, 'shadowmap_pars_fragment' | 'lights_pars_begin' | 'lights_fragment_begin'>;
-/** Trả false khi mã nguồn của three đã khác, lúc đó nắng giữ nguyên như cũ. */
-export function patchSun(chunks: Chunks = THREE.ShaderChunk): boolean {
+/** `far`: trang có tầng bóng xa (`PipelineOptions.farSun`). Trang không có thì không khai bản đồ đó: mỗi vật liệu chỉ được 16 chỗ đọc ảnh. Trả false khi mã nguồn của three đã khác, lúc đó nắng giữ nguyên như cũ. */
+export function patchSun(chunks: Chunks = THREE.ShaderChunk, far = false): boolean {
   const src = chunks.shadowmap_pars_fragment, loop = chunks.lights_fragment_begin;
   if (src.includes('softShadow(')) return true;
   const head = 'float getShadow( sampler2DShadow shadowMap', body = /shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5, phi \)[\s\S]*?\) \* 0\.2;/;
@@ -62,10 +85,10 @@ export function patchSun(chunks: Chunks = THREE.ShaderChunk): boolean {
 					vec2 slope = abs( det ) < 1e-14 ? vec2( 0. ) : vec2( dv.y * du.z - du.y * dv.z, du.x * dv.z - dv.x * du.z ) / det;
 					shadow = softShadow( shadowMap, shadowCoord.xyz, texelSize, shadowRadius, slope );
 				} else ${pcf}`);
-  chunks.lights_pars_begin += CLOUD_PARS;
+  chunks.lights_pars_begin += CLOUD_PARS + (far ? FAR_PARS : '');
   // đèn điểm ngoài tầm: three vẫn tính trọn phần phản xạ rồi nhân với 0. Cảnh nhiều đuốc thì đó là phần lớn công tô
-  chunks.lights_fragment_begin = loop.replace(sun, (l) => `\n${LEAF_OPEN}${l}${LEAF_LIT}`).replace(lamp, '$1if ( directLight.visible ) { $2 }');
+  chunks.lights_fragment_begin = loop.replace(sun, (l) => `\n${LEAF_OPEN}${far ? cascade(l) : l}${LEAF_LIT}`).replace(lamp, '$1if ( directLight.visible ) { $2 }');
   // object thường thì three chỉ chép tham chiếu khi tạo vật liệu: mọi vật liệu cùng đọc một chỗ
-  for (const k of ['standard', 'physical', 'lambert', 'phong', 'toon'] as const) THREE.ShaderLib[k].uniforms.uCloud = { value: CLOUD };
+  for (const k of ['standard', 'physical', 'lambert', 'phong', 'toon'] as const) Object.assign(THREE.ShaderLib[k].uniforms, { uCloud: { value: CLOUD } }, far ? { tFarSun: { value: FAR_SUN.map }, uFarSun: { value: FAR_SUN.matrix }, uFarOn: { value: FAR_SUN.on } } : {});
   return true;
 }

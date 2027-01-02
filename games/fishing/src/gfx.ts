@@ -3,16 +3,19 @@ import * as THREE from 'three';
 import { skyProbe, type SkyLight } from '@hub/core/render/env.ts';
 import { createPipeline, type Preset } from '@hub/core/render/pipeline.ts';
 import type { Air } from '@hub/core/render/post.ts';
+import { snapTo } from '@hub/core/render/cascade.ts';
 import { CLOUD } from '@hub/core/render/shadow.ts';
 import { smooth } from '@hub/core/math.ts';
 import type { Env, Gfx, Quality } from './contracts.ts';
 import { HALOS } from './world/lamps.ts';
 import { ATMOS, applyEnv } from './world/atmos.ts';
 
-const PRESETS: Record<Quality, Preset & { shadow: number; every: number }> = {
-  low: { dpr: 1, grow: 1, ao: 0, bloom: false, msaa: 2, shadow: 1024, every: 0.5 },
-  medium: { dpr: 1, ao: 3, bloom: true, msaa: 2, shadow: 2048, every: 0.125 },
-  high: { dpr: 1.25, ao: 4, bloom: true, msaa: 4, air: true, mirror: true, shadow: 2048, every: 0.125 },
+/** `near`: nửa bề rộng bản đồ bóng của đèn nắng (m), `soft`: bề rộng vùng nửa tối. Mức có `far` thì bản đồ này chỉ lo quanh người chơi, phần còn lại của đảo và vịnh ở tầng xa */
+const PRESETS: Record<Quality, Preset & { shadow: number; every: number; near: number; soft: number }> = {
+  low: { dpr: 1, grow: 1, ao: 0, bloom: false, msaa: 2, shadow: 1024, every: 0.5, near: 40, soft: 2.5 },
+  medium: { dpr: 1, ao: 3, bloom: true, msaa: 2, shadow: 2048, every: 0.125, near: 40, soft: 2.5 },
+  // gộp khung dựng lại chi tiết từ nhiều khung: vẽ ở mật độ 1 rồi phóng lên
+  high: { dpr: 1, grow: 1.9, ao: 4, bloom: true, msaa: 0, taa: true, air: true, mirror: true, eye: true, shadow: 2048, far: 2048, every: 0.125, near: 18, soft: 6 },
 };
 
 /** phần cỏ được vẽ theo mức */
@@ -41,7 +44,7 @@ export function createGfx(canvas: HTMLCanvasElement, o: { restored?(): void; sav
   sun.target.position.set(0, 0, -5); sun.position.copy(sun.target.position).addScaledVector(lightDir, 80);
   sun.castShadow = true;
   const sc = sun.shadow.camera; sc.left = sc.bottom = -40; sc.right = sc.top = 40; sc.near = 20; sc.far = 150;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.06; sun.shadow.radius = 2.5;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.06;
   scene.add(sun, sun.target, hemi);
 
   const air = { lamps: 0.012, extra: HALOS, sun: { light: sun, density: 0.03, far: 60, top: 8, thin: 0.1, focus: 0.6, glow: 0.05 } } satisfies Air;
@@ -52,7 +55,9 @@ export function createGfx(canvas: HTMLCanvasElement, o: { restored?(): void; sav
     size: () => [canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight],
     ao: { color: 0x2a1f55, radius: 1.4, power: 1.9, thickness: 0.6, reach: 3, bounce: 0.35, edge: 0.5, lamps: 0.7, water: 0 },
     bloom: { intensity: 0.7, threshold: 1.05, smoothing: 0.2, radius: 0.65 },
-    air,
+    air, farSun: { light: sun, ext: 72, every: 2 },
+    // chỉ nhích nhẹ: đêm vẫn phải ra đêm, trưa nắng vẫn chói
+    eye: { key: 0.3, amount: 0.3, min: 0.86, max: 1.16, brighten: 1.6, darken: 0.7 },
     clarity: 0.12,
     grade: { glsl: GRADE },
     adapt: { minScale: 0.6, hold: 3, levels: ['low', 'medium', 'high'] },
@@ -82,9 +87,22 @@ export function createGfx(canvas: HTMLCanvasElement, o: { restored?(): void; sav
     scene.environment = probe.update(light);
   };
 
+  /** tâm bản đồ bóng gần: trước mặt người chơi, khoá theo ô bóng. Mức không có tầng xa thì đứng yên giữa đảo như cũ */
+  const lastAt = new THREE.Vector3(1e9, 0, 0), ahead = new THREE.Vector3();
+  const follow = () => {
+    const { far, near, shadow } = pipe.preset;
+    if (far) { camera.getWorldDirection(ahead); ahead.y = 0; ahead.normalize().multiplyScalar(near * 0.55); ahead.x += camera.position.x; ahead.z += camera.position.z; } else ahead.set(0, 0, -5);
+    snapTo(ahead, lightDir, (near * 2) / shadow, sun.target.position);
+    sun.position.copy(sun.target.position).addScaledVector(lightDir, 80); sun.target.updateMatrixWorld();
+    // đi quá nửa mép bản đồ thì vẽ lại ngay, không chờ nhịp
+    if (ahead.distanceTo(lastAt) > near * 0.12) { lastAt.copy(ahead); renderer.shadowMap.needsUpdate = true; }
+  };
+
   /** phần của game theo mức đang chạy, có thể thấp hơn mức đã chọn sau khi mất context */
   const applyLevel = () => {
     const { level, preset } = pipe; ATMOS.lowFx = level === 'low'; ATMOS.grass = GRASS[level];
+    const c = sun.shadow.camera;
+    c.left = c.bottom = -preset.near; c.right = c.top = preset.near; c.updateProjectionMatrix(); sun.shadow.radius = preset.soft; lastAt.set(1e9, 0, 0);
     if (sun.shadow.mapSize.x !== preset.shadow) { sun.shadow.mapSize.setScalar(preset.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     if (level === 'low') dropSky();
     renderer.shadowMap.needsUpdate = true;
@@ -99,7 +117,7 @@ export function createGfx(canvas: HTMLCanvasElement, o: { restored?(): void; sav
     render(dt) {
       if (pipe.lost) return;
       if (dt > 0) pipe.adapt();
-      shadowT -= dt;
+      follow(); shadowT -= dt;
       if (shadowT <= 0) { shadowT = pipe.preset.every; renderer.shadowMap.needsUpdate = true; }
       pipe.render(dt);
       last.calls = renderer.info.render.calls; last.tris = renderer.info.render.triangles; last.scale = pipe.scale;
@@ -109,7 +127,7 @@ export function createGfx(canvas: HTMLCanvasElement, o: { restored?(): void; sav
       // chỉ xoay đèn khi lệch đủ nhiều: bóng đổ không rung theo từng khung
       if (lightDir.angleTo(ATMOS.light) > 0.001) {
         const jump = lightDir.angleTo(ATMOS.light) > 0.05;
-        lightDir.copy(ATMOS.light); sun.position.copy(sun.target.position).addScaledVector(lightDir, 80);
+        lightDir.copy(ATMOS.light);
         if (jump) renderer.shadowMap.needsUpdate = true;
       }
       sun.color.copy(ATMOS.sunColor); sun.intensity = ATMOS.sunPower;

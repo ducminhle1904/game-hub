@@ -7,7 +7,8 @@ import { Governor } from './governor.ts';
 import { Flare } from './flare.ts';
 import { contextAlive, pickPower } from './ios.ts';
 import { Ceiling, LossWatch, lossDetail, type LossCause } from './loss.ts';
-import { Post, type Air, type Ao, type Bloom, type Grade } from './post.ts';
+import { FarSun, type FarSunOptions } from './cascade.ts';
+import { Post, type Air, type Ao, type Bloom, type Eye, type Grade } from './post.ts';
 import { alphaProbe } from './probe.ts';
 import { Shaker } from './shake.ts';
 import { CLOUD, patchSun } from './shadow.ts';
@@ -22,6 +23,8 @@ export interface Preset {
   /** gộp các khung liên tiếp: hết răng cưa và lấm tấm, nét hơn cỡ bộ đệm vẽ. Đã có nó thì `msaa` để 0 tới 2. */ taa?: boolean;
   /** nhoè chuyển động, cần `taa`: màn trập mở bao nhiêu giây */ shutter?: number;
   /** cạnh bản đồ bóng của đuốc (`ao.maps`), điểm ảnh; không khai là mức này không có */ maps?: number;
+  /** cạnh bản đồ bóng nắng tầng xa (`farSun`), điểm ảnh; không khai là mức này chỉ có tầng gần */ far?: number;
+  /** mắt quen dần với sáng tối (`eye`) */ eye?: boolean;
   /** cỡ bóng đổ lớn nhất của mức này: sau sự cố core tự hạ đèn trong cảnh xuống cỡ này */ shadow?: number;
 }
 export interface PipelineOptions<Q extends string, P extends Preset> {
@@ -33,6 +36,9 @@ export interface PipelineOptions<Q extends string, P extends Preset> {
   ao: Ao;
   bloom: Bloom;
   /** quầng đèn và vệt nắng; mức nào bật thì khai `air: true` ở preset */ air?: Air;
+  /** bóng nắng hai tầng cho bản đồ rộng (`cascade.ts`); mức nào có thì khai `far` ở preset */ farSun?: FarSunOptions;
+  /** tự chỉnh độ phơi sáng khi đi giữa chỗ nắng và chỗ tối; mức nào bật thì khai `eye: true` ở preset */ eye?: Eye;
+  /** game uốn cong mặt đất lúc vẽ: mỗi điểm hạ xuống `bend` nhân bình phương quãng ngang tới camera. Khai ra để bóng đèn, vệt nắng, gộp khung tính đúng chỗ */ bend?: number;
   /** độ nổi khối, 0..0,3 */ clarity?: number;
   grade: Grade;
   /** `levels`: các mức được đề nghị chuyển qua lại, từ nhẹ tới nặng */
@@ -50,7 +56,7 @@ const readLoss = (): { cap?: unknown; times?: unknown } => { try { return JSON.p
 
 export function createPipeline<Q extends string, P extends Preset>(o: PipelineOptions<Q, P>) {
   const { scene, camera } = o;
-  if (!patchSun()) console.warn('three đã đổi mã tính nắng, không vá được: mất bóng mềm và bóng mây');
+  if (!patchSun(THREE.ShaderChunk, !!o.farSun)) console.warn('three đã đổi mã tính nắng, không vá được: mất bóng mềm và bóng mây');
   const past = readLoss(), { levels } = o.adapt, watch = new LossWatch(), off = new AbortController();
   // mức ngoài danh sách tự chuyển là mức nặng hơn, chỉ do người chơi chọn
   const top = new Ceiling<Q>([...levels, ...(Object.keys(o.presets) as Q[]).filter((q) => !levels.includes(q))], past.cap);
@@ -88,7 +94,7 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   const compile = renderer.compile;
   renderer.compile = (...a) => (down() ? new Set() : compile.apply(renderer, a));
 
-  const stream = new Stream(renderer, scene, camera), shaker = new Shaker(), flare = new Flare();
+  const farSun = o.farSun ? new FarSun(renderer, scene, o.farSun) : null, stream = new Stream(renderer, scene, camera), shaker = new Shaker(), flare = new Flare();
   let suggested: Q | null = null, drawn = false, /** số lượt `settle` đang chờ */ settling = 0;
   let preset = o.presets[level], post: Post | null = null, lastFrame = 0, work = 0;
   /** hậu kỳ của mức vừa chọn, đang chuẩn bị shader: bộ cũ vẽ tiếp tới lúc nó xong nên đổi mức không khựng, không chớp */ let next: Post | null = null;
@@ -115,10 +121,10 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   });
   const build = () => {
     if (down()) return; // có lại context thì dựng
-    next?.dispose(); next = null;
+    next?.dispose(); next = null; farSun?.resize(preset.far ?? 0);
     const fresh = new Post(renderer, scene, camera, {
       msaa: preset.msaa, ao: preset.ao ? { ...o.ao, steps: preset.ao, mapSize: preset.maps ?? 0 } : null, bloom: preset.bloom ? o.bloom : null, air: preset.air && o.air ? o.air : null,
-      clarity: preset.bloom ? o.clarity ?? 0 : 0, tilt: preset.tilt === true, mirror: preset.mirror === true, grade: o.grade, taa: preset.taa === true, shutter: preset.taa ? preset.shutter ?? 0 : 0,
+      eye: preset.eye && o.eye ? o.eye : null, clarity: preset.bloom ? o.clarity ?? 0 : 0, tilt: preset.tilt === true, mirror: preset.mirror === true, grade: o.grade, bend: o.bend ?? 0, taa: preset.taa === true, shutter: preset.taa ? preset.shutter ?? 0 : 0,
     });
     if (post?.ready) { next = fresh; next.size(16, 16); return; }
     post?.dispose(); post = fresh; fit();
@@ -245,7 +251,7 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
     },
     /** đang không vẽ được */ get lost() { return down(); },
     /** Trang tự bỏ cảnh: gọi trước `forceContextLoss()` để không bị coi là sự cố. */
-    dispose() { off.abort(); clearInterval(timer); hide?.(); next?.dispose(); stream.dispose(); },
+    dispose() { off.abort(); clearInterval(timer); hide?.(); next?.dispose(); farSun?.dispose(); stream.dispose(); },
   };
   // công cụ quay phim, chụp ảnh không biết trang nào giữ pipeline ở đâu: tìm qua canvas để chờ `settle`
   return Object.assign(o.canvas, { pipe: api }).pipe;
@@ -258,7 +264,7 @@ export type Pipe<Q extends string, P extends Preset> = ReturnType<typeof createP
  * `chosen` báo đã chọn gì, và vì sao không phải WebGPU.
  */
 export async function openPipeline<Q extends string, P extends Preset>(o: PipelineOptions<Q, P> & { backend?: Backend; gpu?: GpuPart; chosen?(backend: 'webgpu' | 'webgl2', why: string | null): void }): Promise<Pipe<Q, P> | GpuPipe<Q, P>> {
-  let why = plan(o.backend ?? 'auto', !!o.gpu, o.scene);
+  let why = plan(o.backend ?? 'auto', !!o.gpu, o.scene, o.gpu?.glsl);
   if (why === null) {
     const got = await probeGpu();
     if (got.ok) {

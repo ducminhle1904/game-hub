@@ -1,5 +1,6 @@
 // Tường che nhân vật: tường và đồ treo nằm về phía camera thì hạ thấp (chỉ ở lượt vẽ màu, bóng vẫn đổ đủ), phần còn lọt vào giữa camera và người thì khoét chấm.
 import * as THREE from 'three';
+import { SIFT } from '@hub/core/render/temporal.ts';
 import { BASE } from './looks.ts';
 
 /** Uniform dùng chung cho mọi vật liệu của cảnh, Stage cập nhật mỗi khung. */
@@ -19,7 +20,7 @@ export const U = {
   rim: { value: new THREE.Vector3(...BASE.rim) }, cap: { value: new THREE.Vector3(...BASE.cap) }, unseen: { value: new THREE.Vector3(...BASE.unseen) },
   ray: { value: new THREE.Vector3(...BASE.shaft.ray) }, pool: { value: new THREE.Vector3(...BASE.shaft.pool) }, spark: { value: new THREE.Vector3(...BASE.shaft.spark) }, dust: { value: new THREE.Vector3(...BASE.shaft.dust) },
   /** lượng mưa 0..1 */ rain: { value: 0 },
-  /** hoa văn chấm đang dời bao nhiêu ô, gfx.ts ghi */ sift: { value: new THREE.Vector2() },
+  /** hoa văn chấm đang dời bao nhiêu ô, core ghi */ sift: SIFT,
 };
 /** phần cỏ được vẽ theo mức đồ hoạ, gfx.ts ghi */
 export const DETAIL = { grass: 1 };

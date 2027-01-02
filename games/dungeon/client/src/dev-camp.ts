@@ -16,7 +16,7 @@ const v = (q.get('v') ?? 'menu') as CampView, me = (q.get('me') ?? 'warrior') as
 if (q.has('shot')) document.body.classList.add('shot');
 if (q.has('calm')) document.getElementById('ui')!.classList.add('calm');
 
-const gfx = new Gfx(document.getElementById('c') as HTMLCanvasElement), fx = new Fx();
+const gfx = await Gfx.open(document.getElementById('c') as HTMLCanvasElement), fx = new Fx();
 const juice = createJuice({ pipe: gfx, camera: gfx.camera, moments: CAMP_MOMENTS, ear: () => camp.focus, amount: () => 1, calm: () => q.has('calm') });
 const camp: Camp = new Camp(fx, juice);
 gfx.scene.add(fx.root, camp.root);

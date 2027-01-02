@@ -187,11 +187,12 @@ void main(){
     float streak = smoothstep(.6, .95, noise(q * vec2(.18, 1.5) - vec2(uT * .45, 0.))) * .12;
     capF = min(top * 1.15 + streak, .92) * cap * step(1.5, d) * smoothstep(6., 16., dist) * (1. - smoothstep(40., 90., dist));
   }
-  // vòng bọt quanh cọc cầu
+  // vòng bọt quanh cọc cầu; mép rộng cỡ một điểm ảnh, không thì gãy bậc khi mặt nước trôi
+  float pw = clamp(px * .5, .004, .06);
   if (posts) {
     for (int i = 0; i < ${MAXP}; i++) {
       float pd = length(vW.xz - uPosts[i]) + wob * .12;
-      float ring = step(pd, .27) + step(abs(pd - .42 - .06 * sin(uT * 1.6 + float(i))), .025) * step(.45, br);
+      float ring = 1. - smoothstep(.27 - pw, .27 + pw, pd) + (1. - smoothstep(.025, .025 + pw * 2., abs(pd - .42 - .06 * sin(uT * 1.6 + float(i))))) * smoothstep(.42, .48, br);
       foam = max(foam, min(ring, 1.) * .9 * (1. - step(.3, uSwap)));
     }
   }
