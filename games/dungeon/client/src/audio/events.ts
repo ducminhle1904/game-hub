@@ -5,10 +5,10 @@ import { DEBT, LITTER } from '../../../shared/fox.ts';
 import { CUES } from '../../../shared/tricks.ts';
 import type { ClassId, Elem, EnemyKind, GameEvent, Slot, V2 } from '../../../shared/types.ts';
 
-export type Cue = [k: SoundKey, at: V2 | null, vol?: number, rate?: number];
+export type Cue = [k: SoundKey, at: V2 | null, vol?: number, rate?: number, o?: { /** hẹn sau từng này giây */ delay?: number; /** tên để tắt giữa chừng */ tag?: string }];
 export interface CueCtx {
   clsOf(id: number): ClassId; at(id: number, foe: boolean): V2 | null; me: number;
-  /** đếm nốt để đi theo thang âm */ notes?: number; /** suy đòn trúng là của vũ khí nào; `now` giây */ hits?: WeaponHits; now?: number; swings?: number; /** loài quái theo id và vùng báo trước đang chờ, giữ giữa các sự kiện */ foes: Map<number, EnemyKind>; teles: Map<number, { x: number; z: number; big: boolean; /** cú đáp của quái nhảy bổ */ leap?: boolean }>;
+  /** đếm nốt để đi theo thang âm */ notes?: number; /** suy đòn trúng là của vũ khí nào; `now` giây */ hits?: WeaponHits; now?: number; swings?: number; /** loài quái theo id và vùng báo trước đang chờ, giữ giữa các sự kiện */ foes: Map<number, EnemyKind>; /** giờ server của sự kiện */ server?: number; /** vòm Gánh Trời đang đỡ, theo id người gánh; `until` theo `now` */ domes?: Map<number, { x: number; z: number; r: number; until: number }>; /** tắt tiếng có tên bắt đầu bằng `tag` */ stop?(tag: string): void; teles: Map<number, { x: number; z: number; big: boolean; /** cú đáp của quái nhảy bổ */ leap?: boolean }>;
 }
 
 const CAST: Record<Elem, SoundKey> = { fire: 'castFire', ice: 'castIce', shock: 'castShock' };
@@ -16,12 +16,12 @@ export function skill(cls: ClassId, s: Slot, n: number, el: Elem | undefined): S
   if (s === 'a') return atkSound(cls, n, el);
   if (cls === 'warrior') return ({ b: 'shieldUp', q: 'bash', r: 'warcry' } as const)[s];
   if (cls === 'mage') return s === 'b' ? 'swapElem' : s === 'r' ? 'sunCall' : CAST[el ?? 'fire'];
-  if (cls === 'heracles') return s === 'b' ? (n ? 'throw' : 'carry') : s === 'q' ? 'bossSlam' : 'lionRoar';
+  if (cls === 'heracles') return s === 'b' ? (n ? 'throw' : 'carry') : s === 'q' ? 'clubSmash' : 'dome';
   if (cls === 'orpheus') return ({ b: 'lyre', q: 'lyre', r: 'echo' } as const)[s];
   if (cls === 'perseus') return ({ b: 'cloak', q: 'mirror', r: 'plunge' } as const)[s];
   if (cls === 'odysseus') return ({ b: 'oil', q: 'creak', r: 'creak' } as const)[s];
   if (cls === 'circe') return ({ b: 'pour', q: 'hex', r: 'growl' } as const)[s];
-  if (cls === 'medusa') return s === 'r' ? 'petrify' : 'snake';
+  if (cls === 'medusa') return s === 'r' ? (n ? 'gorgon' : 'unveil') : s === 'q' ? 'asps' : 'snake';
   if (cls === 'healer') return ({ b: 'tether', q: 'spring', r: 'dawn' } as const)[s];
   return ({ b: 'apple', q: 'mark', r: 'rain' } as const)[s];
 }
@@ -38,6 +38,11 @@ function foxCues(e: Extract<GameEvent, { k: 'fox' }>): Cue[] {
   if (e.what === 'kieu') { if (e.n === LITTER.home) return [['foxLaugh', null, 0.9]]; const k = KIEU_CUE[(['wait', 'go', 'stop', 'back'] as const)[e.n]]; return k ? [[k[0], p, k[1], k[2]]] : []; }
   return ({ toss: [['foxLaugh', p, 0.7, 1.1]], open: [['foxYelp', p, 1]], ring: [['lionRoar', p, 1]], hide: [['smoke', p, 1, 1.3]], flee: [['foxYelp', p, 0.9, 1.4], ['flood', null, 0.8]] } as Partial<Record<typeof e.what, Cue[]>>)[e.what] ?? [];
 }
+/** ba nhịp đầu của Giữ Nhịp đi lên dần */
+const BEAT = [1, 9 / 8, 5 / 4];
+/** còn dưới từng này giây là tin huỷ (`until` <= giờ lúc phát tin, giờ vẽ trễ hơn một chút) */
+const CANCELLED = 0.3;
+
 export function cues(e: GameEvent, c: CueCtx): Cue[] {
   const xz = (x: number, z: number): V2 => ({ x, z });
   switch (e.k) {
@@ -50,6 +55,8 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'skill': {
       c.hits?.event(e, c.now ?? 0);
       const k = skill(c.clsOf(e.id), e.s, e.n, e.el);
+      // hai tiếng này phát theo sự kiện riêng 'dome', 'asps'
+      if (k === 'dome' || k === 'asps') return [];
       // nốt nhạc lên rồi xuống theo thang ngũ cung; khúc ru trầm hơn
       const rate = k === 'note' ? SCALE[(c.notes = (c.notes ?? -1) + 1) % SCALE.length] : k === 'lyre' && e.s === 'q' ? 0.75 : 1;
       return [[k, xz(e.x, e.z), k === 'note' ? 0.7 : 1, rate]];
@@ -65,7 +72,30 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
       c.teles.delete(e.tid);
       return t && e.hit && t.leap ? [['bossSlam', t, 0.6, 1.3]] : t && e.hit && t.big ? [['bossSlam', t]] : [];
     }
-    case 'leap': { const t = c.teles.get(e.tid); if (t) t.leap = true; return []; }
+    case 'leap': {
+      const t = c.teles.get(e.tid);
+      if (t) t.leap = true;
+      const p = e.toss ? c.at(e.id, true) : null;
+      return e.toss ? [['tossUp', p], ['tossDown', p, 1, 1, { delay: e.t1 - e.t0, tag: `toss:${e.id}` }]] : [];
+    }
+    case 'quake': return [['quake', xz(e.x + Math.sin(e.yaw) * e.l / 2, e.z + Math.cos(e.yaw) * e.l / 2)]];
+    case 'dome': {
+      const left = e.until - (c.server ?? 0);
+      if (left < CANCELLED) { c.domes?.delete(e.id); c.stop?.(`dome:${e.id}`); return []; }
+      c.domes?.set(e.id, { x: e.x, z: e.z, r: e.r, until: (c.now ?? 0) + left });
+      return [['dome', xz(e.x, e.z), 1, 1, { tag: `dome:${e.id}` }]];
+    }
+    case 'skyfall': c.domes?.delete(e.id); c.stop?.(`dome:${e.id}`); return [['skyfall', xz(e.x, e.z)]];
+    case 'asps': {
+      const n = e.at.length;
+      return [['asps', n ? xz(e.at.reduce((s, q) => s + q.x, 0) / n, e.at.reduce((s, q) => s + q.z, 0) / n) : xz(e.x, e.z), 1, 1, { tag: `asps:${e.id}` }]];
+    }
+    case 'beat': { const p = e.id === c.me ? null : xz(e.x, e.z), v = e.id === c.me ? 1 : 0.7; return [e.n === 3 ? ['beatRing', p, v] : ['beat', p, v, BEAT[e.n]]]; }
+    case 'river': return [['river', xz(e.x + Math.sin(e.yaw) * e.l / 2, e.z + Math.cos(e.yaw) * e.l / 2), 1, 1, { tag: `river:${e.id}` }]];
+    case 'train':
+      if (e.until - (c.server ?? 0) < CANCELLED) { c.stop?.(`train:${e.id}`); return []; }
+      return [['train', e.id === c.me ? null : c.at(e.id, false), 1, 1, { tag: `train:${e.id}` }]];
+    case 'infuse': return [['infuse', null]];
     case 'zone': return e.kind === 'oil' ? [['oil', xz(e.x, e.z), 0.6]] : e.kind === 'fire' ? [['blaze', xz(e.x, e.z), 0.6]] : e.kind === 'frost' ? [['freeze', xz(e.x, e.z), 0.5]] : [];
     case 'zoneEnd': return [];
     case 'hit': {
@@ -84,10 +114,12 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
       if (e.kill) { out.push(['boneDie', p]); c.foes.delete(e.id); }
       return out;
     }
-    case 'react': return e.pylon === 'next' ? [] : [[e.kind, xz(e.x, e.z), e.duo ? 1.15 : 1]];
-    case 'hurt': return e.blocked ? [['shieldHit', xz(e.x, e.z)]] : e.id === c.me ? [['hurt', null]] : [['hurt', xz(e.x, e.z), 0.55, 1.1]];
+    case 'react': // bị đập xuống giữa chừng thì thôi tiếng rơi
+      if (e.kind === 'slam') c.stop?.(`toss:${e.id}`);
+      return e.pylon === 'next' ? [] : [[e.kind, xz(e.x, e.z), e.duo ? 1.15 : 1]];
+    case 'hurt': return e.blocked ? [[[...(c.domes ?? [])].some(([id, d]) => { const o = c.at(id, false) ?? d; return (c.now ?? 0) < d.until && Math.hypot(e.x - o.x, e.z - o.z) <= d.r; }) ? 'domeBlock' : 'shieldHit', xz(e.x, e.z)]] : e.id === c.me ? [['hurt', null]] : [['hurt', xz(e.x, e.z), 0.55, 1.1]];
     case 'heal': return e.n >= 3 ? [['heal', e.id === c.me ? null : c.at(e.id, false), 0.6]] : [];
-    case 'down': return [['down', c.at(e.id, false)]];
+    case 'down': c.domes?.delete(e.id); c.stop?.(`dome:${e.id}`); c.stop?.(`train:${e.id}`); return [['down', c.at(e.id, false)]];
     case 'ghost': return [['ghost', c.at(e.id, false)]];
     case 'up': return [['revive', c.at(e.id, false)]];
     case 'spawn': c.foes.set(e.id, e.kind); return [['boneRise', xz(e.x, e.z), 0.7]];
@@ -110,7 +142,8 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'boom': return [['boom', xz(e.x, e.z)]];
     case 'obj': {
       const { kind, st, v, x, z } = e.o;
-      const k: SoundKey | null = kind === 'tree' ? (st === 0 ? (v > 0 ? 'chop' : 'sprout') : null) : kind === 'notch' ? (st === 1 ? 'plate' : null) : kind === 'thorn' ? (st === 2 ? 'break' : null) : kind === 'coffin' ? (st === 1 ? 'coffinBreak' : null) : kind === 'grate' ? 'grate'
+      const k: SoundKey | null = kind === 'idol' ? (st === 1 ? 'carry' : st === 2 ? 'idolBreak' : null)
+        : kind === 'tree' ? (st === 0 ? (v > 0 ? 'chop' : 'sprout') : null) : kind === 'notch' ? (st === 1 ? 'plate' : null) : kind === 'thorn' ? (st === 2 ? 'break' : null) : kind === 'coffin' ? (st === 1 ? 'coffinBreak' : null) : kind === 'grate' ? 'grate'
         // cửa sập đã kêu qua 'room' lúc vào phòng
         : kind === 'door' ? (st === 1 ? null : 'doorOpen')
         : kind === 'crate' || kind === 'oil' || kind === 'barrel' ? (st === 1 ? 'carry' : st === 2 ? 'break' : null)
@@ -126,7 +159,7 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'use': return [];
     case 'spike': return [['spike', null]];
     case 'room': return e.what === 'clear' ? [['roomClear', null]] : e.what === 'solved' ? [['solved', null]] : e.what === 'hint' ? [['ping', null]] : e.what === 'wave' ? [['boneRise', null, 0.5]] : [['doorLock', null, 0.5]];
-    case 'wipe': c.foes.clear(); c.teles.clear(); return [['wipe', null]];
+    case 'wipe': c.foes.clear(); c.teles.clear(); c.domes?.clear(); c.stop?.(''); return [['wipe', null]];
     case 'mark': return [['ping', xz(e.x, e.z)]];
     case 'emote': return [['chat', c.at(e.id, false)]];
     case 'treant': { const p = xz(e.x, e.z); return ({ rise: e.n ? [] : [['rootDig', p]], lash: [['woodCreak', p]], sweep: [['woodCreak', p, 0.8, 0.8]], shake: [['woodCreak', p, 0.9, 1.25]], roll: [['fruitRoll', p]], bounce: [['fruitBonk', p]], burst: [['break', p]], wave: [['surge', p]], rake: [['woodCreak', p, 1, 0.7]], open: [['heartOpen', null]], shut: [['grate', p, 0.5, 0.8]], gaze: [['drum', p]], debt: e.n === 1 ? [['roar', null, 1, 0.9]] : e.n === -1 ? [['hush', null]] : [] } satisfies Record<typeof e.what, Cue[]>)[e.what]; }

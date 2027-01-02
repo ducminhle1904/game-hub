@@ -2,7 +2,7 @@
 import { Player as BasePlayer } from '@hub/core/server/player.ts';
 import { CLASSES } from '../shared/config.ts';
 import { newMove } from '../shared/world.ts';
-import type { ClassId, Elem, Fate, Input, Mind, MoveState, RunPlayer, RunStats, Slot } from '../shared/types.ts';
+import type { ClassId, Elem, Fate, Input, Mind, MoveState, RunPlayer, RunStats, Slot, V2 } from '../shared/types.ts';
 
 export type Life = 'up' | 'down' | 'ghost' | 'shade';
 /** bóng đi theo Orpheus `by`: sống lại lúc `until`, bị ngoảnh nhìn thì về `back` (gục còn `left` giây) */
@@ -31,7 +31,11 @@ export class Player extends BasePlayer {
   combo = 0; comboAt = 0;
   /** id quái đang nhấc trên đầu, 0 = không */ held = 0; heldUntil = 0;
   /** lần gần nhất bị hoá gà; còn là gà hay không xem `m.hen` */ henAt = -99;
-  lionUntil = 0; /** lần khoác da này còn được nhấc một quái lớn */ lionLift = false; /** đang giữ nút đàn, đang hé mắt */ beating = false; gazing = false;
+  lionUntil = 0; /** giờ phép Da Sư Tử dùng lại được */ lionAt = 0;
+  /** vòm Gánh Trời đang đỡ */ dome: { until: number; realm: number } | null = null;
+  /** đoàn hồn đang theo: đường vừa đi, nhịp đánh kế, giờ tan */ train: { trail: V2[]; next: number; until: number } | null = null;
+  /** giờ nhịp đàn kế (0 = chưa gảy), số thứ tự nhịp */ beatAt = 0; beatN = 0;
+  /** đang giữ nút đàn, đang hé mắt */ beating = false; gazing = false;
   shade: Shade | null = null;
   /** giờ hết đội Mũ Hades, hết giơ gương, đáp xuống */ hiddenUntil = 0; mirrorUntil = 0; skyUntil = 0;
   el: Elem = 'fire';
@@ -52,7 +56,7 @@ export class Player extends BasePlayer {
   /** Đặt lại trạng thái khi vào tầng hoặc đứng dậy sau wipe; không đụng class, phép, số liệu. */
   freshen(hpFrac = 1): void {
     this.charge = 0; this.henAt = -99;
-    this.held = this.heldUntil = this.lionUntil = 0; this.lionLift = false; this.beating = this.gazing = false; this.shade = null;
+    this.held = this.heldUntil = this.lionUntil = this.lionAt = this.beatAt = this.beatN = 0; this.dome = this.train = null; this.beating = this.gazing = false; this.shade = null;
     this.hiddenUntil = this.mirrorUntil = this.skyUntil = 0;
     this.mhp = CLASSES[this.cls].hp + (this.has('vigor') ? 30 : 0) + this.heart;
     this.hp = Math.round(this.mhp * hpFrac);

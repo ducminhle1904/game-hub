@@ -32,6 +32,7 @@ Co-op 1 đến 4 người đi từng tầng hầm: đánh quái, giải đố, �
 ## Âm thanh
 - Nhạc thu sẵn (`client/src/audio/score.ts`, cảnh nào bài nào ở `songOf`) và hiệu ứng riêng (`own` ở `sounds.ts`) nằm ở `packages/assets/public/dungeon-audio`, đã cân độ to và có vang sẵn; tác giả, nguồn ở `packages/assets/tools/dungeon-audio/CREDITS.md`.
 - Dựng lại: `pnpm --filter @hub/assets dungeon-audio <thư mục file gốc>`. Đổi bài thì đo lại `SONG_GAIN` qua `Mixer`. Chỉ dựng nhạc Chương 4 thì thêm `ch4` ở cuối.
+- Tiếng bộ chiêu mới và phản ứng mới dựng riêng: `pnpm --filter @hub/assets dungeon-kit-audio <thư mục raw>`. Tiếng kéo dài (`dome`, `train`, `river`) phát kèm `tag` để tắt khi huỷ, gục, đổi tầng (`hush`); cả đám cùng nổ thì `gap` ở `sounds.ts` chỉ cho kêu một lần.
 - Nhạc tổng hợp ở `music.ts` chỉ còn cho lúc bị tách khỏi nhóm (`dark`), cảnh chưa có bài, và đường lui khi tải nhạc hỏng.
 - Tiếng nền Chương 4 và màn kết của nó ở `bed.ts` cân theo nhạc thu sẵn bằng `gain` (-38 LUFS). Đổi bài đi của tầng thì soát lại nốt của các tiếng `tuned`: chúng theo giọng bài đó và chỉ kêu khi đang chơi bài đó.
 
@@ -65,7 +66,14 @@ Dựng lại phải ra file trùng từng byte. Model tự dựng bằng skill `
 - Khối nổ lửa, băng, sét ở `render/blast.ts`. Khối lửa đặc che người, nên nhân vật đứng trong đó được vẽ lại kèm viền sáng.
 - Không hiệu ứng nào được che vùng báo đòn. Vật liệu hiệu ứng mới phải bọc bằng `fadeOver` (hạt, tia, vệt: mờ đi) hoặc `inkOver`, `inkStd` (khối đặc: mang sọc của vùng báo) ở `render/tele.ts`.
 - Bóng, viền và lớp khoét lửa của nhân vật vẽ bằng lưới nhẹ ở `render/light-mesh.ts`; lô đồ đạc đổ bóng thì gọi `cullShadow`. Lưới gần giữ nguyên.
-- Năng lực của tướng (`melee`, `guard`, `tie`, `elem`...) khai trên `ClassDef`; chỉ rẽ theo id ở chỗ chạy chiêu và vẽ chiêu. Vũ khí dài dựng lên khi không đánh bằng `Def.carry` (`rigs.ts`). Hình trạng thái của ba tướng sau (nâng quái, ru ngủ, bóng đi theo, hoá đá) ở `render/heroes2.ts`; của Perseus, Odysseus, Circe cùng táo vàng ở `server/heroes3.ts`, `render/heroes3.ts`, đàn thú ở `render/beasts3.ts`.
+- Năng lực của tướng (`melee`, `guard`, `tie`, `elem`...) khai trên `ClassDef`; chỉ rẽ theo id ở chỗ chạy chiêu và vẽ chiêu. Vũ khí dài dựng lên khi không đánh bằng `Def.carry` (`rigs.ts`). Hình trạng thái của ba tướng đó (nâng quái, ngủ, bóng đi theo, hoá đá) ở `render/heroes2.ts`; của Perseus, Odysseus, Circe cùng táo vàng ở `server/heroes3.ts`, `render/heroes3.ts`, đàn thú ở `render/beasts3.ts`.
+- Luật riêng của bộ chiêu Heracles, Medusa, Orpheus, vấp dễ nhất:
+  - Đòn có cờ `pierce` (nhịp ba của Medusa, tên bắn) và `sound` (nốt, sóng nhịp bốn, đoàn hồn) mới kích được phản ứng tương ứng; đòn lan từ phản ứng mang `chained`. Mồi tạo ra trong chính đòn đó không được nổ ngay (trói gắn bằng `g.later(0)`, nọc gắn sau `hurtFoe`).
+  - Hất tung (`toss`) dùng lại `f.leap` kèm `toss: true`: chỗ nào đọc `leap` phải phân biệt với cú nhảy của chính quái (`f.tossed`).
+  - Gánh Trời không có tâm cố định: vòm đi theo người gánh (`domed`, `tickDomes` đọc `p.m`), hình phải bám nhân vật.
+  - Đoàn hồn bám đường Orpheus vừa đi: server và client cùng gọi `shared/trail.ts`.
+  - Da Sư Tử là phép `lion` (tự khoác khi máu thấp), không còn là chiêu R.
+- Hình của ba tướng này và bốn phản ứng mới nằm ở `client/src/render/epic/`, `Fx` chỉ gọi `Epic`; cần gì của `Fx` thì thêm một dòng vào `FxPort` (`epic/index.ts`) và chỗ nối trong `fx.ts`. Xem bằng `dev-actors.html?scene=epic&k=<heracles|medusa|orpheus|reacts>&s=<a|b|q|r|tên phản ứng>`, chạy lại bằng `go()`.
 - Mỗi vũ khí có tiếng ra đòn, tiếng trúng và hình trúng riêng, khai ở `client/src/weapons.ts`; `tests/weapons.test.ts` đỏ nếu hai tướng chung tiếng. Server không báo đòn nào trúng, client suy từ `skill` a và đạn đang bay.
 - Chỉ tải GLB tướng đang dùng (`render/cast.ts`): menu bốn người, sảnh theo thẻ đang chọn, trận theo phòng; ngựa gỗ, bẫy, thú theo `propsFor()`; di vật tải ngầm bằng `camp.wantRelics()`, chưa về thì bệ hiện viên ngọc. Chỗ cần model thì gọi `actors.want()`, đừng nạp cả `HEROES`.
 - Thêm tướng làm lệch chỉ số ô icon: chạy lại `tools/pics.mjs` (ra cả chân dung `/icons/dungeon-faces.webp`).

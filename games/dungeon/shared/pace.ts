@@ -1,5 +1,5 @@
 // StepOpts từ trạng thái nhân vật: client dự đoán và server mô phỏng phải lấy cùng một chỗ.
-import { CLASSES, PACE, TIDE } from './config.ts';
+import { CLASSES, PACE, SKY, TIDE } from './config.ts';
 import { BTN, PF } from './types.ts';
 import type { ClassId } from './types.ts';
 import type { StepOpts } from './world.ts';
@@ -14,8 +14,9 @@ export function stepOpts(p: PaceIn, locked = false): StepOpts {
     else if (p.b & BTN.B && CLASSES[p.cls].guard && p.guard > 0) pace *= PACE.block;
     else if (p.b & BTN.B && (CLASSES[p.cls].tie || CLASSES[p.cls].beat || CLASSES[p.cls].gaze)) pace *= PACE.tether;
     if (p.st & PF.MIRROR && !p.hen) pace *= PACE.block;
+    if (p.st & PF.DOME) pace *= SKY.pace;
     if (swift) pace *= 1.06;
     if (p.wet) pace *= TIDE.slow;
   }
-  return { pace, locked: locked || stuck, noDash: down || stuck || (p.carry && !p.hen), dashCd: swift ? 0.65 : 1 };
+  return { pace, locked: locked || stuck, noDash: down || stuck || !!(p.st & PF.DOME) || (p.carry && !p.hen), dashCd: swift ? 0.65 : 1 };
 }

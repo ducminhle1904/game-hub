@@ -2,7 +2,7 @@
 import { MIST } from './gfx.ts';
 import * as THREE from 'three';
 import { damp } from '@hub/core/math.ts';
-import { CLASSES, HELIOS } from '../../../shared/config.ts';
+import { CLASSES, HELIOS, HERCULES, ORPHEUS } from '../../../shared/config.ts';
 import { PF } from '../../../shared/types.ts';
 import type { ClassId, Elem, Fate, GameEvent, Shape, Slot, ZoneKind } from '../../../shared/types.ts';
 import type { CampApi, CampSeat, CampSky, CampView, FxApi, FxCtx, RelicMark, SeatMark, StageApi, ViewPlayer } from '../contracts.ts';
@@ -386,7 +386,15 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
     const d = this.dummyAt, id = this.myId, skills = CLASSES[cls].skills, far = Math.hypot(d.x - me.x, d.z - me.z);
     if (cls === 'heracles') {
       if (s === 'a') { this.combo = (this.combo + 1) % 2; this.after(0.16, () => this.strike(this.combo === 0)); return 0.9; }
-      if (s === 'r') { me.p.st = PF.LION; this.hold = 2.2; return 2.6; }
+      const far9 = { x: me.x, z: me.z, yaw: me.p.yaw };
+      if (s === 'r') {
+        const r = (skills.r.shape as { r: number }).r, dur = skills.r.dur!;
+        me.p.st = PF.DOME; this.hold = dur;
+        this.emit({ k: 'dome', id, x: me.x, z: me.z, r, until: this.ctx.now() + dur });
+        this.after(dur, () => { this.emit({ k: 'skyfall', id, x: me.x, z: me.z, r }); this.strike(true); });
+        return 2.6;
+      }
+      if (s === 'q') { this.emit({ k: 'quake', id, ...far9, l: 9, w: 2.4, speed: HERCULES.quake }); this.after(far / HERCULES.quake, () => this.strike(true)); return 2; }
       // Vật: hình nộm không nhấc được nên diễn cú đấm
       this.after(0.2, () => this.strike(true));
     } else if (cls === 'orpheus') {
@@ -396,9 +404,11 @@ outgoingLight = vec3(.004, .002, .008) + vec3(.22, .07, .42) * edge * smoothstep
         this.after(far / speed, () => { this.emit({ k: 'projEnd', pid, x: d.x, z: d.z, hit: true }); this.strike(); });
         return 0.75;
       }
+      if (s === 'q') this.emit({ k: 'river', id, x: me.x, z: me.z, yaw: me.p.yaw, l: 9, w: 2.4, until: this.ctx.now() + 4 });
+      if (s === 'r') this.emit({ k: 'train', id, t0: this.ctx.now() + ORPHEUS.train.delay, until: this.ctx.now() + 3 });
     } else {
       if (s === 'a') { this.after(0.1, () => this.strike()); return 0.75; }
-      if (s === 'q') this.zone('nest', 1.8, 1.8);
+      if (s === 'q') { this.emit({ k: 'asps', id, x: me.x, z: me.z, at: [{ id: 0, x: d.x, z: d.z }], dur: skills.q.delay! }); this.after(skills.q.delay!, () => this.strike()); }
       else this.after(0.2, () => this.strike(true));
     }
     return s === 'r' ? 2.4 : 2;

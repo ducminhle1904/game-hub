@@ -55,7 +55,9 @@ export class ObjBatch {
   add(root: THREE.Object3D): void {
     root.traverse((o) => {
       if (!batchable(o) || this.items.length >= CAPACITY) return;
-      const b = this.batches.get(keyOf(o.material))!, id = b.mesh.addInstance(b.geos.get(o.geometry)!);
+      const b = this.batches.get(keyOf(o.material));
+      if (!b) return; // vật liệu riêng (tượng đá có khung xương): tự vẽ, không vào mẻ
+      const id = b.mesh.addInstance(b.geos.get(o.geometry)!);
       if (b.mesh.material === GLOW) b.mesh.setColorAt(id, (o.material as THREE.MeshBasicMaterial).color);
       if (o.userData.tint) b.mesh.setColorAt(id, o.userData.tint as THREE.Color);
       o.layers.set(OFF_LAYER);

@@ -163,31 +163,48 @@ const ICONS: Record<string, () => THREE.Object3D[]> = {
       stick([0, 0.46, 0], [0, -0.06, 0], 0.07, 0.07, bone), ...[0.34, 0.18, 0.02].flatMap((y) => [-1, 1].map((s) => stick([0, y, 0], [s * 0.34, y - 0.08, 0.1], 0.055, 0.045, bone))),
       ...[-1, 1].flatMap((s) => [stick([0, -0.06, 0], [s * 0.42, -0.2, 0], 0.07, 0.07, bone), stick([s * 0.8, -1.0, 0.1], [s * 0.4, -0.12, 0.2], 0.17, 0.13, 0xf3b48c), ball(0.21, 0xf3b48c, [s * 0.36, -0.06, 0.24]), cyl(0.19, 0.19, 0.18, 0x7a4a30, [s * 0.62, -0.6, 0.15], [0, 0, s * 0.43])])];
   },
+  // đất nứt chạy chéo lên, đá trồi dọc khe, to dần về phía xa
   skill_heracles_q: () => [
-    ...club([0.85, 0.95, 0], [-0.05, -0.28, 0]),
-    torus(0.82, 0.09, 0xffb030, [0, -0.62, 0], [1.25, 0, 0], true),
-    ...Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2 + 0.3; return stick([0, -0.62, 0.1], [Math.cos(a) * 1.15, -0.62 + Math.sin(a) * 0.36, 0.1], 0.08, 0.005, 0xffe680, true); }),
-    ...[[-0.72, -0.15], [-0.4, 0.12], [0.75, -0.2]].map(([x, y]) => gem(0.14, 1.2, 0x9a90a8, [x, y, 0.2], [0, 0, x])),
+    slab([[-1.15, -0.95], [-0.5, -0.62], [-0.6, -0.4], [0.05, -0.12], [-0.05, 0.14], [0.62, 0.38], [0.5, 0.66], [1.15, 1.0], [0.85, 0.52], [0.98, 0.34], [0.3, 0.02], [0.42, -0.26], [-0.28, -0.5], [-0.16, -0.72]], 0.12, 0x5a3626),
+    ...[[[-1.0, -0.85], [-0.45, -0.52]], [[-0.45, -0.52], [0.18, -0.16]], [[0.18, -0.16], [0.35, 0.24]], [[0.35, 0.24], [1.0, 0.82]]].map(([a, b]) => stick([a[0], a[1], 0.12], [b[0], b[1], 0.12], 0.07, 0.07, 0xffb030, true)),
+    ...[[-0.62, -0.38, 0.2], [0.34, -0.26, 0.26], [-0.14, 0.14, 0.3], [0.8, 0.2, 0.32], [0.3, 0.62, 0.38]].flatMap(([x, y, r], i) => [
+      add(new THREE.ConeGeometry(r, r * 2.6, 5), mat(i % 2 ? 0x9a8aa0 : 0xb8a494), [x, y + r, 0.15], [0, i, (i % 2 ? -1 : 1) * 0.22]),
+    ]),
   ],
-  skill_heracles_r: () => [
-    ...Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return stick([Math.cos(a) * 0.55, Math.sin(a) * 0.55, -0.2], [Math.cos(a) * 1.08, Math.sin(a) * 1.08, -0.25], 0.22, 0.01, i % 2 ? 0xd8701c : 0xf29a2a); }),
-    ball(0.72, 0xf2b854, [0, 0, 0], false, 2), ball(0.3, 0xffdc9c, [0, -0.25, 0.62], false, 2), ball(0.12, 0x3a1f1a, [0, -0.1, 0.9]),
-    ...[-1, 1].flatMap((s) => [ball(0.2, 0xe09a3c, [s * 0.52, 0.6, 0.2]), ball(0.11, 0xfff070, [s * 0.27, 0.16, 0.68], true), cube(0.34, 0.09, 0.1, 0x8a4a1b, [s * 0.28, 0.34, 0.7], [0, 0, s * 0.4]), stick([s * 0.16, -0.38, 0.8], [s * 0.14, -0.7, 0.8], 0.07, 0.005, 0xffffff)]),
-  ],
+  // người khuỵu gối đội vòm trời sao
+  skill_heracles_r: () => {
+    const skin = 0xf3b48c, half = (r: number, y: number) => Array.from({ length: 21 }, (_, i) => { const a = (i / 20) * Math.PI; return [Math.cos(a) * r, y + Math.sin(a) * r * 0.78] as [number, number]; });
+    return [
+      slab(half(1.15, 0.12), 0.18, 0x3a48b8, [0, 0, -0.15]), ...half(1.15, 0.12).slice(1).map((p, i) => { const a = half(1.15, 0.12)[i]; return stick([a[0], a[1], 0], [p[0], p[1], 0], 0.065, 0.065, 0xffd860, true); }),
+      ...[[-0.68, 0.46, 0.13], [-0.18, 0.8, 0.17], [0.44, 0.68, 0.12], [0.76, 0.36, 0.14], [0.12, 0.42, 0.08]].map(([x, y, r]) => slab(Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4 + Math.PI / 2, k = i % 2 ? r * 0.38 : r; return [Math.cos(a) * k, Math.sin(a) * k] as [number, number]; }), 0.05, 0xffffff, [x, y, 0.05], true, 0.01)),
+      ball(0.24, skin, [0, -0.12, 0.25], false, 2), ball(0.27, 0xd8801c, [0, -0.04, 0.14], false, 2), stick([0, -0.68, 0.15], [0, -0.3, 0.2], 0.22, 0.34, 0xb0643c),
+      ...[-1, 1].flatMap((s) => [stick([s * 0.26, -0.3, 0.2], [s * 0.66, -0.22, 0.25], 0.14, 0.12, skin), stick([s * 0.66, -0.22, 0.25], [s * 0.6, 0.16, 0.2], 0.12, 0.11, skin), ball(0.14, skin, [s * 0.6, 0.16, 0.2]),
+        stick([s * 0.14, -0.68, 0.2], [s * 0.56, -0.82, 0.3], 0.15, 0.12, 0x7a4a30), stick([s * 0.56, -0.82, 0.3], [s * 0.5, -1.18, 0.2], 0.12, 0.1, skin)]),
+    ];
+  },
   // Orpheus: nốt nhạc, đàn lia có sóng, trăng và chữ z, bóng người xanh đi sau lưng
   skill_orpheus_a: () => [
     ...[[-0.5, -0.55], [0.48, -0.32]].flatMap(([x, y]) => [add(new THREE.SphereGeometry(0.3, 16, 12), mat(0xff86c8, true), [x, y, 0], [0, 0, 0.4], [1.15, 0.85, 0.7]), stick([x + 0.27, y, 0], [x + 0.27, y + 1.05, 0], 0.07, 0.07, 0xff86c8, true)]),
     stick([-0.25, 0.48, 0], [0.75, 0.72, 0], 0.12, 0.12, 0xffd0ec, true),
   ],
   skill_orpheus_b: () => [...lyre(), ...[-1, 1].flatMap((s) => [0.78, 1.05].map((r, i) => crescent(r, 0.12, s > 0 ? -0.55 : Math.PI - 0.55, s > 0 ? 0.55 : Math.PI + 0.55, i ? 0xff86c8 : 0xffc8e8, [0, 0, 0])))],
+  // sông bạc uốn chéo, có dấu ngủ
   skill_orpheus_q: () => {
-    const z = (x: number, y: number, s: number) => slab([[-1, 1], [1, 1], [1, 0.55], [-0.2, -0.55], [1, -0.55], [1, -1], [-1, -1], [-1, -0.55], [0.2, 0.55], [-1, 0.55]].map(([a, b]) => [a * s, b * s] as [number, number]), 0.06, 0xffffff, [x, y, 0.2], true, 0.01);
-    return [crescent(0.82, 0.62, Math.PI * 0.4, Math.PI * 1.75, 0xffe27a, [-0.15, -0.1, 0]), z(0.42, 0.18, 0.3), z(0.85, 0.72, 0.19)];
+    const z = (x: number, y: number, s: number) => slab([[-1, 1], [1, 1], [1, 0.55], [-0.2, -0.55], [1, -0.55], [1, -1], [-1, -1], [-1, -0.55], [0.2, 0.55], [-1, 0.55]].map(([a, b]) => [a * s, b * s] as [number, number]), 0.06, 0xffffff, [x, y, 0.3], true, 0.01);
+    const flow = (off: number, r: number, hex: number, at: number) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-1.15, -0.95], [-0.45, -0.35], [0.25, -0.75], [1.15, -0.1]].map(([x, y]) => new THREE.Vector3(x, y + off, at))), 40, r, 8), mat(hex, true));
+    return [flow(0, 0.3, 0x8fa8d8, 0), flow(0.08, 0.13, 0xe8f2ff, 0.24), flow(-0.17, 0.05, 0xffffff, 0.3), z(-0.5, 0.28, 0.3), z(0.12, 0.72, 0.23), z(0.62, 1.0, 0.16)];
   },
-  skill_orpheus_r: () => [
-    ball(0.28, 0x6fffb0, [-0.3, 0.46, 0], true, 2), stick([-0.3, -0.95, 0], [-0.3, 0.12, 0], 0.5, 0.16, 0x4fe89a, true),
-    slab([[0.5, 0.95], [1.0, 0.35], [0.68, 0.35], [0.68, -0.75], [0.32, -0.75], [0.32, 0.35], [0, 0.35]], 0.12, 0xfff070, [0, 0, 0.2], true),
-  ],
+  // cổng xanh ngọc, hồn bay ra
+  skill_orpheus_r: () => {
+    const jade = 0x2fd0a0, soul = (x: number, y: number, r: number) => [ball(r, 0xeafff6, [x, y, 0.35], true, 2), stick([x, y - r * 0.2, 0.35], [x - r * 1.5, y - r * 1.9, 0.3], r * 0.8, 0.01, 0xc0ffe4, true),
+      ...[-1, 1].map((s) => ball(r * 0.17, 0x124a3a, [x + s * r * 0.34, y + r * 0.1, 0.35 + r], true))];
+    return [
+      slab([[-0.62, -0.9], [0.62, -0.9], [0.62, 0.15], [0.44, 0.55], [0, 0.74], [-0.44, 0.55], [-0.62, 0.15]], 0.06, 0x0f6a58, [0, 0, -0.15], true),
+      ...[-1, 1].flatMap((s) => [stick([s * 0.7, -0.95, 0], [s * 0.7, 0.2, 0], 0.16, 0.14, jade), cube(0.42, 0.14, 0.34, 0x8affd0, [s * 0.7, -0.98, 0])]),
+      torus(0.7, 0.15, jade, [0, 0.2, 0], undefined, false, Math.PI), ball(0.15, 0xffe68a, [0, 0.9, 0.1]),
+      ...soul(0.2, 0.18, 0.25), ...soul(-0.18, -0.42, 0.2), ...soul(0.48, -0.5, 0.14),
+    ];
+  },
   // Medusa: đầu rắn há miệng, con mắt có tia nhìn, ổ rắn trong vũng xanh, băng bịt mắt bung ra
   skill_medusa_a: () => {
     const g = 0x62c84a;
@@ -202,11 +219,17 @@ const ICONS: Record<string, () => THREE.Object3D[]> = {
     return [lens(0.92, 0.56, 0x62c84a, 0), lens(0.75, 0.42, 0xf4ffd8, 0.1), ball(0.3, 0xffd020, [0, -0.05, 0.16], true, 2), cube(0.1, 0.46, 0.06, 0x241630, [0, -0.05, 0.48]),
       ...[-0.9, -0.45, 0, 0.45, 0.9].map((a) => stick([Math.sin(a) * 0.7, Math.cos(a) * 0.62, 0], [Math.sin(a) * 1.15, Math.cos(a) * 1.05, 0], 0.09, 0.01, 0xd8ff70, true))];
   },
+  // rắn trồi khỏi đất nứt, vươn ra hai phía mà cắn
   skill_medusa_q: () => [
-    add(new THREE.SphereGeometry(1, 20, 10), mat(0x52d830, true), [0, -0.6, 0], undefined, [1.1, 0.26, 0.6]),
-    ...[[-0.58, 0.2, -0.3], [0.02, 0.6, 0], [0.6, 0.15, 0.3]].flatMap(([x, y, tilt]) => [
-      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(x, -0.6, 0.3), new THREE.Vector3(x - 0.18, (y - 0.6) / 2, 0.3), new THREE.Vector3(x + 0.12, y - 0.2, 0.3), new THREE.Vector3(x + tilt * 0.3, y, 0.3)]), 24, 0.11, 7), mat(0x2f8a3a)),
-      ball(0.18, 0x3fa848, [x + tilt * 0.4, y + 0.04, 0.34]), ...[-0.07, 0.07].map((o) => ball(0.045, 0xffe03a, [x + tilt * 0.4 + o, y + 0.09, 0.51], true))]),
+    add(new THREE.SphereGeometry(1, 18, 8), mat(0x6a4630), [0, -0.78, 0], undefined, [1.15, 0.22, 0.6]),
+    ...[[-0.8, -0.62], [-0.36, -0.9], [0.42, -0.9], [0.86, -0.66], [0.04, -0.62]].map(([x, y], i) => gem(0.15 + (i % 2) * 0.05, 1.1, 0xa89078, [x, y, 0.45], [0, 0, i])),
+    ...[-1, 1].flatMap((s) => {
+      const path = [[0.08, -0.75], [0.16, -0.05], [0.4, 0.45], [0.72, 0.4]].map(([x, y]) => new THREE.Vector3(s * x, y + (s > 0 ? 0 : 0.18), 0.15)), h = path[3];
+      return [add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 28, 0.16, 8), mat(0x3f9a34)),
+        ball(0.24, 0x62c84a, [h.x, h.y + 0.02, h.z], false, 2),
+        stick([h.x, h.y + 0.06, 0.15], [h.x + s * 0.5, h.y + 0.14, 0.15], 0.19, 0.06, 0x62c84a), stick([h.x, h.y - 0.1, 0.15], [h.x + s * 0.36, h.y - 0.36, 0.15], 0.13, 0.04, 0x4a9a38),
+        stick([h.x + s * 0.36, h.y + 0.04, 0.3], [h.x + s * 0.38, h.y - 0.2, 0.3], 0.05, 0.004, 0xffffff), ball(0.075, 0xffe03a, [h.x + s * 0.06, h.y + 0.14, 0.4], true)];
+    }),
   ],
   skill_medusa_r: () => [
     ...[-1, 1].flatMap((s) => [

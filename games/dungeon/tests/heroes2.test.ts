@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSES, DOWN, HERCULES, MEDUSA, ORPHEUS, REACTS } from '../shared/config.ts';
+import { CLASSES, DOWN, HERCULES, LION, MEDUSA, ORPHEUS, REACTS } from '../shared/config.ts';
 import { BTN, EF, PF } from '../shared/types.ts';
 import type { ClassId, Slot } from '../shared/types.ts';
 import { setup } from './fixture.ts';
@@ -18,7 +18,7 @@ describe('Heracles', () => {
     t.hold(h, BTN.A, 0.8);
     const hits = t.events().flatMap((e) => (e.k === 'hit' && e.id === f.id ? [e] : []));
     expect(hits.map((x) => !!x.heavy)).toEqual([false, true]);
-    expect(f.mhp - f.hp).toBeCloseTo(def('heracles', 'a').dmg * 2.6);
+    expect(f.mhp - f.hp).toBeCloseTo(def('heracles', 'a').dmg * (1 + CLASSES.heracles.finish!));
   });
   it('nhấc quái nhỏ, quái đi theo, bấm lần nữa để ném; hồi tính từ lúc ném', () => {
     const t = setup(['heracles']), [h] = t.players, f = t.foe('minion', 0, 1.5), near = t.foe('brute', 0, 8);
@@ -78,25 +78,26 @@ describe('Heracles', () => {
     u.press(k, BTN.B);
     expect(k.cd.b - u.g.now).toBeLessThan(HERCULES.miss + 0.01);
   });
-  it('Bổ chùy cộng thanh choáng nhiều; Búa núi rộng hơn và làm chậm', () => {
-    const t = setup(['heracles']), [h] = t.players, f = t.foe('brute', 0, 2.5), far = t.foe('brute', 0, -4.5);
-    t.press(h, BTN.Q);
-    expect(f.stagger).toBeCloseTo(HERCULES.stagger, 0);
-    expect(far.hp).toBe(far.mhp);
+  it('Chẻ Núi cộng thanh choáng nhiều; Búa núi rộng hơn và làm chậm', () => {
+    const t = setup(['heracles']), [h] = t.players, f = t.foe('brute', 0, 2.5), side = t.foe('brute', 2.3, 5);
+    t.press(h, BTN.Q); t.run(0.7);
+    expect(f.stagger).toBeGreaterThan(HERCULES.stagger - 3);
+    expect(side.hp).toBe(side.mhp);
     h.boons.push('maul'); h.cd.q = 0;
-    t.press(h, BTN.Q);
-    expect(far.hp).toBeLessThan(far.mhp);
-    expect(far.chill).toBeGreaterThan(t.g.now);
+    t.press(h, BTN.Q); t.run(0.7);
+    expect(side.hp).toBeLessThan(side.mhp);
+    expect(side.chill).toBeGreaterThan(t.g.now);
   });
   it('da sư tử: giảm sát thương, không choáng, đòn nào cũng nặng; pure không giảm', () => {
     const t = setup(['heracles']), [h] = t.players, f = t.foe('brute', 0, 2);
-    t.press(h, BTN.R);
+    h.boons.push('lion'); t.g.hurtPlayer(h, h.mhp * 0.7);
     expect(t.g.hurtPlayer(h, 20, { from: AT(0, 3), stun: 2, push: 9 })).toBeCloseTo(20 * HERCULES.lion);
     expect([h.m.stun, h.m.kz]).toEqual([0, 0]);
     expect(t.g.hurtPlayer(h, 20, { pure: true })).toBeCloseTo(20);
-    t.press(h, BTN.A);
+    t.press(h, BTN.A); t.run(0.1);
     expect(t.events().some((e) => e.k === 'hit' && e.id === f.id && e.heavy)).toBe(true);
-    t.run(def('heracles', 'r').dur!);
+    t.run(LION.dur);
+    h.hp = h.mhp;
     expect(t.g.hurtPlayer(h, 20, { from: AT(0, 3) })).toBeCloseTo(20);
   });
 });
@@ -123,7 +124,7 @@ describe('Orpheus', () => {
   });
   it('khúc ru: quái không hành động; đòn nặng đánh thức thì chí mạng, đòn nhẹ chỉ đánh thức', () => {
     const t = setup(['orpheus']), [o] = t.players, f = t.foe('minion', 0, 4), g = t.foe('minion', 1, 4);
-    t.press(o, BTN.Q); t.run(ORPHEUS.wave);
+    t.press(o, BTN.Q); t.run(ORPHEUS.flow);
     expect(f.lull).toBeGreaterThan(t.g.now);
     t.g.hurtFoe(g, { by: o, dmg: 5 });
     expect(g.lull).toBe(0);
@@ -134,7 +135,7 @@ describe('Orpheus', () => {
   it('khúc ru: cháy cũng đánh thức; tinh nhuệ ngủ ngắn; trùm chỉ tăng choáng; quái Điện Ngủ đang ngủ không đụng tới', () => {
     const t = setup(['orpheus']), [o] = t.players, burn = t.foe('minion', 0, 3), elite = t.foe('brute', 1, 4), boss = t.foe('king', -1, 5), asleep = t.foe('minion', -2, 4);
     asleep.ai.sleep = true; burn.burn = t.g.now + 3;
-    t.press(o, BTN.Q); t.run(ORPHEUS.wave);
+    t.press(o, BTN.Q); t.run(ORPHEUS.flow);
     expect(elite.lull! - t.g.now).toBeCloseTo(ORPHEUS.elite, 0);
     expect(boss.lull ?? 0).toBe(0);
     // sóng tới trùm rồi thanh choáng đã tụt một ít
@@ -229,11 +230,12 @@ describe('Medusa', () => {
     expect(f.frozen).toBe(0);
     expect(f.stagger).toBeGreaterThan(5);
   });
-  it('ổ rắn làm chậm và dính nọc; Tháo khăn hoá đá quái nhìn thấy, không xuyên tường', () => {
-    const t = setup(['medusa'], { walls: [{ x: 0, z: -3, hx: 5, hz: 0.5, r: 0 }] }), [m] = t.players, f = t.foe('minion', 0, 4), hid = t.foe('minion', 0, -5), boss = t.foe('king', 3, 3);
-    t.press(m, BTN.Q, AT(0, 4)); t.run(0.1);
-    expect(f.chill).toBeGreaterThan(t.g.now);
+  it('Ổ Rắn cắn trúng độc; Tháo khăn hoá đá quái nhìn thấy, không xuyên tường', () => {
+    const t = setup(['medusa'], { walls: [{ x: 0, z: -3, hx: 5, hz: 0.5, r: 0 }] }), [m] = t.players, f = t.foe('guard', 0, 4), hid = t.foe('minion', 0, -5), boss = t.foe('king', 3, 3);
+    t.press(m, BTN.Q, AT(0, 4)); t.run(def('medusa', 'q').delay! + 0.1);
+    expect(f.stun).toBeGreaterThan(t.g.now);
     expect(f.venom).toBeGreaterThan(t.g.now);
+    expect(hid.hp).toBe(hid.mhp);
     t.press(m, BTN.R); t.run(MEDUSA.turn);
     expect(f.frozen).toBeGreaterThan(t.g.now);
     expect(hid.hp).toBe(hid.mhp);
@@ -299,38 +301,38 @@ describe('giải đố', () => {
 });
 
 describe('tuyệt chiêu thành cảnh', () => {
-  it('Heracles: khoác da thì nhấc được một quái lớn 1,2 giây, ném 40; lần sau chỉ đấm', () => {
-    const t = setup(['heracles']), [h] = t.players, f = t.foe('brute', 0, 2), other = t.foe('brute', 0.8, 2);
+  it('Heracles: nhấc được quái lớn đang đóng băng 1,2 giây; không đóng băng thì chỉ đấm', () => {
+    const t = setup(['heracles']), [h] = t.players, f = t.foe('brute', 0, 2), other = t.foe('brute', 6, 2);
     f.hp = f.mhp = other.hp = other.mhp = 500;
-    t.press(h, BTN.R); t.press(h, BTN.B);
+    f.frozen = t.g.now + 3; t.press(h, BTN.B);
     expect(h.held).toBe(f.id);
     expect(h.heldUntil - t.g.now).toBeLessThanOrEqual(HERCULES.bigHold);
     t.run(HERCULES.bigHold + 0.8);
     expect(h.held).toBe(0);
-    expect(500 - f.hp).toBeCloseTo(def('heracles', 'b').dmg);
+    // ném xuống là đòn nặng: tự Vỡ Tan
+    expect(500 - f.hp).toBeCloseTo(def('heracles', 'b').dmg + REACTS.shatter.dmg);
     h.cd.b = 0; t.place(h, other.x, other.z - 2);
     t.press(h, BTN.B);
     expect(h.held).toBe(0);
   });
-  it('Heracles: trùm không bị nhấc, chỉ cộng choáng như Bổ chùy, không thêm sát thương', () => {
+  it('Heracles: trùm đóng băng cũng không bị nhấc, chỉ ăn đấm', () => {
     const t = setup(['heracles']), [h] = t.players, boss = t.foe('king', 0, 2);
-    t.press(h, BTN.R); t.press(h, BTN.B);
+    boss.frozen = t.g.now + 3; t.press(h, BTN.B);
     expect(h.held).toBe(0);
-    expect(boss.stagger).toBeCloseTo(HERCULES.stagger, 0);
-    expect(boss.mhp - boss.hp).toBeCloseTo(HERCULES.punch);
+    expect(boss.mhp - boss.hp).toBeGreaterThanOrEqual(HERCULES.punch);
   });
-  it('Orpheus: sóng ru đi dần, quái xa ngủ muộn hơn, ngoài nón không ngủ', () => {
-    const t = setup(['orpheus']), [o] = t.players, near = t.foe('minion', 0, 2), far = t.foe('minion', 0, 6), out = t.foe('minion', 4, 1);
+  it('Orpheus: sông chảy dần, quái xa ngủ muộn hơn, ngoài dải không ngủ', () => {
+    const t = setup(['orpheus']), [o] = t.players, near = t.foe('minion', 0, 2), far = t.foe('minion', 0, 8), out = t.foe('minion', 4, 1);
     t.press(o, BTN.Q);
     expect(far.lull ?? 0).toBe(0);
-    t.run(0.3);
+    t.run(0.15);
     expect(near.lull).toBeGreaterThan(t.g.now);
     expect(far.lull ?? 0).toBe(0);
-    t.run(ORPHEUS.wave);
-    expect(far.lull! - near.lull!).toBeGreaterThan(0.3);
+    t.run(ORPHEUS.flow);
+    expect(far.lull! - near.lull!).toBeGreaterThan(0.2);
     expect(out.lull ?? 0).toBe(0);
   });
-  it('Medusa: 0,45 giây quay mặt rồi mới đá, kể cả khi cô đã đi chỗ khác', () => {
+  it('Medusa: 1 giây quay mặt rồi mới đá, kể cả khi cô đã đi chỗ khác', () => {
     const t = setup(['medusa']), [m] = t.players, f = t.foe('brute', 0, 5);
     t.press(m, BTN.R);
     expect([f.frozen, f.hp]).toEqual([0, f.mhp]);

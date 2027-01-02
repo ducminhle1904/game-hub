@@ -6,7 +6,7 @@ import type { ObjView } from './stage-objs.ts';
 
 /** m/s², nặng hơn thật một chút cho cú ném gọn */ const G = 22;
 /** m, để xoay quanh tâm chứ không quanh đáy */
-const HEIGHT: Partial<Record<ObjKind, number>> = { crate: 1, oil: 1.2, barrel: 1.5, lantern: 1.2 };
+const HEIGHT: Partial<Record<ObjKind, number>> = { crate: 1, oil: 1.2, barrel: 1.5, lantern: 1.2, idol: 1.2 };
 const QUARTER = Math.PI / 2;
 
 interface Move {

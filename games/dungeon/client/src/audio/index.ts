@@ -20,7 +20,7 @@ const UNDER: ReadonlySet<LookId> = new Set(['crypt', 'rite', 'throne', 'tide', '
 const STEPS: Partial<Record<LookId, SoundKey>> = { grove: 'stepGrass', village: 'stepGrass', river: 'stepWood', fair: 'stepGrass', pass: 'stepGrass' };
 /** mét đi được giữa hai tiếng chân */
 const STRIDE = 1.5;
-interface Voice { k: SoundKey; level: number; src: AudioBufferSourceNode[]; out: GainNode; end: number }
+interface Voice { k: SoundKey; level: number; src: AudioBufferSourceNode[]; out: GainNode; /** giờ bắt đầu, giờ hết */ at: number; end: number; tag?: string }
 
 export function createAudio(): AudioApi {
   let ctx: AudioContext | null = null, mix: Mixer | null = null, sfx: GainNode, send: GainNode, music: Music | null = null, bed: Bed | null = null, score: Score | null = null;
@@ -39,7 +39,7 @@ export function createAudio(): AudioApi {
   const files = new Map<string, AudioBuffer[]>(), synths = new Map<SoundKey, AudioBuffer>();
   const voices: Voice[] = [];
   const ear = { x: 0, z: 0, yaw: 0 };
-  const memo: Pick<CueCtx, 'foes' | 'teles' | 'hits' | 'notes' | 'swings'> = { foes: new Map(), teles: new Map(), hits: new WeaponHits() };
+  const memo: Pick<CueCtx, 'foes' | 'teles' | 'hits' | 'notes' | 'swings' | 'domes'> = { foes: new Map(), teles: new Map(), domes: new Map(), hits: new WeaponHits() };
 
   async function load(c: AudioContext) {
     try {
@@ -68,7 +68,12 @@ export function createAudio(): AudioApi {
     for (const s of v.src) s.stop(ctx!.currentTime + 0.05);
   }
 
-  function play(k: SoundKey, at?: V2 | null, o?: { vol?: number; rate?: number }) {
+  /** tắt các tiếng có tên bắt đầu bằng `tag`, '' = mọi tiếng có tên */
+  function stop(tag: string) {
+    for (let i = voices.length - 1; i >= 0; i--) if (voices[i].tag?.startsWith(tag)) drop(i);
+  }
+
+  function play(k: SoundKey, at?: V2 | null, o?: { vol?: number; rate?: number; delay?: number; tag?: string }) {
     const c = ctx;
     const warn = WARN.has(k);
     if (!c || (muffled && warn)) return false;
@@ -82,8 +87,9 @@ export function createAudio(): AudioApi {
       cutoff = 900 + 17000 * near * near;
       if (level < 0.01) return false;
     }
-    const s = SOURCES[k], now = c.currentTime;
+    const s = SOURCES[k], now = c.currentTime, from = now + (o?.delay ?? 0);
     for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end <= now) voices.splice(i, 1);
+    if (s.gap && voices.some((v) => v.k === k && Math.abs(v.at - from) < s.gap!)) return false;
     let same = 0, oldest = -1;
     for (let i = 0; i < voices.length; i++) if (voices[i].k === k) { same++; if (oldest < 0) oldest = i; }
     if (same >= (s.max ?? 3)) drop(oldest);
@@ -105,16 +111,16 @@ export function createAudio(): AudioApi {
       chain.push(lp, p);
     } else out.connect(sfx);
     let live = 0;
-    const v: Voice = { k, level, src: [], out, end: now };
-    const rate = (o?.rate ?? 1) * (k.startsWith('ui') || k === 'note' || k === 'lyre' || k === 'hitString' || k === 'solved' || k === 'win' || k === 'wipe' || k === 'revive' ? 1 : 0.93 + Math.random() * 0.14);
+    const v: Voice = { k, level, src: [], out, at: from, end: from, tag: o?.tag };
+    const rate = (o?.rate ?? 1) * (s.fixed || k.startsWith('ui') || k === 'note' || k === 'lyre' || k === 'hitString' || k === 'solved' || k === 'win' || k === 'wipe' || k === 'revive' ? 1 : 0.93 + Math.random() * 0.14);
     const start = (buf: AudioBuffer, r: number, g: number) => {
       const src = c.createBufferSource(), gain = c.createGain();
       src.buffer = buf; src.playbackRate.value = r; gain.gain.value = g;
       src.connect(gain).connect(out);
       src.onended = () => { src.disconnect(); gain.disconnect(); if (!--live) for (const n of chain) n.disconnect(); };
       live++;
-      src.start();
-      v.src.push(src); v.end = Math.max(v.end, now + buf.duration / r);
+      src.start(from);
+      v.src.push(src); v.end = Math.max(v.end, from + buf.duration / r);
     };
     const own = s.own && [s.own].flat(), list = own ? files.get(`own/${own[Math.floor(Math.random() * own.length)]}`) : s.file ? files.get(s.file) : undefined;
     if (list?.length) start(list[Math.floor(Math.random() * list.length)], rate * (s.rate ?? 1), s.vol ?? 1);
@@ -153,11 +159,12 @@ export function createAudio(): AudioApi {
       return ctx;
     },
     play(k, at, o) { play(k, at, o); },
-    event(e, clsOf, at, me) {
-      const c: CueCtx = { ...memo, clsOf, at, me, now: performance.now() / 1000 };
+    hush() { stop(''); memo.domes!.clear(); },
+    event(e, clsOf, at, me, server) {
+      const c: CueCtx = { ...memo, clsOf, at, me, now: performance.now() / 1000, server, stop };
       const list = cues(e, c);
       memo.notes = c.notes; memo.swings = c.swings;
-      for (const [k, pos, v, rate] of list) if (!(muffled && e.k === 'tele') && play(k, pos, { vol: v, rate }) && k === 'warn') mix!.duck(0.45, 0.75);
+      for (const [k, pos, v, rate, o] of list) if (!(muffled && e.k === 'tele') && play(k, pos, { vol: v, rate, ...o }) && k === 'warn') mix!.duck(0.45, 0.75);
       const was = apart;
       if (e.k === 'wipe') apart = false;
       else if ((e.k === 'taken' || e.k === 'back') && e.id === me) apart = e.k === 'taken';

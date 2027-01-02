@@ -46,3 +46,27 @@ Chỉ dựng nhạc Chương 4 (sáu bài cuối bảng): thêm `ch4` sau `<thư
 | `music/taiko.mp3` | Frozen Desert | Dizzy Crow | https://opengameart.org/content/frozen-desert-112 | CC0 |
 | `music/foxden.mp3` | Self Discipline | Tsorthan Grove | https://opengameart.org/content/self-discipline | CC0 |
 | `music/kotoBoss.mp3` | Boss_Koto | G_P | https://opengameart.org/content/bosskoto | CC0 |
+
+## Bộ chiêu mới và phản ứng mới
+
+Dựng bằng `tools/build-dungeon-kit-audio.py <thư mục raw>` (`pnpm --filter @hub/assets dungeon-kit-audio <thư mục raw>`); mã tải ghi ở đầu script. `dome`, `domeBlock`, `tossUp`, `unveil`, `train`, `resonate`, `wire`, `infuse` tự tạo hoàn toàn (CC0 1.0).
+
+| File | Tên gốc | Tác giả | Liên kết | Giấy phép |
+|---|---|---|---|---|
+| `sfx/quake.mp3` | bfh1_rock_breaking_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/75-cc0-breaking-falling-hit-sfx | CC0 |
+| `sfx/quake.mp3` | stones_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/80-CC0-RPG-SFX | CC0 |
+| `sfx/skyfall.mp3` | bfh1_rock_breaking_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/75-cc0-breaking-falling-hit-sfx | CC0 |
+| `sfx/skyfall.mp3` | stones_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/80-CC0-RPG-SFX | CC0 |
+| `sfx/tossDown.mp3` | stones_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/80-CC0-RPG-SFX | CC0 |
+| `sfx/fangLash.mp3` | slime_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/40-cc0-water-splash-slime-sfx | CC0 |
+| `sfx/asps.mp3` | slime_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/40-cc0-water-splash-slime-sfx | CC0 |
+| `sfx/gorgon.mp3` | bfh1_rock_breaking_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/75-cc0-breaking-falling-hit-sfx | CC0 |
+| `sfx/gorgon.mp3` | item_stone_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/80-CC0-RPG-SFX | CC0 |
+| `sfx/idolBreak.mp3` | bfh1_rock_breaking_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/75-cc0-breaking-falling-hit-sfx | CC0 |
+| `sfx/idolBreak.mp3` | stones_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/80-CC0-RPG-SFX | CC0 |
+| `sfx/beat.mp3` | Strings / Harp, thêm lớp tự tạo | Versilian Studios (VSCO 2 CE) | https://github.com/sgossner/VSCO-2-CE/tree/master/Strings | CC0 |
+| `sfx/beatRing.mp3` | Strings / Harp, thêm lớp tự tạo | Versilian Studios (VSCO 2 CE) | https://github.com/sgossner/VSCO-2-CE/tree/master/Strings | CC0 |
+| `sfx/river.mp3` | water_flowing, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/30-cc0-sfx-loops | CC0 |
+| `sfx/rupture.mp3` | slime_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/40-cc0-water-splash-slime-sfx | CC0 |
+| `sfx/slam.mp3` | bfh1_rock_breaking_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/75-cc0-breaking-falling-hit-sfx | CC0 |
+| `sfx/slam.mp3` | stones_01, thêm lớp tự tạo | rubberduck | https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/tree/main/80-CC0-RPG-SFX | CC0 |

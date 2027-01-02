@@ -7,7 +7,11 @@ export interface Source {
   synth?: Layer[];
   /** hệ số độ to chung, chỉnh theo số đo để các vũ khí ngang nhau */ gain?: number;
   /** số tiếng cùng loại chồng nhau tối đa, mặc định 3 */ max?: number;
+  /** hai tiếng cùng loại cách nhau ít nhất từng này giây: cả đám cùng nổ chỉ kêu một lần */ gap?: number;
+  /** dài đúng theo nhịp chiêu: không xê cao độ ngẫu nhiên */ fixed?: boolean;
 }
+
+type NewKey = Extract<SoundKey, 'quake' | 'dome' | 'skyfall' | 'domeBlock' | 'tossUp' | 'tossDown' | 'fangLash' | 'asps' | 'unveil' | 'gorgon' | 'idolBreak' | 'beat' | 'beatRing' | 'river' | 'train' | 'rupture' | 'resonate' | 'wire' | 'slam' | 'infuse'>;
 
 /** bù master 0,8 và phần bộ nén nâng lên, để ra loa đúng độ to của file */
 const OWN_GAIN = 1.25;
@@ -67,6 +71,13 @@ export const SOURCES: Record<SoundKey, Source> = {
   pour: { file: 'wGlass', rate: 0.7, vol: 0.5, synth: [{ w: 'sine', f: 300, to: 620, dur: 0.4, d: 4, g: 0.3, vib: [17, 0.35] }, hiss(0.4, 1500, 0.2, 5, 300, 0.05)], max: 2 },
   hex: { synth: [{ w: 'sine', f: 440, to: 1760, dur: 0.35, d: 3, g: 0.26, vib: [12, 0.12] }, ...rattle(6, 0.045, 1700, 0.1)], max: 2 },
   petrify: { file: 'hitWorld', rate: 0.6, synth: [hiss(0.5, 600, 0.5, 6, 60, 0.02), { w: 'sine', f: 140, to: 55, dur: 0.35, d: 8, g: 0.5 }], max: 2 },
+  // ── bộ chiêu mới, phản ứng mới: dựng bằng build-dungeon-kit-audio.py ──
+  ...Object.fromEntries((Object.entries({
+    quake: { max: 2 }, dome: { max: 2, fixed: true }, skyfall: { max: 2 }, domeBlock: { max: 2, gap: 0.15 }, tossUp: { max: 2, gap: 0.08 }, tossDown: { max: 2, gap: 0.08 },
+    fangLash: { max: 2 }, asps: { max: 2, fixed: true }, unveil: { max: 1, fixed: true }, gorgon: { max: 1 }, idolBreak: { max: 2, gap: 0.1 },
+    beat: { max: 2, fixed: true }, beatRing: { max: 2, fixed: true }, river: { max: 2, fixed: true }, train: { max: 2, fixed: true },
+    rupture: { max: 2, gap: 0.12 }, resonate: { max: 2, gap: 0.12 }, wire: { max: 2, gap: 0.12 }, slam: { max: 2, gap: 0.12 }, infuse: { max: 1, gap: 0.2 },
+  } as const)).map(([k, o]) => [k, { own: k, gain: OWN_GAIN, ...o }])) as Record<NewKey, Source>,
   uiHover: { file: 'uiHover', vol: 0.5, gain: 2.82, max: 2 }, uiClick: { own: 'uiClick', gain: OWN_GAIN }, uiBack: { file: 'uiBack', gain: 2.82 }, uiOpen: { file: 'uiOpen' },
   uiError: { file: 'uiError' }, uiReady: { file: 'uiReady' }, chat: { file: 'chat' },
   pick: { gain: 0.5, file: 'pickup', synth: chord([660, 880, 1320], 0.06, 0.4) },

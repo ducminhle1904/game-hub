@@ -100,7 +100,8 @@ export class Sleep implements Part {
     switch (e.k) {
       case 'skill': {
         const p = s.party().find((q) => q.id === e.id);
-        if (!p || p.life === 'ghost') return;
+        // bóng mở mắt: tiếng đã tính lúc bấm
+        if (!p || p.life === 'ghost' || (e.n && e.s === 'r' && p.cls === 'medusa')) return;
         const n = noiseOf(p.cls, e.s);
         if (!n || n.at === 'proj') return;
         const at = n.at === 'self' ? { x: e.x, z: e.z } : { x: e.ax, z: e.az };

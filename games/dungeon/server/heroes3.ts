@@ -3,16 +3,13 @@ import { CIRCE, CLASSES, ODYSSEUS } from '../shared/config.ts';
 import { inShape, yawTo } from '../shared/shapes.ts';
 import { PF } from '../shared/types.ts';
 import type { SnapPet, V2 } from '../shared/types.ts';
-import { addStagger, foesIn, hurtFoe } from './combat.ts';
+import { addStagger, driven, foesIn, hurtFoe } from './combat.ts';
 import type { Game } from './game.ts';
 import { strikeArea } from './items.ts';
 import type { Player } from './player.ts';
 import type { Foe } from './sim.ts';
 import { addZone, endZone, ignite } from './zones.ts';
 import type { Zone } from './zones.ts';
-
-/** quái do bộ phận của tầng lái: đứng ngoài mọi trò dụ và biến hình. Hai con của Hang Cáo thì không: bị khói hoá gà được thì cũng hoá lợn được. */
-const driven = (g: Game, f: Foe) => !!f.ai.hold || (g.parts.brains.has(f.kind) && f.kind !== 'vixen' && f.kind !== 'singer');
 
 /** Ngựa gỗ, táo vàng kéo quái trong vùng tới giữa vùng. Táo chỉ dụ quái nhỏ; tinh nhuệ theo ngựa nửa thời gian. */
 export function lure(g: Game, z: Zone, f: Foe): void {
@@ -38,17 +35,22 @@ const grounded = (g: Game, f: Foe) => !f.dead && f.kind !== 'moth' && !f.held &&
 /** có quái giẫm vào thì sập; trả true */
 export function trip(g: Game, z: Zone): boolean {
   if (![...g.foes.values()].some((f) => grounded(g, f) && Math.hypot(f.x - z.x, f.z - z.z) <= ODYSSEUS.trip)) return false;
-  const dmg = CLASSES.odysseus.skills.q.dmg;
+  const dmg = CLASSES.odysseus.skills.q.dmg, knot = g.nextId(), tied: Foe[] = [];
   for (const f of g.foes.values()) {
     if (!grounded(g, f) || Math.hypot(f.x - z.x, f.z - z.z) > z.r + f.r) continue;
     if (g.foeMass(f) >= 30) addStagger(g, f, ODYSSEUS.boss);
     else {
       f.snare = g.now + (g.foeElite(f) ? ODYSSEUS.elite : ODYSSEUS.hold);
+      const by = z.by?.id ?? 0;
+      // trói sau đòn của bẫy, để chính nó không kích dây vừa tạo
+      g.later(0, () => { if (!f.dead) { f.bound = f.snare; f.boundBy = by; f.knot = knot; tied.push(f); } });
       // đang lao sát đất thì đứng khựng lại
       if (f.leap && g.now < f.leap.t1) { g.cancel(f); f.ai.state = 'idle'; f.leap = undefined; }
     }
     hurtFoe(g, f, { by: z.by, dmg });
   }
+  // chạy sau các lượt trói ở trên; tinh nhuệ trói ngắn hơn nên mỗi hạn một tin
+  g.later(0, () => { for (const until of new Set(tied.map((f) => f.bound!))) g.ev({ k: 'bound', knot, ids: tied.filter((f) => f.bound === until).map((f) => f.id), until, rope: true }); });
   return true;
 }
 /** ngựa gỗ hết giờ thì nổ thành nón phía trước */

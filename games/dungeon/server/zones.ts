@@ -1,5 +1,5 @@
 // Vùng dưới đất: dầu, lửa, suối, mưa tên, sương giá.
-import { ATALANTA, MEDUSA, ODYSSEUS, PROPS, STATUS, ZONES } from '../shared/config.ts';
+import { ATALANTA, ODYSSEUS, PROPS, STATUS, ZONES } from '../shared/config.ts';
 import { burst, lure, trip } from './heroes3.ts';
 import type { GameEvent, ZoneKind } from '../shared/types.ts';
 import { heal, hurtFoe, hurtPlayer } from './combat.ts';
@@ -64,8 +64,6 @@ export function tickZones(g: Game): void {
       } else if (z.kind === 'spring') {
         f.wet = now + STATUS.wet; f.wetBy = by?.id ?? 0;
         if (storm) hurtFoe(g, f, { by, dmg: 12, elem: 'shock' });
-      } else if (z.kind === 'nest') {
-        f.chill = Math.max(f.chill, now + def.tick + 0.1); f.venom = now + MEDUSA.venomDur; f.venomBy = by?.id ?? 0;
       } else if (z.kind === 'oil') { f.oiled = now + STATUS.oiled; f.oiledBy = by?.id ?? 0; }
       else if (by && tick) {
         if (z.kind === 'frost') f.chill = now + STATUS.chill;

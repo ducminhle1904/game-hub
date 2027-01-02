@@ -43,7 +43,7 @@ describe('âm thanh', () => {
     { k: 'dash', id: 1, q: 0 }, { k: 'proj', pid: 1, by: -3, q: 0, look: 'bolt', yaw: 0, speed: 1, range: 1, ...base }, { k: 'projEnd', pid: 1, hit: false, ...base },
     { k: 'tele', tid: 1, kind: 'danger', shape, yaw: 0, t0: 0, t1: 1, ...base }, { k: 'tele', tid: 2, kind: 'stack', shape, yaw: 0, t0: 0, t1: 1, ...base }, { k: 'teleEnd', tid: 1, hit: true }, { k: 'teleEnd', tid: 99, hit: true },
     ...(['oil', 'fire', 'spring', 'rain', 'frost'] as const).map((kind): GameEvent => ({ k: 'zone', zid: 1, kind, r: 2, until: 1, ...base })), { k: 'zoneEnd', zid: 1 },
-    { k: 'hit', id: 9, dmg: 5, by: 1, kill: true, ...base }, ...(['conduct', 'freeze', 'shatter', 'blaze', 'crit'] as const).map((kind): GameEvent => ({ k: 'react', id: 9, kind, duo: true, by: 1, ...base })),
+    { k: 'hit', id: 9, dmg: 5, by: 1, kill: true, ...base }, ...(['conduct', 'freeze', 'shatter', 'blaze', 'crit', 'rupture', 'resonate', 'wire', 'slam'] as const).map((kind): GameEvent => ({ k: 'react', id: 9, kind, duo: true, by: 1, ...base })),
     { k: 'hurt', id: 1, dmg: 5, ...base }, { k: 'hurt', id: 2, dmg: 5, blocked: true, ...base }, { k: 'heal', id: 1, n: 10, by: 2 }, { k: 'down', id: 1 }, { k: 'ghost', id: 1 }, { k: 'up', id: 1, by: 2 },
     { k: 'spawn', id: 9, kind: 'skull', yaw: 0, ...base }, { k: 'eatk', id: 9, n: 0, dur: 1 }, { k: 'stagger', id: 9, dur: 1 },
     ...(['intro', 'phase', 'split', 'join', 'dead'] as const).map((what): GameEvent => ({ k: 'boss', id: 9, what, n: 1 })),
@@ -58,6 +58,22 @@ describe('âm thanh', () => {
     for (const cls of CLASS_IDS) for (const e of events) for (const [k] of cues(e, { ...ctx, clsOf: () => cls })) expect(SOURCES[k], `${e.k} -> ${k}`).toBeTruthy();
     const audio = createAudio();
     for (const e of events) expect(() => audio.event(e, () => 'mage', () => ({ x: 0, z: 0 }), 1)).not.toThrow();
+  });
+
+  it('bộ chiêu mới: tiếng kéo dài tắt khi huỷ, vòm đỡ đòn, hất tung rồi rơi', () => {
+    const stopped: string[] = [], ctx: CueCtx = { clsOf: () => 'heracles', at: () => ({ x: 0, z: 0 }), me: 1, now: 10, server: 100, domes: new Map(), stop: (t) => stopped.push(t), foes: new Map(), teles: new Map() };
+    const keys = (e: GameEvent) => cues(e, ctx).map(([k]) => k);
+    const hurt: GameEvent = { k: 'hurt', id: 2, dmg: 0, blocked: true, ...base };
+    expect(keys({ k: 'skill', id: 1, s: 'r', n: 0, q: 0, ax: 0, az: 0, ...base })).toEqual([]);
+    expect(keys({ k: 'dome', id: 1, r: 6.5, until: 101.8, ...base })).toEqual(['dome']);
+    expect(keys(hurt)).toEqual(['domeBlock']);
+    expect(keys({ k: 'dome', id: 1, r: 6.5, until: 100, ...base })).toEqual([]);
+    expect(stopped).toContain('dome:1');
+    expect(keys(hurt)).toEqual(['shieldHit']);
+    expect(keys({ k: 'train', id: 1, t0: 100, until: 100 })).toEqual([]);
+    expect(stopped).toContain('train:1');
+    expect(cues({ k: 'leap', id: 9, tid: 0, toss: true, x: 0, z: 0, tx: 0, tz: 0, fx: 0, fz: 0, t0: 100, t1: 100.8, up: 1.7 } as GameEvent, ctx).map(([k, , , , o]) => [k, Math.round((o?.delay ?? 0) * 10)])).toEqual([['tossUp', 0], ['tossDown', 8]]);
+    expect(keys({ k: 'beat', id: 1, n: 3, ...base })).toEqual(['beatRing']);
   });
 
   it('sự kiện của các trò ra đúng tiếng', () => {

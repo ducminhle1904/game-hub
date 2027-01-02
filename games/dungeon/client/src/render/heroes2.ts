@@ -7,6 +7,7 @@ import type { ViewPlayer } from '../contracts.ts';
 import { SH, type Sprites } from '@hub/core/render/particles.ts';
 import { Decals, DE } from './fx-decals.ts';
 import { paint } from './paint.ts';
+import { GazeBeams } from './epic/medusa-gaze.ts';
 import type { Actor } from './actors.ts';
 
 const want = new THREE.Vector3(), parentQ = new THREE.Quaternion(), boneQ = new THREE.Quaternion();
@@ -45,6 +46,7 @@ export class Heroes2 {
   readonly root = new THREE.Group();
   private floor = new Decals(48, true, 5);
   readonly glyphs = new Glyphs();
+  /** Hé Mắt: hai dải sáng từ mắt */ private beams = new GazeBeams();
   /** gom trong khung này để quái và người khác đọc; `holders` của khung trước (quái cập nhật sau người) */
   private beaters: Spot[] = []; private gazers: Spot[] = []; private shades: Spot[] = []; private orphei: Spot[] = [];
   /** lần bấm Đừng ngoảnh lại gần nhất của từng Orpheus, và bóng nào theo ai (snapshot không nói) */
@@ -52,27 +54,37 @@ export class Heroes2 {
   private raised = new WeakMap<Actor, [THREE.Object3D, THREE.Quaternion][]>();
   private camYaw = 0; private hercs: Spot[] = [];
   private held = new Set<number>(); private heldNow = new Set<number>();
+  /** giờ bắt đầu đội trời, giờ hết bay vì bị hất: dáng gồng và cú nhún */ private skyFrom = new WeakMap<Actor, number>(); private landed = new WeakMap<Actor, number>();
   private t = 0; private dt = 0;
   /** quái vừa hoá đá, để fx kêu tiếng */
   private notes = new Float32Array(64 * 4); private flying = 0;
   glyph(x: number, y: number, z: number, size: number): void { if (this.flying < 64) this.notes.set([x, y, z, size], this.flying++ * 4); }
   onStone: ((x: number, z: number) => void) | null = null;
 
-  constructor() { this.root.add(this.floor.mesh, this.glyphs.root); }
+  constructor() { this.root.add(this.floor.mesh, this.glyphs.root, this.beams.mesh); }
 
+  private plucks = new Map<number, number>();
+  pluck(id: number): void { this.plucks.set(id, this.t); }
+  /** tay phải gảy xuống rồi trả về, đúng lúc có nhịp */
+  private strum(a: Actor): void {
+    const since = this.t - (this.plucks.get(a.id) ?? -9), low = a.root.getObjectByName('lowerarm.r') ?? a.root.getObjectByName('lowerarmr');
+    if (since > 0.35 || !low) return;
+    this.raised.set(a, [[low, low.quaternion.clone()]]);
+    low.rotateX(-0.9 * Math.sin((since / 0.35) * Math.PI));
+  }
   called(id: number, x: number, z: number): void { this.casts.set(id, { x, z, t: this.t }); }
   begin(t: number, dt: number, cam?: THREE.Camera): void {
     this.t = t; this.dt = dt;
     // trục ngang của màn hình trên sàn, để quái bị nâng nằm ngang mắt người xem
     const e = cam?.matrixWorld.elements;
     this.camYaw = e ? Math.atan2(-e[2], e[0]) : 0;
-    this.floor.time.value = t; this.floor.begin(); this.glyphs.begin();
+    this.floor.time.value = t; this.floor.begin(); this.glyphs.begin(); this.beams.begin(t);
     for (let i = 0; i < this.flying; i++) this.glyphs.add('note', this.notes[i * 4], this.notes[i * 4 + 1], this.notes[i * 4 + 2], this.notes[i * 4 + 3]);
     this.flying = 0;
     this.beaters.length = this.gazers.length = this.shades.length = this.hercs.length = 0; this.orphei.length = 0;
     const h = this.held; this.held = this.heldNow; this.heldNow = h; h.clear();
   }
-  end(): void { this.floor.end(); this.glyphs.end(); }
+  end(): void { this.floor.end(); this.glyphs.end(); this.beams.end(); }
   /** người này đang nâng quái trên đầu */
   holding(id: number): boolean { return this.held.has(id); }
 
@@ -81,11 +93,11 @@ export class Heroes2 {
     // trả xương tay về đúng clip trước khi mixer chạy (clip đứng yên thì mixer không ghi lại)
     const kept = this.raised.get(a);
     if (kept) { for (const [o, base] of kept) { o.quaternion.copy(base); o.scale.setScalar(1); } this.raised.delete(a); }
-    if (this.held.has(a.id) && !(s.st & PF.DOWN)) { a.up!.play('Cheer', 0.12, 1); a.up!.seek(0.42); }
+    if ((this.held.has(a.id) || (a.cls === 'heracles' && s.st & PF.DOME)) && !(s.st & PF.DOWN)) { a.up!.play('Cheer', 0.12, 1); a.up!.seek(0.42); }
   }
 
   /** Xoè tay sang hai bên ngang màn hình cho thấy được ngoài bờm sư tử. */
-  private arms(a: Actor): void {
+  private arms(a: Actor, lift = 0.55, side_ = 1): void {
     const bone = (n: string) => a.root.getObjectByName(n) ?? a.root.getObjectByName(n.replace('.', ''));
     const kept: [THREE.Object3D, THREE.Quaternion][] = [];
     a.root.updateWorldMatrix(true, true);
@@ -96,7 +108,7 @@ export class Heroes2 {
       const other = bone(`upperarm.${side === 'l' ? 'r' : 'l'}`)!;
       up.getWorldPosition(p).sub(other.getWorldPosition(s3));
       const cx = Math.cos(this.camYaw), cz = -Math.sin(this.camYaw), k = p.x * cx + p.z * cz < 0 ? -1 : 1;
-      want.set(cx * k - cz * 0.25, 0.55, cz * k + cx * 0.25).normalize();
+      want.set((cx * k - cz * 0.25) * side_, lift, (cz * k + cx * 0.25) * side_).normalize();
       up.scale.setScalar(1.8); // tay ngắn, bờm to: phóng tay cho ló ra
       for (const [o, end] of [[up, low], [low, hand]] as const) {
         kept.push([o, o.quaternion.clone()]);
@@ -110,8 +122,42 @@ export class Heroes2 {
     this.raised.set(a, kept);
   }
 
+  /** Đội trời: chân khuỵu, người hạ xuống. Gọi sau `arms`, trả xương cùng chỗ. */
+  private crouch(a: Actor, bend: number): number {
+    const bone = (n: string) => a.root.getObjectByName(n) ?? a.root.getObjectByName(n.replace('.', ''));
+    const kept = this.raised.get(a)!, sn = Math.sin(a.yaw), cs = Math.cos(a.yaw);
+    let drop = 0;
+    for (const side of ['l', 'r']) {
+      const up = bone(`upperleg.${side}`), low = bone(`lowerleg.${side}`), foot = bone(`foot.${side}`);
+      if (!up || !low || !foot) continue;
+      const before = foot.getWorldPosition(s3).y, out = side === 'l' ? 0.25 : -0.25;
+      for (const [o, end, fwd] of [[up, low, bend], [low, foot, -bend]] as const) {
+        kept.push([o, o.quaternion.clone()]);
+        const dir = end.getWorldPosition(s3).sub(o.getWorldPosition(p)).normalize();
+        want.set(sn * Math.sin(fwd) + cs * out * (fwd > 0 ? 1 : 0), -Math.cos(fwd), cs * Math.sin(fwd) - sn * out * (fwd > 0 ? 1 : 0)).normalize();
+        o.parent!.getWorldQuaternion(parentQ); o.getWorldQuaternion(boneQ);
+        o.quaternion.copy(parentQ.invert().multiply(q.setFromUnitVectors(dir, want).multiply(boneQ)));
+        o.updateWorldMatrix(false, true);
+      }
+      drop = Math.max(drop, foot.getWorldPosition(s3).y - before);
+    }
+    return drop;
+  }
+
   player(a: Actor, s: ViewPlayer, glow: Sprites): void {
-    if (this.held.has(a.id) && !(s.st & PF.DOWN)) this.arms(a);
+    if (a.cls === 'heracles' && s.st & PF.DOME && !(s.st & PF.DOWN)) {
+      let from = this.skyFrom.get(a);
+      if (from === undefined) this.skyFrom.set(a, (from = this.t));
+      // nặng dần, từ giây 1,5 gồng hết cỡ: khuỵu sâu, run dày hơn
+      const age = this.t - from, full = age > 1.5, k = Math.min(1, age / 0.2);
+      this.arms(a, 1.5, 0.75);
+      const drop = this.crouch(a, (full ? 0.95 : 0.65) * k);
+      a.body.position.y = -drop / a.def.scale;
+      a.body.position.x = Math.sin(this.t * (full ? 55 : 34)) * (full ? 0.035 : 0.018) * k;
+    } else {
+      if (this.skyFrom.delete(a)) a.body.position.x = 0;
+      if (this.held.has(a.id) && !(s.st & PF.DOWN)) this.arms(a);
+    }
     const spot = { x: a.x, z: a.z, yaw: a.yaw, y: a.root.position.y, a };
     if (a.cls === 'heracles') this.hercs.push(spot);
     if (a.cls === 'orpheus' && !(s.st & (PF.SHADE | PF.DOWN | PF.GHOST))) this.orphei.push(spot);
@@ -127,18 +173,23 @@ export class Heroes2 {
       }
     }
     if (s.st & PF.BEAT) {
+      this.strum(a);
       this.beaters.push(spot);
       const r = CLASSES.orpheus.skills.b.range!;
-      // giữ lâu nên vòng nhịp phải mảnh và nhạt
-      for (let i = 0; i < 2; i++) { const u = (this.t * 0.6 + i / 2) % 1; this.floor.push(a.x, y + 0.04, a.z, r * (0.2 + 0.8 * u), DE.AIM, 0xff78b8, 0.13 * (1 - u), 0, u); }
-      this.floor.push(a.x, y + 0.035, a.z, r, DE.AIM, 0xff78b8, 0.22);
+      // giữ lâu (và có thể hai người cùng đàn) nên chỉ một nét mảnh, nhạt; cung 4 rad > π là tròn kín, không cạnh nón
+      for (let i = 0; i < 2; i++) { const u = (this.t * 0.6 + i / 2) % 1; this.floor.push(a.x, y + 0.04, a.z, (r * (0.2 + 0.8 * u)) / 0.93, DE.CONE, 0xff78b8, 0.07 * (1 - u), -1, 0, 4); }
+      this.floor.push(a.x, y + 0.035, a.z, r / 0.93, DE.CONE, 0xff78b8, 0.13, -1, 0, 4);
       for (let i = 0; i < 3; i++) { const u = (this.t * 0.8 + i / 3) % 1; this.glyphs.add('note', a.x + Math.cos(i * 2.1) * (0.6 + u * 0.4), y + 1.5 + u * 1.2, a.z + Math.sin(i * 2.1) * 0.5, 0.75 * Math.sin(u * Math.PI)); }
     }
     if (s.st & PF.GAZE) {
       this.gazers.push(spot);
       const c = CLASSES.medusa.skills.b.shape as { r: number; a: number };
-      this.floor.push(a.x, y + 0.06, a.z, c.r, DE.CONE, 0xd8f040, 0.75, 0, -a.yaw, c.a / 2);
-      for (const side of [-0.13, 0.13]) glow.push(a.x + Math.sin(a.yaw) * 0.6 + Math.cos(a.yaw) * side, y + a.def.head * 0.68, a.z + Math.cos(a.yaw) * 0.6 - Math.sin(a.yaw) * side, SH.GLOW, 0.42, 0.42, 0.85, 1, 0.2, 1);
+      this.floor.push(a.x, y + 0.06, a.z, c.r, DE.CONE, 0xd8f040, 0.45, 0, -a.yaw, c.a / 2);
+      for (const side of [-0.13, 0.13]) {
+        const ex = a.x + Math.sin(a.yaw) * 0.6 + Math.cos(a.yaw) * side, ey = y + a.def.head * 0.68, ez = a.z + Math.cos(a.yaw) * 0.6 - Math.sin(a.yaw) * side, to = a.yaw + Math.sign(side) * c.a * 0.34;
+        glow.push(ex, ey, ez, SH.GLOW, 0.42, 0.42, 0.85, 1, 0.2, 1);
+        this.beams.add(ex, ey, ez, a.x + Math.sin(to) * c.r * 0.98, y + 0.25, a.z + Math.cos(to) * c.r * 0.98);
+      }
     }
     if (s.st & PF.SHADE) this.shades.push(spot);
     else { a.shadeT = 0; this.owner.delete(a.id); }
@@ -216,15 +267,30 @@ export class Heroes2 {
         a.root.rotation.y = this.camYaw;
         a.root.position.y = best.y;
         a.body.position.set(h / 2, (best.a.def.head + 1.35) / sc, 0);
-        a.body.rotation.set(Math.sin(this.t * 13 + a.id) * 0.22, 0, Math.PI / 2 + Math.sin(this.t * 9) * 0.08);
+        const wig = st & (EF.FROZEN | EF.STONE) ? 0 : 1;
+        a.body.rotation.set(Math.sin(this.t * 13 + a.id) * 0.22 * wig, 0, Math.PI / 2 + Math.sin(this.t * 9) * 0.08 * wig);
         a.lift = best.a.def.head;
       }
-    } else if (a.leap && a.tid === 0) {
+    } else if (a.leap && a.tid === 0 && !('toss' in a.leap)) {
       // bị ném: lộn quanh giữa thân
       const an = Math.max(0, now - a.leap.t0) * 13;
       posed = true;
       a.body.position.set(0, (h / 2) * (1 - Math.cos(an)), -(h / 2) * Math.sin(an));
       a.body.rotation.set(an, 0, 0);
+    } else if (a.leap && 'toss' in a.leap && now < a.leap.t1) {
+      // bị hất tung: lộn nhẹ quanh giữa thân, chạm đất thì thẳng lại
+      const u = Math.min(1, Math.max(0, (now - a.leap.t0) / (a.leap.t1 - a.leap.t0))), w = Math.sin(u * Math.PI), dir = a.id % 2 ? 1 : -1;
+      const an = w * 0.85, roll = Math.sin(u * Math.PI * 2) * 0.35 * dir;
+      posed = true; this.landed.set(a, a.leap.t1);
+      a.body.position.set((h / 2) * Math.sin(roll), (h / 2) * (1 - Math.cos(an)), -(h / 2) * Math.sin(an));
+      a.body.rotation.set(an, 0, roll);
+    }
+    // nhún lúc rơi xuống
+    const hit = this.landed.get(a);
+    if (hit !== undefined && now >= hit) {
+      const u = (now - hit) / 0.28, sq = u < 1 ? Math.sin(u * Math.PI * 2) * (1 - u) * 0.34 : 0;
+      a.body.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6);
+      if (u >= 1) this.landed.delete(a);
     }
     if (!posed && a.posed) { a.body.rotation.set(0, 0, 0); a.body.position.set(0, 0, 0); }
     // viền vàng lúc đang bị nâng
