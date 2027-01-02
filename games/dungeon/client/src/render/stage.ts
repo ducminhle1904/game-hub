@@ -17,6 +17,7 @@ import { LampStage } from './stage-lantern.ts';
 import { ObjBatch } from './stage-batch.ts';
 import { Env } from './stage-env.ts';
 import { Forest } from './stage-forest.ts';
+import { needsKit } from './cast.ts';
 import { LANTERN, lend, loadWood } from './forest-shapes.ts';
 import { LOOKS } from './looks.ts';
 import { FellView, isTree, type TreeView } from './stage-fell.ts';
@@ -80,8 +81,7 @@ export class Stage implements StageApi {
   async build(f: FloorData, _w: World, onProgress?: (p: number) => void): Promise<void> {
     this.dispose();
     const token = ++this.token;
-    // tầng rừng không lát sàn đá, không tường nứt thì chẳng còn món nào lấy ở kit.glb: khỏi nạp
-    const props = f.wild ? f.props.filter((p) => p.m !== LANTERN) : f.props, kit = !f.wild || !!(f.floor.length || props.length) || f.objs.some((o) => o.kind === 'crack');
+    const props = f.wild ? f.props.filter((p) => p.m !== LANTERN) : f.props, kit = needsKit(f);
     const [, , solids, , village, wood, river, , fair, pass] = await Promise.all([kit ? loadModels(onProgress) : onProgress?.(1), loadObjs(), Debris.load(), f.wild && loadWood(), f.bamboo && loadSolids('village'), f.bamboo?.treant && loadSolids('treant'), f.bamboo?.treant && loadSolids('river'), f.raft && loadRiver(), f.ball && loadSolids('fair'), f.ball && loadSolids('pass')]);
     if (token !== this.token) return;
     this.data = f;

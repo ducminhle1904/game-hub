@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildFloor } from '../shared/floors/index.ts';
-import { foesOf, HOME, menuCast, propsFor, roomCast } from '../client/src/render/cast.ts';
+import { foesOf, HOME, menuCast, needsKit, propsFor, roomCast } from '../client/src/render/cast.ts';
 
 describe('tướng phải tải', () => {
   it('menu chỉ cần bốn tướng, tướng chọn lần trước được ngồi một chỗ', () => {
@@ -16,6 +16,19 @@ describe('tướng phải tải', () => {
   it('đồ chiêu chỉ kéo theo khi phòng có tướng đó, không trùng', () => {
     expect(propsFor(['warrior', 'medusa'])).toEqual([]);
     expect(propsFor(['circe', 'odysseus', 'circe'])).toEqual(['circe_beasts', 'odysseus_props']);
+  });
+});
+
+describe('kit.glb', () => {
+  // sảnh hỏi bằng một hạt bất kỳ trước khi lượt có hạt thật: câu trả lời không được tuỳ hạt hay số người
+  it('tầng đầu của hai chương hầm cần, của hai chương rừng không cần, hạt nào cũng vậy', () => {
+    for (const [ch, need] of [[1, true], [2, true], [3, false], [4, false]] as const)
+      for (let seed = 1; seed <= 50; seed++) for (const size of [1, 4]) expect(needsKit(buildFloor(1, seed, size, ch)), `chương ${ch} hạt ${seed} cỡ ${size}`).toBe(need);
+  });
+  it('tầng rừng có lát sàn đá hoặc tường nứt thì vẫn phải nạp', () => {
+    const f = buildFloor(1, 1, 1, 3);
+    expect(needsKit({ ...f, floor: buildFloor(1, 1, 1, 1).floor })).toBe(true);
+    expect(needsKit({ ...f, objs: [{ ...f.objs[0], kind: 'crack' }] })).toBe(true);
   });
 });
 
