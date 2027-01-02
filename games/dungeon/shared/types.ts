@@ -167,7 +167,7 @@ export interface BambooDef {
   /** chỗ đặt của trận Mộc Tinh: bốn gốc cây đốn được, trống hội, mép bìa rừng sau lưng trùm */ treant?: { trees: number[]; drum: number; /** dải đất sát gốc, sụt xuống nước ở đoạn cuối: món vô hình kiểu `bamboo`, st 1 = đã sụt, chắn chân */ brink: number; edge: V2[] };
 }
 /** Món trang trí của hội đêm, tên node trong `fair.glb` và `pass.glb`; hộp chắn nằm riêng ở `solids`. */
-export type FairProp = 'stall_toy' | 'stall_food' | 'stall_lamp' | 'lanterns' | 'flagpole' | 'pennant' | 'fair_gate' | 'mask_rack' | 'hide_rack' | 'drum_big' | 'post' | 'kieu' | 'tea_stall';
+export type FairProp = 'stall_toy' | 'stall_food' | 'stall_lamp' | 'lanterns' | 'flagpole' | 'pennant' | 'fair_gate' | 'mask_rack' | 'hide_rack' | 'drum_big' | 'post' | 'kieu' | 'tea_stall' | 'torii' | 'torii_small' | 'toro' | 'fox_statue';
 /** rooms: phòng có quả cầu (mỗi phòng một quả) · row: hàng lính đứng yên ở Cổng Hội, gate: cửa chỉ mở khi cầu vào hố hội · decor: đồ của hội · scene: cảnh cuối tầng: phòng, chỗ kiệu, chỗ cọp bước ra, đường nó đi · white: chỗ người áo trắng đứng hát ở rìa từng phòng */
 export interface BallDef { rooms: number[]; row: V2[]; gate: number; decor: { m: FairProp; x: number; z: number; /** độ */ r: number; y?: number }[]; white: (V2 & { room: number })[]; scene: { room: number; kieu: V2 & { r: number }; path: V2[] } }
 /** Chương 4, giữ chỗ: PR của từng tầng khai thêm trường vào kiểu của mình. rooms = id phòng có luật đó. */

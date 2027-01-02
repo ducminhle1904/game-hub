@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from _c4 import *
 
-FRAME, FRAME_L, LEAFGOLD, LEAFGOLD_L, MAT, MAT_L, HIGAN, HIGAN_L = 0x6e4436, 0x8f5f48, 0xe2a83c, 0xf2c25c, 0x9a845c, 0xab946a, 0xd8283a, 0xf4584e
+FRAME, FRAME_L, LEAFGOLD, LEAFGOLD_L, MAT, MAT_L, MAT_RIM, HIGAN, HIGAN_L = 0x6e4436, 0x8f5f48, 0xe2a83c, 0xf2c25c, 0x8a8078, 0x968c83, 0x1c2444, 0xd8283a, 0xf4584e
 ON = {'sill': ['ground', 'jamb_l', 'jamb_r', 'stile'], 'lintel': ['jamb_l', 'jamb_r', 'stile'], **{f'fold{i}': ['ground', f'fold{i + 1}'] for i in range(3)}, 'mat': ['ground'], **{f'stem{i}': ['ground'] for i in range(5)}}
 
 
@@ -52,7 +52,7 @@ def byobu():
 def tatami():
     w, d, n = 1.9, 0.95, 10
     v = [(-w / 2 + w * i / n, y, 0.05) for i in range(n + 1) for y in (-d / 2 + 0.05, d / 2 - 0.05)]
-    return [named('mat', box((w, d, 0.045), (0, 0, 0.0225), MAT)), mesh(v, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)], lambda i, p: MAT_L if i % 2 else MAT, shade=FLAT)] + [box((w, 0.07, 0.052), (0, s * (d / 2 - 0.035), 0.026), NAVY) for s in (-1, 1)]
+    return [named('mat', box((w, d, 0.045), (0, 0, 0.0225), MAT)), mesh(v, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)], lambda i, p: MAT_L if i % 2 else MAT, shade=FLAT)] + [box((w, 0.1, 0.052), (0, s * (d / 2 - 0.05), 0.026), MAT_RIM) for s in (-1, 1)]
 
 
 def higanbana():

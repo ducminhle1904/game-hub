@@ -197,4 +197,5 @@ export const TREES = [
   { trunk: 'edge3', crown: 'edge3_top', x: 0.3, y: 5, z: 0.01, r: 3.7, k: 1 }, /** cây non */ { trunk: 'edge1', crown: 'edge1_top', x: -0.09, y: 5, z: -0.08, r: 2.32, k: 0.42 },
   // bụi tre của tầng làng: một khối, không thân riêng
   { trunk: '', crown: 'bamboo_tall_a', x: 0, y: TALL_Y, z: 0, r: 2.45, k: 1 }, { trunk: '', crown: 'bamboo_tall_b', x: 0, y: TALL_Y, z: 0, r: 2.25, k: 1 },
+  /** anh đào của fair.glb, đã tô màu thật */ { trunk: 'sakura', crown: 'sakura_crown', x: 0.02, y: 4.13, z: -0.05, r: 2.75, k: 1 },
 ] as const;

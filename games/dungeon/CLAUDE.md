@@ -165,7 +165,7 @@ Ba tầng `fair`, `pass`, `foxden`, bộ dựng ở `shared/floors/ch4-*.ts`; `p
 - Đổi `BALL`, đợt quái hay sân thì đo lại: `npx tsx tools/ball.ts --runs 120 --level 1 --seed <số mới>`, từng cặp cùng hạt giữa nhóm biết đánh cầu và nhóm lờ nó. Mốc: nhanh hơn hoặc mất máu ít hơn từ 15% ở ít nhất 3 cỡ nhóm, quái chết hay choáng nhờ cầu 15 đến 50%. `--floor` đi trọn tầng, `--putt` tìm sân cho câu đố.
 - Đưa Cầu (`server/puzzle-putt.ts`): mọi cú cùng một lực, hụt hay vào cầu đều về chỗ đặt nên không có ngõ cụt. Đổi sân (`PUTT` ở `ch4-fair.ts`) thì hố nào cũng phải dội một hay hai lần mới tới, không đánh thẳng vào được (có test).
 - Người áo trắng và cảnh cuối tầng không phải quái: server chỉ báo bằng sự kiện `fox` (`server/fair.ts`), chỗ đứng là hàm của giờ (`shared/fair-scene.ts`), client đưa vào `actors` như quái giả. Cảnh không khoá chân ai.
-- Hình ở `render/stage-ball.ts`, đồ đeo ở `render/foes-fair.ts`. Món trang trí khai ở `ball.decor` của tầng, gộp chung lô với vỏ rừng.
+- Hình ở `render/stage-ball.ts`, đồ đeo ở `render/foes-fair.ts`. Món trang trí khai ở `ball.decor` của tầng, gộp chung lô với vỏ rừng. Anh đào là cây rìa (`sakura` ở `looks.ts`: phần cây sát sân), nên tán tự lùi khỏi sân và tự hạ ở cạnh gần camera; cánh hoa bay ở `render/stage-petals.ts`. Tầng bị lật theo hạt: món cao như torii phải chọn cạnh xa camera bằng `k.sx`, `k.sz`, xem `quay`.
 
 ## Thử
 - `?thu=c<chương>:<tầng>` vào thẳng tầng đó, kể cả chương còn ẩn; chỉ ở chơi một mình và chung màn hình. Chương 3, 4 thêm được số phận con cọp: `?thu=c3:3:slain`, `?thu=c4:1:none` (chưa từng gặp); chương 4 không ghi gì thì là đã cứu. `dev-stage.html?ch=3&n=1`, `tools/balance.ts --chapter 3`.

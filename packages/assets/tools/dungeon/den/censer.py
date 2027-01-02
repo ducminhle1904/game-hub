@@ -6,7 +6,7 @@
 | censer_lid | giữa mép nắp | nắp đồng trổ lỗ có con cáo cuộn trên đỉnh. Sẵn sàng: kê cao y = 1,62, nghiêng 0,16 rad. Đang hồi: đậy kín ở y = 1,34 |
 | censer_glow | như censer | than và khe lửa trên bụng lư, tự sáng; chỉ hiện khi sẵn sàng |
 | censer_smoke | giữa miệng lư, y = 1,55 | cột khói cuộn tím cao 1,7 m; hiện khi sẵn sàng, xoay quanh Y cho cuộn. Lúc phun thì game phóng to rồi cho tan |
-| burrow, burrow_glow | giữa ngưỡng lỗ | lỗ chui cho gà: mô đá thấp, miệng lỗ tròn cao 0,95 m ngả ra sau cho camera nhìn thấy lòng, rơm và lông trắng ở cửa; glow là viền sáng quanh lỗ |
+| burrow, burrow_glow | giữa ngưỡng lỗ | lỗ chui cho gà: mô đá thấp, miệng lỗ tròn rộng 0,64 m, cao ngang đùi người, ngả ra sau cho camera nhìn thấy lòng; ổ rơm, lông trắng và hàng dấu chân gà dẫn vào cửa; glow là viền sáng quanh lỗ |
 | trap_frame | giữa miệng hố | khung đá cửa sập 2,6 x 2,4 m, lòng tối |
 | trap_door | mép bản lề sau, (0; 0,12; -1,05) | cánh gỗ bọc sắt; mở: xoay quanh X góc -1,9 rad |
 | trap_water | như trap_frame | nước đùn lên và tràn ra bốn phía |
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 from _c4 import *
 from forest._wood import lump
 
-CAVE, CAVE_D, CAVE_L, STRAW, WATER, WATER_L, FOAM, IRON = 0x5a7080, 0x3f5262, 0x86a0aa, 0xd8b868, 0x2f86b0, 0x66c0dc, 0xd8f4fa, 0x565c70
+CAVE, CAVE_D, CAVE_L, WATER, WATER_L, FOAM, IRON = 0x5a7080, 0x3f5262, 0x86a0aa, 0x2f86b0, 0x66c0dc, 0xd8f4fa, 0x565c70
 # đồng pha đỏ: đèn hang ngả lam lục, đồng vàng ở đó thành xanh ô liu
 BRONZE, BRONZE_D, BRONZE_L = 0xcc7040, 0x84402c, 0xf29a58
 ON = {'bowl': ['leg0', 'leg1', 'leg2'], 'leg0': ['ground'], 'leg1': ['ground'], 'leg2': ['ground'], 'ear_l': ['bowl'], 'ear_r': ['bowl'], 'dome': ['foxback'], 'hump': ['ground'], 'kerb': ['ground']}
@@ -65,9 +65,9 @@ def smoke():
 
 
 def burrow():
-    r, n = 0.47, 12
+    r, n = 0.32, 12
     G = (CAVE_D, CAVE, CAVE_L)
-    zc = 0.53
+    zc = 0.37
     # mô đá: vòm nhiều mặt khoét lỗ phía trước; mặt trước là vành nối lỗ với mép ngoài
     hole = [(r * math.cos(a), r * math.sin(a) + zc) for a in [math.pi * 2 * i / n - math.pi / 2 for i in range(n)]]
     rr = random.Random(7)
@@ -86,15 +86,18 @@ def burrow():
     out = [named('hump', mesh(v, [tuple(reversed(q)) if k < 3 * n and k % 3 == 2 or k == 3 * n + 1 else q for k, q in enumerate(f)], lambda i, p: (tone[i // 3] if i % 3 == 0 else G[(i // 3) % 2] if i % 3 == 1 else 0x060508) if i < 3 * n else 0x000000, angle=14, shade=(0.8, 1.15)))]
     for i in range(8):  # đá xếp quanh miệng, sáng hơn mô đá để lỗ đen nổi lên; chừa ngưỡng cửa
         a = -math.pi / 2 + (i + 1) * 2 * math.pi / 9
-        out.append(lump(f'stone{i}', (0.68 * math.cos(a), -0.52, zc + 0.68 * math.sin(a)), (0.17 + 0.04 * (i % 2), 0.17, 0.17 + 0.03 * (i % 3)), (0x8c9aa0, 0xb4c0c0, 0xdde4de), 90 + i, sub=0, rough=0.12))
+        out.append(lump(f'stone{i}', (0.5 * math.cos(a), -0.52, zc + 0.5 * math.sin(a)), (0.14 + 0.03 * (i % 2), 0.16, 0.14 + 0.025 * (i % 3)), (0x8c9aa0, 0xb4c0c0, 0xdde4de), 90 + i, sub=0, rough=0.12))
     for s, k in ((-1, 0.34), (1, 0.28)):
         out.append(lump(f'side{s}', (s * 1.15, -0.35, k * 0.5), (k * 1.25, k, k), G, 30 + s, sub=0, flat=0.6))
-    # rơm lót cửa, hai sợi lông gà trắng: dấu hiệu lỗ này của gà
-    for i in range(9):
-        a = -math.pi / 2 + (i - 4) * 0.3
-        out.append(limb([(0.14 * math.cos(a), -0.6 + 0.1 * math.sin(a), 0.03), ((0.55 + 0.1 * (i % 2)) * math.cos(a), -0.68 + (0.5 + 0.12 * (i % 2)) * math.sin(a), 0.03)], [0.055, 0.015], 3, STRAW if i % 2 else 0xb8934a))
-    for x, y, yaw in ((0.3, -1.1, 0.3), (-0.36, -1.08, 2.6)):
-        out.append(leaf((x, y, 0.0), yaw, 0.25, 0.42, 0.17, 0xfdf8ee))
+    # ổ rơm tràn ra cửa, ba sợi lông trắng, dấu chân gà đi vào: dấu hiệu lỗ này của gà
+    for i in range(14):
+        a = -math.pi / 2 + (i - 6.5) * 0.24
+        out.append(limb([(0.14 * math.cos(a), -0.6 + 0.1 * math.sin(a), 0.03), ((0.5 + 0.12 * (i % 2)) * math.cos(a), -0.62 + (0.2 + 0.05 * (i % 3)) * math.sin(a), 0.03)], [0.07, 0.02], 3, (0xffb45c, 0xd88838)[i % 2]))
+    for x, y, yaw in ((0.5, -0.98, 0.5), (-0.62, -0.86, 2.4), (0.82, -0.7, 1.2)):
+        out.append(leaf((x, y, 0.0), yaw, 0.25, 0.4, 0.17, 0xfff0f0))
+    for k, (x, y) in enumerate(((0.15, -1.06), (-0.15, -1.29))):  # ba ngón trước, một cựa sau
+        for a, l in ((-0.65, 0.23), (0, 0.27), (0.65, 0.23), (math.pi, 0.11)):
+            out.append(limb([(x, y, 0.012), (x + l * math.sin(a), y + l * math.cos(a), 0.012)], [0.05, 0.03], 3, 0xffe0b0, flat=0.4))
     glow = [tube([(x * 0.98, -0.6, (z - zc) * 0.98 + zc + 0.02) for x, z in hole], 0.035, 4, WHITE, closed=True, shade=FLAT)]
     for o in out[:9] + glow:
         for q in o.data.vertices:

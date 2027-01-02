@@ -6,7 +6,8 @@ export interface Look { sky: number; ground: number; moon: number; shade: number
   /** viền sáng của vật, mặt cắt của tường hay cây bị hạ, hệ số màu phòng chưa vào (đều là màu tuyến tính) */ rim?: V3; cap?: V3; unseen?: V3;
   /** luồng sáng, vệt của nó trên sàn, lấp lánh, bụi bay; bars = độ rõ bóng chấn song */ shaft?: { ray: V3; pool: V3; spark: V3; dust: V3; bars: number };
   /** bóng lá trên sàn: phần nắng bị che (tối đa 0,6), cỡ đám (m) */ leaves?: [cover: number, size: number];
-  /** 0..1 lượng mưa */ rain?: number }
+  /** 0..1 lượng mưa */ rain?: number;
+  /** hoa anh đào: phần cây sát sân là anh đào, kèm cánh hoa bay */ sakura?: number }
 type V3 = [number, number, number];
 /** phần để trống của `Look`: màu của hầm */
 export const BASE = { horizon: 0x4a3c70, envSun: 0xffb070, rim: [0.45, 0.55, 1], cap: [0.05, 0.045, 0.09], unseen: [0.16, 0.17, 0.3], shaft: { ray: [0.42, 0.56, 1], pool: [0.08, 0.3, 0.95], spark: [0.6, 0.8, 1], dust: [0.75, 0.8, 1], bars: 1 }, leaves: [0, 14], rain: 0 } satisfies Partial<Look>;
@@ -51,7 +52,7 @@ export const LOOKS: Record<LookId, FloorLook> = {
   },
   // Chương 4, màu đầu tiên. Đêm hội: nền lam, đèn lồng ấm
   fair: {
-    sky: 0x86a4e0, ground: 0x2c2636, moon: 0xb0c8ff, hemi: 0.95, key: 1.4, fog: [0x1c2744, 30, 62], shade: [0.016, 0.026, 0.06], tint: [1.03, 1, 0.99], mist: [0.05, 0.07, 0.15, 0.7, -0.5, 1.1], lamps: 1, abyss: 0x22345c,
+    sky: 0x86a4e0, ground: 0x2c2636, moon: 0xb0c8ff, hemi: 0.95, key: 1.4, fog: [0x1c2744, 30, 62], shade: [0.016, 0.026, 0.06], tint: [1.03, 1, 0.99], mist: [0.05, 0.07, 0.15, 0.7, -0.5, 1.1], lamps: 1, abyss: 0x22345c, sakura: 0.55,
     horizon: 0x3a4470, envSun: 0xffb46a, rim: [0.5, 0.62, 1], cap: [0.2, 0.15, 0.12], unseen: [0.26, 0.3, 0.44],
     // giữa trời thì trăng rơi thành mảng mềm, không song cửa
     shaft: { ray: [0.16, 0.22, 0.42], pool: [0.035, 0.05, 0.1], spark: [1, 0.8, 0.5], dust: [1, 0.82, 0.55], bars: 0 },
