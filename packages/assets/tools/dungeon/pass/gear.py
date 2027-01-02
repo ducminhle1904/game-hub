@@ -2,7 +2,7 @@
 
 | Node | Xương | Ghi chú |
 |---|---|---|
-| snatcher_veil | `head` | nón kasa rơm rộng 1,8 m sụp xuống trước, khăn đỏ che nửa mặt dưới và gáy, chỉ hở đôi mắt |
+| snatcher_veil | `head` | nón kasa rơm rộng 1,16 m vành trước hất lên cho camera chơi thấy vai, tay và dây; khăn đỏ che nửa mặt dưới và gáy, chỉ hở đôi mắt |
 | snatcher_coil | `chest` | cuộn thừng quàng chéo vai, áo chàm cổ chéo ngà |
 | snatcher_hook | `handslot.r` | thòng lọng cầm tay: nắm ở gốc, vòng thừng chĩa lên +Y |
 | roller_basket | `chest` | gùi tre sau lưng chất đá, hai quai qua vai, khoác áo rơm mino hai lớp hở trước |
@@ -19,9 +19,9 @@ ON = {'loop': ['hold'], 'strap_a': ['creel'], 'strap_b': ['creel'], 'shoe': ['ba
 
 def snatcher():
     n = 14
-    hat = [named('kasa', lathe([(0.92, 0.0), (0.9, 0.05), (0.56, 0.255), (0.5, 0.295), (0.05, 0.56)], n, lambda i, p: STRAW_D if i < n else (STRAW, 0xcdb06c)[i % 2] if i // n != 2 else STRAW_D, bottom=True, angle=20, shade=(0.85, 1.12))), lathe([(0.1, 0.52), (0.07, 0.62)], 6, SON, angle=30)]
+    hat = [named('kasa', lathe([(0.58, 0.0), (0.567, 0.045), (0.36, 0.21), (0.32, 0.245), (0.04, 0.46)], n, lambda i, p: STRAW_D if i < n else (STRAW, 0xcdb06c)[i % 2] if i // n != 2 else STRAW_D, bottom=True, angle=20, shade=(0.85, 1.12))), lathe([(0.08, 0.42), (0.055, 0.51)], 6, SON, angle=30)]
     hat[0].data.polygons[-1].use_smooth = False
-    turban = put(hat, (0, -0.02, 0.7), (0.16, 0, 0))
+    turban = put(hat, (0, 0.02, 0.7), (-0.24, 0, 0))
     # khăn che mặt: từ dưới mắt xuống cằm, chóp nhọn rủ trước ngực, ôm kín gáy lên tới vành nón
     def veil(u, v):
         a = (u - 0.5) * 2 * math.pi

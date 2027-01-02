@@ -11,13 +11,13 @@ import type { FairProp, Fate, FloorData, GameEvent, ObjDef, SnapEnemy, V2 } from
 import { BallTrack } from '../ball-track.ts';
 import type { ActorsApi } from '../contracts.ts';
 import { U } from './cutaway.ts';
-import { lendTall } from './forest-shapes.ts';
+import { lend, lendTall } from './forest-shapes.ts';
 import { glow, MAT } from './materials.ts';
 import { fadeOver, inkStd } from './tele.ts';
 
 type Geos = Map<string, THREE.BufferGeometry>;
 /** món của hội có node riêng trong GLB; `post` dựng bằng code */
-const DECOR: FairProp[] = ['stall_toy', 'stall_food', 'stall_lamp', 'lanterns', 'flagpole', 'pennant', 'fair_gate', 'mask_rack', 'hide_rack', 'drum_big', 'tea_stall'];
+const DECOR: FairProp[] = ['stall_toy', 'stall_food', 'stall_lamp', 'lanterns', 'flagpole', 'pennant', 'fair_gate', 'mask_rack', 'hide_rack', 'drum_big', 'tea_stall', 'torii', 'torii_small', 'toro', 'fox_statue'];
 const tinted = (src: THREE.BufferGeometry, r: number, g: number, b: number): THREE.BufferGeometry => {
   const o = src.index ? src.toNonIndexed() : src.clone(), c = o.attributes.color;
   for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * r, c.getY(i) * g, c.getZ(i) * b);
@@ -34,6 +34,8 @@ export function lendFair(fair: Geos, pass: Geos): void {
   const lit = (n: string) => { const g = fair.get(`${n}_glow`) ?? pass.get(`${n}_glow`); return g ? [tinted(g, 2.3, 1.55, 0.8)] : []; };
   for (const m of DECOR) { const g = fair.get(m) ?? pass.get(m); if (g) lendTall(`fair_${m}`, merge([g, ...lit(m), ...(m === 'flagpole' && fair.has('flag') ? [fair.get('flag')!.clone().translate(0, 5, 0)] : [])]), m === 'lanterns'); }
   lendTall('fair_post', lampPost());
+  // gốc tán đặt ở giữa tán để cả khối co mất khi cây hạ
+  lendTall('sakura', fair.get('sakura')!); lend('sakura_crown', fair.get('sakura_top')!.clone().translate(0, -4.13, 0));
 }
 
 // ── Vật liệu ──

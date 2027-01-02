@@ -6,6 +6,7 @@ import { World } from '../shared/world.ts';
 import type { FloorData } from '../shared/types.ts';
 import { plantRim, Rim } from '../client/src/render/stage-forest.ts';
 import { TREES } from '../client/src/render/forest-shapes.ts';
+import { LOOKS } from '../client/src/render/looks.ts';
 
 const STEP = 0.25;
 /** Những ô thân cỡ `r` đi tới được từ chỗ xuất hiện khi mọi cửa mở, đồ khiêng được đã dọn, cầu của Dựng Lối đã gác, cây câu đố đã đổ. */
@@ -34,6 +35,13 @@ describe('vỏ rừng', () => {
         const edge = Math.min(...f.wild!.cells.map((c) => Math.hypot(Math.max(0, Math.abs(x - c.x) - c.h), Math.max(0, Math.abs(z - c.z) - c.h))));
         expect(edge - T.r * t.s, `hạt ${seed} cây ${t.x},${t.z}`).toBeGreaterThanOrEqual(1.5);
       }
+    }
+  });
+  it('Hội Cầu Đêm: anh đào đứng sát sân nhưng tán vẫn lùi khỏi chỗ đi được; 12 hạt', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const f = buildFloor(1, seed, 2, 4), T = TREES[6], trees = plantRim(f.wild!, new Rim(f.wild!, f.bounds), seed, 0, LOOKS.fair.sakura).filter((t) => t.kind === 6);
+      expect(trees.length, `hạt ${seed}`).toBeGreaterThan(15);
+      for (const t of trees) expect(Math.min(...f.wild!.cells.map((c) => Math.hypot(Math.max(0, Math.abs(t.x - c.x) - c.h), Math.max(0, Math.abs(t.z - c.z) - c.h)))) - T.r * t.s, `hạt ${seed} cây ${t.x},${t.z}`).toBeGreaterThanOrEqual(1.5);
     }
   });
 });

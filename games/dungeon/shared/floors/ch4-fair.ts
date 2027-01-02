@@ -1,4 +1,5 @@
 // Chương 4, tầng 1, Hội Cầu Đêm: luật quả cầu. Cổng Hội dạy đánh cầu vào hố, hai trận tranh cầu, câu đố Đưa Cầu, cuối tầng là bến kiệu. Luật ở server/ball.ts.
+import { CELL } from '../config.ts';
 import type { FairProp, V2 } from '../types.ts';
 import { spots, mid, spawnAt } from './rooms.ts';
 import type { Plan } from './rooms.ts';
@@ -19,7 +20,7 @@ export function fair(k: Kit): Plan {
   const camp = k.room('camp', 'Hàng Quán', -2, -19, 5, 3);
   const b = k.room('fight', 'Trận Chung Kết', -5, -26, 8, 5);
   const exit = k.room('exit', 'Bến Kiệu', -4, -32, 5, 4);
-  const trail = (x: number, z: number, doors: [boolean, boolean]) => k.trail([0, -1, -2, -3].map((d) => [x, z + d] as const), doors);
+  const walks: [number, number][] = [], trail = (x: number, z: number, doors: [boolean, boolean]) => { walks.push([x, z]); k.trail([0, -1, -2, -3].map((d) => [x, z + d] as const), doors); };
   trail(1, 0, [false, true]); trail(-2, -7, [true, true]); trail(1, -14, [true, false]); trail(-1, -19, [false, true]); trail(-2, -26, [true, false]);
   for (const r of k.rooms) r.own = true;
   for (const r of [start, a, putt, b]) r.bare = true;
@@ -32,7 +33,7 @@ export function fair(k: Kit): Plan {
   b.waves = [{ minion: 3, wrestler: 1 }, { masker: 2, guard: 1 }, { wrestler: 1, caster: 1, minion: 1 }];
   return {
     name: 'Hội Cầu Đêm', spawn: spawnAt(start).map((p) => ({ x: p.x - 8, z: p.z - 1 })), themes: [], shell: 'forest', extra: ['minion'],
-    furnish: (kit, r, _slots, y) => { if (r === start) lesson(kit, r); else if (r === a) court(kit, r, 8.4, 3.4, [[3.6, -4.6], [-3.6, 4.6], [3.4, 4.9], [-3.4, -4.9]]); else if (r === putt) putting(kit, r); else if (r === b) court(kit, r, 12, 0, [[5.4, -4.6], [-5.4, 4.6], [5.4, 4.6], [-5.4, -4.6], [0, -6.2], [0, 6.2]]); else if (r === camp) market(kit, r, y); else if (r === exit) quay(kit, r, y); if (r !== start && r !== exit) singers(kit, r); if (r === a || r === b || r === putt) crowd(kit, r); },
+    furnish: (kit, r, _slots, y) => { if (r === start) { lesson(kit, r); for (const [x, z] of walks) lamps(kit, (x + 0.5) * CELL, (z - 1) * CELL); } else if (r === a) court(kit, r, 8.4, 3.4, [[3.6, -4.6], [-3.6, 4.6], [3.4, 4.9], [-3.4, -4.9]]); else if (r === putt) putting(kit, r); else if (r === b) court(kit, r, 12, 0, [[5.4, -4.6], [-5.4, 4.6], [5.4, 4.6], [-5.4, -4.6], [0, -6.2], [0, 6.2]]); else if (r === camp) market(kit, r, y); else if (r === exit) quay(kit, r, y); if (r !== start && r !== exit) singers(kit, r); if (r === a || r === b || r === putt) crowd(kit, r); },
   };
 }
 const at = (r: Room, x: number, z: number): V2 => { const c = mid(r); return { x: c.x + x, z: c.z + z }; };
@@ -50,8 +51,10 @@ function goal(k: Kit, r: Room, x: number, z: number, v: 0 | 1, turn = 0): number
 function lesson(k: Kit, r: Room): void {
   ball(k, r, -4.4, 0); goal(k, r, 8, 0, 0, -90);
   k.ball!.row = [-1.5, 0, 1.5].map((z) => at(r, 1.6, z));
-  rim(k, r, 'w', 0, 'fair_gate', 2); rim(k, r, 'n', -7.5, 'stall_lamp', 2.1); rim(k, r, 'e', -3, 'stall_toy', 2.1); rim(k, r, 'e', 3, 'flagpole', 1.4); rim(k, r, 's', -8, 'pennant', 1.3); rim(k, r, 's', 8, 'pennant', 1.3);
-  for (const t of [-7, 0, 7]) { rim(k, r, 'n', t, 'lanterns', 0.9, 4.2); rim(k, r, 's', t, 'lanterns', 0.9, 4.2); }
+  // cổng torii sau lưng người vừa vào; cạnh đó mà quay về camera thì cổng bị hạ, nên dời sang cạnh bên ở phía xa
+  const [side, at0]: [Side, number] = k.sx > 0 ? ['w', 0] : [k.sz > 0 ? 'n' : 's', -9.5];
+  rim(k, r, side, at0, 'fair_gate', 2); rim(k, r, 'n', side === 'n' ? -3 : -7.5, 'stall_lamp', 2.1); rim(k, r, 'e', -3, 'stall_toy', 2.1); rim(k, r, 'e', 3, 'flagpole', 1.4); rim(k, r, 's', side === 's' ? -4 : -8, 'pennant', 1.3); rim(k, r, 's', 8, 'pennant', 1.3);
+  for (const t of [-7, 0, 7]) for (const s of ['n', 's'] as const) if (s !== side || t >= 0) rim(k, r, s, t, 'lanterns', 0.9, 4.2);
 }
 /** Sân đánh: hai hố ở hai đầu sân, lệch nhau `gz` m, cọc đèn rải giữa. */
 function court(k: Kit, r: Room, gx: number, gz: number, posts: [number, number][]): void {
@@ -65,6 +68,11 @@ function putting(k: Kit, r: Room): void {
   const tee = ball(k, r, ...PUTT.tee), goals = PUTT.goals.map(([x, z]) => goal(k, r, x, z, 0));
   for (const p of PUTT.posts) post(k, r, ...p);
   r.puzzle = { kind: 'putt', ball: tee, goals };
+}
+/** một cặp đèn đá hai bên lối đi giữa hai phòng */
+function lamps(k: Kit, x: number, z: number): void {
+  for (const s of [-1, 1]) k.ball!.decor.push({ m: 'toro', x: x + s * 2.8, z, r: -s * 90 });
+  k.light(x, 2, z, WARM, 4, 8);
 }
 type Side = 'n' | 's' | 'w' | 'e';
 /** Món có hộp chắn, lưng áp sát mép sân nên không sinh khe kẹt sau lưng. Từ chỗ muốn đặt `t` dò dần sang hai bên tới chỗ `Yard` nhận và không chắn cửa. Trả chỗ đã đặt, tính từ giữa phòng. */
@@ -115,7 +123,11 @@ function quay(k: Kit, r: Room, y: Yard): void {
   const rack = solid(k, r, y, 'hide_rack', 'n', -3.4, 1.5, 0.4); solid(k, r, y, 'tea_stall', 'w', 3.4, 1.7, 0.9);
   // chặng cuối dừng trước tâm kiệu 1 m: thân cọp dài, đi tới tâm là đầu xuyên vách bên kia
   k.ball!.scene = { room: r.id, kieu, path: [at(r, -8.8, z), at(r, rack.x, z), at(r, 3.4, z), at(r, 4.6, z)] };
-  rim(k, r, 'e', 2, 'flagpole', 1.4); rim(k, r, 'w', -6, 'pennant', 1.2); rim(k, r, 'n', 3, 'lanterns', 0.9, 4.2);
+  rim(k, r, 'e', 2, 'flagpole', 1.4); rim(k, r, 'w', -6, 'pennant', 1.2); rim(k, r, 'n', -4, 'lanterns', 0.9, 4.2);
+  // đường lên đền mở ra sau lưng kiệu. Cổng cao 5 m nên chỉ dựng ở cạnh xa camera; kiệu nằm góc gần thì cổng ở đầu đường cọp đi ra
+  const [side, t]: [Side, number] = k.sz > 0 ? ['n', 5.6] : k.sx < 0 ? ['e', z] : ['w', z];
+  rim(k, r, side, t, 'torii', 2.2); for (const out of [4.6, 6.6]) rim(k, r, side, t, 'torii_small', out);
+  for (const s of [-1, 1]) rim(k, r, side, t + s * 3.5, 'fox_statue', 1.3);
   const p = at(r, 2.8, -6.6); k.light(p.x, 2.4, p.z, WARM, 4, 9);
 }
 /** người áo trắng đứng hát: mỗi phòng hai góc chéo nhau, trong mép một chút để người chơi lại gần được */

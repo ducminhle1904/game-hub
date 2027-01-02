@@ -285,6 +285,15 @@ describe('bố trí tầng', () => {
   });
 });
 
+describe('cổng torii', () => {
+  it('Cổng Hội có một, Bến Kiệu có ba, luôn ở cạnh xa camera (camera nhìn từ +x, +z): ở cạnh gần thì bị hạ hoặc che sân; 60 hạt đủ bốn kiểu lật', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const f = buildFloor(1, seed, 1, 4), decor = f.ball!.decor, far = (m: string, room: number) => { const r = f.rooms[room], g = decor.filter((d) => d.m.startsWith(m)); for (const d of g) expect(d.x < r.x0 || d.z < r.z0, `hạt ${seed} ${m}`).toBe(true); return g.length; };
+      expect([far('fair_gate', 0), far('torii', f.ball!.scene.room)], `hạt ${seed}`).toEqual([1, 3]);
+    }
+  });
+});
+
 describe('cảnh cuối tầng', () => {
   const S = buildFloor(1, 3, 1, 4).ball!.scene, crowd = { x: S.path[1].x, z: S.path[1].z + 5 };
   const acts = (fate: Fate | undefined) => { const out: string[] = []; for (let t = 0; t < 12; t += DT) { const p = scenePose(S, fate, t, crowd); if (p && out.at(-1) !== p.act) out.push(p.act); } return out; };
