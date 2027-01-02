@@ -327,3 +327,19 @@ describe('Cáo Con và Bóng Áo Trắng', () => {
     }
   });
 });
+
+describe('bot', () => {
+  it('xong Tiệc Cưới là tới được Chui Lỗ từ góc phòng, dù khoẻ hay yếu máu: không nhắm vào vách giữa phòng hay trại nghỉ sau song', () => {
+    for (const hp of [1, 0.5]) for (const seed of [83027, 83028, 1, 5]) {
+      const t = setupRun(['warrior'], seed, 1, 'c4:3:none', false, 4), g = t.g, p = g.players()[0], [feast, hole] = ['Tiệc Cưới Cáo', 'Chui Lỗ'].map((n) => g.floor.rooms.find((r) => r.name === n)!);
+      t.tick();
+      for (const f of [...g.foes.values()]) g.foes.delete(f.id);
+      for (const r of g.floor.rooms) if (r.id <= feast.id) g.done.add(r.id);
+      for (const o of g.objs.values()) if (o.kind === 'door') g.setObj(o, 0);
+      const far = Math.sign(hole.z0 - feast.z0);
+      Object.assign(p.m, { x: (feast.x0 + feast.x1) / 2 + 5.33, z: (far > 0 ? feast.z1 : feast.z0) - far * 0.45, vx: 0, vz: 0 }); p.hp = p.mhp * hp;
+      for (let i = 0; i < 15 / DT && g.active !== hole; i++) t.tick();
+      expect(g.active?.name, `hạt ${seed} máu ${hp}`).toBe('Chui Lỗ');
+    }
+  });
+});

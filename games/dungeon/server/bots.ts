@@ -275,8 +275,10 @@ export class Bot {
     const g = this.g, m = this.p.m, hp = this.p.hp / this.p.mhp;
     let goal: ObjDef | null = null;
     if (this.toss()) return;
+    // song của Chui Lỗ chưa mở thì mọi thứ phía sau không có đường tới
+    const shut = g.floor.rooms.find((r) => r.puzzle?.kind === 'burrow' && !g.done.has(r.id));
     for (const o of g.objs.values()) {
-      if (this.skip.has(o.id)) continue;
+      if (this.skip.has(o.id) || (shut && o.room > shut.id)) continue;
       if (o.kind === 'heart' && o.st !== 2 && hp < 0.8 && dist(o, m) < 8 && this.nav.clear(m.x, m.z, o.x, o.z)) { this.go(o.x, o.z, 0.3); return; }
       if (o.kind === 'camp' && o.st === 0 && this.team().some((q) => q.hp < q.mhp * 0.8)) goal = o;
       else if (o.kind === 'chest' && o.st === 0 && !goal && (g.done.has(o.room) || ['camp', 'exit'].includes(g.room(o.room).kind))) goal = o;
@@ -289,8 +291,8 @@ export class Bot {
       const next = g.floor.rooms.find((r) => (r.kind === 'fight' || r.kind === 'puzzle' || r.kind === 'boss') && !g.done.has(r.id));
       if (next) {
         const z = next.puzzle;
-        // hành lang chông: dừng trước lưới, đừng đi vào giữa phòng
-        const mz = z?.kind === 'seer' ? (z.dir === 1 ? next.z0 + 1.8 : next.z1 - 1.8) : (next.z0 + next.z1) / 2 + (this.nth > 2 ? 1.2 : 0);
+        // hành lang chông: dừng trước lưới, đừng đi vào giữa phòng; Chui Lỗ: giữa phòng là vách, chỉ nửa có lư hương là tới được
+        const mz = z?.kind === 'seer' ? (z.dir === 1 ? next.z0 + 1.8 : next.z1 - 1.8) : z?.kind === 'burrow' ? g.obj(z.censer).z : (next.z0 + next.z1) / 2 + (this.nth > 2 ? 1.2 : 0);
         this.go((next.x0 + next.x1) / 2 + (this.nth % 2 ? 1 : -1), mz, z?.kind === 'seer' ? 0.4 : 1);
         return;
       }
