@@ -29,6 +29,11 @@ Co-op 1 đến 4 người đi từng tầng hầm: đánh quái, giải đố, �
 - Tầng mới dựng xong rồi tầng cũ mới bị bỏ: `dispose()` không được đụng uniform dùng chung (`U` trong `cutaway.ts`) nếu nó đã trỏ sang tầng mới.
 - Trạng thái di chuyển gửi về client phải giữ 5 chữ số thập phân, làm tròn thô là nhân vật bị kéo giật. Cú đẩy do chiêu của chính mình (Húc khiên) phải chạy ở cả hai phía.
 
+## Âm thanh
+- Nhạc thu sẵn (`client/src/audio/score.ts`, cảnh nào bài nào ở `songOf`) và hiệu ứng riêng (`own` ở `sounds.ts`) nằm ở `packages/assets/public/dungeon-audio`, đã cân độ to và có vang sẵn; tác giả, nguồn ở `packages/assets/tools/dungeon-audio/CREDITS.md`.
+- Dựng lại: `pnpm --filter @hub/assets dungeon-audio <thư mục file gốc>`. Đổi bài thì đo lại `SONG_GAIN` qua `Mixer`.
+- Chương 4 vẫn dùng nhạc tổng hợp (`music.ts`) và tiếng nền ở `bed.ts`; `music.ts` cũng là đường lui khi tải nhạc hỏng.
+
 ## Chung một màn hình (`client/src/couch/`)
 `?chung`: điện thoại làm tay cầm, luật chạy trong trang TV. `net.ts` là `net` thứ ba, mỗi điện thoại một ghế; `drive.ts` (nút -> `Input`, tự ngắm), `view.ts` (camera, dây mềm) thuần và có test; `pads.ts` mô tả tay cầm.
 - Bí mật của một người chỉ ra điện thoại người đó, TV không lộ (lời thì thầm, ô an toàn, người trong quan tài). Dữ liệu riêng giữ theo ghế.

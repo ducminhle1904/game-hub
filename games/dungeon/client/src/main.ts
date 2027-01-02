@@ -23,6 +23,7 @@ import { World, bash, newMove, step } from '../../shared/world.ts';
 import { lastFate, recordRun } from '../../hub/progress.ts';
 import { bedOf, endBedOf } from './audio/bed.ts';
 import { createAudio } from './audio/index.ts';
+import { keepAudio } from '@hub/core/audio/unlock.ts';
 import type { CampView, FxCtx, HudMate, HudSkill, HudState, Tag, Track, TrickView, ViewPlayer } from './contracts.ts';
 import { SENSES } from '../../shared/tricks.ts';
 import { Controls } from './controls.ts';
@@ -125,7 +126,8 @@ const struck = new Map<number, number>();
 let quality = ui.prefs.quality, pending: Partial<RoomSettings> | null = null;
 gfx.setQuality(quality); audio.volume(ui.prefs);
 ctl.busy = () => ui.busy;
-for (const ev of ['pointerdown', 'keydown'] as const) addEventListener(ev, () => audio.unlock(), { once: true });
+// thử mở tiếng ở mọi cử chỉ: điện thoại có khi chặn lần đầu
+{ let heard: AudioContext | null = null; keepAudio((gesture) => { if (gesture) heard = audio.unlock(); return heard; }); }
 function save(k: string, v: string): void { try { localStorage.setItem(k, v); } catch { /* chế độ riêng tư */ } }
 function load(k: string): string | null { try { return localStorage.getItem(k); } catch { return null; } }
 
@@ -263,7 +265,7 @@ async function beginFloor(m: Extract<ServerMsg, { t: 'floor' }>): Promise<void> 
   void camp.wantRelics(); void actors.wantRelics();
   if (cast.later.length) void actors.load(cast.later);
   if (CHAPTERS[f.ch].ends) void camp.loadEnds(f.n, f.ch); // để màn kết hiện ngay
-  ui.screen('game'); ui.announce(`Tầng ${m.n}`, f.name, 'floor'); audio.track(calm());
+  ui.screen('game'); ui.announce(`Tầng ${m.n}`, f.name, 'floor'); audio.place(f.look, [calm(), ...f.rooms.flatMap((r) => TRACKS[r.kind] ?? [])]); audio.track(calm());
   // tin tới trong lúc tải: áp trạng thái món đồ, bỏ phần trình diễn đã qua
   const late = held; held = [];
   late.forEach((s, i) => snapshot(s, i < late.length - 1));
@@ -452,7 +454,7 @@ function onEvent(e: GameEvent): void {
       const kind = floor!.rooms.find((r) => r.boss)!.boss!, say = BOSS_UI[kind]!;
       const announce = ([title, sub]: [string, string], tone: 'boss' | 'good' = 'boss') => ui.announce(title, sub, tone, say.face);
       if (e.what === 'intro') { bossPhase = 1; announce([ENEMIES[kind].name, say.intro]); audio.track('boss'); }
-      if (e.what === 'phase') { bossPhase = e.n; const p = say.phases[e.n]; gfx.darkness(p?.dark ? 1 : 0); if (p) announce(p.say); }
+      if (e.what === 'phase') { bossPhase = e.n; const p = say.phases[e.n]; gfx.darkness(p?.dark ? 1 : 0); if (p) announce(p.say); if (p && e.n >= Math.max(...Object.keys(say.phases).map(Number))) audio.track('boss', true); }
       if (e.what === 'split' && say.split) announce(say.split);
       if (e.what === 'dead') { if (bossCam) bossCam.until = performance.now() + 6000; gfx.darkness(0); gfx.clearUp(true); announce(say.dead, 'good'); audio.track('explore'); }
       break;
@@ -1038,6 +1040,7 @@ function frame(t: number): void {
     if (r && r.id !== here) { here = r.id; stage.reveal(r.id); }
     lampFrame(dt, s); actors.update(dt, net.time, gfx.camera); ties(); aimRing(s);
     audio.listener(p, rig.yaw); hud(s);
+    audio.walk(couch.on || s.st & (PF.DOWN | PF.GHOST | PF.STUN) || pred.m.dash > 0 ? null : p);
     stage.update(dt, net.time, p, gfx.camera);
   } else if (couch.on && playing && stage && world && mates.latest.size) {
     ctl.take();
@@ -1048,6 +1051,7 @@ function frame(t: number): void {
     ctl.take(); ctl.takeWheel();
     if (camping) { camp.update(dt, t / 1000, gfx.camera); gfx.airOut(camp.far, true); actors.update(dt, t / 1000, gfx.camera); if (room && !couch.on) ui.seats(camp.marks()); if (draft) ui.relics(camp.relicMarks()); }
   }
+  audio.place(!camping && floor ? floor.look : null);
   audio.bed(!camping ? floor && bedOf(floor.look, actors.fangOn, gfx.cleared) : campAt === 'win' || campAt === 'lose' ? endBed : null);
   if (couch.on) { if (!couchHud) ui.tags([]); couchUi.frame(couchHud); }
   if (vote && !vote.fate && net.time >= hushAt) { hushAt = net.time + 1; audio.duck(0.2, 1.5); }

@@ -7,6 +7,7 @@
     "polypizza": "node tools/fetch-polypizza.mjs && node tools/build-polypizza.mjs",
     "kaykit": "node tools/build-kaykit.mjs",
     "audio": "node tools/build-audio.mjs",
+    "dungeon-audio": "uv run --no-project --with imageio-ffmpeg --with numpy python tools/build-dungeon-audio.py",
     "hub": "node tools/build-hub.mjs",
     "dungeon": "node tools/build-dungeon.mjs",
     "camp": "node tools/build-camp.mjs",

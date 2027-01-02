@@ -48,7 +48,7 @@ export function cues(e: GameEvent, c: CueCtx): Cue[] {
     case 'tele': {
       if (e.kind === 'ally') return [];
       c.teles.set(e.tid, { x: e.x, z: e.z, big: e.kind === 'danger' && (e.shape.k === 'ring' || (e.shape.k === 'circle' && e.shape.r >= 4)) });
-      return e.kind === 'danger' ? [['foeCast', xz(e.x, e.z), 0.45, e.el === 'ice' ? 1.3 : 1]] : [['ping', xz(e.x, e.z), 1, e.kind === 'stack' ? 0.8 : 1.25]];
+      return e.kind === 'danger' ? [['warn', xz(e.x, e.z), 1, e.el === 'ice' ? 1.3 : 1]] : [['ping', xz(e.x, e.z), 1, e.kind === 'stack' ? 0.8 : 1.25]];
     }
     case 'teleEnd': {
       const t = c.teles.get(e.tid);
