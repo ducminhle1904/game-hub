@@ -2,6 +2,7 @@
 #   uv run --no-project --with imageio-ffmpeg --with numpy python tools/build-dungeon-audio.py <thư mục raw>
 # <thư mục raw>/<slug>/ chứa file tải từ trang opengameart.org/content/<slug> ghi ở tools/dungeon-audio/CREDITS.md;
 # file nén giải vào <slug>/x/. Seed cố định: dựng lại ra file trùng từng byte.
+# Thêm `ch4` sau <thư mục raw> thì chỉ dựng nhạc Chương 4, không cần file gốc của phần còn lại.
 import glob, json, os, subprocess, sys
 import numpy as np, imageio_ffmpeg
 
@@ -92,6 +93,50 @@ def choir(fs, s):
     return sum(np.tanh(bp(np.sign(np.sin(2 * np.pi * f * T(s) + .05 * np.sin(2 * np.pi * 5 * T(s)) * f / 20)) * .5, 250, 1300))
                for f in fs) * np.minimum(1, np.minimum(T(s) / .5, (s - T(s)) / 1))
 def L(pat, r=1): return rate(load(g(pat)), r)
+
+# ── nhạc Chương 4: cắt theo điểm lặp đã dò (giây trong file gốc), không rút số ngẫu nhiên ──
+def level(x):  # -18 LUFS, đỉnh dưới 0,95
+    peak = lambda y: .95 * lim(y / .95)
+    k = 10**((-18 - integ(x)) / 20)
+    for _ in range(3): k *= 10**((-18 - integ(peak(x * k))) / 20)
+    return peak(x * k)
+def cut(x, a, b): return x[int(round(a * SR)):int(round(b * SR))].copy()
+def blend(p, q):  # p sang q, tổng công suất giữ nguyên dù hai đoạn giống nhau tới đâu
+    w = np.linspace(0, np.pi / 2, len(p))[:, None]
+    r = max(0, (p * q).sum() / np.sqrt((p**2).sum() * (q**2).sum() + 1e-12))
+    return (p * np.cos(w) + q * np.sin(w)) / np.sqrt(1 + 2 * r * np.sin(w) * np.cos(w))
+def wrap(x, a, b, tail):  # lặp a..b; phần ngân sau b tắt dần đè lên đầu vòng
+    y, t = cut(x, a, b), cut(x, b, b + tail)
+    y[:len(t)] += t * np.cos(np.linspace(0, np.pi / 2, len(t)))[:, None]
+    return y, 0
+def intro(x, a0, a, b, f=.3):  # mở đầu a0..a một lần rồi lặp a..b; cuối vòng hoà vào đoạn ngay trước a
+    y, n = cut(x, a0, b), int(f * SR)
+    y[-n:] = blend(y[-n:], cut(x, a - f, a)[:n])
+    return y, a - a0
+def chapter4(loops):
+    songs = {
+        'matsuri': lambda: wrap(load(g('hot-springs-town/*.ogg')), 0, 160, 0),
+        'ninja': lambda: intro(load(g('ninja-theme/*.ogg')), 0, 37.53, 141.53),
+        'mountain': lambda: wrap(load(g('freesound-840945/*.mp3')), 0, 66.2, 17),
+        'taiko': lambda: wrap(load(g('frozen-desert-112/*.ogg')), .03, 60.03, 2),
+        'foxden': lambda: intro(load(g('self-discipline/*.flac')), 0, 5, 85),
+        'kotoBoss': lambda: intro(load(g('bosskoto/*.mp3')), 13.87, 14.8, 73.88),
+    }
+    for name, make in songs.items():
+        x, at = make()
+        x = level(x)
+        save('music/' + name, np.concatenate([x, x[int(at * SR):int((at + .6) * SR)]]))
+        loops[name] = {'start': round(at + .2, 6), 'end': round(.2 + len(x) / SR, 6)}
+def write(loops):
+    with open(OUT + '/music.json', 'w', newline='\n') as fp:
+        json.dump(loops, fp, indent=2)
+        fp.write('\n')
+if sys.argv[2:] == ['ch4']:
+    loops = json.load(open(OUT + '/music.json'))
+    chapter4(loops)
+    write(loops)
+    sys.exit()
+
 R = '80-cc0-rpg-sfx/x/**/'
 K = 'rpg-sound-pack/x/RPG Sound Pack/'
 
@@ -163,6 +208,5 @@ for name, (pat, head, tail, cross) in MUSIC.items():
     x = peak(x * gain)
     save('music/' + name, np.concatenate([x, x[:int(.6 * SR)]]))
     loops[name] = {'start': .2, 'end': round(.2 + len(x) / SR, 6)}
-with open(OUT + '/music.json', 'w', newline='\n') as fp:
-    json.dump(loops, fp, indent=2)
-    fp.write('\n')
+chapter4(loops)
+write(loops)

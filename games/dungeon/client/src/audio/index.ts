@@ -29,7 +29,7 @@ export function createAudio(): AudioApi {
   let under: Parameters<AudioApi['bed']>[0] = null;
   let track: Track | null = null;
   /** đang bị tách khỏi nhóm: nhạc 'dark' đè lên bài main.ts chọn */ let apart = false, muffled = false;
-  const setMusic = () => { const t = apart ? 'dark' : track; if (t) score?.set(t, songLook, last); };
+  const setMusic = () => { const t = apart ? 'dark' : track; if (t) score?.set(t, songLook, last); if (bed) bed.sing = t === 'explore' || t === 'menu'; };
   const setBed = () => {
     if (!music) return;
     const cave = !!look && look !== 'foxden' && UNDER.has(look);

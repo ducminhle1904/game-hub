@@ -31,8 +31,9 @@ Co-op 1 đến 4 người đi từng tầng hầm: đánh quái, giải đố, �
 
 ## Âm thanh
 - Nhạc thu sẵn (`client/src/audio/score.ts`, cảnh nào bài nào ở `songOf`) và hiệu ứng riêng (`own` ở `sounds.ts`) nằm ở `packages/assets/public/dungeon-audio`, đã cân độ to và có vang sẵn; tác giả, nguồn ở `packages/assets/tools/dungeon-audio/CREDITS.md`.
-- Dựng lại: `pnpm --filter @hub/assets dungeon-audio <thư mục file gốc>`. Đổi bài thì đo lại `SONG_GAIN` qua `Mixer`.
-- Chương 4 vẫn dùng nhạc tổng hợp (`music.ts`) và tiếng nền ở `bed.ts`; `music.ts` cũng là đường lui khi tải nhạc hỏng.
+- Dựng lại: `pnpm --filter @hub/assets dungeon-audio <thư mục file gốc>`. Đổi bài thì đo lại `SONG_GAIN` qua `Mixer`. Chỉ dựng nhạc Chương 4 thì thêm `ch4` ở cuối.
+- Nhạc tổng hợp ở `music.ts` chỉ còn cho lúc bị tách khỏi nhóm (`dark`), cảnh chưa có bài, và đường lui khi tải nhạc hỏng.
+- Tiếng nền Chương 4 và màn kết của nó ở `bed.ts` cân theo nhạc thu sẵn bằng `gain` (-38 LUFS). Đổi bài đi của tầng thì soát lại nốt của các tiếng `tuned`: chúng theo giọng bài đó và chỉ kêu khi đang chơi bài đó.
 
 ## Chung một màn hình (`client/src/couch/`)
 `?chung`: điện thoại làm tay cầm, luật chạy trong trang TV. `net.ts` là `net` thứ ba, mỗi điện thoại một ghế; `drive.ts` (nút -> `Input`, tự ngắm), `view.ts` (camera, dây mềm) thuần và có test; `pads.ts` mô tả tay cầm.
@@ -115,7 +116,7 @@ Ba tầng `grove` (rừng, trùm cọp), `river` (bè trên sông), `village` (l
 - Hình lấy qua `wood('<tên>')` ở `render/forest-shapes.ts`; model cao hơn 1 m được cắt đôi lúc nạp (`part`), nửa trên co mất khi hạ. Chỉ cây cách mép dưới 6,5 m đổ bóng.
 - Tầng chỉ chờ quái của hai đợt đầu, quái về sau và trùm tải ngầm (`foesOf` ở `render/cast.ts`). Model mới mà không cần ngay thì để rơi vào phần `later`, không thì vượt trần tải.
 - Màn kết ngoài trời: `render/camp-forest.ts`, bật bằng `camp.outdoors({ chapter, fate, floor })` trước khi sang `win`, `lose`; trời ở `SKIES` (`gfx.ts`). Xem riêng: `dev-camp.html?v=win&wild&fate=saved`.
-- Mẹo màn tải ghi theo tầng ở `client/src/tips.ts`. Tiếng nền tổng hợp bằng code ở `audio/bed.ts`, tầng nào nghe gì là `bedOf`, màn kết nào nghe gì là `endBedOf`. Tiếng có cao độ thì đặt `tuned` và lấy nốt trong La thứ ngũ cung cho hợp nhạc nền.
+- Mẹo màn tải ghi theo tầng ở `client/src/tips.ts`. Tiếng nền tổng hợp bằng code ở `audio/bed.ts`, tầng nào nghe gì là `bedOf`, màn kết nào nghe gì là `endBedOf`. Tiếng có cao độ thì đặt `tuned` và lấy nốt theo giọng bài đi của tầng (mục Âm thanh).
 
 ### Cây đổ và trùm cọp (tầng `grove`)
 - Cây: số ở `FELL`, hình học ở `shared/fell.ts`. Server, bot và client cùng gọi `trunkLen`, `trunkBox`, `crushZone`, nên vùng báo, chỗ thân nằm và va chạm luôn là một. Hướng là một trong 24 nấc (`v` của `ObjDef`).

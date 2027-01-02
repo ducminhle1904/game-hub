@@ -145,12 +145,13 @@ const settle = () => new Promise((r) => setTimeout(r, 5));
 describe('nhạc thu sẵn', () => {
   it('mỗi diện mạo, mỗi cảnh ra đúng bài', () => {
     const table = Object.fromEntries(LOOKS_ALL.map((l) => [l, TRACK_ALL.map((t) => songOf(t, l) ?? '-').join(' ')]));
-    const ch4 = 'greek greek - - - - - - -', row = (e: string, f: string) => `greek greek ${e} ${f} ${f} shrine mystic greekBoss -`;
+    const row = (e: string, f: string, boss = 'greekBoss') => `greek greek ${e} ${f} ${f} shrine mystic ${boss} -`;
     expect(table).toEqual({
       crypt: row('greek', 'pursuit'), rite: row('calm', 'pursuit'), throne: row('calm', 'pursuit'), tide: row('temple', 'qazi'), lantern: row('temple', 'qazi'),
-      sleep: row('shrine', 'pursuit'), grove: row('forest', 'pursuit'), river: row('forest', 'qazi'), village: row('forest', 'pursuit'), fair: ch4, pass: ch4, foxden: ch4,
+      sleep: row('shrine', 'pursuit'), grove: row('forest', 'pursuit'), river: row('forest', 'qazi'), village: row('forest', 'pursuit'),
+      fair: row('matsuri', 'ninja'), pass: row('mountain', 'taiko'), foxden: row('foxden', 'ninja', 'kotoBoss'),
     });
-    expect([songOf('boss', 'crypt', true), songOf('boss', 'fair', true), songOf('menu', null), songOf('fight', null)]).toEqual(['epicBoss', null, 'greek', null]);
+    expect([songOf('boss', 'crypt', true), songOf('boss', 'foxden', true), songOf('menu', null), songOf('fight', null)]).toEqual(['epicBoss', 'epicBoss', 'greek', null]);
     for (const l of LOOKS_ALL) for (const t of TRACK_ALL) for (const end of [false, true]) { const n = songOf(t, l, end); if (n) expect(SONG_GAIN[n], n).toBeGreaterThan(0); }
   });
 
