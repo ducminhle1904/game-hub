@@ -55,6 +55,14 @@ Dịch một shader mất tới 80 ms, cả cảnh từng làm trang đứng g�
 - Trời vẽ sau cùng (`renderOrder` lớn), nằm ở mặt cắt xa (`gl_Position = (...).xyww`), để chỉ tô chỗ còn trống.
 - Quầng sáng lấy mọi `PointLight` trong cảnh. Đèn không có thân đèn thì `light.userData.halo = 0`, số khác là hệ số. Đèn game tự tính trong shader thì khai ở `air.extra`.
 - `gloss()` và `vivid()` bọc ngoài `onBeforeCompile`: gọi sau khi đã vá xong. Mặt nước tự viết thì chỉ gọi `mirror()` ở chỗ tia có thể trúng vật, như `uSolid` ở `apps/hub/scene/sea.ts`: mỗi tia tới 20 lượt đọc độ sâu. `mirror()` coi mọi thứ ngang hoặc thấp hơn gốc tia là chính mặt gương nên bỏ qua: chỉ dùng cho mặt nằm ngang.
+- **Gộp khung** (`taa: true` ở preset, `temporal.ts`): ống kính nhích dưới một điểm ảnh mỗi khung rồi trộn với các khung trước. Hết răng cưa và lấm tấm, nét hơn cỡ bộ đệm vẽ, nên để `msaa: 0` và hạ `dpr` được. Mới có Hầm Ngục dùng, ở `high` và `ultra`. Bật cho game khác thì xem bốn chỗ hay hỏng:
+  - Vật trong suốt bám theo nhân vật (vòng dưới chân) bị coi là nằm trên sàn nên kéo vệt: khai `mesh.userData.drift` như `fx-decals.ts` của Hầm Ngục. Vật đặc, vật có xương, lô gộp thì core tự đo (`motion.ts`).
+  - Vật mảnh một hai điểm ảnh mà bay nhanh (mưa, tia lửa) bị coi là nhiễu rồi biến mất, không báo lỗi gì: đặt `mesh.userData.quick = 'true'`, hoặc một điều kiện trên varying. Hạt `SPARK` của `particles.ts` đã khai sẵn. Nửa bề rộng vạch phải cỡ một điểm ảnh, không thì đứt đoạn.
+  - Hoa văn cắt bằng `step()` thì gãy khi chuyển động: dùng `smoothstep` rộng một `fwidth`; nét mảnh hơn hai điểm ảnh thì vẽ rộng ra và nhạt đi.
+  - Hoa văn chấm để nhìn xuyên phải đổi ô mỗi khung (`SIFT` ở `gfx.ts` của Hầm Ngục), không thì chấm đứng yên và không trộn được.
+- **Nhoè chuyển động** (`shutter`, giây; cần `taa`): vật tự đi nhoè trọn, camera dời chỉ nhoè 40%. Người chơi chọn giảm chuyển động thì đặt `pipe.calm = true`.
+- **Bóng thật của đuốc** (`ao.maps`, cần `maps` ở preset): hai ba ngọn sáng nhất gần chỗ đang nhìn, tự đổi ngọn khi người chơi đi. Đèn gắn tường phải có `light.userData.shade = [x, z]` để mắt nhìn của bản đồ dời ra khỏi mũ tường.
+- `soften()` ở `geometry.ts`: mép vát trông như bo tròn mà không thêm tam giác. Làm lúc món được dùng lần đầu, làm cả kho một lượt thì đứng trang.
 - Lớp nào chỉ hiện ở một vùng (gần bờ, ban đêm, ở xa) thì đặt trong `if` của đúng vùng đó. Đạo hàm (`fwidth`, `dFdx`) phải lấy ngoài mọi nhánh.
 - Tam giác nhỏ hơn vài điểm ảnh làm mỗi điểm bị tô nhiều lần khi khử răng cưa 4 mẫu: lưới đất, nước phải thưa dần theo khoảng cách.
 

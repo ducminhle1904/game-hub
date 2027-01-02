@@ -7,11 +7,13 @@ export const PAST = {
   tPast: { value: new THREE.ExternalTexture() }, tPastZ: { value: new THREE.ExternalTexture() },
   /** lớp bloom của khung trước: chỉ còn lửa, phép, đèn, đã nhoè sẵn */ tGlow: { value: new THREE.ExternalTexture() },
   /** không gian camera bây giờ -> khung hình trước */ uPast: { value: new THREE.Matrix4() }, uEyeW: { value: new THREE.Matrix4() }, uPastOn: { value: 0 },
+  /** 0..1, mỗi khung một số: có gộp khung (`taa`) thì tia soi lệch ngẫu nhiên, trộn lại thành nhoè mềm. 0 = không lệch */ uStir: { value: 0 },
 };
+/** tia lệch nhiều nhất chừng này (tang của góc) khi `blur` = 1 */ const SCATTER = 0.16;
 
 /** Cho shader tự viết: thêm `PAST` vào uniform rồi gọi. `at`, `dir` ở không gian camera, `blur` 0 = gương. Trả màu tuyến tính và độ tin 0..1. */
 export const MIRROR_GLSL = `
-uniform highp sampler2D tPast, tPastZ; uniform sampler2D tGlow; uniform highp mat4 uPast, uEyeW; uniform float uPastOn;
+uniform highp sampler2D tPast, tPastZ; uniform sampler2D tGlow; uniform highp mat4 uPast, uEyeW; uniform float uPastOn, uStir;
 /** bốn điểm độ sâu quanh u, \`k\` là phần của từng điểm */
 vec4 pastQuad(vec2 u, out vec4 k) {
   vec2 h = u * vec2(textureSize(tPastZ, 0)) - .5, f = fract(h); ivec2 b = ivec2(floor(h)), top = textureSize(tPastZ, 0) - 1;
@@ -72,6 +74,7 @@ export interface Gloss {
   /** phần phản chiếu khi nhìn thẳng xuống; nhìn càng xiên càng rõ, tối đa `rim` */ amount: number; rim: number;
   /** 0 = gương, 1 = nhoè dần theo khoảng cách */ blur: number; /** tia đi xa nhất, mét. 0 = mặt nhám ướt: không soi hình, chỉ kéo vệt sáng của lửa và đèn */ far: number;
   /** 0 = bóng đều; lớn hơn = loang thành vũng, 1 là gần nửa sàn ướt */ wet?: number;
+  /** mặt có vân sần: tia soi bỏ bớt độ gợn đó, 0..1, không thì ảnh soi vỡ thành mảnh vụn */ calm?: number;
   /** ngoài trời: tia không gặp gì thì soi trời, 0..1. Trong nhà để trống */ sky?: number;
   /** chỉ mặt thấp hơn độ cao này (mét) mới bóng: dùng khi sàn gộp chung lưới với đồ đạc */ under?: number;
 }
@@ -84,12 +87,14 @@ export function gloss<M extends THREE.MeshStandardMaterial>(m: M, o: Gloss): M {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${MIRROR_GLSL}
 float wetN(vec2 p) { vec2 i = floor(p), q = fract(p); q = q * q * (3. - 2. * q); vec4 h = fract(sin(vec4(dot(i, vec2(41.3, 289.1)), dot(i + vec2(1, 0), vec2(41.3, 289.1)), dot(i + vec2(0, 1), vec2(41.3, 289.1)), dot(i + vec2(1), vec2(41.3, 289.1)))) * 43758.5); return mix(mix(h.x, h.y, q.x), mix(h.z, h.w, q.x), q.y); }`)
       .replace('#include <opaque_fragment>', `if (uPastOn > .5) {
-  vec3 up = (vec4(0., 1., 0., 0.) * uEyeW).xyz, view = normalize(vViewPosition), nrm = normal; float flatK = smoothstep(.8, .97, dot(nrm, up)), k = flatK;
+  vec3 up = (vec4(0., 1., 0., 0.) * uEyeW).xyz, view = normalize(vViewPosition), nrm = ${o.calm ? `normalize(mix(normal, up, ${f(o.calm)}))` : 'normal'}; float flatK = smoothstep(.8, .97, dot(nrm, up)), k = flatK;
   ${o.under === undefined ? '' : `k *= step((uEyeW * vec4(-vViewPosition, 1.)).y, ${f(o.under)});`}
   ${o.wet ? `vec2 wp = (uEyeW * vec4(-vViewPosition, 1.)).xz; float pud = smoothstep(${f(0.72 - o.wet * 0.36)}, ${f(0.8 - o.wet * 0.36)}, wetN(wp * .42) * .7 + wetN(wp * 1.3) * .3); k *= mix(.22, 1., pud); nrm = normalize(mix(nrm, up, pud * .85)); outgoingLight *= 1. - pud * .22 * flatK;` : ''}
   if (k > .01) {
     float cosV = clamp(dot(nrm, view), 0., 1.); k *= mix(${f(o.amount)}, ${f(o.rim)}, pow(1. - cosV, 4.));
-    vec3 ray = reflect(-view, nrm);${o.far > 0 ? ` vec4 hit = mirror(-vViewPosition, ray, ${f(o.far)}, ${f(o.blur)});` : ''}
+    vec3 ray = reflect(-view, nrm);
+    if (uStir > 0.) { float a = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + uStir), b = fract(dot(gl_FragCoord.xy, vec2(.7548776, .5698403)) + uStir * 7.); vec3 s = normalize(cross(ray, up)); ray = normalize(ray + (s * cos(a) + cross(ray, s) * sin(a)) * sqrt(b) * ${f(SCATTER * o.blur)}); }
+   ${o.far > 0 ? ` vec4 hit = mirror(-vViewPosition, ray, ${f(o.far)}, ${f(o.blur)});` : ''}
 ${o.far <= 0 ? '' : o.sky ? `    vec3 air = hit.rgb;
 #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
     air = mix(textureLod(envMap, envMapRotation * transformDirectionByInverseViewMatrix(ray, viewMatrix), 1.).rgb * ${f(o.sky)}, hit.rgb, hit.a); hit.a = 1.;

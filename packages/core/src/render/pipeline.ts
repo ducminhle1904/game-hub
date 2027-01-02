@@ -17,6 +17,9 @@ export interface Preset {
   /** mật độ vẽ cảnh, không quá mật độ màn hình */ dpr: number; /** canvas lớn hơn bộ đệm vẽ nhiều nhất chừng này lần, bước cuối phóng nét lên. Mặc định 1,6; 1 = bỏ bước đó, để trình duyệt phóng */ grow?: number;
   /** số mẫu khử răng cưa */ msaa: number; /** che khuất và ánh sáng dội: số bước dò mỗi phía, 0 = tắt */ ao: number; bloom: boolean; tilt?: boolean;
   /** quầng đèn, vệt nắng khai ở `air` */ air?: boolean; /** mặt bóng của `mirror.ts` có phản chiếu */ mirror?: boolean;
+  /** gộp các khung liên tiếp: hết răng cưa và lấm tấm, nét hơn cỡ bộ đệm vẽ. Đã có nó thì `msaa` để 0 tới 2. */ taa?: boolean;
+  /** nhoè chuyển động, cần `taa`: màn trập mở bao nhiêu giây */ shutter?: number;
+  /** cạnh bản đồ bóng của đuốc (`ao.maps`), điểm ảnh; không khai là mức này không có */ maps?: number;
   /** cỡ bóng đổ lớn nhất của mức này: sau sự cố core tự hạ đèn trong cảnh xuống cỡ này */ shadow?: number;
 }
 export interface PipelineOptions<Q extends string, P extends Preset> {
@@ -112,8 +115,8 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
     if (down()) return; // có lại context thì dựng
     next?.dispose(); next = null;
     const fresh = new Post(renderer, scene, camera, {
-      msaa: preset.msaa, ao: preset.ao ? { ...o.ao, steps: preset.ao } : null, bloom: preset.bloom ? o.bloom : null, air: preset.air && o.air ? o.air : null,
-      clarity: preset.bloom ? o.clarity ?? 0 : 0, tilt: preset.tilt === true, mirror: preset.mirror === true, grade: o.grade,
+      msaa: preset.msaa, ao: preset.ao ? { ...o.ao, steps: preset.ao, mapSize: preset.maps ?? 0 } : null, bloom: preset.bloom ? o.bloom : null, air: preset.air && o.air ? o.air : null,
+      clarity: preset.bloom ? o.clarity ?? 0 : 0, tilt: preset.tilt === true, mirror: preset.mirror === true, grade: o.grade, taa: preset.taa === true, shutter: preset.taa ? preset.shutter ?? 0 : 0,
     });
     if (post?.ready) { next = fresh; next.size(16, 16); return; }
     post?.dispose(); post = fresh; fit();
@@ -169,6 +172,7 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
   const api = {
     renderer,
     /** rung, giật, bật góc nhìn; thường gọi qua `juice.ts` */ shaker, /** ánh chớp, sóng ép; thường gọi qua `juice.ts` */ flare,
+    /** người chơi không muốn hình nhoè khi chuyển động */ calm: false,
     get level() { return level; }, get preset() { return preset; }, get scale() { return gov.scale; },
     /** chậm mà hạ độ phân giải không giúp gì, chỉ còn cách hạ mức */
     get stuck() { return gov.stuck; },
@@ -206,7 +210,7 @@ export function createPipeline<Q extends string, P extends Preset>(o: PipelineOp
       drawn = true;
       const t = performance.now(); renderer.info.reset();
       if (next && next.prime(stream, false) === 0) { post!.dispose(); post = next; next = null; fit(); }
-      const moved = shaker.push(camera), done = post!.render(stream, flare);
+      const moved = shaker.push(camera), done = post!.render(stream, flare, dt, api.calm);
       if (moved) shaker.pop(camera);
       shaker.step(dt); flare.step(dt); work = performance.now() - t;
       if (done && !probe.busy && !stream.busy && !document.hidden && seconds() >= lookAt) probe.ask();
